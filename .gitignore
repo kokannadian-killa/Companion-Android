@@ -1,0 +1,25 @@
+# --- QA/release additions (merge into the Lead's scaffold .gitignore) ---
+# Signing material: never commit
+*.jks
+*.keystore
+*.p12
+keystore.properties
+# Machine-local config / secrets
+local.properties
+.env
+*.env
+# Build output & caches
+build/
+**/build/
+.gradle/
+.gradle-project-cache/
+.kotlin/
+captures/
+.externalNativeBuild/
+.cxx/
+# Large on-device model files are downloaded at runtime, never committed or bundled
+*.gguf
+# IDE
+.idea/
+*.iml
+.DS_Store

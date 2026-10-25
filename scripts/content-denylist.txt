@@ -1,0 +1,19 @@
+# content-denylist.txt — terms that must never ship in app text/resources/assets.
+# One POSIX ERE per line, matched case-insensitively on word boundaries.
+# Keep this list clinical and minimal; it is a tripwire, not a moderation model.
+# Use [a-z]* for intentional prefix matches. Blank lines and # comments ignored.
+nsfw
+porn[a-z]*
+xxx
+nude[s]?
+nudity
+naked
+sex
+sexual(ly)?
+erotic[a-z]*
+hentai
+fetish[a-z]*
+genital[s]?
+intercourse
+orgasm[a-z]*
+masturbat[a-z]*

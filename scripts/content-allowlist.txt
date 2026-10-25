@@ -1,0 +1,9 @@
+# content-allowlist.txt — reviewed false positives for scripts/content-check.sh.
+# Format (whitespace-separated):   <path-glob>   <term>
+#   <path-glob>  bash glob matched against the reported path (e.g. app/src/main/*/SafetyFilter.kt), or *
+#   <term>       the matched word, case-insensitive (e.g. nsfw), or * for any term
+# Every entry needs a "# why" comment and a reviewer. Prefer narrow paths over *.
+#
+# Examples (commented out):
+# app/src/main/java/*/safety/OutputFilter.kt   *       # on-device safety filter must name what it blocks — reviewed by Lead
+# app/src/main/assets/persona/system_prompt.txt sexual  # "never produce sexual content" guardrail — reviewed by Ko
