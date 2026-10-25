@@ -1,0 +1,4 @@
+<resources>
+    <!-- Working name; final store name TBD by Ko -->
+    <string name="app_name">Companion</string>
+</resources>

@@ -1,0 +1,43 @@
+# Build output
+build/
+/build-*/
+.gradle/
+.kotlin/
+out/
+captures/
+*.apk
+*.aab
+*.ap_
+*.dex
+.externalNativeBuild/
+.cxx/
+
+# Local config / IDE
+local.properties
+.idea/
+*.iml
+.DS_Store
+.vscode/
+
+# Secrets: never commit
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+keystore.properties
+signing.properties
+google-services.json
+service-account*.json
+.env
+.env.*
+secrets.properties
+
+# Models: never commit (downloaded at runtime or side-loaded)
+*.gguf
+*.safetensors
+*.onnx
+*.bin
+
+# Logs
+*.log

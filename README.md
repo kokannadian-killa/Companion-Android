@@ -1,0 +1,49 @@
+# Companion (working name)
+
+A paid, **PG-13** Android companion app: a friendly animated avatar you can chat with who also
+does real things on your phone: reminders, alarms, timers, calendar events, notes and opening apps.
+It is a commercial spin-off of Ko's desktop avatar project, rebuilt from scratch for Android.
+
+> Working name "Companion" and package id `com.kokannadian.companion` are **placeholders**;
+> final name, store and price are TBD by Ko.
+
+Content rating: flirty at most, never explicit. See [docs/CONTENT_POLICY.md](docs/CONTENT_POLICY.md).
+
+## Modules
+
+| Module | What lives there |
+|---|---|
+| `:app` | Single-activity Compose shell, wiring, UI screens |
+| `:core` | Pure-Kotlin shared contracts: `CompanionTool`/`ToolResult`/`ToolRegistry`, `LlmBackend`, voice, licensing, `AvatarState` |
+| `:actions` | On-device action tools (AlarmClock intents, AlarmManager + notifications, CalendarContract, notes, app launch) |
+| `:chat` | Persona, chat engine, LLM backends (on-device small quantized model planned) |
+| `:voice` | TTS / STT implementations |
+| `:avatar` | Animated SFW avatar rendering (Compose) |
+| `:licensing` | Purchase / licence check |
+| `design/assets` | Source art (Git LFS) |
+
+Feature modules depend only on `:core`, never on each other; `:app` wires them together.
+The tool contract is documented in [docs/TOOLS.md](docs/TOOLS.md).
+
+## Build
+
+Requirements: JDK 17, Android SDK with `platforms;android-35` and `build-tools;35.0.0`.
+
+```bash
+# On the shared build box:
+source /workspace/companion/env.sh
+COMPANION_BUILD_DIR=/workspace/companion/build-<you> ./gradlew --max-workers=2 assembleDebug test
+# APK: $COMPANION_BUILD_DIR/app/outputs/apk/debug/app-debug.apk
+# (without COMPANION_BUILD_DIR: app/build/outputs/apk/debug/app-debug.apk)
+```
+
+Install on a device: `adb install -r app-debug.apk`. CI builds every PR (see `.github/workflows/android.yml`)
+and uploads the debug APK as an artifact.
+
+## Docs
+
+- [docs/PLAN.md](docs/PLAN.md): milestones and owners
+- [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md): branches, PRs, build etiquette
+- [docs/TOOLS.md](docs/TOOLS.md): the chat → action tool contract
+- [docs/CONTENT_POLICY.md](docs/CONTENT_POLICY.md): PG-13 persona rules
+- [LICENSE-NOTES.md](LICENSE-NOTES.md): third-party licences
