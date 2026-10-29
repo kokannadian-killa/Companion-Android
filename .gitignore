@@ -41,3 +41,6 @@ secrets.properties
 
 # Logs
 *.log
+
+# scripts/verify.sh output
+.verify-build/
