@@ -1,50 +1,88 @@
 package com.kokannadian.companion.avatar
 
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
+import android.content.Context
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.kokannadian.companion.core.avatar.AvatarState
+import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 
-/** Placeholder SFW avatar: a breathing face. Art & Branding replaces with real sprite/rig animation. */
+/** One horizontal sprite strip in assets/sprites. */
+internal data class SpriteStrip(val asset: String, val frames: Int, val fps: Int)
+
+/** Frame size of every strip (see assets/sprites/avatar_sprites.json). */
+internal const val FRAME_W = 384
+internal const val FRAME_H = 512
+internal val IDLE_STRIP = SpriteStrip("sprites/avatar_idle.png", frames = 12, fps = 8)
+internal val TALK_STRIP = SpriteStrip("sprites/avatar_talk.png", frames = 8, fps = 10)
+
+/** TALKING uses the talk loop; every other state uses the idle loop for now. */
+internal fun stripFor(state: AvatarState): SpriteStrip =
+    if (state == AvatarState.TALKING) TALK_STRIP else IDLE_STRIP
+
+private fun loadStrip(context: Context, strip: SpriteStrip): ImageBitmap? =
+    runCatching {
+        context.assets.open(strip.asset).use { BitmapFactory.decodeStream(it) }?.asImageBitmap()
+    }.getOrNull()
+
+/**
+ * Animated SFW companion avatar. Loops the idle strip, and the talk strip while [state] is TALKING.
+ * Art is original (see design/ART-LICENSES.md).
+ */
 @Composable
 fun AvatarView(state: AvatarState, modifier: Modifier = Modifier, size: Dp = 160.dp) {
-    val t = rememberInfiniteTransition(label = "breath")
-    val speed = if (state == AvatarState.TALKING) 300 else 1600
-    val scale by t.animateFloat(
-        initialValue = 0.94f, targetValue = 1.0f,
-        animationSpec = infiniteRepeatable(tween(speed, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "scale",
-    )
-    val tint = when (state) {
-        AvatarState.HAPPY -> Color(0xFFFFB3C7)
-        AvatarState.THINKING, AvatarState.CONFUSED -> Color(0xFFC7B8FF)
-        AvatarState.LISTENING -> Color(0xFFB3E5FF)
-        else -> Color(0xFFFFD1DC)
+    val context = LocalContext.current
+    val idle = remember { loadStrip(context, IDLE_STRIP) }
+    val talk = remember { loadStrip(context, TALK_STRIP) }
+    val strip = stripFor(state)
+    val bitmap = if (strip === TALK_STRIP) talk else idle
+    var frame by remember { mutableIntStateOf(0) }
+    val animate = !LocalInspectionMode.current
+    LaunchedEffect(strip, animate) {
+        frame = 0
+        if (!animate) return@LaunchedEffect
+        val stepMs = 1000L / strip.fps
+        while (true) {
+            delay(stepMs)
+            frame = (frame + 1) % strip.frames
+        }
     }
-    Canvas(modifier.size(size)) {
-        val r = this.size.minDimension / 2 * scale
-        drawCircle(tint, r)
-        val eyeY = center.y - r * 0.15f
-        drawCircle(Color(0xFF3A2A3A), r * 0.08f, Offset(center.x - r * 0.3f, eyeY))
-        drawCircle(Color(0xFF3A2A3A), r * 0.08f, Offset(center.x + r * 0.3f, eyeY))
-        val mouthH = if (state == AvatarState.TALKING) r * 0.12f * scale else r * 0.04f
-        drawOval(Color(0xFF8A3A55), Offset(center.x - r * 0.15f, center.y + r * 0.3f), androidx.compose.ui.geometry.Size(r * 0.3f, mouthH))
+    val heightDp = size
+    val widthDp = size * (FRAME_W.toFloat() / FRAME_H)
+    Canvas(modifier.size(width = widthDp, height = heightDp)) {
+        val bmp = bitmap ?: return@Canvas
+        drawImage(
+            image = bmp,
+            srcOffset = IntOffset(frame * FRAME_W, 0),
+            srcSize = IntSize(FRAME_W, FRAME_H),
+            dstSize = IntSize(this.size.width.roundToInt(), this.size.height.roundToInt()),
+            filterQuality = FilterQuality.Medium,
+        )
     }
 }
 
 @Preview
 @Composable
-private fun AvatarPreview() = AvatarView(AvatarState.IDLE)
+private fun AvatarIdlePreview() = AvatarView(AvatarState.IDLE, size = 240.dp)
+
+@Preview
+@Composable
+private fun AvatarTalkingPreview() = AvatarView(AvatarState.TALKING, size = 240.dp)
