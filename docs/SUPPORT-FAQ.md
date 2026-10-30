@@ -323,11 +323,11 @@ If you write about suicide, self-harm or an eating disorder, the app shows a cri
 
 ## Who the app is for
 
-The app currently asks for your birth year before the first chat and is for ages 18 and over. [KO DECISION: audience 13+ or 18+, C1]
+The app currently asks for your birth year before the first chat and is for ages 18 and over. [FUTURE – PENDING teen setup: ages 13 to 17 with a teen setup, C1]
 
 <!-- Sources: docs/SAFETY.md "Age" (= SafetyProtocol.kt); chat/.../compliance/AgeGate.kt; ComplianceCopy.UNDER_AGE_TITLE.
-     CONFLICT kept open: Ko said 13+ (2026-10-29), the gate locks under-18s (PRIVACY.md §7 CONFLICT note,
-     KO-DECISIONS C1). -->
+     C1: Ko chose 13+ with a teen setup; until it ships, the gate locks under-18s (PRIVACY.md §7 note,
+     KO-DECISIONS C1, TEEN-MODE-IMPACT.md S10). -->
 
 ## Reporting a problem
 

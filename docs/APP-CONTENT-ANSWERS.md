@@ -23,7 +23,7 @@ Written 2026-10-30 (America/Edmonton) against `main` @ `c8d50f5`. **Re-checked a
 | Ads | **No, the app does not contain ads** | — | 2 |
 | Advertising ID | **No** | — | 3 |
 | Sign-in details | **Yes, part of the app is restricted** (a one-time product). This **contradicts** PLAY_SUBMISSION §3.2 Option A | C14 | 4 |
-| Target audience | **A:** 18 and over only, with Restrict Minor Access. **B:** 13–15, 16–17 and 18+, with a teen mode | **C1** | 5 |
+| Target audience | **B (C1):** 13–15, 16–17 and 18+, with a teen setup **[FUTURE – PENDING teen setup]**. Restrict Minor Access isn't offered. (A, 18 and over only, kept as the record) | **C1** | 5 |
 | News | Not a news app (the form shouldn't be shown) | — | 6 |
 | Government apps | **No** | — | 7 |
 | Financial features | **The app does not provide any financial features** | — | 8 |
@@ -94,7 +94,7 @@ The descriptions are quoted from [PC/9859655](https://support.google.com/googlep
 
 - **Interactive Elements** expected: "In-App Purchases" only. IARC adds them for *"in-game purchases …, interact with other users, share users' location, and access the Internet"* ([How IARC works](https://www.globalratings.com/how-iarc-works/)).
 - **Matches the target.** This matches **C16**'s target (Teen / PG-13, declaring mild suggestive themes) and CONTENT_POLICY's "Target rating: Teen / PG-13". If the Summary page shows Everyone/3, re-check the language and suggestive answers before submitting: an under-rating is misrepresentation.
-- **The rating doesn't depend on C1.** It describes content, not audience ([STORE.md §6.7](STORE.md)). Under C1 option B, teens would get teen mode, but the app's single rating still has to cover the adult setting (§5.2).
+- **The rating doesn't depend on C1.** It describes content, not audience ([STORE.md §6.7](STORE.md)). Under C1 option B (Ko's choice), teens would get the teen setup, but the app's single rating still has to cover the adult setting (§5.2). *"The content rating assigned to your app is specific to the content within your app"* ([PC/9898843](https://support.google.com/googleplay/android-developer/answer/9898843?hl=en)).
 
 ---
 
@@ -136,14 +136,14 @@ The descriptions are quoted from [PC/9859655](https://support.google.com/googlep
   - The COPPA/GDPR certification and the Teacher Approved questions are *"Required if any age group 12 and under is selected"*. Neither variant selects one.
 - **Prerequisites.** Help: *"Before filling out the 'Target audience and content' section, you must have declared whether or not your app contains ads and provided instructions for app access"* ([PC/9859655](https://support.google.com/googleplay/android-developer/answer/9859655?hl=en)). So do §2 and §4 first.
 
-**[KO DECISION] C1 (CONFLICT kept).** Ko said 13+ (2026-10-29), but the built age gate locks out under-18s:
+**[KO DECISION] C1: Variant B.** Ko said 13+ (2026-10-29), and that 13–17 can use the app with a teen setup [KO: record Ko's words and date]. **[FUTURE – PENDING teen setup]** Until it ships, the built age gate locks out under-18s:
 - `chat/.../compliance/AgeGate.kt:11` sets `ADULT_AGE = 18`;
 - `ComplianceCopy.UNDER_AGE_TITLE` says *"This app is for ages 18 and over"*;
 - [SAFETY.md](SAFETY.md) "Age" says the same.
 
-Lead is asking Ko to pick A or B. Lead's earlier advice (Lead's, not Ko's) was 18+.
+Variant A stays below as the record. Lead's earlier advice (Lead's, not Ko's) was 18+. The full list of what the teen setup changes is [TEEN-MODE-IMPACT.md](TEEN-MODE-IMPACT.md).
 
-### 5.1 Variant A: 18+ only (matches today's build)
+### 5.1 Variant A: 18+ only (matches today's build; not chosen)
 
 - **Tick:** "18 and over" only, and **tick Restrict Minor Access**.
   - Help: *"users determined to be under 18 will not be able to search for, download or purchase the app"* ([Target audience, PC/9867159](https://support.google.com/googleplay/android-developer/answer/9867159?hl=en)).
@@ -151,12 +151,13 @@ Lead is asking Ko to pick A or B. Lead's earlier advice (Lead's, not Ko's) was 1
 - **Families policy:** doesn't apply, because no child age group is selected.
 - **Code change:** none. Docs already say 18+ (STORE.md §6.7a list).
 
-### 5.2 Variant B: 13+ with a teen mode (Lead's option; not in the repo)
+### 5.2 Variant B: 13+ with a teen setup (Ko's choice; not built yet)
 
 - **Tick:** 13-15, 16-17 and 18 and over. Restrict Minor Access isn't offered.
-- **Code change needed:** `AgeGate` would have to let 13–17 in. Teen mode doesn't exist in the repo. It would at least force Light flirting off and hide the toggle for under-18s **[KO DECISION; Lead to spec]**.
+- **Code change needed** **[FUTURE – PENDING teen setup]**: `AgeGate` would have to let 13–17 in (`chat/.../compliance/AgeGate.kt:11`). The teen setup doesn't exist in the repo yet. It would at least force Light flirting off and hide the toggle for under-18s (`app/.../settings/CompanionSection.kt:104-120`) **[KO DECISION; Lead to spec]**. Every spot is listed in [TEEN-MODE-IMPACT.md](TEEN-MODE-IMPACT.md).
 - **Families policy.** Help says 13-15 and 16-17 *"may be considered to include children in some locales"* (PC/9867159). The Families policy says *"Apps in the Google Play Families program must protect children's privacy and comply with all applicable laws"* ([PC/9893335](https://support.google.com/googleplay/android-developer/answer/9893335?hl=en)).
-  - Which locales, and whether Play then applies Families requirements to a 13+ app, is **[UNVERIFIED]**.
+  - Which locales, and whether Play then applies Families requirements to a 13+ app, is **[UNVERIFIED]**. Families says *"If one of the target audiences for your app is children, you must comply with the following requirements"* and *"The word "children" can mean different things in different locales"* ([PC/9893335](https://support.google.com/googleplay/android-developer/answer/9893335?hl=en)).
+  - Families lists as a common violation *"Apps that provide dating services or offer sexual or marital advice"* ([PC/9893335](https://support.google.com/googleplay/android-developer/answer/9893335?hl=en)). Our app offers neither, but the flirting opt-in must be off for teens (below).
   - We have no ads, so the Families ads-SDK rules don't bite. Privacy laws for teens (e.g. GDPR age of consent) would still apply **[NOT LEGAL ADVICE]**.
 - **⚠ CONTRADICTION.** PLAY_SUBMISSION §4 says *"No under-13 group, so Play's Families policy doesn't apply"*. That's too strong given the quoted "in some locales" note.
 - **Suitability.** Help lists apps that *"Glamorize … highly sexualized representations of characters or relationships"* as unsuitable for 13-15 (PC/9867159). Flirting must therefore be off for teens.
@@ -279,11 +280,11 @@ No location, contacts, calendar, SMS, call log, accessibility, `QUERY_ALL_PACKAG
 
 ## 15. Contradictions found (flagged; other docs not edited beyond links)
 
-**Status (2026-10-30, `feature/doc-consistency`):** items 1-5 are fixed in PLAY_SUBMISSION §3.2, §4 and step 14, LISTING §2, KO-DECISIONS C14 and the docs that repeated them. C1 stays **OPEN** with its CONFLICT notes. Item 6 needs no change.
+**Status (2026-10-30, `feature/doc-consistency`):** items 1-5 are fixed in PLAY_SUBMISSION §3.2, §4 and step 14, LISTING §2, KO-DECISIONS C14 and the docs that repeated those items. C1: Ko chose Variant B (13+ with a teen setup) [KO: record Ko's words and date]; the gate CONFLICT stays until the teen setup ships ([TEEN-MODE-IMPACT.md](TEEN-MODE-IMPACT.md)). Item 6 needs no change.
 
 1. **Sign-in details.** PLAY_SUBMISSION §3.2 recommends "no special access", but the helper text puts one-time products under **Yes** (§4). Recommend Yes (C14).
 2. **Families.** PLAY_SUBMISSION §4 says Families "doesn't apply" with no under-13 group. Help says 13-15 and 16-17 "may be considered to include children in some locales" (§5.2). This matters only under C1 variant B.
-3. **C1 wording.** PLAY_SUBMISSION §4 and step 14 still say "13+ only" as Ko's decision, while KO-DECISIONS C1 is now an open A/B choice. The CONFLICT stands until Ko answers.
+3. **C1 wording.** PLAY_SUBMISSION §4 and step 14 now record Variant B (13+ with a teen setup). The gate CONFLICT stands until the teen setup ships.
 4. **Internet.** LISTING §2 says "The only network use is the model download". Since #126 the model download has a caller (the user's Download tap, release builds), and Piper voice downloads also use the network (re-checked at `a760f76`). The answer (No unrestricted internet) doesn't change.
 5. **Digital purchases.** LISTING §2 says "Depends on the price model", while PLAY_SUBMISSION §4 says Yes. The code is INAPP-only, so the answer is **Yes** (§1.2).
 6. **Flirting.** CONTENT_POLICY calls the companion "slightly flirty", while the code is opt-in and off by default. The code is stricter, so this isn't a conflict, and the rating uses the ON state (§1.1).
