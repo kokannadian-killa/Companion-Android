@@ -57,7 +57,9 @@ gate and release-apk.sh use the play debug APK / merged manifest.
 ## Packaging a test APK
 `tools/release-apk.sh` runs `scripts/verify.sh`, copies the debug APK to `dist/companion-<version>-<sha>-debug.apk`
 (gitignored), fails on model files / keystores / `.env` / token patterns or a size of 1 GiB or more, writes the sha256 and
-release notes into `dist/`, and **prints** the `gh release create --prerelease` command. It never publishes:
+release notes (header + `docs/qa/RELEASE-NOTES-NEXT.md` + verify summary) into `dist/` (or `--dist DIR`), and
+also fails on non-arm64 libs, a non-debuggable APK or any signer other than the Android Debug cert. It **prints** the
+`gh release create --prerelease` command. It never publishes:
 only the lead publishes pre-releases. `tools/release-apk.sh --check-only some.apk` runs just the safety checks.
 
 ## PG-13 eval set
