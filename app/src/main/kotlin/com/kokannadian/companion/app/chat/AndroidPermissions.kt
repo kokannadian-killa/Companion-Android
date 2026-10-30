@@ -61,5 +61,12 @@ sealed interface PermissionRoute {
 fun canScheduleExactAlarms(context: Context): Boolean =
     Build.VERSION.SDK_INT < Build.VERSION_CODES.S || context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
 
-fun exactAlarmSettingsIntent(context: Context): Intent =
-    Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}"))
+/** Exact-alarm special access page (API 31+); app details as a fallback (the route is only used on 31+). */
+fun exactAlarmSettingsIntent(context: Context): Intent {
+    val pkg = Uri.parse("package:${context.packageName}")
+    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, pkg)
+    } else {
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg)
+    }
+}
