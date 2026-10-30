@@ -19,15 +19,18 @@ import com.kokannadian.companion.core.permissions.PermissionStatus
 import com.kokannadian.companion.core.tools.Approval
 import com.kokannadian.companion.core.tools.ApprovalErrors
 import com.kokannadian.companion.core.tools.ApprovalRequest
+import com.kokannadian.companion.core.tools.MonotonicClock
 import com.kokannadian.companion.core.tools.ToolNames
 import com.kokannadian.companion.core.tools.ToolRegistry
 import com.kokannadian.companion.core.tools.ToolResult
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -53,10 +56,10 @@ sealed interface PendingAction {
 
     /**
      * Approval card: the [ToolRegistry] refused to run a gated tool without approval and returned [request].
-     * Show [prompt] (Maya asking, e.g. "Want me to set an alarm for 6:00 AM? Tap Allow.") with Allow/Deny, then
+     * Show [prompt] (Maya asking, e.g. "Want me to set an alarm for 6:00 AM? Tap Allow.") with Allow / Not now, then
      * call [ChatController.respondToConfirmation]. A typed "yes"/"allow" counts only while this card is pending.
-     * Nothing has happened yet. After [ApprovalRequest.expiresAtMillis] it counts as denied
-     * (call [ChatController.expirePendingIfStale] when the timer runs out).
+     * Nothing has happened yet. After [ApprovalRequest.expiresAtMillis] it counts as denied: the registry's timer
+     * expires it and the controller (observing [ToolRegistry.expired]) clears the card.
      */
     data class Confirm(
         override val toolName: String,
@@ -94,7 +97,8 @@ data class ChatUiState(
  * Avatar: WAVE on [greet] (app open), THINKING while a reply is being generated (intent parsing, tool
  * call, LLM), TALKING while the reviewed reply streams into its bubble, then CELEBRATE when a tool
  * returned ok or CONCERNED when a tool failed / a permission was denied (each held for [reactionMs]),
- * and finally [restingState] (IDLE, or SLEEPY at night / after a long pause; see core AvatarMoods).
+ * and finally the resting mood: ASKING while the registry has an approval pending ([ToolRegistry.pendingRequests]),
+ * else [restingState] (IDLE, or SLEEPY at night / after a long pause; see core AvatarMoods).
  *
  * Approvals: a tool with requiresConfirmation never runs until the user taps Allow (or types yes/allow);
  * Deny records "User cancelled", answers gently (no guilt), and shows CONCERNED briefly. Maya never
@@ -119,10 +123,19 @@ class ChatController(
     private val restingState: () -> AvatarState = { AvatarState.IDLE },
     private val supportTurns: Int = 6,
     private val onAvatarChange: (AvatarState) -> Unit = {},
-    /** Epoch millis, for approval-card expiry. Injectable for tests. */
-    private val clock: () -> Long = System::currentTimeMillis,
+    /**
+     * Monotonic millis for approval-card expiry: must be the [ToolRegistry]'s clock (the app passes
+     * `SystemClock::elapsedRealtime` to both), so a wall-clock change can't stretch or cut the 2 minutes.
+     */
+    private val clock: () -> Long = MonotonicClock::now,
     /** Asks Android for a tool's missing permission (Actions' real one, or the app's stub); null = the UI asks. */
     private val permissionRequester: PermissionRequester? = null,
+    /**
+     * Where the controller observes [ToolRegistry.expired] (the registry owns the 2-minute timers): when the shown
+     * card's request expires, the card is removed and Maya says so, with no UI timer and no tap. The app passes its
+     * long-lived session scope (the same one it gives the registry). null = not observed.
+     */
+    private val expiryScope: CoroutineScope? = null,
     /** Id recorded in reports for LLM-written replies (e.g. the loaded ModelCatalog id). */
     private val modelId: () -> String = { backend.id },
 ) : ChatEngine {
@@ -163,14 +176,14 @@ class ChatController(
     suspend fun greet(greetMs: Long = WAVE_GREETING_MS) {
         setAvatar(AvatarState.WAVE)
         delay(greetMs)
-        if (!_state.value.busy) setAvatar(restingState())
+        if (!_state.value.busy) setAvatar(resting())
     }
 
-    /** Re-evaluate the resting pose (e.g. IDLE -> SLEEPY after a long pause); no-op while a turn is running. */
+    /** Re-evaluate the resting pose (IDLE -> SLEEPY after a long pause, ASKING while an approval is pending); no-op while a turn is running. */
     fun refreshResting() {
         val s = _state.value
         val reacting = s.avatar == AvatarState.CELEBRATE || s.avatar == AvatarState.CONCERNED || s.avatar == AvatarState.WAVE
-        if (!s.busy && !reacting) setAvatar(restingState())
+        if (!s.busy && !reacting) setAvatar(resting())
     }
 
     /** What a report of AI bubble [messageId] should carry; null for user bubbles or unknown ids. */
@@ -223,7 +236,7 @@ class ChatController(
             runTurn(text) { draftFor(text) }
         }
 
-    /** User tapped Allow ([accept]=true) or Deny on a [PendingAction.Confirm] approval card. */
+    /** User tapped Allow ([accept]=true) or Not now (deny) on a [PendingAction.Confirm] approval card. */
     suspend fun respondToConfirmation(accept: Boolean): String =
         lock.withLock {
             val p = _state.value.pending as? PendingAction.Confirm ?: return@withLock ""
@@ -231,7 +244,7 @@ class ChatController(
         }
 
     /**
-     * Call when the pending card's [ApprovalRequest.expiresAtMillis] has passed (e.g. from a UI timer): the card is
+     * Manual fallback for hosts without an `expiryScope`, once [ApprovalRequest.expiresAtMillis] has passed: the card is
      * removed, counts as denied, and Maya says so. Returns "" if there is nothing (yet) to expire.
      */
     suspend fun expirePendingIfStale(): String =
@@ -409,7 +422,7 @@ class ChatController(
             setAvatar(reaction)
             delay(reactionMs)
         }
-        setAvatar(restingState())
+        setAvatar(resting())
         return final
     }
 
@@ -618,6 +631,27 @@ class ChatController(
     private fun busy(b: Boolean) = _state.update { it.copy(busy = b) }
 
     private fun setPending(p: PendingAction?) = _state.update { it.copy(pending = p) }
+
+    init {
+        expiryScope?.launch { tools.expired.collect { onRegistryExpired(it) } }
+        // Pending approvals drive ASKING: a card appearing, being answered or expiring re-picks the resting mood.
+        expiryScope?.launch { tools.pendingRequests.collect { refreshResting() } }
+    }
+
+    /**
+     * The mood when nothing else is happening: ASKING while the registry has an approval pending (approved, denied
+     * or expired = gone from [ToolRegistry.pendingRequests], so she goes back to normal), else the app's [restingState].
+     */
+    private fun resting(): AvatarState = if (tools.pendingRequests.value.isNotEmpty()) AvatarState.ASKING else restingState()
+
+    /** The registry expired [req]: if it's the card on screen, it goes away and Maya says it expired. */
+    private suspend fun onRegistryExpired(req: ApprovalRequest) {
+        lock.withLock {
+            val p = _state.value.pending as? PendingAction.Confirm ?: return
+            if (p.request?.id != req.id) return
+            runTurn("") { expired(p, req) }
+        }
+    }
 
     private fun addBubble(
         fromUser: Boolean,

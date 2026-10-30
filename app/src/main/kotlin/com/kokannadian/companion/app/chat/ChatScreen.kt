@@ -41,6 +41,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.kokannadian.companion.BuildConfig
+import com.kokannadian.companion.R
 import com.kokannadian.companion.app.BuildInfo
 import com.kokannadian.companion.app.licensing.ActivityBillingHost
 import com.kokannadian.companion.app.report.ReportFlow
@@ -55,7 +56,6 @@ import com.kokannadian.companion.licensing.Entitlement
 import com.kokannadian.companion.licensing.paywall.PaywallScreen
 import com.kokannadian.companion.voice.MicState
 import com.kokannadian.companion.voice.android.VoiceFactory
-import kotlinx.coroutines.delay
 import com.kokannadian.companion.licensing.R as LicensingR
 
 @Composable
@@ -72,13 +72,8 @@ fun ChatScreen(vm: ChatViewModel) {
     val listState = rememberLazyListState()
     val chatVoice by vm.voice.collectAsState()
 
-    // An unanswered approval card expires after 2 minutes (the registry's TTL): counts as denied.
-    val card = state.pending as? PendingAction.Confirm
-    LaunchedEffect(card?.request?.id) {
-        val req = card?.request ?: return@LaunchedEffect
-        delay((req.expiresAtMillis - System.currentTimeMillis()).coerceAtLeast(0))
-        vm.expireStaleApproval()
-    }
+    // An unanswered approval card expires after 2 minutes. The ToolRegistry owns that timer; this screen just renders
+    // the state (the card disappears and Maya's "didn't hear back" line appears). No per-screen timer.
 
     val current = entitlement
     if (paywall.visible && current != null) {
@@ -218,7 +213,7 @@ private tailrec fun Context.findActivity(): Activity? =
         else -> null
     }
 
-/** Allow/Deny approval card for state-changing tools; Allow/Not now for Android permission prompts. */
+/** Allow / Not now approval card for state-changing tools (Not now = deny); same labels for Android permission prompts. */
 @Composable
 private fun PendingCard(
     pending: PendingAction,
@@ -242,8 +237,8 @@ private fun PendingCard(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 when (pending) {
                     is PendingAction.Confirm -> {
-                        Button(onClick = { vm.confirm(true) }) { Text("Allow") }
-                        OutlinedButton(onClick = { vm.confirm(false) }) { Text("Deny") }
+                        Button(onClick = { vm.confirm(true) }) { Text(stringResource(R.string.approval_allow)) }
+                        OutlinedButton(onClick = { vm.confirm(false) }) { Text(stringResource(R.string.approval_not_now)) }
                     }
                     is PendingAction.Permission -> {
                         Button(onClick = {
@@ -253,8 +248,8 @@ private fun PendingCard(
                                 is PermissionRoute.Runtime -> runtime.launch(route.permissions.toTypedArray())
                                 PermissionRoute.ExactAlarmSettings -> exactAlarm.launch(exactAlarmSettingsIntent(context))
                             }
-                        }) { Text("Allow") }
-                        OutlinedButton(onClick = { vm.permissionResult(false) }) { Text("Not now") }
+                        }) { Text(stringResource(R.string.approval_allow)) }
+                        OutlinedButton(onClick = { vm.permissionResult(false) }) { Text(stringResource(R.string.approval_not_now)) }
                     }
                 }
             }
