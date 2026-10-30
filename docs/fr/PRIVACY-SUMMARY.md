@@ -7,7 +7,8 @@ Ton : vouvoiement (« vous ») pour les textes de la boutique, juridiques et de 
      English Part B is the reference; if they differ, the English wins until a reviewed French version is approved.
      Draft markers ([FUTURE – …], [OPEN for Ko: …], [KO: …], [KO DECISION: …]) keep their English keyword so tools that
      look for them still find them. App button and menu names stay in English (the app UI is English-only except the
-     crisis card). Re-translate when Part B changes. -->
+     crisis card). Re-translate when Part B changes. Re-synced at a760f76 for the chat model download (Part B §1, §2,
+     §5, §6), as in English. -->
 
 # Politique de confidentialité de {{app_name}}
 
@@ -22,7 +23,7 @@ Cette politique explique comment {{app_name}} (l'« Application »), publiée su
 ## 1. Les renseignements que l'Application traite, et où ils restent
 
 **Conversations avec le personnage.**
-- Les réponses sont générées par un modèle d'IA qui fonctionne **sur votre appareil**. [FUTURE – pas dans la version actuelle : aucun modèle d'IA n'est encore branché; les réponses viennent d'un module provisoire qui répète votre message.]
+- Les réponses sont générées par un modèle d'IA qui fonctionne **sur votre appareil**. Le modèle est téléchargé une seule fois, quand vous touchez **Download** (section 2). D'ici là, votre compagnon ne peut pas répondre aux messages. [Note : les copies de test marquées « Test build » n'ont pas de modèle d'IA; leurs réponses viennent d'un module provisoire qui répète votre message.]
 - Vos messages et les réponses du personnage ne sont envoyés ni à nous ni à aucun serveur pour produire les réponses.
 - L'historique des conversations est stocké seulement dans le stockage privé de l'Application, sur votre appareil. [FUTURE – pas dans la version actuelle : la version actuelle garde les conversations en mémoire seulement, et elles sont effacées à la fermeture de l'Application.]
 
@@ -58,17 +59,17 @@ Cette politique explique comment {{app_name}} (l'« Application »), publiée su
 
 ## 2. Téléchargements (fichiers du modèle et des voix)
 
-- Pour fonctionner hors ligne, l'Application télécharge une seule fois son fichier de modèle d'IA, **quand vous lancez le téléchargement** pendant la configuration. [FUTURE – pas dans la version actuelle : le téléchargement du modèle n'est pas encore branché; les voix facultatives ci-dessous le sont.]
+- **Le modèle de clavardage d'IA** (Qwen2.5 1.5B Instruct, environ 1,1 Go, licence Apache-2.0) est téléchargé une seule fois, **seulement quand vous touchez Download** sur la carte dans la conversation, qui montre sa taille et sa provenance. Rien ne se télécharge tout seul. Le Wi-Fi est recommandé; sur les données mobiles, la carte vous avertit d'abord. Un téléchargement interrompu reprend là où il s'était arrêté. Ensuite, les réponses sont produites sur votre appareil, sans connexion Internet.
 - Les **voix facultatives** sont téléchargées **seulement si vous touchez Download, puis confirmez** dans une boîte de dialogue qui montre la voix, sa taille, sa provenance et sa licence. Chaque voix fait environ 60 à 115 Mo, plus un dictionnaire de prononciation (environ 3,6 Mo) la première fois.
 - **Provenance des fichiers :**
   - Le modèle d'IA et les voix viennent de **Hugging Face** (huggingface.co et son réseau de diffusion de contenu). Politique de confidentialité : https://huggingface.co/privacy.
   - Le dictionnaire de prononciation (CMUdict) vient de **GitHub** (raw.githubusercontent.com). Politique de confidentialité : https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement.
-- Comme tout serveur Web, ces hôtes reçoivent des renseignements de connexion standard : votre **adresse IP** (qui permet de déduire une position approximative), le fichier demandé et l'heure. L'Application s'identifie seulement par une étiquette générique et son numéro de version (par exemple « CompanionApp/1.0 »), pas par le modèle de votre appareil ni la version d'Android. Ces hôtes les traitent selon leurs politiques ci-dessus.
+- Comme tout serveur Web, ces hôtes reçoivent des renseignements de connexion standard : votre **adresse IP** (qui permet de déduire une position approximative), le fichier demandé (et, quand un téléchargement reprend, la partie demandée) et l'heure. L'Application s'identifie seulement par une étiquette générique et son numéro de version (par exemple « CompanionApp/1.0 »), pas par le modèle de votre appareil ni la version d'Android. Ces hôtes les traitent selon leurs politiques ci-dessus.
 - L'Application n'envoie **aucun** contenu de conversation, compte, identifiant publicitaire ou autre renseignement personnel avec un téléchargement. Elle ne fait que récupérer des fichiers; rien sur vous n'est téléversé.
 - Nous ne recevons pas les journaux de ces serveurs.
 - **Vérification d'intégrité :** chaque fichier est comparé à une empreinte SHA-256 fixe avant utilisation. Un fichier qui ne correspond pas est supprimé.
 - **Stockage :** les fichiers téléchargés sont gardés dans le stockage privé de l'Application, sur votre appareil, et ne sont pas inclus dans les sauvegardes infonuagiques.
-- **Suppression :** retirez une voix téléchargée en tout temps dans **Settings › Voice** (**Remove**). Effacer le stockage ou désinstaller l'Application supprime aussi tous les fichiers téléchargés (section 6).
+- **Suppression :** retirez une voix téléchargée en tout temps dans **Settings › Voice** (**Remove**). Le modèle de clavardage n'a pas encore de bouton pour le retirer seul. Effacer le stockage ou désinstaller l'Application supprime tous les fichiers téléchargés, y compris le modèle (section 6).
 
 ## 3. Signaler une réponse (facultatif, à votre initiative)
 
@@ -90,7 +91,7 @@ Cette politique explique comment {{app_name}} (l'« Application »), publiée su
 
 | Autorisation | Pourquoi |
 |---|---|
-| Internet | Seulement pour télécharger les fichiers du modèle et des voix facultatives quand vous le demandez (section 2). L'Application elle-même n'envoie jamais vos conversations par Internet. Un signalement que vous choisissez d'envoyer par courriel part par votre application de courriel (section 3). L'achat du déverrouillage passe par Google Play (section 1), et les liens que vous touchez s'ouvrent dans le Play Store ou votre navigateur. Si vous activez la reconnaissance vocale en ligne, c'est le service vocal de votre cellulaire qui s'en charge (section 1). |
+| Internet | Seulement pour télécharger le modèle de clavardage et les voix facultatives quand vous le demandez (section 2). L'Application elle-même n'envoie jamais vos conversations par Internet. Un signalement que vous choisissez d'envoyer par courriel part par votre application de courriel (section 3). L'achat du déverrouillage passe par Google Play (section 1), et les liens que vous touchez s'ouvrent dans le Play Store ou votre navigateur. Si vous activez la reconnaissance vocale en ligne, c'est le service vocal de votre cellulaire qui s'en charge (section 1). |
 | Notifications | Seulement pour afficher les rappels que vous avez demandés. Sur Android 13 et plus, l'Application demande pendant la configuration (vous pouvez passer) ou à votre premier rappel. Si vous refusez, l'Application ne réglera pas de rappels. Vous pouvez changer cela plus tard dans les paramètres d'Android. |
 | Alarmes et rappels (alarmes exactes) | Pour que les rappels sonnent à l'heure. Sur Android 12 et plus, l'Application l'explique pendant la configuration (vous pouvez passer), puis une fois de plus la première fois que vous réglez un rappel sans elle, et ouvre la page **Alarmes et rappels** d'Android, où vous décidez. Sans elle, les rappels fonctionnent quand même, mais peuvent avoir jusqu'à environ une heure de retard. Vous pouvez changer cela dans Android : Paramètres › Applications › Accès spéciaux des applications › Alarmes et rappels. |
 | Lancement au démarrage | Après un redémarrage, l'Application reprogramme discrètement les rappels enregistrés sur votre appareil, parce qu'Android les efface au redémarrage. Elle ne fait rien d'autre au démarrage et n'utilise pas le réseau. |
@@ -113,7 +114,7 @@ Cette politique explique comment {{app_name}} (l'« Application »), publiée su
   - **Désinstaller l'Application les supprime.** Ils sont gardés dans le stockage privé de l'Application, qu'Android efface à la désinstallation, et ils ne sont pas dans les sauvegardes infonuagiques : ils ne reviennent pas si vous réinstallez.
   - Les alarmes, minuteries et événements d'agenda que vous avez créés se trouvent dans vos applications d'horloge et d'agenda. Supprimez-les là.
 - **Réponses de sécurité et d'âge :** **Effacer le stockage** ou désinstaller supprime l'indicateur d'adulte, le verrouillage des moins de 18 ans, les heures des avis et le nombre de cartes de crise. On vous redemandera alors votre année de naissance.
-- **Fichiers du modèle et des voix téléchargés :** retirez une voix téléchargée dans **Settings › Voice › Remove**. Effacer le stockage ou désinstaller supprime tous les fichiers téléchargés.
+- **Fichiers du modèle et des voix téléchargés :** retirez une voix téléchargée dans **Settings › Voice › Remove**. Le modèle de clavardage n'a pas encore de bouton pour le retirer seul. Effacer le stockage ou désinstaller supprime tous les fichiers téléchargés, y compris le modèle.
 - **Signalements enregistrés sur votre appareil :** supprimés automatiquement 90 jours après leur création. Supprimez-les plus tôt dans **Settings › Safety & reports** (Delete, ou Delete all reports), avec Effacer le stockage, ou en désinstallant.
 - **La sauvegarde infonuagique est désactivée** pour l'Application : vos conversations ne sont pas copiées dans les sauvegardes Google Drive. L'Application demande aussi à Android d'exclure toutes ses données quand vous passez à un nouveau cellulaire avec le transfert d'appareil à appareil d'Android.
 - **Signalements que vous nous avez envoyés par courriel :** ils sont supprimés dans les 90 jours [OPEN for Ko: REPORTING.md §11 decision 2]. Écrivez à {{contact_email}} pour nous demander d'en supprimer un plus tôt.

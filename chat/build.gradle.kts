@@ -44,7 +44,8 @@ val chatAbisOverride = (findProperty("companion.chat.abis") as String?)?.split('
 //   sdkmanager "ndk;27.3.13750724" "cmake;3.22.1"
 val chatNdkVersion = (findProperty("companion.chat.ndk") as String?) ?: "27.3.13750724"
 // Release-copy guard (ReleaseCopyCheckTest, docs/IN-APP-COPY-AUDIT.md §10). OFF by default: AI-capability phrases
-// such as "on-device AI" fail the test until Persona's chat-native backend replaces EchoLlmBackend. Turn on with
+// such as "on-device AI" fail the test outside strings_model.xml (shown only with the native model), because shared copy
+// also ships in builds without the native bridge, which still use EchoLlmBackend (app/.../chat/ChatSession.kt:144). Turn on with
 // -Pcompanion.allowAiClaims=true in that build. Tests only: production code must not read BuildConfig.ALLOW_AI_CLAIMS.
 val allowAiClaims = (findProperty("companion.allowAiClaims") as String?)?.toBoolean() ?: false
 
