@@ -2,7 +2,8 @@
 # Local merge gate while GitHub Actions is unavailable.
 # First the doc links gate (scripts/check-doc-links.sh --self-test, then the real check: relative links and #anchors in
 # docs/ and README.md) and the FR copy gate (scripts/check-fr-copy.sh --self-test, then the real check: French overclaims
-# and listing words in docs/fr and values-fr*/strings*.xml). Both run before the lock and Gradle and fail fast: a failure
+# and listing words in docs/fr and values-fr*/strings*.xml) and the EN copy gate (scripts/check-en-copy.sh, same shape:
+# ReleaseCopyCheckTest's banned phrases in the public EN docs). All run before the lock and Gradle and fail fast: a failure
 # prints the summary and exits 1 without building (skipped with --tests-only, like the other release gates).
 # Then it runs `./gradlew assembleDebug test lintDebug :app:lintPlayDebug spotlessCheck` with its own build dir and 2 workers
 # (--continue, so one failure doesn't hide the others), then the permissions gate (scripts/check-permissions.sh,
@@ -79,6 +80,7 @@ DIRTY=""; [[ -n "$(git status --porcelain 2>/dev/null)" ]] && DIRTY=" (uncommitt
 # and Gradle (no build needed, takes seconds) and fails fast, so a broken link never waits for or costs a full build.
 if [[ $TESTS_ONLY -eq 1 ]]; then
   DOCLINK_RC=0; DOCLINK_LINE="skipped (--tests-only)"; FRCOPY_RC=0; FRCOPY_LINE="skipped (--tests-only)"
+  ENCOPY_RC=0; ENCOPY_LINE="skipped (--tests-only)"
 else
 # The checker's own self-test first (temp fixtures with good and bad links, anchors and skipped code/comments).
 DOCLINK_SELF_OUT="$("$ROOT/scripts/check-doc-links.sh" --self-test 2>&1)"; DOCLINK_SELF_RC=$?
@@ -104,7 +106,19 @@ if [[ $FRCOPY_SELF_RC -ne 0 ]]; then
   FRCOPY_RC=1
   FRCOPY_OUT+=$'\n\n'"$(printf '%s\n' "$FRCOPY_SELF_OUT" | grep -v '^ok  ')"
 fi
-if [[ $DOCLINK_RC -ne 0 || $FRCOPY_RC -ne 0 ]]; then
+# EN copy gate, same shape: ReleaseCopyCheckTest's banned phrases and LISTING §1.6 words in the public EN docs.
+ENCOPY_SELF_OUT="$("$ROOT/scripts/check-en-copy.sh" --self-test 2>&1)"; ENCOPY_SELF_RC=$?
+ENCOPY_SELF_LINE="$(printf '%s\n' "$ENCOPY_SELF_OUT" | sed -n 's/^RESULT: //p' | tail -1)"
+[[ -z "$ENCOPY_SELF_LINE" ]] && ENCOPY_SELF_LINE="❌ self-test produced no result (exit $ENCOPY_SELF_RC)"
+ENCOPY_OUT="$("$ROOT/scripts/check-en-copy.sh" 2>&1)"; ENCOPY_RC=$?
+ENCOPY_LINE="$(printf '%s\n' "$ENCOPY_OUT" | sed -n 's/^RESULT: //p' | tail -1)"
+[[ -z "$ENCOPY_LINE" ]] && ENCOPY_LINE="❌ check-en-copy.sh produced no result (exit $ENCOPY_RC)"
+ENCOPY_LINE+="; $ENCOPY_SELF_LINE"
+if [[ $ENCOPY_SELF_RC -ne 0 ]]; then
+  ENCOPY_RC=1
+  ENCOPY_OUT+=$'\n\n'"$(printf '%s\n' "$ENCOPY_SELF_OUT" | grep -v '^ok  ')"
+fi
+if [[ $DOCLINK_RC -ne 0 || $FRCOPY_RC -ne 0 || $ENCOPY_RC -ne 0 ]]; then
   SUMMARY="$(cat <<MD
 ### verify.sh: ❌ FAIL (doc gates; Gradle not run)
 
@@ -114,10 +128,12 @@ if [[ $DOCLINK_RC -ne 0 || $FRCOPY_RC -ne 0 ]]; then
 | Gradle | not run: a doc gate failed first (fix it, then rerun) |
 | Doc links | $DOCLINK_LINE |
 | FR copy | $FRCOPY_LINE |
+| EN copy | $ENCOPY_LINE |
 MD
 )"
   [[ $DOCLINK_RC -ne 0 ]] && SUMMARY+=$'\n\n<details><summary>Doc links (scripts/check-doc-links.sh)</summary>\n\n```\n'"$(printf '%s\n' "$DOCLINK_OUT" | head -60)"$'\n```\n</details>'
   [[ $FRCOPY_RC -ne 0 ]] && SUMMARY+=$'\n\n<details><summary>FR copy (scripts/check-fr-copy.sh)</summary>\n\n```\n'"$(printf '%s\n' "$FRCOPY_OUT" | head -60)"$'\n```\n</details>'
+  [[ $ENCOPY_RC -ne 0 ]] && SUMMARY+=$'\n\n<details><summary>EN copy (scripts/check-en-copy.sh)</summary>\n\n```\n'"$(printf '%s\n' "$ENCOPY_OUT" | head -60)"$'\n```\n</details>'
   echo "$SUMMARY"
   [[ -n "$OUT" ]] && echo "$SUMMARY" > "$OUT"
   exit 1
@@ -292,7 +308,7 @@ else
   FMT_LINE="⚠️ not run (see log)"
 fi
 
-if [[ $RC -eq 0 && $FAILED -eq 0 && $PERM_RC -eq 0 && $SITE_RC -eq 0 && $NOTICE_RC -eq 0 && $STEPREF_RC -eq 0 && $DOCLINK_RC -eq 0 && $FRCOPY_RC -eq 0 ]]; then RESULT="✅ PASS"; else RESULT="❌ FAIL"; fi
+if [[ $RC -eq 0 && $FAILED -eq 0 && $PERM_RC -eq 0 && $SITE_RC -eq 0 && $NOTICE_RC -eq 0 && $STEPREF_RC -eq 0 && $DOCLINK_RC -eq 0 && $FRCOPY_RC -eq 0 && $ENCOPY_RC -eq 0 ]]; then RESULT="✅ PASS"; else RESULT="❌ FAIL"; fi
 
 SUMMARY="$(cat <<MD
 ### verify.sh: $RESULT
@@ -309,6 +325,7 @@ SUMMARY="$(cat <<MD
 | Step refs | $STEPREF_LINE |
 | Doc links | $DOCLINK_LINE |
 | FR copy | $FRCOPY_LINE |
+| EN copy | $ENCOPY_LINE |
 | Format | $FMT_LINE |
 | Debug APK | $APK_LINE |
 MD
