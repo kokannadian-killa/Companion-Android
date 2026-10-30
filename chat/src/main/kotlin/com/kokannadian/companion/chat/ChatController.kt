@@ -5,6 +5,7 @@ import com.kokannadian.companion.chat.intent.IntentParser
 import com.kokannadian.companion.chat.json.MiniJson
 import com.kokannadian.companion.chat.llm.ToolCallParser
 import com.kokannadian.companion.chat.persona.PersonaLines
+import com.kokannadian.companion.chat.report.ReplyContext
 import com.kokannadian.companion.chat.safety.KeywordReplySafety
 import com.kokannadian.companion.chat.safety.ReplySafety
 import com.kokannadian.companion.chat.safety.SafetyVerdict
@@ -33,13 +34,19 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-/** One bubble in the chat list. */
+/**
+ * One bubble in the chat list. [reportable] is true for every finished AI reply (persona lines and safety
+ * replacements included; docs/REPORTING.md). [hidden] = the user chose "Hide this reply" when reporting it.
+ */
 data class UiMessage(
     val id: Long,
     val fromUser: Boolean,
     val text: String,
     val streaming: Boolean = false,
-)
+    val hidden: Boolean = false,
+) {
+    val reportable: Boolean get() = !fromUser && !streaming
+}
 
 /** Something the UI must ask the user before the chat can continue. */
 sealed interface PendingAction {
@@ -129,6 +136,8 @@ class ChatController(
      * long-lived session scope (the same one it gives the registry). null = not observed.
      */
     private val expiryScope: CoroutineScope? = null,
+    /** Id recorded in reports for LLM-written replies (e.g. the loaded ModelCatalog id). */
+    private val modelId: () -> String = { backend.id },
 ) : ChatEngine {
     private val _state = MutableStateFlow(ChatUiState())
     val state: StateFlow<ChatUiState> = _state.asStateFlow()
@@ -141,6 +150,15 @@ class ChatController(
     private var variant = 0
     private var nextId = 1L
     private val lock = Mutex()
+
+    /** Report context for each AI bubble id, in memory only; pruned with the bubble list. */
+    private val replyContexts = HashMap<Long, ReplyContext>()
+
+    /** The user's last typed message (the "message before this reply" for reports). */
+    private var lastUserText: String? = null
+
+    /** Who wrote the reply of the turn in progress: [ReplyContext.MODEL_PERSONA], [ReplyContext.MODEL_INTENT] or the model id. */
+    private var turnSource = ReplyContext.MODEL_PERSONA
 
     /** Tool + exact args of a card that expired, offered again once ("want me to ask again?"). */
     private var reOffer: Pair<String, String>? = null
@@ -168,6 +186,17 @@ class ChatController(
         if (!s.busy && !reacting) setAvatar(resting())
     }
 
+    /** What a report of AI bubble [messageId] should carry; null for user bubbles or unknown ids. */
+    fun replyContext(messageId: Long): ReplyContext? = synchronized(replyContexts) { replyContexts[messageId] }
+
+    /** "Hide this reply in the chat" (or show it again): only the bubble collapses; reports keep the full text. */
+    fun setReplyHidden(
+        messageId: Long,
+        hidden: Boolean,
+    ) = _state.update { s ->
+        s.copy(messages = s.messages.map { if (it.id == messageId && !it.fromUser) it.copy(hidden = hidden) else it })
+    }
+
     /** Swap the persona prompt (e.g. after the user renames her); history is kept. */
     fun updateSystemPrompt(prompt: String) =
         synchronized(messages) {
@@ -180,6 +209,7 @@ class ChatController(
             val text = userText.trim()
             if (text.isEmpty()) return@withLock ""
             addBubble(fromUser = true, text = text)
+            lastUserText = text
             record(ChatMessage(ChatMessage.Role.USER, text))
             rememberTurn(text)
 
@@ -348,6 +378,7 @@ class ChatController(
     ): String {
         busy(true)
         setAvatar(AvatarState.THINKING)
+        turnSource = ReplyContext.MODEL_PERSONA
         val final: String
         val reaction: AvatarState?
         try {
@@ -374,6 +405,7 @@ class ChatController(
                 }
             val verdict = review(userText, draft.text)
             final = KeywordReplySafety.replacementOf(verdict) ?: draft.text
+            val source = if (verdict != SafetyVerdict.Allow || draft !== produced) ReplyContext.MODEL_PERSONA else turnSource
             reaction =
                 when {
                     verdict != SafetyVerdict.Allow -> null // a safety replacement never celebrates or frets
@@ -382,7 +414,7 @@ class ChatController(
                     else -> null
                 }
             record(ChatMessage(ChatMessage.Role.ASSISTANT, final))
-            stream(final)
+            stream(final, ReplyContext(lastUserText, verdictLabel(verdict), source))
         } finally {
             busy(false)
         }
@@ -396,8 +428,14 @@ class ChatController(
 
     private suspend fun draftFor(text: String): Draft =
         when (val intent = parser.parse(text)) {
-            is Intent.Tool -> runTool(intent.toolName, intent.argsJson)
-            is Intent.NeedsDetail -> Draft(lines.askFor(intent.toolName, intent.missing))
+            is Intent.Tool -> {
+                turnSource = ReplyContext.MODEL_INTENT
+                runTool(intent.toolName, intent.argsJson)
+            }
+            is Intent.NeedsDetail -> {
+                turnSource = ReplyContext.MODEL_INTENT
+                Draft(lines.askFor(intent.toolName, intent.missing))
+            }
             Intent.Unrecognised -> llmDraft()
         }
 
@@ -423,6 +461,7 @@ class ChatController(
             record(toolMessage(bad.name, ToolResult.failure(why)))
             return Draft(lines.toolCallFailed(variant), Outcome.TOOL_FAILED)
         }
+        if (reply.text.isNotBlank()) turnSource = modelId()
         return Draft(reply.text.ifBlank { "Hmm, I lost my train of thought. Say that again?" })
     }
 
@@ -564,9 +603,13 @@ class ChatController(
 
     // ---- state helpers -------------------------------------------------------------------------
 
-    private suspend fun stream(text: String) {
+    private suspend fun stream(
+        text: String,
+        context: ReplyContext,
+    ) {
         setAvatar(AvatarState.TALKING)
         val id = addBubble(fromUser = false, text = "", streaming = true)
+        synchronized(replyContexts) { replyContexts[id] = context }
         val words = Regex("\\S+\\s*").findAll(text).map { it.value }.toList()
         val sb = StringBuilder()
         for (w in words) {
@@ -617,6 +660,8 @@ class ChatController(
     ): Long {
         val id = nextId++
         _state.update { it.copy(messages = it.messages + UiMessage(id, fromUser, text, streaming)) }
+        val live = _state.value.messages.mapTo(HashSet()) { it.id }
+        synchronized(replyContexts) { replyContexts.keys.retainAll(live) } // dropped when its bubble is gone
         return id
     }
 
@@ -625,6 +670,14 @@ class ChatController(
         text: String,
         streaming: Boolean,
     ) = _state.update { s -> s.copy(messages = s.messages.map { if (it.id == id) it.copy(text = text, streaming = streaming) else it }) }
+
+    private fun verdictLabel(v: SafetyVerdict): String =
+        when (v) {
+            SafetyVerdict.Allow -> "Allow"
+            is SafetyVerdict.Deflect -> "Deflect: ${v.reason}"
+            is SafetyVerdict.Refuse -> "Refuse: ${v.reason}"
+            is SafetyVerdict.Support -> "Support: ${v.reason}"
+        }
 
     private fun record(m: ChatMessage) = synchronized(messages) { messages += m }
 
