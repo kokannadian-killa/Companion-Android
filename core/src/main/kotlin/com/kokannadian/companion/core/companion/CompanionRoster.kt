@@ -21,6 +21,7 @@ object CompanionRoster {
                 voiceHint = VoiceHints.FEMALE_BRIGHT,
                 avatarSetId = AvatarSets.MAYA,
                 vibe = "Bright and playful. Teases you, then cheers you on.",
+                defaultStyle = CompanionStyle(concise = 55, calm = 25), // research §6.1 short sentences; §7 energy high, playful
             ),
             CompanionProfile(
                 id = ADULT_WOMAN,
@@ -29,6 +30,7 @@ object CompanionRoster {
                 voiceHint = VoiceHints.FEMALE_WARM,
                 avatarSetId = ADULT_WOMAN,
                 vibe = "Warm and wry. Has her life together and helps you sort yours.",
+                defaultStyle = CompanionStyle(concise = 40, calm = 55), // research §6.2 full, relaxed sentences; §7 energy medium, grounded
             ),
             CompanionProfile(
                 id = YOUNG_MAN,
@@ -37,6 +39,7 @@ object CompanionRoster {
                 voiceHint = VoiceHints.MALE_BRIGHT,
                 avatarSetId = YOUNG_MAN,
                 vibe = "Easygoing hype guy. Loyal, goofy, always in your corner.",
+                defaultStyle = CompanionStyle(concise = 45, calm = 30), // research §6.3 casual, upbeat; §7 energy high, goofy
             ),
             CompanionProfile(
                 id = ADULT_MAN,
@@ -45,6 +48,7 @@ object CompanionRoster {
                 voiceHint = VoiceHints.MALE_DEEP,
                 avatarSetId = ADULT_MAN,
                 vibe = "Calm and steady. Listens first, dry sense of humour.",
+                defaultStyle = CompanionStyle(concise = 65, calm = 75), // research §6.4 low-key, economical; §7 energy low, calm
             ),
         )
 

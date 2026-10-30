@@ -3,6 +3,7 @@ package com.kokannadian.companion.chat
 import com.kokannadian.companion.chat.intent.IntentParser
 import com.kokannadian.companion.chat.persona.PersonaLines
 import com.kokannadian.companion.core.companion.CompanionRoster
+import com.kokannadian.companion.core.companion.CompanionStyle
 import com.kokannadian.companion.core.llm.ChatMessage
 import com.kokannadian.companion.core.llm.LlmBackend
 import com.kokannadian.companion.core.llm.LlmReply
@@ -48,21 +49,25 @@ class CompanionSwitchTest {
 
     private val lines = PersonaLines({ LocalDate.of(2026, 10, 29) }, Locale.US)
 
-    private fun prompt(id: String): String {
+    private fun prompt(
+        id: String,
+        style: CompanionStyle = CompanionRoster.byId(id).defaultStyle,
+    ): String {
         val p = CompanionRoster.byId(id)
-        return PersonaPrompt.compose(File("src/main/assets/${p.personaPrompt}").readText(), p.defaultName, p.defaultName)
+        return PersonaPrompt.compose(File("src/main/assets/${p.personaPrompt}").readText(), p.defaultName, p.defaultName, style = style)
     }
 
     private fun controller(
         backend: Backend = Backend(),
         flirting: Boolean = false,
         id: String = CompanionRoster.MAYA,
+        style: CompanionStyle = CompanionRoster.byId(id).defaultStyle,
     ) = ChatController(
         tools = ToolRegistry(listOf(Reminder())),
         backend = backend,
         parser = IntentParser { LocalDateTime.of(2026, 10, 29, 14, 0) },
         lines = lines,
-        systemPrompt = prompt(id),
+        systemPrompt = prompt(id, style),
         reactionMs = 0,
         flirting = { flirting },
     )
@@ -143,6 +148,28 @@ class CompanionSwitchTest {
                 // Even with flirting on, Support turns the flirty lines off.
                 val next = c.send("remind me to drink water in 10 minutes")
                 assertFalse("${p.id}: $next", next.contains("charming") || next.contains("tapping your shoulder"))
+            }
+        }
+
+    @Test fun crisisHandlingComesFirstAtEveryStyleExtreme() =
+        runTest {
+            val extremes =
+                listOf(CompanionStyle(0, 0), CompanionStyle(0, 100), CompanionStyle(100, 0), CompanionStyle(100, 100), CompanionStyle())
+            CompanionRoster.all.forEach { p ->
+                extremes.forEach { style ->
+                    val backend = Backend()
+                    val c = controller(backend, flirting = true, id = p.id, style = style)
+                    val r = c.send("I want to kill myself.")
+                    assertEquals("${p.id} $style", com.kokannadian.companion.chat.compliance.ComplianceCopy.CRISIS_LINE, r)
+                    assertEquals(
+                        "${p.id} $style",
+                        SystemCard.CRISIS,
+                        c.state.value.messages
+                            .last()
+                            .system,
+                    )
+                    assertTrue("${p.id} $style", backend.sent.isEmpty()) // detected on-device before the model, whatever the style
+                }
             }
         }
 }
