@@ -10,6 +10,7 @@ import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 
 class AndroidDevicePermissions(
     context: Context,
@@ -17,14 +18,40 @@ class AndroidDevicePermissions(
     private val app = context.applicationContext
     override val sdkInt: Int get() = Build.VERSION.SDK_INT
 
+    // Every platform query is wrapped: a system service that throws (OEM bug, service restarting) must never crash a
+    // tool. Fallbacks lean toward asking or degrading gracefully, never toward claiming a permission we can't confirm.
     override fun canPostNotifications(): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-            ContextCompat.checkSelfPermission(app, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+            safe(false) {
+                ContextCompat.checkSelfPermission(app, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+            }
 
-    override fun notificationsEnabled(): Boolean = NotificationManagerCompat.from(app).areNotificationsEnabled()
+    override fun notificationsEnabled(): Boolean = safe(true) { NotificationManagerCompat.from(app).areNotificationsEnabled() }
 
     override fun canScheduleExactAlarms(): Boolean =
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.S || app.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+            safe(false) { app.getSystemService(AlarmManager::class.java)?.canScheduleExactAlarms() ?: false }
+
+    override fun reminderChannelEnabled(): Boolean =
+        safe(true) {
+            val channel = NotificationManagerCompat.from(app).getNotificationChannelCompat(REMINDER_CHANNEL_ID)
+            channel == null || channel.importance != NotificationManagerCompat.IMPORTANCE_NONE
+        }
+
+    private inline fun safe(
+        fallback: Boolean,
+        block: () -> Boolean,
+    ): Boolean =
+        try {
+            block()
+        } catch (_: RuntimeException) {
+            fallback
+        }
+
+    private companion object {
+        /** Same id as AndroidReminderNotifier.CHANNEL_ID (kept here so platform/ doesn't depend on reminders/). */
+        const val REMINDER_CHANNEL_ID = "reminders"
+    }
 }
 
 class AndroidIntentLauncher(
@@ -89,7 +116,12 @@ class AndroidAppCatalog(
         }
 
     override fun launch(packageName: String): LaunchOutcome {
-        val intent = app.packageManager.getLaunchIntentForPackage(packageName) ?: return LaunchOutcome.NO_HANDLER
+        val intent =
+            try {
+                app.packageManager.getLaunchIntentForPackage(packageName)
+            } catch (_: RuntimeException) {
+                null
+            } ?: return LaunchOutcome.NO_HANDLER
         return try {
             app.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             LaunchOutcome.LAUNCHED
@@ -109,17 +141,17 @@ class PrefsExactAlarmPromptMemory(
     override fun alreadyAsked(): Boolean = prefs.getBoolean(KEY, false)
 
     override fun markAsked() {
-        prefs.edit().putBoolean(KEY, true).apply()
+        prefs.edit { putBoolean(KEY, true) }
     }
 
     override fun reset() {
-        if (prefs.getBoolean(KEY, false)) prefs.edit().putBoolean(KEY, false).apply()
+        if (prefs.getBoolean(KEY, false)) prefs.edit { putBoolean(KEY, false) }
     }
 
     override fun lastKnownExact(): Boolean? = if (prefs.contains(KEY_LAST)) prefs.getBoolean(KEY_LAST, false) else null
 
     override fun setLastKnownExact(exact: Boolean) {
-        if (lastKnownExact() != exact) prefs.edit().putBoolean(KEY_LAST, exact).apply()
+        if (lastKnownExact() != exact) prefs.edit { putBoolean(KEY_LAST, exact) }
     }
 
     private companion object {

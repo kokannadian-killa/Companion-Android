@@ -1,6 +1,7 @@
 package com.kokannadian.companion.actions.apps
 
 import android.content.Context
+import androidx.core.content.edit
 import com.kokannadian.companion.actions.platform.AppCatalog
 import com.kokannadian.companion.core.tools.GetApp
 import org.json.JSONObject
@@ -74,11 +75,11 @@ class PrefsPendingResumeStore(
                 .put("app", resume.appName)
                 .put("package", resume.packageName ?: "")
                 .put("saved_at", resume.savedAtEpochMillis)
-        prefs.edit().putString(KEY, o.toString()).apply()
+        prefs.edit { putString(KEY, o.toString()) }
     }
 
     override fun clear() {
-        prefs.edit().remove(KEY).apply()
+        prefs.edit { remove(KEY) }
     }
 
     internal companion object {
@@ -99,6 +100,7 @@ class AppResume(
     private val clock: Clock,
 ) {
     /** Remember [resume] (replaces any older one). */
+    @Synchronized
     fun remember(resume: PendingResume) = store.put(resume)
 
     /** The remembered request if it may be offered now; expired ones are cleared here. Doesn't clear a ready one. */
@@ -112,7 +114,24 @@ class AppResume(
         return if (installed(p)) p else null
     }
 
+    @Synchronized
     fun clear() = store.clear()
+
+    /**
+     * Clear the remembered request only if it is still the one that was offered (same tool, args and saved time), so a
+     * newer get_app request remembered while that card was being shown is kept. @return whether it was cleared.
+     */
+    @Synchronized
+    fun clearIfSame(
+        tool: String,
+        argsJson: String,
+        savedAtEpochMillis: Long,
+    ): Boolean {
+        val p = store.get() ?: return false
+        if (p.tool != tool || p.argsJson != argsJson || p.savedAtEpochMillis != savedAtEpochMillis) return false
+        store.clear()
+        return true
+    }
 
     private fun installed(p: PendingResume): Boolean =
         runCatching {

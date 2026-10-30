@@ -636,6 +636,81 @@ class ChatControllerTest {
         assertTrue(done, ActionClaims.claimsDone(done))
     }
 
+    // ---- exact alarms are optional for set_reminder (Android 14+ denies SCHEDULE_EXACT_ALARM by default) ----
+
+    private val lateNote = "Reminder set. Without the Alarms & reminders permission it may be up to about an hour late."
+
+    @Test fun exactAlarmDenialReDispatchesAndReturnsOkWithTheLateNote() = runTest {
+        val rem = gatedReminder(ToolResult.permissionRequired("android.permission.SCHEDULE_EXACT_ALARM", "exact"), ToolResult.success(lateNote))
+        val c = ChatController(tools = ToolRegistry(listOf(rem), clock = { now }), backend = backend, systemPrompt = "t", reactionMs = 0, clock = { now })
+        c.send("remind me to call mom in 10 minutes")
+        c.respondToConfirmation(true)
+        assertEquals("android.permission.SCHEDULE_EXACT_ALARM", (c.state.value.pending as PendingAction.Permission).permission)
+        val r = c.onPermissionResult(granted = false)
+        assertEquals("re-dispatched once, with the same approval (no second card)", 2, rem.calls.size)
+        assertNull(c.state.value.pending)
+        assertTrue(r, ActionClaims.claimsDone(r))
+        val tool = c.history.last { it.role == ChatMessage.Role.TOOL }
+        assertFalse(tool.content, tool.content.contains("Permission denied"))
+        assertTrue(tool.content, tool.content.contains("up to about an hour late"))
+    }
+
+    @Test fun exactAlarmSettingsLeftOffViaAllowAlsoSetsTheReminder() = runTest {
+        val rem = gatedReminder(ToolResult.permissionRequired("android.permission.SCHEDULE_EXACT_ALARM", "exact"), ToolResult.success(lateNote))
+        val req = FakeRequester(PermissionStatus.DENIED)
+        val c = ChatController(
+            tools = ToolRegistry(listOf(rem), clock = { now }),
+            backend = backend,
+            systemPrompt = "t",
+            reactionMs = 0,
+            clock = { now },
+            permissionRequester = req,
+        )
+        c.send("remind me to call mom in 10 minutes")
+        c.respondToConfirmation(true)
+        val r = c.allowPermission() // the user came back from Alarms & reminders with it still off
+        assertEquals(listOf(CompanionPermission.EXACT_ALARMS), req.asked)
+        assertEquals(2, rem.calls.size)
+        assertNull(c.state.value.pending)
+        assertTrue(r, ActionClaims.claimsDone(r))
+    }
+
+    @Test fun notificationDenialForAReminderIsStillDenied() = runTest {
+        val rem = gatedReminder(ToolResult.permissionRequired("android.permission.POST_NOTIFICATIONS", "notifs"), ToolResult.success("Reminder set"))
+        val c = ChatController(tools = ToolRegistry(listOf(rem), clock = { now }), backend = backend, systemPrompt = "t", reactionMs = 0, clock = { now })
+        c.send("remind me to call mom in 10 minutes")
+        c.respondToConfirmation(true)
+        val r = c.onPermissionResult(granted = false)
+        assertEquals(1, rem.calls.size)
+        assertFalse(r, ActionClaims.claimsDone(r))
+        assertTrue(c.history.last { it.role == ChatMessage.Role.TOOL }.content.contains("Permission denied"))
+    }
+
+    @Test fun exactAlarmDenialAfterANotificationGrantNeedsTheUsualFreshCardNotADenial() = runTest {
+        val rem = gatedReminder(
+            ToolResult.permissionRequired("android.permission.POST_NOTIFICATIONS", "notifs"),
+            ToolResult.permissionRequired("android.permission.SCHEDULE_EXACT_ALARM", "exact"),
+            ToolResult.success(lateNote),
+        )
+        val c = ChatController(tools = ToolRegistry(listOf(rem), clock = { now }), backend = backend, systemPrompt = "t", reactionMs = 0, clock = { now })
+        c.send("remind me to call mom in 10 minutes")
+        c.respondToConfirmation(true)
+        c.onPermissionResult(granted = true)
+        val ask = c.onPermissionResult(granted = false) // exact alarms: no
+        assertTrue("one approval-free retry was spent: a fresh Allow card", c.state.value.pending is PendingAction.Confirm)
+        assertFalse(ask, ActionClaims.claimsDone(ask))
+        assertFalse(c.history.any { it.role == ChatMessage.Role.TOOL && it.content.contains("Permission denied") })
+        val done = c.respondToConfirmation(true)
+        assertEquals(3, rem.calls.size)
+        assertTrue(done, ActionClaims.claimsDone(done))
+    }
+
+    @Test fun exactAlarmsAreOptionalOnlyForSetReminder() {
+        assertTrue(ChatController.optionalPermission(ToolNames.SET_REMINDER, "android.permission.SCHEDULE_EXACT_ALARM"))
+        assertFalse(ChatController.optionalPermission(ToolNames.SET_REMINDER, "android.permission.POST_NOTIFICATIONS"))
+        assertFalse(ChatController.optionalPermission(ToolNames.SET_ALARM, "android.permission.SCHEDULE_EXACT_ALARM"))
+    }
+
     @Test fun stubRequesterUnknownCountsAsNotGranted() = runTest {
         val c = ChatController(
             tools = ToolRegistry(listOf(alarm)),

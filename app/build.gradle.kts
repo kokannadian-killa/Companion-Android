@@ -1,6 +1,10 @@
+import com.android.build.api.artifact.SingleArtifact
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import java.security.MessageDigest
+import java.util.zip.ZipFile
+
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
 }
 
@@ -42,10 +46,33 @@ val buildTime: String =
 
 // ---- Licensing flags (docs/PLAY_SUBMISSION.md §6) ----
 // Release enforces the trial/paywall by default; debug never does. Overrides (Gradle properties):
-//   -PforceUnlocked=true    release build that is always unlocked (closed-test APKs for testers)
+//   -PforceUnlocked=true    release build that is always unlocked (sideloaded test APKs only; Play closed tests use
+//                           -PplayBilling=true with licence testers, docs/PLAY_SUBMISSION.md §6)
 //   -PenforceLicensing=true debug build with the trial + paywall on (exercises FakeBillingGateway)
 val forceUnlocked: Boolean = providers.gradleProperty("forceUnlocked").orNull.toBoolean()
 val enforceLicensingInDebug: Boolean = providers.gradleProperty("enforceLicensing").orNull.toBoolean()
+
+// ---- Play Billing (docs/PLAY_SUBMISSION.md §6) ----
+// Off by default: every release build keeps UnavailableBillingGateway and doesn't contain the Play Billing Library.
+//   -PplayBilling=true        playRelease (the only release variant; directRelease is disabled below) uses
+//                             PlayBillingGateway (:licensing-play). Debug builds keep FakeBillingGateway.
+//   -PunlockProductId=<id>    the Play Console product ID of the one-time unlock (Ko creates it; docs/STORE.md 7–8)
+// The default ID is a deliberate placeholder (uppercase, so Play would never accept it as a real product ID).
+val playBilling: Boolean = providers.gradleProperty("playBilling").orNull.toBoolean()
+val unlockProductIdPlaceholder = "TODO_KO_full_unlock"
+val unlockProductId: String =
+    providers
+        .gradleProperty("unlockProductId")
+        .orNull
+        ?.trim()
+        ?.also { require(Regex("[a-z0-9][a-z0-9._]*").matches(it)) { "-PunlockProductId must be a Play product ID (a-z 0-9 . _)" } }
+        ?: unlockProductIdPlaceholder
+if (playBilling && unlockProductId == unlockProductIdPlaceholder) {
+    gradle.startParameter.taskNames
+        .map { it.substringAfterLast(':') }
+        .firstOrNull { Regex("bundle.*Release").matches(it) }
+        ?.let { throw GradleException("$it: -PplayBilling=true needs -PunlockProductId=<the Play Console product ID>") }
+}
 
 // ---- Privacy policy link (docs/PRIVACY.md Part B) ----
 // Empty by default, so Settings hides the "Privacy policy" row. Set it with -PprivacyPolicyUrl=https://…
@@ -139,11 +166,22 @@ android {
             dimension = "distribution"
             isDefault = true
             buildConfigField("boolean", "OVERLAY_ENABLED", "true")
+            buildConfigField("boolean", "PLAY_BILLING", "$playBilling")
+            buildConfigField("String", "UNLOCK_PRODUCT_ID", "\"$unlockProductId\"")
         }
         create("direct") {
             dimension = "distribution"
             buildConfigField("boolean", "OVERLAY_ENABLED", "true")
         }
+    }
+    // Release billing gateway (BillingGateways.create): billingOff = UnavailableBillingGateway; billingPlay =
+    // PlayBillingGateway. Debug builds always use FakeBillingGateway (src/debug). Only playRelease is wired: directRelease
+    // is disabled (androidComponents below); if it's re-enabled, give it src/billingOff/kotlin too or it won't compile.
+    sourceSets {
+        // AGP 9 built-in Kotlin compiles the `kotlin` source dirs; a dir added via `java.srcDir` isn't seen by Kotlin.
+        maybeCreate("playRelease")
+            .kotlin.directories
+            .add(if (playBilling) "src/billingPlay/kotlin" else "src/billingOff/kotlin")
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -182,7 +220,7 @@ fun collectModules(root: org.gradle.api.artifacts.result.ResolvedComponentResult
             .forEach { queue += it.selected }
     }
     return seen
-        .mapNotNull { it.id as? org.gradle.api.artifacts.component.ModuleComponentIdentifier }
+        .mapNotNull { it.id as? ModuleComponentIdentifier }
         .map { "${it.group}:${it.module}" }
         .distinct()
         .sorted()
@@ -191,6 +229,7 @@ fun collectModules(root: org.gradle.api.artifacts.result.ResolvedComponentResult
 val writeRuntimeArtifacts =
     tasks.register<WriteRuntimeArtifacts>("writeRuntimeArtifacts") {
         // :app has play/direct flavors that ship the same dependencies; the play release classpath stands for both.
+        // With -PplayBilling=true it also includes :licensing-play (Play Billing), so run the tests with that flag too.
         coordinates.set(
             configurations.named("playReleaseRuntimeClasspath").flatMap { cfg ->
                 cfg.incoming.resolutionResult.rootComponent
@@ -207,13 +246,194 @@ tasks.withType<Test>().configureEach {
     doFirst { systemProperty("companion.runtimeArtifacts", artifacts.get().asFile.absolutePath) }
 }
 
+// ---- Notices bundled inside Google libraries (Play Billing build): LICENSE-NOTES.md, docs/PRICING.md §6 ----
+// The Play Billing, Play services and transport AARs each carry third_party_licenses.json + .txt (Google's notice
+// format), and AGP does not package those files. playReleaseBundledNotices copies every notice from every playRelease
+// runtime library into generated assets (licences/bundled/, same 8-column index.tsv as the curated list), which
+// Settings > About > Open-source licences lists under its own heading. Only playRelease gets it: debug and direct
+// never include Play Billing. Without -PplayBilling=true no library carries notices, so the list is empty and hidden.
+// checkBundledLicenceNotices re-reads the libraries and fails if the merged playRelease assets miss any notice
+// (scripts/check-bundled-notices.sh, run by verify.sh and CI). Not the oss-licenses plugin: it keeps one text per
+// notice name, and Billing and Play services ship different texts under the same names (Kotlin, J2ObjC, Dagger).
+
+/** Reads Google's third_party_licenses.json/.txt pairs (root or META-INF/third_party_licenses/) from an AAR or JAR. */
+object BundledNoticeReader {
+    private val jsonPath = Regex("(META-INF/third_party_licenses/.+/)?third_party_licenses\\.json")
+
+    /** Each notice as its name and text, in the library's own order. Empty if the library carries none. */
+    fun read(library: File): List<Pair<String, String>> =
+        ZipFile(library).use { zip ->
+            zip.entries().toList().filter { jsonPath.matches(it.name) }.flatMap { json ->
+                val txtName = json.name.removeSuffix(".json") + ".txt"
+                val txt = zip.getEntry(txtName) ?: throw GradleException("${library.name}: $txtName is missing")
+                val bytes = zip.getInputStream(txt).use { it.readBytes() }
+
+                @Suppress("UNCHECKED_CAST")
+                val index = zip.getInputStream(json).use { groovy.json.JsonSlurper().parse(it) } as Map<String, Map<String, Number>>
+                index.map { (name, at) ->
+                    val start = at.getValue("start").toInt()
+                    val length = at["length"]?.toInt()?.takeIf { it > 0 } ?: (bytes.size - start)
+                    name to String(bytes, start, length, Charsets.UTF_8)
+                }
+            }
+        }
+
+    /** The shipped file: the notice name, a blank line, then its text, named by a hash of that content. */
+    fun content(
+        name: String,
+        text: String,
+    ): String = "$name\n\n$text"
+
+    fun fileName(content: String): String =
+        MessageDigest
+            .getInstance("SHA-256")
+            .digest(content.toByteArray())
+            .joinToString("") { "%02x".format(it) }
+            .take(16) + ".txt"
+
+    const val DIR = "licences/bundled"
+}
+
+abstract class BundledNoticesTask : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val libraries: ConfigurableFileCollection
+
+    /** Absolute library path to `group:artifact:version`. */
+    @get:Input
+    abstract val coordinates: MapProperty<String, String>
+
+    /** `group:artifact:version` to the library's notices, for every library that carries any, sorted. */
+    protected fun noticesByLibrary(): Map<String, List<Pair<String, String>>> =
+        coordinates
+            .get()
+            .mapNotNull { (path, gav) -> BundledNoticeReader.read(File(path)).takeIf { it.isNotEmpty() }?.let { gav to it } }
+            .toMap()
+            .toSortedMap()
+}
+
+/** Writes licences/bundled/index.tsv and texts/ into a generated assets directory of the variant. */
+abstract class ExtractBundledNotices : BundledNoticesTask() {
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun extract() {
+        val root = outputDir.get().asFile.apply { deleteRecursively() }
+        val texts = File(root, "${BundledNoticeReader.DIR}/texts").apply { mkdirs() }
+        val clean = { s: String -> s.replace(Regex("[\\t\\r\\n]+"), " ").trim() }
+        val rows =
+            noticesByLibrary().map { (gav, notices) ->
+                val (group, artifact, version) = gav.split(':')
+                val files =
+                    notices
+                        .map { (name, text) ->
+                            val content = BundledNoticeReader.content(clean(name), text)
+                            BundledNoticeReader.fileName(content).also { File(texts, it).writeText(content) }
+                        }.distinct()
+                listOf(
+                    "bundled-$group-$artifact",
+                    "$group:$artifact",
+                    version,
+                    "Third-party notices bundled in this Google library (${notices.size}): " +
+                        notices.joinToString(", ") { clean(it.first) },
+                    "See each notice",
+                    files.joinToString(";"),
+                    "https://maven.google.com/web/index.html#$gav",
+                    "$group:$artifact",
+                ).joinToString("\t")
+            }
+        File(root, "${BundledNoticeReader.DIR}/index.tsv").writeText(
+            "# Generated by :app:$name from the libraries' third_party_licenses.json/.txt. Do not edit.\n" +
+                rows.joinToString("") { "$it\n" },
+        )
+    }
+}
+
+/** Fails if any notice a runtime library carries is not in the variant's merged assets, word for word. */
+abstract class CheckBundledNotices : BundledNoticesTask() {
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val mergedAssets: DirectoryProperty
+
+    @get:OutputFile
+    abstract val report: RegularFileProperty
+
+    @TaskAction
+    fun check() {
+        val dir = File(mergedAssets.get().asFile, BundledNoticeReader.DIR)
+        val index = File(dir, "index.tsv")
+        val lines = if (index.isFile) index.readLines() else emptyList()
+        val rows = lines.filter { it.isNotBlank() && !it.startsWith("#") }.map { it.split('\t') }
+        val byLibrary = noticesByLibrary()
+        val missing =
+            byLibrary.flatMap { (gav, notices) ->
+                val ga = gav.substringBeforeLast(':')
+                val shipped = rows.filter { it.size == 8 && it[7] == ga }.flatMap { it[5].split(';') }.toSet()
+                notices
+                    .filterNot { (name, text) ->
+                        val content = BundledNoticeReader.content(name.replace(Regex("[\\t\\r\\n]+"), " ").trim(), text)
+                        val file = BundledNoticeReader.fileName(content)
+                        file in shipped && File(dir, "texts/$file").let { it.isFile && it.readText() == content }
+                    }.map { "$gav: ${it.first}" }
+            }
+        val total = byLibrary.values.sumOf { it.size }
+        val summary =
+            "${byLibrary.size} libraries carry $total third_party_licenses notices; " +
+                "${total - missing.size} shipped, ${missing.size} missing"
+        val details = byLibrary.map { (gav, n) -> "  $gav: ${n.size}" } + missing.map { "  MISSING $it" }
+        report.get().asFile.writeText((listOf(summary) + details).joinToString("\n", postfix = "\n"))
+        logger.lifecycle(summary)
+        if (missing.isNotEmpty()) throw GradleException("Bundled licence notices missing from the app:\n" + missing.joinToString("\n"))
+    }
+}
+
+androidComponents {
+    onVariants(selector().withFlavor("distribution" to "play").withBuildType("release")) { variant ->
+        val runtime =
+            variant.runtimeConfiguration.incoming
+                .artifactView { componentFilter { it is ModuleComponentIdentifier } }
+                .artifacts
+        val gavs =
+            runtime.resolvedArtifacts.map { all ->
+                all.associate { it.file.absolutePath to (it.id.componentIdentifier as ModuleComponentIdentifier).displayName }
+            }
+        val extract =
+            tasks.register<ExtractBundledNotices>("${variant.name}BundledNotices") {
+                libraries.from(runtime.artifactFiles)
+                coordinates.set(gavs)
+                outputDir.set(layout.buildDirectory.dir("generated/bundledNotices/${variant.name}"))
+            }
+        variant.sources.assets?.addGeneratedSourceDirectory(extract, ExtractBundledNotices::outputDir)
+        tasks.register<CheckBundledNotices>("checkBundledLicenceNotices") {
+            group = "verification"
+            description = "Fails if a playRelease runtime library carries third_party_licenses the app doesn't ship."
+            libraries.from(runtime.artifactFiles)
+            coordinates.set(gavs)
+            mergedAssets.set(variant.artifacts.get(SingleArtifact.ASSETS))
+            report.set(layout.buildDirectory.file("licences/bundled-notices-check.txt"))
+        }
+        // LicenceNoticesTest reads the generated list in the release unit tests (with -PplayBilling=true: billing notices).
+        val generated = extract.flatMap { it.outputDir }
+        tasks.matching { it.name == "test${variant.name.replaceFirstChar(Char::uppercase)}UnitTest" }.configureEach {
+            dependsOn(extract)
+            inputs.dir(generated)
+            doFirst { (this as Test).systemProperty("companion.bundledNotices", generated.get().asFile.absolutePath) }
+        }
+    }
+}
+
 // Unit tests run once, on the play flavor: the flavors differ only in BuildConfig today, so running the same app tests
 // for direct too would only double `./gradlew test` (and verify.sh) time. direct still compiles in assembleDebug.
 // Release: only playRelease exists. directRelease is disabled until direct actually differs from play (its own
 // OVERLAY_ENABLED, manifest or dependencies); re-enable it here then. So assembleRelease/bundleRelease build play only.
 androidComponents {
     beforeVariants(selector().withFlavor("distribution" to "direct")) { variant ->
-        variant.enableUnitTest = false
+        // AGP 9: the builder is a plain VariantBuilder here; host (unit) tests are switched off via HasHostTestsBuilder.
+        (variant as? com.android.build.api.variant.HasHostTestsBuilder)
+            ?.hostTests
+            ?.get(com.android.build.api.variant.HostTestBuilder.UNIT_TEST_TYPE)
+            ?.enable = false
     }
     beforeVariants(selector().withFlavor("distribution" to "direct").withBuildType("release")) { variant ->
         variant.enable = false
@@ -227,11 +447,19 @@ dependencies {
     implementation(project(":voice"))
     implementation(project(":avatar"))
     implementation(project(":licensing"))
+    // Play Billing Library only in play release builds that opt in (see "Play Billing" above).
+    // AGP 9 creates the flavor+build-type configurations (playReleaseImplementation) only when the variants are created,
+    // after this block runs, so add the dependency once that configuration appears.
+    if (playBilling) {
+        val licensingPlay = project(":licensing-play")
+        configurations.matching { it.name == "playReleaseImplementation" }.configureEach { dependencies.add(licensingPlay) }
+    }
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.process) // ProcessLifecycleOwner ON_START: get_app resume (ResumeCoordinator)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.kotlinx.coroutines.android)
@@ -246,6 +474,9 @@ dependencies {
     testImplementation(libs.org.json) // real org.json for the Reminders & Notes ViewModel test (android.jar has stubs)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
+    // Compose test clock for the opt-in store screenshot captures (StoreScreenCaptureTest); same BOM as androidTest.
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
 
     // Instrumentation tests (run on a device/emulator: ./gradlew connectedDebugAndroidTest)
     androidTestImplementation(libs.androidx.test.ext.junit)

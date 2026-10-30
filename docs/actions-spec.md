@@ -40,14 +40,17 @@ again" for that tool (`allowsAutoApprove`, off by default, revocable). Calendar 
 - **Permission order:** nothing is stored until all of these pass.
   1. API 33+ without POST_NOTIFICATIONS → `needsPermission = "android.permission.POST_NOTIFICATIONS"`.
   2. Notifications switched off in Settings → `notifications_disabled` error. This is not a runtime permission, so it doesn't go through needsPermission.
+     - The same error (message "Reminder notifications are turned off for this app in Settings…") when only the **Reminders** channel is blocked (`DevicePermissions.reminderChannelEnabled()`, importance NONE). A channel not created yet counts as enabled.
   3. API 31+ with exact alarms not allowed → `needsPermission = "android.permission.SCHEDULE_EXACT_ALARM"`, **once only** (remembered in prefs `companion_actions/exact_alarm_prompted`). The UI should open `Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM`.
      - Every later call schedules anyway: exact if allowed, otherwise `setAndAllowWhileIdle` (inexact), and the message adds "Without the Alarms & reminders permission it may be up to about an hour late…" (Android may defer inexact alarms up to ~1 h on 12+, more in Doze). The app name in that line comes from the launcher label (`@string/app_name`).
-     - The ask-once rule exists because ChatController doesn't retry after a denied permission. Declining must not make reminders impossible.
+     - **Exact alarms are optional for set_reminder** (Android 14+ denies `SCHEDULE_EXACT_ALARM` by default for new installs). When the user says no (Not now on the card, or back from Alarms & reminders with it still off), `ChatController` doesn't answer "Permission denied": it re-dispatches the call once with the same approval (`ChatController.OPTIONAL_PERMISSIONS`, set_reminder → SCHEDULE_EXACT_ALARM only). Since the one ask is spent, the retry schedules inexact and returns ok with the "may be up to about an hour late" note. If exact alarms were the second permission in the chain (after notifications), the usual fresh Allow card comes first. Denied notifications still end the call. Tests: `ExactAlarmDenialFlowTest` (real tools + real ChatController, Robolectric SDK 34 and 35, allowed and denied) and `ChatControllerTest`.
+     - The ask-once rule keeps declining from making reminders impossible, and stops the retry from asking again.
 - **Engine:** the reminder is persisted (`filesDir/companion_reminders.json`, atomic write) *before* the alarm is scheduled.
+  - **All or nothing:** if scheduling throws (AlarmManager's per-app limit, a platform SecurityException), `add()` cancels any half-armed alarm, removes the reminder again and the tool answers "I couldn't schedule that reminder, so I didn't save it." `cancel()` removes from the store first, then the alarms; a store failure changes nothing, a stray alarm left by a failed cancel finds no reminder and drops itself. `rescheduleAll()` skips (and logs) one reminder it can't re-arm instead of stopping. Full denial matrix: [TOOL-DENIALS.md](TOOL-DENIALS.md).
   - If `ReminderReceiver` fires more than 60 s early, it re-arms instead of notifying.
   - When it fires, it shows the notification, then removes the reminder (one-shot) or advances it by a wall-clock day/week (DST-safe).
   - **Safety net:** when the primary alarm is exact, a second, inexact alarm (`companion-reminder-backup://<id>`, own request code, FLAG_IMMUTABLE) is armed for the same time. Revoking exact-alarm access deletes exact alarms silently; the safety net still fires. Whichever fires first notifies and cancels the other; a late one finds the reminder gone or moved and only re-arms. Each occurrence is shown once. `cancel()` cancels both.
-  - **Notification fails** (notifications off / permission revoked): the reminder is **kept** with `missed=true` and logged, not deleted. It is retried on the next re-arm (below). A repeating one still advances.
+  - **Notification fails** (notifications off / permission revoked / Reminders channel blocked): the reminder is **kept** with `missed=true` and logged, not deleted. It is retried on the next re-arm (below). A repeating one still advances.
   - **Re-arm (`rescheduleAll`)** runs on **every process start** (`ActionsStartup`, a non-exported ContentProvider in :actions, so it covers Force stop + reopen), boot, app update, exact-access change, `TIME_SET` and `TIMEZONE_CHANGED`. It's idempotent (same PendingIntents are replaced). **Past-due behaviour:** anything past due (or missed) fires **once**, 5 s after the re-arm; a repeating reminder then moves to its next future time (missed days aren't replayed).
   - **Time zones:** one-shots keep their absolute instant (a 3 PM reminder set in Edmonton fires at 3 PM Edmonton time = 5 PM in Toronto). Repeating reminders keep their local time ("daily 8 AM" stays 8 AM in the new zone).
   - `RescheduleReceiver` re-registers everything on `BOOT_COMPLETED`, `MY_PACKAGE_REPLACED` and `SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED`. Reminders that came due while the phone was off fire 5 s later.
@@ -148,8 +151,23 @@ Offers the Play Store page for an app a request needs. It never installs anythin
   resumes and the package is installed (`getLaunchIntentForPackage`; for a search, an installed launcher app matching
   the name), Maya says "{App} is installed now. …" with a **new** card for the original request
   (`ToolRegistry.requestApproval`, which asks even if "don't ask again" is on). The entry is cleared when that card is
-  shown, on Not now / no install within **30 minutes** (expiry), and it is never run without that fresh Allow. It is
+  shown (`AppResume.clearIfSame`: only if the stored entry is still the one shown, same tool, args and saved time, so a
+  newer request remembered while it was up isn't lost), on Not now / no install within **30 minutes** (expiry), and it is never run without that fresh Allow. It is
   not offered while another card is up or a reply is streaming (kept for the next resume).
+- **Where the resume is noticed** (`ResumeCoordinator` in `:app`, one per process, deduped):
+  - Triggers: `MainActivity` / `ChatActivity` `onResume`; `ProcessLifecycleOwner` `ON_START` (androidx
+    `lifecycle-process`: the app came to the foreground through any screen); the home-screen overlay coming back
+    visible (home again, unlocked, chat closed, Show); and `ACTION_PACKAGE_ADDED` while the overlay is up (registered
+    by `OverlayService` at runtime; only launcher apps are visible to us, which is all we need).
+  - **A chat screen in front** → the new approval card right away, then that entry (only) is cleared.
+  - **Only the overlay showing** → no card yet. Maya goes to **ASKING** and shows a tappable bubble "{App} is
+    installed. Want me to finish what you asked?" for 12 s. Tapping her or the bubble asks for the fresh card
+    (`ToolRegistry.requestApproval`) and opens the chat with it showing; the user picks Allow or Not now there (the
+    overlay has no approval buttons; cards stay tap-only in the chat). The hint itself never runs anything.
+  - Deduped: one check at a time, each entry is hinted on the overlay at most once (after it times out, the chat still
+    offers the card the next time it opens), and the card clears the entry, so chat + overlay noticing together show one
+    offer. Never while a card is pending or a reply is streaming; a real card coming up drops the hint.
+  - The entry still goes on deny (it was cleared when its card was shown), on success, and on the 30-minute expiry.
 
 ## Play policy (docs/STORE.md §1)
 

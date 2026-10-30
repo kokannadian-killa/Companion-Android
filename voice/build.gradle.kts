@@ -2,7 +2,6 @@ import java.security.MessageDigest
 
 plugins {
     alias(libs.plugins.android.library)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
 }
 
@@ -68,7 +67,16 @@ val unpackSherpaOnnx by tasks.registering(Sync::class) {
     }
     into(sherpaDir)
 }
-android.sourceSets["main"].jniLibs.srcDir(sherpaDir.map { it.dir("jni") })
+// AGP 9 rejects Provider instances in the SourceSet API, so pass the resolved directory. The task dependency was never
+// carried by that Provider anyway: preBuild -> unpackSherpaOnnx (below) runs the unpack first.
+val sherpaJniDir =
+    sherpaDir
+        .get()
+        .dir("jni")
+        .asFile.path
+android.sourceSets["main"]
+    .jniLibs.directories
+    .add(sherpaJniDir)
 tasks.named("preBuild") { dependsOn(unpackSherpaOnnx) }
 
 dependencies {
@@ -84,6 +92,10 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.androidx.activity.compose)
+    // No direct lifecycle use here, but core-ktx/activity pull lifecycle 2.6.x into lint's checks classpath, whose
+    // lint.jar is too old for lint 9.5 (ObsoleteLintCustomCheck, the lifecycle checks are skipped). Align the lifecycle
+    // group with the version the app ships (gradle/libs.versions.toml) so those checks run here too.
+    constraints { implementation(libs.androidx.lifecycle.runtime.ktx) }
     debugImplementation(libs.compose.ui.tooling)
     implementation(files(sherpaDir.map { it.file("classes.jar") }).builtBy(unpackSherpaOnnx))
     testImplementation(libs.junit)

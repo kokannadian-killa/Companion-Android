@@ -8,8 +8,8 @@ import com.kokannadian.companion.BuildConfig
 import com.kokannadian.companion.licensing.AlwaysUnlockedEntitlementRepository
 import com.kokannadian.companion.licensing.EntitlementRepository
 import com.kokannadian.companion.licensing.android.trialEntitlementRepository
+import com.kokannadian.companion.licensing.billing.BillingActivityHost
 import com.kokannadian.companion.licensing.billing.BillingGateway
-import com.kokannadian.companion.licensing.billing.BillingHost
 import com.kokannadian.companion.licensing.billing.UnlockCoordinator
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,7 +21,8 @@ import kotlinx.coroutines.launch
  *
  * - [entitlements]: the DataStore-backed trial when [BuildConfig.LICENSING_ENFORCED], otherwise always Unlocked
  *   (debug builds and `-PforceUnlocked=true` tester builds; docs/PLAY_SUBMISSION.md §6).
- * - [billing]: `FakeBillingGateway` in debug, `UnavailableBillingGateway` in release (from the variant's [BillingGateways]).
+ * - [billing]: `FakeBillingGateway` in debug; in release `UnavailableBillingGateway`, or `PlayBillingGateway` for play
+ *   builds made with `-PplayBilling=true` (from the variant's [BillingGateways]).
  */
 class Licensing private constructor(
     app: Context,
@@ -30,10 +31,17 @@ class Licensing private constructor(
 
     val enforced: Boolean = BuildConfig.LICENSING_ENFORCED
     val entitlements: EntitlementRepository = entitlementsFor(enforced) { app.trialEntitlementRepository() }
-    val billing: BillingGateway = BillingGateways.create()
-    val coordinator = UnlockCoordinator(billing, entitlements)
+    val billing: BillingGateway = BillingGateways.create { app }
+
+    // With [scope]: a failed acknowledgement keeps being retried while the app runs, and on every store reconnect.
+    val coordinator = UnlockCoordinator(billing, entitlements, retryScope = scope)
     val sendGate = SendGate(entitlements)
     private val resumeSync = ResumeSync(entitlements, coordinator)
+
+    init {
+        // A pending payment that completes (or a purchase made outside the app): re-check and grant/acknowledge.
+        billing.setOnPurchasesChanged { scope.launch { coordinator.restore() } }
+    }
 
     /** Called on every activity ON_RESUME: save trial time, then re-check the purchase with the store. */
     fun onResume() {
@@ -75,5 +83,5 @@ class ResumeSync(
 
 /** The Activity a real store's purchase sheet needs. */
 class ActivityBillingHost(
-    val activity: Activity,
-) : BillingHost
+    override val activity: Activity,
+) : BillingActivityHost

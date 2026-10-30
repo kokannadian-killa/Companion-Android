@@ -2,28 +2,62 @@
 # Local merge gate while GitHub Actions is unavailable.
 # Runs `./gradlew assembleDebug test lintDebug :app:lintPlayDebug spotlessCheck` with its own build dir and 2 workers
 # (--continue, so one failure doesn't hide the others), then the permissions gate (scripts/check-permissions.sh,
-# merged manifest vs docs/DATA_SAFETY.md), the public pages gate (scripts/check-site.sh, site/ vs docs), then prints a Markdown summary to paste into PRs.
+# merged manifest vs docs/DATA_SAFETY.md), the public pages gate (scripts/check-site.sh, site/ vs docs), the bundled
+# notices gate (scripts/check-bundled-notices.sh, Play Billing build), then prints a Markdown summary to paste into PRs.
 #
-# Usage: scripts/verify.sh [--out FILE] [--fast] [extra gradle args...]
+# Usage: scripts/verify.sh [--out FILE] [--fast] [--tests-only] [--no-wait] [extra gradle args...]
 #   --fast             skip Android Lint (format check, build and unit tests still run)
+#   --tests-only       run only the unit tests (`test`): no APK, lint, format or release gates (flaky audits;
+#                      add --rerun-tasks to force every test to run again). Not a merge gate.
+#   --no-wait          exit 75 at once if another verify holds the machine-wide lock, instead of waiting
 #   VERIFY_BUILD_ROOT  where build outputs go (default: <repo>/.verify-build)
 #   Source /workspace/companion/env.sh first on the shared box (JDK, SDK, Gradle cache).
+#
+# One verify at a time per machine: every worktree takes an flock on the same absolute path
+# (/workspace/companion/.verify.lock), and a second run waits for the first to finish (two full builds at once have
+# run the 16 GB box out of memory). The holder (worktree, PID, start time) is written to .verify.lock.holder so a
+# waiting run can say who it is waiting for. The lock is a file descriptor, so the kernel releases it however this
+# script ends; the EXIT/INT/TERM traps also stop our own Gradle and clear the holder line.
+# No daemons are left behind: Gradle runs with --no-daemon and Kotlin compiles in-process (no KotlinCompileDaemon).
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT" || exit 2
 
-OUT=""; FAST=0
+OUT=""; FAST=0; NO_WAIT=0; TESTS_ONLY=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --out)  OUT="${2:?--out needs a file}"; shift 2 ;;
     --fast) FAST=1; shift ;;
+    --tests-only) TESTS_ONLY=1; FAST=1; shift ;;
+    --no-wait) NO_WAIT=1; shift ;;
     *) break ;;
   esac
 done
+
+# ---- Machine-wide lock (shared by every worktree: an absolute path, never relative to the repo) ----
+LOCK_FILE="/workspace/companion/.verify.lock"
+LOCK_HOLDER="$LOCK_FILE.holder"
+exec 9>>"$LOCK_FILE"
+if ! flock -n 9; then
+  HOLDER="$(cat "$LOCK_HOLDER" 2>/dev/null)"; HOLDER="${HOLDER:-unknown holder}"
+  if [[ $NO_WAIT -eq 1 ]]; then
+    echo "verify.sh: another verify is running ($HOLDER); --no-wait, giving up." >&2
+    exit 75
+  fi
+  echo "verify.sh: another verify is running ($HOLDER); waiting…" >&2
+  WAIT_START=$(date +%s)
+  flock 9
+  echo "verify.sh: lock acquired after $(( $(date +%s) - WAIT_START ))s." >&2
+fi
+MY_HOLDER="worktree $ROOT, PID $$, since $(date '+%Y-%m-%d %H:%M:%S %Z')"
+printf '%s\n' "$MY_HOLDER" > "$LOCK_HOLDER"
+echo "verify.sh: holding $LOCK_FILE ($MY_HOLDER)" >&2
+
 TASKS=(assembleDebug test spotlessCheck)
 # :app has play/direct flavors, so its lint task is lintPlayDebug (lintDebug covers the library modules).
 [[ $FAST -eq 1 ]] || TASKS+=(lintDebug :app:lintPlayDebug)
+[[ $TESTS_ONLY -eq 1 ]] && TASKS=(test)
 
 BUILD_ROOT="${VERIFY_BUILD_ROOT:-$ROOT/.verify-build}"
 LOG="$BUILD_ROOT/verify.log"
@@ -43,8 +77,19 @@ if [[ -f /workspace/companion/env.sh && -z "${JAVA_HOME:-}" ]]; then
 fi
 
 GRADLE_PID=""
-cleanup() { [[ -n "$GRADLE_PID" ]] && kill "$GRADLE_PID" 2>/dev/null; }
-trap cleanup INT TERM
+# Stop only the Gradle client this script started, clear our holder line (the file stays), release the lock.
+release_lock() {
+  [[ "$(cat "$LOCK_HOLDER" 2>/dev/null)" == "$MY_HOLDER" ]] && : > "$LOCK_HOLDER"
+  flock -u 9 2>/dev/null
+}
+cleanup() {
+  [[ -n "$GRADLE_PID" ]] && kill "$GRADLE_PID" 2>/dev/null && wait "$GRADLE_PID" 2>/dev/null
+  GRADLE_PID=""
+  release_lock
+}
+trap cleanup EXIT
+trap 'echo "verify.sh: interrupted" >&2; cleanup; exit 130' INT
+trap 'echo "verify.sh: terminated" >&2; cleanup; exit 143' TERM
 
 SHA="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
 BRANCH="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknown)"
@@ -55,9 +100,13 @@ START=$(date +%s)
 find "$BUILD_ROOT" -type d -name test-results -prune -exec rm -rf {} + 2>/dev/null
 find "$BUILD_ROOT" \( -path '*/reports/lint-results-debug.*' -o -path '*/reports/lint-results-playDebug.*' \) -delete 2>/dev/null
 
+# fd 9 (the lock) is closed for Gradle so nothing it forks can keep holding the lock after we exit.
+# kotlin.compiler.execution.strategy=in-process: compile Kotlin inside the single-use Gradle JVM, so no
+# KotlinCompileDaemon is started (or reused from another agent) and none outlives the run.
 ./gradlew --no-daemon --max-workers=2 --init-script "$INIT" \
   --project-cache-dir "$BUILD_ROOT/.gradle-project" --continue \
-  "${TASKS[@]}" "$@" >"$LOG" 2>&1 &
+  -Pkotlin.compiler.execution.strategy=in-process \
+  "${TASKS[@]}" "$@" >"$LOG" 2>&1 9>&- &
 GRADLE_PID=$!
 wait "$GRADLE_PID"; RC=$?
 GRADLE_PID=""
@@ -82,6 +131,7 @@ if [[ -n "$APK" ]]; then
   APK_BYTES="$(stat -c %s "$APK" 2>/dev/null || wc -c < "$APK")"
   APK_LINE="\`${APK#"$ROOT"/}\` ($(du -h "$APK" | cut -f1); ${APK_BYTES} bytes, $(awk -v b="$APK_BYTES" 'BEGIN { printf "%.1f", b / 1048576 }') MB)"
 fi
+[[ $TESTS_ONLY -eq 1 ]] && APK_LINE="not built (--tests-only)"
 
 # Android Lint: count issues from each module's XML report (lint XML puts one attribute per line).
 LINT_LINE="skipped (--fast)"; LINT_DETAILS=""
@@ -110,17 +160,29 @@ if [[ $FAST -eq 0 ]]; then
 fi
 
 # Permissions release gate: sensitive permissions in the merged manifest must be named in docs/DATA_SAFETY.md.
-PERM_OUT="$(VERIFY_BUILD_ROOT="$BUILD_ROOT" "$ROOT/scripts/check-permissions.sh" 2>&1)"; PERM_RC=$?
+if [[ $TESTS_ONLY -eq 1 ]]; then
+  PERM_RC=0; SITE_RC=0; NOTICE_RC=0
+  PERM_LINE="skipped (--tests-only)"; SITE_LINE="$PERM_LINE"; NOTICE_LINE="$PERM_LINE"
+else
+PERM_OUT="$(VERIFY_BUILD_ROOT="$BUILD_ROOT" "$ROOT/scripts/check-permissions.sh" 2>&1 9>&-)"; PERM_RC=$?
 PERM_LINE="$(printf '%s\n' "$PERM_OUT" | sed -n 's/^RESULT: //p' | tail -1)"
 [[ -z "$PERM_LINE" ]] && PERM_LINE="❌ check-permissions.sh produced no result (exit $PERM_RC)"
 
 # Public pages gate: the committed site/ must match what scripts/build-site.py makes from the docs.
-SITE_OUT="$("$ROOT/scripts/check-site.sh" 2>&1)"; SITE_RC=$?
+SITE_OUT="$("$ROOT/scripts/check-site.sh" 2>&1 9>&-)"; SITE_RC=$?
 SITE_LINE="$(printf '%s\n' "$SITE_OUT" | sed -n 's/^RESULT: //p' | tail -1)"
 [[ -z "$SITE_LINE" ]] && SITE_LINE="❌ check-site.sh produced no result (exit $SITE_RC)"
 
+# Bundled notices gate: every third_party_licenses notice in the Play Billing build's libraries must ship in the app.
+NOTICE_OUT="$(VERIFY_BUILD_ROOT="$BUILD_ROOT" "$ROOT/scripts/check-bundled-notices.sh" 2>&1 9>&-)"; NOTICE_RC=$?
+NOTICE_LINE="$(printf '%s\n' "$NOTICE_OUT" | sed -n 's/^RESULT: //p' | tail -1)"
+[[ -z "$NOTICE_LINE" ]] && NOTICE_LINE="❌ check-bundled-notices.sh produced no result (exit $NOTICE_RC)"
+fi
+
 # Format (Spotless/ktlint).
-if grep -qE "Execution failed for task ':spotless[A-Za-z]*Check'" "$LOG"; then
+if [[ $TESTS_ONLY -eq 1 ]]; then
+  FMT_LINE="skipped (--tests-only)"
+elif grep -qE "Execution failed for task ':spotless[A-Za-z]*Check'" "$LOG"; then
   FMT_FILES="$(awk '/had format violations:/ {f=1; next} f && /^ *[^ ].*\.(kt|kts)$/ {print $NF; next} f && !/^ *[^ ].*\.(kt|kts)$/ && !/^ *$/ {f=0}' "$LOG" | sort -u | wc -l)"
   FMT_LINE="❌ ${FMT_FILES} files need formatting: run \`./gradlew --max-workers=2 spotlessApply\`"
 elif grep -qE "Task :spotless[A-Za-z]*Check" "$LOG" || [[ $RC -eq 0 ]]; then
@@ -129,7 +191,7 @@ else
   FMT_LINE="⚠️ not run (see log)"
 fi
 
-if [[ $RC -eq 0 && $FAILED -eq 0 && $PERM_RC -eq 0 && $SITE_RC -eq 0 ]]; then RESULT="✅ PASS"; else RESULT="❌ FAIL"; fi
+if [[ $RC -eq 0 && $FAILED -eq 0 && $PERM_RC -eq 0 && $SITE_RC -eq 0 && $NOTICE_RC -eq 0 ]]; then RESULT="✅ PASS"; else RESULT="❌ FAIL"; fi
 
 SUMMARY="$(cat <<MD
 ### verify.sh: $RESULT
@@ -142,6 +204,7 @@ SUMMARY="$(cat <<MD
 | Android Lint | $LINT_LINE |
 | Permissions | $PERM_LINE |
 | Public pages | $SITE_LINE |
+| Bundled notices | $NOTICE_LINE |
 | Format | $FMT_LINE |
 | Debug APK | $APK_LINE |
 MD
@@ -158,6 +221,9 @@ if [[ $PERM_RC -ne 0 ]]; then
 fi
 if [[ $SITE_RC -ne 0 ]]; then
   SUMMARY+=$'\n\n<details><summary>Public pages (scripts/check-site.sh)</summary>\n\n```\n'"$(printf '%s\n' "$SITE_OUT" | head -60)"$'\n```\n</details>'
+fi
+if [[ $NOTICE_RC -ne 0 ]]; then
+  SUMMARY+=$'\n\n<details><summary>Bundled notices (scripts/check-bundled-notices.sh)</summary>\n\n```\n'"$(printf '%s\n' "$NOTICE_OUT" | head -60)"$'\n```\n</details>'
 fi
 if [[ $FAILED -gt 0 ]]; then
   SUMMARY+=$'\n\nFailing tests:\n'

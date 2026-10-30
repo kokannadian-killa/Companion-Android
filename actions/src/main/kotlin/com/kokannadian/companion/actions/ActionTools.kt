@@ -27,15 +27,25 @@ object ActionTools {
             .get(context)
             .appResume
             .ready()
-            ?.let { ResumeOffer(it.tool, it.argsJson, it.appName) }
+            ?.let { ResumeOffer(it.tool, it.argsJson, it.appName, it.savedAtEpochMillis) }
 
-    /** Forget the remembered request (it was offered, or the user moved on). */
+    /** Forget the remembered request (the user moved on). */
     fun clearResumeOffer(context: Context) = ActionsGraph.get(context).appResume.clear()
+
+    /** Forget [offer] once it was offered, but keep a newer request remembered meanwhile. @return whether it was cleared. */
+    fun clearResumeOffer(
+        context: Context,
+        offer: ResumeOffer,
+    ): Boolean = ActionsGraph.get(context).appResume.clearIfSame(offer.tool, offer.argsJson, offer.savedAtEpochMillis)
 }
 
-/** A request get_app interrupted that can be finished now: [tool] with its exact [argsJson], waiting for [appName]. */
+/**
+ * A request get_app interrupted that can be finished now: [tool] with its exact [argsJson], waiting for [appName].
+ * [savedAtEpochMillis] identifies the remembered entry (surfaces use it so the same offer is never shown twice).
+ */
 data class ResumeOffer(
     val tool: String,
     val argsJson: String,
     val appName: String,
+    val savedAtEpochMillis: Long = 0L,
 )

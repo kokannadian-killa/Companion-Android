@@ -1,0 +1,126 @@
+[NEEDS NATIVE REVIEW]
+
+Ton : vouvoiement (« vous ») pour les textes de la boutique, juridiques et de soutien ; tutoiement (« tu ») dans l'application.
+
+# Fiche Google Play : français (Canada)
+
+<!-- Maintainer note (English): French (Canada, fr-CA) translation of the short and full descriptions in docs/LISTING.md
+     §1.3 and §1.4, mirrored from the 2026-10-30 rewrite (main @ 3ed82d6) that claims only what the build does.
+     Translation by the docs agent, not a native speaker: needs native review before upload. Unbuilt features are
+     in LISTING.md §1.4a ("Coming soon") and in "Bientôt disponible" below; add one back in both languages only
+     when it works in the uploaded build.
+     Counts are checked with the script in "Comptage" below; re-run it after any edit. -->
+
+Statut : **brouillon**, rien n'a été saisi dans la Play Console. Source : `docs/LISTING.md` §1.3 et §1.4. Variante : français canadien (fr-CA) : « clavarder », « courriel », « cellulaire ».
+
+## Limites de Google Play (vérifiées le 2026-10-30)
+
+| Champ | Limite | Source |
+|---|---|---|
+| Nom de l'application | 30 caractères | [Créer et configurer votre application, answer/9859152 (fr)](https://support.google.com/googleplay/android-developer/answer/9859152?hl=fr) ; [version anglaise](https://support.google.com/googleplay/android-developer/answer/9859152?hl=en) |
+| Description courte | 80 caractères | Idem |
+| Description complète | 4 000 caractères | Idem |
+
+Page en français, citée telle quelle : « Le nombre maximal de caractères s'applique aux caractères en demi ou pleine largeur. » La même page : « Vous pouvez ajouter un nom localisé par langue. »
+
+## Titre
+
+`{{app_name}}` : à traduire seulement si Ko choisit un nom localisé. [KO DECISION: app name, C2] Voir [KO-DECISIONS.md](../KO-DECISIONS.md). Avec un suffixe, par exemple `{{app_name}} : compagnon IA`, le suffixe « : compagnon IA » compte 15 caractères ; le nom ne doit donc pas dépasser 15 caractères.
+
+## Description courte (limite 80)
+
+```
+Choisissez un de quatre compagnons animés qui gèrent rappels, alarmes et notes.
+```
+
+Variante : `Quatre compagnons animés pour régler vos rappels, alarmes, minuteries et notes.`
+
+## Description complète (limite 4 000)
+
+```
+Voici {{app_name}} : choisissez parmi quatre compagnons qui vivent sur votre cellulaire et vous aident avec les petites choses de la journée. Vous pouvez changer de compagnon en tout temps.
+
+CONFIDENTIALITÉ DÈS LA CONCEPTION
+• Aucun compte, aucune connexion, aucune publicité, aucune analytique et aucun pistage.
+• Les rappels et les notes sont enregistrés seulement sur votre cellulaire.
+• Les conversations restent sur votre cellulaire et sont effacées quand vous fermez l'application.
+• Fonctionne sans connexion Internet. Internet sert seulement si vous choisissez de télécharger une voix facultative.
+
+DE L'AIDE POUR LES PETITES CHOSES
+Demandez-le dans la conversation, par exemple « rappelle-moi d'appeler maman à 18 h » :
+• Rappels
+• Alarmes et minuteries
+• Événements d'agenda, ouverts dans votre application d'agenda pour que vous les enregistriez
+• Notes rapides, gardées sur votre appareil
+• Ouverture de vos applications par leur nom
+Avant de modifier quoi que ce soit, votre compagnon vous montre exactement ce qu'il va faire et attend que vous touchiez Allow (Autoriser).
+
+UN COMPAGNON AMICAL
+• Votre compagnon animé réagit au fil de la conversation : il vous salue, réfléchit et célèbre quand une tâche est terminée.
+• Facultatif : gardez votre compagnon sur votre écran d'accueil. Touchez-le pour clavarder, et masquez-le ou arrêtez-le en tout temps à partir de sa notification.
+• Un thème clair et un thème sombre, assortis à votre cellulaire.
+
+LA VOIX
+• Touchez Mic pour parler, puis Done pour envoyer. Le micro n'est actif que pendant l'écoute.
+• Sur votre écran d'accueil, appuyez longuement sur votre compagnon, puis maintenez le bouton de parole enfoncé pendant que vous parlez.
+• La parole est reconnue sur votre appareil lorsque votre cellulaire le permet.
+• Les réponses sont lues à voix haute avec la synthèse vocale de votre cellulaire ou une voix facultative à télécharger. Vous pouvez désactiver cette option.
+
+SÉCURITAIRE ET HONNÊTE
+• Votre compagnon n'est pas une personne. L'application le dit quand vous commencez à clavarder et vous le rappelle régulièrement.
+• Ce n'est pas une application de thérapie ou de santé mentale.
+• Les demandes explicites sont poliment refusées.
+• Si une réponse vous semble inappropriée, appuyez longuement dessus et choisissez « Report this reply » (Signaler cette réponse). Les signalements sont enregistrés sur votre appareil, et c'est vous qui décidez si vous nous en envoyez un par courriel.
+• Si vous mentionnez le suicide ou l'automutilation, l'application met la conversation en pause et affiche des lignes de crise que vous pouvez appeler ou texter, comme le 988 aux États-Unis et le 9-8-8 au Canada.
+• Pour les 18 ans et plus. Les robots conversationnels de compagnie peuvent ne pas convenir à certains mineurs.
+
+DES AUTORISATIONS SEULEMENT AU BESOIN
+• Notifications et alarmes : pour que les rappels arrivent à l'heure.
+• Micro : seulement quand vous parlez à votre compagnon.
+• Affichage par-dessus d'autres applications : seulement si vous activez le compagnon sur l'écran d'accueil.
+• Internet : seulement pour télécharger des voix facultatives quand vous le demandez.
+Vous pouvez refuser chacune de ces autorisations et continuer d'utiliser l'application par écrit.
+
+Des questions ou des commentaires? Écrivez-nous par courriel à {{contact_email}}. Politique de confidentialité : {{privacy_url}}.
+```
+
+## Bientôt disponible (hors fiche)
+
+Retiré de la fiche le 2026-10-30, comme en anglais (LISTING.md §1.4a, avec les sources dans le code) : la version actuelle ne le fait pas encore. À remettre dans les deux langues seulement quand c'est dans la version téléversée.
+
+- Réponses d'un modèle d'IA sur l'appareil (« IA » dans la description courte ; « Toutes les réponses sont générées par l'IA… » ; « Parlez de votre journée… » ; « Chaleureux, enjoué et un brin taquin… »). Aujourd'hui, `EchoLlmBackend` répond « You said: … ».
+- Téléchargement unique du modèle (environ 1,1 Go) et clavardage hors ligne ; « Internet : seulement pour télécharger le modèle d'IA ».
+- « Votre compagnon se souvient de la conversation » et « L'historique… vous pouvez l'effacer en tout temps » : aucun historique n'est enregistré.
+- « Demandez simplement, dans vos propres mots » : seules les formulations reconnues par `IntentParser` fonctionnent.
+- « deux femmes et deux hommes… Chacun a de petites cornes… » et « Chaque personnage animé » : seule Maya a ses dessins.
+- « Le contenu reste de niveau PG-13 » : aucun contenu n'est encore généré.
+- **Corrigé (c'était faux) :** « Maintenez le bouton de parole enfoncé… » ; dans la conversation, c'est **Mic** puis **Done**. Le maintien du bouton existe seulement sur l'écran de parole ouvert depuis l'écran d'accueil.
+
+## Comptage
+
+Méthode : les blocs ci-dessus sont extraits de ce fichier tels quels (sans le saut de ligne final) et comptés avec Python `len()` (points de code) et en unités UTF-16. Tous les caractères sont dans le plan multilingue de base, donc les deux méthodes donnent le même nombre. Chaque saut de ligne compte pour 1. La façon exacte dont Play compte « • » et les sauts de ligne n'est pas documentée **[UNVERIFIED]**.
+
+```python
+import re
+blocks = re.findall(r"```\n(.*?)\n```", open("docs/fr/LISTING.md", encoding="utf-8").read(), re.S)
+for b in blocks[:2]:
+    print(len(b), len(b.encode("utf-16-le")) // 2)
+```
+
+Résultat (2026-10-30, après la réécriture) :
+
+| Texte | Caractères | Limite | Marge |
+|---|---|---|---|
+| Description courte | 79 | 80 | 1 |
+| Variante | 79 | 80 | 1 |
+| Description complète | 3374 | 4 000 | 626 |
+
+Les espaces réservés comptent tels qu'écrits : `{{app_name}}` (12), `{{contact_email}}` (17), `{{privacy_url}}` (15). La longueur finale change de (nom − 12) + (courriel − 17) + (URL − 15).
+
+## Points à vérifier
+
+- **Langue de l'application :** l'application n'est pas traduite ; seule la carte de crise existe en français (`app/src/main/res/values-fr/strings_crisis.xml`). Le libellé « Report this reply » reste donc en anglais, avec sa traduction entre parenthèses. Une fiche en français pour une interface en anglais pourrait décevoir des utilisateurs ; à décider par Ko **[UNVERIFIED: aucune règle Play trouvée à ce sujet]**.
+- **Tutoiement :** cette fiche vouvoie, et la carte de crise de l'application tutoie (« Si tu es en danger immédiat… »), selon la note de ton en haut de page. L'exemple « rappelle-moi… » est ce que la personne dit à son compagnon, donc au « tu ».
+- **Fidèle à l'anglais :** la fiche suit la version anglaise du 2026-10-30 (LISTING.md §1.4, tableau des sources). « Mic », « Done » et « Allow » restent en anglais parce que l'application est en anglais.
+- **Publier en français ?** Voir [KO-DECISIONS.md](../KO-DECISIONS.md) C17.
+- **Âge :** « Pour les 18 ans et plus » suit l'anglais et la barrière d'âge actuelle ; Ko a choisi 13+ pour Play. [KO DECISION: audience 13+ or 18+, C1] (CONFLICT, STORE.md §6.7a).

@@ -10,6 +10,54 @@ How to read this:
 - Other docs are linked instead of copied: [STORE.md](STORE.md) (policy and decisions), [LISTING.md](LISTING.md) (listing copy and IARC), [REPORTING.md](REPORTING.md) (report button), [PRIVACY.md](PRIVACY.md), [DATA_SAFETY.md](DATA_SAFETY.md).
 - `PC/<id>` means `https://support.google.com/googleplay/android-developer/answer/<id>?hl=en` (Play Console Help).
 
+## Status at a glance
+
+**As of `main` @ `71a0d7f` (PR #86 merge), 2026-10-30.** Update this table whenever a PR merges or a KO-DECISIONS item is settled. It's only right at the commit above. Sources: `git log`, `gh pr list`, the files cited, and [KO-DECISIONS.md](KO-DECISIONS.md) (C = before the closed test, P = before production).
+
+- **One row per §5 step**, plus one row per condition of the §7 item 0 hard gate (G1–G4; the same gate appears in §5 step 24 and §6). Step 7 has five code items, so it gets five rows (7a–7e).
+- **Statuses:** **Done** = merged (PR and merge commit given). **Blocked** = waits on a named KO-DECISIONS item or another team's work. **To do** = nothing blocks it except its owner. **Unclear** = the repo and GitHub don't settle it (the row says why).
+- **Owner** is who acts next. A Console step can't happen before the app exists in Play Console (step 9), which isn't repeated in every row.
+- Totals: **Done 2, Blocked 27, To do 4, Unclear 1** (34 rows).
+
+| Step or gate | Status | Evidence | Owner |
+|---|---|---|---|
+| 1. Choose the account type | Blocked | KO-DECISIONS **C3** is open | Ko |
+| 2. Register ($25) | Blocked | Needs step 1 (**C3**). The repo has no record of a Play developer account | Ko |
+| 3. Verify contact details and identity | Blocked | Needs the account (step 2, **C3**) and the contact email (**C4**) | Ko |
+| 4. Testing rule; recruit 12+ testers | To do | The rule and plan were written in PR #79 (`9528d39`) and #80 (`0a12e42`). "Recruiting … Ko" is still unchecked in [CLOSED-TEST-PLAN §8](CLOSED-TEST-PLAN.md#8-before-day-0-checklist). Recruit adults only until **C1** is settled (§4 there) | Ko |
+| 5. Payments profile | Blocked | Needs the account (step 2, **C3**) | Ko |
+| 6. Final name and `applicationId` | Blocked | **C2**; `app/build.gradle.kts:123` still has `applicationId = "com.kokannadian.companion" // PLACEHOLDER` | Ko decides; Android sets it |
+| 7a. Target API 36 | Done | PR #47 (`071faa1`) | Android |
+| 7b. Report flow | Done | PR #40 (`c81c9b4`). Re-test it on the release candidate (§7 item 2) | QA (re-test) |
+| 7c. Wire the real model | Blocked | Persona's chat-native work: `app/.../chat/ChatSession.kt:113` `backend = EchoLlmBackend()`, and line 55 says "until the model download / native engine UI lands". `ModelDownloader` has no caller. [CLOSED-TEST-PLAN §4](CLOSED-TEST-PLAN.md#4-which-build-and-who-can-test): "Wire the model first" | Persona |
+| 7d. Real Play Billing gateway with the product | Blocked | Code is merged: PR #69 (`b7672ee`) and the ack retry in PR #82 (`f2a3ded`). Still needs **C11** (the build refuses `TODO_KO_full_unlock`, §6), the Console product (step 23) and G2 | Ko (C11), then Android/QA |
+| 7e. Privacy-policy link in the app | Blocked | Link built in PR #44 (`73691c9`), hidden until `-PprivacyPolicyUrl` is set. The URL waits on **C7** (hosting) and **C5** (developer name, effective date) | Ko |
+| 8. Upload key and signed AAB | Blocked | Ko makes the key off the repo (`app/build.gradle.kts:154`: no `signingConfig` on purpose). The AAB needs the final ID (**C2**); the billing AAB also needs **C11** | Ko |
+| 9. Create the app in Play Console | Blocked | Needs the account (**C3**) and the name (**C2**) | Ko |
+| 10. Privacy policy URL | Blocked | **C7** hosting; **C5** (`{{developer_name}}` and `{{effective_date}}` are still placeholders in `site/privacy.html`); **C8** retention is marked OPEN. Pages are generated: PR #65 (`8bf47b4`) | Ko |
+| 11. Ads: No | To do | Answer ready: no ads SDK ([PRIVACY.md](PRIVACY.md) Part A) | Ko |
+| 12. Sign-in details / app access | Blocked | **C14**; §3.2 is [FUTURE until the model ships] (7c, Persona) | Ko; Store updates §3.2 |
+| 13. Content rating | Blocked | **C16** (rating target). Draft answers: [LISTING.md §2](LISTING.md) | Ko |
+| 14. Target audience | Blocked | **C1** CONFLICT: Ko chose 13+, but the app's age gate (PR #59, `be2f783`) locks out under-18s | Ko, Lead |
+| 15. Data safety | Blocked | **C9** (emailed reports) and **C8** (retention); [DATA_SAFETY.md](DATA_SAFETY.md); deletion questions answered in DATA_SAFETY §8 (no account-deletion URL needed) | Ko |
+| 16. Advertising ID: No | To do | Answer ready: no `AD_ID` in the merged manifest (§0) | Ko |
+| 17. Remaining declarations | To do | Answers in step 17 and §3.1; Console wording **[CONSOLE?]** | Ko |
+| 18. Foreground-service declaration | Blocked | **C13** (ship the overlay). Then close or accept the §1 GAPs and record the §1.6 video (§7 item 5) | Ko (C13). Video: **QA**, recorded from a real phone run once Persona's chat-native work lands (7c), with **Art** supplying the title card (per Companion Lead, 2026-10-30) |
+| 19. Listing copy | Blocked | Copy now claims only built features: PR #86 (`71a0d7f`). Still has placeholders: **C2** (`{{app_name}}`), **C4** (`{{contact_email}}`), **C7** (`{{privacy_url}}`). A French listing is optional (**P16**) | Ko; Store updates the copy |
+| 20. Graphics and AI label | Blocked | Art's screenshot recapture: [LISTING §1.7](LISTING.md) says to re-shoot frame 01 from the real build, and the committed PNGs still have the old captions ([CAPTIONS.md](store-assets/screenshots/CAPTIONS.md)). Also **C15** (re-render Maya), **P2** (art for the other three companions), **P1** (rights to the art), and the AI label (§3.3, §7 item 7) | Art; Ko (C15, P1, AI label) |
+| 21. Category and contact email | Blocked | **C4** (must match `REPORT_EMAIL`) | Ko |
+| 22. Internal test | Blocked | Needs a signed AAB (step 8, **C2**) and the app (step 9) | Ko |
+| 23. In-app product | Blocked | **C10** price, **C11** product ID, **C12** trial; a billing AAB must be uploaded first | Ko |
+| 24. Closed test | Blocked | The real model (7c, Persona; [CLOSED-TEST-PLAN §8](CLOSED-TEST-PLAN.md#8-before-day-0-checklist)); the billing build (**C11**) with licence testers; app setup complete (**C5–C9**); adults only until **C1** | Ko; Persona (7c) |
+| 25. Apply for production | Blocked | 14 continuous days of closed testing (step 24) and gates G1–G4 | Ko |
+| 26. Production release | Blocked | Production approval (step 25) | Ko |
+| G1. Real Play Billing gateway in the uploaded AAB | Blocked | Code is in `main` (PR #69, #82). A default build still uses `UnavailableBillingGateway` (§6 table). Needs `-PplayBilling=true` with the real ID (**C11**) | Ko (C11), Android |
+| G2. Licence-tester purchase, restore and refund on a real phone | Blocked | Needs the Console product (step 23: **C10**, **C11**) and the billing AAB on Play | Ko, QA |
+| G3. `scripts/check-bundled-notices.sh` passes | Unclear | The last recorded pass is in PR #74's description (at `f58ce19`: 142 notices, 0 missing). Since then, CI hasn't run this step (`.github/workflows/android.yml:43`). Every Android CI run on `main`, up to `71a0d7f`, ended "failure" before starting; GitHub's annotation says *"The job was not started because recent account payments have failed or your spending limit needs to be increased"*. It wasn't re-run here (no Gradle in a docs task) | QA re-runs it; Ko fixes GitHub Actions billing |
+| G4. Copyleft check of the real `playRelease` billing build | Blocked | Needs the real billing AAB (**C11**, step 8); [NOTICES-REVIEW §3](NOTICES-REVIEW.md#3-does-any-copyleft-code-ship-checked-2026-10-29); **P12** | **QA**, after QA's flaky-test audit (per Companion Lead, 2026-10-30) |
+
+---
+
 ## 0. What the build does today (read first)
 
 I built the **merged release manifest** (`./gradlew :app:processReleaseMainManifest`, `main` @ `63a0020`) and searched it. The source manifests are `app/`, `actions/`, `chat/` and `voice/src/main/AndroidManifest.xml`.
@@ -19,12 +67,12 @@ I built the **merged release manifest** (`./gradlew :app:processReleaseMainManif
 | **`specialUse` foreground service** | **Exists since PR #56 (`6222ec6`).** `.app.overlay.OverlayService`, `exported="false"`, `foregroundServiceType="specialUse"`, `PROPERTY_SPECIAL_USE_FGS_SUBTYPE` = `floating_companion_overlay`, with `FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_SPECIAL_USE` (`app/src/main/AndroidManifest.xml`). It's the only FGS; there's **no `microphone` (or any other) FGS type**. The declaration in §1 is now due if the overlay ships. |
 | Overlay (`SYSTEM_ALERT_WINDOW`) | **Declared since PR #56.** Opt-in and off by default; the user grants "Display over other apps" on Android's own page (§1.4). It needs the Console's permission declaration only if Play asks; we found no Console form specific to `SYSTEM_ALERT_WINDOW` **[CONSOLE?]**. |
 | Flavors | **`play` (default) and `direct`** (`app/build.gradle.kts`). Today they differ only in name: both set `OVERLAY_ENABLED = true`, and the merged `playRelease` and `directRelease` manifests were identical. Upload `playRelease` (`bundlePlayRelease`). Since `feature/overlay-followups`, `directRelease` is disabled (`androidComponents.beforeVariants`), so `playRelease` is the only release variant. |
-| Permissions in the merged manifest | Rebuilt at `13d319c` (`:app:processPlayReleaseMainManifest`): `POST_NOTIFICATIONS`, `SCHEDULE_EXACT_ALARM`, `RECEIVE_BOOT_COMPLETED`, `com.android.alarm.permission.SET_ALARM`, `INTERNET`, `RECORD_AUDIO`, `SYSTEM_ALERT_WINDOW`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE`, and AndroidX's own `…DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. |
+| Permissions in the merged manifest | Rebuilt at `13d319c` (`:app:processPlayReleaseMainManifest`): `POST_NOTIFICATIONS`, `SCHEDULE_EXACT_ALARM`, `RECEIVE_BOOT_COMPLETED`, `com.android.alarm.permission.SET_ALARM`, `INTERNET`, `RECORD_AUDIO`, `SYSTEM_ALERT_WINDOW`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE`, and AndroidX's own `…DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. A `playRelease` built with `-PplayBilling=true` also gets `com.android.vending.BILLING` and `ACCESS_NETWORK_STATE` from the Play Billing Library and its dependencies (merged `playRelease` manifest checked on `feature/play-billing` after merging `449a8bd`; no location permission despite `play-services-location`). Both are normal permissions; `scripts/check-permissions.sh` passes. |
 | `USE_EXACT_ALARM` | **Not declared** (§2). Still true in the merged `playRelease` manifest rebuilt at `13d319c` (the only match is a comment). |
 | When notifications and exact alarms are asked | Since PR #43 (`b8eefea`): skippable onboarding pages, **Allow** on the chat card when a reminder needs them, and `PermissionsActivity` (`ActivityPermissionRequester`; PRIVACY.md A.6). |
 | Report button (AI policy) | **Built (PR #40, `c81c9b4`).** Long-press or ⋮ on a finished AI reply › **Report this reply** (`app/.../report/ReportableBubble.kt`, `BubbleMenu.kt`); reports are saved in app-private `filesDir/reports` and only leave the phone if the user taps **Send to developer…**, which opens their own email app (`ReportSender.kt`, `ACTION_SENDTO`). Settings › **Safety & reports** lists, sends and deletes them (`ReportUi.kt`). See §3. |
 | Chat model | Still `EchoLlmBackend` (`ChatSession.kt`). |
-| Trial and paywall | Wired into `:app` (feature/licensing-wiring): enforced in release, off in debug (§6). Release has **no working store yet**: Unlock and Restore report "store unavailable" until Play Billing is added. |
+| Trial and paywall | Wired into `:app` (feature/licensing-wiring): enforced in release, off in debug (§6). Release has **no working store by default**: Unlock and Restore report "store unavailable". **Play Billing groundwork** (`feature/play-billing`): `PlayBillingGateway` + `:licensing-play` (Play Billing Library 9.1.0), used only by `playRelease` built with `-PplayBilling=true` (§6). |
 | **Target SDK** | ✅ **`targetSdk = 36`, `compileSdk = 36`** (`app/build.gradle.kts`; PR #47, `071faa1`). Every library module's `compileSdk` and the root lint `targetSdk` (`build.gradle.kts`) are 36 too, and the merged release manifest at `dd752be` has `targetSdkVersion="36"`. This meets *"Starting August 31, 2026: New apps and app updates must target Android 16 (API level 36) or higher to be submitted to Google Play"* ([PC/11926878](https://support.google.com/googleplay/android-developer/answer/11926878?hl=en)). |
 | `applicationId` | `com.kokannadian.companion`, marked `// PLACEHOLDER`. *"Package names … are unique and permanent … can't be deleted or re-used"* ([PC/9859152](https://support.google.com/googleplay/android-developer/answer/9859152?hl=en)). **[DECISION]** Set the final ID before the first upload, even to internal testing. |
 
@@ -67,10 +115,11 @@ I built the **merged release manifest** (`./gradlew :app:processReleaseMainManif
 
 - Copied from `app/src/main/AndroidManifest.xml` and confirmed in the merged `playRelease` manifest (§0). `OverlayService` passes `FOREGROUND_SERVICE_TYPE_SPECIAL_USE` to `startForeground` on API 34+ and returns `START_NOT_STICKY`.
 - The subtype is a short tag, not a sentence. The full explanation goes in the Console text (§1.3).
-- **The overlay has no microphone.** Re-checked at `d7fe5ad` and on `feature/overlay-followups`: the overlay service never opens the mic. The only `<service>` is `OverlayService` with `foregroundServiceType="specialUse"`; the merged release manifest has `FOREGROUND_SERVICE` + `FOREGROUND_SERVICE_SPECIAL_USE` and **no `FOREGROUND_SERVICE_MICROPHONE` and no `microphone` type** (`scripts/check-permissions.sh` now enforces `specialUse` only). `RECORD_AUDIO` (from `voice`) is used only by in-app screens.
+- **The overlay has no microphone.** Re-checked at `d7fe5ad`, on `feature/overlay-followups` (merged as #62) and again at `32a8ca3` in the merged `playRelease` manifest (`:app:processPlayReleaseMainManifest`): the overlay service never opens the mic. The only `<service>` is `OverlayService` with `foregroundServiceType="specialUse"`; the merged release manifest has `FOREGROUND_SERVICE` + `FOREGROUND_SERVICE_SPECIAL_USE` and **no `FOREGROUND_SERVICE_MICROPHONE` and no `microphone` type** (`scripts/check-permissions.sh` now enforces `specialUse` only). `RECORD_AUDIO` (from `voice`) is used only by in-app screens.
 - **Lead's decision on push-to-talk (from Lead, not Ko):** the overlay service never records audio. Long-pressing Maya opens the app's own push-to-talk screen, so the mic is only used from a foreground activity, and `specialUse` is the only FGS type needed.
-  - **PR #55 merged** (`0b5abda`; `main` `d7fe5ad`). It adds `app/.../overlay/voice/PushToTalkActivity.kt` (not exported, `singleTop`, own task, intent action `com.kokannadian.companion.action.PUSH_TO_TALK`). The mic opens only while the user holds its button and the screen is visible: `onStop()` calls `session.cancel()` ("recording only while this screen is visible"); press = listen, release = send, drag off = cancel (`PushToTalkSession`). Mic permission is asked there. `voice/.../PushToTalkService.kt`, `MicForeground.kt`, `OverlayVoiceSession` and `OverlayVoiceInstaller` are marked UNUSED, aren't declared or called, and wait for Ko's yes to delete.
-  - **Wired on `feature/overlay-followups`:** a long-press (450 ms, no approval card pending) always starts `OverlayHooks.ACTION_PUSH_TO_TALK` with `setPackage(own package)` and `FLAG_ACTIVITY_NEW_TASK`, which resolves to `PushToTalkActivity`; `OverlayHooks.voice`, if set, only gets start/end/cancel for mood and UI. If nothing resolved she would say "Voice chat isn't ready yet". Previously (on `d7fe5ad`) the long-press did nothing.
+  - **PR #55 merged** (`0b5abda`; `main` `d7fe5ad`). It adds `app/.../overlay/voice/PushToTalkActivity.kt` (not exported, `singleTop`, own task, intent action `com.kokannadian.companion.action.PUSH_TO_TALK`). The mic opens only while the user holds its button and the screen is visible: `onStop()` calls `session.cancel()` ("recording only while this screen is visible"); press = listen, release = send, drag off = cancel (`PushToTalkSession`). Mic permission is asked there. **Deleted in #64** (`54aab2d`, commit `f100b66`: "Deletions approved by Ko (2026-10-29)"): `voice/.../android/PushToTalkService.kt`, `voice/.../MicForeground.kt` (and its `ic_voice_listening` icon), `app/.../overlay/voice/MicPermissionActivity.kt`, `OverlayVoiceSession.kt` and `OverlayVoiceInstaller.kt`, with their tests. `OverlayVoiceManifestTest` asserts none of them is declared; the merged `playRelease` manifest at `32a8ca3` has no such service or activity. `PushToTalkActivity` is the only mic path from the overlay; the in-app chat's Mic button is the other, in-app one.
+  - **Wired in #62** (`feature/overlay-followups`, merged as `9fe75d6`): a long-press (450 ms, no approval card pending) always starts `OverlayHooks.ACTION_PUSH_TO_TALK` with `setPackage(own package)` and `FLAG_ACTIVITY_NEW_TASK`, which resolves to `PushToTalkActivity`; `OverlayHooks.voice`, if set, only gets start/end/cancel for mood and UI. If nothing resolved she would say "Voice chat isn't ready yet". Previously (on `d7fe5ad`) the long-press did nothing.
+  - **Compliance on that screen (#66, `4bb9b2e`; re-checked in the code at `32a8ca3`, [UNVERIFIED on a device]):** `PushToTalkActivity` checks the age screen, AI notice and onboarding (`PushToTalkGate`) in `onCreate`/`onNewIntent` and before recording; if not passed, it opens the app instead and the mic never opens. Crisis cards and the AI banner are drawn as system cards (call/text buttons) and never spoken; only the companion's own finished reply is spoken. The R1 `AiLabel` sits beside its "Talk to Maya" title (`PushToTalkSession.TITLE`). Tests: `PushToTalkComplianceTest`, `PushToTalkSessionTest`. See [STORE.md §6.3a](STORE.md) issue 6.
   - **Fixed (copy):** the card now says *"She never listens from the home screen. Long-press her to open voice chat in the app."* Previously the toggle card's `OverlayCopy.EXPLAIN` said *"{companion} never reads what's on your screen and only listens while you hold her down to talk"*.
 
 ### 1.3 Console declaration text **[CONSOLE?]**
@@ -153,7 +202,7 @@ Field labels are paraphrased from [PC/13392821](https://support.google.com/googl
 
 Earlier this section listed where this doc and QA's draft test plan (PR #54, `docs/qa/overlay-test-plan.md`, still **open** at `a2e5383`) disagreed. With PR #56 merged, the code decides. QA's draft isn't on `main`, so it's only cited, not treated as fact.
 
-| Topic | On `main` (`13d319c`) | Old §1 draft | QA draft (PR #54) |
+| Topic | On `main` (`13d319c`; push-to-talk row re-checked at `32a8ca3`) | Old §1 draft | QA draft (PR #54) |
 |---|---|---|---|
 | In-app switch | "Show {companion} on your home screen", on an onboarding page and in `PermissionsActivity` (§1.4) | Differs ("Show Maya on screen", in Settings) | Differs ("Show Maya over other apps") |
 | Explainer | Text on the card; the switch opens the system page directly | Differs (dialog with **Continue**) | Differs (**Turn on** / **Not now**) |
@@ -162,8 +211,8 @@ Earlier this section listed where this doc and QA's draft test plan (PR #54, `do
 | Her menu | **Double-tap**: Open chat, Hide, Stop {companion} | Differs (long-press) | Differs (long-press › Stop Maya) |
 | Service and subtype | `.app.overlay.OverlayService`, `floating_companion_overlay` | Differs | Matches |
 | Extra justification | `START_NOT_STICKY`, no boot start, no wakelock, 12/6 fps, hidden while screen off/locked/chat open | None | Matches; battery figures (its O38–O40) need a device run |
-| Push-to-talk | None in the overlay. Long-press opens the app's push-to-talk screen (`PushToTalkActivity`, PR #55; launched via `ACTION_PUSH_TO_TALK` on `feature/overlay-followups`, records only while visible and held); `specialUse` is the only FGS type | Matches the decision ("no microphone") | Differs ("in scope", open on a `microphone` type) |
-| After Stop | Stays off: Stop turns the switch off and saves it (`feature/overlay-followups`, §1.5) | Not covered | Not covered **[UNVERIFIED]** |
+| Push-to-talk | None in the overlay. Long-press opens the app's push-to-talk screen (`PushToTalkActivity`, PR #55; launched via `ACTION_PUSH_TO_TALK` since #62, records only while visible and held; age/notice gate, unspoken crisis cards and R1 label since #66; old mic service code deleted in #64; re-checked at `32a8ca3`); `specialUse` is the only FGS type | Matches the decision ("no microphone") | Differs ("in scope", open on a `microphone` type) |
+| After Stop | Stays off: Stop turns the switch off and saves it (#62, §1.5) | Not covered | Not covered **[UNVERIFIED]** |
 | Video | §1.6 (rewritten, about 40 s, ends with Stop plus a second stop path) | Ended with Hide | Same shape (8 beats, 30–40 s) |
 
 Before filing: run QA's steps on a device (once PR #54 merges) as the evidence for each shot, and close the GAPs in §1.2 and §1.5 or accept them.
@@ -275,7 +324,7 @@ The full draft answers and reasoning are in [LISTING.md §2](LISTING.md). In sho
 7. **Code:**
    - ~~Target **API 36**~~ ✅ **Done (code):** PR #47 (`071faa1`), §0.
    - Wire the real model and real Play Billing for the paywall (§6). ~~The report flow~~ ✅ **Done (code):** PR #40 (`c81c9b4`), §0.
-   - Add the real Play Billing gateway with product `full_unlock`.
+   - Add the real Play Billing gateway with product `full_unlock`. **Groundwork in code** (`feature/play-billing`, §6). Still needed: the real product ID (`-PunlockProductId`), the Console product (step 23) and a licence-tester purchase on a device.
    - ~~Add the privacy-policy link inside the app~~ ✅ **Done (code):** Settings › Privacy policy (`feature/privacy-link`). It's hidden until the release is built with `-PprivacyPolicyUrl=https://…` (https only). **Pending: the real URL** ([LISTING.md §3](LISTING.md)).
 8. **[KO] Create an upload key** with Android Studio or `keytool` and keep it off the repo and off this box. For new apps, the app is *"automatically enrolled"* in Play App Signing with Google-generated keys; the upload key must be RSA 2048-bit or more ([PC/9842756](https://support.google.com/googleplay/android-developer/answer/9842756?hl=en)). Build a signed release **AAB** (`bundlePlayRelease`; since PR #56 plain `bundleRelease` builds both the `play` and `direct` flavors).
 
@@ -292,7 +341,7 @@ The full draft answers and reasoning are in [LISTING.md §2](LISTING.md). In sho
 12. **Sign-in details / App access:** §3.2.
 13. **Content rating:** §4 and [LISTING.md §2](LISTING.md).
 14. **Target audience and content:** 13+ only ([LISTING.md §2](LISTING.md)).
-15. **Data safety:** [DATA_SAFETY.md](DATA_SAFETY.md). **[DECISION]** the emailed-reports entry ([REPORTING.md §10.3](REPORTING.md)).
+15. **Data safety:** [DATA_SAFETY.md](DATA_SAFETY.md). **[DECISION]** the emailed-reports entry ([REPORTING.md §10.3](REPORTING.md)). **Deletion questions** ([DATA_SAFETY.md §8](DATA_SAFETY.md#8-data-deletion-and-account-deletion-checked-live-2026-10-30), checked live 2026-10-30): no account-deletion URL is needed, because the app has no accounts; answer **No** to account creation. *"Do you provide a way for users to request that their data is deleted?"* only appears if the first question is **Yes** (Form B, C9). Then answer **Yes**: email `{{contact_email}}`, with the 90-day mailbox deletion (C8). No separate deletion web page is needed. Privacy policy §6 already lists every way to delete data. **[NOT LEGAL ADVICE]**
 16. **Advertising ID:** No. The merged manifest has no `AD_ID` permission ([PC/6048248](https://support.google.com/googleplay/android-developer/answer/6048248?hl=en)) **[CONSOLE?]**.
 17. **Remaining declarations:** answer the government, financial features, health and news questions as "No" or "Not applicable" **[CONSOLE?]**. Answer any AI question per §3.1.
 18. **Foreground service declaration:** only once the overlay ships (§1) **[FUTURE]**.
@@ -312,43 +361,51 @@ The full draft answers and reasoning are in [LISTING.md §2](LISTING.md). In sho
     - Answer any Permissions Declaration Form that appears ([PC/9214102](https://support.google.com/googleplay/android-developer/answer/9214102?hl=en)).
     - Watch out: a tester opted into internal testing *"is no longer eligible to receive an open or closed test"* until they opt out ([PC/9845334](https://support.google.com/googleplay/android-developer/answer/9845334?hl=en)). Keep the 12 closed testers out of internal testing, or have them opt out first.
 23. **Create the in-app product** `full_unlock` at US$9.99 once a billing-enabled AAB has been uploaded **[KO] [DECISION]** for price and trial ([STORE.md](STORE.md), decisions 7–8) **[UNVERIFIED Console order]**.
-24. **Closed test:**
+24. **Closed test:** plan, tester instructions, 14-day schedule and production-access answers in [CLOSED-TEST-PLAN.md](CLOSED-TEST-PLAN.md).
+    - Upload the **billing build** (`bundlePlayRelease -PplayBilling=true -PunlockProductId=<real ID>`, never `forceUnlocked`) and add every tester as a **licence tester** too (Lead's rule, §6) **[KO]**.
     - Add 12+ testers by email list or Google Group, plus a feedback email or URL ([PC/9845334](https://support.google.com/googleplay/android-developer/answer/9845334?hl=en)).
     - *"You can start a closed test after completing your app setup."*
     - Testers must stay opted in **continuously for 14 days**. Someone who opts out and back in restarts the count ([PC/14151465](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en)).
     - Keep a record of feedback; the production application asks for a summary.
     - ⛔ **HARD GATE before steps 25–26:** no production release until the **real Play Billing gateway** has landed in `main`. A build wired to `UnavailableBillingGateway` must never ship to production (§6).
+    - ⛔ **Pre-submission check: the real `playRelease` billing build must be checked for copyleft.** Check the actual AAB/APK that goes to production, not the classpath. List its dex classes by package (`dexdump` or `apkanalyzer`) and confirm there is nothing under `com/google/j2objc`, `gnu/trove`, `org/mozilla`, `org/jetbrains/kotlin/`, `org/objectweb` or `org/eclipse`. Then list its `lib/` folder and confirm it holds only `libandroidx.graphics.path.so`, `libdatastore_shared_counter.so` and `libsherpa-onnx-jni.so`. See [NOTICES-REVIEW.md §3](NOTICES-REVIEW.md#3-does-any-copyleft-code-ship-checked-2026-10-29); the 2026-10-29 check was classpath-only, because no release build existed.
 25. **[KO] Apply for production** from the Dashboard. The form asks about the closed test, the app and production readiness. *"Review usually takes seven days or less"* ([PC/14151465](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en)).
 26. **Production release.** After approval, the Production page unlocks. Roll out and send for review ([PC/14151465](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en)).
 
 ---
 
-## 6. Test builds stay unlocked (licensing flags)
+## 6. Test builds and licensing flags
 
-GitHub pre-release APKs and Play internal or closed test builds shouldn't stop testers after 3 days or 50 messages. `:app` reads one BuildConfig flag, set in `app/build.gradle.kts`:
+**Lead's decision (Lead's rule, not Ko's; 2026-10-29):** Play closed tests use the **billing build** (`-PplayBilling=true -PunlockProductId=<real ID>`) and every closed tester is a **Play licence tester** (Play Console › Settings › License testing), so testers see the real trial and paywall and unlock with a test card at no cost. `-PforceUnlocked=true` is **only for sideloaded test APKs** (GitHub pre-release APKs), which stay unlocked. This replaces the earlier rule that closed-test builds stay unlocked. Background: [PRICING.md §4](PRICING.md#4-closed-tests-licence-testers-or-forceunlocked).
+
+`:app` reads one BuildConfig flag, set in `app/build.gradle.kts`:
 
 | Build | `LICENSING_ENFORCED` | Entitlements | Billing gateway |
 |---|---|---|---|
 | `assembleDebug` (default) | `false` | always `Unlocked` (`AlwaysUnlockedEntitlementRepository`) | `FakeBillingGateway` (debug source set) |
 | `assembleDebug -PenforceLicensing=true` | `true` | real trial (`TrialEntitlementRepository`, DataStore) | `FakeBillingGateway`: try the paywall and a fake purchase with no money involved |
 | `assemblePlayRelease` / `bundlePlayRelease` (default) | `true` | real trial | `UnavailableBillingGateway`: Unlock and Restore show "store unavailable" (TODO: Play Billing) |
-| `assembleRelease -PforceUnlocked=true` | `false` (`FORCE_UNLOCKED = true`) | always `Unlocked` | `UnavailableBillingGateway` |
+| `assembleRelease -PforceUnlocked=true` (sideloaded test APKs only) | `false` (`FORCE_UNLOCKED = true`) | always `Unlocked` | `UnavailableBillingGateway` |
+| `assemblePlayRelease -PplayBilling=true -PunlockProductId=<id>` | `true` | real trial | `PlayBillingGateway` (`:licensing-play`, Play Billing Library 9.1.0) with product `<id>` |
+| `bundlePlayRelease -PplayBilling=true` **without** `-PunlockProductId` | — | — | **Refused** by `app/build.gradle.kts`: the default ID `TODO_KO_full_unlock` is a placeholder |
+| `assembleDirectRelease` | — | — | **No such task:** `directRelease` is disabled since #62 (`androidComponents.beforeVariants`), so `assembleRelease`/`bundleRelease` build `play` only. `assembleDirectDebug` uses `FakeBillingGateway` and never contains the Play Billing Library |
 
-- **Tester APKs:** build release with `-PforceUnlocked=true`. **Production AABs must be built without it.** Guarded: `app/build.gradle.kts` fails any `bundle*Release` task when `-PforceUnlocked=true` ("Refusing to build an app bundle with -PforceUnlocked=true…"); `assembleRelease -PforceUnlocked=true` still works.
+- **Sideloaded tester APKs:** build release with `-PforceUnlocked=true`. **Play closed tests don't use it** (Lead's rule above). **Production AABs must be built without it.** Guarded: `app/build.gradle.kts` fails any `bundle*Release` task when `-PforceUnlocked=true` ("Refusing to build an app bundle with -PforceUnlocked=true…"); `assembleRelease -PforceUnlocked=true` still works.
 - When not enforced, the trial store isn't created, so nothing is counted. The trial chip in the chat header is hidden. Settings › "Unlock {{app_name}}" still opens the paywall, which shows the unlocked state.
-- **⚠ Release is not shippable as is.** Once the trial ends, a release build can't be unlocked until a real Play Billing gateway replaces `UnavailableBillingGateway` (§5 step 23; [STORE.md](STORE.md) decisions 7–8).
-- ⛔ **HARD GATE: no production release until the real Play Billing gateway lands.** `UnavailableBillingGateway` must not ship to production: paying users would be locked out after the trial with no way to buy. Internal and closed tests are fine. Check this before §5 steps 25–26.
-- **[DECISION]** Should Play closed-test builds use `-PforceUnlocked=true`? Then testers never see the paywall. Alternatively, use Play licence testers to make real test purchases **[UNVERIFIED for this flow]**.
+- **⚠ A default release is not shippable.** Once the trial ends, a release build without `-PplayBilling=true` can't be unlocked (§5 step 23; [STORE.md](STORE.md) decisions 7–8).
+- **Play Billing (opt-in, `feature/play-billing`).** `PlayBillingGateway` (`licensing/.../billing/PlayBillingGateway.kt`) talks to Play through the `StoreBillingClient` port; the only code that touches the library is `PlayStoreBillingClient` in the separate `:licensing-play` module, linked into `playRelease` only when `-PplayBilling=true`. It connects with retries, queries the one-time product, launches the purchase sheet, **acknowledges before unlocking** (Play refunds purchases not acknowledged within 3 days), restores purchases on every resume, and treats pending payments as not yet unlocked. Verification is **on-device only** (no server; [STORE.md](STORE.md), "Licence-check approach per store", lists the risks).
+- ⛔ **HARD GATE: no production release until** the Play Billing gateway is in `main`, the AAB is built with `-PplayBilling=true -PunlockProductId=<real ID>` (never `forceUnlocked`), a licence tester has bought, restored and been refunded on a real device **[KO]**, and `scripts/check-bundled-notices.sh` passes (every `third_party_licenses` notice from the Billing, Play services and transport libraries ships in Settings › About › Open-source licences; it runs in `verify.sh` and CI). `UnavailableBillingGateway` must not ship to production: paying users would be locked out after the trial with no way to buy. Internal tests may use a default build; closed tests use the billing build (Lead's rule above). Check this before §5 steps 25–26.
+- ~~**[DECISION]** Should Play closed-test builds use `-PforceUnlocked=true`?~~ **Decided by Lead (not Ko):** no. Closed tests use the billing build with licence testers (above). A closed tester who isn't a licence tester is charged real money ([Test your integration](https://developer.android.com/google/play/billing/test)), so keep the two lists in sync (one Google Group for both) **[KO]**.
 
 ---
 
 ## 7. Open items for Ko / Lead
 
-0. ⛔ **HARD GATE (code):** no production release until the real Play Billing gateway replaces `UnavailableBillingGateway` (§6, §5 before step 25).
+0. ⛔ **HARD GATE (code):** no production release until the real Play Billing gateway replaces `UnavailableBillingGateway` in the uploaded AAB (`-PplayBilling=true` with the real product ID) and a licence-tester purchase works, and the bundled-notices check passes (`scripts/check-bundled-notices.sh`), and the real `playRelease` billing build has passed the copyleft check (dex packages and `lib/` folder; §5 step 24, [NOTICES-REVIEW.md §3](NOTICES-REVIEW.md#3-does-any-copyleft-code-ship-checked-2026-10-29)) (§6, §5 before step 25).
 1. ~~**Code:** target API 36 before any upload (§0).~~ ✅ Done in PR #47 (`071faa1`).
 2. ~~**Code:** build the report flow; it blocks release (§3).~~ ✅ Done in PR #40 (`c81c9b4`); re-test it on the release candidate.
 3. **[DECISION]** Final name and `applicationId` before the first upload (§5.6).
 4. **[DECISION]** Personal or organization account. With personal, the address is shown for a paid app (§5.1).
 5. **[DECISION]** Whether to ship the overlay (it's on `main` since PR #56, in both flavors). If yes, close or accept the §1 GAPs, file §1 and record the §1.6 video; if no, set `OVERLAY_ENABLED` false and remove the service in `play`.
-6. **[DECISION]** Reviewer access past the trial (§3.2) and unlocking tester builds (§6).
+6. **[DECISION]** Reviewer access past the trial (§3.2). Unlocking tester builds is decided (Lead's rule, §6): billing build + licence testers on Play, `forceUnlocked` only for sideloaded APKs.
 7. **[KO]** Confirm commercial rights for the GenerateImage art (§3.3).

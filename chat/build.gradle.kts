@@ -1,6 +1,5 @@
 plugins {
     alias(libs.plugins.android.library)
-    alias(libs.plugins.kotlin.android)
 }
 
 // llama.cpp JNI bridge (src/main/cpp). It needs the NDK + CMake 3.22+ and is a heavy native build

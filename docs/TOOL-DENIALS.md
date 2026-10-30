@@ -1,0 +1,78 @@
+# Tool denials: what each tool says when it can't do the job
+
+Every on-device tool answers a denial with a `ToolResult` the persona can repeat as-is: `ok=false`, one or two plain
+sentences that say what didn't happen and what to do, and `needsPermission` **only** when granting a runtime permission
+would fix it (the chat then shows the permission card and retries). No tool throws, and set_reminder is all or
+nothing: a reminder is never saved without its alarm, or an alarm left without its reminder.
+
+Tests: `ToolDenialsRobolectricTest` (real Android pieces, Robolectric SDK **26, 33, 34, 35**) and `ToolDenialsTest`
+(fakes, incl. thrown scheduler/store errors). Phone steps: TEST_APK.md part E (steps 66–75).
+
+**Applies on:** POST_NOTIFICATIONS is a runtime permission on API 33+ only (always granted below). Exact alarms
+(SCHEDULE_EXACT_ALARM) exist on API 31+ and are denied by default for new installs on 34+. Calendar needs no
+permission on any level: `add_calendar_event` hands an `ACTION_INSERT` to the calendar app, which saves it.
+
+## Matrix
+
+`—` = the case can't happen for that tool (it needs no permission and uses no notification or alarm).
+`error` codes are in `data.error`.
+
+| Tool | Case | API | Result | Message (exact text, or start of it) |
+|---|---|---|---|---|
+| set_reminder | Notifications permission denied up front | 33+ | ok=false, `needsPermission=POST_NOTIFICATIONS`, nothing saved | "I need permission to show notifications so your reminder can pop up." |
+| set_reminder | Same, below 33 | 26–32 | ok=true (no runtime permission) | "Reminder set: …" |
+| set_reminder | Revoked between Allow and run | 33+ | ok=false, `needsPermission=POST_NOTIFICATIONS`, nothing saved; the same card is re-armed, so granting it and tapping Allow again sets it | as above |
+| set_reminder | Revoked mid-session | 33+ | new calls as above; earlier reminders stay armed | as above |
+| set_reminder | "Don't ask again" / permanently denied | 33+ | same result every time (the tool can't tell). The app's permission requester sends the user to Settings instead of a system dialog that would no longer show | as above |
+| set_reminder | Notifications off for the app in Settings | all | ok=false, `notifications_disabled`, no needsPermission, nothing saved | "Notifications are turned off for this app in Settings, so I can't show reminders." |
+| set_reminder | Reminders channel blocked | all (26+) | ok=false, `notifications_disabled`, no needsPermission, nothing saved | "Reminder notifications are turned off for this app in Settings, so I can't show reminders. Turn on the Reminders notifications and ask me again." |
+| set_reminder | Exact alarms off (first time) | 31+ | ok=false, `needsPermission=SCHEDULE_EXACT_ALARM` (asked once), nothing saved | "Allow alarms & reminders so your reminder goes off right on time." |
+| set_reminder | Exact alarms off (declined / later calls) | 31+ | ok=true, inexact alarm, `exact=false` | "Reminder set: … Without the Alarms & reminders permission it may be up to about an hour late: turn it on for Companion in Settings to make it on time." |
+| set_reminder | AlarmManager throws (SecurityException, 500-alarm limit) | all | ok=false, `internal`; reminder rolled back, no alarm | "I couldn't schedule that reminder, so I didn't save it. Please try again." |
+| set_reminder (when it fires) | Permission revoked / notifications off / channel blocked by then | all | not shown; kept with `missed=true` and retried on the next re-arm (never deleted unseen) | (no chat message) |
+| list_reminders | Any permission denied | all | ok=true: listing needs no permission | "You have 1 reminder: …" |
+| list_reminders | Store can't be read | all | ok=false, `internal` | "I couldn't read your reminders." |
+| cancel_reminder | Any permission denied | all | ok=true; store entry and both alarms removed | "Cancelled your reminder …" |
+| cancel_reminder | Already gone | all | ok=false, `not_found` | "I couldn't find that reminder. It may have already gone off." |
+| cancel_reminder | Store write fails | all | ok=false, `internal`; reminder and alarm both kept | "Something went wrong cancelling that reminder." |
+| cancel_reminder | Alarm cancel throws | all | ok=true; the stray alarm finds no reminder and drops itself | "Cancelled your reminder …" |
+| set_alarm | No clock app | all | ok=false, `unavailable` + get_app offer (curated Clock) | "I couldn't find a clock app that can set alarms." |
+| set_alarm | SecurityException / other platform error | all | ok=false, `internal` | "The clock app didn't accept that alarm, so no alarm was set. You can set it in the Clock app." |
+| set_alarm | Exact alarms off / notifications off | all | — (the clock app owns the alarm) | |
+| start_timer | No clock app | all | ok=false, `unavailable` + get_app offer | "I couldn't find a clock app that can run timers." |
+| start_timer | SecurityException / other platform error | all | ok=false, `internal` | "The clock app didn't accept that timer, so no timer is running. You can start it in the Clock app." |
+| add_calendar_event | Calendar permission denied | all | — (no permission used; ok=true when a calendar app opens) | "Opened your calendar with … Tap Save to keep it." |
+| add_calendar_event | No calendar app | all | ok=false, `unavailable` + get_app offer (curated Calendar) | "I couldn't find a calendar app on this phone." |
+| add_calendar_event | SecurityException / other platform error | all | ok=false, `internal` | "The calendar app didn't open, so nothing was added. You can add the event in your calendar app." |
+| open_app | App not installed | all | ok=false + get_app offer when it's a known app | "Spotify isn't installed." |
+| open_app | ActivityNotFoundException (e.g. uninstalled mid-launch) / no launch intent | all | ok=false, `unavailable` | "Spotify can't be opened from here." |
+| open_app | SecurityException / other platform error | all | ok=false, `internal` | "Spotify didn't open. Try opening it from your home screen." |
+| get_app | No Play Store and no browser | all | ok=false, `unavailable`, `play_store_opened=false` | "I couldn't open the Play Store on this phone." |
+| get_app | SecurityException on every store link | all | same as above | same as above |
+| create_note / list_notes / delete_note | Any permission denied | all | — (app-private file, no permission) | |
+| create_note | Store write fails | all | ok=false, `internal` | "Something went wrong saving that note." |
+| list_notes | Store read fails | all | ok=false, `internal` | "I couldn't read your notes." |
+| delete_note | Already gone | all | ok=false, `not_found` | "I couldn't find that note. It may already be deleted." |
+| delete_note | Store write fails | all | ok=false, `internal` | "Something went wrong deleting that note." |
+
+## Platform calls that can throw, and where they're caught
+
+- `startActivity` (alarm, timer, calendar, get_app, open_app): `AndroidIntentLauncher` / `AndroidAppCatalog` map
+  `ActivityNotFoundException` → NO_HANDLER and `SecurityException` / other `RuntimeException` → FAILED.
+- `getLaunchIntentForPackage` (open_app): caught, treated as NO_HANDLER.
+- `areNotificationsEnabled`, `checkSelfPermission`, `canScheduleExactAlarms`, `getNotificationChannel`:
+  wrapped in `AndroidDevicePermissions`. On error: notifications and channel count as enabled (the notifier still
+  re-checks when it fires), POST_NOTIFICATIONS counts as not granted (the user is asked), exact alarms count as off
+  (inexact is used).
+- `setExactAndAllowWhileIdle`: `SecurityException` falls back to inexact; anything else from `setAndAllowWhileIdle`
+  goes up to `ReminderEngine.add`, which rolls back.
+- `NotificationManagerCompat.notify`: `SecurityException` → not shown → kept as missed.
+
+## Device-only risks (not covered by Robolectric)
+
+- OEM clock or calendar apps that accept the intent but ignore `EXTRA_SKIP_UI` or the extras: we report success
+  because the app opened, not because it saved.
+- Real "don't ask again": only a device shows whether the requester's Settings fallback appears; Robolectric can't
+  model `shouldShowRequestPermissionRationale` history.
+- Blocking the Reminders channel in Settings on Android 8–12, and OEM skins that hide channel settings.
+- AlarmManager's per-app alarm limit (500) and OEM battery savers that drop inexact alarms.

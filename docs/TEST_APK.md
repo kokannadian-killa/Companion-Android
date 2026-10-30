@@ -6,6 +6,11 @@ If something looks odd but you're not sure, tick FAIL and write one line about i
 
 The app is called **Companion** on your phone for now, and your companion is **Maya** unless you renamed her.
 
+The walking overlay (Maya on top of other apps) wasn't in M1. Its test plan, in the same style, is
+[qa/overlay-test-plan.md](qa/overlay-test-plan.md).
+
+**Which app this is for:** the test file you install yourself from the release link (a "sideloaded" test APK). That one is always unlocked, so you never see a trial or a paywall (A1 below). If you test through the **Google Play closed test** instead, you get the real paid build: it shows the free trial and the unlock screen, and as a Play licence tester you unlock it with a test card that costs nothing. So A1 steps 2–4 don't apply to the Play version. (Lead's rule for test builds, 2026-10-29: [PLAY_SUBMISSION.md §6](PLAY_SUBMISSION.md#6-test-builds-and-licensing-flags).)
+
 ## Before you start
 
 **How long it takes:** about **45 minutes** for the must-do part (A), mostly waiting for reminders. Part B is another
@@ -184,6 +189,42 @@ If you use 3-button navigation (Back, Home and Recents buttons) instead of gestu
 - **"Don't ask again" switch:** there isn't one in the app yet. Step 26 only checks that the calendar never offers it.
 
 ---
+
+## D. Android 14 and 15: opening the app from Maya, and reminders without "Alarms & reminders"
+
+Do this part on a phone running **Android 14 or 15** (Settings › About phone › Android version), with Maya on the
+home screen. It takes about 10 minutes. Android 14 and 15 are stricter about apps opening screens from the background;
+if one is blocked, Maya should leave you a "Tap to open" notification instead of doing nothing.
+
+| # | What to do | What you should see | Result |
+|---|---|---|---|
+| 58 | On the home screen, tap Maya once. | The chat opens within about a second. **No** "Tap to open" notification appears. If a "Tap to open the chat" notification appears instead, tap it: the chat opens. Write down which happened. | ☐ PASS ☐ FAIL — opened directly / via notification |
+| 59 | Go home. Double-tap Maya and tap **Open chat**. | Same as step 58. | ☐ PASS ☐ FAIL |
+| 60 | Go home. Press and hold Maya. | The voice screen opens (or, before Voice ships, her bubble says "Voice chat isn't ready yet"). If a "Tap to open voice chat" notification appears instead, tap it: the voice screen opens. | ☐ PASS ☐ FAIL |
+| 61 | Swipe down the notification shade after steps 58–60. | No leftover "Tap to open" notification once the app has opened. No screen ever popped up over the lock screen or full screen by itself. | ☐ PASS ☐ FAIL |
+| 62 | Make sure **Alarms & reminders** is **off** for Companion (see step 10). In the chat type **remind me in 10 minutes to stretch** and tap **Allow**. When asked about Alarms & reminders, tap **Not now**. | Maya says the reminder is set and that it may be up to about an hour late. She does **not** say permission was denied. | ☐ PASS ☐ FAIL |
+| 63 | Wait for the stretch reminder (don't open Companion). | It arrives, on time or late. **FAIL only if nothing arrives within 1 hour** of when it was due. | ☐ PASS ☐ FAIL — late by: ____ |
+| 64 | Type **remind me in 10 minutes to drink water**, tap **Allow**. | It's set straight away with the same "may be up to about an hour late" note; you aren't asked about Alarms & reminders again. | ☐ PASS ☐ FAIL |
+| 65 | Turn **Alarms & reminders** back **on** (step 12), then set one more 2-minute reminder. | Set with no "late" note, and it arrives on time. | ☐ PASS ☐ FAIL |
+
+## E. When she can't do it: denied permissions and missing apps
+
+Any Android version (8 to 15). About 15 minutes. Each step checks that Maya explains what didn't happen in plain words,
+never crashes, and never says something worked when it didn't. Steps 66–68 need **Android 13 or newer**; on older
+phones write **skipped (Android 12 or older)**. Full table of expected messages: docs/TOOL-DENIALS.md.
+
+| # | What to do | What you should see | Result |
+|---|---|---|---|
+| 66 | Android 13+: **Settings → Apps → Companion → Notifications** off (or **Permissions → Notifications → Don't allow**). In the chat type **remind me in 5 minutes to stretch** and tap **Allow**. | She asks for notification permission (a system dialog, or a card that takes you to Settings). Tap **Don't allow** / back out. Then type **what are my reminders?**: "stretch" is **not** listed. | ☐ PASS ☐ FAIL ☐ skipped |
+| 67 | Android 13+: Turn notifications back **on**. Type **remind me in 5 minutes to stretch**. When the **Allow** card shows, **don't tap it yet**: pull down the shade, open Settings, turn Companion's notifications **off**, come back and tap **Allow**. | She says she needs notifications (asks for the permission or offers the setting) instead of saying it's set. Turn them back on and ask again: the reminder is set, and **what are my reminders?** lists it **once**. | ☐ PASS ☐ FAIL ☐ skipped |
+| 68 | Android 13+: Deny the notification permission twice in a row (tap **Don't allow** each time), then ask for a reminder a third time. | No crash. The system dialog no longer appears; instead she takes you (or offers to take you) to Companion's notification settings. Turn them back on afterwards. | ☐ PASS ☐ FAIL ☐ skipped |
+| 69 | Any version: **Settings → Apps → Companion → Notifications**, leave notifications on but turn **only the Reminders** category off. Ask **remind me in 5 minutes to stretch**, **Allow**. | She says reminder notifications are turned off in Settings and to turn on Reminders. **what are my reminders?** doesn't list it. Turn Reminders back on. | ☐ PASS ☐ FAIL |
+| 70 | Any version: with notifications **off** and Alarms & reminders **off** (Android 12+), type **what are my reminders?**, then **cancel the** (any) **reminder**, then **make a note: test**, **what notes do I have?**, **delete the test note**. | All of these work normally: none of them needs notifications or alarms. | ☐ PASS ☐ FAIL |
+| 71 | Disable the Clock app (**Settings → Apps → Clock → Disable**; if it can't be disabled, write **skipped**). Type **set an alarm for 7am** and **set a timer for 1 minute**, **Allow** each. | For each she says she couldn't find a clock app and offers to get one from the Play Store. She does **not** say the alarm or timer was set. Re-enable Clock. | ☐ PASS ☐ FAIL ☐ skipped |
+| 72 | Disable the Calendar app the same way (or write **skipped**). Type **add dentist to my calendar tomorrow at 3pm**, **Allow**. | She says she couldn't find a calendar app and offers the Play Store. Nothing was added. Re-enable Calendar. | ☐ PASS ☐ FAIL ☐ skipped |
+| 73 | With Calendar enabled, check **Settings → Apps → Companion → Permissions**: there is **no** Calendar permission. Do step 72 again. | The calendar opens with the event filled in; she never asks for a calendar permission. | ☐ PASS ☐ FAIL |
+| 74 | Type **open** + an app you don't have (for example **open Duolingo**). | She says it isn't installed and offers its Play Store page. No crash. | ☐ PASS ☐ FAIL |
+| 75 | Android 14/15: on a fresh install (or after turning **Alarms & reminders** off), ask for a reminder, tap **Allow**, then **Not now** on the Alarms & reminders question. Type **what are my reminders?** | It's listed **once**, with the "may be up to about an hour late" note when it was set; it still arrives (within an hour). | ☐ PASS ☐ FAIL |
 
 ## How to send results back
 

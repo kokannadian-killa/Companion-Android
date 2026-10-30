@@ -6,7 +6,7 @@ Generated. **Don't edit the HTML by hand.** Change the source and rebuild:
 |---|---|---|
 | `privacy.html` | `docs/PRIVACY.md`, **Part B only** (from its `# {{app_name}} Privacy Policy` title to `## Part C`) | The internal audit (Part A) and the Play check (Part C) are never published |
 | `safety.html` | `docs/SAFETY.md` | STORE.md §6.3 R12. Must match `chat/.../compliance/SafetyProtocol.kt` word for word: the generator refuses to build otherwise, and `StoreComplianceTest` R12 and `PublicSiteTest` check it in Gradle |
-| `support.html` | `docs/SUPPORT.md` | Contact, how to report, crisis pointer, data deletion |
+| `support.html` | `docs/SUPPORT.md`, then `docs/SUPPORT-FAQ.md` (headings moved down one level) | Contact, how to report, crisis pointer, data deletion; then the user FAQ. The FAQ's crisis-lines quote must match SAFETY.md, and `PublicSiteTest` checks it |
 | `index.html` | `scripts/build-site.py` | Links to the three pages |
 
 ## Build and check
@@ -26,14 +26,13 @@ have a skip link, one `h1`, `lang="en"`, and table headers with `scope`.
 ## Placeholders and draft notes
 
 `site/` is always committed **with placeholders**, shown highlighted: `{{app_name}}`, `{{developer_name}}`,
-`{{contact_email}}`, `{{effective_date}}`, and `{{report_email}}` (shown as **[REPORT_EMAIL — TBD]**). Ko decides the
+`{{contact_email}}`, `{{effective_date}}`, `{{price}}` (FAQ), and `{{report_email}}` (shown as **[REPORT_EMAIL — TBD]**). Ko decides the
 values; none are in the repo. REPORTING.md §11 decision 1: the report address must be the same as the Play contact
 email, and the app's `report_email` string resource must be set to the same value.
 
 Internal notes in the sources (`> ` blockquotes such as the age **CONFLICT** note in Privacy §7, and markers like
-`[KO: …]`, `[OPEN for Ko: …]`, `[FUTURE – …]`) are shown in a yellow "Draft note" style and counted in a banner at the
+`[KO: …]`, `[KO DECISION: …]`, `[OPEN for Ko: …]`, `[FUTURE – …]`) are shown in a yellow "Draft note" style and counted in a banner at the
 top of the page. They are not removed automatically: each must be resolved in the docs before publishing.
-Also still in the text: `{companion}` (the in-app name placeholder) in Privacy §1 and §5.
 
 For a publish build, write **outside** `site/` and fail while anything is left:
 

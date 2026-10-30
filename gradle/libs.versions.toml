@@ -1,10 +1,10 @@
 [versions]
-agp = "8.7.3"
-kotlin = "2.0.21"
+agp = "9.5.0"
+kotlin = "2.2.10"
 coroutines = "1.9.0"
 coreKtx = "1.15.0"
 activityCompose = "1.9.3"
-lifecycle = "2.8.7"
+lifecycle = "2.10.0"
 datastore = "1.1.1"
 # sherpa-onnx >= 2.0.0 only: 1.x statically links GPL-3.0 espeak-ng (k2-fsa/sherpa-onnx#3731). See LICENSE-NOTES.md.
 sherpaOnnx = "2.0.1"
@@ -17,6 +17,9 @@ androidxTestRunner = "1.6.2"
 androidxTestCore = "1.6.1"
 androidxTestRules = "1.6.1"
 robolectric = "4.14.1"
+# Google Play Billing Library: latest stable (9.1.0, 2026-06-18); Play needs >= 8 for new apps/updates after
+# 2026-08-31 (developer.android.com/google/play/billing/deprecation-faq). Only :licensing-play uses it.
+playBilling = "9.1.0"
 
 spotless = "7.0.2"
 ktlint = "1.5.0"
@@ -25,6 +28,8 @@ ktlint = "1.5.0"
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
 androidx-lifecycle-runtime-ktx = { module = "androidx.lifecycle:lifecycle-runtime-ktx", version.ref = "lifecycle" }
+# ProcessLifecycleOwner: get_app resume when the app comes to the foreground (any surface).
+androidx-lifecycle-process = { module = "androidx.lifecycle:lifecycle-process", version.ref = "lifecycle" }
 androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
 compose-ui = { module = "androidx.compose.ui:ui" }
@@ -49,11 +54,11 @@ androidx-test-core = { module = "androidx.test:core-ktx", version.ref = "android
 androidx-test-rules = { module = "androidx.test:rules", version.ref = "androidxTestRules" }
 # JVM tests against real framework behaviour (AlarmManager, receivers) without a device.
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
+play-billing = { module = "com.android.billingclient:billing", version.ref = "playBilling" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
-kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }

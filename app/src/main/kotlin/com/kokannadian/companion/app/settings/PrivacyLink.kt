@@ -5,8 +5,8 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.widget.Toast
+import androidx.core.net.toUri
 import com.kokannadian.companion.R
 import java.net.URI
 
@@ -55,7 +55,7 @@ object PrivacyLink {
     ): Outcome? =
         open(
             url,
-            tryView = { spec -> launch(context, Intent(spec.action, Uri.parse(spec.uri))) },
+            tryView = { spec -> launch(context, Intent(spec.action, spec.uri.toUri())) },
             copy = { link ->
                 context
                     .getSystemService(ClipboardManager::class.java)

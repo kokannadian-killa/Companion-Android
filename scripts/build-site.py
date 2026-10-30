@@ -4,7 +4,7 @@
 Pages (sources):
   site/privacy.html  <- docs/PRIVACY.md, Part B only (from its "# " title to the "## Part C" heading)
   site/safety.html   <- docs/SAFETY.md (must match chat/.../compliance/SafetyProtocol.kt word for word)
-  site/support.html  <- docs/SUPPORT.md
+  site/support.html  <- docs/SUPPORT.md, then docs/SUPPORT-FAQ.md (its headings moved down one level)
   site/index.html    <- links to the three pages
 
 Output is plain HTML with inline CSS: no external fonts, CDNs, scripts, trackers, analytics or cookies, and a
@@ -12,9 +12,10 @@ Content-Security-Policy that blocks every external load. Output is deterministic
 scripts/check-site.sh can compare the committed site/ with a fresh build.
 
 Placeholders stay visible unless set with --var: {{app_name}}, {{developer_name}}, {{contact_email}},
-{{effective_date}}, and {{report_email}} (shown as "[REPORT_EMAIL — TBD]"). Internal draft notes in the sources
+{{effective_date}}, {{price}}, and {{report_email}} (shown as "[REPORT_EMAIL — TBD]"). Internal draft notes in the sources
 ("> " blockquotes and [KO: …], [OPEN …], [FUTURE …], [UNVERIFIED …] style markers) are kept and shown in a marked
-"Draft note" style, never silently dropped.
+"Draft note" style, never silently dropped. Links to other docs (`[text](SOME-DOC.md)`) aren't published, so on the
+site they show as plain text.
 
 Usage:
   scripts/build-site.py                    write site/ (placeholders kept; this is what's committed)
@@ -40,7 +41,7 @@ DOCS = ROOT / "docs"
 SAFETY_KT = ROOT / "chat/src/main/kotlin/com/kokannadian/companion/chat/compliance/SafetyProtocol.kt"
 CRISIS_KT = ROOT / "chat/src/main/kotlin/com/kokannadian/companion/chat/safety/CrisisResources.kt"
 
-PLACEHOLDERS = ["app_name", "developer_name", "contact_email", "effective_date", "report_email"]
+PLACEHOLDERS = ["app_name", "developer_name", "contact_email", "effective_date", "price", "report_email"]
 DEFAULT_SHOWN = {"report_email": "[REPORT_EMAIL — TBD]"}
 EMAIL_VARS = {"contact_email", "report_email"}
 GENERATED = ["index.html", "privacy.html", "safety.html", "support.html"]
@@ -122,6 +123,18 @@ def safety_protocol_sections() -> list[tuple[str, str]]:
     return [(t, kotlin_string_expr(e.strip(), consts, SAFETY_KT.name)) for t, e in found]
 
 
+def support_md() -> str:
+    """docs/SUPPORT.md, then docs/SUPPORT-FAQ.md with every heading one level down (its "# " title becomes "## ")."""
+    support = (DOCS / "SUPPORT.md").read_text(encoding="utf-8").rstrip("\n")
+    faq = (DOCS / "SUPPORT-FAQ.md").read_text(encoding="utf-8")
+    if not re.search(r"^# ", faq, re.M):
+        raise SiteError("docs/SUPPORT-FAQ.md: no '# ' title")
+    if re.search(r"^#### ", faq, re.M):
+        raise SiteError("docs/SUPPORT-FAQ.md: use headings down to ### only (they move down one level on the site)")
+    faq = re.sub(r"^(#{1,3}) ", r"#\1 ", faq, flags=re.M)
+    return support + "\n\n---\n\n" + faq
+
+
 def safety_md() -> str:
     text = (DOCS / "SAFETY.md").read_text(encoding="utf-8")
     md_sections = re.findall(r"^## ([^\n]+)\n\n(.+?)\s*(?=^## |\Z)", text, re.S | re.M)
@@ -157,6 +170,8 @@ class Renderer:
             t = html.escape(p, quote=False)
             t = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", t)
             t = re.sub(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])", r"<em>\1</em>", t)
+            # Links to repo docs (internal, not on the site): keep the text, drop the link.
+            t = re.sub(r"\[([^\]]+)\]\((?!https?://)[\w./-]+\.md(?:#[\w-]*)?\)", r"\1", t)
             t = re.sub(
                 r"\[([^\]]+)\]\((https?://[^)\s]+|[\w./#-]+)\)",
                 lambda m: f'<a href="{html.escape(m.group(2))}">{m.group(1)}</a>', t,
@@ -225,7 +240,7 @@ class Renderer:
                 while i < len(lines) and lines[i].startswith(">"):
                     quote.append(lines[i][1:].lstrip()); i += 1
                 self.draft_notes += 1
-                inner, _ = Renderer.block(self._child(), "\n".join(quote))
+                _, inner = Renderer.block(self._child(), "\n".join(quote))
                 out.append('<aside class="draft" role="note" aria-label="Draft note">'
                            '<p><strong>Draft note (internal, not part of the published text):</strong></p>'
                            + inner + "</aside>")
@@ -371,7 +386,7 @@ def build(out: Path, values: dict[str, str]) -> dict[str, tuple[int, set[str]]]:
     sources = {
         "privacy.html": ("docs/PRIVACY.md (Part B)", privacy_part_b()),
         "safety.html": ("docs/SAFETY.md", safety_md()),
-        "support.html": ("docs/SUPPORT.md", (DOCS / "SUPPORT.md").read_text(encoding="utf-8")),
+        "support.html": ("docs/SUPPORT.md + docs/SUPPORT-FAQ.md", support_md()),
         "index.html": ("scripts/build-site.py", "# {{app_name}}\n\n"
                        "- [Privacy policy](privacy.html)\n- [Safety protocol](safety.html)\n- [Support and contact](support.html)\n"),
     }

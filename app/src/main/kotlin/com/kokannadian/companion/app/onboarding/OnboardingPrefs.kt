@@ -1,6 +1,7 @@
 package com.kokannadian.companion.app.onboarding
 
 import android.content.Context
+import androidx.core.content.edit
 
 /** Remembers whether first-run onboarding has been finished or skipped. */
 class OnboardingPrefs(
@@ -10,7 +11,7 @@ class OnboardingPrefs(
     var done: Boolean
         get() = prefs.getBoolean(KEY_DONE, false)
         set(value) {
-            prefs.edit().putBoolean(KEY_DONE, value).apply()
+            prefs.edit { putBoolean(KEY_DONE, value) }
         }
 
     private companion object {

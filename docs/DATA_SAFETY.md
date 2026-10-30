@@ -4,11 +4,16 @@ Status: **DRAFT**, 2026-10-29. First based on `main` @ `e75ca0b`; audio row upda
 
 **Re-checked at `13d319c` (after the overlay PR #56):** §5c (overlay permissions, no microphone FGS type, Lead's push-to-talk decision) and the Financial info row (trial and paywall wired; only Play Billing missing).
 
+**Re-checked at `32a8ca3` (after #64, #66, #68 and #71):** no new permission and no new collected or shared data type. #64 deleted the unused mic service code (§5d); #71 `get_app` adds an on-device remembered request and Play Store hand-offs (§3a, §5f); the merged `playRelease` manifest has the same permissions as before.
+
 **Re-checked at `be2f783` (PR #59, safety features):** §5e and the new Personal info › Other info row. Nothing new leaves the device.
+
+**Deletion questions checked live at `c1bb4d6` (2026-10-30):** §8. No answer changes. No account-deletion URL is needed.
 
 Sources:
 - [Provide information for Google Play's Data safety section (answer/10787469)](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en) ("DS help" below)
 - [User Data policy (answer/10144311)](https://support.google.com/googleplay/android-developer/answer/10144311?hl=en)
+- [Understanding Google Play's app account deletion requirements (answer/13327111)](https://support.google.com/googleplay/android-developer/answer/13327111?hl=en)
 - REPORTING.md §10.3
 
 Labels:
@@ -45,7 +50,7 @@ Form A is straightforward. The app transmits no user data. **Update (`b75c47b`):
 | *"Does your app collect or share any of the required user data types?"* | **Yes** (**recommended**, §3b) | Only because emailed reports reach us (§3). Under the strict reading (§3b, not recommended) the answer would be **No** and the rest of the form wouldn't apply. Ko decides (REPORTING.md decision 4). |
 | *"Is all of the user data collected by your app encrypted in transit?"* | **Yes [UNVERIFIED]** | The only "collected" data comes by email. Gmail and most major providers use TLS between servers, but our app doesn't control the user's email provider. If unsure, answer **No**; that's honest and only removes a badge. **Recommend: No** unless Ko confirms the support mailbox's provider enforces TLS. Model downloads use HTTPS but carry no user data. |
 | *"Do you provide a way for users to request that their data is deleted?"* | **Yes** | The "collected" data is the **emailed copy in our mailbox**. Users can email `{{contact_email}}` to delete it, and we delete emailed reports within 90 days (REPORTING.md decision 2, **Ko to confirm**). DS help allows the badge if you *"provide users with a mechanism to request data deletion"* or *"automatically initiate deletion or anonymization of collected data within 90 days of collection"*. Note: copies **saved on the phone** are auto-deleted 90 days after they're created (`ReportStore.RETENTION_DAYS`, §3b) and can be deleted sooner; they aren't collected, so they don't affect this answer. The mailbox 90 days is still **OPEN for Ko**. |
-| Account creation / login | **No account** | There's no sign-in. |
+| Account creation / login (*"Does your app allow users to create an account?"*, wording **[UNVERIFIED]**, §8) | **No** | There's no sign-in. No account-deletion URL is needed (§8). |
 
 ## 3. Form B: data types (each marked Yes or No)
 
@@ -61,11 +66,11 @@ Form A is straightforward. The app transmits no user data. **Update (`b75c47b`):
 | **Device or other IDs** | **No** | No | No IMEI, Android ID, advertising ID or install ID is read or sent. Downloads send a generic User-Agent, `CompanionApp/<versionName>` (PR #37), with no device model or Android version. |
 | **App info and performance › Crash logs** | **No** | No | No crash reporter SDK. |
 | **App activity › App interactions / In-app search history** | **No** | No | No analytics. |
-| **App activity › Installed apps** | **No** | No | **Changed reasoning (PR #21):** `open_app` now reads the list of launcher apps (`<queries>` MAIN/LAUNCHER, not `QUERY_ALL_PACKAGES`) to match a name. It's used in memory on the device and never sent, so under "only processed locally … does not need to be disclosed" it isn't collected. |
+| **App activity › Installed apps** | **No** | No | **Changed reasoning (PR #21):** `open_app` now reads the list of launcher apps (`<queries>` MAIN/LAUNCHER, not `QUERY_ALL_PACKAGES`) to match a name. It's used in memory on the device and never sent, so under "only processed locally … does not need to be disclosed" it isn't collected. **#71 (`get_app`, checked at `32a8ca3`):** also checks whether one named package has a launcher entry (`getLaunchIntentForPackage`, through the same `<queries>`); no new permission, nothing stored about installed apps. |
 | **App activity › Other user-generated content** (reminder text, notes) | **No** | No | **New (PR #21).** Stored only in app-private files (`companion_reminders.json`, `companion_notes.json`) and never transmitted. On-device only → not collected. (The "Yes" row above is only for notes inside **emailed reports**.) |
 | **Personal info › Name, User IDs, Phone, Address, etc.** | **No** | No | No account. |
 | **Personal info › Other info** (age answer, PR #59) | **No** | No | **New (`be2f783`).** The birth year is used once on the device and never stored. Only an "adult confirmed" flag + date, or an under-18 lock, is kept in app-private `SharedPreferences("safety")`, excluded from backup. Nothing is transmitted (§5e). |
-| **Financial info** | **No** | No | The trial and paywall are wired (enforced in release builds); only Play Billing is missing: release uses `UnavailableBillingGateway` ("store unavailable"), so no purchase can happen yet (PLAY_SUBMISSION.md §6). Re-check this row when Play Billing is added **[FUTURE]**. |
+| **Financial info** (incl. **Purchase history**) | **No** (proposed) | No | Default release builds have no store (`UnavailableBillingGateway`). With Play Billing (`feature/play-billing`, `-PplayBilling=true`) the purchase goes through **Google Play's billing system**. Play's guidance: for payment services such as *"Google Play's billing system"* you needn't declare what the service collects if *"Your app never accesses this information; and The payment service collects this information directly from the user, and collection is governed by that service's terms"*, but *"You should also consider whether your app collects other financial information, like purchase history, and whether your app receives any relevant data from the payments service"*; *"Purchase history"* is *"Information about purchases or transactions a user has made"* ([Data safety help](https://support.google.com/googleplay/android-developer/answer/10787469)). Our app reads the purchase (product, token, state) from Play **on the device** and stores only an "unlocked" flag; nothing is sent to us or a server, and *"collect"* means transmitting off the device. So **No** for us. **[UNVERIFIED]** whether the Play Billing Library itself (it bundles Google Data Transport) transmits anything that Play expects the app to declare; check the library's SDK data-safety guidance before submitting **[KO]**. |
 | **Health and fitness, Contacts, Photos and videos, Files and docs, Web browsing** | **No** | No | Not accessed. |
 | **Calendar › Calendar events** | **No** | No | **Updated (PR #21):** `add_calendar_event` doesn't read or write the calendar itself; there's no calendar permission. It opens the calendar app's insert screen (`ACTION_INSERT`) pre-filled, and the user saves it. That's an on-device hand-off the user asked for (see §3a). |
 
@@ -103,7 +108,8 @@ DS help counts *"On-device transfer to another app"* as sharing, but exempts tra
 |---|---|---|
 | `set_alarm` / `start_timer` → clock app (`AlarmClock` intents) | Time or duration, optional label | **Not sharing** (user-initiated, expected) |
 | `add_calendar_event` → calendar app (`ACTION_INSERT`) | Title, times, optional details | **Not sharing** (user-initiated, expected; the user saves it there) |
-| `open_app` → the named app, or a Play Store search if it isn't installed | The app's package (launch), or the search term | **Not sharing** (user-initiated, expected) **[UNVERIFIED: the browser fallback sends the term to play.google.com; it's the user's own search, run by Google]** |
+| `open_app` → the named app | The app's package (launch) | **Not sharing** (user-initiated, expected) |
+| `get_app` (#71) → Play Store, after **Allow** on a card (also offered when `open_app`, the clock or the calendar app is missing) | The app's package (`market://details?id=…`), or its name as a search term when the package isn't known; `play.google.com` in the browser if there's no Play Store app | **Not sharing** (user-initiated, expected) **[UNVERIFIED: the browser fallback sends the package or term to play.google.com; it's the user's own request, run by Google]** |
 
 Reminder notifications are posted by the app itself through Android's notification system. That's not a transfer to another app.
 
@@ -161,6 +167,8 @@ No microphone or camera FGS type (confirmed in the merged `playRelease` manifest
 
 ## 5d. Overlay push-to-talk (feature/overlay-voice): no new permissions
 
+**At `32a8ca3`:** the long-press opens this screen since #62; #66 added the age/notice gate, unspoken crisis cards and the R1 label there; #64 deleted the never-declared `PushToTalkService`, `MicForeground` and `MicPermissionActivity` ("Deletions approved by Ko"). The merged `playRelease` manifest still has no `FOREGROUND_SERVICE_MICROPHONE`. No change to these answers.
+
 A long-press on the overlay opens the app's push-to-talk screen (`PushToTalkActivity`, not exported, reached only by
 the app's own package-scoped `ACTION_PUSH_TO_TALK`). The mic is used
 only there, while the user holds its button and the screen is visible, with the existing `RECORD_AUDIO`. The overlay
@@ -183,6 +191,12 @@ in-app push-to-talk). The transcript becomes a normal chat message on the device
 - **No new permissions:** `TelephonyManager.getSimCountryIso()` needs none; `ACTION_DIAL` needs no `CALL_PHONE`, and `SENDTO` needs no `SEND_SMS`. No new SDK.
 - **Would change the form:** sending the crisis-card count anywhere (CA/WA/OR reporting, STORE.md OPEN-2), or adding Play Age Signals (R8).
 
+## 5f. Get-app offers (PR #71, merged as `32a8ca3`): no new permissions
+
+- **Permissions:** none added. No `QUERY_ALL_PACKAGES`, no `REQUEST_INSTALL_PACKAGES`, no new `<queries>`: it reuses the MAIN/LAUNCHER `<queries>` from PR #21 (`actions/src/main/AndroidManifest.xml`, unchanged). `NoInstallPermissionsTest` checks the merged manifest and every module manifest for both permissions. The app never installs anything; the user does that in the Play Store.
+- **Hand-off:** see §3a. Not sharing.
+- **Stored on the device:** when the offer came from another request (`open_app`, `set_alarm`, `start_timer`, `add_calendar_event`), that request's tool name and arguments (for example an alarm label or a calendar event's title and details), the app's name and package, and the time are kept in `SharedPreferences("companion_get_app")`, key `pending_resume` (`actions/.../apps/PendingResume.kt`), so Maya can offer to finish it, on a **new** approval card, when the user comes back and the app is installed. It's dropped once offered, or when found older than 30 minutes (`GetApp.RESUME_TTL_MILLIS`; checked when a chat screen opens). App-private and excluded from backup and device transfer (all domains are excluded). It never leaves the phone, so under "only processed locally" it isn't collected.
+
 ## 6. Things that would change these answers
 
 - Adding any SDK (analytics, crash reporting, ads, Firebase, Play Integrity, etc.), a direct HTTPS report submit (REPORTING.md §1 fallback), cloud STT or TTS of our own, or accounts.
@@ -201,3 +215,42 @@ in-app push-to-talk). The transcript becomes a normal chat message on the device
 6. `RECORD_AUDIO` and `INTERNET` were declared but unused when this list was written. **Update (`b75c47b`):** `INTERNET` is now used by the optional Piper voice downloads (PR #37). `RECORD_AUDIO` is used too: PR #34 wired the chat Mic button, which requests it on first tap (PRIVACY.md A.3). Both permissions are now used, so the permissions-policy concern is resolved.
 7. **On-device hand-offs** (clock, calendar, Play Store): treated as user-initiated, not sharing (§3a).
 8. **Resolved (PR #43, `b8eefea`):** `POST_NOTIFICATIONS` and `SCHEDULE_EXACT_ALARM` used to be declared but never requested. `ActivityPermissionRequester` now requests both (PRIVACY.md A.6, Part C item 4).
+
+## 8. Data deletion and account deletion (checked live 2026-10-30)
+
+Read on 2026-10-30 from the three Play Console Help pages under "Sources" (the FAQ answers were read from the page HTML, because they're collapsed on the page). **[NOT LEGAL ADVICE]**: this is our reading of Google's text.
+
+**What Google says (quoted):**
+- Account deletion applies only to apps with account creation ([answer/13327111](https://support.google.com/googleplay/android-developer/answer/13327111?hl=en)): *"If your app allows users to create an account from within your app, our User data policy requires that it must also allow users to request for their account to be deleted."* Overview: *"1. All developers must complete new Data deletion questions in the Data safety form on the App content page in Play Console. 2. If your app enables account creation, you must: provide users with an in-app path to delete their app accounts and associated data; and provide a web link resource where users can request app account deletion and associated data deletion."*
+- Offline accounts are out of scope (same page): *"An app account is a unique user identity that developers provide as a user-facing feature to serve the user across applications and/or devices (can often include use of usernames, email addresses, and passwords)…"* and *"As a reminder, accounts that are created and operated offline are not app accounts and do not fall within policy scope."*
+- The deletion questions are still required (same page, FAQ): *"Yes, all developers will be prompted and required to answer a new set of questions in the Data safety form focused around deletion practices. If your app is within the scope of the policy requirements, you must disclose if your app provides account deletion and provide the web link within your Data safety form in Play Console."*
+- Policy text ([answer/10144311](https://support.google.com/googleplay/android-developer/answer/10144311?hl=en), "Account Deletion Requirement › Full Policy"): *"If your app allows users to create an account from within your app, then it must also allow users to request for their account to be deleted. Users must have a readily discoverable option to initiate app account deletion from within your app and outside of your app (for example, by visiting your website). A link to this web resource must be entered in the designated URL form field within Play Console."*
+- Data deletion question ([answer/10787469](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en), form steps 4–5): *"If your app collects or shares any of the required user data types, select Yes. If not, select No."* Then *"If you selected Yes, confirm the following by answering Yes or No: … Whether or not you provide a way for users to request that their data is deleted."* FAQ: *"As part of completing the Data safety form, you are required to indicate if you provide such a mechanism."* *"There is no prescribed mechanism… Common examples… in-app features, contact forms, or a dedicated email alias."* Badge: *"provide users with a mechanism to request data deletion; or automatically initiate deletion or anonymization of collected data within 90 days of collection."*
+
+**Our app (checked in code at `c1bb4d6`):** no sign-in or account of any kind. The only user data that leaves the phone is a report the user chooses to email (`ReportSender.kt`, `ACTION_SENDTO`). On the phone the user can delete:
+- reminders and notes: **Settings › Reminders & Notes** (Cancel / Delete; `RemindersNotesScreen.kt`, `delete_note`, PR #62);
+- saved reports: **Settings › Safety & reports** (Delete / Delete all reports; `ReportStore.deleteAll`), plus the 90-day auto-delete;
+- Piper voices: **Settings › Voice** (Remove, Clear partial download; `PiperVoiceManager.remove` / `clearPartial`);
+- everything: Clear storage or uninstall.
+
+Chats are held only in memory. Alarms, timers and calendar events live in the clock and calendar apps (§3a).
+
+**Answers:**
+
+| Question | Answer |
+|---|---|
+| Account-deletion web URL | **Not required.** No accounts, so we're out of scope. |
+| *"Does your app allow users to create an account?"* (wording from third-party guides, **[UNVERIFIED]**: Google doesn't publish the Console's exact wording) | **No** |
+| *"Do you provide a way for users to request that their data is deleted?"* | **Form A** (nothing collected): the question doesn't appear (step 5 is only asked after **Yes**). **Form B** (emailed reports declared, C9): **Yes**, by email to `{{contact_email}}` (a "dedicated email alias" is an accepted mechanism), and the mailbox deletes reports within 90 days (C8, **OPEN for Ko**). This matches §2. |
+
+**Is a separate data-deletion page needed?** Not required, and not recommended now. The published privacy policy §6 ("Deleting your information", `site/privacy.html`) and the support FAQ ("How do I delete my data?", `site/support.html`) already cover:
+- uninstalling;
+- Clear storage;
+- every in-app delete control;
+- clock and calendar entries;
+- Piper voices;
+- emailed reports.
+
+If Ko still wants a deletion link (for example in the listing), use the privacy policy's §6 anchor. Google accepts an anchor link to an existing policy section for the account-deletion URL (13327111: *"the data deletion section should be highlighted and reasonably prominent (for example, through an anchor link)"*). Revisit this if accounts, sync or a server-side report store are added (§6).
+
+**Fixed in this check:** privacy policy §6 (and the French summary) said notes couldn't be deleted in the app. They can, since PR #62. Part C item 5 is updated too.

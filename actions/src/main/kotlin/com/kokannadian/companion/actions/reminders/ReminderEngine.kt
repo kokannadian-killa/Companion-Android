@@ -41,15 +41,37 @@ class ReminderEngine(
     val clock: Clock,
     private val log: (String) -> Unit = {},
 ) {
-    /** Persist first (so a reboot can restore it), then schedule. @return whether the alarm is exact. */
+    /**
+     * Persist first (so a reboot can restore it), then schedule. All or nothing: if the alarm can't be registered the
+     * reminder is removed again and the exception rethrown, so there's never a saved reminder without an alarm.
+     * @return whether the alarm is exact.
+     */
+    @Synchronized
     fun add(reminder: Reminder): Boolean {
         store.upsert(reminder)
-        return scheduler.schedule(reminder)
+        try {
+            return scheduler.schedule(reminder)
+        } catch (e: RuntimeException) {
+            runCatching { scheduler.cancel(reminder.id) } // a primary may already be armed
+            runCatching { store.remove(reminder.id) }
+            throw e
+        }
     }
 
+    /**
+     * Remove from the store first, then the alarms. If the store write fails nothing changes (the reminder and its
+     * alarms stay); if cancelling an alarm fails afterwards, the leftover alarm finds no reminder and cleans itself up in
+     * [onFired]. Either way no reminder is left saved without an alarm.
+     */
+    @Synchronized
     fun cancel(id: String): Boolean {
-        scheduler.cancel(id) // both the primary and the safety-net alarm
-        return store.remove(id)
+        val removed = store.remove(id)
+        try {
+            scheduler.cancel(id) // both the primary and the safety-net alarm
+        } catch (e: RuntimeException) {
+            log("reminder $id: alarm cancel failed; the stray alarm is dropped when it fires")
+        }
+        return removed
     }
 
     /** Called by either alarm (primary or safety net): show the notification, then advance (repeating) or remove it. */
@@ -102,9 +124,14 @@ class ReminderEngine(
         val zone = clock.zone
         val all = store.all()
         for (stored in all) {
-            val r = realignToZone(stored, now, zone)
-            if (r != stored) store.upsert(r)
-            scheduler.schedule(r, if (r.triggerAtMillis <= now) now + OVERDUE_DELAY_MS else r.triggerAtMillis)
+            // One reminder that can't be re-armed (store write or AlarmManager refusal) must not stop the rest.
+            try {
+                val r = realignToZone(stored, now, zone)
+                if (r != stored) store.upsert(r)
+                scheduler.schedule(r, if (r.triggerAtMillis <= now) now + OVERDUE_DELAY_MS else r.triggerAtMillis)
+            } catch (e: RuntimeException) {
+                log("reminder ${stored.id}: couldn't re-arm; retried on the next reschedule")
+            }
         }
         return all.size
     }
