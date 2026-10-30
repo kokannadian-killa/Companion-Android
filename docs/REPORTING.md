@@ -14,14 +14,14 @@ What this means for us:
 2. **Every AI reply must be reportable,** including persona lines and safety replacements (Deflect/Refuse/Support), because the user sees all of them as Maya talking.
 3. **Reports have to feed back into filtering.** That's the triage loop in §7.
 
-Open question **[UNVERIFIED]**: the policy says reports go "to developers". We read it as allowing a report that's saved in the app and *sent* by the user. If Play review disagrees, the fallback is an optional direct HTTPS submit with an explicit consent screen. That would change the privacy stance and Data safety answers, so it's a decision for Ko and not part of v1.
+Open question **[UNVERIFIED]**: the policy says reports go "to developers". We read it as allowing a report that's saved in the app and *sent* by the user. If Play review disagrees, the fallback is an optional direct HTTPS submit with an explicit consent screen. That would change the privacy stance and Data safety answers, so it's a decision for Ko and not part of v1. §10 says how to verify this at submission.
 
 ## 2. Privacy stance (fits the on-device / no-collection design)
 
 - Reports are stored **only on the device**, in app-private storage. The report feature makes **no network calls**: no SDKs, no analytics, no crash-report attachment.
 - Play Data safety: "User data accessed by your app that is only processed locally on the user's device and not sent off device does not need to be disclosed" ([Data safety help](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en)). Saved reports alone don't change our Data safety form.
 - **Sending is opt-in, every time.** The user sees an exact preview, then the app opens *their* email app with the text filled in, and they press Send themselves. Nothing leaves the phone unless they do.
-- If someone emails a report, the developer receives that text. Whether Data safety then needs an optional "Messages / Other in-app content" entry is **[UNVERIFIED]**. Decide when filling in the form, and say it in the privacy policy (§8).
+- If someone emails a report, the developer receives that text. Whether Data safety then needs an optional "Messages / Other in-app content" entry is **[UNVERIFIED]**. Decide when filling in the form (see §10.3), and say it in the privacy policy (§8).
 - Reports never reach cloud backup. The manifest already sets `android:allowBackup="false"`; keep it that way. If backup is ever turned on, exclude `reports/` with data extraction rules ([Auto Backup](https://developer.android.com/guide/topics/data/autobackup)).
 
 ## 3. What's captured (minimal)
@@ -166,8 +166,46 @@ Store readiness:
 - [ ] The Play listing description mentions "Report any reply from inside the app". A screenshot or video of the report sheet is ready in case review asks.
 - [ ] The privacy policy includes §8. The Data safety answer has been decided (see §2).
 
-## 10. Decisions for Ko
+## 10. How to verify the report-to-developers reading
+
+Checked 2026-10-29, about 20:10 UTC-6 (America/Edmonton), against public Play Console Help pages.
+
+### 10.1 What public docs confirm, and what they don't
+
+- **Policy wording (confirmed).** The binding text is the one quoted in §1, from the [Developer Program Policy, effective September 30, 2026](https://support.google.com/googleplay/android-developer/answer/18258653?hl=en), and the same text is in the [AI-Generated Content](https://support.google.com/googleplay/android-developer/answer/13985936?hl=en) policy page: *"must contain in-app user reporting or flagging features that allow users to report or flag offensive content to developers without needing to exit the app."*
+- **Scope (confirmed).** [Understanding Google Play's AI-Generated Content policy](https://support.google.com/googleplay/android-developer/answer/14094294?hl=en) says the policy covers *"Text-to-text AI chatbot apps, in which the AI generated chatbot interaction is a central feature of the app."* Maya is exactly that, so the requirement applies.
+- **Console declaration for the reporting feature: NOT FOUND.** We found **no public Play Console Help page** describing an App content question such as "Does your app generate content using AI?" or "How can users report AI content?". We can't quote any such wording, so we don't. The Help page on [preparing your app for review (App content)](https://support.google.com/googleplay/android-developer/answer/9859455) gives example App content declarations: privacy policy, ads, access instructions, target audience and content, sensitive permissions, content ratings, privacy and security practices, and news apps. **None of its examples is an AI-generated-content declaration.** **[UNVERIFIED]** whether the live Console shows one for our account; Console screens aren't public.
+- **The only "AI-generated content" declaration we could confirm is for store assets, not app behaviour.** [Declaring AI-generated content in Play Console](https://support.google.com/googleplay/android-developer/answer/17262077?hl=en) says it applies to *"Images and videos used in your Store listings, Promotional content, YouTube videos etc."*, and that in the content-creation flow (*Store listings, Promotional Content, (Grow users > Store presence)*) *"you will see a standardized checkbox stating 'Regulations require that AI-generated content be labeled under certain circumstances' or similar."* Declared assets get an AI label on Play. **This applies to us:** our Play art and character art were made with GenerateImage (see `design/ART-LICENSES.md`), so that box should be ticked on each of those assets.
+- **"To developers" with a user-sent email (still a reading).** No public page says whether a report the user saves in the app and *sends by email* counts as reporting "to developers". What we can verify: the report is started and completed without leaving the app (§5). The emailed copy needs one tap in the user's email app. The email goes to the address in `REPORT_EMAIL`, which must match the Play contact email (§6; §11, decision 1). **[UNVERIFIED]** until Play review accepts it.
+
+### 10.2 Checklist for Ko in Play Console at submission
+
+Log what you see, with screenshots, in `docs/qa/` or the PR.
+
+1. **Policy > App content, "Needs attention" tab.** Look for any item mentioning *AI*, *generative AI* or *AI-generated content*. If one exists, copy its exact question wording here, and answer that the app generates text with an on-device model and has an in-app **Report** action on every AI message (§4–5).
+2. **Content ratings (IARC questionnaire).** Answer for the worst plausible AI output, not the typical one. Note any question about AI-generated, user-generated or user-interaction content and record its wording. **[UNVERIFIED]** whether the questionnaire has AI-specific questions; we couldn't fetch it.
+3. **Store presence > Store listings (and any Promotional content).** For every image or video made with GenerateImage, tick *"Regulations require that AI-generated content be labeled…"* ([source](https://support.google.com/googleplay/android-developer/answer/17262077?hl=en)).
+4. **App access.** Tell reviewers how to find Report: *long-press (or ⋮) on any Maya message → Report this reply*, plus *Settings › Safety & reports* (§4). Mention that sending uses the device email app to the support address.
+5. **Store settings > Contact details.** The email must be the same as `REPORT_EMAIL` (§6; §11, decision 1).
+6. **Data safety.** Answer per §10.3, and make sure the privacy policy (§8) says the same thing.
+7. **After review.** If Play flags the reporting feature, record the exact rejection text and raise the HTTPS-submit fallback (§1) with Ko. Don't build it before then.
+
+### 10.3 Does Data safety need an entry if users email reports?
+
+What [Data safety help](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en) says (quoted):
+- *"'Collect' means transmitting data from your app off a user's device."*
+- *"User data accessed by your app that is only processed locally on the user's device and not sent off device does not need to be disclosed."*
+- "Sharing" includes *"On-device transfer to another app"*. It doesn't count as sharing when it's *"Transferring user data to a third party based on a specific user-initiated action, where the user reasonably expects the data to be shared."*
+
+Our reading **[UNVERIFIED]**:
+- A report that's saved and never sent is on-device only: **no entry**.
+- Handing the report to the user's email app (`ACTION_SENDTO`) happens only when the user taps Send and sees the full preview. That fits the user-initiated exemption, so it's **not "sharing"**.
+- But the email arrives at **us** (the first party), and that exemption is written for *sharing with third parties*, not for the developer receiving data. The conservative answer is to declare **Collected: "Messages > Other in-app messages"** (or "App activity > Other user-generated content"). Pick whichever label the Console shows for chat text. Mark it **optional** (the user chooses to send), for **App functionality** (moderation and safety), **not shared**, and **not processed ephemerally** (we keep it for up to 90 days, decision 2).
+- **Recommendation:** declare the conservative entry. It costs a line on the listing and avoids a Data safety mismatch strike. The alternative, "No data collected", depends on a reading that Google hasn't confirmed publicly. Ko decides (§11, decision 4).
+
+## 11. Decisions for Ko
 
 1. **Report email address**, which must match the Play contact email. *No default.*
 2. **Retention of emailed reports:** proposed at most 90 days.
 3. **Email-only send (v1)** vs. an optional direct HTTPS submit later. *Recommend email-only.* It keeps the app network-free apart from the model download.
+4. **Data safety answer for emailed reports** (§10.3): the conservative *Collected, optional: Other in-app messages / user-generated content, App functionality, not shared* vs. *No data collected*. *Recommend the conservative entry.*
