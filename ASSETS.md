@@ -16,3 +16,11 @@ No Lillith-Desktop-Avatar assets are used (they're CC BY-NC 4.0 and a project de
 |---|---|---|
 | design/store/01-chat.png … 05-dark.png (1080x1920) | Composed by design/scripts/make_store_screens.py from our own avatar sprite strips (avatar_talk, avatar_celebrate, avatar_wave, avatar_think) and the app theme colors; mock UI, placeholder copy, no app name | Ours; inherits the avatar base image's GenerateImage terms (commercial use still to be confirmed by Ko). Font: Poppins, SIL Open Font License 1.1 |
 | design/previews/store-screens-contact.jpg | Contact sheet of the five frames for review | Same as above |
+
+## Notification art (:actions res)
+
+| Asset | Source | Rights |
+|---|---|---|
+| actions/src/main/res/drawable/ic_stat_companion.xml (24dp vector small icon) | Hand-drawn vector path (horns-and-bob silhouette), white on transparent | Ours, made for this app |
+| actions/src/main/res/drawable-nodpi/ic_notification_large_face.png (256px circle) | Cropped from our matted base character by design/scripts/make_notification_art.py | Ours; inherits the base image's GenerateImage terms (commercial use still to be confirmed by Ko) |
+| design/previews/notification-art.png | Review preview of both | Same as above |
