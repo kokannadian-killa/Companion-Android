@@ -1,6 +1,7 @@
 package com.kokannadian.companion.chat.persona
 
 import com.kokannadian.companion.chat.json.MiniJson
+import com.kokannadian.companion.core.permissions.CompanionPermission
 import com.kokannadian.companion.core.text.TimerText
 import com.kokannadian.companion.core.tools.ToolNames
 import com.kokannadian.companion.core.tools.ToolResult
@@ -22,6 +23,16 @@ class PersonaLines(
     private val today: () -> LocalDate = { LocalDate.now() },
     private val locale: Locale = Locale.getDefault(),
 ) {
+    companion object {
+        /**
+         * The card when notifications (or the Reminders channel) are switched off in Settings, at any API level. Its
+         * button reads "Open settings" and opens this app's notification settings; nothing was saved.
+         */
+        const val NOTIFICATIONS_OFF_PROMPT =
+            "Notifications are switched off for this app, so your reminder couldn't pop up and I haven't saved it. " +
+                "Tap Open settings and turn them on, and I'll finish up once they're on."
+    }
+
     // ---- success ------------------------------------------------------------------------------
 
     /**
@@ -282,6 +293,7 @@ class PersonaLines(
     }
 
     fun permissionPrompt(permission: String): String {
+        if (permission == CompanionPermission.NOTIFICATION_SETTINGS) return NOTIFICATIONS_OFF_PROMPT
         val reason =
             when {
                 permission.endsWith("POST_NOTIFICATIONS") -> "send you notifications, so I can actually remind you"

@@ -96,13 +96,18 @@ class SetReminderToolTest {
             assertTrue("nothing scheduled", g.scheduler.scheduled.isEmpty() && g.store.all().isEmpty())
         }
 
-    @Test fun notificationsSwitchedOffIsAnErrorNotAPermission() =
+    @Test fun notificationsSwitchedOffAsksToOpenSettingsNotForAPermission() =
         runBlocking {
-            val g = TestGraph(permissions = FakePermissions(enabled = false))
-            val r = tool(g).invoke("""{"text":"x","in_minutes":2}""")
-            assertFalse(r.ok)
-            assertNull(r.needsPermission)
-            assertEquals("notifications_disabled", r.data!!.json().getString("error"))
+            // API 26 / 30: no runtime permission (canPostNotifications is true), app switch off, channel still on.
+            for (sdk in listOf(26, 30, 33, 35)) {
+                val g = TestGraph(permissions = FakePermissions(sdkInt = sdk, enabled = false, channel = true))
+                val r = tool(g).invoke("""{"text":"x","in_minutes":2}""")
+                assertFalse("API $sdk", r.ok)
+                assertEquals("API $sdk", AndroidPermissionNames.APP_NOTIFICATION_SETTINGS, r.needsPermission)
+                assertEquals("notifications_disabled", r.data!!.json().getString("error"))
+                assertFalse(r.message, Regex("(?i)reminder set").containsMatchIn(r.message))
+                assertTrue("API $sdk: nothing saved", g.scheduler.scheduled.isEmpty() && g.store.all().isEmpty())
+            }
         }
 
     @Test fun exactAlarmAskedOnceThenInexactFallback() =

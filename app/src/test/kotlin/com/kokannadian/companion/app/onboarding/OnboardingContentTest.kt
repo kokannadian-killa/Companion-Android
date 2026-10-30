@@ -38,6 +38,14 @@ class OnboardingContentTest {
 
     @Test fun android11AndOlderHaveNoSteps() = assertEquals(intro, OnboardingPage.pagesFor(30, NOT_REQUIRED, NOT_REQUIRED))
 
+    @Test fun notificationsOffInSettingsShowTheStepBelow33Too() {
+        // Below 33 the status is DENIED only when they're switched off in Settings (or the Reminders channel is blocked).
+        assertEquals(intro + OnboardingPage.Notifications, OnboardingPage.pagesFor(26, DENIED, NOT_REQUIRED))
+        assertEquals(intro + OnboardingPage.Notifications, OnboardingPage.pagesFor(30, DENIED, NOT_REQUIRED))
+        assertEquals(intro + OnboardingPage.Notifications + OnboardingPage.ExactAlarms, OnboardingPage.pagesFor(31, DENIED, DENIED))
+        assertEquals(intro + OnboardingPage.Notifications, OnboardingPage.pagesFor(33, DENIED, GRANTED))
+    }
+
     @Test fun alreadyGrantedStepsAreSkipped() {
         assertEquals(intro + OnboardingPage.ExactAlarms, OnboardingPage.pagesFor(34, GRANTED, DENIED))
         assertEquals(intro + OnboardingPage.Notifications, OnboardingPage.pagesFor(34, DENIED, GRANTED))
