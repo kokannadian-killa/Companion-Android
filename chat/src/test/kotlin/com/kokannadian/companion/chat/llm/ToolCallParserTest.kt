@@ -25,8 +25,10 @@ class ToolCallParserTest {
     @Test fun miniJsonRoundTrip() {
         val s = MiniJson.obj("a" to "x\"y\n", "b" to 3, "c" to null, "d" to listOf(true, false))
         val back = MiniJson.parseObject(s)!!
-        assertEquals("x\"y\n", back["a"]); assertEquals(3L, (back["b"] as Number).toLong())
-        assertTrue("c" !in back); assertEquals(listOf(true, false), back["d"])
+        assertEquals("x\"y\n", back["a"])
+        assertEquals(3L, (back["b"] as Number).toLong())
+        assertTrue("c" !in back)
+        assertEquals(listOf(true, false), back["d"])
     }
 
     @Test fun stopStringsAreHeldBackAndCut() {
@@ -38,10 +40,15 @@ class ToolCallParserTest {
     }
 
     @Test fun chatMlTemplate() {
-        val s = ChatTemplate.CHATML.format(listOf(
-            com.kokannadian.companion.core.llm.ChatMessage(com.kokannadian.companion.core.llm.ChatMessage.Role.SYSTEM, "sys"),
-            com.kokannadian.companion.core.llm.ChatMessage(com.kokannadian.companion.core.llm.ChatMessage.Role.USER, "hi"),
-        ))
+        val s =
+            ChatTemplate.CHATML.format(
+                listOf(
+                    com.kokannadian.companion.core.llm
+                        .ChatMessage(com.kokannadian.companion.core.llm.ChatMessage.Role.SYSTEM, "sys"),
+                    com.kokannadian.companion.core.llm
+                        .ChatMessage(com.kokannadian.companion.core.llm.ChatMessage.Role.USER, "hi"),
+                ),
+            )
         assertTrue(s, s.contains("<|im_start|>system\nsys<|im_end|>"))
         assertTrue(s, s.trimEnd().endsWith("<|im_start|>assistant"))
     }

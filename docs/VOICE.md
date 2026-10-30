@@ -1,0 +1,79 @@
+# Voice: on-device options for a paid app
+
+Short comparison of on-device speech output (TTS) and speech input (STT) for Companion, a **paid, closed-source**
+Android app. Every option below works offline once its data is on the phone. Nothing here is legal advice: the
+**Questions for Ko** at the bottom need a decision before we ship anything except the Android built-ins.
+
+## Recommendation
+
+**Default: the Android built-ins** (`TextToSpeech` + `SpeechRecognizer`). They add 0 MB to the APK, need no extra
+licence, need no INTERNET permission in our manifest, and are what `:voice` ships today
+(`AndroidTtsEngine` / `AndroidRecognizerEngine` behind `VoiceController`, with `NoopSpeechSynthesizer` /
+`NoopSpeechRecognizer` as the fallback when a device has neither).
+
+Optional later upgrade, only after Ko signs off: a bundled or downloadable **Piper voice via sherpa-onnx ≥ 2.0.0**
+(warm female: `en_US-kristin-medium`) for a consistent "her" voice on every phone.
+
+## TTS (speech output)
+
+| Option | Code licence | Voice/model licence | Size | Offline | Notes |
+|---|---|---|---|---|---|
+| **Android `TextToSpeech`** (system engine, e.g. Speech Services by Google) | Platform API | Engine's own terms; normal app use | **0 MB** in APK | Yes, if the voice data is installed (most phones ship it) | Quality and voice vary by device; can't guarantee "her" voice. Utterance start/done callbacks drive `AvatarState.TALKING`. |
+| **Piper voice via sherpa-onnx** | sherpa-onnx: Apache-2.0 | Per voice (see below) | 63 MB (medium) to 114 MB (high) per voice, plus a ~6 MB lexicon | Yes | Must be **sherpa-onnx ≥ 2.0.0**: older builds statically link GPL-3.0 espeak-ng (k2-fsa/sherpa-onnx#3731, removed in v2.0.0). Our samples were rendered with 2.0.0 + lexicon. |
+| **Kokoro-82M** (int8, via sherpa-onnx) | Apache-2.0 | Weights Apache-2.0 | ~114 MB model + 28 MB voices + lexicons (~180 MB) | Yes | Best-sounding sample, but ~1x real time on 2 desktop threads (≈ 4-5x slower than Piper medium), so likely too slow or hot on a mid-range phone. Licence question below. |
+
+Piper voices we looked at (model cards from the piper-voices release):
+
+| Voice | Dataset licence | Commercial use? | Sample RTF (box, 2 threads) |
+|---|---|---|---|
+| `en_US-kristin-medium` (warm US female) | LibriVox, public domain | Looks OK | 0.04-0.06 |
+| `en_US-ljspeech-high` (US female) | LJ Speech, public domain | Looks OK | ~0.22 |
+| `en_GB-cori-high` (UK female) | LibriVox, public domain | Looks OK | ~0.23 |
+| `en_GB-alba-medium` | CC BY 4.0 | Yes, with attribution | n/a |
+| `en_GB-southern_english_female-low` | CC BY-SA 4.0 | Share-alike: ask | n/a |
+| `en_US-hfc_female-medium` | CC BY-NC-SA 4.0 | **No** (non-commercial) | n/a |
+| `en_US-lessac-*` and voices fine-tuned from it (amy, alba, jenny_dioco, hfc_*) | Blizzard 2013 Lessac licence (per-licensee, research terms) | **Unclear, avoid** | n/a |
+
+## STT (speech input)
+
+| Option | Licence | Size | Offline | Notes |
+|---|---|---|---|---|
+| **Android `SpeechRecognizer`** | Platform API | **0 MB** | On-device recognizer on Android 12+ where the device has one (`createOnDeviceSpeechRecognizer`); otherwise the system recognizer with `EXTRA_PREFER_OFFLINE` | What `:voice` uses. Push-to-talk, partial results. Some devices/languages have no on-device pack. |
+| **whisper.cpp** (tiny.en / base.en) | MIT (code and Whisper weights) | ~75 MB / ~142 MB (ggml) | Yes | Good accuracy, but batch (not streaming) and a heavy native build; tiny.en is the realistic mid-phone choice. |
+| **Vosk** (`vosk-model-small-en-us-0.15`) | Apache-2.0 (code and model) | 40 MB | Yes | Streaming and light; WER ~9.9% (LibriSpeech clean), weaker on casual speech. Good offline fallback for short commands. |
+| Moonshine tiny (via sherpa-onnx) | MIT | ~120 MB int8 on disk | Yes | Used in research to round-trip the samples; another option if we add sherpa-onnx anyway. |
+
+## Samples for Ko
+
+Rendered in `/workspace/companion/voice-samples/` on the build box (not committed), three PG-13 lines each
+(`morning`, `encourage`, `tease`):
+
+- `piper-en_US-kristin-medium__{morning,encourage,tease}.wav`: recommended bundled voice, warm, fastest
+- `piper-en_US-ljspeech-high__*.wav`
+- `piper-en_GB-cori-high__*.wav`
+- `FLAGGED-kokoro-af_heart__*.wav`: best quality, licence question below
+
+No voice cloning of real people (including the Lillith voice) is used or planned.
+
+## Questions for Ko
+
+1. **Kokoro training data.** Weights are Apache-2.0, but its card says the data includes "synthetic audio generated
+   by closed TTS models from large providers", plus some CC BY audio. Are you OK shipping a voice trained partly on
+   another vendor's TTS output in a paid app? Until you say yes it stays flagged and unused.
+2. **Bundled voice at all?** A Piper voice adds 63-114 MB (download on first run would need INTERNET, which `:voice`
+   does not request today). Built-ins are 0 MB but sound different on every phone.
+3. **System recognizer fallback.** When a phone has no on-device recognizer, `AndroidRecognizerEngine` falls back
+   to the system recognizer, which may send audio to its vendor (e.g. Google) even though our app has no INTERNET
+   permission. Keep that fallback (default now), or require on-device only (`allowSystemFallback = false`, mic
+   hidden on those phones)? This also affects the privacy policy wording.
+4. **sherpa-onnx version pin.** If we bundle Piper or Kokoro, we pin sherpa-onnx ≥ 2.0.0 (no GPL espeak-ng) and
+   list it in LICENSE-NOTES.md. Any objection?
+
+## Sources
+
+- Piper model cards (`MODEL_CARD` per voice, rhasspy/piper-voices) and the Lessac Blizzard 2013 licence page
+- Kokoro-82M `README.md` / `VOICES.md` (hexgrad/Kokoro-82M on Hugging Face)
+- sherpa-onnx: https://github.com/k2-fsa/sherpa-onnx/issues/3731 and release v2.0.0
+- Vosk model list: https://alphacephei.com/vosk/models
+- Android: `android.speech.SpeechRecognizer` (`createOnDeviceSpeechRecognizer`, API 31) and
+  `android.speech.tts.TextToSpeech` reference docs

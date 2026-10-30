@@ -4,7 +4,9 @@ package com.kokannadian.companion.chat.llm
  * Incremental stop-string detection over a stream of text deltas.
  * Holds back any tail that could be the beginning of a stop string so it is never shown.
  */
-class StopStringMatcher(private val stops: List<String>) {
+class StopStringMatcher(
+    private val stops: List<String>,
+) {
     private val buffer = StringBuilder()
     var stopped = false
         private set
@@ -35,7 +37,10 @@ class StopStringMatcher(private val stops: List<String>) {
             val max = minOf(s.length - 1, text.length)
             for (len in max downTo 1) {
                 if (len <= best) break
-                if (text.regionMatches(text.length - len, s, 0, len)) { best = len; break }
+                if (text.regionMatches(text.length - len, s, 0, len)) {
+                    best = len
+                    break
+                }
             }
         }
         return best

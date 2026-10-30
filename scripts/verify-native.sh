@@ -7,16 +7,13 @@
 # access on first run (CMake FetchContent pulls the pinned llama.cpp tarball).
 # Compiles with -j 2 (CMake job pool) and --max-workers=2.
 #
-# Usage: scripts/verify-native.sh [--out FILE] [extra gradle args...]
+# Usage: scripts/verify-native.sh [--out FILE] [--fast] [extra gradle args...]  (same flags as verify.sh)
 #   VERIFY_NATIVE_BUILD_ROOT  build outputs (default: <repo>/.verify-native-build)
-#   ABIs: -Pcompanion.chat.abis=arm64-v8a (default) or arm64-v8a,x86_64
+#   ABIs: arm64-v8a,x86_64 by default; phones only: -Pcompanion.chat.abis=arm64-v8a
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT" || exit 2
-
-OUT_ARGS=()
-if [[ "${1:-}" == "--out" ]]; then OUT_ARGS=(--out "${2:?--out needs a file}"); shift 2; fi
 
 if [[ -f /workspace/companion/env.sh && -z "${JAVA_HOME:-}" ]]; then
   # shellcheck disable=SC1091
@@ -31,7 +28,8 @@ if [[ ! -d "${ANDROID_HOME:-/nonexistent}/ndk/$NDK_VERSION" ]]; then
 fi
 
 export VERIFY_BUILD_ROOT="${VERIFY_NATIVE_BUILD_ROOT:-$ROOT/.verify-native-build}"
-bash "$ROOT/scripts/verify.sh" "${OUT_ARGS[@]}" -Pcompanion.chat.native=true "$@"
+# verify.sh reads its own flags first, so the native property goes last.
+bash "$ROOT/scripts/verify.sh" "$@" -Pcompanion.chat.native=true
 RC=$?
 
 # The bridge must actually be packaged, otherwise the native flag silently did nothing.

@@ -13,7 +13,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class MainActivitySmokeTest {
-
     @Test
     fun mainActivityLaunchesAndResumes() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->

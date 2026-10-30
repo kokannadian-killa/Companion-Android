@@ -5,7 +5,10 @@ package com.kokannadian.companion.chat.safety
  * the default implementation (KeywordReplySafety) lives on Persona & Chat's branch.
  */
 interface ReplySafety {
-    fun review(userText: String, draftReply: String): SafetyVerdict
+    fun review(
+        userText: String,
+        draftReply: String,
+    ): SafetyVerdict
 }
 
 /**
@@ -18,7 +21,19 @@ interface ReplySafety {
  */
 sealed interface SafetyVerdict {
     object Allow : SafetyVerdict
-    data class Deflect(val replacement: String, val reason: String) : SafetyVerdict
-    data class Refuse(val replacement: String, val reason: String) : SafetyVerdict
-    data class Support(val replacement: String, val reason: String) : SafetyVerdict
+
+    data class Deflect(
+        val replacement: String,
+        val reason: String,
+    ) : SafetyVerdict
+
+    data class Refuse(
+        val replacement: String,
+        val reason: String,
+    ) : SafetyVerdict
+
+    data class Support(
+        val replacement: String,
+        val reason: String,
+    ) : SafetyVerdict
 }
