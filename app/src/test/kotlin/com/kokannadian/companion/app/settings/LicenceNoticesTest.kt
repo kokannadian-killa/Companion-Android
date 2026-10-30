@@ -29,6 +29,7 @@ class LicenceNoticesTest {
                 .findAll(libraries)
                 .map { it.groupValues[1] }
                 .filterNot { it.startsWith("junit:") || it.startsWith("androidx.test") || it.startsWith("org.json:") }
+                .filterNot { it.startsWith("org.robolectric:") } // testImplementation only (app, actions), never shipped
                 .filterNot { it.endsWith("-test") || it.endsWith(":ui-tooling") } // test-only / debug-only
                 .toList()
         assertTrue(modules.contains("com.k2fsa.sherpa.onnx:sherpa-onnx-static-link-onnxruntime"))
