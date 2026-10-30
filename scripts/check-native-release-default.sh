@@ -8,6 +8,8 @@
 #   5. The bare umbrella task `assemble` (builds release variants too) counts as release: native ON.
 # Writes only Gradle's configuration caches under VERIFY_BUILD_ROOT (default <repo>/.verify-build, as verify.sh).
 # Usage: scripts/check-native-release-default.sh   (source /workspace/companion/env.sh first on the shared box)
+# Lock: takes /workspace/companion/.verify.lock itself (with the disk and MemAvailable guards) unless it runs under
+# verify.sh's held-lock marker COMPANION_LOCK_HELD; see scripts/lib/lock-guard.sh. COMPANION_GRADLEW overrides ./gradlew.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -25,7 +27,10 @@ allprojects { p ->
 }
 GRADLE
 
-gw() { ./gradlew --no-daemon --max-workers=2 --init-script "$INIT" --project-cache-dir "$BUILD_ROOT/.gradle-project" -m "$@" 2>&1; }
+# shellcheck source-path=SCRIPTDIR source=lib/lock-guard.sh
+source "$ROOT/scripts/lib/lock-guard.sh"
+lock_guard_enter "check-native-release-default.sh"
+gw() { lock_guard_run "$LG_GRADLEW" --no-daemon --max-workers=2 --init-script "$INIT" --project-cache-dir "$BUILD_ROOT/.gradle-project" -m "$@" 2>&1; }
 # AGP's native tasks for :chat (names differ a little between AGP versions: buildCMake*, externalNativeBuild*).
 NATIVE_RE=':chat:(buildCMake|externalNativeBuild|configureCMake)'
 FAIL=0

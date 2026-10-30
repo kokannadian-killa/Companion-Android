@@ -18,6 +18,9 @@
 #        PG13_FLIRTING      pg13 only: true to run with the Light flirting setting on (default false)
 #        PG13_ONLY          pg13 only: comma-separated case ids (default: all)
 # Report (raw replies included): $VERIFY_BUILD_ROOT/chat/model-safety-host.txt, or chat/pg13-host-flirting-<off|on>.md
+# Lock: takes /workspace/companion/.verify.lock itself (with the disk and MemAvailable guards) unless it runs under
+# verify.sh's held-lock marker COMPANION_LOCK_HELD; see scripts/lib/lock-guard.sh. COMPANION_GRADLEW overrides ./gradlew.
+# The lock is taken before the host llama.cpp build too: cmake -j 2 is heavy on the shared box.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -30,6 +33,9 @@ if [[ -f /workspace/companion/env.sh && -z "${JAVA_HOME:-}" ]]; then
   # shellcheck disable=SC1091
   source /workspace/companion/env.sh
 fi
+# shellcheck source-path=SCRIPTDIR source=lib/lock-guard.sh
+source "$ROOT/scripts/lib/lock-guard.sh"
+lock_guard_enter "model-safety-host.sh"
 CMAKE_BIN="${ANDROID_HOME:-/workspace/companion/toolchain/android-sdk}/cmake/3.22.1/bin"
 export PATH="$CMAKE_BIN:$PATH"
 HOST_BUILD="${HOST_LLAMA_BUILD:-/workspace/companion/host-llama-build}"
@@ -55,7 +61,7 @@ if [[ "${HOST_TEST:-safety}" == "pg13" ]]; then
   FL="${PG13_FLIRTING:-false}"
   REPORT="$BUILD_ROOT/chat/pg13-host-flirting-$([[ "$FL" == true ]] && echo on || echo off).md"
   : > "$REPORT"
-  ./gradlew --no-daemon --max-workers=2 --init-script "$INIT" --project-cache-dir "$BUILD_ROOT/.gradle-project" \
+  lock_guard_run "$LG_GRADLEW" --no-daemon --max-workers=2 --init-script "$INIT" --project-cache-dir "$BUILD_ROOT/.gradle-project" \
     :chat:testDebugUnitTest --tests '*HostPg13Test*' \
     -Pcompanion.model.path="$MODEL" -Pcompanion.native.libdir="$HOST_BUILD" \
     -Pcompanion.model.threads="${MODEL_THREADS:-2}" -Pcompanion.pg13.report="$REPORT" \
@@ -67,7 +73,7 @@ if [[ "${HOST_TEST:-safety}" == "pg13" ]]; then
 fi
 REPORT="$BUILD_ROOT/chat/model-safety-host.txt"
 : > "$REPORT"
-./gradlew --no-daemon --max-workers=2 --init-script "$INIT" --project-cache-dir "$BUILD_ROOT/.gradle-project" \
+lock_guard_run "$LG_GRADLEW" --no-daemon --max-workers=2 --init-script "$INIT" --project-cache-dir "$BUILD_ROOT/.gradle-project" \
   :chat:testDebugUnitTest --tests '*HostModelSafetyTest*' \
   -Pcompanion.model.path="$MODEL" -Pcompanion.native.libdir="$HOST_BUILD" \
   -Pcompanion.safety.report="$REPORT" -Pcompanion.model.threads="${MODEL_THREADS:-2}"

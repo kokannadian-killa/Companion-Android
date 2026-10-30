@@ -204,8 +204,9 @@ class SetReminderTool(
         if (!permissions.reminderChannelEnabled()) {
             return Results.needsPermission(
                 AndroidPermissionNames.CHANNEL_NOTIFICATION_SETTINGS,
-                "Reminder notifications are switched off for this app in Settings, so I can't show reminders. Nothing was saved. " +
-                    "Switch on the Reminders notifications and ask me again.",
+                // Same words as PersonaLines.REMINDERS_CHANNEL_OFF (pinned by NotificationsRetryCopyTest); nothing was saved.
+                "Reminder notifications are switched off, so I can't ping you. Tap Open settings and turn on Reminders. " +
+                    "If you do it in the next couple of minutes, I'll set it then; after that, just ask me again.",
                 error = "reminders_channel_disabled",
             )
         }

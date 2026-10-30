@@ -511,3 +511,16 @@ tasks.withType<Test>().configureEach {
         ).withPropertyName("repoFilesReadByTests")
         .withPathSensitivity(PathSensitivity.RELATIVE)
 }
+
+// StoreScreenCaptureTest (app/store) writes store PNGs to $STORE_CAPTURES_OUT and skips when it's unset
+// (docs/store-assets/screenshots/RETAKE-NATIVE.md). The env value is a declared input, so setting or changing it
+// changes the cache key; when it's set the Test task is never up to date and never stored in or loaded from the
+// build cache, so the PNGs are always rendered fresh. No outputs.dir: that directory is outside the build dir and
+// would be shared by every :app Test task (overlapping outputs), and a cache hit would only copy old PNGs back.
+val storeCapturesOut = providers.environmentVariable("STORE_CAPTURES_OUT")
+tasks.withType<Test>().configureEach {
+    inputs.property("storeCapturesOut", storeCapturesOut.orElse(""))
+    val capturing = storeCapturesOut.isPresent
+    outputs.upToDateWhen { !capturing }
+    outputs.doNotCacheIf("STORE_CAPTURES_OUT is set: store captures must be rendered fresh") { capturing }
+}
