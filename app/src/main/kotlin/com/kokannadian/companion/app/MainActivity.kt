@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -29,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import com.kokannadian.companion.BuildConfig
 import com.kokannadian.companion.app.ui.theme.BubbleSender
 import com.kokannadian.companion.app.ui.theme.ChatBubble
 import com.kokannadian.companion.app.ui.theme.CompanionTheme
@@ -98,5 +100,11 @@ private fun ChatScreen(engine: SimpleChatEngine) {
                 modifier = Modifier.padding(start = 8.dp),
             ) { Text("Send") }
         }
+        // About line: low-emphasis, CompanionTheme colors/typography (MaterialTheme here = CompanionTheme's values).
+        Text(
+            BuildInfo.aboutLine(BuildConfig.VERSION_NAME, BuildConfig.BUILD_TIME),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
