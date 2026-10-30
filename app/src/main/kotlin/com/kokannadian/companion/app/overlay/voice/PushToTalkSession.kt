@@ -338,6 +338,9 @@ class PushToTalkSession(
         fun title(companionName: String): String = "Talk to ${companionName.trim().ifEmpty { "your companion" }}"
 
         const val HOLD_TO_TALK = "Hold to talk"
+
+        /** TalkBack's tap action on the hold button while listening: a double tap there stops and sends. */
+        const val STOP_AND_SEND = "Stop and send"
         const val LISTENING = "Listening… let go when you're done."
         const val THINKING = "Thinking…"
         const val CANCEL = "Cancel"

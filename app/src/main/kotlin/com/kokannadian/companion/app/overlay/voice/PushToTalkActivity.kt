@@ -43,7 +43,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -256,11 +258,29 @@ internal fun PushToTalkScreen(
             if (ready != null && state == PushToTalkState.IDLE && model != null) {
                 GettingReadyStatus(ready, model, companionName, onRetryLoad)
             } else {
-                Text(status, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+                // TalkBack announces "Thinking…" and notices (Didn't catch that, the paywall, the permission lines) as they
+                // appear. Not while listening (the partial transcript would chatter into the open mic) and not a reply,
+                // which the voice already reads out when Speak replies is on.
+                val announce = state == PushToTalkState.THINKING || (state != PushToTalkState.LISTENING && reply == null)
+                Text(
+                    status,
+                    style = MaterialTheme.typography.bodyLarge,
+                    textAlign = TextAlign.Center,
+                    modifier =
+                        Modifier.testTag(PTT_STATUS_TAG).semantics {
+                            if (announce && status.isNotBlank()) liveRegion = LiveRegionMode.Polite
+                        },
+                )
             }
         }
         if (state == PushToTalkState.REPLYING || state == PushToTalkState.IDLE) {
-            notice?.takeIf { reply != null }?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            notice?.takeIf { reply != null }?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
         }
         HoldToTalkButton(session, listening = state == PushToTalkState.LISTENING)
         if (blocked) OutlinedButton(onClick = onOpenAppInfo) { Text(PushToTalkSession.OPEN_APP_INFO) }
@@ -298,10 +318,13 @@ private fun GettingReadyStatus(
             LinearProgressIndicator(progress = { pct / 100f }, modifier = Modifier.fillMaxWidth())
         }
         GettingReadyCopy.retrying(state)?.let { Text(it.resolve(context)) }
+        // Announced once when the panel switches to this status (the mic is already closed). The status line above isn't a
+        // live region: while downloading it carries the percentage and would be re-read on every update.
         Text(
             GettingReadyCopy.held(companionName).resolve(context),
             style = MaterialTheme.typography.bodySmall,
             textAlign = TextAlign.Center,
+            modifier = Modifier.testTag(PTT_HELD_TAG).semantics { liveRegion = LiveRegionMode.Polite },
         )
         if (step.retry == GettingReady.Retry.LOAD) {
             Button(onClick = onRetryLoad, modifier = Modifier.testTag("ptt-model-retry")) {
@@ -314,7 +337,16 @@ private fun GettingReadyStatus(
 /** The hold-to-talk button's test tag (PushToTalkPanelUiTest). */
 internal const val HOLD_TO_TALK_TAG = "ptt-hold"
 
-/** Press = listen, release = send, drag off the button = cancel. TalkBack: a tap toggles listening. */
+/** The status line's test tag ("Listening…", "Thinking…", a notice or the reply). */
+internal const val PTT_STATUS_TAG = "ptt-status"
+
+/** The held-while-loading line's test tag ("Your message stays in the box until … is ready."). */
+internal const val PTT_HELD_TAG = "ptt-held"
+
+/**
+ * Press = listen, release = send, drag off the button = cancel. TalkBack: a double tap starts listening ("Double-tap to
+ * hold to talk") and, while listening, a second one sends ("Double-tap to stop and send").
+ */
 @Composable
 private fun HoldToTalkButton(
     session: PushToTalkSession,
@@ -331,7 +363,7 @@ private fun HoldToTalkButton(
             // action; without merging, the label sat on a separate text node and the button itself had none.
             .semantics(mergeDescendants = true) {
                 role = Role.Button
-                onClick(label = PushToTalkSession.HOLD_TO_TALK) {
+                onClick(label = if (listening) PushToTalkSession.STOP_AND_SEND else PushToTalkSession.HOLD_TO_TALK) {
                     if (listening) session.release() else session.press()
                     true
                 }
