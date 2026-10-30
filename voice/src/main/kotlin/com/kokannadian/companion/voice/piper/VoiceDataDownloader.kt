@@ -1,5 +1,6 @@
 package com.kokannadian.companion.voice.piper
 
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -32,17 +33,22 @@ class OpenedDownload(
  * Only voice *data* goes through here (model weights, tokens, dictionary); code is never downloaded.
  */
 class VoiceDataDownloader(
+    /** Where the blocking transfer runs; tests pass their own dispatcher so nothing waits on the real IO pool. */
+    private val io: CoroutineDispatcher,
     private val open: (url: String, from: Long) -> OpenedDownload,
 ) {
+    /** [open] on the real IO pool. */
+    constructor(open: (url: String, from: Long) -> OpenedDownload) : this(Dispatchers.IO, open)
+
     /** Real HTTP. [userAgent] replaces the platform default, which names the device model and Android version. */
-    constructor(userAgent: String = DownloadUserAgent.of(null)) : this({ url, from -> httpOpen(url, from, userAgent) })
+    constructor(userAgent: String = DownloadUserAgent.of(null)) : this(Dispatchers.IO, { url, from -> httpOpen(url, from, userAgent) })
 
     suspend fun download(
         file: VoiceFile,
         dir: File,
         onProgress: (bytes: Long) -> Unit = {},
     ): File =
-        withContext(Dispatchers.IO) {
+        withContext(io) {
             require(file.isPinned) { "refusing an unpinned file: ${file.name}" }
             dir.mkdirs()
             val target = File(dir, file.name)

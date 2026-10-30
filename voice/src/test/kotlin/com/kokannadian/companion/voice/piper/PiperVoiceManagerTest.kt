@@ -2,6 +2,7 @@ package com.kokannadian.companion.voice.piper
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
@@ -17,8 +18,6 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.util.concurrent.Executor
-import java.util.concurrent.LinkedBlockingDeque
-import java.util.concurrent.TimeUnit
 
 class PiperVoiceManagerTest {
     @get:Rule val tmp = TemporaryFolder()
@@ -369,51 +368,70 @@ class PiperVoiceManagerTest {
             assertFalse("last download cancelled: now it goes", sharedPart.exists())
         }
 
-    /** Runs coroutine steps only when the test says so, so a download can sit queued (launched, not started). */
+    /** Runs queued coroutine steps only when the test says so, on the test thread: no real clock, no thread pool. */
     private class ManualExecutor : Executor {
-        val queue = LinkedBlockingDeque<Runnable>()
+        val queue = ArrayDeque<Runnable>()
 
-        override fun execute(command: Runnable) = queue.put(command)
-
-        fun runNext() = requireNotNull(queue.poll(5, TimeUnit.SECONDS)) { "a step was due" }.run()
-
-        fun awaitQueued(n: Int) {
-            val until = System.currentTimeMillis() + 5_000
-            while (queue.size < n) {
-                assertTrue("timed out waiting for $n queued steps", System.currentTimeMillis() < until)
-                Thread.sleep(5)
-            }
+        override fun execute(command: Runnable) {
+            queue.addLast(command)
         }
+
+        fun runNext() = requireNotNull(queue.removeFirstOrNull()) { "a step was due" }.run()
     }
 
+    /**
+     * Deterministic (docs/qa/FLAKY.md): the manager's and the downloader's IO work run on the same manual dispatcher as
+     * the scope, so nothing waits on the real Dispatchers.IO or a wall clock. During a's first read the user cancels a
+     * and starts b, which is launched but still queued when a's Cancel cleanup runs.
+     */
     @Test fun sharedPartialIsKeptWhileAnotherDownloadIsQueued() {
         dictionaryServed()
         sharedPartialOnDisk()
         val a = fakeVoice(server, "a", model = ByteArray(50_000) { 1 })
         val b = fakeVoice(server, "b", model = ByteArray(50_000) { 2 })
-        val reached = mapOf("a" to CompletableDeferred<Unit>(), "b" to CompletableDeferred())
         val exec = ManualExecutor()
-        val scope = CoroutineScope(SupervisorJob() + exec.asCoroutineDispatcher())
+        val dispatcher = exec.asCoroutineDispatcher()
+        val scope = CoroutineScope(SupervisorJob() + dispatcher)
+        var bStarted = false
+        var onFirstReadOfA: (() -> Unit)? = null
+        val downloader =
+            VoiceDataDownloader(
+                open = { url, from ->
+                    val o = server.open(url, from)
+                    if (url.contains("/b/")) bStarted = true
+                    OpenedDownload(
+                        object : java.io.InputStream() {
+                            override fun read() = o.stream.read()
+
+                            override fun read(
+                                buf: ByteArray,
+                                off: Int,
+                                len: Int,
+                            ): Int {
+                                if (url.contains("/a/")) onFirstReadOfA?.also { onFirstReadOfA = null }?.invoke()
+                                return o.stream.read(buf, off, len.coerceAtMost(100))
+                            }
+                        },
+                        o.offset,
+                    )
+                },
+                io = dispatcher,
+            )
         try {
-            val m = PiperVoiceManager(File(tmp.root, "piper"), scope, slowDownloader(reached), listOf(a, b))
-            val jobA = m.download(m.requestDownload("a")!!.approve())!!
-            exec.runNext() // a starts and hands the transfer to Dispatchers.IO
-            val start = System.currentTimeMillis()
-            while (!reached.getValue("a").isCompleted) {
-                assertTrue(System.currentTimeMillis() - start < 5_000)
-                Thread.sleep(5)
+            val m = PiperVoiceManager(File(tmp.root, "piper"), scope, downloader, listOf(a, b), io = dispatcher)
+            var jobB: Job? = null
+            onFirstReadOfA = {
+                m.cancel("a") // the user's Cancel while a is transferring
+                jobB = m.download(m.requestDownload("b")!!.approve()) // queued behind it: launched, not started
             }
-            m.cancel("a")
-            exec.awaitQueued(1) // a's cancelled transfer is back, waiting to run its cleanup
-            val jobB = m.download(m.requestDownload("b")!!.approve())!! // queued behind it: launched, not started
-            exec.awaitQueued(2)
-            exec.runNext() // a's cleanup (it hops to IO, then queues its last step after b's start)
-            exec.awaitQueued(2)
-            assertFalse("b hasn't started", reached.getValue("b").isCompleted)
-            assertTrue(jobB.isActive)
+            val jobA = m.download(m.requestDownload("a")!!.approve())!!
+            assertEquals(1, exec.queue.size)
+            exec.runNext() // a starts, reads once (cancel + queue b), stops and runs its Cancel cleanup
+            assertFalse("b hasn't started", bStarted)
+            assertTrue(requireNotNull(jobB).isActive)
             assertTrue("b is queued and needs it", sharedPart.exists())
             assertFalse(File(tmp.root, "piper/a").exists())
-            assertTrue(jobA.isActive || jobA.isCancelled)
+            assertTrue(jobA.isCancelled)
         } finally {
             scope.cancel()
         }

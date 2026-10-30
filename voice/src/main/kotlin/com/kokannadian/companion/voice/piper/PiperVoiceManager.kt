@@ -1,6 +1,7 @@
 package com.kokannadian.companion.voice.piper
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -127,6 +128,8 @@ class PiperVoiceManager(
     private val scope: CoroutineScope,
     private val downloader: VoiceDataDownloader = VoiceDataDownloader(),
     val voices: List<PiperVoice> = PiperVoiceCatalog.offered(),
+    /** Where file work and the Cancel cleanup run (default [Dispatchers.IO]); tests inject theirs to stay deterministic. */
+    private val io: CoroutineDispatcher = Dispatchers.IO,
 ) {
     private val jobs = mutableMapOf<String, Job>() // guarded by this
 
@@ -170,7 +173,7 @@ class PiperVoiceManager(
                     install(voice, request.files, total)
                     set(voice.id, PiperInstallState.Installed)
                 } catch (c: CancellationException) {
-                    withContext(NonCancellable + Dispatchers.IO) {
+                    withContext(NonCancellable + io) {
                         // The user's Cancel: delete what this download left. Other cancellations (scope gone) keep it.
                         if (synchronized(this@PiperVoiceManager) { userCancelled.remove(voice.id) }) {
                             deletePartialFiles(voice)
@@ -232,7 +235,7 @@ class PiperVoiceManager(
         if (request.owner !== this) return false
         val voice = request.voice
         val cleared =
-            withContext(Dispatchers.IO) {
+            withContext(io) {
                 synchronized(this@PiperVoiceManager) {
                     // Under the lock, so no download can start for this voice while its files are being deleted.
                     if (jobs[voice.id]?.isActive == true) false else deletePartialFiles(voice)
@@ -263,7 +266,7 @@ class PiperVoiceManager(
             it.cancel()
             it.join()
         }
-        withContext(Dispatchers.IO) {
+        withContext(io) {
             File(root, id).deleteRecursively()
             val othersOnDisk = voices.any { it.id != id && File(root, it.id).exists() }
             if (!othersOnDisk && !otherDownloadNeedsDictionary(id)) sharedDir.deleteRecursively() else deleteSharedPartial(id)
@@ -293,7 +296,7 @@ class PiperVoiceManager(
             downloader.download(file, into) { bytes -> set(voice.id, PiperInstallState.Downloading(before + bytes, total)) }
             done += file.sizeBytes
         }
-        withContext(Dispatchers.IO) {
+        withContext(io) {
             if (!lexicon.isFile) buildLexicon()
             File(dir, MARKER).writeText(voice.model?.sha256.orEmpty())
         }
