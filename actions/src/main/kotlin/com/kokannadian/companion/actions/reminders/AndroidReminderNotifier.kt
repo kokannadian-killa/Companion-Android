@@ -1,6 +1,7 @@
 package com.kokannadian.companion.actions.reminders
 
 import android.Manifest
+import com.kokannadian.companion.core.companion.CompanionRoster
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -115,6 +116,7 @@ class AndroidReminderNotifier(
                 .setPublicVersion(publicVersion)
                 .setWhen(reminder.triggerAtMillis)
                 .setShowWhen(true)
+                .apply { aiWrittenSubText(context, reminder)?.let { setSubText(it) } }
                 .setAutoCancel(true)
                 .apply { contentIntent?.let { setContentIntent(it) } }
                 // The user's own taps on our own notification: no approval card (docs/actions-spec.md, "Snooze and Done").
@@ -140,6 +142,7 @@ class AndroidReminderNotifier(
                     .setData("$scheme://${reminder.id}".toUri())
                     .putExtra(AlarmReminderScheduler.EXTRA_ID, reminder.id)
                     .putExtra(EXTRA_TEXT, reminder.text)
+                    .putExtra(EXTRA_AI_WRITTEN, reminder.aiWritten)
             return PendingIntent.getBroadcast(
                 context,
                 ("$scheme:${reminder.id}").hashCode(),
@@ -151,6 +154,20 @@ class AndroidReminderNotifier(
         internal const val ACTION_SNOOZE = "com.kokannadian.companion.actions.REMINDER_SNOOZE"
         internal const val ACTION_DONE = "com.kokannadian.companion.actions.REMINDER_DONE"
         internal const val EXTRA_TEXT = "reminder_text"
+        internal const val EXTRA_AI_WRITTEN = "reminder_ai_written"
+
+        /**
+         * The active companion's display name, for the "Written by %1${'$'}s" subText. :actions can't see the app's
+         * settings, so the app installs it (ChatSession); the default is the roster's default companion.
+         */
+        @Volatile
+        var companionName: () -> String = { CompanionRoster.default.defaultName }
+
+        /** The subText for a model-written reminder (EU-AI-OUTPUT-MARKING-SPEC E1), or null for the user's own. */
+        fun aiWrittenSubText(
+            context: Context,
+            reminder: Reminder,
+        ): String? = if (reminder.aiWritten) context.getString(R.string.actions_ai_written_label, companionName()) else null
         private const val SNOOZE_SCHEME = "companion-reminder-snooze"
         private const val DONE_SCHEME = "companion-reminder-done"
 

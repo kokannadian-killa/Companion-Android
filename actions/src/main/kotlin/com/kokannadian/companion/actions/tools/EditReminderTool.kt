@@ -1,5 +1,6 @@
 package com.kokannadian.companion.actions.tools
 
+import com.kokannadian.companion.core.tools.CallOrigin
 import com.kokannadian.companion.actions.internal.InvalidArgsException
 import com.kokannadian.companion.actions.internal.Results
 import com.kokannadian.companion.actions.internal.optLongStrict
@@ -178,8 +179,15 @@ class EditReminderTool(
             put("reminder", r.toJson(engine.clock.zone))
         }
 
-    override suspend fun invoke(argsJson: String): ToolResult {
-        val plan =
+    /** Writes user-visible text, so who asked matters: only [invoke] with a [CallOrigin] runs (ToolRegistry passes it). */
+    override suspend fun invoke(argsJson: String): ToolResult = Results.error("internal", "Something went wrong. Please try again.", "call origin missing")
+
+    /** A user edit in the app ([CallOrigin.USER]) clears [Reminder.aiWritten]; the model's edit sets it. */
+    override suspend fun invoke(
+        argsJson: String,
+        origin: CallOrigin,
+    ): ToolResult {
+        val planned =
             try {
                 withContext(io) { resolve(argsJson) }
             } catch (e: InvalidArgsException) {
@@ -188,8 +196,9 @@ class EditReminderTool(
                 if (e is CancellationException) throw e
                 return Results.error("internal", "I couldn't read your reminders.", e.message)
             }
-        if (plan !is Plan.Change) return notFound()
-        if (unchanged(plan)) return noChange(plan.old)
+        if (planned !is Plan.Change) return notFound()
+        if (unchanged(planned)) return noChange(planned.old)
+        val plan = planned.copy(new = planned.new.copy(aiWritten = origin == CallOrigin.MODEL))
         val exact =
             try {
                 withContext(io) { engine.replace(plan.old, plan.new) }

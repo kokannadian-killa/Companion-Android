@@ -48,6 +48,15 @@ interface CompanionTool {
 
     /** Execute with a JSON object matching [parametersJsonSchema]. Must not throw; return ok=false instead. */
     suspend fun invoke(argsJson: String): ToolResult
+
+    /**
+     * What [ToolRegistry.dispatch] calls: [invoke] plus who asked ([CallOrigin]). Tools that write user-visible content
+     * (set_reminder, create_note, edit_reminder) override this to record whether the model wrote it; the rest ignore it.
+     */
+    suspend fun invoke(
+        argsJson: String,
+        origin: CallOrigin,
+    ): ToolResult = invoke(argsJson)
 }
 
 /**

@@ -30,6 +30,7 @@ class RemindersNotesActivity : ComponentActivity() {
             CompanionTheme {
                 Surface(Modifier.fillMaxSize()) {
                     val ui by vm.ui.collectAsState()
+                    val companionName by ChatSession.get(applicationContext).companionName.collectAsState()
                     RemindersNotesScreen(
                         ui = ui,
                         onRefresh = vm::refresh,
@@ -42,6 +43,7 @@ class RemindersNotesActivity : ComponentActivity() {
                         onNotNow = vm::notNow,
                         onDismissCard = vm::dismissCard,
                         onClose = ::finish,
+                        companionName = companionName,
                     )
                 }
             }

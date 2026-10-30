@@ -7,4 +7,12 @@
     <string name="actions_reminder_missed_text">%1$s (was due %2$s)</string>
     <string name="actions_reminder_snooze">Snooze 10 min</string>
     <string name="actions_reminder_done">Done</string>
+    <!--
+        PLACEHOLDER copy, not final: docs/EU-AI-OUTPUT-MARKING-SPEC.md option E1 (label on reminders and notes the
+        model wrote). Persona owns the final English; French goes through Store's AI-BANNER-DRAFT, so there is no
+        values-fr version yet. %1$s = the active companion's display name (never hard-code a name).
+    -->
+    <string name="actions_ai_written_label">Written by %1$s</string>
+    <!-- PLACEHOLDER (E1, see above): what a screen reader says for that label. -->
+    <string name="actions_ai_written_a11y">Created by your AI companion</string>
 </resources>

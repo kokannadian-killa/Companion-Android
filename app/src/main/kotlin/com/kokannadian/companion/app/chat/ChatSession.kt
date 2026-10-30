@@ -1,5 +1,6 @@
 package com.kokannadian.companion.app.chat
 
+import com.kokannadian.companion.actions.reminders.AndroidReminderNotifier
 import android.content.Context
 import android.os.SystemClock
 import androidx.annotation.VisibleForTesting
@@ -255,6 +256,8 @@ class ChatSession private constructor(
         settings.companionName.stateIn(scope, SharingStarted.Eagerly, PersonaPrompt.DEFAULT_COMPANION_NAME)
 
     init {
+        // The reminder notification's "Written by …" subText names the active companion (EU-AI-OUTPUT-MARKING-SPEC E1).
+        AndroidReminderNotifier.companionName = { companionName.value }
         scope.launch(Dispatchers.IO) { model.start() } // loads an already-downloaded model; never downloads by itself
         scope.launch {
             settings.migrateLegacyName()

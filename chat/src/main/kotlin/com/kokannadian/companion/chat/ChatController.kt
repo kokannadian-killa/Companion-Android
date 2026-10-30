@@ -1,6 +1,7 @@
 package com.kokannadian.companion.chat
 
 import com.kokannadian.companion.chat.compliance.AiHonesty
+import com.kokannadian.companion.core.tools.CallOrigin
 import com.kokannadian.companion.chat.compliance.ComplianceCopy
 import com.kokannadian.companion.chat.intent.Intent
 import com.kokannadian.companion.chat.intent.IntentParser
@@ -754,7 +755,7 @@ class ChatController(
         argsJson: String,
     ): Draft {
         // The registry decides: read-only (or "don't ask again") tools run now; gated ones come back with a request.
-        val r = tools.dispatch(name, argsJson)
+        val r = tools.dispatch(name, argsJson, CallOrigin.MODEL)
         val req = r.approvalRequest
         if (req != null) return confirmCard(name, argsJson, req)
         record(toolMessage(name, r))
@@ -827,7 +828,7 @@ class ChatController(
         if (failedTool == ToolNames.GET_APP || tools.get(ToolNames.GET_APP) == null) return null
         val offer = r.data?.let { MiniJson.parseObject(it)?.get(GetApp.OFFER_KEY) } as? Map<*, *> ?: return null
         val args = MiniJson.write(offer)
-        val ask = tools.dispatch(ToolNames.GET_APP, args)
+        val ask = tools.dispatch(ToolNames.GET_APP, args, CallOrigin.MODEL)
         val req = ask.approvalRequest ?: return null
         return confirmCard(ToolNames.GET_APP, req.argsJson, req)
     }
@@ -883,7 +884,7 @@ class ChatController(
     ): ToolResult {
         val r =
             try {
-                tools.dispatch(name, argsJson, approval)
+                tools.dispatch(name, argsJson, CallOrigin.MODEL, approval)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

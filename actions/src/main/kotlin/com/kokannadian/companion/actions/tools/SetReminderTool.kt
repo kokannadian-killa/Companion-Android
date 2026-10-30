@@ -1,5 +1,6 @@
 package com.kokannadian.companion.actions.tools
 
+import com.kokannadian.companion.core.tools.CallOrigin
 import com.kokannadian.companion.actions.internal.InvalidArgsException
 import com.kokannadian.companion.actions.internal.Results
 import com.kokannadian.companion.actions.internal.optLongStrict
@@ -167,7 +168,13 @@ class SetReminderTool(
         },"required":["text"]}
         """.trimIndent().replace("\n", "")
 
-    override suspend fun invoke(argsJson: String): ToolResult {
+    /** Writes user-visible text, so who asked matters: only [invoke] with a [CallOrigin] runs (ToolRegistry passes it). */
+    override suspend fun invoke(argsJson: String): ToolResult = Results.error("internal", "Something went wrong. Please try again.", "call origin missing")
+
+    override suspend fun invoke(
+        argsJson: String,
+        origin: CallOrigin,
+    ): ToolResult {
         val clock = engine.clock
         val now = clock.instant()
         val args =
@@ -226,6 +233,7 @@ class SetReminderTool(
                 now.toEpochMilli(),
                 zoneId = if (args.repeat.isRepeating) clock.zone.id else null,
                 anchor = args.anchor,
+                aiWritten = origin == CallOrigin.MODEL,
             )
         val exact =
             try {
