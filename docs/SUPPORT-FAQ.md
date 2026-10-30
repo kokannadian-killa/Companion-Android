@@ -210,7 +210,7 @@ Alarms, timers and calendar events you added live in your clock and calendar app
 
 {{app_name}} is not a crisis service. If you're in immediate danger, call your local emergency number.
 
-If you write about suicide, self-harm or an eating disorder, the app shows a crisis card with free crisis lines. From the [Safety protocol](safety.html), "Crisis resources":
+If you write about suicide, self-harm or an eating disorder, the app shows a crisis card with free crisis lines. From the [Safety protocol](SAFETY.md), "Crisis resources":
 
 "The card picks lines for your region and works offline. US: call or text 988, or text HOME to 741741. Canada: call or text 9-8-8. UK and Ireland: Samaritans, 116 123. Elsewhere: findahelpline.com. If you're in immediate danger, call your local emergency number."
 

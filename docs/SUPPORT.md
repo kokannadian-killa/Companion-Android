@@ -20,8 +20,8 @@ For questions, problems or privacy requests, email {{contact_email}}. The App ha
 
 ## If you need help now
 
-The App is not a crisis service. If you're in immediate danger, call your local emergency number. The [Safety protocol](safety.html) lists the free crisis lines the App shows.
+The App is not a crisis service. If you're in immediate danger, call your local emergency number. The [Safety protocol](SAFETY.md) lists the free crisis lines the App shows.
 
 ## Your data
 
-The App works on your phone and has no accounts, analytics or ads. To delete everything it stores, use Android **Settings › Apps › {{app_name}} › Storage › Clear storage**, or uninstall the App. Details are in the [Privacy policy](privacy.html).
+The App works on your phone and has no accounts, analytics or ads. To delete everything it stores, use Android **Settings › Apps › {{app_name}} › Storage › Clear storage**, or uninstall the App. Details are in the [Privacy policy](PRIVACY.md#part-b-privacy-policy-publishable-text).
