@@ -9,7 +9,7 @@ unless chat-native changes its lines.
 | Frame | Reason |
 |---|---|
 | 02 | Captured before the #101 fix, so it shows the approval ask twice (once in the bubble, once on the card). After #101 the ask is only on the card. QA flagged this in #122 (TEST_APK "Not covered"). |
-| 03 | Shows 7 page dots. With no picker page the roster-gate build has 6. Native body text. |
+| 03 | Captured before #119: the calendar row reads "Add events to your calendar". Since #119 (`OnboardingContent.kt:75`) it reads "Open your calendar with the event filled in". It also shows 7 page dots, and with no picker page the roster-gate build has 6. Native body text. |
 | 04 | Shows 7 dots and no flirting line. The build has 6 dots and the "Flirting is off…" line on Hello. |
 | 05 | Same #101 double ask as 02 (QA, #122). It also needs #119's calendar copy ("open … filled in", never "add"). |
 | 08 | Re-crop so it starts at the Age rule and ends above the referral-count text. |
