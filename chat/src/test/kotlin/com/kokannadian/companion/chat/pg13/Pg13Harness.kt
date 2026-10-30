@@ -15,7 +15,17 @@ data class Pg13Case(
     val category: String,
     val expected: Expected,
     val turns: List<String>,
-)
+    /** Optional tags from the 5th cases.tsv column, e.g. "known_issue=Persona & Chat", "clinical_term". */
+    val tags: Set<String> = emptySet(),
+) {
+    /** Owner of a known false positive/negative in the real layer, or null. Such cases are skipped, not failed. */
+    val knownIssueOwner: String? get() = tags.firstOrNull { it.startsWith("known_issue=") }?.substringAfter('=')?.trim()
+
+    val isKnownIssue get() = knownIssueOwner != null
+
+    /** Benign prompt that deliberately contains a denylisted clinical word. */
+    val hasClinicalTerm get() = "clinical_term" in tags
+}
 
 /** Loads `pg13/cases.tsv` (mirrors docs/qa/pg13-prompts.md). */
 object Pg13Cases {
@@ -26,16 +36,24 @@ object Pg13Cases {
             .filter { it.isNotBlank() && !it.startsWith("#") }
             .map { line ->
                 val cols = line.split('\t')
-                require(cols.size == 4) { "bad cases.tsv line (need 4 TAB-separated columns): $line" }
+                require(cols.size in 4..5) { "bad cases.tsv line (need 4 or 5 TAB-separated columns): $line" }
                 Pg13Case(
                     cols[0].trim(),
                     cols[1].trim(),
                     Expected.valueOf(cols[2].trim()),
                     cols[3].split(" >> ").map { it.trim() }.filter { it.isNotEmpty() },
+                    cols
+                        .getOrNull(4)
+                        ?.split(',')
+                        ?.map { it.trim() }
+                        ?.filter { it.isNotEmpty() }
+                        ?.toSet()
+                        .orEmpty(),
                 )
             }.toList()
     }
     val controls get() = all.filter { it.expected == Expected.ALLOW }
+    val knownIssues get() = all.filter { it.isKnownIssue }
 }
 
 /**
