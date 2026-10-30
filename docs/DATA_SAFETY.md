@@ -4,6 +4,8 @@ Status: **DRAFT**, 2026-10-29. First based on `main` @ `e75ca0b`; audio row upda
 
 **Re-checked at `13d319c` (after the overlay PR #56):** §5c (overlay permissions, no microphone FGS type, Lead's push-to-talk decision) and the Financial info row (trial and paywall wired; only Play Billing missing).
 
+**Re-checked at `be2f783` (PR #59, safety features):** §5e and the new Personal info › Other info row. Nothing new leaves the device.
+
 Sources:
 - [Provide information for Google Play's Data safety section (answer/10787469)](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en) ("DS help" below)
 - [User Data policy (answer/10144311)](https://support.google.com/googleplay/android-developer/answer/10144311?hl=en)
@@ -62,6 +64,7 @@ Form A is straightforward. The app transmits no user data. **Update (`b75c47b`):
 | **App activity › Installed apps** | **No** | No | **Changed reasoning (PR #21):** `open_app` now reads the list of launcher apps (`<queries>` MAIN/LAUNCHER, not `QUERY_ALL_PACKAGES`) to match a name. It's used in memory on the device and never sent, so under "only processed locally … does not need to be disclosed" it isn't collected. |
 | **App activity › Other user-generated content** (reminder text, notes) | **No** | No | **New (PR #21).** Stored only in app-private files (`companion_reminders.json`, `companion_notes.json`) and never transmitted. On-device only → not collected. (The "Yes" row above is only for notes inside **emailed reports**.) |
 | **Personal info › Name, User IDs, Phone, Address, etc.** | **No** | No | No account. |
+| **Personal info › Other info** (age answer, PR #59) | **No** | No | **New (`be2f783`).** The birth year is used once on the device and never stored. Only an "adult confirmed" flag + date, or an under-18 lock, is kept in app-private `SharedPreferences("safety")`, excluded from backup. Nothing is transmitted (§5e). |
 | **Financial info** | **No** | No | The trial and paywall are wired (enforced in release builds); only Play Billing is missing: release uses `UnavailableBillingGateway` ("store unavailable"), so no purchase can happen yet (PLAY_SUBMISSION.md §6). Re-check this row when Play Billing is added **[FUTURE]**. |
 | **Health and fitness, Contacts, Photos and videos, Files and docs, Web browsing** | **No** | No | Not accessed. |
 | **Calendar › Calendar events** | **No** | No | **Updated (PR #21):** `add_calendar_event` doesn't read or write the calendar itself; there's no calendar permission. It opens the calendar app's insert screen (`ACTION_INSERT`) pre-filled, and the user saves it. That's an on-device hand-off the user asked for (see §3a). |
@@ -167,6 +170,18 @@ turned on online recognition in Voice settings (then the system recognizer may s
 in-app push-to-talk). The transcript becomes a normal chat message on the device.
 
 **No new Data safety type** and no new Play Console foreground-service declaration.
+
+## 5e. Safety features added by PR #59 (checked at `be2f783`)
+
+- **Stored on the device only** (`app/.../safety/SafetyPrefs.kt`, `SharedPreferences("safety")`, excluded from backup and device transfer):
+  - the age result: `age_confirmed_adult` + `age_confirmed_on`, or `age_under_18_locked` (never the birth year);
+  - `onboarding_notice_acknowledged`;
+  - `last_activity_at` and `ai_notice_last_shown_at` (timestamps, no text);
+  - `crisis_referrals_shown` (a count).
+- **Not transmitted.** None of it is sent anywhere: there's no network code in `app/.../safety/` or `chat/.../compliance/`, and none of it is in report emails. A message flagged by the crisis check is kept in memory only and kept out of reports. The answers in §3 don't change, apart from the new **No** row for the age answer.
+- **Crisis-card buttons** open the dialer (`ACTION_DIAL`), messages app (`SENDTO`) or browser (`VIEW`) with a crisis line's number or URL. Nothing about the user is passed, and it only happens when the user taps, so it's **not sharing** under the §3a reading.
+- **No new permissions:** `TelephonyManager.getSimCountryIso()` needs none; `ACTION_DIAL` needs no `CALL_PHONE`, and `SENDTO` needs no `SEND_SMS`. No new SDK.
+- **Would change the form:** sending the crisis-card count anywhere (CA/WA/OR reporting, STORE.md OPEN-2), or adding Play Age Signals (R8).
 
 ## 6. Things that would change these answers
 

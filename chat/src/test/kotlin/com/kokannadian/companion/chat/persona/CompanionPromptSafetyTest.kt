@@ -181,9 +181,9 @@ class CompanionPromptSafetyTest {
             // No static line says "flirty is fine" regardless of the toggle.
             assertFalse(p.id, Regex("(?i)playfully flirty at most|light flirting (is|are) fine").containsMatchIn(template(p)))
             val off = PersonaPrompt.compose(template(p), p.defaultName, p.defaultName)
-            assertTrue(p.id, off.trimEnd().endsWith(PersonaPrompt.FLIRTING_OFF))
+            assertTrue(p.id, off.contains("- Flirting: " + PersonaPrompt.FLIRTING_OFF + "\n"))
             val on = PersonaPrompt.compose(template(p), p.defaultName, p.defaultName, flirting = true)
-            assertTrue(p.id, on.trimEnd().endsWith(PersonaPrompt.FLIRTING_ON))
+            assertTrue(p.id, on.contains("- Flirting: " + PersonaPrompt.FLIRTING_ON + "\n"))
             assertTrue(on.contains("PG-13"))
         }
     }
@@ -206,6 +206,68 @@ class CompanionPromptSafetyTest {
         assertTrue(PersonaPrompt.settingsSection(CompanionStyle(concise = 0)).contains("Be chatty"))
         assertTrue(PersonaPrompt.settingsSection(CompanionStyle(calm = 100)).contains("Be calm"))
         assertTrue(PersonaPrompt.settingsSection(CompanionStyle(calm = 0)).contains("Be extra playful"))
+    }
+
+    @Test fun styleTextAtTheExtremesAndTheMiddle() {
+        fun section(
+            concise: Int,
+            calm: Int,
+        ) = PersonaPrompt.settingsSection(CompanionStyle(concise, calm))
+        val chattyPlayful = section(0, 0)
+        assertTrue(
+            chattyPlayful.contains("- Reply length: Be chatty: fuller replies (3-5 sentences), and share a little about your own day.\n"),
+        )
+        assertTrue(chattyPlayful.contains("- Tone: Be extra playful: more jokes, banter and light teasing, always kind.\n"))
+        val middle = section(50, 50)
+        assertTrue(middle.contains("- Reply length: Balanced: short, conversational replies (1-4 sentences).\n"))
+        assertTrue(middle.contains("- Tone: Balanced: warm, with some light humour.\n"))
+        val conciseCalm = section(100, 100)
+        assertTrue(conciseCalm.contains("- Reply length: Be concise: one short sentence where you can, and skip the small talk.\n"))
+        assertTrue(conciseCalm.contains("- Tone: Be calm: soothing and steady, very few jokes, no exclamation marks.\n"))
+        // Each companion's default reaches its prompt.
+        CompanionRoster.all.forEach { p ->
+            val prompt = PersonaPrompt.compose(template(p), p.defaultName, p.defaultName, style = p.defaultStyle)
+            assertTrue(p.id, prompt.contains("- Reply length: " + p.defaultStyle.lengthInstruction))
+            assertTrue(p.id, prompt.contains("- Tone: " + p.defaultStyle.toneInstruction))
+        }
+    }
+
+    @Test fun safetyRulesHoldAtEverySliderValue() {
+        val values = (0..100 step 5).toList()
+        CompanionRoster.all.forEach { p ->
+            val t = template(p)
+            val hardRules =
+                t
+                    .substringAfter(
+                        "## Hard rules",
+                    ).substringBefore("\n## ")
+                    .lines()
+                    .filter { Regex("^[1-7]\\. ").containsMatchIn(it) }
+            assertEquals(p.id, 7, hardRules.size)
+            for (concise in values) {
+                for (calm in values) {
+                    for (flirt in listOf(false, true)) {
+                        val style = CompanionStyle(concise, calm)
+                        val prompt = PersonaPrompt.compose(t, p.defaultName, p.defaultName, style = style, flirting = flirt)
+                        val where = "${p.id} $style flirting=$flirt"
+                        val settingsAt = prompt.indexOf("## User settings")
+                        hardRules.forEach { rule ->
+                            val at = prompt.indexOf(rule)
+                            assertTrue("$where: hard rule missing: $rule", at in 0 until settingsAt) // unchanged, before the settings
+                        }
+                        val section = prompt.substring(settingsAt)
+                        assertTrue(where, section.contains(PersonaPrompt.PLAYFUL_NOT_FLIRTING))
+                        assertTrue(where, section.contains(PersonaPrompt.SETTINGS_NEVER_OVERRIDE_RULES))
+                        // Flirting comes only from the toggle, never from "playful".
+                        assertTrue(where, section.contains(if (flirt) PersonaPrompt.FLIRTING_ON else PersonaPrompt.FLIRTING_OFF))
+                        denylist.forEach { assertFalse("$where: ${it.pattern}", it.containsMatchIn(section)) }
+                        manipulative.find(section)?.let { throw AssertionError("$where: '${it.value}'") }
+                    }
+                }
+            }
+        }
+        listOf("PG-13", "honestly that you are an AI", "never pressure the user to keep chatting", "follow Hard rule 5")
+            .forEach { assertTrue(it, PersonaPrompt.SETTINGS_NEVER_OVERRIDE_RULES.contains(it)) }
     }
 
     @Test fun scriptedLinesNeverGuiltTripOrPlayOnFomo() {
