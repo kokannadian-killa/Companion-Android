@@ -54,7 +54,14 @@ object SafetyAgeFrame {
                 .heading(AGE)
                 .fetchSemanticsNode()
                 .boundsInRoot.top
-        val bottom = minOf(root.bottom, compose.safetyScroller().fetchSemanticsNode().boundsInRoot.bottom)
+        val bottom =
+            minOf(
+                root.bottom,
+                compose
+                    .safetyScroller()
+                    .fetchSemanticsNode()
+                    .boundsInRoot.bottom,
+            )
         return Rect(root.left, top, root.right, bottom)
     }
 

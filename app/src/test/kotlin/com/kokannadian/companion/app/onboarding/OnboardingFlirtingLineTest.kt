@@ -91,5 +91,4 @@ class OnboardingFlirtingLineTest {
         val art = assertHelloFitsWithoutScroll()
         assertTrue("art $art dp", art in 96f..220f)
     }
-
 }
