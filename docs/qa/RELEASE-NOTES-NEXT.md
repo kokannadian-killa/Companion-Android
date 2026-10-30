@@ -5,19 +5,22 @@ item links the merged PR it comes from. Where the code on `main` says something 
 code wins, and the note says so. How to test all of it: [TEST_APK.md](../TEST_APK.md) (smoke test plus the full run).
 
 Range: `git log v0.0.1-73691c9..origin/main` (main at `2f2f448`). That's PRs [#37], [#40] and [#46]–[#53], which merged
-just after the tag, plus [#54]–[#96]. Docs-only and build-only PRs are listed at the end.
+just after the tag, plus [#54]–[#96]. It also covers the roster gate [#110] (main `7cf2468`). Docs-only and build-only
+PRs are listed at the end.
 
 ## What's new since v0.0.1-73691c9
 
 ### Companions and chat
-- **Four companions to choose from:** Maya, Juno, Kai and Rowan, all adults. You pick one on the first welcome page
-  and can switch any time in Settings › Companion. Switching keeps your chat history. ([#51])
+- **Meet Maya:** the app defines four adult companions (Maya, Juno, Kai and Rowan) ([#51]), but in this build only
+  **Maya** can be picked: a companion appears only once its own art ships. Setup starts at **Hi, I'm Maya!** (no
+  picker page), and Settings › Companion shows Maya's card only. ([#110])
 - **The AI is always labelled.** "AI companion · not a human" sits under the name, a one-time AI notice shows in
   onboarding, and a "You're chatting with an AI" banner appears at the start of a chat and again every 2 h 45 min of
   continuous chatting. ([#51], [#59], [#68])
-- **Chat style per companion:** Chatty ↔ Concise and Playful ↔ Calm sliders, with "Reset to <name>'s default". Each
-  companion keeps its own style. ([#63])
-- **Light flirting is opt-in:** off by default, PG-13 only, and only if you start it. ([#51], [#63])
+- **Chat style:** Chatty ↔ Concise and Playful ↔ Calm sliders, with "Reset to <name>'s default". Settings says
+  "How Maya chats with you." Styles are saved per companion. ([#63], [#110])
+- **Light flirting is opt-in:** off by default, PG-13 only, and only if you start it. The Hello page says "Flirting is
+  off unless you turn it on in Settings." ([#51], [#63], [#110])
 - **Report a reply:** long-press a message (or tap ⋮) › Report this reply. Reports are saved on the phone only, and are
   sent only if you choose "Send to developer…" (it opens your email app with the exact text). Saved reports can be
   viewed and deleted in Settings › Safety & reports, and are deleted automatically after 90 days. ([#40])
@@ -102,7 +105,7 @@ Honest list for testers and reviewers. Items marked **[KNOWN]** in TEST_APK.md a
    `You said: "…". (My real brain arrives in M2.)` plus a few fixed lines. The llama.cpp engine, the Qwen model
    catalogue and the downloader are in `:chat`, but only tests use them, and `ChatSession.localEngine` stays `null`.
    As a result:
-   - The four companions differ only in name, voice and picker text, and the style sliders don't change replies yet.
+   - The style sliders don't change replies yet (and only Maya can be picked, [#110]).
    - The onboarding page "Our chats stay on your phone" says the chat model runs on the device, but this build has no
      model.
    - The crisis check's second opinion (meant for borderline phrases) has no model, so it always shows the card. It
@@ -131,8 +134,8 @@ Honest list for testers and reviewers. Items marked **[KNOWN]** in TEST_APK.md a
 7. **Billing uses a placeholder product.** The product ID is still `TODO_KO_full_unlock`, and billing bundles refuse
    to build with it. The real ID waits on Ko ([KO-DECISIONS](../KO-DECISIONS.md) C11). Test APKs have no billing.
 8. **Other open items from the docs:**
-   - **Companion art and names:** Juno, Kai and Rowan use Maya's art in the chat and on the overlay (overlay plan
-     O9b), and their names still need Ko's OK ([KO-DECISIONS](../KO-DECISIONS.md) P3, [PERSONAS](../PERSONAS.md)).
+   - **Companion art and names:** Juno, Kai and Rowan are hidden until their own art ships ([#110], roster gate), and
+     their names still need Ko's OK ([KO-DECISIONS](../KO-DECISIONS.md) P3, [PERSONAS](../PERSONAS.md)).
    - **Who the app is for:** the app locks out under-18s, but Ko said 13+ earlier. Ko still has to choose 18+ only or
      13+ with a teen mode ([KO-DECISIONS](../KO-DECISIONS.md) C1).
    - **Overlay:** she may sit behind the keyboard on some phones (O18). She isn't hidden on banking or other secure
@@ -206,3 +209,4 @@ These are in the range but change nothing in the app a tester can see:
 [#94]: https://github.com/kokannadian-killa/Companion-Android/pull/94
 [#95]: https://github.com/kokannadian-killa/Companion-Android/pull/95
 [#96]: https://github.com/kokannadian-killa/Companion-Android/pull/96
+[#110]: https://github.com/kokannadian-killa/Companion-Android/pull/110
