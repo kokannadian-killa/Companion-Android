@@ -11,6 +11,7 @@ import com.kokannadian.companion.voice.VoiceController
 import com.kokannadian.companion.voice.android.VoiceFactory
 import com.kokannadian.companion.voice.settings.VoiceSettingsLoader
 import com.kokannadian.companion.voice.settings.VoiceSettingsLoaderSection
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.awaitCancellation
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -35,9 +36,10 @@ class VoiceSettingsLoadingTest {
     @get:Rule val compose = createEmptyComposeRule()
 
     private fun show(
-        create: suspend (ComponentActivity, kotlinx.coroutines.CoroutineScope) -> VoiceController,
+        autoAdvance: Boolean = false,
+        create: suspend (ComponentActivity, CoroutineScope) -> VoiceController,
     ): ComponentActivity {
-        compose.mainClock.autoAdvance = false
+        compose.mainClock.autoAdvance = autoAdvance
         val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
         activity.setContent {
             val scope = rememberCoroutineScope()
@@ -67,15 +69,15 @@ class VoiceSettingsLoadingTest {
 
     @Test fun retryAfterAnErrorLoadsTheSection() {
         var calls = 0
-        show { a, scope ->
+        show(autoAdvance = true) { _, scope ->
             calls++
             if (calls == 1) throw IOException("engine crashed")
             VoiceController.noop(scope)
         }
-        compose.mainClock.advanceTimeBy(100)
+        compose.waitForIdle()
         compose.onNodeWithText(VoiceSettingsLoader.FAILED).assertExists()
         compose.onNodeWithText(VoiceSettingsLoader.RETRY).performClick()
-        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
         compose.onNodeWithText("voice section ready").assertExists()
         compose.onNodeWithText(VoiceSettingsLoader.FAILED).assertDoesNotExist()
         assertEquals(2, calls)
