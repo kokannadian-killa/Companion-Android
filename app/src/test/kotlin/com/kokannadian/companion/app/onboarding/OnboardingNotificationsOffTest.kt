@@ -111,7 +111,7 @@ class OnboardingNotificationsOffTest {
         )
         launch()
         assertTrue("channel-specific copy", requester.remindersChannelOnlyOff())
-        assertTrue(PermissionCopy.NOTIF_CHANNEL_BLOCKED_HINT.contains("switch Reminders on"))
+        assertTrue(PermissionCopy.NOTIF_CHANNEL_BLOCKED_HINT.contains("turn on Reminders"))
 
         val result = scope.async { requester.request(CompanionPermission.NOTIFICATIONS) }
         idle()
