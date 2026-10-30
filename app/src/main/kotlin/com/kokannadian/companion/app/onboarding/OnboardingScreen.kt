@@ -141,7 +141,14 @@ private fun PageContent(
     val body = page.bodyFor(app, companionName)
     val flirtingLine = stringResource(R.string.onboarding_flirting_opt_in)
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val fullArt = if (spot != null) SPOT_ART else if (page is OnboardingPage.Hello) HELLO_AVATAR else AVATAR_ART
+        val fullArt =
+            if (spot != null) {
+                SPOT_ART
+            } else if (page is OnboardingPage.Hello) {
+                HELLO_AVATAR
+            } else {
+                AVATAR_ART
+            }
         // Hello: the art gives way so the AI notice and the flirting line fit without scrolling on short screens.
         val art = if (page is OnboardingPage.Hello) helloArtSize(title, body, flirtingLine, fullArt) else fullArt
         Column(

@@ -57,15 +57,19 @@ The old `settingsSafety` test (current 08, starting at Detection) stays for refe
 
 ### Frame 08 crop step
 
-`settingsSafetyFromAge` scrolls Settings › Safety & reports so the **Age** heading (`SafetyProtocol.kt:40-43`) is at the top
-of the page (`SafetyAgeFrame.scrollAgeToTop`). It then writes the crop (`SafetyAgeFrame.crop`) in capture pixels:
-- top: the Age heading
-- bottom: the top of the "Privacy and referral counts" heading, just above `SafetyProtocol.kt:47` ("Crisis messages are never
-  sent to the companion's memory…")
-
-The crop holds no "designed to refuse" (Detection, `:22-23`) and no crisis-line numbers (Crisis resources, `:35-37`).
-`SafetyAgeFrameTest` checks this on every verify. Keep everything above the bottom edge (the blank top padding), and fill
-below it with the page background:
+`settingsSafetyFromAge` scrolls Settings › Safety & reports towards the **Age** heading (`SafetyProtocol.kt:40-43`)
+(`SafetyAgeFrame.scrollAgeToTop`).
+- **The real page can't put Age at the top.** At 360x728 dp it ends first: Age stops about 270 dp down, with Crisis
+  resources still above it. So the crop is what the frame uses.
+- The test writes the crop (`SafetyAgeFrame.crop`) in capture pixels:
+  - top: the Age heading
+  - bottom: the top of the "Privacy and referral counts" heading, just above `SafetyProtocol.kt:47` ("Crisis messages are never
+    sent to the companion's memory…")
+  - `pageTop`: where the page's content starts under the Settings padding
+- The crop holds no "designed to refuse" (Detection, `:22-23`) and no crisis-line numbers (Crisis resources, `:35-37`).
+  `SafetyAgeFrameTest` checks this on every verify.
+- The step pastes the crop at `pageTop` on the page background. The pixels are real renders. They are cropped and
+  moved up, so the frame no longer shows the "Safety & reports" title row:
 
 ```sh
 python3 - "$CAP" <<'PY'
@@ -75,7 +79,7 @@ d = sys.argv[1]
 c = json.load(open(f'{d}/settings-safety-age.json'))
 im = Image.open(f'{d}/settings-safety-age.png').convert('RGB')
 out = Image.new('RGB', im.size, im.getpixel((im.width // 2, 4)))
-out.paste(im.crop((0, 0, im.width, c['bottom'])), (0, 0))
+out.paste(im.crop((0, c['top'], im.width, c['bottom'])), (0, c['pageTop']))
 out.save(f'{d}/settings-safety.png')   # what make_store_captures.py reads for 08
 PY
 ```

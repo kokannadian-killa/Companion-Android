@@ -75,7 +75,13 @@ class SafetyFollowupsAppTest {
         val en = names.findAll(File("src/main/res/values/strings_crisis.xml").readText()).map { it.groupValues[1] }.toSet()
         val fr = names.findAll(File("src/main/res/values-fr/strings_crisis.xml").readText()).map { it.groupValues[1] }.toSet()
         assertEquals(en, fr)
-        assertEquals(listOf("strings_crisis.xml"), File("src/main/res/values-fr").list()!!.toList())
+        // Besides the crisis card, only the two roster-gate lines are translated (Lead, 2026-10-30); anything more
+        // needs a deliberate change here, so the app isn't half translated by accident.
+        assertEquals(listOf("strings.xml", "strings_crisis.xml"), File("src/main/res/values-fr").list()!!.sorted())
+        assertEquals(
+            setOf("companion_style_for_single", "onboarding_flirting_opt_in"),
+            names.findAll(File("src/main/res/values-fr/strings.xml").readText()).map { it.groupValues[1] }.toSet(),
+        )
         val card = File(main, "safety/SafetyCards.kt").readText()
         assertTrue(card.contains("SystemCard.CRISIS -> CrisisCard(message.text, message.language)"))
         assertFalse(card.contains("\"Support is available\""))

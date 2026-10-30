@@ -3,6 +3,7 @@ package com.kokannadian.companion.app.store
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.material3.Surface
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -19,7 +20,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import org.junit.After
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -29,11 +29,12 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import kotlin.math.abs
 
 /**
  * The frame-08 retake hook (SafetyAgeFrame) on the real Settings › Safety & reports page at the capture size: the
- * Age heading lands at the top, and the crop holds only the Age rule: no "designed to refuse", no crisis-line
- * numbers, nothing from SafetyProtocol.kt:47 on.
+ * page scrolls as far towards the Age heading as it can (to the top, or to the end of the page), and the crop holds
+ * only the Age rule: no "designed to refuse", no crisis-line numbers, nothing from SafetyProtocol.kt:47 on.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w360dp-h728dp-xxhdpi")
@@ -60,8 +61,12 @@ class SafetyAgeFrameTest {
 
         SafetyAgeFrame.scrollAgeToTop(compose)
         val r = SafetyAgeFrame.crop(compose)
-        val pageTop = compose.safetyScroller().fetchSemanticsNode().boundsInRoot.top
-        assertEquals("Age heading at the top of the page", pageTop, r.top, 2f)
+        val pageTop = SafetyAgeFrame.pageTop(compose)
+        val range = compose.safetyScroller().fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
+        val atTop = abs(r.top - pageTop) <= 2f
+        val atEnd = abs(range.value() - range.maxValue()) <= 1f
+        assertTrue("Age at ${r.top}, page top $pageTop, scroll ${range.value()}/${range.maxValue()}", atTop || atEnd)
+        assertTrue("Age heading on screen", r.top >= pageTop - 2f)
         assertTrue("crop has height: $r", r.height > 100f)
 
         val texts = SafetyAgeFrame.textsIn(r, compose.onRoot(useUnmergedTree = true).fetchSemanticsNode())
