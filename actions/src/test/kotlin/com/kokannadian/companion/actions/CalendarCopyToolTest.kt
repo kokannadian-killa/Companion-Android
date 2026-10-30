@@ -19,10 +19,14 @@ class CalendarCopyToolTest {
     private val lines = PersonaLines({ TEST_NOW.atZone(TEST_ZONE).toLocalDate() }, Locale.US)
     private val saved = Locale.getDefault()
 
-    // All three surfaces format the time in the phone's locale (CalendarText.currentLocale()); pin it for these strings.
+    // All three surfaces format the time in the copy's locale (CalendarText.copyLocale()), whatever the phone's is; pin the
+    // phone's anyway so a failure here is about the copy, not the host.
     @Before fun pinLocale() = Locale.setDefault(Locale.US)
 
-    @After fun restoreLocale() = Locale.setDefault(saved)
+    @After fun restore() {
+        Locale.setDefault(saved)
+        CalendarText.is24HourClock = { false }
+    }
 
     private fun check(
         args: String,
@@ -52,11 +56,20 @@ class CalendarCopyToolTest {
             "\"Lunch with Ana\" filled in for 12:30 PM on Mon, Nov 2",
         )
 
-    /** Lead decision (F1): the real tool's summary and result and Maya's prompt all follow the phone's locale. */
-    @Test fun dentistTomorrowAt3pmInEnUsAndFrCa() {
-        for ((tag, time) in listOf("en-US" to "3:00 PM", "fr-CA" to "15 h 00")) {
+    /**
+     * Lead decision (revised F1): the real tool's summary and result and Maya's prompt follow the language of the copy
+     * (English), not the phone's locale, so en-US, fr-CA and ko-KR phones all read the same; the clock follows the phone's
+     * 24-hour setting.
+     */
+    @Test fun anyPhoneLocaleGetsTheEnglishFormatAnd24HourFollowsTheSetting() {
+        for (tag in listOf("en-US", "fr-CA", "ko-KR")) {
             Locale.setDefault(Locale.forLanguageTag(tag))
-            check("""{"title":"dentist","start":"2026-10-30T15:00"}""", "\"dentist\" filled in for $time tomorrow")
+            for ((h24, time) in listOf(false to "3:00 PM", true to "15:00")) {
+                CalendarText.is24HourClock = { h24 }
+                check("""{"title":"dentist","start":"2026-10-30T15:00"}""", "\"dentist\" filled in for $time tomorrow")
+                check("""{"title":"dentist","start":"2026-10-29T15:00"}""", "\"dentist\" filled in for $time today")
+                check("""{"title":"dentist","start":"2026-11-02T15:00"}""", "\"dentist\" filled in for $time on Mon, Nov 2")
+            }
         }
     }
 

@@ -22,14 +22,34 @@ import java.util.Locale
  * Title and location are made single-line and capped at [MAX_PART] characters (with "…"), like other card text. The cut
  * lands on a whole character (grapheme), so an emoji is never split. A title that comes already quoted isn't quoted twice.
  *
- * The time is written in the phone's locale ([currentLocale], the one place all three surfaces read it from): "3:00 PM" in
- * en-US, "15 h 00" in fr-CA.
+ * The date and time are written in the language of the copy around them ([copyLocale], the one place all three
+ * surfaces read it from), not the phone's locale: this copy is English, so a fr-CA or ko-KR phone also gets
+ * "3:00 PM on Mon, Nov 2". The clock follows the phone's 24-hour setting ([is24HourClock]): "15:00 on Mon, Nov 2".
  */
 object CalendarText {
     const val MAX_PART = 60
 
-    /** The locale the card summary, Maya's prompt and the result line all format the time in: the phone's (app's) locale. */
-    fun currentLocale(): Locale = Locale.getDefault()
+    /**
+     * The language the words in this object are written in. It travels with the copy: when a translated calendar copy
+     * ships, it brings its own value and the date follows it, with no change to the three call sites.
+     */
+    const val COPY_LANGUAGE = "en"
+
+    /**
+     * The locale the card summary, Maya's prompt and the result line all format the date and time in: the shown copy's
+     * ([COPY_LANGUAGE]), so the date never comes out in another language than the sentence it sits in.
+     */
+    fun copyLocale(): Locale = COPY_LOCALES[COPY_LANGUAGE] ?: Locale.forLanguageTag(COPY_LANGUAGE)
+
+    /** English copy reads US-style dates ("Mon, Nov 2"). */
+    private val COPY_LOCALES = mapOf("en" to Locale.US)
+
+    /**
+     * The phone's 24-hour setting (`DateFormat.is24HourFormat(context)`). :actions installs the real one when its graph
+     * is created (`ActionsGraph.create`); tests set it and put it back. 12-hour until then.
+     */
+    @Volatile
+    var is24HourClock: () -> Boolean = { false }
 
     /** Allow only opens the calendar with the event filled in; the user saves it there (matches [result]'s "Tap Save"). */
     const val PROMPT_END = "Tap Allow, then tap Save there to keep it."
@@ -70,15 +90,17 @@ object CalendarText {
         }
 
     /**
-     * The event's start in words: "3:00 PM today", "9:00 AM tomorrow", "3:00 PM on Fri, Oct 30" (", 2027" another year).
-     * The time uses the locale's own short time pattern ("h:mm a" in en-US, "HH 'h' mm" in fr-CA).
+     * The event's start in words: "3:00 PM today", "9:00 AM tomorrow", "3:00 PM on Mon, Nov 2" (", 2027" another year);
+     * "15:00 tomorrow" / "15:00 on Mon, Nov 2" with the 24-hour clock. English copy uses "h:mm a" or "HH:mm"; any other
+     * copy language uses its own short time pattern.
      */
     fun describeWhen(
         start: LocalDateTime,
         today: LocalDate,
-        locale: Locale = currentLocale(),
+        locale: Locale = copyLocale(),
+        is24Hour: Boolean = is24HourClock(),
     ): String {
-        val time = start.format(DateTimeFormatter.ofPattern(timePattern(locale), locale)).replace(NARROW_SPACES, " ")
+        val time = start.format(DateTimeFormatter.ofPattern(timePattern(locale, is24Hour), locale)).replace(NARROW_SPACES, " ")
         val day = start.toLocalDate()
         return when (day) {
             today -> "$time today"
@@ -92,8 +114,14 @@ object CalendarText {
     // Newer JDK/ICU data put a (narrow) no-break space before AM/PM or around "h"; card text uses plain spaces.
     private val NARROW_SPACES = Regex("[\u00A0\u202F]")
 
-    private fun timePattern(locale: Locale): String =
-        DateTimeFormatterBuilder.getLocalizedDateTimePattern(null, FormatStyle.SHORT, IsoChronology.INSTANCE, locale)
+    private fun timePattern(
+        locale: Locale,
+        is24Hour: Boolean,
+    ): String =
+        when {
+            locale.language == "en" -> if (is24Hour) "HH:mm" else "h:mm a"
+            else -> DateTimeFormatterBuilder.getLocalizedDateTimePattern(null, FormatStyle.SHORT, IsoChronology.INSTANCE, locale)
+        }
 
     private val QUOTE_PAIRS = listOf("\"" to "\"", "\u201C" to "\u201D", "\u00AB" to "\u00BB", "'" to "'", "\u2018" to "\u2019")
 

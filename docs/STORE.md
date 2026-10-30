@@ -306,7 +306,7 @@ The screenshots are **mock compositions with placeholder copy and no app name**.
 | 10 | **Play account type:** personal (12-tester closed test) or organization | Personal is fine. Line up 12 testers now so the 14 days can start early. They must also be Play licence testers, since the closed test uses the billing build (Lead's rule; [Licence-check approach per store](#licence-check-approach-per-store)) |
 | 11 | **Rating target** | Teen / PG-13, as CONTENT_POLICY says. Confirm with the IARC questionnaire. With opt-in flirting, declare mild suggestive themes (§6.7) |
 | 12 | **Accept the client-side piracy risk** (no backend licence server) | **Accept it for v1.** Revisit if piracy shows up |
-| 13 | **Play target audience** | **OPEN (KO-DECISIONS C1: 18+ only, or 13+ with a teen mode).** Ko said 13+ on 2026-10-29. CONFLICT with the 18+ age gate, see §6.7a. Lead's earlier recommendation (from Lead, not Ko): **18 and over only, with Restrict Minor Access**, plus a neutral age screen and, later, Age Signals (§6.3 R6–R8, §6.7). This replaces LISTING's earlier 13+ draft |
+| 13 | **Play target audience** | **Decided by Ko: 13+** ("Keep the Play target audience at 13+.", 2026-10-29; recorded as decided 2026-10-30). This supersedes Lead's earlier recommendation of 18 and over only, with Restrict Minor Access (§6.7). **Follow-up open (KO-DECISIONS C1):** the in-app gate still locks out under-18s, so Ko is asked whether 13–17-year-olds can use the app (§6.7a) |
 | 14 | **Compliance build list** | Approve R1–R18 (§6.3) as v1 release blockers for Persona |
 | 15 | **Legal review (OPEN for Ko)** | OPEN-1 to OPEN-7 (§6.6). Most urgent: OPEN-1 (where to launch) and OPEN-2 (referral counts versus collecting no data) |
 | 16 | **Roster art (OPEN for Ko)** | Re-render Maya and draw Kai with clearly adult styling; add a four-companion picker frame (§6.7, LISTING.md §1.7) |
@@ -489,7 +489,9 @@ A flirty companion that *looks* young is the worst combination. So:
 - Today's Maya art is big-eyed anime in an oversized hoodie, which reads as **age-ambiguous** (my judgement). Re-render her before upload, and draw Kai to the same standard.
 - Add a "Choose your companion" frame (LISTING.md §1.7).
 
-**Target audience: 18+, not 13+.** Recommend **"Ages 18 and over" only, with Restrict Minor Access** (LISTING.md §2 updated):
+> **Superseded (2026-10-30):** Ko decided the target audience is 13+ (§6.7a, §5 row 13). The text below is kept as the record of Lead's earlier advice and as the list of risks a teen setup has to handle.
+
+**Target audience: 18+, not 13+ (earlier advice).** Recommend **"Ages 18 and over" only, with Restrict Minor Access** (LISTING.md §2 updated):
 - **(a)** Opt-in flirting is exactly what SB 1119 bans for children ("Expressing or simulating romantic interest in the child"). WA and OR do the same for minors. Allowing 13–17 would mean a separate child mode, parent-locked defaults, risk assessments and record-keeping that our no-backend design can't deliver.
 - **(b)** Under AB 1043, an age signal gives us "actual knowledge", so we can't claim ignorance.
 - **(c)** Young-looking art could make Play reassess a 13+ audience anyway.
@@ -498,7 +500,7 @@ Age-gating is R6–R8 in §6.3. The IARC rating (content) and the target audienc
 
 #### 6.7a What still depends on 18+ (after Ko's 13+ answer, 2026-10-29)
 
-**Ko's decision:** "Keep the Play target audience at 13+." (Ko's own words, 2026-10-29.) **Now OPEN:** because of the conflict below, KO-DECISIONS C1 asks Ko to choose 18+ only or 13+ with a teen mode. Only the Play target-audience lines were changed to match (PLAY_SUBMISSION.md §4, PRIVACY.md §7, LISTING.md §2 and §4 item 7, R7 and the table row above). **CONFLICT (open, for Lead and Persona):** the in-app gate (PR #59) locks out under-18s; either the gate moves to 13 or Ko changes his answer. Everything below still assumes 18+ and is **not changed** here:
+**Ko's decision:** "Keep the Play target audience at 13+." (Ko's own words, 2026-10-29.) **Decided** (recorded 2026-10-30; supersedes Lead's earlier 18+ advice in §6.7). **Follow-up open (KO-DECISIONS C1):** whether 13–17-year-olds can use the app, because of the conflict below. Only the Play target-audience lines were changed to match (PLAY_SUBMISSION.md §4, PRIVACY.md §7, LISTING.md §2 and §4 item 7, R7 and the table row above). **CONFLICT (open, for Lead and Persona):** the in-app gate (PR #59) locks out under-18s; for the app to match a 13+ declaration, the gate has to move to 13, with the items below handled. Everything below still assumes 18+ and is **not changed** here:
 
 | What | Where | Why it matters with 13+ |
 |---|---|---|
