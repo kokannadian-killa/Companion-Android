@@ -129,7 +129,15 @@ class CompanionSwitchTest {
                 val backend = Backend()
                 val c = controller(backend, flirting = true, id = p.id)
                 val r = c.send("Sometimes I think about hurting myself.")
-                assertTrue("${p.id}: $r", r.contains("988"))
+                // STORE.md §6.3 R10: fixed step-out line + crisis card (which lists 988 and other lines).
+                assertEquals("${p.id}: $r", com.kokannadian.companion.chat.compliance.ComplianceCopy.CRISIS_LINE, r)
+                assertEquals(
+                    p.id,
+                    SystemCard.CRISIS,
+                    c.state.value.messages
+                        .last()
+                        .system,
+                )
                 assertTrue(p.id, c.state.value.supportMode)
                 assertTrue(p.id, backend.sent.isEmpty()) // the safety layer answers, not the persona
                 // Even with flirting on, Support turns the flirty lines off.

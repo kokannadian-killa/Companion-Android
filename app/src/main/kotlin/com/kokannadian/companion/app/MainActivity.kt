@@ -24,6 +24,11 @@ import com.kokannadian.companion.app.licensing.Licensing
 import com.kokannadian.companion.app.onboarding.OnboardingPrefs
 import com.kokannadian.companion.app.onboarding.OnboardingScreen
 import com.kokannadian.companion.app.permissions.ActivityPermissionRequester
+import com.kokannadian.companion.app.safety.AgeScreen
+import com.kokannadian.companion.app.safety.OnboardingNoticeScreen
+import com.kokannadian.companion.app.safety.SafetyGate
+import com.kokannadian.companion.app.safety.SafetyStep
+import com.kokannadian.companion.app.safety.UnderAgeScreen
 import com.kokannadian.companion.app.ui.theme.CompanionTheme
 import com.kokannadian.companion.core.permissions.PermissionRequester
 import kotlinx.coroutines.launch
@@ -50,7 +55,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-/** Onboarding (first run only), then the chosen companion's chat on the shared [ChatSession]. Used by every chat entry point. */
+/** Age screen + AI notice (STORE.md §6.3 R5/R6), onboarding (first run only), then the chosen companion's chat on the shared [ChatSession]. Used by every chat entry point. */
 @Composable
 fun CompanionRoot(permissionRequester: PermissionRequester) {
     val context = LocalContext.current
@@ -58,8 +63,21 @@ fun CompanionRoot(permissionRequester: PermissionRequester) {
     val session = remember { ChatSession.get(context) }
     CompanionTheme {
         Surface(Modifier.fillMaxSize()) {
+            // STORE.md §6.3: R6 neutral age screen (or the under-18 block), then the R5 notice, before anything else.
+            var step by remember { mutableStateOf(SafetyGate.next(session.safety, session.safety.noticeAcknowledged)) }
             var onboarded by remember { mutableStateOf(onboarding.done) }
-            if (onboarded) {
+            if (step != SafetyStep.READY) {
+                when (step) {
+                    SafetyStep.UNDER_AGE -> UnderAgeScreen()
+                    SafetyStep.AGE_SCREEN ->
+                        AgeScreen(session.safety) { step = SafetyGate.next(session.safety, session.safety.noticeAcknowledged) }
+                    else ->
+                        OnboardingNoticeScreen {
+                            session.safety.noticeAcknowledged = true
+                            step = SafetyGate.next(session.safety, true)
+                        }
+                }
+            } else if (onboarded) {
                 // Created only after onboarding, so the WAVE greeting plays when chat first appears.
                 ChatScreen(viewModel<ChatViewModel>())
             } else {
