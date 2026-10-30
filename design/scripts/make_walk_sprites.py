@@ -414,19 +414,32 @@ dq.text(((CARD[0] + CARD[2]) / 2, (CARD[1] + CARD[3]) / 2 + 1), '?', font=qf, an
         fill=(107, 79, 168, 255), stroke_width=2, stroke_fill=(107, 79, 168, 255))   # big bold '?', no words
 
 
-def tilt_head(rgba, pivot, deg, y_full, y_zero):
-    """Curious head tilt as a smooth warp: full rotation above y_full, none below y_zero (no seam, no ghost)."""
-    a = np.asarray(rgba).astype(float); h, w = a.shape[:2]
-    yy, xx = np.mgrid[0:h, 0:w].astype(float)
-    t = np.clip((y_zero - yy) / (y_zero - y_full), 0, 1); t = t * t * (3 - 2 * t)
-    th = np.radians(deg) * t
-    dx, dy = xx - pivot[0], yy - pivot[1]
-    sx = pivot[0] + dx * np.cos(th) - dy * np.sin(th); sy = pivot[1] + dx * np.sin(th) + dy * np.cos(th)
-    out = np.stack([ndimage.map_coordinates(a[..., c], [sy, sx], order=1, mode='constant') for c in range(4)], -1)
-    return Image.fromarray(out.clip(0, 255).astype('uint8'), 'RGBA')
+def tilt_head(rgba, pivot, deg, chin_y, hood_y):
+    """Curious head tilt: only the head layer (hair, horns, face above the chin) rotates about the chin;
+    the hood stays straight. Hair tips that overlapped the hood are inpainted out of the static layer
+    with the surrounding hood colours, so nothing ghosts when the head moves."""
+    a = np.asarray(rgba).copy(); h, w = a.shape[:2]
+    R_, G_, B_, A_ = (a[..., i].astype(int) for i in range(4))
+    yy = np.mgrid[0:h, 0:w][0]
+    hair = ndimage.binary_closing((B_ > G_ + 25) & (R_ > G_ - 10) & (A_ > 0), iterations=1)
+    head = (A_ > 0) & ((yy < chin_y) | (hair & (yy < chin_y + 40)))
+    head &= ~(((G_ - R_) > 25) & (yy >= hood_y) & ~hair)                   # never lift hood pixels
+    hm = ndimage.gaussian_filter(head.astype(float), 1.2)
+    head_l = a.copy(); head_l[..., 3] = (A_ * hm).astype('uint8')
+    static = a.copy()
+    static[..., 3] = np.where(yy < hood_y, (A_ * (1 - hm)).astype('uint8'), static[..., 3])
+    tips = hair & (yy >= hood_y - 4) & (yy < chin_y + 45)                  # hair over the hood
+    hood_cols = ndimage.binary_dilation(((G_ - R_) > 25) & ~hair & (yy >= hood_y), iterations=6)
+    fill = ndimage.binary_dilation(tips, iterations=2) & (A_ > 0)
+    rgb = cv2.inpaint(np.ascontiguousarray(a[..., :3]), (fill & hood_cols).astype('uint8') * 255, 6, cv2.INPAINT_TELEA)
+    static[..., :3] = np.where((fill & hood_cols)[..., None], rgb, static[..., :3])
+    static[..., 3] = np.where(fill & ~hood_cols, 0, static[..., 3])        # tips hanging past the hood: background
+    out = Image.fromarray(static, 'RGBA')
+    out.alpha_composite(Image.fromarray(head_l, 'RGBA').rotate(deg, resample=Image.BICUBIC, center=pivot))
+    return out
 
 
-ask_raw = tilt_head(ask_raw, (362, 250), 7, 200, 262)            # head tips to her left, toward the bubble
+ask_raw = tilt_head(ask_raw, (360, 228), 7, 229, 222)            # head tips toward the bubble; hood stays put
 ask = norm(ask_raw); ak = REF_H / height_of(ask_raw)
 ASK_EYES = [tuple(int(v * ak) for v in e) for e in [(306, 146, 344, 176), (375, 144, 412, 173)]]
 acx = cx_of(ask)

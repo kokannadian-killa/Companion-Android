@@ -2,7 +2,7 @@
 
 Source: design/raw/base-open-raw.jpg (GenerateImage, see docs/ART_PROVENANCE.md), matted here.
 Writes (repo-relative, so it works from any checkout or worktree):
-  app/src/main/res/drawable-nodpi/ic_launcher_face_fg.png  432x432 adaptive foreground (face inside the 66dp safe zone)
+  app/src/main/res/drawable-nodpi/ic_launcher_face_fg.png  432x432 adaptive foreground (face, hair, horns only; fills the 66dp safe circle)
   app/src/main/res/drawable-nodpi/ic_launcher_face_bg.png  432x432 adaptive background (bright lavender -> mint)
   docs/store-assets/hi-res-icon-512x512.png                 512x512 32-bit PNG, no text
   docs/store-assets/feature-graphic-1024x500.png            1024x500 24-bit PNG, no alpha, no text
@@ -13,6 +13,7 @@ import math, os, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage
+import cv2
 
 R = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), '..', '..'))
 LAV, MINT, PINK, GOLD, PURPLE = (200, 172, 255), (146, 232, 208), (255, 182, 200), (255, 206, 110), (107, 79, 168)
@@ -55,20 +56,48 @@ base = Image.open(os.path.join(R, 'design/raw/base-open-raw.jpg')).convert('RGB'
 body = base.copy(); body.putalpha(matte(base))          # 768x1024 upper body
 
 
+# ---------------------------------------------------------------- face-only layer (no hoodie) for the launcher and 512 icon
+def face_only(img, squeeze=0.6):
+    """Face, hair and horns only: hood removed, neck faded just below the chin (~y525), hair kept to its tips,
+    and the bob's outer flare tapered in a little so the face can be scaled up inside the safe circle."""
+    a = np.asarray(img).astype(float); h, w = a.shape[:2]
+    R_, G_, B_, A_ = (a[..., i] for i in range(4))
+    yy, xx = np.mgrid[0:h, 0:w].astype(float)
+    hair = ndimage.binary_closing((B_ > G_ + 25) & (R_ > G_ - 10), iterations=2)   # purple hair + dark outline
+    mint = ndimage.binary_dilation((G_ - R_ > 25) & (B_ - R_ > 5) & (yy > 440), iterations=3) & ~hair   # hood
+    keep = np.where(hair & (yy < 575), 1.0, np.where(mint, 0.0, np.clip((550 - yy) / 24, 0, 1)))
+    a[..., 3] = A_ * ndimage.gaussian_filter(keep, 1.0)
+    near_edge = ndimage.distance_transform_edt(a[..., 3] > 128) < 28        # white bg caught between hair strands
+    whiteish = (np.minimum(np.minimum(R_, G_), B_) > 226) & (np.maximum(np.maximum(R_, G_), B_) - np.minimum(np.minimum(R_, G_), B_) < 22)
+    a[..., 3] *= ~ndimage.binary_dilation(whiteish & near_edge, iterations=1)
+    cx, d0 = 432, 150                                     # face centre column, cheek half-width (ref px)
+    t = np.clip((yy - 250) / 150, 0, 1); t = t * t * (3 - 2 * t)
+    f = 1 - (1 - squeeze) * t
+    dx = xx - cx; ad = np.abs(dx)
+    src = np.where(ad > d0, np.sign(dx) * (d0 + (ad - d0) / f), dx) + cx
+    out = np.stack([ndimage.map_coordinates(a[..., c], [yy, src], order=1, mode='constant') for c in range(4)], -1)
+    return Image.fromarray(out.clip(0, 255).astype('uint8'), 'RGBA')
+
+
+def fit_face(face, size, radius, margin=1.5):
+    """Scale and centre the face so its minimum enclosing circle (alpha > 110) has the given radius."""
+    pts = np.column_stack(np.nonzero(np.asarray(face)[..., 3] > 110)[::-1]).astype(np.float32)
+    (cx, cy), r = cv2.minEnclosingCircle(pts)
+    k = (radius - margin) / r
+    fs = face.resize((round(face.width * k), round(face.height * k)), Image.LANCZOS)
+    x0, y0 = round(cx * k - size / 2), round(cy * k - size / 2)
+    out = Image.new('RGBA', (size, size), (0, 0, 0, 0)); out.alpha_composite(fs.crop((x0, y0, x0 + size, y0 + size)))
+    return out, k
+
+
+face = face_only(body)
+
 # ---------------------------------------------------------------- adaptive foreground (432 px = 108dp at 4x)
 SAFE_R = 432 * 33 / 108                                   # 66dp safe-zone circle radius = 132 px
-HEAD_Y1 = 490                                             # horns..chin and hair ends; the hood below is non-essential
-ha = np.asarray(body.getchannel('A'))[:HEAD_Y1] > 128
-ys, xs = np.nonzero(ha)
-cxh, cyh = (xs.min() + xs.max()) / 2, (ys.min() + ys.max()) / 2
-rmax = np.sqrt((xs - cxh) ** 2 + (ys - cyh) ** 2).max()
-k = (SAFE_R - 3) / rmax                                   # the whole head stays inside the 66dp safe circle
-bs = body.resize((round(body.width * k), round(body.height * k)), Image.LANCZOS)
-ox, oy = round(216 - cxh * k), round(216 - cyh * k)
-fg = Image.new('RGBA', (432, 432), (0, 0, 0, 0))
-fg.alpha_composite(bs.crop((-ox, -oy, -ox + 432, -oy + 432)))   # hood/shoulders bleed off the bottom edge
-yy, xx = np.nonzero(np.asarray(fg.getchannel('A'))[:round(oy + HEAD_Y1 * k)] > 128)
-print('head max radius', round(np.sqrt((xx - 216) ** 2 + (yy - 216) ** 2).max(), 1), 'safe', SAFE_R, 'k', round(k, 3))
+fg, k = fit_face(face, 432, SAFE_R)                       # fills the safe circle; horn tips touch its edge
+yy, xx = np.nonzero(np.asarray(fg.getchannel('A')) > 110)
+print('face max radius', round(np.sqrt((xx - 215.5) ** 2 + (yy - 215.5) ** 2).max(), 1), 'safe', SAFE_R, 'k', round(k, 3))
+
 
 bg = grad(432, 432, LAV, MINT)
 glow(bg, 216, 190, 140, a=90)
@@ -82,15 +111,13 @@ bg.convert('RGB').save(os.path.join(res, 'ic_launcher_face_bg.png'), optimize=Tr
 
 # ---------------------------------------------------------------- Play hi-res icon 512 (full-bleed; Play masks it)
 play = grad(512, 512, LAV, MINT)
-glow(play, 256, 230, 190, a=120)
+glow(play, 256, 240, 200, a=110)
 dp = ImageDraw.Draw(play)
 for (x, y, r, c) in [(70, 90, 18, (255, 255, 255, 235)), (448, 400, 15, GOLD + (255,)), (440, 96, 10, (255, 255, 255, 210)),
                      (80, 410, 9, PINK + (255,))]:
     star(dp, x, y, r, c)
-kp = 330 / (xs.max() - xs.min())                         # head ~330 px wide, bust bleeds off the bottom
-bp = body.resize((round(body.width * kp), round(body.height * kp)), Image.LANCZOS)
-px0, py0 = round(256 - cxh * kp), round(262 - cyh * kp)
-play.alpha_composite(bp.crop((-px0, -py0, -px0 + 512, -py0 + 512)))
+pf, _ = fit_face(face, 512, 512 * 33 / 72)                # same framing as the launcher's visible 72dp area
+play.alpha_composite(pf)
 store = os.path.join(R, 'docs/store-assets'); os.makedirs(store, exist_ok=True)
 play.putalpha(255)
 play.save(os.path.join(store, 'hi-res-icon-512x512.png'), optimize=True)        # RGBA = 32-bit, fully opaque
