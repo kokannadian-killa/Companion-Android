@@ -98,7 +98,7 @@ class ReleaseCopyCheckTest {
         /**
          * TEMPORARY: overclaims on `main` @ f819e79 that other teams own. This list may only shrink: each entry must
          * still match, so a fix fails the test until its entry is deleted here too. (#108, companion copy, fixed the
-         * Android overlay/push-to-talk/permission entries.)
+         * Android overlay/push-to-talk/permission entries; #123, Voice copy, fixed the three VoiceSettingsSection entries.)
          */
         val KNOWN_PENDING: List<Pending> =
             listOf(
@@ -106,9 +106,6 @@ class ReleaseCopyCheckTest {
                 Pending("Added to your calendar", "PersonaLines.kt", "§5 PersonaLines.kt:63", "Persona"),
                 Pending("is on your calendar", "PersonaLines.kt", "§5 PersonaLines.kt:63, :65", "Persona"),
                 Pending("Your secrets are safe", "PersonaLines.kt", "§1 PersonaLines.kt:74", "Persona"),
-                Pending("only on while you hold it", "VoiceSettingsSection.kt", "§6 VoiceSettingsSection.kt:257-258", "Voice"),
-                Pending("talk to her", "VoiceSettingsSection.kt", "§6 VoiceSettingsSection.kt:257", "Voice"),
-                Pending("Read her chat replies", "VoiceSettingsSection.kt", "§3 VoiceSettingsSection.kt:134", "Voice"),
                 Pending("your chat history stays (no place)", "OnboardingContent.kt", "§4 OnboardingContent.kt:52", "Android"),
             )
 
