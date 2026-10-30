@@ -1,6 +1,5 @@
 package com.kokannadian.companion.core.tools
 
-
 /**
  * Tests only: the pre-[CallOrigin] call shape, as a chat (model) call. Production code must pass an origin to
  * [ToolRegistry.dispatch] (no default); tests that check the origin pass it explicitly.

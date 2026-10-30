@@ -1,9 +1,9 @@
 package com.kokannadian.companion.actions
 
 import com.kokannadian.companion.actions.notes.Note
+import com.kokannadian.companion.actions.reminders.AndroidReminderNotifier
 import com.kokannadian.companion.actions.reminders.Reminder
 import com.kokannadian.companion.actions.reminders.ReminderActions
-import com.kokannadian.companion.actions.reminders.AndroidReminderNotifier
 import com.kokannadian.companion.core.tools.CallOrigin
 import com.kokannadian.companion.core.tools.InMemoryAutoApproveStore
 import com.kokannadian.companion.core.tools.ToolNames
@@ -58,9 +58,21 @@ class AiWrittenOriginTest {
         setReminder(CallOrigin.MODEL)
         call(ToolNames.CREATE_NOTE, """{"body":"milk"}""", CallOrigin.MODEL)
         val rem = runBlocking { reg.dispatch(ToolNames.LIST_REMINDERS, "{}", CallOrigin.USER) }
-        assertTrue(rem.data!!.json().getJSONArray("reminders").getJSONObject(0).getBoolean("ai_written"))
+        assertTrue(
+            rem.data!!
+                .json()
+                .getJSONArray("reminders")
+                .getJSONObject(0)
+                .getBoolean("ai_written"),
+        )
         val notes = runBlocking { reg.dispatch(ToolNames.LIST_NOTES, "{}", CallOrigin.USER) }
-        assertTrue(notes.data!!.json().getJSONArray("notes").getJSONObject(0).getBoolean("ai_written"))
+        assertTrue(
+            notes.data!!
+                .json()
+                .getJSONArray("notes")
+                .getJSONObject(0)
+                .getBoolean("ai_written"),
+        )
     }
 
     @Test fun writerToolsRefuseACallWithoutAnOrigin() =

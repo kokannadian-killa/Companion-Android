@@ -32,15 +32,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
-import com.kokannadian.companion.R
-import com.kokannadian.companion.actions.R as ActionsR
-import com.kokannadian.companion.core.companion.CompanionRoster
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.unit.dp
+import com.kokannadian.companion.R
+import com.kokannadian.companion.core.companion.CompanionRoster
+import com.kokannadian.companion.actions.R as ActionsR
 
 /** UI-test tags. */
 object ListsTags {

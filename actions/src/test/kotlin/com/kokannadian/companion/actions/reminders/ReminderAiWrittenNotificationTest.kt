@@ -25,7 +25,12 @@ class ReminderAiWrittenNotificationTest {
         AndroidReminderNotifier.companionName = defaultName
     }
 
-    private fun subText(r: Reminder) = AndroidReminderNotifier.buildNotification(context, r).extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString()
+    private fun subText(r: Reminder) =
+        AndroidReminderNotifier
+            .buildNotification(context, r)
+            .extras
+            .getCharSequence(Notification.EXTRA_SUB_TEXT)
+            ?.toString()
 
     @Test fun subTextOnlyWhenTheModelWroteIt() {
         AndroidReminderNotifier.companionName = { "Maya" }
@@ -44,7 +49,10 @@ class ReminderAiWrittenNotificationTest {
     @Test fun theSnoozeButtonCarriesTheFlagSoASnoozedCopyKeepsIt() {
         val n = AndroidReminderNotifier.buildNotification(context, written)
         val snooze = n.actions.first { it.title.toString() == context.getString(R.string.actions_reminder_snooze) }
-        val intent = org.robolectric.Shadows.shadowOf(snooze.actionIntent).savedIntent
+        val intent =
+            org.robolectric.Shadows
+                .shadowOf(snooze.actionIntent)
+                .savedIntent
         assertEquals(true, intent.getBooleanExtra(AndroidReminderNotifier.EXTRA_AI_WRITTEN, false))
     }
 }

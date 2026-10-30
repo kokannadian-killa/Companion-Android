@@ -1,7 +1,6 @@
 package com.kokannadian.companion.chat
 
 import com.kokannadian.companion.chat.compliance.AiHonesty
-import com.kokannadian.companion.core.tools.CallOrigin
 import com.kokannadian.companion.chat.compliance.ComplianceCopy
 import com.kokannadian.companion.chat.intent.Intent
 import com.kokannadian.companion.chat.intent.IntentParser
@@ -31,6 +30,7 @@ import com.kokannadian.companion.core.permissions.PermissionStatus
 import com.kokannadian.companion.core.tools.Approval
 import com.kokannadian.companion.core.tools.ApprovalErrors
 import com.kokannadian.companion.core.tools.ApprovalRequest
+import com.kokannadian.companion.core.tools.CallOrigin
 import com.kokannadian.companion.core.tools.GetApp
 import com.kokannadian.companion.core.tools.MonotonicClock
 import com.kokannadian.companion.core.tools.ToolNames

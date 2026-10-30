@@ -1,6 +1,5 @@
 package com.kokannadian.companion.actions.tools
 
-import com.kokannadian.companion.core.tools.CallOrigin
 import com.kokannadian.companion.actions.internal.InvalidArgsException
 import com.kokannadian.companion.actions.internal.Results
 import com.kokannadian.companion.actions.internal.optLongStrict
@@ -17,6 +16,7 @@ import com.kokannadian.companion.actions.reminders.Reminder
 import com.kokannadian.companion.actions.reminders.ReminderEngine
 import com.kokannadian.companion.actions.reminders.ReminderTime
 import com.kokannadian.companion.actions.reminders.Repeat
+import com.kokannadian.companion.core.tools.CallOrigin
 import com.kokannadian.companion.core.tools.CompanionTool
 import com.kokannadian.companion.core.tools.ToolNames
 import com.kokannadian.companion.core.tools.ToolResult
@@ -169,7 +169,8 @@ class SetReminderTool(
         """.trimIndent().replace("\n", "")
 
     /** Writes user-visible text, so who asked matters: only [invoke] with a [CallOrigin] runs (ToolRegistry passes it). */
-    override suspend fun invoke(argsJson: String): ToolResult = Results.error("internal", "Something went wrong. Please try again.", "call origin missing")
+    override suspend fun invoke(argsJson: String): ToolResult =
+        Results.error("internal", "Something went wrong. Please try again.", "call origin missing")
 
     override suspend fun invoke(
         argsJson: String,

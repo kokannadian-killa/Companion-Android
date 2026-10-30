@@ -1,9 +1,9 @@
 package com.kokannadian.companion.chat
 
 import com.kokannadian.companion.core.llm.ChatMessage
-import com.kokannadian.companion.core.tools.CallOrigin
 import com.kokannadian.companion.core.llm.LlmBackend
 import com.kokannadian.companion.core.llm.LlmReply
+import com.kokannadian.companion.core.tools.CallOrigin
 import com.kokannadian.companion.core.tools.ToolRegistry
 
 /** Persona + conversation loop. Calls the LLM, runs any tool calls through the registry, returns the reply. */

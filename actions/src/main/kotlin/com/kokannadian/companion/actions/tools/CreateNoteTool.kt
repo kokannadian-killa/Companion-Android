@@ -1,6 +1,5 @@
 package com.kokannadian.companion.actions.tools
 
-import com.kokannadian.companion.core.tools.CallOrigin
 import com.kokannadian.companion.actions.internal.InvalidArgsException
 import com.kokannadian.companion.actions.internal.Results
 import com.kokannadian.companion.actions.internal.optText
@@ -9,6 +8,7 @@ import com.kokannadian.companion.actions.internal.quoteForCard
 import com.kokannadian.companion.actions.internal.summaryOr
 import com.kokannadian.companion.actions.notes.Note
 import com.kokannadian.companion.actions.notes.NoteStore
+import com.kokannadian.companion.core.tools.CallOrigin
 import com.kokannadian.companion.core.tools.CompanionTool
 import com.kokannadian.companion.core.tools.ToolNames
 import com.kokannadian.companion.core.tools.ToolResult
@@ -47,7 +47,8 @@ class CreateNoteTool(
             """"body":{"type":"string","minLength":1,"maxLength":5000}},"required":["body"]}"""
 
     /** Writes user-visible text, so who asked matters: only [invoke] with a [CallOrigin] runs (ToolRegistry passes it). */
-    override suspend fun invoke(argsJson: String): ToolResult = Results.error("internal", "Something went wrong. Please try again.", "call origin missing")
+    override suspend fun invoke(argsJson: String): ToolResult =
+        Results.error("internal", "Something went wrong. Please try again.", "call origin missing")
 
     override suspend fun invoke(
         argsJson: String,

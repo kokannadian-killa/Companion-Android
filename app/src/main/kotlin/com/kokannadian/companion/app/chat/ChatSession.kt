@@ -1,6 +1,5 @@
 package com.kokannadian.companion.app.chat
 
-import com.kokannadian.companion.actions.reminders.AndroidReminderNotifier
 import android.content.Context
 import android.os.SystemClock
 import androidx.annotation.VisibleForTesting
@@ -11,6 +10,7 @@ import com.kokannadian.companion.BuildConfig
 import com.kokannadian.companion.R
 import com.kokannadian.companion.actions.ActionTools
 import com.kokannadian.companion.actions.ResumeOffer
+import com.kokannadian.companion.actions.reminders.AndroidReminderNotifier
 import com.kokannadian.companion.app.licensing.Licensing
 import com.kokannadian.companion.app.licensing.SendGate
 import com.kokannadian.companion.app.onboarding.OnboardingPrefs

@@ -1,7 +1,6 @@
 package com.kokannadian.companion.actions.reminders
 
 import android.Manifest
-import com.kokannadian.companion.core.companion.CompanionRoster
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -17,6 +16,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import com.kokannadian.companion.actions.R
 import com.kokannadian.companion.actions.platform.DevicePermissions
+import com.kokannadian.companion.core.companion.CompanionRoster
 import com.kokannadian.companion.core.permissions.CompanionPermission
 import java.time.Instant
 import java.time.ZoneId
@@ -168,6 +168,7 @@ class AndroidReminderNotifier(
             context: Context,
             reminder: Reminder,
         ): String? = if (reminder.aiWritten) context.getString(R.string.actions_ai_written_label, companionName()) else null
+
         private const val SNOOZE_SCHEME = "companion-reminder-snooze"
         private const val DONE_SCHEME = "companion-reminder-done"
 
