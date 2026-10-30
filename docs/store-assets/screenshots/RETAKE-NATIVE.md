@@ -1,9 +1,11 @@
 # Native retake plan: frames 02, 03, 04, 05 and 08
 
 **Status: done (2026-10-30, PR "Store screenshots: native retake of 02-05 and 08").** Frames 02, 03, 04, 05 and 08 in
-`final/` and `screens/` were retaken from capture commit `15b90fd` (a clean tree; the chat footers read
-`Maya 0.0.1+15b90fd · built 2026-10-30 13:45 UTC`, a `testPlayDebugUnitTest` dev build, not the release AAB). 01 and 07
-are unchanged. Lead's calls during the run (2026-10-30) are folded in below: the capture-only release banner, the 05
+`final/` and `screens/` were retaken from capture commit `15b90fd` (a clean tree; 02's footer reads
+`Maya 0.0.1+15b90fd · built 2026-10-30 13:45 UTC`, a `testPlayDebugUnitTest` dev build, not the release AAB). 05 was
+retaken again at `556e9a4` (merge of `31d1769`) because #157/#168 (`CalendarText`) changed its card to "…filled in for
+3:00 PM tomorrow?"; its footer reads `Maya 0.0.1+556e9a4 · built 2026-10-30 17:26 UTC` (dev build). #157/#168 changed
+no copy in 02, 03, 04 or 08. 01 and 07 are unchanged; 07 gets its own retake PR. Lead's calls during the run (2026-10-30) are folded in below: the capture-only release banner, the 05
 wording, and the 08 framing (option (a): Age at the top of the viewport).
 Run this in one PR after Persona's chat-native work merges (Lead, 2026-10-30). Frame 07 was retaken in #110 and stays as is,
 unless chat-native changes its lines.
@@ -139,7 +141,7 @@ python3 compose.py 08 screens/08-safety-screen.png -o final/08-safety.png --capt
 | 02 | Light chat. "set a 10 min timer for pasta" → Allow → Maya confirms "Timer's running: 10 minutes for pasta." (the shipped line, Lead 2026-10-30; ask only on the card, #101), then "Remind me to call Mom tomorrow at 9am" with the reminder approval card (Allow / Not now). Card prints "9:00 AM tomorrow". | The ask twice (bubble + card); any echo "You said: …"; any reply that the shipped release text doesn't produce |
 | 03 | Onboarding page 2, "Here's what I can do", with **6 page dots** (2nd lit). Body is the native text ("Just ask in your own words." becomes true with chat-native; audit §3). Calendar capability reads "Open your calendar with the event filled in" (on `main` since #119) | 7 dots (pre-roster-gate); a companion picker |
 | 04 | Onboarding page 1, "Hi, I'm Maya!", waving spot art at full 220 dp, the body with the **AI notice** ("Just so you know: I'm an AI companion, not a person.") and report hint, and the **new flirting line** "Flirting is off unless you turn it on in Settings." (#110) at the bottom, all without scrolling, **6 dots** (1st lit) | 7 dots; Juno/Kai/Rowan; the line cut off. `OnboardingFlirtingLineTest` checks the 728 dp page fits with full-size art. |
-| 05 | Dark chat (`+night`): "set a 5 min timer for tea" → Allow → "Timer's running: 5 minutes for tea." (fills the list so there is no empty band above the card), then "Put Dentist on my calendar tomorrow at 3pm" and its approval card with **#119's copy** ("Want me to open your calendar with "Dentist" filled in, at 3:00 PM tomorrow? Tap Allow, then tap Save there to keep it.") | "add" anywhere (the user bubble too, Lead 2026-10-30); "Added to your calendar"; anything past Allow |
+| 05 | Dark chat (`+night`): "set a 5 min timer for tea" → Allow → "Timer's running: 5 minutes for tea." (fills the list so there is no empty band above the card), then "Put Dentist on my calendar tomorrow at 3pm" and its approval card with **#119's copy** ("Want me to open your calendar with "Dentist" filled in for 3:00 PM tomorrow? Tap Allow, then tap Save there to keep it.") | "add" anywhere (the user bubble too, Lead 2026-10-30); "Added to your calendar"; anything past Allow |
 | 08 | Settings › Safety & reports from the **Age** rule (`SafetyProtocol.kt:40-43`, at the top of the viewport) to the bottom of the window: Privacy and referral counts (`:47-51`), the crisis-card count and the reports part, per the crop step | "designed to refuse"; any crisis-line number (988, 741741, 116 123, 9-8-8) or findahelpline; Detection / Response / Crisis resources |
 
 Captions: if a frame's content changes, update its CAPTIONS.md row in the same PR and keep LISTING.md §1.7 in step:
