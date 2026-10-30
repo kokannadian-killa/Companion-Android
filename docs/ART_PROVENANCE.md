@@ -38,6 +38,8 @@ area-level rights table is [`ASSETS.md`](../ASSETS.md). This file only maps **so
 | `docs/store-assets/hi-res-icon-512x512.png` (same face-only layer as the launcher), `docs/store-assets/feature-graphic-1024x500.png`; design copies `design/ic_launcher_play_512.png`, `design/play_feature_graphic_1024x500.png`, `design/adaptive-preview.png` | `design/scripts/make_store_assets.py` | base |
 | `actions/src/main/res/drawable-nodpi/ic_notification_large_face.png` | `design/scripts/make_notification_art.py` | base |
 | `design/store/01-…05-*.png`, review previews in `design/previews/` | `make_store_screens.py`, `make_theme_preview.py`, `make_onboarding_mock.py`, sprite scripts | sprite strips / launcher fg |
+| `docs/store-assets/screenshots/final/01-…06-*.png`, `captures/01-…05-*-screen.png` (Maya in every frame via shipped assets: chat avatar strips, overlay `avatar_stand`, onboarding spots, launcher face, notification face, roster bust) | `StoreScreenCaptureTest` (app renders) → `design/scripts/make_store_captures.py` (chrome) → `compose.py` | sprite strips / onboarding spots / launcher fg / notification face (base); pending Ko's AI-art rights decision |
+| `docs/store-assets/screenshots/later/01-chat-ai-replies.png` (copy, not for upload) | copy of `design/store/01-chat.png` | sprite strips |
 | `docs/store-assets/screenshots/06-roster.png` (Maya's bust in slot 1 only) | `design/scripts/make_screenshot_templates.py` | `avatar_idle` strip (base) |
 
 ## Not AI-generated
@@ -49,4 +51,5 @@ area-level rights table is [`ASSETS.md`](../ASSETS.md). This file only maps **so
 | Icons and bubbles on the feature graphic (bell, check, dots, stars) | Drawn in code by `make_store_assets.py` |
 | Bell, clock, check card, disc backdrop and stars on the onboarding spots | Drawn in code by `make_onboarding_spots.py` |
 | Screenshot frame templates `docs/store-assets/screenshots/01-…05-*.png` and everything on `06-roster.png` except Maya's bust (gradient, stars, phone mock, screen placeholder pattern, cards, silhouettes, number badges) | Drawn in code by `make_screenshot_templates.py`; composites made with `compose.py` add only the user's own device captures and Poppins captions |
+| Status bar, home-screen wallpaper, placeholder dock icons, heads-up notification card and nav pill in the store screenshots (`captures/`, `final/`) | Drawn in code by `make_store_captures.py` (Roboto, SIL OFL 1.1); the app UI inside is a real render, not drawn |
 | Poppins font used for drawn '?' / z's / mock text | Google Fonts, SIL Open Font License 1.1 |
