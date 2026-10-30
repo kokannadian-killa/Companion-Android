@@ -15,6 +15,8 @@ import com.kokannadian.companion.core.tools.ToolNames
 import com.kokannadian.companion.core.tools.ToolRegistry
 import com.kokannadian.companion.core.tools.ToolResult
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -85,8 +87,8 @@ class ApprovalExpiryGateTest {
     private val autoApprove = InMemoryAutoApproveStore()
     private lateinit var registry: ToolRegistry
 
-    private fun controller(): ChatController {
-        registry = ToolRegistry(stateChanging, clock = { now }, autoApprove = autoApprove)
+    private fun controller(clock: () -> Long = { now }): ChatController {
+        registry = ToolRegistry(stateChanging, clock = clock, autoApprove = autoApprove)
         return ChatController(
             tools = registry,
             backend = QuietBackend,
@@ -95,8 +97,8 @@ class ApprovalExpiryGateTest {
             lines = PersonaLines({ LocalDate.of(2026, 10, 29) }, Locale.US),
             systemPrompt = "test persona",
             streamChunkDelayMs = 0,
-            celebrateMs = 0,
-            clock = { now },
+            reactionMs = 0,
+            clock = clock,
         )
     }
 
@@ -176,21 +178,54 @@ class ApprovalExpiryGateTest {
         }
 
     /**
-     * TODO(Actions / Persona & Chat): #27 review SHOULD 1. Nothing calls [ChatController.expirePendingIfStale] on a
-     * timer, so an unanswered card keeps a live-looking Allow button after 2 minutes (a late tap is still denied, see
-     * above). Fix: when a Confirm card is set, start a job (`scope.launch { delay(expiresAt - clock()); expirePendingIfStale() }`,
-     * cancelled on answer or dismiss), which needs a CoroutineScope injected into ChatController, then remove @Ignore.
-     * Un-ignored on 2026-10-29: fails, because the card is still pending after 2 minutes 1 second.
+     * The timer that #24 added in :app (`ChatScreen.kt`, `LaunchedEffect(card.request.id)`): wait until
+     * `expiresAtMillis`, then call `expirePendingIfStale()`. The same steps run here against the real controller, with
+     * the clock tied to virtual time, and no user input at all. (:app has no Compose/Robolectric test setup and there's
+     * no emulator, so the composable itself is covered by TEST_APK §9.4 on a device.)
      */
-    @Ignore("TODO(Actions): no expiry timer; an unanswered card never expires by itself (#27 review SHOULD 1)")
-    @Test
-    fun unansweredCardExpiresByItselfAfterTwoMinutes() =
+    @Test fun unansweredCardExpiresWhenTheUiTimerFires() =
         runTest {
-            val c = controller()
+            val base = now
+            val c = controller(clock = { base + testScheduler.currentTime })
+            c.send(requestFor.getValue(ToolNames.SET_REMINDER))
+            val req = card(c)
+            launch {
+                // ChatScreen.kt: delay((req.expiresAtMillis - System.currentTimeMillis()).coerceAtLeast(0)); vm.expireStaleApproval()
+                delay((req.expiresAtMillis - (base + testScheduler.currentTime)).coerceAtLeast(0))
+                c.expirePendingIfStale()
+            }
+            advanceTimeBy(ttl - 1_000)
+            runCurrent()
+            assertEquals("still pending at 1:59", req.id, card(c).id)
+            advanceTimeBy(1_001)
+            runCurrent()
+            assertNull("card should have expired by itself", c.state.value.pending)
+            assertTrue(
+                c.state.value.messages
+                    .any { !it.fromUser && it.text.contains("didn't hear back") },
+            )
+            assertNull(registry.approve(req.id))
+            assertEquals("", c.respondToConfirmation(accept = true))
+            assertEquals(0, total())
+        }
+
+    /**
+     * TODO(Persona & Chat; Actions for the clock): #27 review SHOULD 1, partly fixed by #24. On main the only timer is
+     * the one in `ChatScreen` (above). [ChatController] itself never expires a card, so any surface that doesn't run that
+     * LaunchedEffect (the planned overlay, a notification action, a future surface) keeps showing a live-looking Allow
+     * button after 2 minutes. A late tap is still denied (tests above), so this is not a bypass. Fix if wanted: give
+     * ChatController a CoroutineScope and start the expiry job when it sets a Confirm card, then remove @Ignore.
+     * Un-ignored on 2026-10-29 at main 63a0020: fails, because the card is still pending after 2:01.
+     */
+    @Ignore("TODO(Persona & Chat): ChatController has no expiry timer of its own; only ChatScreen's LaunchedEffect expires cards")
+    @Test
+    fun unansweredCardExpiresByItselfWithoutAUiTimer() =
+        runTest {
+            val base = now
+            val c = controller(clock = { base + testScheduler.currentTime })
             c.send(requestFor.getValue(ToolNames.SET_REMINDER))
             card(c)
             advanceTimeBy(ttl + 1_000)
-            now += ttl + 1_000
             runCurrent()
             assertNull("card should have expired by itself", c.state.value.pending)
             assertTrue(

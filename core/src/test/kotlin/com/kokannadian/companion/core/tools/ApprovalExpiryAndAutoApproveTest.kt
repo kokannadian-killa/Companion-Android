@@ -145,7 +145,8 @@ class ApprovalExpiryAndAutoApproveTest {
      * sets the device clock back while a card is pending, the card stays approvable for longer than 2 minutes. Fix:
      * measure the TTL with a monotonic source (`SystemClock::elapsedRealtime`; requests only live in memory) shared by
      * the registry and ChatController, then pass that clock here as `elapsed` and remove @Ignore.
-     * Un-ignored on 2026-10-29: fails, because the Allow 3 real minutes later runs the tool.
+     * Un-ignored on 2026-10-29: fails, because the Allow 3 real minutes later runs the tool. (#24's ChatScreen timer
+     * also computes its delay from `System.currentTimeMillis()`.)
      */
     @Ignore("TODO(Actions): approval TTL uses the wall clock; setting the clock back extends the card (#27 review SHOULD 2)")
     @Test
