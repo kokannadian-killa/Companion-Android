@@ -32,6 +32,8 @@ APP_FRAMES = [
     ('onboarding-abilities.png', '03-abilities-screen.png'),
     ('onboarding-hello.png', '04-onboarding-screen.png'),
     ('chat-calendar-dark.png', '05-dark-screen.png'),
+    ('chat-open-app.png', '07-open-app-screen.png'),
+    ('settings-safety.png', '08-safety-screen.png'),
 ]
 
 

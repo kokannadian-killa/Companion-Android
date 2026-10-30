@@ -2,7 +2,7 @@
 
 Branded background (lavender -> periwinkle -> mint, stars), a phone with an empty screen rectangle (subtle
 'screenshot here' pattern, covered by the real capture), and an empty caption slot. No text is baked in
-apart from the screen placeholder label. Frame 06 is a 'meet the companions' roster with 4 empty slots
+apart from the screen placeholder label. Frames 07 (open an app) and 08 (safety) are light phone frames like 01-04. Frame 06 is a 'meet the companions' roster with 4 empty slots
 (Maya's bust in slot 1). Writes templates.json with every rect for compose.py.
 usage: python3 make_screenshot_templates.py [repo_root]
 """
@@ -83,6 +83,8 @@ FRAMES = [
     ('03-abilities', False, 0.75, [(90, 400, 20, PINK), (990, 360, 26, WHITE), (1010, 1480, 18, GOLD), (60, 1200, 22, WHITE), (960, 1850, 14, WHITE)], [(540, 330, 300)]),
     ('04-onboarding', False, 0.5, [(70, 330, 26, WHITE), (1010, 420, 18, PINK), (80, 1700, 20, WHITE), (1000, 1150, 24, GOLD), (520, 1880, 14, WHITE)], [(880, 1500, 260)]),
     ('05-dark', True, 0.6, [(90, 360, 22, GOLD), (1000, 320, 16, (255, 255, 255, 200)), (60, 1500, 18, (255, 255, 255, 180)), (1010, 1260, 24, PINK), (970, 1830, 14, (255, 255, 255, 200))], [(540, 300, 320)]),
+    ('07-open-app', False, 0.4, [(1000, 350, 22, WHITE), (70, 420, 18, GOLD), (1010, 1400, 24, PINK), (60, 1650, 20, WHITE), (900, 1860, 14, WHITE)], [(180, 1450, 260)]),
+    ('08-safety', False, 0.65, [(80, 380, 22, WHITE), (990, 400, 16, PINK), (70, 1420, 24, GOLD), (1010, 1700, 20, WHITE), (300, 1870, 14, WHITE)], [(860, 380, 280)]),
 ]
 
 

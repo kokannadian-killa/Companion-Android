@@ -1,4 +1,4 @@
-# Set aside until chat-native lands
+# Set aside (not for upload)
 
 Frames here **must not be uploaded** while the chat uses the placeholder `EchoLlmBackend`
 (`You said: "…". (My real brain arrives in M2.)`). They show free-form AI replies the current build
@@ -13,3 +13,13 @@ once the real backend answers), give it a caption row in `../CAPTIONS.md`, and o
 the upload set. The old `design/store/` mocks 02 and 05 are superseded too (they draw a "Reminder set"
 card and a "Sure, I can add that for you!" reply the app doesn't show); they stay in `design/store/`
 as history, see its README.
+
+## 06-roster.png: parked (2026-10-30, Lead)
+
+**Re-add when more companions are approved.** `06-roster.png` (caption "Meet your companions") was in the
+upload set as `final/06-roster.png` and was moved here with `git mv` (nothing deleted). It shows Maya in
+slot 1 and three empty silhouettes, so the plural caption overclaims while Maya is the only companion.
+Its template (`../06-roster.png`), `templates.json` entry and CAPTIONS.md row (marked parked) stay in
+place, so re-adding it is: approve the other companions' art, put their portraits in with
+`compose.py 06 --slot N=portrait.png --slot-name N=Name --caption`, write it to `../final/06-roster.png`,
+and remove the parked mark in `../CAPTIONS.md`.
