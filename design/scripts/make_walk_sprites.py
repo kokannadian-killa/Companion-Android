@@ -366,7 +366,7 @@ def point_feet(rgba, shoe_top, split_x, stretch=1.25, taper=0.72, turn_in=5):
 
 held_raw = load('held-toes-raw.jpg')
 held_k = REF_H / height_of(held_raw)                # scale from the flat-footed ref, so longer feet don't shrink her
-held_raw = point_feet(held_raw, 1072, int(cx_of(held_raw)))
+held_raw = point_feet(held_raw, 1072, int(cx_of(held_raw)), stretch=1.04, taper=0.8)   # normal shoe length, toes down
 held = held_raw.resize((round(held_raw.width * held_k), round(held_raw.height * held_k)), Image.LANCZOS)
 ha = np.asarray(held).astype(int); hH, hW = ha.shape[:2]
 hR, hG, hB, hA = ha[..., 0], ha[..., 1], ha[..., 2], ha[..., 3] > 0
@@ -408,19 +408,49 @@ QF = '/usr/share/fonts/truetype/sand-box/google/Poppins/Poppins-Bold.ttf'
 from PIL import ImageFont
 ask_raw = load('asking-front-raw.jpg')
 CARD = (313, 319, 404, 378)                       # blank card on the reference (inside the outline)
-dq = ImageDraw.Draw(ask_raw); qf = ImageFont.truetype(QF, 46)
-qx = (CARD[0] + CARD[2]) / 2 - dq.textlength('?', font=qf) / 2
-dq.text((qx, CARD[1] - 6), '?', font=qf, fill=(107, 79, 168, 255))     # simple icon, no words
+dq = ImageDraw.Draw(ask_raw); qf = ImageFont.truetype(QF, 62)
+dq.rectangle(CARD, fill=(244, 238, 255, 255))                     # faint lavender so the card pops at 64dp
+dq.text(((CARD[0] + CARD[2]) / 2, (CARD[1] + CARD[3]) / 2 + 1), '?', font=qf, anchor='mm',
+        fill=(107, 79, 168, 255), stroke_width=2, stroke_fill=(107, 79, 168, 255))   # big bold '?', no words
+
+
+def tilt_head(rgba, pivot, deg, y_full, y_zero):
+    """Curious head tilt as a smooth warp: full rotation above y_full, none below y_zero (no seam, no ghost)."""
+    a = np.asarray(rgba).astype(float); h, w = a.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w].astype(float)
+    t = np.clip((y_zero - yy) / (y_zero - y_full), 0, 1); t = t * t * (3 - 2 * t)
+    th = np.radians(deg) * t
+    dx, dy = xx - pivot[0], yy - pivot[1]
+    sx = pivot[0] + dx * np.cos(th) - dy * np.sin(th); sy = pivot[1] + dx * np.sin(th) + dy * np.cos(th)
+    out = np.stack([ndimage.map_coordinates(a[..., c], [sy, sx], order=1, mode='constant') for c in range(4)], -1)
+    return Image.fromarray(out.clip(0, 255).astype('uint8'), 'RGBA')
+
+
+ask_raw = tilt_head(ask_raw, (362, 250), 7, 200, 262)            # head tips to her left, toward the bubble
 ask = norm(ask_raw); ak = REF_H / height_of(ask_raw)
 ASK_EYES = [tuple(int(v * ak) for v in e) for e in [(306, 146, 344, 176), (375, 144, 412, 173)]]
 acx = cx_of(ask)
+
+
+def q_bubble(c, x, y, r):
+    """Thought bubble with a bold '?' (canvas px), trailing dots towards her head."""
+    d = ImageDraw.Draw(c); ol = (107, 79, 168, 255)
+    for (dx, dy, rr) in [(-r * 1.05, r * 1.25, r * .2), (-r * .7, r * .95, r * .3)]:
+        d.ellipse((x + dx - rr, y + dy - rr, x + dx + rr, y + dy + rr), fill=(255, 255, 255, 255), outline=ol, width=9)
+    d.ellipse((x - r, y - r, x + r, y + r), fill=(255, 255, 255, 255), outline=ol, width=12)
+    d.text((x, y + r * .04), '?', font=ImageFont.truetype(QF, int(r * 1.55)), anchor='mm', fill=ol, stroke_width=4, stroke_fill=ol)
+
+
 N_ASK = 8
 askf = []
 for i in range(N_ASK):
     ph = 2 * math.pi * i / N_ASK
     im = blink(ask, ASK_EYES) if i == 5 else ask
     im = breathe(im, int(640 * ak), 7 * (0.5 - 0.5 * math.cos(ph)))         # hopeful little bob of the upper body
-    askf.append(to_frame(place(im, CW / 2, GROUND, acx)))
+    c = place(im, CW / 2, GROUND, acx)
+    al = np.asarray(c)[..., 3]; top = np.where(al.max(axis=1) > 128)[0].min()
+    q_bubble(c, CW / 2 + 250, top + 110 - 10 * math.sin(ph), 108)
+    askf.append(to_frame(c))
 
 # ---------------------------------------------------------------- sleepy on the edge (same seat line as SIT)
 slp = load('sleepy-sit-raw.jpg')

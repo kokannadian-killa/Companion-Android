@@ -1,6 +1,7 @@
 # Static mock of the splash and chat bubbles in light and dark, for review only (not shipped in the APK).
 from PIL import Image, ImageDraw, ImageFont
-R='/workspace/companion/wt-theme'
+import os
+R=os.path.abspath(os.path.join(os.path.dirname(__file__),'..','..'))
 fg=Image.open(f'{R}/app/src/main/res/drawable-nodpi/ic_launcher_face_fg.png').convert('RGBA')
 F=ImageFont.truetype('/usr/share/fonts/truetype/sand-box/google/Poppins/Poppins-Regular.ttf',22)
 schemes={'light':dict(bg=(255,249,242),icon=(233,221,255),her=(233,221,255),onher=(36,16,79),me=(198,240,226),onme=(0,56,45)),
