@@ -16,6 +16,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -33,7 +34,11 @@ class OverlayFollowupsTest {
     private val app: Application = ApplicationProvider.getApplicationContext()
     private var controller: ServiceController<OverlayService>? = null
 
+    // Daytime: at 23:00-06:00 she'd rest in SLEEPY_OVERLAY (OverlayClockTest covers the night window).
+    @Before fun pinDaytime() = pinAvatarClock(10)
+
     @After fun tearDown() {
+        unpinAvatarClock()
         runCatching { controller?.destroy() }
         OverlayHooks.voice = null
         OverlayHooks.reportVisible(false)
