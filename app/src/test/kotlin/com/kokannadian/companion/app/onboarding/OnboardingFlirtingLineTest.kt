@@ -35,6 +35,8 @@ class OnboardingFlirtingLineTest {
     @Test fun theLineMatchesTheOffByDefaultSetting() =
         assertEquals("Flirting is off unless you turn it on in Settings.", app.getString(R.string.onboarding_flirting_opt_in))
 
+    /** A common phone size (the store-frame size): the line must be on screen without scrolling. */
+    @Config(qualifiers = "w360dp-h728dp")
     @Test fun helloPageShowsTheFlirtingOptInLine() {
         val a = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
         a.setContent { CompanionTheme(darkTheme = false) { Surface { OnboardingScreen(StubPermissionRequester(), sdkInt = 34) {} } } }
