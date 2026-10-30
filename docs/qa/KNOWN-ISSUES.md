@@ -274,13 +274,17 @@ wording: **Notifications are blocked for Companion…**.
 - **Owner:** Actions (tool result and intent) + Persona & Chat (prompt). **Status:** **fixed** on `main` by PR
   [#164](https://github.com/kokannadian-killa/Companion-Android/pull/164) (merged as `3ad4b5e`). With only the
   channel off, set_reminder now returns `needsPermission = android.settings.CHANNEL_NOTIFICATION_SETTINGS` (error
-  `reminders_channel_disabled`), the card shows `PersonaLines.REMINDERS_CHANNEL_OFF` (**Reminder notifications are
-  switched off, so I can't ping you. Tap Open settings, turn on Reminders, then ask me again.**), and **Open settings**
+  `reminders_channel_disabled`), the card shows `PersonaLines.REMINDERS_CHANNEL_OFF` (since
+  [#171](https://github.com/kokannadian-killa/Companion-Android/pull/171), `925b3ff`: **Reminder notifications are
+  switched off, so I can't ping you. Tap Open settings and turn on Reminders. If you do it in the next couple of
+  minutes, I'll set it then; after that, just ask me again.**), and **Open settings**
   opens `ACTION_CHANNEL_NOTIFICATION_SETTINGS` for the `reminders` channel, then the app's notification page, then app
-  info if a page is missing. Setup's notifications page says **Reminder notifications are switched off for
-  Companion. Tap Open settings, switch Reminders on, then come back.** and opens the same page. Still open: the card's
-  "ask me again" contradicts the automatic retry (Persona & Chat's copy follow-up M1 from the #164 review). TEST_APK
-  step 69 is no longer [KNOWN]. Not yet run on a phone.
+  info if a page is missing. If none opens, she says **I couldn't open Settings on this phone, so I haven't set it.
+  You can turn on Reminders for Companion in your phone's Settings, then ask me again.** (#171). Setup's
+  notifications page says **Reminder notifications are switched off for Companion. Tap Open settings, turn on
+  Reminders, then come back.** and opens the same page. The old card's "then ask me again", which contradicted the
+  automatic retry (M1 from the #164 review), is fixed by #171. TEST_APK step 69 is no longer [KNOWN]. Not yet run on
+  a phone.
 
 ### K21
 

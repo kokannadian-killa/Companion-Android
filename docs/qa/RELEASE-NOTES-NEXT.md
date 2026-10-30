@@ -4,10 +4,10 @@ Draft by QA for the next sideloaded test APK after pre-release **v0.0.1-73691c9*
 item links the merged PR it comes from. Where the code on `main` says something different from a PR description, the
 code wins, and the note says so. How to test all of it: [TEST_APK.md](../TEST_APK.md) (smoke test plus the full run).
 
-Range: `git log v0.0.1-73691c9..origin/main` (main at `5ea5880`). That's PRs [#37], [#40] and [#46]–[#53], which merged
-just after the tag, plus every merged PR from [#54] to [#168] ([#139], [#141] and [#143] are still
-open). [#126] merged as `f599e3f`, [#152] as `aa10c61`, [#153] as `a720c79`, [#155] as `430ac25`, [#156] as
-`9fd61e2`, [#157] as `8fcbd4e`, [#158] as `7a8ba12`, [#159] as `a8a815c`, [#160] as `a8fcdb4`, [#161] as `83f9046`, [#162] as `bedfd1b`, [#164] as `3ad4b5e`, [#151] as `d386b53`, [#154] as `0110cef`, [#163] as `1c0378b`, [#165] as `cc5c809`, [#166] as `3f930e1`, [#167] as `8009c0d`, [#168] as `31d1769` and [#142] as `5ea5880`. [#119] (`75d05c4`) and [#121] are both in main from
+Range: `git log v0.0.1-73691c9..origin/main` (main at `925b3ff`). That's PRs [#37], [#40] and [#46]–[#53], which merged
+just after the tag, plus every merged PR from [#54] to [#171] ([#139], [#141], [#143], [#169] and [#170] are
+still open). [#126] merged as `f599e3f`, [#152] as `aa10c61`, [#153] as `a720c79`, [#155] as `430ac25`, [#156] as
+`9fd61e2`, [#157] as `8fcbd4e`, [#158] as `7a8ba12`, [#159] as `a8a815c`, [#160] as `a8fcdb4`, [#161] as `83f9046`, [#162] as `bedfd1b`, [#164] as `3ad4b5e`, [#151] as `d386b53`, [#154] as `0110cef`, [#163] as `1c0378b`, [#165] as `cc5c809`, [#166] as `3f930e1`, [#167] as `8009c0d`, [#168] as `31d1769`, [#142] as `5ea5880` and [#171] as `925b3ff`. [#119] (`75d05c4`) and [#121] are both in main from
 `3678880` on. Docs-only, test-only and build-only PRs are listed at the end.
 
 ## What's new since v0.0.1-73691c9
@@ -100,14 +100,17 @@ open). [#126] merged as `f599e3f`, [#152] as `aa10c61`, [#153] as `a720c79`, [#1
   when they're off, with an **Open settings** button (there's no Android dialog below 13). Alarms and timers aren't
   affected, because the clock app shows those. When only the Reminders category is off, the card and the screen it
   opens are now the Reminders ones (next item).
-- **Only the Reminders category off** ([#164]): the reminder card now says **Reminder notifications are switched off,
-  so I can't ping you. Tap Open settings, turn on Reminders, then ask me again.** and **Open settings** opens
+- **Only the Reminders category off** ([#164], [#171]): the reminder card now says **Reminder notifications are
+  switched off, so I can't ping you. Tap Open settings and turn on Reminders. If you do it in the next couple of
+  minutes, I'll set it then; after that, just ask me again.** and **Open settings** opens
   Companion's **Reminders** notification page (then the app's notification page, then app info, if a phone lacks one).
   Turn Reminders on and come back within 2 minutes and the reminder is set once, without asking again. Setup's
-  notifications page says **Reminder notifications are switched off for Companion. Tap Open settings, switch Reminders
-  on, then come back.** This fixes Known issues [K20](KNOWN-ISSUES.md#k20). The card's last sentence may still change
-  (it doesn't match the automatic retry). If no settings page can open at all, it counts as not allowed. Not yet run
-  on a phone.
+  notifications page says **Reminder notifications are switched off for Companion. Tap Open settings, turn on
+  Reminders, then come back.** (and, with all notifications off, **…Tap Open settings, turn them on, then come
+  back.**). This fixes Known issues [K20](KNOWN-ISSUES.md#k20). If you come back with the app's notifications on but
+  Reminders still off, she asks once more with the Reminders card. If no settings page can open at all, she says
+  **I couldn't open Settings on this phone, so I haven't set it. You can turn on Reminders for Companion in your
+  phone's Settings, then ask me again.** and nothing is set. Not yet run on a phone.
 - **Getting a missing app:** ask to open an app you don't have (for example Spotify) and she offers its Play Store
   page on an Allow card. Unknown names get a Play Store search. Nothing installs by itself. If you install it within
   30 minutes, she offers to finish what you asked, on a fresh card. ([#71])
@@ -426,3 +429,6 @@ These are in the range but change nothing in the app a tester can see:
 [#166]: https://github.com/kokannadian-killa/Companion-Android/pull/166
 [#167]: https://github.com/kokannadian-killa/Companion-Android/pull/167
 [#168]: https://github.com/kokannadian-killa/Companion-Android/pull/168
+[#169]: https://github.com/kokannadian-killa/Companion-Android/pull/169
+[#170]: https://github.com/kokannadian-killa/Companion-Android/pull/170
+[#171]: https://github.com/kokannadian-killa/Companion-Android/pull/171
