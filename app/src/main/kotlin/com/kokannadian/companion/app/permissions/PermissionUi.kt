@@ -150,6 +150,17 @@ fun PermissionsSection(
         )
         PermissionRow(requester, CompanionPermission.NOTIFICATIONS, PermissionCopy.ROW_NOTIFICATIONS)
         PermissionRow(requester, CompanionPermission.EXACT_ALARMS, PermissionCopy.ROW_EXACT)
+        // Calendar needs no permission (the calendar app's own insert screen); shown so the list is complete.
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp)) {
+                Text(PermissionCopy.ROW_CALENDAR, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    PermissionCopy.CALENDAR_WHY,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
     }
 }
 

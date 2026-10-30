@@ -90,7 +90,8 @@ data class ChatUiState(
  * Avatar: WAVE on [greet] (app open), THINKING while a reply is being generated (intent parsing, tool
  * call, LLM), TALKING while the reviewed reply streams into its bubble, then CELEBRATE when a tool
  * returned ok or CONCERNED when a tool failed / a permission was denied (each held for [reactionMs]),
- * and finally [restingState] (IDLE, or SLEEPY at night / after a long pause; see core AvatarMoods).
+ * and finally the resting mood: ASKING while the registry has an approval pending ([ToolRegistry.pendingRequests]),
+ * else [restingState] (IDLE, or SLEEPY at night / after a long pause; see core AvatarMoods).
  *
  * Approvals: a tool with requiresConfirmation never runs until the user taps Allow (or types yes/allow);
  * Deny records "User cancelled", answers gently (no guilt), and shows CONCERNED briefly. Maya never
@@ -157,14 +158,14 @@ class ChatController(
     suspend fun greet(greetMs: Long = WAVE_GREETING_MS) {
         setAvatar(AvatarState.WAVE)
         delay(greetMs)
-        if (!_state.value.busy) setAvatar(restingState())
+        if (!_state.value.busy) setAvatar(resting())
     }
 
-    /** Re-evaluate the resting pose (e.g. IDLE -> SLEEPY after a long pause); no-op while a turn is running. */
+    /** Re-evaluate the resting pose (IDLE -> SLEEPY after a long pause, ASKING while an approval is pending); no-op while a turn is running. */
     fun refreshResting() {
         val s = _state.value
         val reacting = s.avatar == AvatarState.CELEBRATE || s.avatar == AvatarState.CONCERNED || s.avatar == AvatarState.WAVE
-        if (!s.busy && !reacting) setAvatar(restingState())
+        if (!s.busy && !reacting) setAvatar(resting())
     }
 
     /** Swap the persona prompt (e.g. after the user renames her); history is kept. */
@@ -389,7 +390,7 @@ class ChatController(
             setAvatar(reaction)
             delay(reactionMs)
         }
-        setAvatar(restingState())
+        setAvatar(resting())
         return final
     }
 
@@ -590,7 +591,15 @@ class ChatController(
 
     init {
         expiryScope?.launch { tools.expired.collect { onRegistryExpired(it) } }
+        // Pending approvals drive ASKING: a card appearing, being answered or expiring re-picks the resting mood.
+        expiryScope?.launch { tools.pendingRequests.collect { refreshResting() } }
     }
+
+    /**
+     * The mood when nothing else is happening: ASKING while the registry has an approval pending (approved, denied
+     * or expired = gone from [ToolRegistry.pendingRequests], so she goes back to normal), else the app's [restingState].
+     */
+    private fun resting(): AvatarState = if (tools.pendingRequests.value.isNotEmpty()) AvatarState.ASKING else restingState()
 
     /** The registry expired [req]: if it's the card on screen, it goes away and Maya says it expired. */
     private suspend fun onRegistryExpired(req: ApprovalRequest) {

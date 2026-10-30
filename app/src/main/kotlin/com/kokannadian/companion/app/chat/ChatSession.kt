@@ -49,7 +49,9 @@ class ChatSession private constructor(
             tools = ToolRegistry(ActionTools.all(app), clock = SystemClock::elapsedRealtime, expiryScope = scope),
             backend = EchoLlmBackend(),
             systemPrompt = PersonaPrompt.load(app),
-            restingState = { restingState(SystemClock.elapsedRealtime() - lastInputAt, LocalTime.now().hour) },
+            // ASKING while an approval is pending comes from the registry inside the controller. overlayVisible is
+            // false until the home-screen overlay reports itself (then SLEEPY_OVERLAY instead of SLEEPY there).
+            restingState = { restingState(SystemClock.elapsedRealtime() - lastInputAt, LocalTime.now().hour, overlayVisible = false) },
             permissionRequester = permissions,
             clock = SystemClock::elapsedRealtime,
             expiryScope = scope, // observes the registry's expiries: the card goes away even with no chat screen open

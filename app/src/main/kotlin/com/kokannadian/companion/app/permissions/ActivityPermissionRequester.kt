@@ -1,6 +1,5 @@
 package com.kokannadian.companion.app.permissions
 
-import com.kokannadian.companion.actions.platform.AndroidPermissionNames
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -15,6 +14,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.kokannadian.companion.actions.permissions.NotificationAsk
 import com.kokannadian.companion.actions.permissions.PermissionStatusHelper
+import com.kokannadian.companion.actions.platform.AndroidPermissionNames
 import com.kokannadian.companion.core.permissions.CompanionPermission
 import com.kokannadian.companion.core.permissions.PermissionRequester
 import com.kokannadian.companion.core.permissions.PermissionStatus

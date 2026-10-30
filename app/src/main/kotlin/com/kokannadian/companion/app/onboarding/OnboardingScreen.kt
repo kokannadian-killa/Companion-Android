@@ -1,5 +1,6 @@
 package com.kokannadian.companion.app.onboarding
 
+import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,17 +35,16 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.kokannadian.companion.actions.permissions.isSatisfied
+import com.kokannadian.companion.app.permissions.PermissionStepCard
+import com.kokannadian.companion.app.permissions.appName
+import com.kokannadian.companion.app.permissions.rememberPermissionStatus
 import com.kokannadian.companion.app.ui.theme.CompanionTheme
 import com.kokannadian.companion.avatar.AvatarView
 import com.kokannadian.companion.core.permissions.CompanionPermission
 import com.kokannadian.companion.core.permissions.PermissionRequester
 import com.kokannadian.companion.core.permissions.PermissionStatus
 import kotlinx.coroutines.launch
-import android.os.Build
-import com.kokannadian.companion.actions.permissions.isSatisfied
-import com.kokannadian.companion.app.permissions.PermissionStepCard
-import com.kokannadian.companion.app.permissions.appName
-import com.kokannadian.companion.app.permissions.rememberPermissionStatus
 
 /**
  * First-run onboarding: hello, abilities, privacy, then the permission steps this device needs (notifications on

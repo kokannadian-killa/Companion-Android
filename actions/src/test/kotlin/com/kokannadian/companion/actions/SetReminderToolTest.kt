@@ -125,10 +125,10 @@ class SetReminderToolTest {
         runBlocking {
             val g = TestGraph(permissions = FakePermissions(sdkInt = 34, exact = false), scheduler = FakeScheduler(exact = false))
             g.prompt.asked = true
-            val t = SetReminderTool(g.engine, g.permissions, g.prompt, Dispatchers.Unconfined, appName = { "Maya" })
+            val t = SetReminderTool(g.engine, g.permissions, g.prompt, Dispatchers.Unconfined, appName = { "Zed" })
             val r = t.invoke("""{"text":"x","in_minutes":2}""")
             assertTrue(r.ok)
-            assertTrue(r.message, r.message.contains("Alarms & reminders for Maya"))
+            assertTrue(r.message, r.message.contains("turn it on for Zed in Settings"))
             assertFalse(r.message, r.message.contains("Companion"))
         }
 

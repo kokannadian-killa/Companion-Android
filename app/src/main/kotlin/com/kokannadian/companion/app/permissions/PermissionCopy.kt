@@ -32,7 +32,7 @@ object PermissionCopy {
             "On the next screen, turn on \"Allow setting alarms and reminders\", then come back."
     const val EXACT_OPEN = "Open settings"
     const val EXACT_GRANTED = "Alarms & reminders allowed ✓"
-    const val EXACT_SKIP_NOTE = "If you skip this, reminders still work, but they may be a few minutes late."
+    const val EXACT_SKIP_NOTE = "If you skip this, reminders still work, but they may be up to about an hour late."
 
     // ---- settings section ----
     const val SECTION_TITLE = "Permissions"
@@ -42,7 +42,11 @@ object PermissionCopy {
     const val STATE_ON = "On"
     const val STATE_NOT_NEEDED = "Not needed on this Android version"
     const val STATE_NOTIF_OFF = "Off: reminders can't pop up"
-    const val STATE_EXACT_OFF = "Off: reminders may be a few minutes late"
+    const val STATE_EXACT_OFF = "Off: reminders may be up to about an hour late"
     const val STATE_UNKNOWN = "Not checked yet"
     const val BUTTON_TURN_ON = "Turn on"
+
+    // ---- calendar (no permission: add_calendar_event opens the calendar app's own insert screen) ----
+    const val ROW_CALENDAR = "Calendar"
+    const val CALENDAR_WHY = "So I can add events you ask for"
 }

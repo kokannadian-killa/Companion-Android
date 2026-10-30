@@ -41,6 +41,9 @@ val buildTime: String =
         ?: "1970-01-01T00:00:00Z"
 
 android {
+    // Robolectric tests (permissions requester) read the merged manifest and resources.
+    testOptions.unitTests.isIncludeAndroidResources = true
+
     // PLACEHOLDER package id / namespace: final applicationId is TBD by Ko before store submission.
     namespace = "com.kokannadian.companion"
     compileSdk = 35
@@ -98,6 +101,8 @@ dependencies {
     debugImplementation(libs.compose.ui.tooling)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
 
     // Instrumentation tests (run on a device/emulator: ./gradlew connectedDebugAndroidTest)
     androidTestImplementation(libs.androidx.test.ext.junit)
