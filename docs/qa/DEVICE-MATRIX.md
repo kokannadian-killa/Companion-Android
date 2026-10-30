@@ -377,7 +377,8 @@ shows which build is installed). **None of them has been run yet.**
   chat model…**) stop the model loading on that phone until the count is reset. Today that's Clear storage; #143 will also reset it
   after a successful load and when an app update changes the versionCode (PENDING #143). Don't Force stop during loading.
 - **French strings from #143.** Its new card lines in French go to Store & Licensing for review under STORE.md OPEN-9
-  after #143 merges.
+  after #143 merges. The drafts (the current card strings and #143's four, marked [FUTURE – PENDING #143]) are in
+  [docs/fr/MODEL-SETUP-STRINGS.md](../fr/MODEL-SETUP-STRINGS.md); they aren't in the app (`values-fr` stays crisis-only).
 
 ## Who runs what
 

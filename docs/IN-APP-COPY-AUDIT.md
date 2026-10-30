@@ -190,6 +190,8 @@ These are drafts and are **not shipped**. Lead decided on 2026-10-30 to keep `va
 | `companion_style_for_single` | "Comment %1$s clavarde avec toi." | **[NEEDS NATIVE REVIEW]** |
 | `onboarding_flirting_opt_in` | "Le flirt est désactivé, sauf si tu l'actives dans Settings (Paramètres)." | **[NEEDS NATIVE REVIEW]** |
 
+The model setup / "getting ready" card (`app/src/main/res/values/strings_model.xml`, 19 strings on `main`) and #143's four guard strings ([FUTURE – PENDING #143]) have their French drafts in [docs/fr/MODEL-SETUP-STRINGS.md](fr/MODEL-SETUP-STRINGS.md), for review under STORE.md OPEN-9. **[NEEDS NATIVE REVIEW]**
+
 ## 9. Not changed here
 
 No `.kt` or `.xml` was edited. `CONTENT_POLICY.md` is unchanged. CONFLICT C1 stays OPEN. The fixes above are for each owner's own PR.
