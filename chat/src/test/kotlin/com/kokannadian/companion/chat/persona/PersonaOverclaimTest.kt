@@ -56,4 +56,18 @@ class PersonaOverclaimTest {
             },
         )
     }
+
+    @Test fun `the notifications-off card claims nothing and promises nothing past the approval window`() {
+        val line = PersonaLines.NOTIFICATIONS_OFF_PROMPT
+        // SetReminderTool's two "switched off in Settings" messages: the card may not claim more than either.
+        listOf(
+            "Notifications are turned off for this app in Settings, so I can't show reminders. Nothing was saved.",
+            "Reminder notifications are turned off for this app in Settings, so I can't show reminders. Nothing was saved. " +
+                "Turn on the Reminders notifications and ask me again.",
+        ).forEach { message -> assertFalse(message, PersonaLines.overclaims(ToolOutcome.NEEDS_PERMISSION, line, message)) }
+        // The retry only happens if they come back within the approval window: no open-ended "I'll finish once they're on".
+        val openEndedPromise = Regex("""(?i)\bI(?:'ll| will) (?:finish|do it|set it|save it|sort it)|\bonce they're on\b|\bwhenever\b""")
+        assertFalse(line, openEndedPromise.containsMatchIn(line))
+        assertTrue(line, line.contains("within a couple of minutes") && line.contains("ask me again"))
+    }
 }

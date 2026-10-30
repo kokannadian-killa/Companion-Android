@@ -26,11 +26,13 @@ class PersonaLines(
     companion object {
         /**
          * The card when notifications (or the Reminders channel) are switched off in Settings, at any API level. Its
-         * button reads "Open settings" and opens this app's notification settings; nothing was saved.
+         * button reads "Open settings" and opens this app's notification settings; nothing was saved. The card retries once
+         * when the user comes back, but only inside the 2-minute approval window, so the line never promises to finish
+         * later on its own (PersonaOverclaimTest).
          */
         const val NOTIFICATIONS_OFF_PROMPT =
             "Notifications are switched off for this app, so your reminder couldn't pop up and I haven't saved it. " +
-                "Tap Open settings and turn them on, and I'll finish up once they're on."
+                "Tap Open settings and turn them on, then come back within a couple of minutes, or just ask me again."
     }
 
     // ---- success ------------------------------------------------------------------------------
