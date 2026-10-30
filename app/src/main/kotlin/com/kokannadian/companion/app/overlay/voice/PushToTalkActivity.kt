@@ -96,7 +96,8 @@ class PushToTalkActivity : ComponentActivity() {
                 PushToTalkSession(
                     voice = v,
                     chat = chat.controller.state,
-                    submit = chat::submit,
+                    // Spoken turns aren't held while a reply streams (only typed text is: ChatViewModel).
+                    submit = { text, onDecision -> chat.submit(text, onDecision = onDecision) },
                     hasMicPermission = { VoiceFactory.hasMicPermission(applicationContext) },
                     requestMicPermission = { micPermission.launch(VoiceFactory.MIC_PERMISSION) },
                     scope = lifecycleScope,
