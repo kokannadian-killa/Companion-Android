@@ -2,6 +2,8 @@ package com.kokannadian.companion.app.overlay.voice
 
 import com.kokannadian.companion.app.licensing.SendGate
 import com.kokannadian.companion.chat.ChatUiState
+import com.kokannadian.companion.chat.SystemCard
+import com.kokannadian.companion.chat.UiMessage
 import com.kokannadian.companion.voice.MicState
 import com.kokannadian.companion.voice.VoiceController
 import kotlinx.coroutines.CoroutineScope
@@ -39,6 +41,10 @@ enum class PushToTalkState {
  * - Every transcript goes through [submit] (`ChatSession.submit`), so the send gate counts it and PAYWALL sends nothing.
  * - A transcript is never sent while an approval card is pending; cards stay tap-only in chat.
  * - [cancel] sends nothing that wasn't sent yet, and a later reply isn't shown or spoken here.
+ * - STORE.md §6.3 R5/R6: nothing listens or sends unless [gatePassed] (the main chat's age + AI-notice gate, plus
+ *   onboarding); otherwise [onGateRequired] sends the user to onboarding.
+ * - System cards (the crisis card, the AI notice) appear in [cards], drawn as cards by the activity, and are never
+ *   spoken: a crisis card ends the turn with no TTS at all.
  */
 class PushToTalkSession(
     private val voice: VoiceController,
@@ -47,6 +53,10 @@ class PushToTalkSession(
     private val hasMicPermission: () -> Boolean,
     private val requestMicPermission: () -> Unit,
     private val scope: CoroutineScope,
+    /** The main chat's gate (PushToTalkGate): age confirmed, AI notice acknowledged, onboarding done. */
+    private val gatePassed: () -> Boolean,
+    /** Not passed: the activity opens onboarding and closes. */
+    private val onGateRequired: () -> Unit,
     private val noTranscriptGraceMillis: Long = NO_TRANSCRIPT_GRACE_MILLIS,
 ) : AutoCloseable {
     private val _state = MutableStateFlow(PushToTalkState.IDLE)
@@ -72,10 +82,20 @@ class PushToTalkSession(
     /** A card is waiting or the free messages are used up: the activity offers "Open chat". */
     val openChatSuggested: StateFlow<Boolean> = _openChatSuggested.asStateFlow()
 
+    private val _cards = MutableStateFlow<List<UiMessage>>(emptyList())
+
+    /**
+     * System cards ([UiMessage.system]) from this screen's turns: the AI notice and the crisis card. Shown as cards with
+     * their buttons, never as Maya's reply and never spoken. Crisis cards stay until the screen closes.
+     */
+    val cards: StateFlow<List<UiMessage>> = _cards.asStateFlow()
+
     val partialTranscript: StateFlow<String> get() = voice.partialTranscript
 
     private var heardTranscript = false
-    private var lastAssistantId: Long? = null
+
+    /** The newest chat message id when this turn was sent; replies and cards come after it. */
+    private var sentAfterId = Long.MIN_VALUE
     private var replyJob: Job? = null
     private var graceJob: Job? = null
     private val jobs = mutableListOf<Job>()
@@ -88,6 +108,10 @@ class PushToTalkSession(
 
     /** Finger down on the button. */
     fun press() {
+        if (!gatePassed()) {
+            onGateRequired() // R5/R6: no mic, no recording, no submit before the gate
+            return
+        }
         when (_state.value) {
             PushToTalkState.IDLE -> Unit
             PushToTalkState.REPLYING -> stopReply() // barge-in
@@ -193,6 +217,11 @@ class PushToTalkSession(
         if (s != PushToTalkState.LISTENING && s != PushToTalkState.THINKING) return
         heardTranscript = true
         graceJob?.cancel()
+        if (!gatePassed()) {
+            toIdle()
+            onGateRequired()
+            return
+        }
         if (chat.value.pending != null) {
             // Never let speech answer a card: it stays tap-only in chat.
             toIdle()
@@ -201,7 +230,8 @@ class PushToTalkSession(
             return
         }
         _state.value = PushToTalkState.THINKING
-        lastAssistantId = chat.value.lastFinishedAssistant()?.id
+        sentAfterId = chat.value.messages.maxOfOrNull { it.id } ?: Long.MIN_VALUE
+        _cards.value = _cards.value.filter { it.system == SystemCard.CRISIS }
         submit(text) { decision ->
             if (decision == SendGate.Decision.PAYWALL) {
                 toIdle()
@@ -212,10 +242,20 @@ class PushToTalkSession(
     }
 
     private fun onChat(state: ChatUiState) {
-        if (_state.value != PushToTalkState.THINKING || !heardTranscript || state.busy) return
-        val reply = state.lastFinishedAssistant() ?: return
-        if (reply.id == lastAssistantId) return
-        lastAssistantId = reply.id
+        if (_state.value != PushToTalkState.THINKING || !heardTranscript) return
+        val turn = state.messages.filter { it.id > sentAfterId }
+        val newCards = turn.filter { it.system != null && _cards.value.none { c -> c.id == it.id } }
+        if (newCards.isNotEmpty()) _cards.value += newCards
+        if (state.busy) return
+        if (turn.any { it.system == SystemCard.CRISIS }) {
+            // R10: the crisis card replaces the reply. Shown as a card with its call/text buttons; nothing is spoken.
+            sentAfterId = turn.maxOf { it.id }
+            _reply.value = null
+            toIdle()
+            return
+        }
+        val reply = turn.lastOrNull { it.isCompanionReply() } ?: return
+        sentAfterId = reply.id
         _state.value = PushToTalkState.REPLYING
         _reply.value = if (state.pending != null) "${reply.text}\n$CARD_WAITING" else reply.text
         _openChatSuggested.value = state.pending != null
@@ -236,7 +276,8 @@ class PushToTalkSession(
         _state.value = PushToTalkState.IDLE
     }
 
-    private fun ChatUiState.lastFinishedAssistant() = messages.lastOrNull { !it.fromUser && !it.streaming }
+    /** Maya's own finished words: not a system card, a centred note or a hidden line. */
+    private fun UiMessage.isCompanionReply() = !fromUser && !streaming && system == null && !note && !hidden
 
     companion object {
         const val NO_TRANSCRIPT_GRACE_MILLIS = 400L

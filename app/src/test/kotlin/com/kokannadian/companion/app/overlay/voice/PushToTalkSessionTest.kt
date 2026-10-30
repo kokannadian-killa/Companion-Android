@@ -3,7 +3,9 @@ package com.kokannadian.companion.app.overlay.voice
 import com.kokannadian.companion.app.licensing.SendGate
 import com.kokannadian.companion.chat.ChatUiState
 import com.kokannadian.companion.chat.PendingAction
+import com.kokannadian.companion.chat.SystemCard
 import com.kokannadian.companion.chat.UiMessage
+import com.kokannadian.companion.chat.compliance.ComplianceCopy
 import com.kokannadian.companion.core.voice.SpeechSynthesizer
 import com.kokannadian.companion.voice.MicState
 import com.kokannadian.companion.voice.MicUnavailableReason
@@ -80,6 +82,12 @@ class PushToTalkSessionTest {
     private var replyText: String? = "Timer set for ten minutes."
     private var micGranted = true
     private var permissionRequests = 0
+    private var gatePassed = true
+    private var gateRequests = 0
+
+    /** What ChatSession.submit adds before Maya's reply (the R2 AI notice) or instead of it (the R10 crisis card). */
+    private var cardBeforeReply: SystemCard? = null
+    private var crisisTurn = false
 
     /** Stands in for ChatSession.submit: gate first, then (on SEND) the user line and Maya's reply. */
     private fun submit(
@@ -89,7 +97,12 @@ class PushToTalkSessionTest {
         sent += text
         onDecision(decision)
         if (decision != SendGate.Decision.SEND) return
+        cardBeforeReply?.let { card -> chat.update { it.copy(messages = it.messages + systemCard(it.messages.size + 1L, card)) } }
         chat.update { it.copy(messages = it.messages + UiMessage(it.messages.size + 1L, true, text)) }
+        if (crisisTurn) {
+            chat.update { it.copy(messages = it.messages + systemCard(it.messages.size + 1L, SystemCard.CRISIS)) }
+            return
+        }
         replyText?.let { reply -> chat.update { it.copy(messages = it.messages + UiMessage(it.messages.size + 1L, false, reply)) } }
     }
 
@@ -115,6 +128,8 @@ class PushToTalkSessionTest {
                 hasMicPermission = { micGranted },
                 requestMicPermission = { permissionRequests++ },
                 scope = backgroundScope,
+                gatePassed = { gatePassed },
+                onGateRequired = { gateRequests++ },
             )
         return voice to s
     }
@@ -310,4 +325,68 @@ class PushToTalkSessionTest {
             assertFalse(recognizer.open)
             assertTrue(sent.isEmpty())
         }
+
+    @Test fun ungatedUserGoesToOnboardingAndTheMicNeverOpens() =
+        runTest(UnconfinedTestDispatcher()) {
+            gatePassed = false // age screen or AI notice not done yet (or onboarding)
+            val (voice, s) = session()
+            s.press()
+            s.release()
+            assertEquals(1, gateRequests)
+            assertNothingStarted()
+            assertEquals(0, permissionRequests)
+            assertEquals(PushToTalkState.IDLE, s.state.value)
+            assertTrue(voice.micState.value != MicState.LISTENING)
+            assertTrue(speaker.spoken.isEmpty())
+        }
+
+    @Test fun transcriptIsNotSubmittedIfTheGateIsNoLongerPassed() =
+        runTest(UnconfinedTestDispatcher()) {
+            val (_, s) = session()
+            s.press()
+            gatePassed = false // e.g. data reset while the screen was open
+            s.release()
+            assertTrue(sent.isEmpty())
+            assertEquals(1, gateRequests)
+            assertEquals(PushToTalkState.IDLE, s.state.value)
+        }
+
+    @Test fun crisisCardIsShownAsACardAndNeverSpoken() =
+        runTest(UnconfinedTestDispatcher()) {
+            crisisTurn = true
+            val (_, s) = session()
+            s.press()
+            s.release()
+            assertEquals(listOf(SystemCard.CRISIS), s.cards.value.map { it.system })
+            assertEquals(
+                ComplianceCopy.CRISIS_LINE,
+                s.cards.value
+                    .single()
+                    .text,
+            )
+            assertNull(s.reply.value) // not Maya's reply
+            assertEquals(PushToTalkState.IDLE, s.state.value)
+            assertTrue("nothing spoken, not even in Maya's voice", speaker.spoken.isEmpty())
+        }
+
+    @Test fun aiNoticeIsACardWhileMayasReplyIsStillShownAndSpoken() =
+        runTest(UnconfinedTestDispatcher()) {
+            cardBeforeReply = SystemCard.AI_NOTICE
+            val (_, s) = session()
+            s.press()
+            s.release()
+            assertEquals(listOf(SystemCard.AI_NOTICE), s.cards.value.map { it.system })
+            assertEquals("Timer set for ten minutes.", s.reply.value)
+            assertEquals(listOf("Timer set for ten minutes."), speaker.spoken) // the banner text is never spoken
+        }
+
+    private fun systemCard(
+        id: Long,
+        card: SystemCard,
+    ) = UiMessage(
+        id,
+        fromUser = false,
+        text = if (card == SystemCard.CRISIS) ComplianceCopy.CRISIS_LINE else ComplianceCopy.AI_NOTICE_BANNER,
+        system = card,
+    )
 }
