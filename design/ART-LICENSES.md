@@ -24,3 +24,10 @@ Everything here is **original art made for this app**. Nothing is copied, croppe
 | design/previews/theme-preview.png | Review mock of splash and chat bubbles, light and dark (`make_theme_preview.py`, Poppins font, OFL). Not shipped. | 2026-10-29 |
 | app/src/main/res/drawable/splash_face.xml | Splash icon; reuses `ic_launcher_face_fg.png`. | 2026-10-29 |
 | design/previews/onboarding-mock.jpg | Review mock of the four onboarding screens from shipped sprite frames (`make_onboarding_mock.py`, Poppins, OFL). Not shipped; the onboarding screens themselves add no new image assets. | 2026-10-29 |
+| design/raw/fullbody-side-raw.jpg, design/raw/fullbody-front-raw.jpg, design/raw/sit-front-raw.jpg | Original, AI-generated with GenerateImage using base-open-raw.jpg (side and front) or the front view (sit) as the reference. Outfit unchanged plus full-length dark jeans and white sneakers. Commercial-use terms unconfirmed (same as the base). | 2026-10-29 |
+| avatar/src/main/assets/sprites/avatar_walk_left.png (10 frames, 192x256, 12 fps) | Cut-out animation of fullbody-side-raw.jpg by `design/scripts/make_walk_sprites.py`: body, near arm, thighs, shins and feet split and posed per frame, far limbs shaded copies, feet locked to the ground line. | 2026-10-29 |
+| avatar/src/main/assets/sprites/avatar_walk_right.png (10 frames, 192x256, 12 fps) | Horizontal mirror of avatar_walk_left.png. | 2026-10-29 |
+| avatar/src/main/assets/sprites/avatar_turn.png (3 frames, 192x256, 8 fps) | Left-facing side, front, right-facing side stills from the same references. | 2026-10-29 |
+| avatar/src/main/assets/sprites/avatar_stand.png (12 frames, 192x256, 8 fps) | fullbody-front-raw.jpg with a breathing stretch and one blink frame. | 2026-10-29 |
+| avatar/src/main/assets/sprites/avatar_sit.png (12 frames, 192x256, 6 fps) | sit-front-raw.jpg with a breathing stretch and one blink frame; seat line at y=155. | 2026-10-29 |
+| design/previews/avatar-walk.gif | Preview of walk, turn, stand and sit (`make_walk_sprites.py`). | 2026-10-29 |
