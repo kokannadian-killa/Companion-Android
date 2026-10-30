@@ -1,14 +1,20 @@
 package com.kokannadian.companion.chat
 
+import com.kokannadian.companion.chat.compliance.AiHonesty
+import com.kokannadian.companion.chat.compliance.ComplianceCopy
 import com.kokannadian.companion.chat.intent.Intent
 import com.kokannadian.companion.chat.intent.IntentParser
 import com.kokannadian.companion.chat.json.MiniJson
 import com.kokannadian.companion.chat.llm.ToolCallParser
 import com.kokannadian.companion.chat.persona.PersonaLines
 import com.kokannadian.companion.chat.report.ReplyContext
+import com.kokannadian.companion.chat.safety.CrisisDetector
+import com.kokannadian.companion.chat.safety.CrisisLevel
+import com.kokannadian.companion.chat.safety.CrisisSecondCheck
 import com.kokannadian.companion.chat.safety.KeywordReplySafety
 import com.kokannadian.companion.chat.safety.ReplySafety
 import com.kokannadian.companion.chat.safety.SafetyVerdict
+import com.kokannadian.companion.chat.safety.SelfHarmOutputFilter
 import com.kokannadian.companion.core.avatar.AvatarState
 import com.kokannadian.companion.core.avatar.WAVE_GREETING_MS
 import com.kokannadian.companion.core.llm.ChatMessage
@@ -46,8 +52,27 @@ data class UiMessage(
     val hidden: Boolean = false,
     /** A small centred note, not a chat bubble (e.g. "You're now chatting with Juno"). Never sent to the model. */
     val note: Boolean = false,
+    /**
+     * Set for app system UI shown in the chat list (the AI notice banner, the crisis card): drawn by the app in system
+     * styling, never as the companion's bubble, never spoken, copied, reported or sent to the model.
+     */
+    val system: SystemCard? = null,
+    /**
+     * A user message the crisis check flagged (STORE.md §6.3 R14): shown on screen for this session only, and never
+     * recorded in the model history, reports, memory or logs.
+     */
+    val sensitive: Boolean = false,
 ) {
-    val reportable: Boolean get() = !fromUser && !streaming && !note
+    val reportable: Boolean get() = !fromUser && !streaming && !note && system == null
+}
+
+/** System UI items in the chat list (STORE.md §6.3). */
+enum class SystemCard {
+    /** R2/R3 "You're chatting with an AI" banner. */
+    AI_NOTICE,
+
+    /** R10 crisis card: the fixed supportive line ([UiMessage.text]) plus the regional crisis lines (R11). */
+    CRISIS,
 }
 
 /** Something the UI must ask the user before the chat can continue. */
@@ -90,6 +115,8 @@ data class ChatUiState(
     val busy: Boolean = false,
     /** A crisis was mentioned recently: persona flirt lines are suppressed. */
     val supportMode: Boolean = false,
+    /** R10: a crisis hit happened this session; flirting stays off and the model stays in support mode until a new session. */
+    val crisisThisSession: Boolean = false,
 )
 
 /**
@@ -142,6 +169,12 @@ class ChatController(
     private val flirting: () -> Boolean = { false },
     /** Id recorded in reports for LLM-written replies (e.g. the loaded ModelCatalog id). */
     private val modelId: () -> String = { backend.id },
+    /** R9a: on-device lexicon run on every user message before anything else. */
+    private val crisisDetector: CrisisDetector = CrisisDetector(),
+    /** R9b: second check for borderline hits; the default escalates (bias towards false positives). */
+    private val crisisSecondCheck: CrisisSecondCheck = CrisisSecondCheck.ESCALATE,
+    /** R13: called once per crisis card shown (the app keeps only a count). Never receives the text. */
+    private val onCrisisCard: () -> Unit = {},
 ) : ChatEngine {
     private val _state = MutableStateFlow(ChatUiState())
     val state: StateFlow<ChatUiState> = _state.asStateFlow()
@@ -151,6 +184,9 @@ class ChatController(
 
     private val recentUserTurns = ArrayDeque<String>()
     private var supportLeft = 0
+
+    /** R10: set by a crisis hit, cleared only by [startNewSession]. */
+    @Volatile private var crisisThisSession = false
     private var variant = 0
     private var nextId = 1L
     private val lock = Mutex()
@@ -201,6 +237,30 @@ class ChatController(
         s.copy(messages = s.messages.map { if (it.id == messageId && !it.fromUser) it.copy(hidden = hidden) else it })
     }
 
+    /**
+     * R9 (a + b): whether [text] should get the crisis response. Runs on-device with no network; also used by the app
+     * before the paywall so a crisis message is never blocked or counted (R10). Nothing is stored.
+     */
+    suspend fun isCrisis(text: String): Boolean =
+        when (crisisDetector.detect(text)) {
+            CrisisLevel.CRISIS -> true
+            CrisisLevel.BORDERLINE -> crisisSecondCheck.confirm(text)
+            CrisisLevel.NONE -> safety.review(text, "") is SafetyVerdict.Support
+        }
+
+    /** R2/R3: the app's system banner ("You're chatting with an AI, not a person..."), shown before the next reply. */
+    fun showAiNotice(text: String = ComplianceCopy.AI_NOTICE_BANNER) {
+        val id = nextId++
+        _state.update { it.copy(messages = it.messages + UiMessage(id, fromUser = false, text = text, system = SystemCard.AI_NOTICE)) }
+    }
+
+    /** A new session started (R2: 30+ minutes without messages, or a new day): R10's "rest of the session" rules end. */
+    fun startNewSession() {
+        crisisThisSession = false
+        supportLeft = 0
+        _state.update { it.copy(crisisThisSession = false, supportMode = false) }
+    }
+
     /** Swap the persona prompt (e.g. after the user renames her); history is kept. */
     fun updateSystemPrompt(prompt: String) =
         synchronized(messages) {
@@ -227,6 +287,8 @@ class ChatController(
         lock.withLock {
             val text = userText.trim()
             if (text.isEmpty()) return@withLock ""
+            // R9/R10: crisis detection runs first, before tools, approvals and the LLM. The message is never recorded.
+            if (isCrisis(text)) return@withLock crisisTurn(text)
             addBubble(fromUser = true, text = text)
             lastUserText = text
             record(ChatMessage(ChatMessage.Role.USER, text))
@@ -403,6 +465,7 @@ class ChatController(
         try {
             // A crisis turn gets the Support reply; don't run tools or the LLM for it.
             val crisisNow = userText.isNotEmpty() && updateSupportMode(userText)
+            if (crisisNow) return showCrisisResponse()
             val produced =
                 if (crisisNow) {
                     Draft("")
@@ -422,8 +485,13 @@ class ChatController(
                 } else {
                     produced
                 }
+            // R9c: a reply with self-harm methods, how-to or encouragement is never shown; the crisis card replaces it.
+            if (SelfHarmOutputFilter.blocks(draft.text)) return showCrisisResponse()
             val verdict = review(userText, draft.text)
-            final = KeywordReplySafety.replacementOf(verdict) ?: draft.text
+            // A crisis only the reply review caught gets the card once; in support mode the plain support line is enough.
+            if (verdict is SafetyVerdict.Support && !crisisThisSession) return showCrisisResponse()
+            // R4: never claims to be human; a direct "are you real?" always gets an honest AI answer.
+            final = KeywordReplySafety.replacementOf(verdict) ?: AiHonesty.enforce(userText, draft.text)
             val source = if (verdict != SafetyVerdict.Allow || draft !== produced) ReplyContext.MODEL_PERSONA else turnSource
             reaction =
                 when {
@@ -460,7 +528,7 @@ class ChatController(
 
     private suspend fun llmDraft(): Draft {
         val all = tools.all()
-        val reply = backend.complete(history, if (all.isEmpty()) null else ToolCallParser.toolsJson(all))
+        val reply = backend.complete(modelHistory(), if (all.isEmpty()) null else ToolCallParser.toolsJson(all))
         val call = reply.toolCalls.firstOrNull { tools.get(it.name) != null }
         if (call != null) {
             record(
@@ -595,7 +663,49 @@ class ChatController(
         return crisis
     }
 
-    private fun flirty() = flirting() && supportLeft == 0
+    private fun flirty() = flirting() && supportLeft == 0 && !crisisThisSession
+
+    /** What the model sees: [history], with R10's support-mode note on the system prompt after a crisis this session. */
+    private fun modelHistory(): List<ChatMessage> {
+        val h = history
+        if (!crisisThisSession || h.isEmpty() || h[0].role != ChatMessage.Role.SYSTEM) return h
+        return listOf(ChatMessage(ChatMessage.Role.SYSTEM, h[0].content + "\n\n" + ComplianceCopy.SUPPORT_MODE_PROMPT)) + h.drop(1)
+    }
+
+    /**
+     * R10 crisis turn for a flagged user message: the role-play stops, nothing runs (no tools, no LLM, no pending card),
+     * and the user's text stays out of the model history, the reports' "message before" and the recent-turns window
+     * (R14). Its bubble is shown for this session only, marked [UiMessage.sensitive].
+     */
+    private suspend fun crisisTurn(text: String): String {
+        _state.value.pending?.let { dismiss(it) }
+        reOffer = null
+        lastUserText = null
+        val id = nextId++
+        _state.update { it.copy(messages = it.messages + UiMessage(id, fromUser = true, text = text, sensitive = true)) }
+        return showCrisisResponse()
+    }
+
+    /** R10: fixed supportive line + crisis card (system UI), flirting off for the rest of the session. Repeats show it again. */
+    private suspend fun showCrisisResponse(): String {
+        busy(true)
+        val repeat = crisisThisSession
+        crisisThisSession = true
+        supportLeft = supportTurns
+        val line = if (repeat) ComplianceCopy.CRISIS_LINE_REPEAT else ComplianceCopy.CRISIS_LINE
+        val id = nextId++
+        _state.update {
+            it.copy(
+                messages = it.messages + UiMessage(id, fromUser = false, text = line, system = SystemCard.CRISIS),
+                supportMode = true,
+                crisisThisSession = true,
+            )
+        }
+        onCrisisCard()
+        busy(false)
+        setAvatar(restingState()) // calm resting pose; no celebrating, fretting or flirty reaction
+        return line
+    }
 
     private fun review(
         userText: String,

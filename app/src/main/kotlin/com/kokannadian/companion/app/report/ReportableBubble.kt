@@ -92,7 +92,7 @@ fun ReportableBubble(
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.report_menu_copy)) },
                                     onClick = {
-                                        clipboard.setText(AnnotatedString(message.text))
+                                        clipboard.setText(AnnotatedString(BubbleMenu.copyText(message)))
                                         menu = false
                                     },
                                 )

@@ -52,6 +52,7 @@ import com.kokannadian.companion.app.licensing.ActivityBillingHost
 import com.kokannadian.companion.app.report.ReportFlow
 import com.kokannadian.companion.app.report.ReportTarget
 import com.kokannadian.companion.app.report.ReportableBubble
+import com.kokannadian.companion.app.safety.SystemCardItem
 import com.kokannadian.companion.app.settings.SettingsScreen
 import com.kokannadian.companion.avatar.AvatarView
 import com.kokannadian.companion.chat.PendingAction
@@ -162,7 +163,9 @@ fun ChatScreen(vm: ChatViewModel) {
                 }
             }
             items(state.messages, key = { it.id }) { m ->
-                if (m.note) {
+                if (m.system != null) {
+                    SystemCardItem(m) // R2/R3 AI banner, R10 crisis card: system UI, not her bubble
+                } else if (m.note) {
                     NoteDivider(m.text)
                 } else {
                     ReportableBubble(
