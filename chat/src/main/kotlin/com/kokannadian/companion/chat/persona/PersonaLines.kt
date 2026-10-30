@@ -35,15 +35,24 @@ class PersonaLines(
          */
         const val NOTIFICATIONS_OFF_PROMPT =
             "Notifications are switched off for this app, so your reminder couldn't pop up and I haven't saved it. " +
-                "Tap Open settings and turn them on, and I'll finish up once they're on."
+                "Tap Open settings and turn them on. If you're back within two minutes of tapping Allow, I'll finish up then; " +
+                "after that, just ask me again."
 
         /**
          * The card when only the Reminders channel is switched off (the app's notifications are on). Persona's wording;
-         * SetReminderTool's message says the same. "A couple of minutes" is the approval window the retry runs in.
+         * SetReminderTool's message says the same. "Two minutes of tapping Allow" is the approval window the retry runs in.
          */
         const val REMINDERS_CHANNEL_OFF =
             "Reminder notifications are switched off, so I can't ping you. Tap Open settings and turn on Reminders. " +
-                "If you do it in the next couple of minutes, I'll set it then; after that, just ask me again."
+                "If you're back within two minutes of tapping Allow, I'll set it then; after that, just ask me again."
+
+        /**
+         * Back from the app's notification settings with notifications on but the Reminders channel still off (the
+         * "half fixed" re-check): nothing was set. Persona's wording. Not mapped yet; Actions wires it in ChatController.
+         */
+        const val REMINDERS_CHANNEL_STILL_OFF =
+            "Notifications are on now, but Reminders are still switched off, so I haven't set it. " +
+                "Tap Open settings and turn on Reminders."
 
         /** No Settings screen opened at all (error `settings_unavailable`): nothing was set and nothing will retry. Persona's wording. */
         const val SETTINGS_COULDNT_OPEN =

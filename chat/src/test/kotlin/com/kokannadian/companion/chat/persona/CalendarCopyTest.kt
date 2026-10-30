@@ -234,6 +234,22 @@ class CalendarCopyTest {
         assertEquals("I opened $d and it's ready for you to save. One tap on Save and it's yours.", success(withPlace, 1, true))
     }
 
+    /** QA: Maya's after-Allow line formats the time like the card, in the phone's locale, with the location and no double quotes. */
+    @Test fun successLinesUseThePhonesLocaleEnUsEnCaAndFrCa() {
+        val json = """{"title":"\"Dentist\"","start":"2026-10-30T15:00","location":"Riverside Clinic"}"""
+        for ((tag, time) in listOf("en-US" to "3:00 PM", "en-CA" to "3:00 p.m.", "fr-CA" to "15 h 00")) {
+            Locale.setDefault(Locale.forLanguageTag(tag))
+            val d = "your calendar with \"Dentist\" filled in for $time tomorrow at Riverside Clinic"
+            // Same middle as the card summary.
+            val whenText = CalendarText.describeWhen(LocalDateTime.of(2026, 10, 30, 15, 0), today)
+            assertEquals(tag, "open $d", CalendarText.summary("\"Dentist\"", whenText, "Riverside Clinic"))
+            assertEquals(tag, "I opened $d. It's ready for you to save: tap Save to keep it.", success(json, 0, false))
+            assertEquals(tag, "There you go, I opened $d, ready for you to save. Tap Save to keep it.", success(json, 1, false))
+            assertEquals(tag, "I opened $d, ready for you to save. Tap Save and look at you, all organised.", success(json, 0, true))
+            assertEquals(tag, "I opened $d and it's ready for you to save. One tap on Save and it's yours.", success(json, 1, true))
+        }
+    }
+
     @Test fun successLinesLeaveOutMissingPartsCleanly() {
         assertEquals(
             "I opened your calendar with \"Dentist\" filled in for 3:00 PM tomorrow. It's ready for you to save: tap Save to keep it.",
