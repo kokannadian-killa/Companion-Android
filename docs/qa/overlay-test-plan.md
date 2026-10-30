@@ -1,10 +1,11 @@
 # Walking overlay (M2): phone test plan
 
 > Matches the overlay as merged in **#56** (`docs/OVERLAY-ACTIONS.md`, `docs/PLAY_SUBMISSION.md` §1). Push-to-talk
-> (Part 10) follows the Lead's latest design and Companion Voice's PR, which hasn't landed yet: where its exact text
-> isn't known, the row says **exact strings: TBD from Voice's PR**. If what you see differs only in wording, write a
-> note, not a FAIL. Rows marked **[PENDING LEAD]** record a design question; rows marked **[KNOWN]** are known
-> limitations (record what you see, don't FAIL them).
+> (Part 10) follows the Lead's latest design and Companion Voice's **#55** (`PushToTalkActivity`); the quoted text is
+> copied from #55's source. If what you see differs only in wording, write a note, not a FAIL. Rows marked
+> **[NEEDS overlay-followups]** can't pass on main until Actions' `feature/overlay-followups` merges (until then a
+> long-press does nothing). Rows marked **[PENDING LEAD]** record a design question; rows marked **[KNOWN]** are known
+limitations (record what you see, don't FAIL them).
 
 Same style as [TEST_APK.md](../TEST_APK.md): do each step, compare with **What you should see**, then tick PASS or
 FAIL. Steps are numbered **O1, O2, …** so they don't clash with TEST_APK's numbers. Send results back the same way as
@@ -142,29 +143,42 @@ Deep Doze and app-standby tests need a computer; see the **Advanced** section at
 ## Part 10. Push-to-talk from the overlay (Android 14 **and** Android 15)
 
 **Design (Lead decision, replaces the earlier "while-in-use" plan):** the overlay **never** turns on the microphone.
-A long-press on Maya opens the app's **push-to-talk screen**, and recording happens **only there**, with the app in
-front. So there's no microphone foreground service: `specialUse` is the overlay's only FGS type (checked statically
-in O67). Companion Voice owns that screen; until its PR lands, the exact text is **exact strings: TBD from Voice's PR**.
+A long-press on Maya opens the app's **push-to-talk screen** (`PushToTalkActivity`, from Companion Voice's #55), and
+recording happens **only there**: only while you hold its button **and** the screen is visible. There's no microphone
+foreground service: `specialUse` is the overlay's only FGS type (checked statically in O67). All the text below is on
+the push-to-talk screen, not in Maya's bubble, except O60b.
+
+**[NEEDS overlay-followups]:** on main, a long-press does nothing until Actions' `feature/overlay-followups` merges
+(it adds the overlay side that opens the screen). Until then, mark O60–O66 as **not run**, not FAIL.
 
 Run this part on an **Android 14** phone and on an **Android 15** phone, and tick the column for each. A crash,
-nothing happening, or the mic turning on while you're **not** on the push-to-talk screen are all **FAIL**.
+nothing happening, or the mic turning on while you're **not** holding the button on the push-to-talk screen are all
+**FAIL**.
 
 | # | What to do | What you should see | Result (A14) | Result (A15) |
 |---|---|---|---|---|
-| O59 | Turn the overlay on and open another app (for example Clock), so Companion is in the background and Maya is walking. | Maya is on screen; Companion isn't open in front. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
-| O60 | **Long-press** Maya (hold still about half a second). | Companion's **push-to-talk screen** opens in front (exact strings: TBD from Voice's PR). The double-tap menu does **not** open. The green mic dot does **not** appear yet. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
-| O61 | On that screen, **hold** the talk button, say "remind me in 5 minutes to stretch", then **let go**. | While you hold: the mic dot shows and the screen says she's listening (exact strings: TBD from Voice's PR). When you let go, the mic dot goes away within a few seconds, your words are sent, and she replies in the chat. If it's an action, an **Allow** card appears **in the app**. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
-| O62 | Go back to Clock and repeat O60. This time hold the talk button, say something, then **cancel** (slide off the button or tap Cancel, whichever the screen offers; exact strings: TBD from Voice's PR). | Nothing is sent: no new message in the chat, no reply, no card. The mic dot goes away. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
-| O63 | In Android **Settings › Apps › Companion › Permissions › Microphone**, choose **Don't allow**. Go back to Clock and repeat O60. | The push-to-talk screen **asks for the microphone** (Android's prompt, or its own explanation then the prompt; exact strings: TBD from Voice's PR). Nothing records. If you allow it, nothing records until you hold the button again. No crash. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
-| O64 | Start something that needs approval in the chat (for example "remind me in 2 minutes to drink water"), **don't** tap Allow, and press Home. Maya holds up her card (ASKING). **Long-press** her, then **tap** her. | The long-press does **nothing**: no push-to-talk screen, no menu, no mic dot. Tapping her opens the chat, where the card is waiting. Approving still happens only in the app. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
-| O65 | Long-press her, and as the push-to-talk screen opens, press Home straight away. Lock and unlock the phone, then long-press again. | No mic dot after you leave the screen. The second long-press opens the screen as in O60. No crash. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
-| O66 | Repeat O60–O61 five times in a row, quickly. | Same as O60–O61 every time: no "Companion keeps stopping", no stuck mic dot, and no second Maya. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
+| O59 | Turn the overlay on and open another app (for example Clock), so Companion is in the background and Maya is walking. Make sure Companion has the microphone permission (Settings › Apps › Companion › Permissions › Microphone › Allow only while using the app). | Maya is on screen; Companion isn't open in front. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
+| O60 | **[NEEDS overlay-followups]** **Long-press** Maya (hold still about half a second). | The **push-to-talk screen** opens in front, titled **Talk to Maya**, with a big round **Hold to talk** button and **Cancel** at the bottom. The double-tap menu does **not** open. The green mic dot does **not** appear yet (nothing records until you hold the button). | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
+| O60b | **[NEEDS overlay-followups]** Only on a build **without** #55 (the push-to-talk screen): long-press Maya. | Maya's own bubble says **Voice chat isn't ready yet** (this comes from the overlay, not from Voice). No crash, no mic dot. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
+| O61 | **[NEEDS overlay-followups]** On that screen, **hold** the Hold to talk button, say "remind me in 5 minutes to stretch", then **let go**. Have **Speak replies** on (Voice settings). | While you hold: the button turns red, the mic dot shows, and it says **Listening… let go when you're done.** (your words may appear as you speak). When you let go: **Thinking…**, the mic dot goes away, then Maya's reply shows **on this screen** and is **spoken**. About **3 s** after she finishes, the screen closes by itself. The message and reply are also in the chat. If it's an action, see O63d. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
+| O61b | **[NEEDS overlay-followups]** Turn **Speak replies** off and repeat O60–O61. | The reply shows on the screen but is **not** spoken. The screen still closes about 3 s later. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
+| O62 | **[NEEDS overlay-followups]** Repeat O60. Hold the button, say something, then **slide your finger off the button** before letting go. Then hold again, let go without speaking, and tap **Cancel**. | Sliding off cancels: nothing is sent (no new message in the chat, no reply, no card) and the mic dot goes away. **Cancel** closes the screen and sends nothing. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
+| O62b | **[NEEDS overlay-followups]** Repeat O60. Hold the button and start talking, and while still holding, press **Home** with your other hand (or let the screen turn off). | Leaving the screen cancels: the mic dot goes away at once and nothing is sent. Coming back shows no reply for that attempt. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
+| O62c | **[NEEDS overlay-followups]** Repeat O60, hold the button, **say nothing** for a couple of seconds, and let go. | **I didn't catch that. Hold the button and try again?** Nothing is sent. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
+| O63 | **[NEEDS overlay-followups]** In Android **Settings › Apps › Companion › Permissions › Microphone**, choose **Don't allow**. Go back to Clock, long-press Maya, and **hold** the button. | Nothing records (no mic dot). The screen says **I need the microphone to hear you. Tap Allow, then hold the button and talk.** and Android asks for the microphone. Tap **Allow**: it says **Thanks! Now hold the button and talk.** and still nothing records (granting does **not** start listening) until you hold the button again. No crash. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
+| O63b | **[NEEDS overlay-followups]** Set the microphone to **Don't allow** again, then on the push-to-talk screen hold the button and tap **Don't allow** on Android's prompt **twice** (each time holding the button again), until Android stops asking. | First refusal: the **I need the microphone…** line again. Once Android stops asking: **The microphone is off for this app. Turn it on in App info › Permissions, then come back.** and an **Open App info** button, which opens Companion's App info page. Nothing records. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
+| O63c | **[NEEDS overlay-followups]** Check it's **out of recents**: after O61, open the recent-apps view. | The push-to-talk screen is **not** listed as its own entry in recents. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
+| O63d | **[NEEDS overlay-followups]** On the push-to-talk screen, ask for something that needs approval ("remind me in 2 minutes to drink water"). | Maya's reply shows with **Open chat to see the card.** under it, and an **Open chat** button. The screen does **not** close by itself while Open chat is shown. **Open chat** opens the chat with the **Allow** card; approving happens only there. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
+| O63e | **[NEEDS overlay-followups]** Only with a used-up free tier (see TEST_APK.md paywall steps): hold the button, say something, let go. | **You've used your free messages. Open the app to unlock more.** and an **Open chat** button. Nothing extra is sent. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
+| O64 | **[NEEDS overlay-followups]** Start something that needs approval in the chat, **don't** tap Allow, and press Home. Maya holds up her card (ASKING). **Long-press** her, then **tap** her. | The long-press does **nothing**: no push-to-talk screen, no menu, no mic dot. Tapping her opens the chat, where the card is waiting. Approving still happens only in the app. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
+| O65 | **[NEEDS overlay-followups]** Long-press her, and as the push-to-talk screen opens, press Home straight away. Lock and unlock the phone, then long-press again. | No mic dot after you leave the screen. The second long-press opens the screen as in O60. No crash. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
+| O66 | **[NEEDS overlay-followups]** Repeat O60–O61 five times in a row, quickly. | Same as O60–O61 every time: no "Companion keeps stopping", no stuck mic dot, and no second Maya or second push-to-talk screen. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
 
 **Static check (no phone needed):**
 
 | # | What to check | What you should see | Result |
 |---|---|---|---|
-| O67 | `scripts/check-permissions.sh` (it runs inside `scripts/verify.sh`), or `aapt2 dump xmltree app-play-debug.apk --file AndroidManifest.xml` | The manifest has **no** `FOREGROUND_SERVICE_MICROPHONE` permission and no `microphone` foreground service type. `OverlayService` is `specialUse` only. The script fails the build if the microphone FGS permission ever appears. | ☐ PASS ☐ FAIL |
+| O67 | `scripts/check-permissions.sh` (it runs inside `scripts/verify.sh`), or `aapt2 dump xmltree app-play-debug.apk --file AndroidManifest.xml` | **No** manifest (app, voice or the merged one) has `FOREGROUND_SERVICE_MICROPHONE` or a `microphone` foreground service type. `OverlayService` is `specialUse` only, and `PushToTalkActivity` is `exported="false"` and `excludeFromRecents="true"`. The script fails the build if the microphone FGS permission or type ever appears. | ☐ PASS ☐ FAIL |
 
 **Advanced (adb):** during O59–O66, run `adb logcat -s ActivityManager AndroidRuntime AudioRecord`. There must be no
 `FATAL EXCEPTION`, and `AudioRecord` starts only while the push-to-talk screen is in front (check
@@ -243,6 +257,7 @@ Settled by #56 (removed from this list):
   PASS/FAIL: not back before the app is opened, back after.
 - **Push-to-talk** (was question 4): in scope. Lead's latest design: a long-press opens the app's push-to-talk
   screen, the overlay never opens the mic, and there's no microphone FGS type (Part 10, O67).
+- **Push-to-talk screen text** (was the last open question): copied from Voice's #55 into Part 10.
 
 Still open:
 1. **Hide vs Stop [PENDING LEAD] (O24b).** #56 keeps the service running while she's hidden (so **Show** works), and
@@ -254,5 +269,5 @@ Still open:
 3. **Notifications refused (O6).** If the user refuses notifications, she can still run with no visible notification
    (double-tap › Stop, drag to ✕ and the switch are still stop paths). #56 doesn't say whether that's intended.
    Please confirm the Play reviewer is OK with it, or block the overlay until notifications are on.
-4. **Push-to-talk screen text (Part 10).** Exact strings: TBD from Voice's PR. QA will fill them into O60–O63 when it
-   lands.
+4. **Part 10 needs `feature/overlay-followups` [NEEDS overlay-followups].** On main a long-press does nothing until
+   Actions' follow-up merges, so O60–O66 can't be run on a main build yet.
