@@ -33,6 +33,7 @@ import java.time.Duration
  *
  * @param price formatted price from `BillingGateway.fullUnlockPrice()`, or null while loading/unavailable.
  * @param busy disables the buttons while a purchase or restore is running.
+ * @param message optional one-line status (e.g. "store unavailable", "purchase pending"), shown under the buttons.
  */
 @Composable
 fun PaywallScreen(
@@ -43,6 +44,7 @@ fun PaywallScreen(
     onNotNow: () -> Unit,
     modifier: Modifier = Modifier,
     busy: Boolean = false,
+    message: String? = null,
 ) {
     Surface(modifier = modifier.fillMaxSize()) {
         Column(
@@ -68,6 +70,14 @@ fun PaywallScreen(
                 OutlinedButton(onClick = onRestore, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.paywall_restore_button))
                 }
+            }
+            if (message != null) {
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
             }
             TextButton(onClick = onNotNow, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.paywall_not_now))
