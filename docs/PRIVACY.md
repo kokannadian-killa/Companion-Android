@@ -1,6 +1,6 @@
 # Privacy policy (draft for Google Play) + build audit
 
-Status: **DRAFT**, not legal advice. Written 2026-10-29 against `main` @ `e75ca0b`.
+Status: **DRAFT**, not legal advice. First written 2026-10-29 against `main` @ `e75ca0b`. **Re-audited 2026-10-29 against `main` @ `5ded447`, then updated for `a40f76c` (PR #26, voice: on-device-only STT by default; §A.3 and §1)**. `5ded447` adds PR #21 (`:actions`: reminders, alarms, timers, calendar, notes, open app). The merged release manifest was rebuilt for this re-audit; see A.6 for the delta. PR #25 (avatar art) and PR #26 (voice) change no manifest, Gradle file or dependency (`git diff 5ded447 a40f76c -- '*AndroidManifest.xml' '*.gradle.kts' gradle/` is empty), so the merged manifest is unchanged at `a40f76c`.
 
 Placeholders to fill before publishing:
 
@@ -17,7 +17,7 @@ Labels:
 
 ---
 
-## Part A: What the current build actually does (audit, `main` @ e75ca0b)
+## Part A: What the current build actually does (audit, `main` @ 5ded447)
 
 ### A.1 Manifests
 
@@ -25,21 +25,28 @@ Source manifests:
 - `app/src/main/AndroidManifest.xml`: `allowBackup="false"`, one launcher activity, no permissions.
 - `chat/src/main/AndroidManifest.xml`: `INTERNET`. The comment says it's "needed ONLY by ModelDownloader".
 - `voice/src/main/AndroidManifest.xml`: `RECORD_AUDIO`, plus `<queries>` for `android.speech.RecognitionService` and `android.intent.action.TTS_SERVICE`.
-- `:core`, `:actions`, `:avatar`, `:licensing` have no manifest.
+- `actions/src/main/AndroidManifest.xml` (**new in PR #21**): `POST_NOTIFICATIONS`, `SCHEDULE_EXACT_ALARM`, `RECEIVE_BOOT_COMPLETED`, `com.android.alarm.permission.SET_ALARM`, a `<queries>` entry for launcher apps (MAIN/LAUNCHER), and two non-exported receivers (A.6).
+- `:core`, `:avatar`, `:licensing` have no manifest.
 
-**The merged manifest** was produced with `./gradlew :app:processReleaseMainManifest :app:processDebugMainManifest` (JDK 17, AGP 8.7.3). It's identical for debug and release apart from build-only values. It contains:
+**The merged manifest** was first produced with `./gradlew :app:processReleaseMainManifest :app:processDebugMainManifest` (JDK 17, AGP 8.7.3) at `e75ca0b`. It was **rebuilt at `5ded447`** with `./gradlew --max-workers=2 :app:processReleaseMainManifest` (output `app/build/intermediates/merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml`, 2026-10-29 20:22 MDT). Debug and release are identical apart from build-only values. It contains:
 
 | Entry | Comes from | Notes |
 |---|---|---|
+| `uses-permission POST_NOTIFICATIONS` | `:actions` (PR #21) | Runtime permission on Android 13+. Only to show reminder notifications (A.6) |
+| `uses-permission SCHEDULE_EXACT_ALARM` | `:actions` (PR #21) | "Alarms & reminders" special access, user-granted. **Not `USE_EXACT_ALARM`**: that string appears nowhere in the merged manifest or in the source (A.6) |
+| `uses-permission RECEIVE_BOOT_COMPLETED` | `:actions` (PR #21) | Re-arms saved reminders after a reboot (A.6) |
+| `uses-permission com.android.alarm.permission.SET_ALARM` | `:actions` (PR #21) | Normal permission needed to hand an alarm or timer to the clock app (A.6) |
+| `queries` for MAIN/LAUNCHER intents | `:actions` (PR #21) | Lets `open_app` see apps that have a home-screen icon. **Not** `QUERY_ALL_PACKAGES` |
+| `receiver .reminders.ReminderReceiver` (`exported=false`) and `receiver .reminders.RescheduleReceiver` (`exported=false`; BOOT_COMPLETED, MY_PACKAGE_REPLACED, SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED) | `:actions` (PR #21) | Fire reminders; re-arm them after reboot, app update or an exact-alarm access change |
 | `uses-permission INTERNET` | `:chat` | Only `ModelDownloader` uses it, and nothing calls `ModelDownloader` yet (A.2) |
 | `uses-permission RECORD_AUDIO` | `:voice` | Declared but **never requested** in the current build (A.3) |
-| `queries` for the RecognitionService and TTS_SERVICE intents | `:voice` | Package visibility for the system speech services only |
+| `queries` for the RecognitionService and TTS_SERVICE intents | `:voice` | Package visibility for the system speech services |
 | `permission` + `uses-permission` `…DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (signature) | androidx.core | Internal, signature-level. Not a user-facing permission |
 | `provider androidx.startup.InitializationProvider` (emoji2, lifecycle-process, profileinstaller initializers), `exported=false` | androidx | No network code of its own |
 | `receiver androidx.profileinstaller.ProfileInstallReceiver`, guarded by `android.permission.DUMP` | androidx.profileinstaller | Only adb or the system can trigger it (DUMP). It handles ART profiles, not user data |
 | `application allowBackup="false"`, `extractNativeLibs="false"` | `:app` / AGP | **No `dataExtractionRules`** (see A.5) |
 
-The `releaseRuntimeClasspath` dependency tree has only AndroidX, Compose, Kotlin/kotlinx, okio (used by DataStore) and Guava `listenablefuture`. There are **no analytics, crash-reporting, ads, attribution, Firebase or Play Services SDKs.**
+The `releaseRuntimeClasspath` dependency tree has only AndroidX, Compose, Kotlin/kotlinx, okio (used by DataStore) and Guava `listenablefuture`. There are **no analytics, crash-reporting, ads, attribution, Firebase or Play Services SDKs.** Re-checked at `5ded447`: still the same groups. PR #21 added only `org.json:json` as a **test-only** dependency (`testImplementation`), plus a `consumer-rules.pro` with no rules.
 
 ### A.2 Network
 
@@ -56,8 +63,10 @@ The `releaseRuntimeClasspath` dependency tree has only AndroidX, Compose, Kotlin
 
 `AndroidRecognizerEngine` (`:voice`):
 - Prefers `SpeechRecognizer.createOnDeviceSpeechRecognizer` (Android 12+, when `isOnDeviceRecognitionAvailable`).
-- Otherwise it falls back (`allowSystemFallback = true` by default) to `SpeechRecognizer.createSpeechRecognizer`, the **device's default system recognition service**, with `EXTRA_PREFER_OFFLINE = true`.
-- The fallback service belongs to the phone's speech provider, often Google's speech services **[UNVERIFIED per device]**. It **may send audio to that provider under its own terms**, even though our code never transmits audio.
+- **On-device only by default (PR #26, `main` @ `a40f76c`).** The **device's default system recognition service** (`SpeechRecognizer.createSpeechRecognizer`, with `EXTRA_PREFER_OFFLINE = true`) is used only when the user has turned on **"Allow online speech recognition"** in Voice settings. That's `VoiceSettings.allowOnlineRecognition`, stored in the `voice_settings` DataStore under the key `allow_online_recognition`, **default `false`**. The engine takes it as `AndroidRecognizerEngine(context, allowOnline: () -> Boolean = { false })`, and `VoiceFactory` passes the live setting.
+- Routing is in `SpeechInputPolicy.kt` (`chooseSpeechInputRoute`): use the on-device recognizer whenever there is one; use the online route only if `allowOnline` is true **and** there's no on-device recognizer. The engine also retries once on the system recognizer when the on-device one lacks the language pack, but **only if `allowOnline()` is true**. If the user turns the setting off, an existing system recognizer is destroyed before the next listen.
+- With the setting off and no on-device recognizer, the mic is unavailable and Maya says so (`MicUnavailableReason.ONLINE_RECOGNITION_OFF`: "Typing works just as well! Or you can allow online speech recognition in Voice settings."). Nothing is sent.
+- When the setting is on, the system service belongs to the phone's speech provider, often Google's speech services **[UNVERIFIED per device]**. It **may send audio to that provider under its own terms**, even though our code never transmits audio. The switch shows this disclosure when on: "Audio may be sent to your phone's speech provider (e.g. Google) to turn it into text." (`ONLINE_RECOGNITION_DISCLOSURE`); when off: "Off: speech is turned into text only on your phone."
 - There's **no cloud STT of our own** and no third-party STT SDK.
 
 `AndroidTtsEngine`:
@@ -78,13 +87,43 @@ The `releaseRuntimeClasspath` dependency tree has only AndroidX, Compose, Kotlin
 | Chat messages | **In memory only** (`mutableStateListOf` in `ChatScreen`). Lost when the app process ends | Yes. **Persistent chat history is [FUTURE – not in current build]** |
 | Downloaded model | `ModelDownloader` writes `<dir>/<file>.part`, then renames it | **[FUTURE]**: not called yet. The target dir is chosen by the caller |
 | Saved reports (`ChatReport`) | Designed in REPORTING.md | **[FUTURE – not in current build]**: no code yet |
-| Reminders, alarms, calendar, notes (`:actions`) | All tools are stubs returning `ok=false` | **[FUTURE – not in current build]** |
+| Reminders (`set_reminder`) | `filesDir/companion_reminders.json` (app-private): id, reminder text, trigger time, repeat (none/daily/weekly), created time. Written atomically (temp file + rename). One-off reminders are removed after they fire; repeating ones are moved to the next time | Code is in `main` (PR #21), but **not reachable from the chat UI**: the echo backend never emits tool calls. So the file isn't created in the current build |
+| Notes (`create_note`) | `filesDir/companion_notes.json` (app-private): id, optional title, body, created time | Same: code exists, not reachable from the UI |
+| Exact-alarm bookkeeping | `SharedPreferences("companion_actions")`: two booleans (`exact_alarm_prompted`, `exact_alarm_last_known`) | **Yes** on Android 12+: `MainActivity` builds `ActionTools.all(this)`, which runs `ExactAccessWatcher.check()` at start-up and records the access state |
+| Alarms and timers (`set_alarm`, `start_timer`) | Not stored by us. Handed to the phone's clock app (`AlarmClock.ACTION_SET_ALARM` / `ACTION_SET_TIMER`), which keeps them | Not reachable from the UI |
+| Calendar events (`add_calendar_event`) | Not stored by us. Opens the calendar app's "new event" screen pre-filled (`ACTION_INSERT`); the user saves it there. No calendar permission is declared | Not reachable from the UI |
 
 ### A.5 Backup
 
 - `allowBackup="false"` turns off cloud backup.
 - With `targetSdk 35`, Android 12+ **ignores `allowBackup` for device-to-device (D2D) transfer**. Some manufacturers' devices may still copy app data to a new phone ([Android 12 behaviour changes](https://developer.android.com/about/versions/12/behavior-changes-12); [`<application>` docs](https://developer.android.com/guide/topics/manifest/application-element)).
-- **Recommended follow-up (code, not in this PR):** add `android:dataExtractionRules` that excludes every domain under both `<cloud-backup>` and `<device-transfer>` ([backup security guidance](https://developer.android.com/privacy-and-security/risks/backup-best-practices)). Until that lands, the policy says "no cloud backup" rather than "never leaves the device".
+- **Recommended follow-up (code, not in this PR):** add `android:dataExtractionRules` that excludes every domain under both `<cloud-backup>` and `<device-transfer>` ([backup security guidance](https://developer.android.com/privacy-and-security/risks/backup-best-practices)). Until that lands, the policy says "no cloud backup" rather than "never leaves the device". **This matters more since PR #21**: the reminder and note files are user-written content that a manufacturer's D2D transfer could copy to a new phone.
+
+### A.6 Re-audit: what PR #21 added (`e75ca0b` → `5ded447`)
+
+`git diff --stat e75ca0b 5ded447` shows 36 files. Apart from PRIVACY.md/DATA_SAFETY.md themselves (PR #22), everything is in `:actions` (manifest, sources, tests, `strings.xml`, `consumer-rules.pro`), `docs/actions-spec.md`, and one test-only library in `gradle/libs.versions.toml`. **No change to `:app`, `:chat`, `:voice`, the network code, or the release dependency tree.**
+
+**Permissions, in plain words:**
+
+| Permission | What it's for | When it's asked | Reachable now? |
+|---|---|---|---|
+| `POST_NOTIFICATIONS` | Show the reminder as a notification when it's due. Nothing else posts notifications | Android 13+: runtime prompt. `SetReminderTool` returns `needsPermission` and schedules nothing until it's granted | No. Also, **nothing requests it yet**: `MainActivity` uses `StubPermissionRequester` |
+| `SCHEDULE_EXACT_ALARM` | Make a reminder go off on the minute. Without it, reminders use an inexact alarm (`setAndAllowWhileIdle`) and "may be a few minutes late" | Android 12+: special access ("Alarms & reminders"), asked **once**; after that the reminder is set anyway, exact if allowed. On Android 14+ it's **denied by default** for new installs ([Android 14 change](https://developer.android.com/about/versions/14/changes/schedule-exact-alarms)) | No. **Nothing opens the `ACTION_REQUEST_SCHEDULE_EXACT_ALARM` settings screen yet** (no use of it in the source) |
+| `RECEIVE_BOOT_COMPLETED` | Android forgets alarms on reboot, so the app re-arms saved reminders from the local file after a restart (and after an app update) | Normal permission, granted at install | **Yes**: `RescheduleReceiver` runs after each boot. It reads the (empty) reminder file and does nothing else. No network |
+| `com.android.alarm.permission.SET_ALARM` | Required to ask the phone's clock app to set an alarm or start a timer | Normal permission, granted at install | No |
+
+**Exact-alarm policy check.** Play's Exact Alarm policy: "USE_EXACT_ALARM is a restricted permission and apps must only declare this permission if their core functionality supports the need for an exact alarm. Apps that request this restricted permission are subject to review, and those that do not meet the acceptable use case criteria will be disallowed from publishing on Google Play." The acceptable cases are "an alarm or timer app" or "a calendar app that shows event notifications"; otherwise "consider using SCHEDULE_EXACT_ALARM permission instead. It provides the same functionality but access must be granted by the user." ([Permissions and APIs that Access Sensitive Information › Exact Alarm, answer/16558241](https://support.google.com/googleplay/android-developer/answer/16558241?hl=en), fetched 2026-10-29). A companion app isn't an alarm or calendar app, so this matches STORE.md §1.1 and decision 4: **`SCHEDULE_EXACT_ALARM` with an inexact fallback**.
+- Result: the merged manifest declares **`SCHEDULE_EXACT_ALARM` only**. `USE_EXACT_ALARM` appears only in a comment saying it's deliberately not declared. ✅ **No code issue here.**
+- The code follows Android's guidance: it checks `canScheduleExactAlarms()`, falls back to inexact, and listens for `ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED`.
+
+**Other things the app touches (on-device only):**
+- `open_app` lists apps with a home-screen icon (`queryIntentActivities` for MAIN/LAUNCHER) to match a name. The list is used in memory and isn't stored or sent. If no app matches, it opens a Play Store search for the name (the Play Store app, or `play.google.com` in the browser if there's no Play Store app). That search is then handled by Google under its own terms.
+- Reminder notifications show the reminder text. Whether it shows on the lock screen follows the user's lock-screen notification settings; the code doesn't set a visibility **[UNVERIFIED on a device]**.
+
+**Deleting reminders and notes:**
+- There's **no in-app way yet** to list, cancel or delete reminders or notes. `ReminderEngine.cancel()` exists but no tool or screen calls it, and `NoteStore` has no delete. **[FUTURE – not in current build]**
+- Today they're removed by **Settings › Apps › {{app_name}} › Storage › Clear storage**, or by uninstalling.
+- **Uninstall removes them.** They're in app-specific internal storage: "When the user uninstalls your app, the files saved in app-specific storage are removed." ([App-specific storage](https://developer.android.com/training/data-storage/app-specific)). Cloud backup is off (`allowBackup="false"`), so they don't come back on reinstall from a Google backup. A manufacturer D2D transfer is the remaining caveat (A.5).
 
 ---
 
@@ -107,12 +146,23 @@ This Privacy Policy explains how {{app_name}} (the "App"), published on Google P
 - Your messages and the character's replies aren't sent to us or to any server to produce replies.
 - Chat history is stored only in the App's private storage on your device. [FUTURE – not in current build: the current build keeps chats in memory only, and they're cleared when the App closes.]
 
-**Settings.** Small preferences, such as onboarding completed and voice speed or voice choice, are stored only on your device.
+**Settings.** Small preferences, such as onboarding completed, voice speed or voice choice, and whether you've allowed on-time alarms, are stored only on your device.
+
+**Reminders and notes.** [FUTURE – not in current build: the code exists, but you can't reach it from chat yet.]
+- When you ask for a reminder or a note, the App saves it **only on your device**, in its private storage: the text you asked for, the time, whether it repeats, and when you created it.
+- They're never sent to us or anyone else.
+- A one-off reminder is deleted from the App's storage after it goes off.
+- When a reminder is due, the App shows its text in a notification. Depending on your phone's lock-screen settings, that text may be visible on the lock screen.
+
+**Alarms, timers, calendar events and opening apps.** [FUTURE – not in current build]
+- Alarms and timers are passed to your phone's **clock app**, which keeps them. The App doesn't store them.
+- For a calendar event, the App opens your **calendar app's** "new event" screen, filled in. Nothing is saved until you save it there. The App can't read your calendar.
+- To open an app by name, the App looks at the list of apps on your home screen, on your device only. It doesn't store or send that list. If the app isn't installed, it can open a **Google Play** search for that name, which Google handles under its own terms.
 
 **Microphone (push-to-talk only).** [FUTURE – not in current build]
 - The App uses the microphone **only while you press and hold the talk button**. It never listens in the background.
-- Speech is converted to text using your phone's **on-device** speech recognizer when one is available.
-- If your phone has no on-device recognizer, the App uses your phone's **default system speech recognition service** (on many phones that's Google's speech service). That service is provided by your phone's maker or Google, not by us. It may process audio on its own servers under its own privacy policy.
+- By default, speech is converted to text **only on your phone**, using its **on-device** speech recognizer. If your phone doesn't have one, push-to-talk is unavailable and you can type instead. Nothing is sent anywhere.
+- **Optional: "Allow online speech recognition"** (Voice settings, **off by default**). Only if you turn this on, and your phone has no on-device recognizer (or it doesn't support your language), the App uses your phone's **default system speech recognition service** (on many phones that's Google's speech service). That service is provided by your phone's maker or Google, not by us, and it may send your audio to its own servers under its own privacy policy. You can turn the setting off at any time.
 - We don't receive, store or transmit your voice recordings. The App keeps only the resulting text, as part of your chat.
 
 **Spoken replies.** [FUTURE – not in current build] Replies are read aloud by your phone's built-in text-to-speech engine. The App offers only voices that the engine reports as working without a network connection.
@@ -141,13 +191,17 @@ This Privacy Policy explains how {{app_name}} (the "App"), published on Google P
 - No analytics, crash reporting, advertising, or advertising ID.
 - No tracking across apps or websites.
 - No sale or sharing of personal information. No third-party SDKs that collect data.
-- No access to your contacts, location, photos or files.
+- No access to your contacts, location, photos, files or calendar (calendar events are added through your calendar app, which you control).
 
 ## 5. Permissions
 
 | Permission | Why |
 |---|---|
 | Internet | Only to download model files when you ask (§2). The App itself never sends your chats over the internet. A report you choose to email is sent by your email app (§3). |
+| Notifications | Only to show reminders you asked for. On Android 13+ you're asked first; if you say no, the App won't set reminders. [FUTURE – not in current build: declared, but not yet requested.] |
+| Alarms & reminders (exact alarms) | So reminders go off on time. If you don't allow it, reminders still work but may be a few minutes late. You can change it in Android Settings › Apps › Special app access › Alarms & reminders. [FUTURE – not in current build: declared, but not yet requested.] |
+| Run at startup | After your phone restarts, the App quietly re-sets the reminders saved on your device, because Android clears them on restart. It does nothing else at startup and uses no network. |
+| Set alarms | Lets the App ask your clock app to set an alarm or a timer for you. |
 | Microphone | Only for push-to-talk, while you hold the button (§1). You can deny or revoke it in Android Settings; typing still works. [FUTURE – not in current build: declared, but not yet requested.] |
 
 ## 6. Deleting your information
@@ -156,6 +210,11 @@ This Privacy Policy explains how {{app_name}} (the "App"), published on Google P
   - Clear them in the App [FUTURE – not in current build: a "Delete chat history" control].
   - Or use Android **Settings › Apps › {{app_name}} › Storage › Clear storage**.
   - Or uninstall the App.
+- **Reminders and notes:**
+  - Cancel or delete them in the App [FUTURE – not in current build: there's no list or delete control yet].
+  - Or use **Clear storage** (above), which deletes all of them and cancels pending reminders.
+  - **Uninstalling the App deletes them.** They're kept in the App's private storage, which Android removes on uninstall, and they aren't in cloud backups, so they don't come back if you reinstall.
+  - Alarms, timers and calendar events you created live in your clock and calendar apps. Delete them there.
 - **Cloud backup is turned off** for the App, so your chats aren't copied to Google Drive backups.
 - **Reports you emailed to us:** they're deleted automatically within 90 days. Email {{contact_email}} to ask us to delete one sooner.
 
@@ -191,7 +250,7 @@ Source: [User Data policy, Play Console Help (answer/10144311)](https://support.
 | Requirement (quoted or closely paraphrased from the policy) | How it's met | Status |
 |---|---|---|
 | "Developer information and a privacy point of contact or a mechanism to submit inquiries" | Header and §10: `{{developer_name}}`, `{{contact_email}}` | Fill placeholders |
-| "Disclosing the types of personal and sensitive user data your app accesses, collects, uses, and shares; and any parties with which any personal or sensitive user data is shared" | §1 (chats, settings, microphone/STT incl. the system recognizer fallback), §2 (IP and user-agent seen by Hugging Face), §3 (emailed reports), §4 (none shared) | OK |
+| "Disclosing the types of personal and sensitive user data your app accesses, collects, uses, and shares; and any parties with which any personal or sensitive user data is shared" | §1 (chats, settings, reminders and notes, hand-offs to the clock/calendar/Play Store apps, microphone/STT incl. the opt-in "Allow online speech recognition" setting), §2 (IP and user-agent seen by Hugging Face), §3 (emailed reports), §4 (none shared) | OK |
 | "Secure data handling procedures for personal and sensitive user data" | §8 | OK |
 | "The developer's data retention and deletion policy" | §3 (90-day report retention), §6 | OK; Ko to confirm 90 days (REPORTING.md decision 2) |
 | "Clear labeling as a privacy policy (for example, listed as "privacy policy" in title)" | Title "{{app_name}} Privacy Policy" | OK |
@@ -200,10 +259,13 @@ Source: [User Data policy, Play Console Help (answer/10144311)](https://support.
 | "available on an active, publicly accessible and non-geofenced URL (no PDFs) and is non-editable" | Host as static HTML (e.g. GitHub Pages or the developer site) | **TODO (Ko): hosting** |
 | "a privacy policy link or text within the app itself" | Settings › Privacy policy link | **[FUTURE – not in current build]** |
 | Data safety must be "consistent with the disclosures made in the app's privacy policy" | Matches docs/DATA_SAFETY.md | OK |
-| Prominent disclosure and consent where use "may not be within the reasonable expectation of the user" | Mic use is foreground push-to-talk, and the report send is explicit. Neither is unexpected, so no separate consent screen should be needed beyond the runtime permission **[UNVERIFIED reading]** | OK |
+| Prominent disclosure and consent where use "may not be within the reasonable expectation of the user" | Mic use is foreground push-to-talk, online speech recognition is an off-by-default opt-in with an on-screen disclosure (`ONLINE_RECOGNITION_DISCLOSURE`), and the report send is explicit. Neither is unexpected, so no separate consent screen should be needed beyond the runtime permission **[UNVERIFIED reading]** | OK |
 | Account deletion requirement | No accounts, so not applicable | N/A |
 
 **Things to fix before publishing (not doc text):**
 1. Add `dataExtractionRules` so the D2D transfer matches "no backup" (A.5).
 2. Either wire push-to-talk or remove `RECORD_AUDIO` from the shipped build. Play asks for permissions to be used, and the policy describes the mic. Also remove each [FUTURE] label as features land.
-3. Ko decides on `allowSystemFallback` (VOICE.md Q3). If it's set to `false`, delete the fallback sentence in §1.
+3. **Resolved by PR #26:** online speech recognition is now the opt-in setting "Allow online speech recognition" (`VoiceSettings.allowOnlineRecognition`, DataStore key `allow_online_recognition`), off by default. §1 describes it. Remaining: voice still isn't wired into `MainActivity`, so the setting isn't reachable yet. If Ko later removes the setting, delete the "Optional" bullet in §1.
+4. **(PR #21)** Wire a real `PermissionRequester`: nothing requests `POST_NOTIFICATIONS` or opens the `ACTION_REQUEST_SCHEDULE_EXACT_ALARM` screen yet, so reminders can't work end to end (A.6).
+5. **(PR #21)** Add a way to list and cancel reminders and delete notes in the App, or remove the [FUTURE] bullets in §1 and §6 before publishing (A.6).
+6. **(PR #21)** Decide whether reminder notifications should use `VISIBILITY_PRIVATE` with a public version ("Reminder") so the text stays off the lock screen. If not, keep the lock-screen sentence in §1.
