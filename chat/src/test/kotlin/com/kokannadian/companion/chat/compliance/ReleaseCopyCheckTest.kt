@@ -82,26 +82,19 @@ class ReleaseCopyCheckTest {
             )
 
         /**
-         * TEMPORARY: overclaims on `main` @ a51e80b that other teams own. This list may only shrink: each entry must
-         * still match, so a fix fails the test until its entry is deleted here too.
+         * TEMPORARY: overclaims on `main` @ f819e79 that other teams own. This list may only shrink: each entry must
+         * still match, so a fix fails the test until its entry is deleted here too. (#108, companion copy, fixed the
+         * Android overlay/push-to-talk/permission entries.)
          */
         val KNOWN_PENDING: List<Pending> =
             listOf(
-                Pending("Booked", "PersonaLines.kt", "§5 PersonaLines.kt:63-64", "Persona"),
-                Pending("Added to your calendar", "PersonaLines.kt", "§5 PersonaLines.kt:61", "Persona"),
-                Pending("is on your calendar", "PersonaLines.kt", "§5 PersonaLines.kt:61, :63-64", "Persona"),
-                Pending("Your secrets are safe", "PersonaLines.kt", "§1 PersonaLines.kt:72", "Persona"),
-                Pending("Talk to Maya", "PushToTalkSession.kt", "§3 PushToTalkSession.kt:285", "Android"),
-                Pending("reminders and timers reach you", "PermissionCopy.kt", "§5 PermissionCopy.kt:18-19", "Android"),
+                Pending("Booked", "PersonaLines.kt", "§5 PersonaLines.kt:66", "Persona"),
+                Pending("Added to your calendar", "PersonaLines.kt", "§5 PersonaLines.kt:63", "Persona"),
+                Pending("is on your calendar", "PersonaLines.kt", "§5 PersonaLines.kt:63, :65", "Persona"),
+                Pending("Your secrets are safe", "PersonaLines.kt", "§1 PersonaLines.kt:74", "Persona"),
                 Pending("only on while you hold it", "VoiceSettingsSection.kt", "§6 VoiceSettingsSection.kt:257-258", "Voice"),
                 Pending("talk to her", "VoiceSettingsSection.kt", "§6 VoiceSettingsSection.kt:257", "Voice"),
                 Pending("Read her chat replies", "VoiceSettingsSection.kt", "§3 VoiceSettingsSection.kt:134", "Voice"),
-                Pending("stop her", "strings_overlay.xml", "§3 strings_overlay.xml:5,7", "Android"),
-                Pending("bring her back", "strings_overlay.xml", "§3 strings_overlay.xml:10", "Android"),
-                Pending("She never listens", "OverlayCopy.kt", "§3 OverlayCopy.kt:13", "Android"),
-                Pending("Long-press her", "OverlayCopy.kt", "§3 OverlayCopy.kt:13", "Android"),
-                Pending("she's on your home screen", "OverlayCopy.kt", "§3 OverlayCopy.kt:17", "Android"),
-                Pending("she stays off", "OverlayCopy.kt", "§3 OverlayCopy.kt:20", "Android"),
                 Pending("your chat history stays (no place)", "OnboardingContent.kt", "§4 OnboardingContent.kt:52", "Android"),
             )
 
