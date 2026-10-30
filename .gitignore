@@ -47,6 +47,7 @@ secrets.properties
 
 # scripts/verify.sh output
 .verify-build/
+.verify-native-build/
 
 # tools/release-apk.sh output
 dist/

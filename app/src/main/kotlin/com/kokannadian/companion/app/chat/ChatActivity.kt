@@ -1,0 +1,37 @@
+package com.kokannadian.companion.app.chat
+
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import com.kokannadian.companion.app.CompanionRoot
+import com.kokannadian.companion.app.onboarding.StubPermissionRequester
+import com.kokannadian.companion.core.permissions.PermissionRequester
+
+/**
+ * Non-exported chat route used by the home-screen overlay: start it with [ChatLauncher.openChat].
+ * Same UI as the launcher activity (onboarding first if needed, then chat) on the shared [ChatSession].
+ */
+class ChatActivity : ComponentActivity() {
+    /** Same as MainActivity: a field, so launchers register before STARTED. Swap with MainActivity's. */
+    private val permissionRequester: PermissionRequester = StubPermissionRequester()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        ChatSession.get(this).permissions.attach(permissionRequester)
+        setContent { CompanionRoot(permissionRequester) }
+    }
+
+    override fun onDestroy() {
+        ChatSession.get(this).permissions.detach(permissionRequester)
+        super.onDestroy()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        ChatSession.get(this).greet() // tapped the overlay again while chat was open: wave hello
+    }
+}
