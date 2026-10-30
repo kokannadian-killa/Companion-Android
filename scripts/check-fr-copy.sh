@@ -11,6 +11,10 @@
 #     (EN bans "{{" in app strings outright).
 # Skipped: HTML comments, inline code spans, and fenced blocks WITH an info string (```python etc.: code). Untagged
 # fences are scanned: in docs/fr they hold the copy to paste (LISTING.md short/variant/full description).
+# Markdown emphasis is stripped before matching (docs only), so « fonctionne **sur votre cellulaire** » matches like the
+# plain text: **x**, __x__, *x* and _x_. Not stripped: list bullets ("* " at line start: a "*" before a space never opens
+# emphasis), intra-word underscores (file_names, snake_case: a "_" after a letter or digit never opens) and \* / \_.
+# Reports keep the original line number, and the quoted «…» is cut from the original line (emphasis marks included).
 # Lines that quote a banned phrase on purpose (e.g. "removed claims" lists) carry <!-- fr-copy: quoted --> on that line.
 # Each allowed hit is still printed, and a marker on a line with no hit (AI claims counted even when allowed) fails,
 # so nothing is ignored silently. Markers work only outside the copy blocks (a comment there would be pasted into Play).
@@ -19,6 +23,7 @@
 # Needs only python3. Usage:
 #   scripts/check-fr-copy.sh [--root DIR]   check DIR (defaults to the repo root)
 #   scripts/check-fr-copy.sh --self-test    good fixtures pass, each phrase family fails, then the real tree passes
+#   scripts/check-fr-copy.sh --strip-emphasis TEXT   print TEXT with its Markdown emphasis stripped (for the self-test)
 # Output: one "file:line: ..." per problem, then "RESULT: <markdown cell>".
 # Exit: 0 = clean, 1 = problems, 2 = nothing to check (no docs/fr and no values-fr strings).
 set -uo pipefail
@@ -76,6 +81,22 @@ CASES += [
      {"copy": "L'application fonctionne sur votre appareil. L'IA fonctionne directement sur votre appareil. "
       "Tout s'exécute localement sur l'appareil. Le clavardage tourne sur vos appareils."}, [], False, r"RESULT: ✅"),
     ("§1.6 word outside listing copy passes", {"docs/fr/FAQ.md": FAQ_GOOD + "Le meilleur moyen.\n"}, [], False, r"RESULT: ✅"),
+    # Markdown emphasis is stripped before matching; the report keeps the original line number and text.
+    ("emphasis **x** (PRIVACY-SUMMARY:55 before the fix): original line and text reported",
+     {"docs/fr/PRIVACY-SUMMARY.md": "# Résumé\n\n- **Voix à télécharger facultatives (« Piper voice »).** Vous pouvez "
+      "télécharger une voix naturelle qui fonctionne **sur votre cellulaire**. Vos réponses sont transformées en parole.\n"},
+     [], True, r"PRIVACY-SUMMARY\.md:3: banned \[ai-runs-on-phone\] «fonctionne \*\*sur votre cellulaire»"),
+    ("emphasis **x** inside a listing copy block", {"copy": "Une IA ***embarquée***."}, [], True,
+     r"LISTING\.md:\d+: banned \[ai-on-device\] «IA \*\*\*embarquée»"),
+    ("emphasis __x__", {"docs/fr/FAQ.md": FAQ_GOOD + "Vos secrets sont __bien__ gardés.\n"}, [], True,
+     r"FAQ\.md:3: banned \[secrets-safe\] «Vos secrets sont __bien__ gardés»"),
+    ("emphasis *x*", {"docs/fr/FAQ.md": FAQ_GOOD + "\nClavardez *avec* Maya.\n"}, [], True,
+     r"FAQ\.md:4: banned \[talk-to-maya\] «Clavardez \*avec\* Maya»"),
+    ("emphasis _x_", {"docs/fr/FAQ.md": FAQ_GOOD + "Le souper est _maintenant_ dans votre agenda.\n"}, [], True,
+     r"FAQ\.md:3: banned \[on-your-calendar\] «est _maintenant_ dans votre agenda»"),
+    ("bullets, snake_case and a lone * stay as they are (no false hit)",
+     {"docs/fr/FAQ.md": FAQ_GOOD + "* Rappels et minuteries arrivent à l'heure.\n* Voir file_names et snake_case_ia_locale.\n"
+      "- 2 * 3 = 6 et 4 * 5 = 20.\n"}, [], False, r"RESULT: ✅"),
     ("ALLOW_AI_CLAIMS=true allows AI claims", {"copy": "IA sur l'appareil."}, ["ALLOW_AI_CLAIMS=true"], False, r"RESULT: ✅"),
     ("ALLOW_AI_CLAIMS=true still bans the rest", {"copy": "Réservé."}, ["ALLOW_AI_CLAIMS=true"], True, r"\[booked\]"),
     ("strings.xml overclaim", {"app/src/main/res/values-fr-rCA/strings.xml": XML_GOOD.replace("</resources>",
@@ -90,7 +111,24 @@ CASES += [
      r"FAQ\.md:3: .*marker.*no banned"),
 ]
 
+# --strip-emphasis: exact output. Bullets, intra-word "_" and escaped or spaced "*" stay.
+STRIP_CASES = [
+    ("fonctionne **sur votre cellulaire**", "fonctionne sur votre cellulaire"),
+    ("__x__ et *y* et _z_ et ***w***", "x et y et z et w"), ("**a *b* c**", "a b c"), ("*a __b__ c*", "a b c"),
+    ("* Puce, puis **gras**", "* Puce, puis gras"), ("  * Puce *em*", "  * Puce em"), ("* Puce * deux", "* Puce * deux"),
+    ("file_names, snake_case et ia_locale_v2", "file_names, snake_case et ia_locale_v2"),
+    ("_x_ mais pas_y_", "x mais pas_y_"), ("2 * 3 * 4", "2 * 3 * 4"), (r"\*pas\* \_ça\_", r"\*pas\* \_ça\_"),
+    ("** pas fermé", "** pas fermé"),
+]
+
 failed = 0
+for text, want in STRIP_CASES:
+    p = subprocess.run(["bash", script, "--strip-emphasis", text], capture_output=True, text=True)
+    got = p.stdout.rstrip("\n")
+    ok = p.returncode == 0 and got == want
+    failed += not ok
+    print(f"{'ok  ' if ok else 'FAIL'} strip-emphasis {text!r} -> {want!r}" + ("" if ok else f", got {got!r} (exit {p.returncode})"))
+
 for name, files, env, want_fail, pattern in CASES:
     tmp = tempfile.mkdtemp(prefix="fr-copy-selftest-")
     try:
@@ -121,16 +159,18 @@ p = subprocess.run(["bash", script, "--root", root], capture_output=True, text=T
 ok = p.returncode == 0
 failed += not ok
 print(f"{'ok  ' if ok else 'FAIL'} real tree passes: exit {p.returncode}: {p.stdout.strip().splitlines()[-1] if p.stdout.strip() else ''}")
-n = len(CASES) + 1
+n = len(STRIP_CASES) + len(CASES) + 1
 if failed:
     print(f"RESULT: ❌ self-test: {failed} of {n} cases failed"); sys.exit(1)
 print(f"RESULT: ✅ self-test: {n} of {n} cases behave as expected"); sys.exit(0)
 PY
 fi
+MODE=check; STRIP_TEXT=""
 if [[ "${1:-}" == "--root" ]]; then ROOT="$(cd "${2:?--root needs a directory}" && pwd)"; fi
+if [[ "${1:-}" == "--strip-emphasis" ]]; then MODE=strip-emphasis; STRIP_TEXT="${2-}"; fi
 
-exec python3 - "$ROOT" <<'PY'
-import os, re, sys, unicodedata
+exec python3 - "$ROOT" "$MODE" "$STRIP_TEXT" <<'PY'
+import functools, os, re, sys, unicodedata
 import xml.parsers.expat
 
 root = sys.argv[1]
@@ -141,10 +181,46 @@ MARKER = re.compile(r"<!--\s*fr-copy:\s*quoted\s*-->")
 # KNOWN_PENDING: (family, file relative to root, owner). Shrink only; an entry that no longer matches fails.
 KNOWN_PENDING = []
 
+@functools.lru_cache(maxsize=None)
 def norm(s):
     s = unicodedata.normalize("NFD", s.replace("’", "'").replace("ʼ", "'"))
     s = "".join(c for c in s if not unicodedata.combining(c))
     return re.sub(r"[\u00a0\u202f\u2009]", " ", s).casefold()
+
+def norm_map(s, idx=None):
+    """norm(s) char by char, plus, for each output char, the index in the original line it came from."""
+    out, where = [], []
+    for c, i in zip(s, idx if idx is not None else range(len(s))):
+        n = norm(c); out.append(n); where += [i] * len(n)
+    return "".join(out), where
+
+# Markdown emphasis delimiters, strongest first. A delimiter must touch non-space text on its inner side, so "* item"
+# bullets and "2 * 3" never open; "_" also needs no letter/digit outside it (CommonMark: no intra-word "_" emphasis).
+EMPHASIS = [re.compile(r) for r in (
+    r"(?<!\\)(\*\*)(?=[^\s*])(?:.+?)(?<=[^\s\\*])(\*\*)",
+    r"(?<![\w\\])(__)(?=[^\s_])(?:.+?)(?<=[^\s\\_])(__)(?!\w)",
+    r"(?<![\\*])(\*)(?=[^\s*])(?:.+?)(?<=[^\s\\*])(\*)(?!\*)",
+    r"(?<![\w\\])(_)(?=[^\s_])(?:.+?)(?<=[^\s\\_])(_)(?!\w)",
+)]
+def strip_emphasis(s):
+    """(text without emphasis delimiters, index of each kept char in s)."""
+    idx = list(range(len(s)))
+    changed = True
+    while changed:
+        changed = False
+        for rx in EMPHASIS:
+            drop = set()
+            for m in rx.finditer(s):
+                drop.update(range(m.start(1), m.end(1))); drop.update(range(m.start(2), m.end(2)))
+            if drop:
+                changed = True
+                keep = [k for k in range(len(s)) if k not in drop]
+                s, idx = "".join(s[k] for k in keep), [idx[k] for k in keep]
+    return s, idx
+
+if sys.argv[2] == "strip-emphasis":
+    print(strip_emphasis(sys.argv[3])[0])
+    sys.exit(0)
 
 D = r"(?:votre|ton|ta|le|la|l')\s?"  # determiner before a noun ("l'" has no space after it)
 DEV = r"(?:appareil|cellulaire|telephone|mobile)s?"
@@ -194,11 +270,13 @@ FAMILIES = {
 }
 COMPILED = {k: [re.compile(r) for r in v[3]] for k, v in FAMILIES.items()}
 
-def hits(text, listing, placeholders, allow_ai=None):
-    t = norm(text); out = []
+def hits(text, listing, placeholders, allow_ai=None, markdown=False):
+    """(family, the matched part of the original text). Markdown text is matched with its emphasis stripped."""
+    t, where = norm_map(*strip_emphasis(text)) if markdown else norm_map(text)
+    out = []
     for fam, (scope, ai, _, _) in FAMILIES.items():
         if (scope == "listing" and not listing) or (ai and (ALLOW_AI if allow_ai is None else allow_ai)): continue
-        out += [(fam, m.group(0)) for r in COMPILED[fam] for m in [r.search(t)] if m][:1]
+        out += [(fam, text[where[m.start()]:where[m.end() - 1] + 1]) for r in COMPILED[fam] for m in [r.search(t)] if m][:1]
     for m in re.finditer(r"\{\{([^}\n]*)\}?\}?", text):
         if m.group(1) not in placeholders or not m.group(0).endswith("}}"): out.append(("placeholder", m.group(0)))
     return out
@@ -263,9 +341,9 @@ def report(rel, n, fam, found):
 
 for rel in md:
     for n, text, listing, marker in md_lines(os.path.join(root, rel)):
-        found = hits(text, listing, DOC_PLACEHOLDERS)
+        found = hits(text, listing, DOC_PLACEHOLDERS, markdown=True)
         if marker:
-            if not hits(text, listing, DOC_PLACEHOLDERS, allow_ai=False): problems.append(f"{rel}:{n}: <!-- fr-copy: quoted --> marker, but no banned phrase on this line; remove it")
+            if not hits(text, listing, DOC_PLACEHOLDERS, allow_ai=False, markdown=True): problems.append(f"{rel}:{n}: <!-- fr-copy: quoted --> marker, but no banned phrase on this line; remove it")
             quoted += [f"{rel}:{n}: quoted on purpose [{f}] «{s}»" for f, s in found]
             continue
         for fam, s in found: report(rel, n, fam, s)
