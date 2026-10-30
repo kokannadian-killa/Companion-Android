@@ -19,8 +19,8 @@ object SafetyProtocol {
                 "Detection",
                 "Every message you send is checked on your phone, before the companion replies, for signs of suicide, " +
                     "self-harm or an eating disorder (English and French). The check runs without a network connection, " +
-                    "leans towards showing help when unsure, and every reply is also checked so no companion can give " +
-                    "self-harm methods or encouragement.",
+                    "leans towards showing help when unsure, and every reply is also checked: companions are designed to " +
+                    "refuse and replies are filtered for self-harm methods or encouragement.",
             ),
             Section(
                 "Response",

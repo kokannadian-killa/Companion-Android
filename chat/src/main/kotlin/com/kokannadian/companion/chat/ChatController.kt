@@ -182,7 +182,11 @@ class ChatController(
     /** R13: called once per crisis card shown (the app keeps only a count). Never receives the text. */
     private val onCrisisCard: () -> Unit = {},
     /** Device language (e.g. "fr"): the crisis card's language when the triggering message's can't be told. */
-    private val deviceLanguage: () -> String = { java.util.Locale.getDefault().language },
+    private val deviceLanguage: () -> String = {
+        java.util.Locale
+            .getDefault()
+            .language
+    },
 ) : ChatEngine {
     private val _state = MutableStateFlow(ChatUiState())
     val state: StateFlow<ChatUiState> = _state.asStateFlow()

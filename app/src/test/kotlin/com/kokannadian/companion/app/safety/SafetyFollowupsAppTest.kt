@@ -1,0 +1,169 @@
+package com.kokannadian.companion.app.safety
+
+import android.app.Application
+import android.os.Looper
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.test.core.app.ApplicationProvider
+import com.kokannadian.companion.app.chat.ChatHeader
+import com.kokannadian.companion.chat.compliance.AiNoticeSchedule
+import com.kokannadian.companion.chat.compliance.ComplianceCopy
+import com.kokannadian.companion.chat.compliance.InMemoryAiNoticeStore
+import com.kokannadian.companion.chat.safety.CrisisResources
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import java.io.File
+import java.time.ZoneId
+import java.util.concurrent.TimeUnit
+
+/** Store's #59 follow-ups, app side: items 1 (wiring), 2 (card language), 3 (R1 label layout), 4 (banner gating). */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class SafetyFollowupsAppTest {
+    private val app: Application = ApplicationProvider.getApplicationContext()
+    private val main = File("src/main/kotlin/com/kokannadian/companion/app")
+
+    // ---- (1) wiring ----
+
+    @Test fun `1 the app's controller uses the on-device second check`() {
+        val s = File(main, "chat/ChatSession.kt").readText()
+        assertTrue(s.contains("crisisSecondCheck = LlmYesNoCrisisCheck.onDevice(engine = { localEngine })"))
+    }
+
+    // ---- (2) crisis card language ----
+
+    @Test fun `2 crisis card words and labels in french, numbers unchanged`() {
+        for (set in CrisisResources.ALL) {
+            val en = CrisisCardText.of(localizedResources(app, "en"), set)
+            val fr = CrisisCardText.of(localizedResources(app, "fr"), set)
+            // English strings match the bundled English labels (one source of truth for the wording).
+            assertEquals(set.contacts.map { it.label }, en.labels)
+            assertEquals(set.headline, en.headline)
+            assertEquals(set.emergencyNote, en.emergencyNote)
+            assertEquals("Support is available", en.title)
+            assertEquals("Du soutien est disponible", fr.title)
+            assertNotEquals(en.headline, fr.headline)
+            assertEquals(set.contacts.size, fr.labels.size)
+            fr.labels.zip(en.labels).forEach { (f, e) -> assertNotEquals(e, f) }
+            set.contacts.forEach { assertTrue(it.key, CrisisCardText.labelRes(it.key) != null) }
+        }
+        val fr = CrisisCardText.of(localizedResources(app, "fr"), CrisisResources.CANADA)
+        assertEquals(listOf("Appeler le 9-8-8", "Texter le 9-8-8", "Visiter 988.ca"), fr.labels)
+        assertEquals("Si tu es en danger immédiat, appelle le 911.", fr.emergencyNote)
+        // No language on the message = the device's.
+        assertEquals(app.resources, localizedResources(app, null))
+    }
+
+    @Test fun `2 values-fr has every crisis string and nothing else is half translated`() {
+        val names = Regex("<string name=\"([a-z0-9_]+)\"")
+        val en = names.findAll(File("src/main/res/values/strings_crisis.xml").readText()).map { it.groupValues[1] }.toSet()
+        val fr = names.findAll(File("src/main/res/values-fr/strings_crisis.xml").readText()).map { it.groupValues[1] }.toSet()
+        assertEquals(en, fr)
+        assertEquals(listOf("strings_crisis.xml"), File("src/main/res/values-fr").list()!!.toList())
+        val card = File(main, "safety/SafetyCards.kt").readText()
+        assertTrue(card.contains("SystemCard.CRISIS -> CrisisCard(message.text, message.language)"))
+        assertFalse(card.contains("\"Support is available\""))
+        assertTrue(ComplianceCopy.CRISIS_LINE_FR.isNotBlank())
+    }
+
+    // ---- (3) R1 label under the name, never truncated ----
+
+    private class Layouts {
+        var label: TextLayoutResult? = null
+        var name: TextLayoutResult? = null
+    }
+
+    private fun renderHeader(
+        name: String,
+        withTrial: Boolean,
+    ): Layouts {
+        val out = Layouts()
+        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+        activity.setContent {
+            MaterialTheme {
+                ChatHeader(name, onLabelLayout = { out.label = it }, onNameLayout = { out.name = it }) {
+                    if (withTrial) AssistChip(onClick = {}, label = { Text("Trial: 3d · 20 msgs") })
+                    TextButton(onClick = {}) { Text("Settings") }
+                }
+            }
+        }
+        repeat(5) { shadowOf(Looper.getMainLooper()).idleFor(20, TimeUnit.MILLISECONDS) }
+        return out
+    }
+
+    private fun assertLabelWhole(l: Layouts) {
+        val label = l.label!!
+        assertEquals(ComplianceCopy.AI_LABEL, label.layoutInput.text.text)
+        assertFalse("label overflows", label.hasVisualOverflow)
+        assertEquals("label cut", ComplianceCopy.AI_LABEL.length, label.getLineEnd(label.lineCount - 1))
+        val density = app.resources.displayMetrics.density
+        assertTrue("label squeezed to ${label.size.width}px", label.size.width / density >= 100)
+        assertEquals(1, l.name!!.lineCount)
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h568dp", fontScale = 2.0f)
+    fun `3 at 320dp and font scale 2 the AI label wraps whole and a long name ellipsizes`() {
+        val l = renderHeader("Maximiliana-Josephine the Magnificent", withTrial = true)
+        assertLabelWhole(l)
+        assertTrue(l.name!!.isLineEllipsized(0))
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h568dp", fontScale = 1.3f)
+    fun `3 at 320dp and font scale 1_3 the label is whole`() = assertLabelWhole(renderHeader("Maya", withTrial = true))
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun `3 on a common phone width the label is whole next to the actions`() {
+        val l = renderHeader("Maya", withTrial = true)
+        assertLabelWhole(l)
+        assertFalse(l.name!!.isLineEllipsized(0))
+    }
+
+    // ---- (4) no banner behind the age gate / notice / onboarding ----
+
+    @Test fun `4 the session banner waits for the first-run screens and shows once`() {
+        val store = InMemoryAiNoticeStore()
+        var now = 1_800_000_000_000L
+        var done = false
+        val gate = AiNoticeGate(AiNoticeSchedule(store, { now }, { ZoneId.of("UTC") })) { done }
+        repeat(3) {
+            // onNewIntent -> greet() while the age screen or AI notice is up
+            assertFalse(gate.ready)
+            assertEquals(AiNoticeSchedule.Due.NONE, gate.check())
+            assertEquals(AiNoticeSchedule.Due.NONE, gate.checkReminderOnly())
+            now += 60_000
+        }
+        assertNull(store.lastNoticeAt) // nothing queued or used up
+        assertNull(store.lastActivityAt)
+        done = true // screens done, ChatScreen greets
+        assertEquals(AiNoticeSchedule.Due.SESSION_START, gate.check())
+        now += 60_000
+        assertEquals(AiNoticeSchedule.Due.NONE, gate.check()) // a later overlay tap: no second banner
+    }
+
+    @Test fun `4 greet does nothing until the first-run screens are done`() {
+        val s = File(main, "chat/ChatSession.kt").readText()
+        assertTrue(Regex("fun greet\\(\\) =\\s*scope.launch \\{\\s*if \\(!aiNotice.ready\\) return@launch").containsMatchIn(s))
+        assertTrue(
+            Regex(
+                "AiNoticeGate\\(AiNoticeSchedule\\(safety\\)\\) \\{\\s*SafetyGate.next\\(safety, safety.noticeAcknowledged\\) == SafetyStep.READY && onboarding.done",
+            ).containsMatchIn(s),
+        )
+    }
+}

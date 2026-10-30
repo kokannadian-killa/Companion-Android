@@ -31,10 +31,17 @@ class AppComplianceTest {
             .find(File("src/main/res/values/strings.xml").readText())!!
             .groupValues[1]
 
-    @Test fun `R01 header label is the STORE wording and always shown next to the name`() {
+    @Test fun `R01 header label is the STORE wording and always shown under the name`() {
         assertEquals(ComplianceCopy.AI_LABEL, string("companion_ai_label"))
         val chat = src("chat/ChatScreen.kt")
-        assertTrue(Regex("Text\\(name, style = MaterialTheme.typography.titleLarge\\)\\s*AiLabel\\(name").containsMatchIn(chat))
+        assertTrue(chat.contains("ChatHeader(name) {"))
+        assertEquals(2, Regex("CompanionNameWithAiLabel\\(name, Modifier").findAll(src("chat/ChatHeader.kt")).count())
+        val header = src("companion/AiDisclosure.kt").substringAfter("fun CompanionNameWithAiLabel(")
+        assertTrue(
+            Regex(
+                "Column\\(modifier\\) \\{\\s*Text\\(\\s*name,[\\s\\S]{0,200}maxLines = 1,\\s*overflow = TextOverflow.Ellipsis,\\s*\\)\\s*AiLabel\\(name",
+            ).containsMatchIn(header),
+        )
     }
 
     @Test fun `R02 R03 banner is checked when chat opens, before each message and on the periodic tick`() {

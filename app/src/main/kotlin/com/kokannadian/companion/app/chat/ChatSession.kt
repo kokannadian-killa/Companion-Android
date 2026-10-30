@@ -7,17 +7,21 @@ import com.kokannadian.companion.R
 import com.kokannadian.companion.actions.ActionTools
 import com.kokannadian.companion.app.licensing.Licensing
 import com.kokannadian.companion.app.licensing.SendGate
+import com.kokannadian.companion.app.onboarding.OnboardingPrefs
+import com.kokannadian.companion.app.safety.AiNoticeGate
+import com.kokannadian.companion.app.safety.SafetyGate
 import com.kokannadian.companion.app.safety.SafetyPrefs
+import com.kokannadian.companion.app.safety.SafetyStep
 import com.kokannadian.companion.app.settings.ActiveCompanion
 import com.kokannadian.companion.app.settings.CompanionSettings
 import com.kokannadian.companion.chat.ChatController
 import com.kokannadian.companion.chat.EchoLlmBackend
 import com.kokannadian.companion.chat.PersonaPrompt
-import com.kokannadian.companion.chat.llm.LlmEngine
-import com.kokannadian.companion.chat.safety.LlmYesNoCrisisCheck
 import com.kokannadian.companion.chat.compliance.AiNoticeSchedule
+import com.kokannadian.companion.chat.llm.LlmEngine
 import com.kokannadian.companion.chat.report.ReportStore
 import com.kokannadian.companion.chat.report.ReportsRepository
+import com.kokannadian.companion.chat.safety.LlmYesNoCrisisCheck
 import com.kokannadian.companion.core.avatar.restingState
 import com.kokannadian.companion.core.companion.CompanionRoster
 import com.kokannadian.companion.core.overlay.OverlayHooks
@@ -74,7 +78,13 @@ class ChatSession private constructor(
     val safety = SafetyPrefs.get(app)
 
     /** R2/R3: AI banner at the start of each session and again every 2h45m of continuous use. */
-    private val aiNotice = AiNoticeSchedule(safety)
+    private val onboarding = OnboardingPrefs(app)
+
+    // R2/R3: nothing is checked or queued until the age screen, the AI notice and onboarding are done (AiNoticeGate).
+    private val aiNotice =
+        AiNoticeGate(AiNoticeSchedule(safety)) {
+            SafetyGate.next(safety, safety.noticeAcknowledged) == SafetyStep.READY && onboarding.done
+        }
 
     /**
      * The loaded on-device engine (llama.cpp), once native inference is wired in; null until then. Used only for the
@@ -150,9 +160,13 @@ class ChatSession private constructor(
         }
     }
 
-    /** WAVE, then resting. Called each time a chat surface opens. */
+    /**
+     * WAVE, then resting. Called each time a chat surface opens. While a first-run screen is up (age, AI notice,
+     * onboarding) it does nothing, so an overlay tap can't queue a banner behind them; ChatScreen greets once it appears.
+     */
     fun greet() =
         scope.launch {
+            if (!aiNotice.ready) return@launch
             checkAiNotice()
             controller.greet()
         }

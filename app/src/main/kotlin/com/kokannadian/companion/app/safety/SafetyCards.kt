@@ -109,7 +109,16 @@ data class CrisisCardText(
                 title = res.getString(R.string.crisis_card_title),
                 headline = res.getString(headlineRes(set.region)),
                 labels = set.contacts.map { c -> labelRes(c.key)?.let(res::getString) ?: c.label },
-                emergencyNote = res.getString(if (set.region == "US" || set.region == "CA") R.string.crisis_note_911 else R.string.crisis_note_local),
+                emergencyNote =
+                    res.getString(
+                        if (set.region == "US" ||
+                            set.region == "CA"
+                        ) {
+                            R.string.crisis_note_911
+                        } else {
+                            R.string.crisis_note_local
+                        },
+                    ),
             )
 
         @StringRes
