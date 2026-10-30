@@ -116,6 +116,24 @@ class ResumeOverlayTest {
         assertTrue(what, cond())
     }
 
+    /**
+     * For the one test on the real [Dispatchers.IO] hop: waits for a **real** thread without moving virtual time
+     * (`idle()` runs only what is already due, so the 12 s hint timeout and the 2-minute expiry can't fire however long
+     * the IO thread takes under load). Polls until [cond] or the [HANG_GUARD_MS] wall cap, which only catches a hang.
+     */
+    private fun waitForIoThread(
+        what: String,
+        cond: () -> Boolean,
+    ) {
+        val looper = shadowOf(Looper.getMainLooper())
+        val wallEnd = System.currentTimeMillis() + HANG_GUARD_MS
+        while (!cond() && System.currentTimeMillis() < wallEnd) {
+            looper.idle()
+            if (!cond()) Thread.sleep(5)
+        }
+        assertTrue("$what (real IO thread, ${HANG_GUARD_MS / 1000} s cap)", cond())
+    }
+
     private fun remember(
         pkg: String = app.packageName,
         savedAt: Long = System.currentTimeMillis(),
@@ -289,6 +307,34 @@ class ResumeOverlayTest {
             session.tools.pendingRequests.value
                 .isEmpty(),
         )
+    }
+
+    /**
+     * Same flow as [tappingMayaAsksForAFreshCardAndOpensTheChat] but on the app's real [Dispatchers.IO], so the
+     * thread hop in ChatSession.resume (ready + clear) stays covered. Deterministic: every IO-dependent step waits on its
+     * condition ([waitForIoThread], no virtual time while waiting); only the card's word-by-word stream, which runs on
+     * the main looper, gets virtual time ([settle] until the turn ends).
+     */
+    @Test fun realIoDispatcherHopShowsTheHintAndClearsTheEntry() {
+        session.io = Dispatchers.IO
+        remember()
+        val s = startOverlay()
+        waitForIoThread("hint after ready() on IO") { s.resumeHintForTest != null }
+        s.onTap()
+        waitForIoThread("card after ready() on IO") {
+            session.tools.pendingRequests.value
+                .isNotEmpty()
+        }
+        settle { !session.controller.state.value.busy } // the prompt streams on the main looper's clock
+        waitForIoThread("entry cleared by clear() on IO") { pending.get() == null }
+        assertEquals(
+            ToolNames.START_TIMER,
+            session.tools.pendingRequests.value
+                .single()
+                .tool,
+        )
+        assertNull(s.resumeHintForTest)
+        nothingRan(s)
     }
 
     @Test fun settleUsesVirtualTimeAndStaysUnderTheHintTimeout() {

@@ -63,7 +63,7 @@ class ListCancelAndSummaryTest {
         assertEquals("set an alarm for 12:00 AM", SetAlarmTool(g.launcher).approvalSummary("""{"hour":0,"minute":0}"""))
         assertEquals("start a 10-minute timer", StartTimerTool(g.launcher).approvalSummary("""{"seconds":600}"""))
         assertEquals(
-            "add \"Dentist\" to your calendar at 3:00 PM tomorrow",
+            "open your calendar with \"Dentist\" filled in for 3:00 PM tomorrow",
             AddCalendarEventTool(g.launcher, g.clock).approvalSummary("""{"title":"Dentist","start":"2026-10-30T15:00"}"""),
         )
         assertEquals("save a note: \"buy oat milk\"", CreateNoteTool(g.notes, g.clock).approvalSummary("""{"body":"buy oat milk"}"""))
@@ -262,4 +262,17 @@ class ListCancelAndSummaryTest {
             assertEquals("invalid_args", error(bad))
             assertEquals(2, g.store.all().size)
         }
+
+    /** ACTION_INSERT only opens the calendar app pre-filled; the card (and the expiry line built from it) never says "add". */
+    @Test fun calendarCardSaysOpenFilledInNeverAdd() {
+        val tool = AddCalendarEventTool(g.launcher, g.clock)
+        val good = tool.approvalSummary("""{"title":"Dentist","start":"2026-10-30T15:00"}""")
+        val bad = tool.approvalSummary("""{"title":""}""")
+        assertEquals("open your calendar with the event filled in", bad)
+        listOf(good, bad).forEach {
+            assertTrue(it, it.startsWith("open your calendar with "))
+            assertTrue(it, "filled in" in it)
+            assertFalse(it, Regex("""\badd(ed)?\b""", RegexOption.IGNORE_CASE).containsMatchIn(it))
+        }
+    }
 }
