@@ -39,7 +39,7 @@ How to read this:
 | 12. Sign-in details / app access | Blocked | **C14**; §3.2 is [FUTURE until the model ships] (7c, Persona) | Ko; Store updates §3.2 |
 | 13. Content rating | Blocked | **C16** (rating target). Draft answers: [LISTING.md §2](LISTING.md) | Ko |
 | 14. Target audience | Blocked | **C1** CONFLICT: Ko chose 13+, but the app's age gate (PR #59, `be2f783`) locks out under-18s | Ko, Lead |
-| 15. Data safety | Blocked | **C9** (emailed reports) and **C8** (retention); [DATA_SAFETY.md](DATA_SAFETY.md) | Ko |
+| 15. Data safety | Blocked | **C9** (emailed reports) and **C8** (retention); [DATA_SAFETY.md](DATA_SAFETY.md); deletion questions answered in DATA_SAFETY §8 (no account-deletion URL needed) | Ko |
 | 16. Advertising ID: No | To do | Answer ready: no `AD_ID` in the merged manifest (§0) | Ko |
 | 17. Remaining declarations | To do | Answers in step 17 and §3.1; Console wording **[CONSOLE?]** | Ko |
 | 18. Foreground-service declaration | Blocked | **C13** (ship the overlay). Then close or accept the §1 GAPs and record the §1.6 video (§7 item 5) | Ko (C13). Unclear who records the video: the repo doesn't name an owner (§1.7 points to QA's steps) |
@@ -341,7 +341,7 @@ The full draft answers and reasoning are in [LISTING.md §2](LISTING.md). In sho
 12. **Sign-in details / App access:** §3.2.
 13. **Content rating:** §4 and [LISTING.md §2](LISTING.md).
 14. **Target audience and content:** 13+ only ([LISTING.md §2](LISTING.md)).
-15. **Data safety:** [DATA_SAFETY.md](DATA_SAFETY.md). **[DECISION]** the emailed-reports entry ([REPORTING.md §10.3](REPORTING.md)).
+15. **Data safety:** [DATA_SAFETY.md](DATA_SAFETY.md). **[DECISION]** the emailed-reports entry ([REPORTING.md §10.3](REPORTING.md)). **Deletion questions** ([DATA_SAFETY.md §8](DATA_SAFETY.md#8-data-deletion-and-account-deletion-checked-live-2026-10-30), checked live 2026-10-30): no account-deletion URL is needed, because the app has no accounts; answer **No** to account creation. *"Do you provide a way for users to request that their data is deleted?"* only appears if the first question is **Yes** (Form B, C9). Then answer **Yes**: email `{{contact_email}}`, with the 90-day mailbox deletion (C8). No separate deletion web page is needed. Privacy policy §6 already lists every way to delete data. **[NOT LEGAL ADVICE]**
 16. **Advertising ID:** No. The merged manifest has no `AD_ID` permission ([PC/6048248](https://support.google.com/googleplay/android-developer/answer/6048248?hl=en)) **[CONSOLE?]**.
 17. **Remaining declarations:** answer the government, financial features, health and news questions as "No" or "Not applicable" **[CONSOLE?]**. Answer any AI question per §3.1.
 18. **Foreground service declaration:** only once the overlay ships (§1) **[FUTURE]**.
