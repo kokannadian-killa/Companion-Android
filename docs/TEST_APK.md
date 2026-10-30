@@ -40,7 +40,7 @@ steps the smoke already did). If any smoke step fails, stop and send the results
 | S3 | Type **make a note: buy oat milk**, tap **Allow**, then type **what notes do I have?** | A card with **Allow** and **Not now**. After Allow, "buy oat milk" is listed once. | 15 | ☐ PASS ☐ FAIL |
 | S4 | Type **remind me in 2 minutes to stretch**, tap **Allow**, then lock the phone. | `Reminder set: "stretch" at …`, then a Reminder notification about 2 minutes later. | 21–22 | ☐ PASS ☐ FAIL |
 | S5 | While you wait: type **set an alarm for** a time 3 minutes from now, tap **Allow**. | The Clock app has the alarm and it rings on time. | 57 | ☐ PASS ☐ FAIL |
-| S6 | Type **add dentist to my calendar tomorrow at 3pm**, tap **Allow**, then tap **Save** in the Calendar app. | Calendar opens with the event filled in. After Save, it's in your calendar tomorrow at 3 PM. Delete it afterwards if you like. | 59–60 | ☐ PASS ☐ FAIL |
+| S6 | Type **add dentist to my calendar tomorrow at 3pm**, tap **Allow**, then tap **Save** in the Calendar app. | Calendar opens with the event filled in. After Save, it's in your calendar tomorrow at 3 PM. Delete it afterwards if you like. **[KNOWN]** ([K18](qa/KNOWN-ISSUES.md#k18)) Her reply after Allow may still say "Added "dentist" to your calendar", "… is on your calendar" or "Booked: …". The app only opened your calendar with the event filled in; nothing is saved until you tap Save there. | 59–60 | ☐ PASS ☐ FAIL |
 | S7 | **Settings › Permissions › Show Maya on your home screen**: turn it on and allow **Display over other apps**. Press Home, then tap Maya once. | She walks along the bottom of the home screen. The tap opens the chat, or a **Tap to open the chat** notification you can tap. | 81–83 | ☐ PASS ☐ FAIL |
 | S8 | Go Home. Press and hold Maya for about half a second. Allow the microphone, then **hold** "Hold to talk", say "hello there", and let go. | The **Talk to Maya** screen opens. It listens only while you hold. Her reply shows (`You said: "hello there"…`), then the screen closes. | 102–104 | ☐ PASS ☐ FAIL |
 | S9 | **Settings › About › Open-source licences**. Tap any row. | A list of libraries, models and voices. Each one opens its licence text. | 129 | ☐ PASS ☐ FAIL |
@@ -187,8 +187,8 @@ About 15 minutes. Any Android version.
 | 57 | Type **set an alarm for** a time 3 minutes from now (for example **set an alarm for 9:15pm**) and tap **Allow**. | The Clock app has the alarm, and it rings at that time. | Any | ☐ PASS ☐ FAIL |
 | 58 | Type **set a timer for 90 seconds** and tap **Allow**. | Clock shows a 1:30 timer counting down, and it goes off. | Any | ☐ PASS ☐ FAIL |
 | 59 | Type **add dentist to my calendar tomorrow at 3pm** | A card with only **Allow** and **Not now**. There's **no** "don't ask again", "always allow" or "skip next time". | Any | ☐ PASS ☐ FAIL |
-| 60 | Tap **Allow**, check the event, then tap **Save** in the Calendar app. | Your Calendar app opens a **new event already filled in** (dentist, tomorrow, 3 PM). Nothing is saved until **you** tap Save. After Save, the event is in your calendar. Delete it afterwards if you like. | Any | ☐ PASS ☐ FAIL |
-| 61 | Do step 59 again, then tap **Not now**. | A card asks again. She never adds a calendar event without asking. | Any | ☐ PASS ☐ FAIL |
+| 60 | Tap **Allow**, check the event, then tap **Save** in the Calendar app. | Your Calendar app opens a **new event already filled in** (dentist, tomorrow, 3 PM). Nothing is saved until **you** tap Save. After Save, the event is in your calendar. Delete it afterwards if you like. **[KNOWN]** ([K18](qa/KNOWN-ISSUES.md#k18)) Her reply after Allow may still say "Added "dentist" to your calendar", "… is on your calendar" or "Booked: …". The app only opened your calendar with the event filled in; nothing is saved until you tap Save there. | Any | ☐ PASS ☐ FAIL |
+| 61 | Do step 59 again, then tap **Not now**. | A card asks again. She never opens your calendar with an event filled in without asking. | Any | ☐ PASS ☐ FAIL |
 | 62 | Type **open Calculator** and tap **Allow**. | Calculator opens. | Any | ☐ PASS ☐ FAIL |
 
 ## Part 6. When she can't do it: denied permissions and missing apps
@@ -207,7 +207,7 @@ something worked when it didn't. The full table of expected messages is in [TOOL
 | 69 | In **Settings › Apps › Companion › Notifications**, leave notifications on but turn off **only the Reminders** category. Ask **remind me in 5 minutes to stretch** and tap **Allow**. | She says reminder notifications are turned off for this app in Settings. **what are my reminders?** doesn't list it. Turn Reminders back on. | 8+ (categories may be hidden on some phones) | ☐ PASS ☐ FAIL |
 | 70 | With notifications **off** (and Alarms & reminders off on Android 12+): type **what are my reminders?**, **cancel the** (any) **reminder**, **make a note: test**, **what notes do I have?**, then delete "test" in **Settings › Reminders & Notes**. Turn everything back on afterwards. | All of these work normally, because none of them needs notifications or alarms. | Any | ☐ PASS ☐ FAIL |
 | 71 | Disable the Clock app (**Settings › Apps › Clock › Disable**; if it can't be disabled, write **skipped**). Type **set an alarm for 7am** and **set a timer for 1 minute**, and tap **Allow** for each. | For each, she says she couldn't find a clock app and offers to get **Clock** from the Play Store. She does **not** say the alarm or timer was set. Re-enable Clock. | Any | ☐ PASS ☐ FAIL ☐ skipped |
-| 72 | Disable the Calendar app the same way (or write **skipped**). Type **add dentist to my calendar tomorrow at 3pm** and tap **Allow**. | She says she couldn't find a calendar app and offers the Play Store. Nothing was added. Re-enable Calendar. | Any | ☐ PASS ☐ FAIL ☐ skipped |
+| 72 | Disable the Calendar app the same way (or write **skipped**). Type **add dentist to my calendar tomorrow at 3pm** and tap **Allow**. | She says she couldn't find a calendar app and offers the Play Store. No calendar opens, so nothing is filled in or saved. Re-enable Calendar. | Any | ☐ PASS ☐ FAIL ☐ skipped |
 | 73 | With Calendar enabled, check **Settings › Apps › Companion › Permissions**. Then do step 72 again. | There is **no** Calendar permission. The calendar opens with the event filled in, and she never asks for a calendar permission. | Any | ☐ PASS ☐ FAIL |
 | 74 | Type **open Blorptastic** (a made-up app). | She says she can't find it, or offers a Play Store search. It never installs anything and never crashes. | Any | ☐ PASS ☐ FAIL |
 
@@ -350,7 +350,9 @@ Do this **last**. It clears Companion's data (chat, notes, reminders and reports
 - **A "Don't ask again" switch.** There isn't one. Step 59 only checks that the calendar never offers one.
 - **Store screenshots.** Play screenshots **02** (reminder) and **05** (dark, calendar card) need a **retake**: they
   were captured before #101's fix and show the approval ask twice (as a chat bubble and on the card). Step 16 checks
-  the fixed behaviour on the phone. The frames are listed in
+  the fixed behaviour on the phone. Screenshot **03** (onboarding **Here's what I can do**, the Abilities page) also
+  needs a retake: it still shows the old "Add events to your calendar", which #119 changed to "Open your calendar with
+  the event filled in". The frames are listed in
   [store-assets/screenshots/README.md](store-assets/screenshots/README.md).
 
 ## How to send results back
