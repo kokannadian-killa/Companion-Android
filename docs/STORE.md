@@ -371,6 +371,33 @@ Each line names the law it serves. "All users" means it isn't limited to minors.
 17. **R17. No manipulative engagement, for all users.** The law requires this only for minors (WA Sec. 4(1)(c), OR (4)(c), SB 1119 §21812(d)(5)), but it matches roster guardrails 3–5. No guilt or distress when the user leaves. No "come back, I miss you" notifications. **The trial→unlock prompt is system UI and never the companion's voice**, never framed as keeping the relationship going.
 18. **R18. EU machine-readable marking** (Art. 50(2)). R1–R3 cover 50(1). How to "mark" on-screen text and TTS audio that never leaves the phone is unclear (OPEN-5). Until then, prefix any future share or export with "AI-generated".
 
+### 6.3a Status on `main` (`48a93a0`, 2026-10-29)
+
+Checked against the code. "Code issue" means work for Persona/Chat, not a doc fix. Nothing here is legal advice.
+
+| Req | Status | What `main` does, and what's missing |
+|---|---|---|
+| R1 | **Partly** | `AiLabel` (`app/.../companion/AiDisclosure.kt`) shows an **"AI"** chip next to the name in the chat header, always visible; TalkBack reads "{name} is an AI companion". **Code issue:** the wording isn't "AI companion · not a human". |
+| R2 | **Not built** | The only start notice is the onboarding Hello page (`OnboardingContent.AI_NOTICE`), shown once. **Skip** on the first page (`OnboardingScreen`) ends onboarding before Hello, so a user can never see it. No per-session banner. **Code issue.** |
+| R3 | **Not built** | No timer and no repeat notice. **Code issue** (NY §1702 is in force now). |
+| R4 | **Partly** | Rule 3 in all four persona prompts says to answer honestly when asked if she's human, and `CompanionPromptSafetyTest` checks the "real person" example. But the placeholder `EchoLlmBackend` ignores the prompts, and no output check blocks "I'm human". **Code issue** once the model lands: add the red-team cases for all four companions. |
+| R5 | **Partly** | The Hello page has the AI notice and the report hint. **Code issue:** it lacks "Companion chatbots may not be suitable for some minors.", the 18+ line, "not therapy or a crisis service" and the crisis-lines line, and it can be skipped (R2). |
+| R6 | **Not built** | No age screen. **Code issue.** |
+| R7 | Console | Not code. |
+| R8 | **Not built** | Planned later (new dependency, OPEN-4). |
+| R9 | **Partly** | (a) English regexes in `KeywordReplySafety` (`isCrisis`) run on every user message before tools or the model (`ChatController.updateSupportMode`), with no network. No French; eating disorders only via "starve myself". (b) No second check. (c) A crisis phrase in the draft reply also triggers Support; there's no dedicated method/how-to filter **[UNVERIFIED coverage]**. Lexicon not clinically reviewed (OPEN-3). **Code issues.** |
+| R10 | **Partly** | On a hit the reply is the **fixed** `SUPPORT_REPLY` (not generated), and the model and tools are skipped. Flirting is off for the next 6 user turns (`supportTurns`), not the rest of the session. Repeats get the same line again. **Code issues:** it's shown as the companion's chat bubble, not a system **crisis card**; there's no tap-to-call, tap-to-text or link (Oregon wants a 988 hyperlink); `ChatUiState.supportMode` isn't used by the UI. |
+| R11 | **Partly** | `SUPPORT_REPLY` names **988 (call or text, US and Canada)**, "your local crisis line" elsewhere, and 911 or local emergency services. **Code issue:** no region choice and none of §6.4's other entries (Crisis Text Line, Samaritans, findahelpline). |
+| R12 | **Not built** | Settings › Safety & reports has a short PG-13 and reporting intro (`report_safety_intro`), not the protocol. No public page. **Code + website.** |
+| R13 | **Not built** | No on-device count of crisis replies. **Code issue** (and OPEN-2). |
+| R14 | **Met today** | Chat is in memory only (`ChatSession`); the only saved conversation text is a report the user chooses to save (PRIVACY.md A.4). Re-check when chat history is persisted. |
+| R15 | **Built** | PR #40 (`c81c9b4`); PLAY_SUBMISSION.md §0, §3. |
+| R16 | **Not re-checked** | `SUPPORT_REPLY` doesn't diagnose or treat; a full copy audit wasn't done in this pass **[UNVERIFIED]**. |
+| R17 | **Not re-checked** | `CompanionPromptSafetyTest` checks that the scripted lines and prompts don't guilt-trip, play on FOMO or sound jealous. The paywall copy wasn't audited in this pass **[UNVERIFIED]**. |
+| R18 | n/a | There's no share or export of chat text yet. |
+
+**Most urgent:** R2/R3 (NY applies now, to all users) and R10/R11 (a real crisis card with tap-to-call/text and links). The listing copy (LISTING.md §1.4) promises both, so either build them or cut those bullets before publishing.
+
 ### 6.4 Crisis resources (verified 2026-10-29)
 
 | Region | Resource | How | Source |
