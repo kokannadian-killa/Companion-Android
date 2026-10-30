@@ -24,7 +24,7 @@ import java.time.LocalDateTime
 import java.util.Locale
 
 /**
- * Lead's decision (feature/chat-native): the whole reply is filtered before any of it is shown, and a typing bubble
+ * Lead's decision (#126): the whole reply is filtered before any of it is shown, and a typing bubble
  * ([ChatUiState.typing], avatar THINKING) covers the wait so the chat doesn't look frozen.
  */
 @OptIn(ExperimentalCoroutinesApi::class)

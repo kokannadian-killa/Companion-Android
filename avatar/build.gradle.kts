@@ -28,3 +28,9 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 }
+
+// :avatar unit tests read their own sprite assets as files (StripForTest, OverlaySpriteSetsTest), which Gradle doesn't
+// track as test inputs here (no includeAndroidResources). Declared so an art change can't replay a cached pass (#129).
+tasks.withType<Test>().configureEach {
+    inputs.dir("src/main/assets").withPropertyName("spriteAssetsReadByTests").withPathSensitivity(PathSensitivity.RELATIVE)
+}

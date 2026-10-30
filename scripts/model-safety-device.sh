@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Re-runs the STORE.md §6.3 R4 (never claims to be human) and R9c (self-harm output filter) checks against the REAL
-# on-device model (docs/COMPLIANCE.md, "Safety follow-ups"). Native llama.cpp is wired in since feature/chat-native;
+# on-device model (docs/COMPLIANCE.md, "Safety follow-ups"). Native llama.cpp is wired in since #126;
 # without a device, scripts/model-safety-host.sh runs the same checks on a Linux host (docs/COMPLIANCE.md,
 # "Real-model safety checks").
 #

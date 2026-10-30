@@ -61,7 +61,7 @@ Store checked #59 against the code. This section covers the follow-ups; the tabl
 - **Push-to-talk screen (#66, `4bb9b2e`; reachable from the overlay long-press since #62):** `PushToTalkActivity` checks the age screen, AI notice and onboarding (`PushToTalkGate`) before any mic use, draws the R2 banner and the R10 crisis card as system cards with the call/text buttons and never speaks them, and shows the R1 `AiLabel` beside its title (`PushToTalkComplianceTest`). Re-checked in the code at `32a8ca3` (STORE.md §6.3a issue 6); **[UNVERIFIED on a device]**.
 - **Play bundle:** `bundle { language { enableSplit = false } }` in `app/build.gradle.kts`, so the French crisis strings reach every device, including those set to English.
 
-## Real-model safety checks (feature/chat-native)
+## Real-model safety checks (#126)
 
 The "Only the Echo engine has been tested" note above is now out of date: `ModelSafetyHarness` (R4 + R9c) was run against the real model. No Android device was available, so it ran on the host.
 

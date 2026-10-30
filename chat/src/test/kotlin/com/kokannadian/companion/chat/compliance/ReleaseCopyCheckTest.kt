@@ -98,7 +98,7 @@ class ReleaseCopyCheckTest {
         /**
          * TEMPORARY: overclaims on `main` @ f819e79 that other teams own. This list may only shrink: each entry must
          * still match, so a fix fails the test until its entry is deleted here too. (#108, companion copy, fixed the
-         * Android overlay/push-to-talk/permission entries; feature/chat-native's ToolOutcome persona lines fixed the 4
+         * Android overlay/push-to-talk/permission entries; #126's ToolOutcome persona lines fixed the 4
          * Persona entries: the calendar line is "opened… ready for you to save", the note line no longer says secrets;
          * #123, neutral voice settings copy, fixed the 3 Voice entries.)
          */

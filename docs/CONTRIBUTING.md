@@ -63,6 +63,14 @@ release notes (header + `docs/qa/RELEASE-NOTES-NEXT.md` + verify summary) into `
 also fails on non-arm64 libs, a non-debuggable APK or any signer other than the Android Debug cert. It **prints** the
 `gh release create --prerelease` command. It never publishes:
 only the lead publishes pre-releases. `tools/release-apk.sh --check-only some.apk` runs just the safety checks.
+It always passes `--no-build-cache` to verify, so the APK's tests really run and are never replayed from the build cache.
+
+`tools/release-apk.sh --native` makes the on-device model test APK instead: it builds through
+`scripts/verify-native.sh -Pcompanion.chat.abis=arm64-v8a` (build dir `.verify-native-build`), names it
+`companion-<version>-<sha>-native-debug.apk` with notes `release-notes-v<version>-<sha>-native.md`, and also fails if
+`lib/arm64-v8a/libcompanion_llama.so` is missing or any `lib/x86_64/` exists. The chat model isn't in the APK; it
+downloads on first use. `--dry-run` (with or without `--native`) prints the plan and checks without building, and
+`--self-test` checks the native-lib checks on fake APKs.
 
 ## PG-13 eval set
 `docs/qa/pg13-prompts.md` (prompts and rubric) and `chat/src/test/.../pg13/` (JVM harness, data in
