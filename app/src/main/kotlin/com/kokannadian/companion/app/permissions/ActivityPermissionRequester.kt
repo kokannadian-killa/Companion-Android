@@ -34,7 +34,7 @@ interface PermissionRequestHints {
  * The real [PermissionRequester] for one activity.
  *
  * - NOTIFICATIONS: API 33+ shows the POST_NOTIFICATIONS dialog (ActivityResult API). If the dialog would never appear
- *   (denied twice / "don't ask again", TEST_APK 6.4) or notifications are switched off for the app, it opens
+ *   (denied twice / "don't ask again", TEST_APK B3 step 41) or notifications are switched off for the app, it opens
  *   ACTION_APP_NOTIFICATION_SETTINGS instead. API 32 and below: NOT_REQUIRED unless switched off in Settings.
  * - EXACT_ALARMS: API 31+ opens ACTION_REQUEST_SCHEDULE_EXACT_ALARM for `package:<this app>` and re-checks
  *   AlarmManager.canScheduleExactAlarms() when the user comes back. API 30 and below: NOT_REQUIRED.

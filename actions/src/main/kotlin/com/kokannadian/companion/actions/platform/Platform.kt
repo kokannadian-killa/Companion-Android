@@ -58,7 +58,10 @@ interface ExactAlarmPromptMemory {
 
     fun markAsked()
 
-    /** Forget [markAsked]; called whenever access is seen granted, so a later revoke prompts again (TEST_APK 6.2). */
+    /**
+     * Forget [markAsked]; called whenever access is seen granted, so a later revoke prompts again
+     * (TEST_APK A3 steps 10–12, B3 step 42).
+     */
     fun reset()
 
     /** null = never recorded. */
