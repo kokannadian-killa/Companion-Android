@@ -16,6 +16,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.kokannadian.companion.actions.ActionsGraph
+import com.kokannadian.companion.actions.reminders.CompanionNameMirror
 import com.kokannadian.companion.app.chat.ChatSession
 import com.kokannadian.companion.app.ui.theme.CompanionTheme
 
@@ -30,7 +31,11 @@ class RemindersNotesActivity : ComponentActivity() {
             CompanionTheme {
                 Surface(Modifier.fillMaxSize()) {
                     val ui by vm.ui.collectAsState()
-                    val companionName by ChatSession.get(applicationContext).companionName.collectAsState()
+                    // The saved name; until settings load, the last saved copy ("" = the generic label), never a default.
+                    val companionName by ChatSession
+                        .get(applicationContext)
+                        .settings.companionName
+                        .collectAsState(initial = CompanionNameMirror.read(applicationContext))
                     RemindersNotesScreen(
                         ui = ui,
                         onRefresh = vm::refresh,

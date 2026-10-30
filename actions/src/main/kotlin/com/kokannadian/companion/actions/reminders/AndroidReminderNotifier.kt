@@ -16,7 +16,6 @@ import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import com.kokannadian.companion.actions.R
 import com.kokannadian.companion.actions.platform.DevicePermissions
-import com.kokannadian.companion.core.companion.CompanionRoster
 import com.kokannadian.companion.core.permissions.CompanionPermission
 import java.time.Instant
 import java.time.ZoneId
@@ -157,17 +156,18 @@ class AndroidReminderNotifier(
         internal const val EXTRA_AI_WRITTEN = "reminder_ai_written"
 
         /**
-         * The active companion's display name, for the "%1${'$'}s · AI companion" subText. :actions can't see the app's
-         * settings, so the app installs it (ChatSession); the default is the roster's default companion.
+         * The active companion's display name, for the "%1${'$'}s · AI companion" subText. The notifier reads it itself
+         * from [CompanionNameMirror] (the saved selection), because a reminder usually fires in a fresh process with
+         * no ChatSession. Nothing saved = "" = the "AI companion" fallback; never the roster's default companion.
          */
         @Volatile
-        var companionName: () -> String = { CompanionRoster.default.defaultName }
+        var companionName: (Context) -> String = { CompanionNameMirror.read(it) }
 
         /** The subText for a model-written reminder (EU-AI-OUTPUT-MARKING-SPEC E1), or null for the user's own. */
         fun aiWrittenSubText(
             context: Context,
             reminder: Reminder,
-        ): String? = if (reminder.aiWritten) AiWrittenCopy.subText(context.resources, companionName()) else null
+        ): String? = if (reminder.aiWritten) AiWrittenCopy.subText(context.resources, companionName(context)) else null
 
         private const val SNOOZE_SCHEME = "companion-reminder-snooze"
         private const val DONE_SCHEME = "companion-reminder-done"

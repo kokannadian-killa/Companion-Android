@@ -41,7 +41,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import com.kokannadian.companion.R
 import com.kokannadian.companion.actions.reminders.AiWrittenCopy
-import com.kokannadian.companion.core.companion.CompanionRoster
 
 /** UI-test tags. */
 object ListsTags {
@@ -94,8 +93,8 @@ fun RemindersNotesScreen(
     onNotNow: () -> Unit,
     onDismissCard: () -> Unit,
     onClose: () -> Unit,
-    /** The active companion's display name, for the "Written by …" label. */
-    companionName: String = CompanionRoster.default.defaultName,
+    /** The active companion's saved display name, for the "Written by …" label ("" = the generic fallback). */
+    companionName: String = "",
 ) {
     val busy = ui.card != null && ui.card.status != ListApprovalCard.Status.EXPIRED
     var editing by remember { mutableStateOf<ReminderRow?>(null) }
