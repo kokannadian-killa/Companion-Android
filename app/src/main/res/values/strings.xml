@@ -76,4 +76,23 @@
     <string name="report_delete_all_confirm">Delete all saved reports? This can\'t be undone. Copies you already emailed aren\'t affected.</string>
     <string name="report_delete_all_button">Delete all</string>
     <string name="report_storage_note">Saved reports are deleted automatically after 90 days. Uninstalling the app or clearing its storage also deletes all reports.</string>
+
+    <!-- Companion roster: picker, style, flirting, AI notice (docs/PERSONAS.md) -->
+    <string name="companion_settings_title">Companion</string>
+    <string name="companion_card_label">%1$s. %2$s</string>
+    <string name="companion_selected">Selected</string>
+    <string name="companion_not_selected">Not selected</string>
+    <string name="companion_switched_note">You\'re now chatting with %1$s. Your earlier messages are still here.</string>
+    <string name="companion_ai_notice">%1$s is an AI companion, not a person.</string>
+    <string name="companion_ai_label">AI</string>
+    <string name="companion_ai_label_description">%1$s is an AI companion</string>
+    <string name="companion_style_title">Chat style</string>
+    <string name="companion_style_chatty">Chatty</string>
+    <string name="companion_style_concise">Concise</string>
+    <string name="companion_style_playful">Playful</string>
+    <string name="companion_style_calm">Calm</string>
+    <string name="companion_style_slider_label">%1$s to %2$s</string>
+    <string name="companion_style_slider_state">%1$d of 100</string>
+    <string name="companion_flirting_title">Playful flirting</string>
+    <string name="companion_flirting_subtitle">Off by default. When on, light flirting only if you start it, always PG-13.</string>
 </resources>
