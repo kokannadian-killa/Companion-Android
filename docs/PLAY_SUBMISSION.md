@@ -336,15 +336,17 @@ The full draft answers and reasoning are in [LISTING.md §2](LISTING.md). In sho
 
 ### D. App content declarations ([PC/9859455](https://support.google.com/googleplay/android-developer/answer/9859455))
 
+Draft answers for steps 11–18, with live Help quotes, the two C1 variants and the contradictions found: [APP-CONTENT-ANSWERS.md](APP-CONTENT-ANSWERS.md) (DRAFT for Ko, not submitted).
+
 10. **Privacy policy URL.** Host it first ([LISTING.md §3](LISTING.md); **[DECISION]** A, B or C; **[KO]** to publish). Use the same URL in the release build (`-PprivacyPolicyUrl=…`) so the in-app link matches.
-11. **Ads:** No.
-12. **Sign-in details / App access:** §3.2.
-13. **Content rating:** §4 and [LISTING.md §2](LISTING.md).
-14. **Target audience and content:** 13+ only ([LISTING.md §2](LISTING.md)).
-15. **Data safety:** [DATA_SAFETY.md](DATA_SAFETY.md). **[DECISION]** the emailed-reports entry ([REPORTING.md §10.3](REPORTING.md)). **Deletion questions** ([DATA_SAFETY.md §8](DATA_SAFETY.md#8-data-deletion-and-account-deletion-checked-live-2026-10-30), checked live 2026-10-30): no account-deletion URL is needed, because the app has no accounts; answer **No** to account creation. *"Do you provide a way for users to request that their data is deleted?"* only appears if the first question is **Yes** (Form B, C9). Then answer **Yes**: email `{{contact_email}}`, with the 90-day mailbox deletion (C8). No separate deletion web page is needed. Privacy policy §6 already lists every way to delete data. **[NOT LEGAL ADVICE]**
-16. **Advertising ID:** No. The merged manifest has no `AD_ID` permission ([PC/6048248](https://support.google.com/googleplay/android-developer/answer/6048248?hl=en)) **[CONSOLE?]**.
-17. **Remaining declarations:** answer the government, financial features, health and news questions as "No" or "Not applicable" **[CONSOLE?]**. Answer any AI question per §3.1.
-18. **Foreground service declaration:** only once the overlay ships (§1) **[FUTURE]**.
+11. **Ads:** No. See [APP-CONTENT-ANSWERS §2](APP-CONTENT-ANSWERS.md).
+12. **Sign-in details / App access:** §3.2. See [APP-CONTENT-ANSWERS §4](APP-CONTENT-ANSWERS.md).
+13. **Content rating:** §4 and [LISTING.md §2](LISTING.md). See [APP-CONTENT-ANSWERS §1](APP-CONTENT-ANSWERS.md).
+14. **Target audience and content:** 13+ only ([LISTING.md §2](LISTING.md)). See [APP-CONTENT-ANSWERS §5](APP-CONTENT-ANSWERS.md).
+15. **Data safety:** [DATA_SAFETY.md](DATA_SAFETY.md). **[DECISION]** the emailed-reports entry ([REPORTING.md §10.3](REPORTING.md)). **Deletion questions** ([DATA_SAFETY.md §8](DATA_SAFETY.md#8-data-deletion-and-account-deletion-checked-live-2026-10-30), checked live 2026-10-30): no account-deletion URL is needed, because the app has no accounts; answer **No** to account creation. *"Do you provide a way for users to request that their data is deleted?"* only appears if the first question is **Yes** (Form B, C9). Then answer **Yes**: email `{{contact_email}}`, with the 90-day mailbox deletion (C8). No separate deletion web page is needed. Privacy policy §6 already lists every way to delete data. **[NOT LEGAL ADVICE]** See [APP-CONTENT-ANSWERS §10](APP-CONTENT-ANSWERS.md).
+16. **Advertising ID:** No. The merged manifest has no `AD_ID` permission ([PC/6048248](https://support.google.com/googleplay/android-developer/answer/6048248?hl=en)) **[CONSOLE?]**. See [APP-CONTENT-ANSWERS §3](APP-CONTENT-ANSWERS.md).
+17. **Remaining declarations:** answer the government, financial features, health and news questions as "No" or "Not applicable" **[CONSOLE?]**. Answer any AI question per §3.1. See [APP-CONTENT-ANSWERS §6–§9, §14](APP-CONTENT-ANSWERS.md).
+18. **Foreground service declaration:** only once the overlay ships (§1) **[FUTURE]**. See [APP-CONTENT-ANSWERS §11](APP-CONTENT-ANSWERS.md).
 
 ### E. Store listing
 
