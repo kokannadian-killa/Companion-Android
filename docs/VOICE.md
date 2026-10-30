@@ -169,9 +169,44 @@ Call it from the main thread. Speaking replies still goes through `VoiceControll
   stay gated by the approval card). The live partial transcript shows above the input while listening.
 - **Mic unavailable:** the tap shows Maya's line from `micNotices` ("… Typing works just as well!") with an OK button.
 - **Spoken replies:** each new, finished assistant bubble goes to `VoiceController.sayReply`, which respects
-  "Speak replies". Bubbles already on screen when the chat opens are not read. Opening the mic stops speech.
+  "Speak replies". Bubbles already on screen when the chat opens are not read. Opening the mic, sending a new
+  message (typed or spoken) or switching companions (`VoiceController.bindCompanion`) stops speech and drops the rest
+  of the reply. See "What is read aloud" below.
 - **Avatar:** LISTENING while the mic is open, TALKING while a reply is spoken, otherwise the chat's own pose.
 - Settings already embeds `VoiceSettingsSection` (Persona & Chat's `SettingsScreen.VoiceSection`); unchanged here.
+
+## What is read aloud (`SpeechText`, chunking, stopping)
+
+On-device models (chat-native, #126) reply with markdown, roleplay actions and emoji. The bubble shows the reply as
+written; `VoiceController.sayReply` reads `SpeechText.clean(reply)`, a pure function in `:voice`
+(`SpeechTextTest`). Chat has no sanitizer of its own, so this is the only one. It applies to the chat screen and the
+push-to-talk screen, and to both the system voice and Piper.
+
+| Reply contains | Read as |
+|---|---|
+| `**bold**`, `*italic*`, `_italic_`, `~~strike~~`, `` `code` ``, code fences | The words, without the markers or fence lines |
+| `## Heading`, `- item`, `1. item`, `> quote`, `---` | The words; headings and list items get a "." pause; rules are dropped |
+| `[text](url)`, `![alt](url)` / bare or `<…>` URL | The text / "link" |
+| Table | "cell, cell." per row; divider rows are dropped |
+| `*smiles*`, `*leans in*` standing apart (line start or end, between sentences) | **Skipped** (see below) |
+| `I *really* mean it` (between words) | Emphasis: "really" is read |
+| Emoji and pictographs, ZWJ sequences, skin tones, flags, keycaps, variation selectors | Skipped; no gap before punctuation |
+| French, accents, `'` `’`, `… : ; « » — ?` | Unchanged |
+
+**Roleplay actions are skipped, not read.** A stage direction read aloud ("smiles. Hey you!") sounds like
+narration, and the action is already visible in the bubble. Emphasis between two words is
+kept, because dropping it would drop meaning. An action in the middle of a sentence ("okay *leans in* so…") can't
+be told apart from emphasis, so it is read.
+
+**Long replies** are split at sentence ends (`. ! ? …` or a line break, then a space, then a hard cut) by
+`chunkForTts` and spoken in order as separate utterances. Each chunk has its own Started/Done, so TALKING and
+lip-sync follow every chunk, and `isSpeaking` stays on between chunks (no avatar flicker). The system voice uses
+`TextToSpeech.getMaxSpeechInputLength()`. While Piper speaks, chunks are at most `RoutingTtsEngine.PIPER_MAX_CHUNK`
+(400 chars), because Piper synthesizes a whole chunk before it plays. `stop()` drops every queued chunk.
+
+**Streaming:** only finished bubbles (`streaming = false`) are read, once each by id. The partial tokens streaming in
+are never spoken. System cards (AI notice, crisis card), centred notes and hidden replies are never spoken (#66,
+STORE.md §6.3 R10).
 
 ## Overlay push-to-talk (`:app` `app.overlay.voice`)
 

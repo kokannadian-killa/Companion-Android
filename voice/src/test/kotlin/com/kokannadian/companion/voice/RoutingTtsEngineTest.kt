@@ -115,4 +115,24 @@ class RoutingTtsEngineTest {
             assertEquals(1, system.spoken.size)
             assertTrue(piper.spoken.isEmpty())
         }
+
+    @Test fun chunkSizeIsTheSystemLimitOrTheShorterPiperCap() {
+        assertEquals(TtsEngine.DEFAULT_MAX_INPUT, router.maxInputLength)
+        synth.applySettings(piperSettings)
+        assertEquals(RoutingTtsEngine.PIPER_MAX_CHUNK, router.maxInputLength)
+        installed = false
+        assertEquals(TtsEngine.DEFAULT_MAX_INPUT, router.maxInputLength) // not installed: the system voice speaks
+    }
+
+    @Test fun aLongReplyOnPiperIsQueuedInOrderInShortChunks() =
+        runTest(UnconfinedTestDispatcher()) {
+            synth.applySettings(piperSettings)
+            piper.autoComplete = true
+            val sentence = "This is one fairly ordinary sentence of a long reply. "
+            synth.speak(sentence.repeat(20))
+            val chunks = piper.spoken.map { it.first }
+            assertTrue(chunks.size > 1)
+            assertTrue(chunks.all { it.length <= RoutingTtsEngine.PIPER_MAX_CHUNK && it.endsWith(".") })
+            assertEquals(sentence.repeat(20).trim(), chunks.joinToString(" "))
+        }
 }
