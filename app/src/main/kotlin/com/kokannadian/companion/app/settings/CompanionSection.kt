@@ -8,6 +8,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -31,13 +32,16 @@ import com.kokannadian.companion.core.companion.CompanionStyle
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-/** Settings: who you're chatting with (the picker), the two style sliders, the flirting opt-in and the AI notice. */
+/**
+ * Settings: who you're chatting with (the picker), the selected companion's own two style sliders (saved per
+ * companion), the separate flirting opt-in and the AI notice.
+ */
 @Composable
 fun CompanionSection(settings: CompanionSettings) {
     val scope = rememberCoroutineScope()
     val selected by settings.selectedCompanion.collectAsState(CompanionRoster.default)
     val names by settings.names.collectAsState(emptyMap())
-    val style by settings.style.collectAsState(CompanionStyle())
+    val style by settings.style.collectAsState(CompanionRoster.default.defaultStyle)
     val flirting by settings.flirting.collectAsState(false)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.companion_settings_title), style = MaterialTheme.typography.titleMedium)
@@ -48,19 +52,36 @@ fun CompanionSection(settings: CompanionSettings) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         CompanionPicker(selected.id, names, onSelect = { id -> scope.launch { settings.selectCompanion(id) } })
+        val shownName = names[selected.id] ?: selected.defaultName
         Text(stringResource(R.string.companion_style_title), style = MaterialTheme.typography.titleSmall)
+        Text(
+            stringResource(R.string.companion_style_for, shownName),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         StyleSlider(
             start = stringResource(R.string.companion_style_chatty),
             end = stringResource(R.string.companion_style_concise),
             value = style.concise,
             tag = "style-concise",
-        ) { v -> scope.launch { settings.setStyle(style.copy(concise = v)) } }
+        ) { v -> scope.launch { settings.updateStyle { it.copy(concise = v) } } }
         StyleSlider(
             start = stringResource(R.string.companion_style_playful),
             end = stringResource(R.string.companion_style_calm),
             value = style.calm,
             tag = "style-calm",
-        ) { v -> scope.launch { settings.setStyle(style.copy(calm = v)) } }
+        ) { v -> scope.launch { settings.updateStyle { it.copy(calm = v) } } }
+        Text(
+            stringResource(R.string.companion_style_hint),
+            Modifier.testTag("style-hint"),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        TextButton(
+            onClick = { scope.launch { settings.resetStyle() } },
+            enabled = style != selected.defaultStyle,
+            modifier = Modifier.testTag("style-reset"),
+        ) { Text(stringResource(R.string.companion_style_reset, shownName)) }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.companion_flirting_title), style = MaterialTheme.typography.bodyLarge)

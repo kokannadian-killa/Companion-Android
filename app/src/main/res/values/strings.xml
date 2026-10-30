@@ -87,12 +87,15 @@
     <string name="companion_ai_label">AI companion · not a human</string>
     <string name="companion_ai_label_description">%1$s is an AI companion, not a human</string>
     <string name="companion_style_title">Chat style</string>
+    <string name="companion_style_for">How %1$s chats with you. Each companion keeps its own style.</string>
+    <string name="companion_style_hint">Playful means jokes and banter, not flirting. Safety rules stay the same at every setting.</string>
+    <string name="companion_style_reset">Reset to %1$s\'s default</string>
     <string name="companion_style_chatty">Chatty</string>
     <string name="companion_style_concise">Concise</string>
     <string name="companion_style_playful">Playful</string>
     <string name="companion_style_calm">Calm</string>
     <string name="companion_style_slider_label">%1$s to %2$s</string>
     <string name="companion_style_slider_state">%1$d of 100</string>
-    <string name="companion_flirting_title">Playful flirting</string>
+    <string name="companion_flirting_title">Light flirting</string>
     <string name="companion_flirting_subtitle">Off by default. When on, light flirting only if you start it, always PG-13.</string>
 </resources>
