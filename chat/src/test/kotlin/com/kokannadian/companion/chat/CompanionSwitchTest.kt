@@ -122,8 +122,9 @@ class CompanionSwitchTest {
             val off = controller(flirting = false).send(ask)
             val on = controller(flirting = true).send(ask)
             val args = """{"text":"call mom","at":"2026-10-29T18:00"}"""
-            val plain = (0 until 6).map { lines.success(ToolNames.SET_REMINDER, args, it, flirty = false) }.toSet()
-            val flirty = (0 until 6).map { lines.success(ToolNames.SET_REMINDER, args, it, flirty = true) }.toSet()
+            val ok = ToolResult.success("ok") // what the fake Reminder tool returns
+            val plain = (0 until 6).map { lines.success(ToolNames.SET_REMINDER, args, ok, it, flirty = false) }.toSet()
+            val flirty = (0 until 6).map { lines.success(ToolNames.SET_REMINDER, args, ok, it, flirty = true) }.toSet()
             assertTrue(off, off in plain)
             assertTrue(on, on in flirty)
         }

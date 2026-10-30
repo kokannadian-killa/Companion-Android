@@ -1,6 +1,7 @@
 package com.kokannadian.companion.app.chat
 
 import android.app.Application
+import android.net.ConnectivityManager
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.kokannadian.companion.app.licensing.PaywallMessages
@@ -8,6 +9,9 @@ import com.kokannadian.companion.app.licensing.SendGate
 import com.kokannadian.companion.app.settings.ActiveCompanion
 import com.kokannadian.companion.app.settings.CompanionSettings
 import com.kokannadian.companion.chat.ChatUiState
+import com.kokannadian.companion.chat.llm.ChatReadiness
+import com.kokannadian.companion.chat.llm.ModelDownloadPrompt
+import com.kokannadian.companion.chat.llm.ModelState
 import com.kokannadian.companion.chat.report.ReplyContext
 import com.kokannadian.companion.chat.report.ReportsRepository
 import com.kokannadian.companion.licensing.Entitlement
@@ -84,19 +88,24 @@ class ChatViewModel(
     val paywall: StateFlow<PaywallUi> = _paywall.asStateFlow()
 
     /**
-     * Send what the user typed. [onSent] runs only if it was sent (the screen clears the input then); if the trial
-     * is over, the paywall opens instead and the text stays in the input box.
+     * Send what the user typed. [onSent] runs only if it was sent (the screen clears the input then). If the trial is
+     * over, the paywall opens instead; if the on-device model isn't ready (native build), the "getting ready" card
+     * comes back (even after "Not now"). Either way the text stays in the input box: nothing is dropped.
      */
     fun submit(
         text: String,
         onSent: () -> Unit,
     ) = session.submit(text) { decision ->
-        if (decision == SendGate.Decision.SEND) onSent() else openPaywall()
+        when (decision) {
+            SendGate.Decision.SEND -> onSent()
+            SendGate.Decision.PAYWALL -> openPaywall()
+            SendGate.Decision.MODEL_NOT_READY -> showModelPrompt()
+        }
     }
 
     private val _heldInput = MutableStateFlow<String?>(null)
 
-    /** A spoken message the paywall stopped; the screen moves it into the input box so it isn't lost. */
+    /** A spoken message the paywall or a not-ready model stopped; the screen moves it into the input box so it isn't lost. */
     val heldInput: StateFlow<String?> = _heldInput.asStateFlow()
 
     fun takeHeldInput(): String? = _heldInput.value.also { _heldInput.value = null }
@@ -104,9 +113,16 @@ class ChatViewModel(
     /** A finished voice transcript: gated and counted exactly like a typed message. */
     private fun submitSpoken(text: String) =
         session.submit(text) { decision ->
-            if (decision == SendGate.Decision.PAYWALL) {
-                _heldInput.value = text
-                openPaywall()
+            when (decision) {
+                SendGate.Decision.SEND -> Unit
+                SendGate.Decision.PAYWALL -> {
+                    _heldInput.value = text
+                    openPaywall()
+                }
+                SendGate.Decision.MODEL_NOT_READY -> {
+                    _heldInput.value = text
+                    showModelPrompt()
+                }
             }
         }
 
@@ -135,6 +151,42 @@ class ChatViewModel(
     }
 
     val reports: ReportsRepository = session.reports
+
+    /** On-device model setup (download prompt, progress, failures). */
+    val model: StateFlow<ModelState> = session.model.state
+    val modelPromptDismissed: StateFlow<Boolean> = session.modelPromptDismissed.asStateFlow()
+
+    /** ECHO / LOCAL_MODEL / NOT_READY: NOT_READY (native build, model not loaded) shows the "getting ready" card. */
+    val readiness: StateFlow<ChatReadiness> = session.readiness
+
+    /** The size / Wi-Fi prompt to show, or null when there is nothing to ask. */
+    fun modelPrompt(): ModelDownloadPrompt? = session.model.prompt(metered = activeNetworkMetered())
+
+    /** Only from the user's Download tap on [prompt]. */
+    fun downloadModel(prompt: ModelDownloadPrompt) {
+        session.downloadModel(prompt.approve())
+    }
+
+    fun retryModelLoad() {
+        session.retryModelLoad()
+    }
+
+    fun dismissModelPrompt() {
+        session.modelPromptDismissed.value = true
+    }
+
+    /** Brings the setup details back after "Not now" (a held send, or the collapsed card's Set up button). */
+    fun showModelPrompt() {
+        session.modelPromptDismissed.value = false
+    }
+
+    /** Unknown counts as metered, so the prompt errs towards the mobile-data warning. */
+    private fun activeNetworkMetered(): Boolean =
+        try {
+            getApplication<Application>().getSystemService(ConnectivityManager::class.java)?.isActiveNetworkMetered ?: true
+        } catch (_: SecurityException) {
+            true
+        }
 
     /** Report context for an AI bubble (null for user bubbles). */
     fun replyContext(messageId: Long): ReplyContext? = session.controller.replyContext(messageId)

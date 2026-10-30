@@ -331,7 +331,7 @@ class ApprovalGateTest {
         Regex(
             "(?i)\\b(done|all set|reminder set|alarm set|alarm's set|is set|added|i've|i have|i'll nudge|saved|booked|" +
                 "locked in|noted|is on your calendar|timer started|timer's running|started a|on the clock|consider it handled|" +
-                "coming right up|opening)\\b",
+                "coming right up|opening|i opened|calendar's open)\\b",
         )
 
     private fun claims(text: String) = successClaim.find(text)?.value
