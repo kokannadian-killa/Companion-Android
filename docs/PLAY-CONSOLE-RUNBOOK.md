@@ -7,6 +7,7 @@ Written 2026-10-30 (America/Edmonton) against `main` @ `4057130`. Every step was
 **How to use this**
 - Work top to bottom. Each step says where to click, what to type, which doc has the words, and the Help page it comes from.
 - **Bold** words are button or field labels quoted from the cited Help page. Anything Help doesn't name, or that we can't see without a Console login, is marked **[unverified]**. Google's pages sometimes disagree on menu paths; both are given and marked.
+- **Count (2026-10-30):** every unverified mark is written exactly the same way, one per line, with any detail in brackets after it, so `grep -c '\[unverified\]' docs/PLAY-CONSOLE-RUNBOOK.md` gives **34**. That is 1 in the line above (the legend), 1 in the §9 status note, 3 in §9 items 1, 5 and 7 (repeats of the open points in §5.1, §4 and §3.2) and **29 distinct open items**.
 - **C1, C2…** are open items in [KO-DECISIONS.md](KO-DECISIONS.md). Don't guess them on the day; if one is still open, stop at that step.
 - This runbook is the click order. The reasons and draft answers stay in [PLAY_SUBMISSION §5](PLAY_SUBMISSION.md#5-play-console-checklist-in-order), [APP-CONTENT-ANSWERS](APP-CONTENT-ANSWERS.md), [LISTING](LISTING.md), [DATA_SAFETY](DATA_SAFETY.md), [CLOSED-TEST-PLAN](CLOSED-TEST-PLAN.md) and [TESTER-INVITE](TESTER-INVITE.md). If this page and one of those disagree, see §9 and ask Lead.
 
@@ -47,7 +48,7 @@ Exact sign-up screen order and labels: **[unverified]** (no Help page shows the 
 3. **Developer email** (shown on Play): enter it, click **Verify email address**, enter the 6-digit code, click **Verify** (PC/10841920). Use the **C4** address if it's public-facing.
 4. **Contact email and contact phone** (Google only, not shown): verified by one-time password (PC/13628312). Phone: international format `+<country><area><number>`, choose text or voice, click **Verify phone number**, enter the 6-digit code, click **Verify** (PC/10841920).
 5. **Order matters.** *"Complete the following verifications before you can verify your phone number: Identity verification … Device verification (for individual accounts)"* (PC/10841920). If phone verification won't start, do §1.4 first.
-6. Developer account page for later edits: **Developer account › About you** (PC/10841920) **[unverified label in today's Console]**.
+6. Developer account page for later edits: **Developer account › About you** (PC/10841920) **[unverified]** (label in today's Console).
 
 ### 1.4 Device verification (personal accounts) ([PC/14316361](https://support.google.com/googleplay/android-developer/answer/14316361?hl=en))
 
@@ -61,7 +62,7 @@ New personal accounts must prove access to a real Android phone *"before they ca
 
 ### 1.5 Android developer verification
 
-Android Developers says that when you create an app in Play Console, *"Google Play automatically registers the package name and links it to your account"* ([Android developer verification on Play Console](https://developer.android.com/developer-verification/guides/google-play-console)). Nothing extra to click on the day; check the **Home** page for any pending item **[unverified: what the item looks like]**.
+Android Developers says that when you create an app in Play Console, *"Google Play automatically registers the package name and links it to your account"* ([Android developer verification on Play Console](https://developer.android.com/developer-verification/guides/google-play-console)). Nothing extra to click on the day; check the **Home** page for any pending item **[unverified]** (what the item looks like).
 
 ---
 
@@ -72,7 +73,7 @@ Android Developers says that when you create an app in Play Console, *"Google Pl
 1. Click **Create app**.
 2. **App name:** the C2 name (*"You can change this later"*). The store title (≤ 30 characters) is set again in §3.2.
 3. **Package name:** the C2 `applicationId`. Today's code still has the placeholder `com.kokannadian.companion` ([PLAY_SUBMISSION §0](PLAY_SUBMISSION.md#0-what-the-build-does-today-read-first)); the release build must use the same ID you type here. See §9 item 2.
-4. **Default language:** English (United States) is the default *"When you upload an app"* (PC/9859152). Our copy is English; keep en-US unless Ko wants en-CA **[unverified: whether en-CA is offered as a default language]**.
+4. **Default language:** English (United States) is the default *"When you upload an app"* (PC/9859152). Our copy is English; keep en-US unless Ko wants en-CA **[unverified]** (whether en-CA is offered as a default language).
 5. **App or game:** **App**.
 6. **Free or paid:** **Free.** The plan is a free download plus a one-time unlock ([PLAY_SUBMISSION step 9](PLAY_SUBMISSION.md#c-create-the-app)). *"Once your app has been offered for free, the app can't be changed to paid"* ([PC/6334373](https://support.google.com/googleplay/android-developer/answer/6334373?hl=en)).
 7. **Contact email:** the C4 address (must equal `report_email`, [REPORTING §11](REPORTING.md#11-decisions-for-ko)).
@@ -89,13 +90,13 @@ Text and art come from [LISTING.md](LISTING.md). **Read its [§1.0 release gate]
 
 1. **Grow users › Store presence › Store settings** ([PC/9859673](https://support.google.com/googleplay/android-developer/answer/9859673?hl=en)).
 2. **App category:** select the application type (**App**) and a category. **New: C19.** Help's examples: *Productivity* ("Notepad, to-do list, … calendar"), *Entertainment*, *Lifestyle*, *Communications* ("Messaging, chat/IM") (PC/9859673). Suggestion **[our reading]**: Productivity, because the true-today features are reminders, alarms, timers and notes (LISTING §1.3). Not News or Dating (News would bring the news declaration into scope, [APP-CONTENT-ANSWERS §6](APP-CONTENT-ANSWERS.md#6-news-apps)).
-3. **Manage tags:** up to five (PC/9859673). Pick only tags a stranger would see as obviously relevant **[unverified: tag list]**.
+3. **Manage tags:** up to five (PC/9859673). Pick only tags a stranger would see as obviously relevant **[unverified]** (tag list).
 4. **Contact details:** support email is required; phone and website are optional (PC/9859152). Email = C4; website = the C7 site once live.
 5. **Save** (PC/9859673). Changes can take *"up to 24 hours"* to show.
 
 ### 3.2 Main store listing text
 
-1. **Grow users › Store presence › Main store listing** ([PC/9866151](https://support.google.com/googleplay/android-developer/answer/9866151?hl=en)); PC/9859152 calls the same area **Store listings** **[unverified which label today's menu shows]**.
+1. **Grow users › Store presence › Main store listing** ([PC/9866151](https://support.google.com/googleplay/android-developer/answer/9866151?hl=en)); PC/9859152 calls the same area **Store listings** **[unverified]** (which label today's menu shows).
 2. **App name** (≤ 30): C2 title, per [LISTING §1.2](LISTING.md#12-title).
 3. **Short description** (≤ 80): [LISTING §1.3](LISTING.md#13-short-description-limit-80), word for word.
 4. **Full description** (≤ 4,000): [LISTING §1.4](LISTING.md#14-full-description-limit-4000), after re-checking its feature table against the build.
@@ -111,13 +112,13 @@ Text and art come from [LISTING.md](LISTING.md). **Read its [§1.0 release gate]
 - Screenshot content rule: no *"Best," "#1," "Top," "New," "Discount," "Sale"* or price/promotion text (PC/9866151).
 - **C15** (adult-reading Maya) gates the art; don't upload frames C15 hasn't cleared.
 - **AI label:** each asset's creation flow shows a checkbox *"Regulations require that AI-generated content be labeled under certain circumstances"* or similar ([PC/17262077](https://support.google.com/googleplay/android-developer/answer/17262077?hl=en)). Tick per [PLAY_SUBMISSION §3.3](PLAY_SUBMISSION.md#33-ai-label-on-store-images) and `design/ART-LICENSES.md`.
-- **Save** **[unverified label]**.
+- **Save** **[unverified]** (label).
 
 ---
 
 ## 4. App content
 
-**Where:** **Monitor and improve › Policy and programs › App content** ([PC/9859455](https://support.google.com/googleplay/android-developer/answer/9859455?hl=en)). Two other live pages say **Policy › App content** ([PC/9859655](https://support.google.com/googleplay/android-developer/answer/9859655?hl=en)) and **Policy and programs › App content** (PC/9859455, sign-in section) **[unverified which matches today's menu]**. The page has **Needs attention** and **Actioned** tabs. Each form opens with **Start declaration** or **Start**, and **Manage** once done.
+**Where:** **Monitor and improve › Policy and programs › App content** ([PC/9859455](https://support.google.com/googleplay/android-developer/answer/9859455?hl=en)). Two other live pages say **Policy › App content** ([PC/9859655](https://support.google.com/googleplay/android-developer/answer/9859655?hl=en)) and **Policy and programs › App content** (PC/9859455, sign-in section) **[unverified]** (which matches today's menu). The page has **Needs attention** and **Actioned** tabs. Each form opens with **Start declaration** or **Start**, and **Manage** once done.
 
 Fill them in the order of [APP-CONTENT-ANSWERS §16](APP-CONTENT-ANSWERS.md#16-order-to-fill-in-play-console--app-content). The answers live there; this table is only the clicks.
 
@@ -129,10 +130,10 @@ Fill them in the order of [APP-CONTENT-ANSWERS §16](APP-CONTENT-ANSWERS.md#16-o
 | 4 | **Content rating** (IARC) | **Start** → email for IARC → select a category → **Next** → answer → **Save draft** or **Submit** on the Summary page (PC/9859655) | [§1](APP-CONTENT-ANSWERS.md#1-content-rating-iarc-questionnaire), [LISTING §2](LISTING.md#2-iarc-content-rating-questionnaire-draft-answers); worst case, flirting on. IARC category name **[unverified]** | C16 |
 | 5 | **Target audience and content** | **Start** → **Target age** → … → **Save** ([PC/9867159](https://support.google.com/googleplay/android-developer/answer/9867159?hl=en)) | **OPEN — C1.** Variant A: **18 and over** only, tick Restrict Minor Access (*"select 18 and over as your app's only target age group. Then on the same screen, verify and check the box"*, PC/9867159). Variant B: 13–15, 16–17, 18+ ([§5](APP-CONTENT-ANSWERS.md#5-target-audience-and-content-two-c1-variants)). Ko said 13+; the merged AgeGate is 18+. **Don't submit until C1 is closed and the build matches** | **C1** |
 | 6 | **Data safety** | **Start** → read Overview → **Next** → Data types → **Next** → Data usage and handling (**Start** per type) → Store listing preview → **Submit** or **Save as draft**; CSV import/export exists ([PC/10787469](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en)) | [DATA_SAFETY.md](DATA_SAFETY.md), incl. §8 (no account, no deletion URL) | C8, C9 |
-| 7 | Advertising ID | **[unverified clicks]** | **No** ([§3](APP-CONTENT-ANSWERS.md#3-advertising-id)) | — |
-| 8 | Government apps | **[unverified clicks]** | **No** ([§7](APP-CONTENT-ANSWERS.md#7-government-apps)) | — |
-| 9 | Financial features | **[unverified clicks]**; *"Even developers with apps that do not offer any financial features must complete this form"* ([PC/13849271](https://support.google.com/googleplay/android-developer/answer/13849271?hl=en)) | *"The app does not provide any financial features"* ([§8](APP-CONTENT-ANSWERS.md#8-financial-features)) | — |
-| 10 | Health apps | **[unverified clicks]** ([PC/14738291](https://support.google.com/googleplay/android-developer/answer/14738291?hl=en)) | *"The app does not have any health features"* (judgement, [§9](APP-CONTENT-ANSWERS.md#9-health-apps)) | — |
+| 7 | Advertising ID | **[unverified]** (clicks) | **No** ([§3](APP-CONTENT-ANSWERS.md#3-advertising-id)) | — |
+| 8 | Government apps | **[unverified]** (clicks) | **No** ([§7](APP-CONTENT-ANSWERS.md#7-government-apps)) | — |
+| 9 | Financial features | **[unverified]** (clicks); *"Even developers with apps that do not offer any financial features must complete this form"* ([PC/13849271](https://support.google.com/googleplay/android-developer/answer/13849271?hl=en)) | *"The app does not provide any financial features"* ([§8](APP-CONTENT-ANSWERS.md#8-financial-features)) | — |
+| 10 | Health apps | **[unverified]** (clicks) ([PC/14738291](https://support.google.com/googleplay/android-developer/answer/14738291?hl=en)) | *"The app does not have any health features"* (judgement, [§9](APP-CONTENT-ANSWERS.md#9-health-apps)) | — |
 | 11 | News and magazine apps | Only for in-scope apps (News category, or calls itself news) ([PC/16189314](https://support.google.com/googleplay/android-developer/answer/16189314?hl=en)) | Not in scope; answer **No** if asked ([§6](APP-CONTENT-ANSWERS.md#6-news-apps)) | C19 (not News) |
 | 12 | Foreground service | Appears after an AAB with the service is uploaded **[unverified]** | Only if the overlay ships ([§11](APP-CONTENT-ANSWERS.md#11-foreground-service-specialuse)) | C13 |
 | 13 | Permissions Declaration Form | Evaluated *"after you add your Android App Bundle"* (PC/9859455) | Only if prompted ([§12–§13](APP-CONTENT-ANSWERS.md#12-exact-alarms-schedule_exact_alarm)) | C13 |
@@ -150,7 +151,7 @@ Selling anything needs a payments profile linked to the Console ([PC/1153481](ht
 1. **Create it** ([PC/7161426](https://support.google.com/googleplay/android-developer/answer/7161426?hl=en)): **Manage account › Play apps settings › Monetization settings › Payments profile** → **Create payments profile**. Enter legal name and address (*"We don't allow you to use a PO box address"*), primary contact, business website (C7 site), product category, customer support email (C4) and the **credit card statement name** (use the C2 name). Click **Submit**. *"You can't change your business location country."*
 2. **Add the bank account** ([PC/13628312](https://support.google.com/googleplay/android-developer/answer/13628312?hl=en)): **Settings** → under **"Monetization"** select **Payments profile** → **"How you get paid"** → **Add payment method** → bank details → **Save**.
 3. **Verify it** (PC/13628312): same section → **Verify** → either a small **deposit challenge** (confirm the amount in the Console) or uploading **official bank documents**. Time for the deposit to arrive: **[unverified]**.
-4. The two pages give different menu paths for the same Payments profile page (§9 item 1) **[unverified which is current]**. If one path isn't there, try the other.
+4. The two pages give different menu paths for the same Payments profile page (§9 item 1) **[unverified]** (which is current). If one path isn't there, try the other.
 5. Tax info: **[unverified]** where Play asks for it; PC/7161426 doesn't mention it.
 
 ### 5.2 Pick the product ID before building (C11)
@@ -166,12 +167,12 @@ Selling anything needs a payments profile linked to the Console ([PC/1153481](ht
 ### 5.4 Create the one-time product ([PC/16430488](https://support.google.com/googleplay/android-developer/answer/16430488?hl=en))
 
 1. **Monetize with Play › Products › One-time products** → **Create one-time product**. (Older PC/1153481 still says **In-app products**; §9 item 4.)
-2. **Product ID:** the C11 ID. **Name** and **Description**: plain and accurate (*"product metadata … should be accurate, not be misleading"*). Name/description text: **[unverified — not drafted yet]**; keep it to what the unlock really does (PRICING).
-3. **Tax, compliance, and programs:** configure **[unverified: which options apply]**. Click **Next**.
-4. **Purchase option:** enter a **Purchase Option ID** **[unverified allowed characters]** (suggest `buy`), **Purchase type: Buy**. Under advanced options choose **Digital content** **[our reading]**; leave quantities off.
+2. **Product ID:** the C11 ID. **Name** and **Description**: plain and accurate (*"product metadata … should be accurate, not be misleading"*). Name/description text: **[unverified]** (not drafted yet); keep it to what the unlock really does (PRICING).
+3. **Tax, compliance, and programs:** configure **[unverified]** (which options apply). Click **Next**.
+4. **Purchase option:** enter a **Purchase Option ID** **[unverified]** (allowed characters) (suggest `buy`), **Purchase type: Buy**. Under advanced options choose **Digital content** **[our reading]**; leave quantities off.
    - Keep **exactly one** purchase option. Our code reads the single `oneTimePurchaseOfferDetails` (`licensing-play/src/main/kotlin/com/kokannadian/companion/licensing/play/PlayStoreBillingClient.kt:81`); which option it returns when there are several is **[unverified]**.
 5. **Price (C10):** suggestion US$9.99 ([PRICING §2](PRICING.md#2-price-points-for-our-model)). **Set prices › Bulk edit pricing** → select regions → **Continue** → price and currency → **Apply** → **Continue**. Check the CAD price Play proposes (PRICING §7 item 1).
-6. **Activate.** *"Before they can be tested, your one-time products … need to be published"* ([PC/6062777](https://support.google.com/googleplay/android-developer/answer/6062777?hl=en)) **[unverified: whether Activate alone counts as published]**.
+6. **Activate.** *"Before they can be tested, your one-time products … need to be published"* ([PC/6062777](https://support.google.com/googleplay/android-developer/answer/6062777?hl=en)) **[unverified]** (whether Activate alone counts as published).
 
 ---
 
@@ -208,7 +209,7 @@ Rule: *"must run a closed test for their app with a minimum of 12 testers who ha
 3. **Upload** the billing AAB (§5.3), or **Add from library** if already uploaded to internal testing. Never a `forceUnlocked` build.
 4. **Release name** (e.g. the versionName) and **release notes** (≤ 500 characters per language; no promotion).
 5. **Save as draft** or **Next** → review errors/warnings → **Preview and confirm** → **Start rollout** (exact button text for a closed track: **[unverified]**).
-6. Changes that need review collect on **Publishing overview** under *"Changes not yet sent for review"* and are *"not automatically sent for review"* ([PC/9859751](https://support.google.com/googleplay/android-developer/answer/9859751?hl=en)); send them (**Send for review**, wording from PC/9859455 sign-in section **[unverified for this page]**).
+6. Changes that need review collect on **Publishing overview** under *"Changes not yet sent for review"* and are *"not automatically sent for review"* ([PC/9859751](https://support.google.com/googleplay/android-developer/answer/9859751?hl=en)); send them (**Send for review**, wording from PC/9859455 sign-in section **[unverified]** (for this page)).
 7. Review: *"For certain developer accounts, we'll take more time … review times of up to seven days or longer in exceptional cases"* (PC/9859751).
 
 ### 7.3 Opt-in link and day 0 (C18)
@@ -238,7 +239,7 @@ Only after ≥ 12 testers have 14 complete consecutive days (CLOSED-TEST-PLAN §
 
 ⛔ PLAY_SUBMISSION's hard gates first: real billing gateway on `main`, copyleft dex check of the actual AAB ([step 24](PLAY_SUBMISSION.md#f-releases)), and P1–P16 in KO-DECISIONS.
 
-1. **Test and release › Production** → set countries (P7) **[unverified where]** → **Create new release**.
+1. **Test and release › Production** → set countries (P7) **[unverified]** (where) → **Create new release**.
 2. **Add from library** (the tested AAB) or **Upload**; release name; release notes.
 3. **Next** → **Preview and confirm**. *"Rollout percentage options are unavailable for a first release"* and *"Staged rollouts can only be used for app updates"*. So the first production release goes to 100% of the chosen countries.
 4. **Start rollout** (Help: *"clicking Start rollout to production publishes your app to all Google Play users in your selected countries or regions"*), then send the changes for review on **Publishing overview** (§7.2 step 6).
@@ -246,15 +247,17 @@ Only after ≥ 12 testers have 14 complete consecutive days (CLOSED-TEST-PLAN §
 
 ---
 
-## 9. Contradictions and gaps found (flagged; other docs not edited)
+## 9. Contradictions and gaps found
 
-1. **Payments-profile path.** [PLAY_SUBMISSION step 5](PLAY_SUBMISSION.md#a-developer-account) uses PC/7161426's *Manage account › Play apps settings › Monetization settings › Payments profile*. PC/13628312 (also live today) says *Settings › Monetization › Payments profile*. Both kept in §5.1, marked [unverified].
-2. **Package name is entered at Create app.** PC/9859152 now lists *"Enter a package name"* in the Create app form. PLAY_SUBMISSION step 9 doesn't list it, and step 6 says the `applicationId` must be final "before the first upload". It actually has to be final **before Create app** (C2).
-3. **Device verification missing.** PLAY_SUBMISSION §5 A has no step for it, but PC/6112435 Step 6 and PC/14316361 require it for personal accounts, and PC/10841920 makes it a prerequisite of phone verification (§1.4 here).
-4. **"In-app product" vs "one-time product".** PLAY_SUBMISSION step 23 says "in-app product". The current page is **One-time products** with a **Purchase Option ID** (PC/16430488); PC/1153481 still describes **In-app products**. Our code reads one offer (§5.4 step 4).
-5. **App content menu path** differs across three Help pages (§4).
-6. **Store category undecided.** PLAY_SUBMISSION step 21 is a [DECISION] for "Category and contact email", but KO-DECISIONS only tracks the email (C4). Added as **C19**. (PLAY_SUBMISSION §4's "All Other App Types" is the IARC questionnaire category, not the store category **[unverified]**.)
-7. **Store listing page name:** PC/9866151 says **Main store listing**, PC/9859152 says **Store listings** (and gives the same path for Store settings, which PC/9859673 puts under **Store settings**).
+First flagged 2026-10-30 in PR #116 without editing other docs. **Status updated 2026-10-30 (`feature/play-submission-fixes`, from `main` @ `6ec6403`): all seven items are resolved in the other docs.** Where Help pages still disagree with each other (items 1, 5 and 7), the fix states both and keeps the **[unverified]** mark rather than picking one.
+
+1. **Payments-profile path.** ✅ **Resolved.** PLAY_SUBMISSION step 5 used only PC/7161426's *Manage account › Play apps settings › Monetization settings › Payments profile*; PC/13628312 (also live) says *Settings › Monetization › Payments profile*. [PLAY_SUBMISSION step 5](PLAY_SUBMISSION.md#a-developer-account) now gives both, cites both, and marks the Console path **[unverified]** (same as §5.1 here).
+2. **Package name is entered at Create app.** ✅ **Resolved.** PC/9859152 lists *"Enter a package name"* in the Create app form. [PLAY_SUBMISSION steps 6 and 9](PLAY_SUBMISSION.md#b-before-the-first-upload-code-not-console) and [KO-DECISIONS C2](KO-DECISIONS.md#1-before-the-closed-test-19-items) now say the package name / `applicationId` must be final **before Create app**.
+3. **Device verification missing.** ✅ **Resolved.** [PLAY_SUBMISSION step 3](PLAY_SUBMISSION.md#a-developer-account) now has a device-verification bullet citing [PC/14316361](https://support.google.com/googleplay/android-developer/answer/14316361?hl=en), PC/6112435 Step 6 and PC/10841920 (§1.4 here).
+4. **"In-app product" vs "one-time product".** ✅ **Resolved.** [PLAY_SUBMISSION step 23](PLAY_SUBMISSION.md#f-releases) now uses **One-time products** with a **Purchase Option ID** ([PC/16430488](https://support.google.com/googleplay/android-developer/answer/16430488?hl=en)), notes that PC/1153481 still says *In-app products*, and keeps one purchase option (§5.4 step 4).
+5. **App content menu path.** ✅ **Resolved (as a stated disagreement).** Three Help pages give three paths (§4). [PLAY_SUBMISSION §5 D](PLAY_SUBMISSION.md#d-app-content-declarations-pc9859455) now lists all three and marks the Console path **[unverified]**.
+6. **Store category undecided.** ✅ **Resolved.** [PLAY_SUBMISSION step 21](PLAY_SUBMISSION.md#e-store-listing) now points its [DECISION] to **C19**. (PLAY_SUBMISSION §4's "All Other App Types" is the IARC questionnaire category, not the store category **[unverified]**.)
+7. **Store listing page name.** ✅ **Resolved (as a stated disagreement).** PC/9866151 says **Main store listing**, PC/9859152 says **Store listings** (and gives the same path for Store settings, which PC/9859673 puts under **Store settings**). [PLAY_SUBMISSION §5 E](PLAY_SUBMISSION.md#e-store-listing) now states both and marks the page name **[unverified]**.
 
 No contradiction found with: the US$25 fee, D-U-N-S 30 days, 12 × 14 rule, internal-tester exclusion, opt-in link only when Published, "seven days or less" production-access review, Free→Paid one-way rule.
 
@@ -284,4 +287,4 @@ No contradiction found with: the US$25 fee, D-U-N-S 30 days, 12 × 14 rule, inte
 
 Play Console Help, `https://support.google.com/googleplay/android-developer/answer/<id>?hl=en`: 6112435 (register), 13634885 (account types), 13628312 (required info, payment method), 10841920 (identity verification), 14316361 (device verification), 9859152 (create app), 6334373 (prices, free/paid), 9859673 (category), 9866151 (preview assets), 17262077 (AI label), 9859455 (App content), 9859655 (content rating), 9867159 (target audience), 10787469 (data safety), 13849271 (financial features), 14738291 (health), 16189314 (news declaration), 7161426 (payments profile), 1153481 (in-app products), 16430488 (one-time products), 6062777 (licence testing), 9845334 (testing tracks), 9859348 (prepare a release), 9859751 (publishing status), 6346149 (staged rollouts), 14151465 (testing requirements, production access). Android Developers: [developer verification on Play Console](https://developer.android.com/developer-verification/guides/google-play-console), [Test Google Play Billing](https://developer.android.com/google/play/billing/test).
 
-Earlier-cited PC/15574908 now returns 404 at the developer Help URL **[unverified: it may be an end-user help page]**; this runbook doesn't rely on it.
+**Correction (2026-10-30):** §11 of the first version said the earlier-cited article 15574908 "returns 404". That was our fetch error: it 404s only under the **developer** Help URL (`/googleplay/android-developer/answer/15574908`). The real page is the end-user Google Play Help article [Apps, games, & in-app purchases (including subscriptions) refund policies](https://support.google.com/googleplay/answer/15574908?hl=en), live on 2026-10-30, and it says: *"Within 48 hours: You may be able to get a refund depending on the details of the purchase."* SUPPORT-FAQ (en and fr), and `site/support.html`, cite that working URL. This runbook doesn't rely on it.
