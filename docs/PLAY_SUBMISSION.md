@@ -314,6 +314,7 @@ The full draft answers and reasoning are in [LISTING.md §2](LISTING.md). In sho
     - Watch out: a tester opted into internal testing *"is no longer eligible to receive an open or closed test"* until they opt out ([PC/9845334](https://support.google.com/googleplay/android-developer/answer/9845334?hl=en)). Keep the 12 closed testers out of internal testing, or have them opt out first.
 23. **Create the in-app product** `full_unlock` at US$9.99 once a billing-enabled AAB has been uploaded **[KO] [DECISION]** for price and trial ([STORE.md](STORE.md), decisions 7–8) **[UNVERIFIED Console order]**.
 24. **Closed test:**
+    - Upload the **billing build** (`bundlePlayRelease -PplayBilling=true -PunlockProductId=<real ID>`, never `forceUnlocked`) and add every tester as a **licence tester** too (Lead's rule, §6) **[KO]**.
     - Add 12+ testers by email list or Google Group, plus a feedback email or URL ([PC/9845334](https://support.google.com/googleplay/android-developer/answer/9845334?hl=en)).
     - *"You can start a closed test after completing your app setup."*
     - Testers must stay opted in **continuously for 14 days**. Someone who opts out and back in restarts the count ([PC/14151465](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en)).
@@ -324,36 +325,38 @@ The full draft answers and reasoning are in [LISTING.md §2](LISTING.md). In sho
 
 ---
 
-## 6. Test builds stay unlocked (licensing flags)
+## 6. Test builds and licensing flags
 
-GitHub pre-release APKs and Play internal or closed test builds shouldn't stop testers after 3 days or 50 messages. `:app` reads one BuildConfig flag, set in `app/build.gradle.kts`:
+**Lead's decision (Lead's rule, not Ko's; 2026-10-29):** Play closed tests use the **billing build** (`-PplayBilling=true -PunlockProductId=<real ID>`) and every closed tester is a **Play licence tester** (Play Console › Settings › License testing), so testers see the real trial and paywall and unlock with a test card at no cost. `-PforceUnlocked=true` is **only for sideloaded test APKs** (GitHub pre-release APKs), which stay unlocked. This replaces the earlier rule that closed-test builds stay unlocked. Background: [PRICING.md §4](PRICING.md#4-closed-tests-licence-testers-or-forceunlocked).
+
+`:app` reads one BuildConfig flag, set in `app/build.gradle.kts`:
 
 | Build | `LICENSING_ENFORCED` | Entitlements | Billing gateway |
 |---|---|---|---|
 | `assembleDebug` (default) | `false` | always `Unlocked` (`AlwaysUnlockedEntitlementRepository`) | `FakeBillingGateway` (debug source set) |
 | `assembleDebug -PenforceLicensing=true` | `true` | real trial (`TrialEntitlementRepository`, DataStore) | `FakeBillingGateway`: try the paywall and a fake purchase with no money involved |
 | `assemblePlayRelease` / `bundlePlayRelease` (default) | `true` | real trial | `UnavailableBillingGateway`: Unlock and Restore show "store unavailable" (TODO: Play Billing) |
-| `assembleRelease -PforceUnlocked=true` | `false` (`FORCE_UNLOCKED = true`) | always `Unlocked` | `UnavailableBillingGateway` |
+| `assembleRelease -PforceUnlocked=true` (sideloaded test APKs only) | `false` (`FORCE_UNLOCKED = true`) | always `Unlocked` | `UnavailableBillingGateway` |
 | `assemblePlayRelease -PplayBilling=true -PunlockProductId=<id>` | `true` | real trial | `PlayBillingGateway` (`:licensing-play`, Play Billing Library 9.1.0) with product `<id>` |
 | `bundlePlayRelease -PplayBilling=true` **without** `-PunlockProductId` | — | — | **Refused** by `app/build.gradle.kts`: the default ID `TODO_KO_full_unlock` is a placeholder |
 | `assembleDirectRelease` | — | — | **No such task:** `directRelease` is disabled since #62 (`androidComponents.beforeVariants`), so `assembleRelease`/`bundleRelease` build `play` only. `assembleDirectDebug` uses `FakeBillingGateway` and never contains the Play Billing Library |
 
-- **Tester APKs:** build release with `-PforceUnlocked=true`. **Production AABs must be built without it.** Guarded: `app/build.gradle.kts` fails any `bundle*Release` task when `-PforceUnlocked=true` ("Refusing to build an app bundle with -PforceUnlocked=true…"); `assembleRelease -PforceUnlocked=true` still works.
+- **Sideloaded tester APKs:** build release with `-PforceUnlocked=true`. **Play closed tests don't use it** (Lead's rule above). **Production AABs must be built without it.** Guarded: `app/build.gradle.kts` fails any `bundle*Release` task when `-PforceUnlocked=true` ("Refusing to build an app bundle with -PforceUnlocked=true…"); `assembleRelease -PforceUnlocked=true` still works.
 - When not enforced, the trial store isn't created, so nothing is counted. The trial chip in the chat header is hidden. Settings › "Unlock {{app_name}}" still opens the paywall, which shows the unlocked state.
 - **⚠ A default release is not shippable.** Once the trial ends, a release build without `-PplayBilling=true` can't be unlocked (§5 step 23; [STORE.md](STORE.md) decisions 7–8).
 - **Play Billing (opt-in, `feature/play-billing`).** `PlayBillingGateway` (`licensing/.../billing/PlayBillingGateway.kt`) talks to Play through the `StoreBillingClient` port; the only code that touches the library is `PlayStoreBillingClient` in the separate `:licensing-play` module, linked into `playRelease` only when `-PplayBilling=true`. It connects with retries, queries the one-time product, launches the purchase sheet, **acknowledges before unlocking** (Play refunds purchases not acknowledged within 3 days), restores purchases on every resume, and treats pending payments as not yet unlocked. Verification is **on-device only** (no server; [STORE.md](STORE.md), "Licence-check approach per store", lists the risks).
-- ⛔ **HARD GATE: no production release until** the Play Billing gateway is in `main`, the AAB is built with `-PplayBilling=true -PunlockProductId=<real ID>` (never `forceUnlocked`), and a licence tester has bought, restored and been refunded on a real device **[KO]**. `UnavailableBillingGateway` must not ship to production: paying users would be locked out after the trial with no way to buy. Internal and closed tests are fine. Check this before §5 steps 25–26.
-- **[DECISION]** Should Play closed-test builds use `-PforceUnlocked=true`? Then testers never see the paywall. Alternatively, use Play licence testers to make real test purchases **[UNVERIFIED for this flow]**.
+- ⛔ **HARD GATE: no production release until** the Play Billing gateway is in `main`, the AAB is built with `-PplayBilling=true -PunlockProductId=<real ID>` (never `forceUnlocked`), a licence tester has bought, restored and been refunded on a real device **[KO]**, and `scripts/check-bundled-notices.sh` passes (every `third_party_licenses` notice from the Billing, Play services and transport libraries ships in Settings › About › Open-source licences; it runs in `verify.sh` and CI). `UnavailableBillingGateway` must not ship to production: paying users would be locked out after the trial with no way to buy. Internal tests may use a default build; closed tests use the billing build (Lead's rule above). Check this before §5 steps 25–26.
+- ~~**[DECISION]** Should Play closed-test builds use `-PforceUnlocked=true`?~~ **Decided by Lead (not Ko):** no. Closed tests use the billing build with licence testers (above). A closed tester who isn't a licence tester is charged real money ([Test your integration](https://developer.android.com/google/play/billing/test)), so keep the two lists in sync (one Google Group for both) **[KO]**.
 
 ---
 
 ## 7. Open items for Ko / Lead
 
-0. ⛔ **HARD GATE (code):** no production release until the real Play Billing gateway replaces `UnavailableBillingGateway` in the uploaded AAB (`-PplayBilling=true` with the real product ID) and a licence-tester purchase works (§6, §5 before step 25).
+0. ⛔ **HARD GATE (code):** no production release until the real Play Billing gateway replaces `UnavailableBillingGateway` in the uploaded AAB (`-PplayBilling=true` with the real product ID) and a licence-tester purchase works, and the bundled-notices check passes (`scripts/check-bundled-notices.sh`) (§6, §5 before step 25).
 1. ~~**Code:** target API 36 before any upload (§0).~~ ✅ Done in PR #47 (`071faa1`).
 2. ~~**Code:** build the report flow; it blocks release (§3).~~ ✅ Done in PR #40 (`c81c9b4`); re-test it on the release candidate.
 3. **[DECISION]** Final name and `applicationId` before the first upload (§5.6).
 4. **[DECISION]** Personal or organization account. With personal, the address is shown for a paid app (§5.1).
 5. **[DECISION]** Whether to ship the overlay (it's on `main` since PR #56, in both flavors). If yes, close or accept the §1 GAPs, file §1 and record the §1.6 video; if no, set `OVERLAY_ENABLED` false and remove the service in `play`.
-6. **[DECISION]** Reviewer access past the trial (§3.2) and unlocking tester builds (§6).
+6. **[DECISION]** Reviewer access past the trial (§3.2). Unlocking tester builds is decided (Lead's rule, §6): billing build + licence testers on Play, `forceUnlocked` only for sideloaded APKs.
 7. **[KO]** Confirm commercial rights for the GenerateImage art (§3.3).

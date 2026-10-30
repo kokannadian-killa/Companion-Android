@@ -21,43 +21,68 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 
-/** Settings > About > Open-source licences: every third-party component, with its full licence text (bundled, offline). */
+/**
+ * Settings > About > Open-source licences: every third-party component, with its full licence text (bundled, offline),
+ * then, in Play Billing builds, the notices Google's libraries carry (generated, see [LicenceNotices.BUNDLED_INDEX_ASSET]).
+ */
 @Composable
 fun LicencesScreen() {
     val context = LocalContext.current
-    val notices =
-        remember {
-            runCatching {
-                context.assets
-                    .open(LicenceNotices.INDEX_ASSET)
-                    .reader()
-                    .use(LicenceNotices::parse)
-            }.getOrDefault(emptyList())
-        }
+    val load = { asset: String ->
+        runCatching {
+            context.assets
+                .open(asset)
+                .reader()
+                .use(LicenceNotices::parse)
+        }.getOrDefault(emptyList())
+    }
+    val notices = remember { load(LicenceNotices.INDEX_ASSET) }
+    // Only in Play builds with Play Billing: the notices Google's libraries carry themselves (missing elsewhere).
+    val bundled = remember { load(LicenceNotices.BUNDLED_INDEX_ASSET) }
     var open by rememberSaveable { mutableStateOf<String?>(null) }
+    val toggle = { id: String -> open = if (open == id) null else id }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
             "This app uses the open-source software, models and data below. Tap one to read its licence.",
             style = MaterialTheme.typography.bodyMedium,
         )
-        notices.forEach { n ->
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .clickable { open = if (open == n.id) null else n.id }
-                    .padding(vertical = 4.dp),
-            ) {
-                Text(n.name, style = MaterialTheme.typography.titleSmall)
-                Text("${n.licence} · ${n.version} · ${n.usedFor}", style = MaterialTheme.typography.bodySmall)
-                if (open == n.id) LicenceTexts(n)
-            }
-            HorizontalDivider()
+        notices.forEach { n -> NoticeRow(n, LicenceNotices.TEXTS_DIR, open == n.id) { toggle(n.id) } }
+        if (bundled.isNotEmpty()) {
+            Text("Notices included in Google Play libraries", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "Google's Play Billing and Play services libraries include these third-party notices, reproduced as supplied.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            bundled.forEach { n -> NoticeRow(n, LicenceNotices.BUNDLED_TEXTS_DIR, open == n.id) { toggle(n.id) } }
         }
     }
 }
 
 @Composable
-private fun LicenceTexts(notice: LicenceNotice) {
+private fun NoticeRow(
+    n: LicenceNotice,
+    textsDir: String,
+    isOpen: Boolean,
+    onToggle: () -> Unit,
+) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onToggle)
+            .padding(vertical = 4.dp),
+    ) {
+        Text(n.name, style = MaterialTheme.typography.titleSmall)
+        Text("${n.licence} · ${n.version} · ${n.usedFor}", style = MaterialTheme.typography.bodySmall)
+        if (isOpen) LicenceTexts(n, textsDir)
+    }
+    HorizontalDivider()
+}
+
+@Composable
+private fun LicenceTexts(
+    notice: LicenceNotice,
+    textsDir: String,
+) {
     val context = LocalContext.current
     Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Source: ${notice.sourceUrl}", style = MaterialTheme.typography.bodySmall)
@@ -67,7 +92,7 @@ private fun LicenceTexts(notice: LicenceNotice) {
                 remember(file) {
                     runCatching {
                         context.assets
-                            .open("${LicenceNotices.TEXTS_DIR}/$file")
+                            .open("$textsDir/$file")
                             .bufferedReader()
                             .use { it.readText() }
                     }.getOrDefault("(licence text missing: $file)")
