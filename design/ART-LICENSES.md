@@ -33,5 +33,10 @@ Everything here is **original art made for this app**. Nothing is copied, croppe
 | design/raw/threequarter-left-raw.jpg, design/raw/threequarter-right-raw.jpg | Original, AI-generated with GenerateImage using the front and side views as references. Commercial-use terms unconfirmed (same as the base). | 2026-10-29 |
 | design/raw/held-front-raw.jpg | Original, AI-generated with GenerateImage using the front view as the reference (front view, arms loose, as if lifted by the hood; no hand shown). Commercial-use terms unconfirmed. | 2026-10-29 |
 | avatar/src/main/assets/sprites/avatar_tap.png (6 frames, 192x256, 12 fps) | Front view hop: squash, lift, happy closed eyes and Pillow-drawn sparkles at the peak, landing squash. | 2026-10-29 |
-| avatar/src/main/assets/sprites/avatar_held.png (8 frames, 192x256, 8 fps) | held-front-raw.jpg swaying about the grab point (96,48) with the legs trailing slightly. | 2026-10-29 |
-| design/previews/avatar-walk.gif | Preview of walk, turn, tap, stand, sit and held (`make_walk_sprites.py`). | 2026-10-29 |
+| design/raw/held-toes-raw.jpg | Original, AI-generated with GenerateImage using held-front-raw.jpg as the reference (lifted by the hood, legs hanging; no hand shown). Commercial-use terms unconfirmed. | 2026-10-29 |
+| design/raw/asking-front-raw.jpg | Original, AI-generated with GenerateImage using the front view as the reference (holding a small blank card at her chest, hopeful smile; no text). Commercial-use terms unconfirmed. | 2026-10-29 |
+| design/raw/sleepy-sit-raw.jpg | Original, AI-generated with GenerateImage using sit-front-raw.jpg as the reference (same sitting pose, eyes closed, head tilted). Commercial-use terms unconfirmed. | 2026-10-29 |
+| avatar/src/main/assets/sprites/avatar_held.png (8 frames, 192x256, 8 fps) | held-toes-raw.jpg with the shoes re-drawn toes-down (stretched and tapered in code), swaying about the grab point (96,48) with the legs trailing slightly. | 2026-10-29 |
+| avatar/src/main/assets/sprites/avatar_asking.png (8 frames, 192x256, 8 fps) | asking-front-raw.jpg with a Poppins '?' drawn on the card (no words), upper-body breathing bob and one blink. | 2026-10-29 |
+| avatar/src/main/assets/sprites/avatar_sleepy_overlay.png (12 frames, 192x256, 4 fps) | sleepy-sit-raw.jpg aligned to the SIT seat line (y=155), slow breathing and Poppins 'z's rising as in avatar_sleepy.png. | 2026-10-29 |
+| design/previews/avatar-walk.gif | Preview of walk, turn, tap, stand, sit, held, asking and sleepy overlay (`make_walk_sprites.py`). | 2026-10-29 |
