@@ -29,10 +29,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.kokannadian.companion.BuildConfig
+import com.kokannadian.companion.R
 import com.kokannadian.companion.app.BuildInfo
+import com.kokannadian.companion.app.report.SafetyReportsPage
 import com.kokannadian.companion.chat.PersonaPrompt
+import com.kokannadian.companion.chat.report.ReportsRepository
 import com.kokannadian.companion.voice.VoiceController
 import com.kokannadian.companion.voice.android.VoiceFactory
 import com.kokannadian.companion.voice.android.voiceSettingsRepository
@@ -44,11 +48,12 @@ enum class SettingsPage { MAIN, SAFETY }
 
 /**
  * The app Settings screen (hosted by :app): companion name, Voice's [VoiceSettingsSection]
- * (wired as in docs/VOICE.md), and a "Safety & reports" entry (stub until the report flow lands).
+ * (wired as in docs/VOICE.md), and "Safety & reports" (docs/REPORTING.md §4.3: report a problem, saved reports).
  */
 @Composable
 fun SettingsScreen(
     companionName: String,
+    reports: ReportsRepository,
     onRename: (String, (Boolean) -> Unit) -> Unit,
     onResetName: () -> Unit,
     onClose: () -> Unit,
@@ -65,7 +70,7 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            val title = if (page == SettingsPage.MAIN) "Settings" else "Safety & reports"
+            val title = if (page == SettingsPage.MAIN) "Settings" else stringResource(R.string.report_safety_title)
             Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
             TextButton(onClick = { if (page == SettingsPage.MAIN) onClose() else page = SettingsPage.MAIN }) {
                 Text(if (page == SettingsPage.MAIN) "Done" else "Back")
@@ -77,7 +82,7 @@ fun SettingsScreen(
                 HorizontalDivider()
                 VoiceSection()
                 HorizontalDivider()
-                SettingsEntry("Safety & reports", "How $companionName keeps chats safe, and reporting a reply") {
+                SettingsEntry(stringResource(R.string.report_safety_title), stringResource(R.string.report_safety_entry_subtitle)) {
                     page = SettingsPage.SAFETY
                 }
                 Text(
@@ -86,7 +91,7 @@ fun SettingsScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            SettingsPage.SAFETY -> SafetyStub(companionName)
+            SettingsPage.SAFETY -> SafetyReportsPage(companionName, reports)
         }
     }
 }
@@ -170,14 +175,4 @@ private fun SettingsEntry(
         Text(title, style = MaterialTheme.typography.titleMedium)
         Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-}
-
-/** Placeholder until the report-this-reply flow lands (next task). */
-@Composable
-private fun SafetyStub(name: String) {
-    Text(
-        "$name checks every reply before you see it and keeps things friendly and PG-13. " +
-            "Reporting a reply from the chat is coming soon.",
-        style = MaterialTheme.typography.bodyMedium,
-    )
 }

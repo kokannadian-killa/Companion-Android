@@ -36,11 +36,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.kokannadian.companion.BuildConfig
 import com.kokannadian.companion.app.BuildInfo
+import com.kokannadian.companion.app.report.ReportFlow
+import com.kokannadian.companion.app.report.ReportTarget
+import com.kokannadian.companion.app.report.ReportableBubble
 import com.kokannadian.companion.app.settings.SettingsScreen
-import com.kokannadian.companion.app.ui.theme.BubbleSender
-import com.kokannadian.companion.app.ui.theme.ChatBubble
 import com.kokannadian.companion.avatar.AvatarView
 import com.kokannadian.companion.chat.PendingAction
+import com.kokannadian.companion.chat.UiMessage
+import com.kokannadian.companion.chat.report.ReplyContext
 import kotlinx.coroutines.delay
 
 @Composable
@@ -49,6 +52,7 @@ fun ChatScreen(vm: ChatViewModel) {
     val name by vm.companionName.collectAsState()
     var input by remember { mutableStateOf("") }
     var showSettings by remember { mutableStateOf(false) }
+    var reporting by remember { mutableStateOf<ReportTarget?>(null) }
     val listState = rememberLazyListState()
 
     // An unanswered approval card expires after 2 minutes (the registry's TTL): counts as denied.
@@ -60,7 +64,7 @@ fun ChatScreen(vm: ChatViewModel) {
     }
 
     if (showSettings) {
-        SettingsScreen(name, onRename = vm::rename, onResetName = vm::resetName) { showSettings = false }
+        SettingsScreen(name, vm.reports, onRename = vm::rename, onResetName = vm::resetName) { showSettings = false }
         return
     }
 
@@ -90,10 +94,23 @@ fun ChatScreen(vm: ChatViewModel) {
         AvatarView(state.avatar, Modifier.semantics { contentDescription = "$name avatar" })
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = listState) {
             if (state.messages.isEmpty()) {
-                item { ChatBubble("Hi! I'm $name. What's on your mind?", BubbleSender.COMPANION) }
+                // The opening line is Maya talking too, so it's reportable like any reply.
+                val hello = UiMessage(GREETING_ID, fromUser = false, text = "Hi! I'm $name. What's on your mind?")
+                item {
+                    ReportableBubble(hello, onReport = {
+                        reporting = ReportTarget(null, hello.text, ReplyContext(null, "Allow", ReplyContext.MODEL_PERSONA))
+                    }, onShowHidden = {})
+                }
             }
             items(state.messages, key = { it.id }) { m ->
-                ChatBubble(m.text, if (m.fromUser) BubbleSender.USER else BubbleSender.COMPANION)
+                ReportableBubble(
+                    m,
+                    onReport = {
+                        val ctx = vm.replyContext(m.id) ?: ReplyContext(null, null, ReplyContext.MODEL_PERSONA)
+                        reporting = ReportTarget(m.id, m.text, ctx)
+                    },
+                    onShowHidden = { vm.setReplyHidden(m.id, false) },
+                )
             }
         }
         state.pending?.let { PendingCard(it, vm) }
@@ -116,7 +133,13 @@ fun ChatScreen(vm: ChatViewModel) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
+    reporting?.let { t ->
+        ReportFlow(t, vm.reports, name, onHideReply = { vm.setReplyHidden(it, true) }) { reporting = null }
+    }
 }
+
+/** Id of the empty-chat greeting bubble (not a controller message). */
+private const val GREETING_ID = -1L
 
 /** Allow/Deny approval card for state-changing tools; Allow/Not now for Android permission prompts. */
 @Composable

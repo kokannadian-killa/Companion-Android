@@ -86,7 +86,7 @@ private fun PageContent(
         }
         Text(page.titleFor(companionName), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
         Text(
-            page.body,
+            page.bodyFor(companionName),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,

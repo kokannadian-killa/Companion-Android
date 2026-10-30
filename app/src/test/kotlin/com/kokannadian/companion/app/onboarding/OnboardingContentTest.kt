@@ -15,6 +15,12 @@ class OnboardingContentTest {
             OnboardingPage.all,
         )
 
+    @Test fun helloMentionsReporting() {
+        assertTrue(OnboardingPage.Hello.body.endsWith("If Maya ever says something off, long-press the message to report it."))
+        assertTrue(OnboardingPage.Hello.bodyFor("Ava").endsWith("If Ava ever says something off, long-press the message to report it."))
+        assertEquals(OnboardingPage.Privacy.body, OnboardingPage.Privacy.bodyFor("Ava"))
+    }
+
     @Test fun helloWaves() = assertEquals(AvatarState.WAVE, OnboardingPage.Hello.pose)
 
     @Test fun companionIsMayaByDefaultAndRenamable() {

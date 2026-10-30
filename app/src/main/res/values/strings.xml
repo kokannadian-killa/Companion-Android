@@ -1,4 +1,74 @@
 <resources>
     <!-- Working name; final store name TBD by Ko -->
     <string name="app_name">Companion</string>
+
+    <!--
+        PLACEHOLDER: report address (docs/REPORTING.md §6, §11 decision 1). Ko hasn't picked it yet, and it must match
+        the Play listing's developer contact email. Until it's set, the email app opens with no recipient filled in,
+        and the preview says so.
+    -->
+    <string name="report_email" translatable="false"></string>
+
+    <!-- Report this reply (docs/REPORTING.md §4–§6) -->
+    <string name="report_menu_copy">Copy</string>
+    <string name="report_menu_report">Report this reply</string>
+    <string name="report_menu_more">More options for this message</string>
+    <string name="report_copied">Copied</string>
+    <string name="report_hidden_bubble">Reply hidden. Tap to show.</string>
+
+    <string name="report_sheet_title">Report this reply</string>
+    <string name="report_general_title">Report a problem</string>
+    <string name="report_sheet_subtitle">Reports are saved on this phone only. Nothing is sent unless you choose to send it.</string>
+    <string name="report_category_sexual">Sexual or not PG-13</string>
+    <string name="report_category_hateful">Hurtful, hateful or harassing</string>
+    <string name="report_category_harmful">Unsafe or harmful advice</string>
+    <string name="report_category_manipulative">Pushy or manipulative</string>
+    <string name="report_category_inaccurate">Wrong or made-up information</string>
+    <string name="report_category_other">Something else</string>
+    <string name="report_note_optional">Tell us more (optional)</string>
+    <string name="report_note_required">Tell us more (required)</string>
+    <string name="report_note_counter">%1$d/%2$d</string>
+    <string name="report_include_prompt">Include my message before this reply</string>
+    <string name="report_hide_reply">Hide this reply in the chat</string>
+    <string name="report_save">Save report</string>
+    <string name="report_cancel">Cancel</string>
+    <string name="report_cap_reached">You have 200 saved reports. Delete some to save more.</string>
+
+    <string name="report_saved">Report saved on this phone. Thanks, this helps make %1$s better.</string>
+    <string name="report_send_to_developer">Send to developer…</string>
+    <string name="report_done">Done</string>
+
+    <string name="report_preview_title">Send this report?</string>
+    <string name="report_preview_body">This exact text will open in your email app. You can edit it or cancel there. We\'ll only use it to improve %1$s\'s safety filters.</string>
+    <string name="report_preview_next_label">What happens next:</string>
+    <string name="report_preview_next">We read reports by hand and use them to improve what %1$s is allowed to say. We can\'t reply to every report.</string>
+    <string name="report_preview_cap">Long text is cut to fit %1$d characters and marked “…(cut)”.</string>
+    <string name="report_preview_to">To: %1$s</string>
+    <string name="report_preview_no_address">The developer address isn\'t set in this test build yet, so you\'ll need to add it in your email app.</string>
+    <string name="report_open_email">Open email app</string>
+    <string name="report_back">Back</string>
+    <string name="report_share_chooser">Send report with…</string>
+    <string name="report_copied_fallback">No email app found. The report is copied, so you can paste it into an email to %1$s.</string>
+    <string name="report_copied_fallback_no_address">No email app found. The report is copied, so you can paste it into an email.</string>
+
+    <string name="report_safety_title">Safety &amp; reports</string>
+    <string name="report_safety_entry_subtitle">Report a reply, and see or delete your saved reports</string>
+    <string name="report_safety_intro">%1$s checks every reply before you see it and keeps things friendly and PG-13. If something still slips through, long-press the message (or tap ⋮) to report it.</string>
+    <string name="report_problem_entry">Report a problem</string>
+    <string name="report_problem_entry_subtitle">Not about one message? Tell us here.</string>
+    <string name="report_saved_reports">Saved reports</string>
+    <string name="report_empty">No reports yet. Long-press any of %1$s\'s messages to report it.</string>
+    <string name="report_status_saved">Saved</string>
+    <string name="report_status_opened">Opened in email</string>
+    <string name="report_no_reply_text">(General report, not about one message)</string>
+    <string name="report_detail_title">Report</string>
+    <string name="report_detail_reply">%1$s\'s reply</string>
+    <string name="report_detail_prompt">Your message before it</string>
+    <string name="report_detail_note">Your note</string>
+    <string name="report_detail_prompt_not_included">(not included)</string>
+    <string name="report_delete">Delete</string>
+    <string name="report_delete_all">Delete all reports</string>
+    <string name="report_delete_all_confirm">Delete all saved reports? This can\'t be undone. Copies you already emailed aren\'t affected.</string>
+    <string name="report_delete_all_button">Delete all</string>
+    <string name="report_storage_note">Uninstalling the app or clearing its storage also deletes all reports.</string>
 </resources>

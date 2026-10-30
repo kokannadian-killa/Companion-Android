@@ -4,6 +4,8 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.kokannadian.companion.chat.ChatUiState
+import com.kokannadian.companion.chat.report.ReplyContext
+import com.kokannadian.companion.chat.report.ReportsRepository
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
@@ -24,6 +26,16 @@ class ChatViewModel(
     }
 
     fun send(text: String) = session.send(text)
+
+    val reports: ReportsRepository = session.reports
+
+    /** Report context for an AI bubble (null for user bubbles). */
+    fun replyContext(messageId: Long): ReplyContext? = session.controller.replyContext(messageId)
+
+    fun setReplyHidden(
+        messageId: Long,
+        hidden: Boolean,
+    ) = session.controller.setReplyHidden(messageId, hidden)
 
     fun confirm(accept: Boolean) = session.confirm(accept)
 

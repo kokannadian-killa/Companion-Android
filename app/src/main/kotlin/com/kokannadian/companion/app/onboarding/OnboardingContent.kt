@@ -22,11 +22,17 @@ sealed class OnboardingPage(val pose: AvatarState, val title: String, val body: 
     /** Title with the user's chosen companion name (only the Hello page mentions it). */
     fun titleFor(companionName: String): String = if (this is Hello) "Hi, I'm $companionName!" else title
 
+    /** Body with the user's chosen companion name (the Hello page's report hint names her). */
+    open fun bodyFor(companionName: String): String = body
+
     data object Hello : OnboardingPage(
         AvatarState.WAVE,
         "Hi, I'm $COMPANION_DEFAULT_NAME!",
-        "I'm here to chat, keep you company, and help with the little things in your day.",
-    )
+        "I'm here to chat, keep you company, and help with the little things in your day.\n\n" + reportHint(COMPANION_DEFAULT_NAME),
+    ) {
+        override fun bodyFor(companionName: String) =
+            "I'm here to chat, keep you company, and help with the little things in your day.\n\n" + reportHint(companionName)
+    }
 
     data object Abilities : OnboardingPage(
         AvatarState.CELEBRATE,
@@ -62,6 +68,9 @@ sealed class OnboardingPage(val pose: AvatarState, val title: String, val body: 
     }
 
     companion object {
+        /** docs/REPORTING.md §4.4: one line on the chat intro page about reporting. */
+        fun reportHint(companionName: String) = "If $companionName ever says something off, long-press the message to report it."
+
         // A getter, not a stored val: a stored list in the sealed parent's companion can capture a null
         // subobject depending on which page is touched first (class-init order).
         val all: List<OnboardingPage> get() = listOf(Hello, Abilities, Privacy, Permissions)
