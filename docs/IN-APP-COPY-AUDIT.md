@@ -104,6 +104,8 @@ Checked against `main` @ `a6ea916` on 2026-10-30. Docs only: no `.kt` or `.xml` 
 | `chat/…/persona/PersonaLines.kt:78` | open-app success | "Opening $app." | App opens | **True** | `actions/…/tools/OpenAppTool.kt:104` | Persona |
 | `chat/…/persona/PersonaLines.kt:82-84` | get_app | "Once it's installed, I'll offer to finish what you asked." | Resume after install | **True** | `ChatController.kt:679,687` (`offerResume`), called from `app/…/chat/ChatActivity.kt:39`; overlay hint `strings_overlay.xml:14` (`OverlayService.kt:337`) | Persona |
 | `app/…/permissions/PermissionCopy.kt:18-19` | 🛡 `NOTIF_BODY` | "That's how your reminders and timers reach you, even when {app} is closed." | Timers notify through this app | **False** | Timers are run by the clock app (`ClockTools.kt:131,179`); only reminders use this app's notifications (`AndroidReminderNotifier.kt:67`). "Reminders… when closed" is true (AlarmManager, `actions/…/reminders/AlarmReminderScheduler.kt:47,53`) | Android |
+| `chat/…/persona/PersonaLines.kt:32-34` | `NOTIFICATIONS_OFF_PROMPT` (reminder card when the app's notifications are off in Settings, picked at `:260`) | "Notifications are switched off for this app, so your reminder couldn't pop up and I haven't saved it. Tap Open settings and turn them on, and I'll finish up once they're on." | Nothing saved; Open settings fixes it; the reminder is set after | **True** | set_reminder stops before saving (`actions/…/tools/SetReminderTool.kt:195-201`, `notifications_disabled`); the card button reads **Open settings** (`app/…/chat/ChatScreen.kt:323-324`) and opens this app's notification settings, falling back to app details (`:316-319`, `AndroidPermissions.kt:82-83`, `:96-101`); on return the call is retried once (`ChatScreen.kt:293-295` → `ChatController.kt:410-415` → `:451`), and the check counts the app switch and the Reminders channel (`AndroidPermissions.kt:79` → `actions/…/permissions/PermissionStatusHelper.kt:107-109`). Since #164 a blocked Reminders channel alone gets its own card (next row), so this text is no longer shown for that case | Persona |
+| `chat/…/persona/PersonaLines.kt:37-39` | `REMINDERS_CHANNEL_OFF` (reminder card when only the Reminders channel is off, picked at `:261`; placeholder wording per its KDoc, `:36`) | "Reminder notifications are switched off, so I can't ping you. Tap Open settings, turn on Reminders, then ask me again." | Nothing saved; Open settings leads to the Reminders setting | **True** | set_reminder stops before saving (`SetReminderTool.kt:203-210`, `reminders_channel_disabled`); **Open settings** (`ChatScreen.kt:323-324`) opens `ACTION_CHANNEL_NOTIFICATION_SETTINGS` for the `reminders` channel, then the app's notification settings, then app details (`AndroidPermissions.kt:86-89`, `:102-107`). "Then ask me again" undersells it: on return the call is retried once (`ChatScreen.kt:293-295`, same path as above) | Persona |
 | `app/…/permissions/PermissionCopy.kt:35,45` + `app/…/lists/RemindersNotesScreen.kt:136` | `EXACT_SKIP_NOTE`, `STATE_EXACT_OFF`, "Inexact" badge | "…may be up to about an hour late." | Inexact delay bound | **Unclear** | `AlarmReminderScheduler.kt:19` says "up to about an hour late on Android 12+ (more in Doze)". **Per Companion Lead, 2026-10-30:** wording left to Actions to match Android's inexact window | Android |
 | `app/…/permissions/PermissionCopy.kt:50-51` | `ROW_CALENDAR`, `CALENDAR_WHY` | "So I can open your calendar with the event filled in for you to save" (was "So I can add events you ask for", `feature/calendar-open-copy`) | Calendar access | **True** | No permission; card notes it at `app/…/permissions/PermissionUi.kt:158`. | Android |
 | `actions/src/main/res/values/strings.xml:3-5` | reminder channel/title | "Reminders" / "Reminders you asked for in chat" / "Reminder" | Notification channel | **True** | `AndroidReminderNotifier.kt:67,72` | Android |
@@ -138,11 +140,11 @@ Checked against `main` @ `a6ea916` on 2026-10-30. Docs only: no `.kt` or `.xml` 
 
 | Verdict | Rows |
 |---|---|
-| True | 38 |
+| True | 40 |
 | False | 10 |
 | Chat-native (true only after chat-native) | 19 |
 | Unclear | 7 |
-| **Total** | **74** |
+| **Total** | **76** |
 
 Each row is counted by its first verdict (the `OverlayCopy.kt:13` row counts as True; its pronoun is in the False row for `OverlayCopy.kt:13,17,20`). One row can cover several strings.
 
@@ -187,6 +189,8 @@ These are drafts and are **not shipped**. Lead decided on 2026-10-30 to keep `va
 |---|---|---|
 | `companion_style_for_single` | "Comment %1$s clavarde avec toi." | **[NEEDS NATIVE REVIEW]** |
 | `onboarding_flirting_opt_in` | "Le flirt est désactivé, sauf si tu l'actives dans Settings (Paramètres)." | **[NEEDS NATIVE REVIEW]** |
+
+The model setup / "getting ready" card (`app/src/main/res/values/strings_model.xml`, 19 strings on `main`) and #143's four guard strings ([FUTURE – PENDING #143]) have their French drafts in [docs/fr/MODEL-SETUP-STRINGS.md](fr/MODEL-SETUP-STRINGS.md), for review under STORE.md OPEN-9. **[NEEDS NATIVE REVIEW]**
 
 ## 9. Not changed here
 
