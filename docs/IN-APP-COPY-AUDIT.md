@@ -169,7 +169,7 @@ The AI-disclosure strings (`ComplianceCopy`, `AiHonesty`, `companion_ai_*`) are 
 
 ### French strings that differ in meaning
 
-Only `app/src/main/res/values-fr/strings_crisis.xml` and `ComplianceCopy.CRISIS_LINE_FR` / `CRISIS_LINE_REPEAT_FR` (`ComplianceCopy.kt:45-53`) are translated. `CRISIS_LINE_FR` and `CRISIS_LINE_REPEAT_FR` match EN (`:35-42`).
+Only `app/src/main/res/values-fr/strings_crisis.xml`, the two roster-gate lines in `values-fr/strings.xml` (rows 76-77 above; same meaning as EN), and `ComplianceCopy.CRISIS_LINE_FR` / `CRISIS_LINE_REPEAT_FR` (`ComplianceCopy.kt:45-53`) are translated. `CRISIS_LINE_FR` and `CRISIS_LINE_REPEAT_FR` match EN (`:35-42`).
 
 | fr string | Difference | Effect |
 |---|---|---|

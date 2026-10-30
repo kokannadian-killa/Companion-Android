@@ -11,8 +11,10 @@ unless chat-native changes its lines.
    and where it lives once Persona's PR lands, then set it in `StoreScreenCaptureTest.setUp()` (one line, before
    `freshSession()`). If it ships under another name, update this file.
 2. **Frame 05 needs the calendar copy.** Actions' calendar rewording ("open your calendar with … filled in", never
-   "add") is in open PR #119 (`feature/calendar-open-copy`). `feature/companion-copy` is already merged into `main`.
-   Don't retake 05 until #119 (or whatever replaces it) is merged; otherwise the card still says "add".
+   "add") landed on `main` with PR #119 (merge `75d05c4`; `CalendarCopyTest`). This branch includes it, so 05 is no
+   longer blocked. Retake 05 from a commit at or after `75d05c4`. The post-approval success lines in
+   `PersonaLines.kt:63-66` still say "Added … to your calendar". Frame 05 stops at the approval card, so they must
+   not be in the shot.
 3. **Clean tree at the commit you'll ship.** The chat footer (frames 02 and 05) is the real
    `BuildInfo.aboutLine(BuildConfig.VERSION_NAME, BuildConfig.BUILD_TIME)`, for example `Companion 0.0.1+abc1234 · built 2026-… UTC`.
    `VERSION_NAME` is `<base>+<sha>` and gains `-dirty` with uncommitted tracked changes (`app/build.gradle.kts:35-39`).
@@ -111,7 +113,7 @@ python3 compose.py 08 screens/08-safety-screen.png -o final/08-safety.png --capt
 | Frame | Must show | Must not show |
 |---|---|---|
 | 02 | Light chat. "set a 10 min timer for pasta" → Allow → Maya confirms the "10-minute timer" (ask only on the card, #101), then "Remind me to call Mom tomorrow at 9am" with the reminder approval card (Allow / Not now). Card prints "9:00 AM tomorrow". | The ask twice (bubble + card); "10 minutes timer"; any echo "You said: …"; any reply that the shipped release text doesn't produce |
-| 03 | Onboarding page 2, "Here's what I can do", with **6 page dots** (2nd lit). Body is the native text ("Just ask in your own words." becomes true with chat-native; audit §3). Calendar capability reads as on `main` at the time (after #119: "Open your calendar with the event filled in") | 7 dots (pre-roster-gate); a companion picker |
+| 03 | Onboarding page 2, "Here's what I can do", with **6 page dots** (2nd lit). Body is the native text ("Just ask in your own words." becomes true with chat-native; audit §3). Calendar capability reads "Open your calendar with the event filled in" (on `main` since #119) | 7 dots (pre-roster-gate); a companion picker |
 | 04 | Onboarding page 1, "Hi, I'm Maya!", waving spot art at full 220 dp, the body with the **AI notice** ("Just so you know: I'm an AI companion, not a person.") and report hint, and the **new flirting line** "Flirting is off unless you turn it on in Settings." (#110) at the bottom, all without scrolling, **6 dots** (1st lit) | 7 dots; Juno/Kai/Rowan; the line cut off. `OnboardingFlirtingLineTest` checks the 728 dp page fits with full-size art. |
 | 05 | Dark chat (`+night`): the calendar request and its approval card with **#119's copy** ("Want me to open your calendar with "Dentist" filled in…", card summary "open your calendar with … filled in for 3:00 PM tomorrow") | "add … to your calendar", "Added to your calendar" |
 | 08 | Settings › Safety & reports from the **Age** rule (`SafetyProtocol.kt:40-43`) down to just above `:47`, per the crop step | "designed to refuse"; any crisis-line number (988, 741741, 116 123, 9-8-8) or findahelpline; Detection / Response / Crisis resources |
