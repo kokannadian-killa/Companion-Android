@@ -24,7 +24,6 @@ import com.kokannadian.companion.core.tools.ToolRegistry
 import com.kokannadian.companion.core.tools.ToolResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -52,8 +51,8 @@ sealed interface PendingAction {
      * Approval card: the [ToolRegistry] refused to run a gated tool without approval and returned [request].
      * Show [prompt] (Maya asking, e.g. "Want me to set an alarm for 6:00 AM? Tap Allow.") with Allow / Not now, then
      * call [ChatController.respondToConfirmation]. A typed "yes"/"allow" counts only while this card is pending.
-     * Nothing has happened yet. After [ApprovalRequest.expiresAtMillis] it counts as denied: the controller's
-     * expiry timer (its `expiryScope`) calls [ChatController.expirePendingIfStale] then.
+     * Nothing has happened yet. After [ApprovalRequest.expiresAtMillis] it counts as denied: the registry's timer
+     * expires it and the controller (observing [ToolRegistry.expired]) clears the card.
      */
     data class Confirm(
         override val toolName: String,
@@ -124,10 +123,9 @@ class ChatController(
     /** Asks Android for a tool's missing permission (Actions' real one, or the app's stub); null = the UI asks. */
     private val permissionRequester: PermissionRequester? = null,
     /**
-     * Runs the approval-card expiry timer: when a card is shown, a job waits until its
-     * [ApprovalRequest.expiresAtMillis] and calls [expirePendingIfStale], so the card disappears on time and Maya
-     * says it expired even if nobody touches the screen. The app passes its long-lived session scope. null = no
-     * timer (the caller must call [expirePendingIfStale] itself).
+     * Where the controller observes [ToolRegistry.expired] (the registry owns the 2-minute timers): when the shown
+     * card's request expires, the card is removed and Maya says so, with no UI timer and no tap. The app passes its
+     * long-lived session scope (the same one it gives the registry). null = not observed.
      */
     private val expiryScope: CoroutineScope? = null,
 ) : ChatEngine {
@@ -215,7 +213,7 @@ class ChatController(
         }
 
     /**
-     * Called by the expiry timer when the pending card's [ApprovalRequest.expiresAtMillis] has passed: the card is
+     * Manual fallback for hosts without an `expiryScope`, once [ApprovalRequest.expiresAtMillis] has passed: the card is
      * removed, counts as denied, and Maya says so. Returns "" if there is nothing (yet) to expire.
      */
     suspend fun expirePendingIfStale(): String =
@@ -588,24 +586,18 @@ class ChatController(
 
     private fun busy(b: Boolean) = _state.update { it.copy(busy = b) }
 
-    private var expiryJob: Job? = null
+    private fun setPending(p: PendingAction?) = _state.update { it.copy(pending = p) }
 
-    private fun setPending(p: PendingAction?) {
-        _state.update { it.copy(pending = p) }
-        val req = (p as? PendingAction.Confirm)?.request
-        synchronized(this) {
-            expiryJob?.cancel() // the old card is gone (answered, dismissed, replaced); a running expiry has cleared this
-            expiryJob = null
-            val scope = expiryScope ?: return
-            if (req == null) return
-            var self: Job? = null
-            self =
-                scope.launch {
-                    delay((req.expiresAtMillis - clock()).coerceAtLeast(0))
-                    synchronized(this@ChatController) { if (expiryJob === self) expiryJob = null } // don't cancel itself
-                    expirePendingIfStale()
-                }
-            expiryJob = self
+    init {
+        expiryScope?.launch { tools.expired.collect { onRegistryExpired(it) } }
+    }
+
+    /** The registry expired [req]: if it's the card on screen, it goes away and Maya says it expired. */
+    private suspend fun onRegistryExpired(req: ApprovalRequest) {
+        lock.withLock {
+            val p = _state.value.pending as? PendingAction.Confirm ?: return
+            if (p.request?.id != req.id) return
+            runTurn("") { expired(p, req) }
         }
     }
 

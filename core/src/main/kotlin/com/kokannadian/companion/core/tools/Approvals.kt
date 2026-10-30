@@ -50,7 +50,11 @@ sealed interface ApprovalBinding {
     ) : ApprovalBinding
 }
 
-/** Where the per-tool "don't ask again" choices live (the app persists them; settings can revoke). */
+/**
+ * Where the per-tool "don't ask again" choices live; settings can revoke them. For now the app uses
+ * [InMemoryAutoApproveStore] only: choices are kept **in memory only** and reset when the app process restarts.
+ * No persistence yet.
+ */
 interface AutoApproveStore {
     fun enabled(): Set<String>
 
@@ -60,6 +64,7 @@ interface AutoApproveStore {
     )
 }
 
+/** In memory only: "don't ask again" choices reset when the app restarts. */
 class InMemoryAutoApproveStore : AutoApproveStore {
     private val tools = mutableSetOf<String>()
 

@@ -45,13 +45,14 @@ class ChatSession private constructor(
     val controller =
         ChatController(
             // One monotonic clock for approval expiry in both (changing the phone's time can't stretch the 2 minutes).
-            tools = ToolRegistry(ActionTools.all(app), clock = SystemClock::elapsedRealtime),
+            // The registry owns approval expiry: its timers run in the session scope on elapsedRealtime.
+            tools = ToolRegistry(ActionTools.all(app), clock = SystemClock::elapsedRealtime, expiryScope = scope),
             backend = EchoLlmBackend(),
             systemPrompt = PersonaPrompt.load(app),
             restingState = { restingState(SystemClock.elapsedRealtime() - lastInputAt, LocalTime.now().hour) },
             permissionRequester = permissions,
             clock = SystemClock::elapsedRealtime,
-            expiryScope = scope, // the card expires at 2 minutes even with no chat screen open
+            expiryScope = scope, // observes the registry's expiries: the card goes away even with no chat screen open
         )
 
     val companionName: StateFlow<String> =

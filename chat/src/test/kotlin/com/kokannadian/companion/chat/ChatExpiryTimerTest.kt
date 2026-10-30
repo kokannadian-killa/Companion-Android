@@ -27,8 +27,9 @@ import java.time.LocalDateTime
 import java.util.Locale
 
 /**
- * The approval card's own expiry timer (QA review of #27): with `expiryScope`, an unanswered card disappears at
- * 2 minutes and Maya says so, with nobody touching the screen. Wired the way the app's ChatSession builds it
+ * Approval expiry owned by the ToolRegistry (lead decision, QA review of #27): with `expiryScope`, the registry's
+ * timer expires an unanswered card at 2 minutes and the controller, observing it, clears the card and Maya says so,
+ * with nobody touching the screen. Wired the way the app's ChatSession builds it
  * (one clock shared by the registry and the controller, a long-lived scope), on virtual time.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -47,10 +48,10 @@ class ChatExpiryTimerTest {
 
     private val tool = GatedTool()
 
-    /** Same shape as ChatSession: ToolRegistry(tools, clock) + ChatController(clock, expiryScope = session scope). */
+    /** Same shape as ChatSession: ToolRegistry(tools, clock, scope) + ChatController(clock, expiryScope = scope). */
     private fun TestScope.session(scope: CoroutineScope): Pair<ToolRegistry, ChatController> {
         val clock = { testScheduler.currentTime }
-        val registry = ToolRegistry(listOf(tool), clock = clock)
+        val registry = ToolRegistry(listOf(tool), clock = clock, expiryScope = scope)
         val c =
             ChatController(
                 tools = registry,

@@ -52,8 +52,8 @@ fun ChatScreen(vm: ChatViewModel) {
     var showSettings by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
 
-    // An unanswered approval card expires after 2 minutes: ChatController's own timer (session scope) handles it,
-    // so it expires on time even when this screen isn't showing.
+    // An unanswered approval card expires after 2 minutes. The ToolRegistry owns that timer; this screen just renders
+    // the state (the card disappears and Maya's "didn't hear back" line appears). No per-screen timer.
 
     if (showSettings) {
         SettingsScreen(name, onRename = vm::rename, onResetName = vm::resetName) { showSettings = false }

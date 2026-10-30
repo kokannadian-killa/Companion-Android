@@ -48,6 +48,8 @@ class AlarmSchedulerRobolectricTest {
 
     private fun ScheduledAlarm.data(): String = shadowOf(operation).savedIntent.data.toString()
 
+    private fun clearAlarms() = alarms().forEach { am.cancel(it.operation!!) }
+
     private fun ScheduledAlarm.isExact() = windowLengthMs == ShadowAlarmManager.WINDOW_EXACT
 
     @Before fun setUp() {
@@ -152,7 +154,7 @@ class AlarmSchedulerRobolectricTest {
         assertEquals(4, alarms().size)
         val past = alarms().first { it.data() == "companion-reminder://past" }
         assertTrue("past due fires once, soon", past.triggerAtMs - System.currentTimeMillis() in 0..ReminderEngine.OVERDUE_DELAY_MS)
-        ShadowAlarmManager.reset()
+        clearAlarms()
         RescheduleReceiver().onReceive(app, Intent(Intent.ACTION_MY_PACKAGE_REPLACED))
         assertTrue("already done for this process", alarms().isEmpty())
     }
@@ -176,7 +178,7 @@ class AlarmSchedulerRobolectricTest {
         g.reminderEngine.store.upsert(reminder("a"))
         RescheduleReceiver().onReceive(app, Intent(Intent.ACTION_TIMEZONE_CHANGED))
         assertEquals(2, alarms().size)
-        ShadowAlarmManager.reset()
+        clearAlarms()
         RescheduleReceiver().onReceive(app, Intent(Intent.ACTION_TIME_CHANGED)) // "android.intent.action.TIME_SET"
         assertEquals(2, alarms().size)
     }

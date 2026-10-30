@@ -83,7 +83,7 @@ card is shown) calls `approve(request.id)` and re-dispatches with the returned `
 - Tools may bind the approval to a resolved target (`bindForApproval`): `cancel_reminder` resolves its query to one
   reminder id before the card is shown, so the card names that reminder and only that id can be cancelled. No match or
   several matches → answered without a card.
-- "Don't ask again": per tool, off by default, revocable (`setAutoApprove`). Only tools with
+- "Don't ask again": per tool, off by default, revocable (`setAutoApprove`). Kept **in memory only** for now (`InMemoryAutoApproveStore`): it resets when the app restarts. Only tools with
   `allowsAutoApprove = true` qualify, and never `ToolNames.NEVER_AUTO_APPROVE` (downloads, dialing calls, calendar
   writes), whatever the store says.
 - Every gated tool should override `approvalSummary` with what will happen, in plain words, naming the user's own
