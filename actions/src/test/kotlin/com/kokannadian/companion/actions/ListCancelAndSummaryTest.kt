@@ -13,6 +13,7 @@ import com.kokannadian.companion.actions.tools.SetAlarmTool
 import com.kokannadian.companion.actions.tools.StartTimerTool
 import com.kokannadian.companion.core.tools.ToolNames
 import com.kokannadian.companion.core.tools.ToolRegistry
+import java.util.Locale
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -43,6 +44,17 @@ class ListCancelAndSummaryTest {
     // ---- approval summaries ----
 
     @Test fun summariesNameWhatWillHappen() {
+        // QA #168 F5: pin the phone's locale so these strings never depend on the host's; put it back after.
+        val saved = Locale.getDefault()
+        Locale.setDefault(Locale.US)
+        try {
+            summariesNameWhatWillHappenInEnUs()
+        } finally {
+            Locale.setDefault(saved)
+        }
+    }
+
+    private fun summariesNameWhatWillHappenInEnUs() {
         assertEquals(
             "set a reminder \"call mom\" for 6:00 PM today",
             tool(ToolNames.SET_REMINDER).approvalSummary("""{"text":"call mom","at":"2026-10-29T18:00"}"""),
