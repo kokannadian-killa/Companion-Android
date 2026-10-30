@@ -1,6 +1,7 @@
 package com.kokannadian.companion.actions
 
 import android.content.Context
+import android.text.format.DateFormat
 import android.util.Log
 import com.kokannadian.companion.actions.apps.AppResume
 import com.kokannadian.companion.actions.apps.InMemoryPendingResumeStore
@@ -33,6 +34,7 @@ import com.kokannadian.companion.actions.tools.OpenAppTool
 import com.kokannadian.companion.actions.tools.SetAlarmTool
 import com.kokannadian.companion.actions.tools.SetReminderTool
 import com.kokannadian.companion.actions.tools.StartTimerTool
+import com.kokannadian.companion.core.text.CalendarText
 import com.kokannadian.companion.core.tools.CompanionTool
 import java.io.File
 import java.time.Clock
@@ -107,9 +109,12 @@ class ActionsGraph(
         /** Robolectric tests only: forget the process-wide instance (each test gets a fresh Application). */
         internal fun resetForTests() {
             synchronized(this) { instance = null }
+            CalendarText.is24HourClock = { false } // don't keep a finished test's Application
         }
 
         private fun create(context: Context): ActionsGraph {
+            // The calendar copy's clock follows the phone's 12/24-hour setting (read each time, so a change applies at once).
+            CalendarText.is24HourClock = { DateFormat.is24HourFormat(context) }
             val permissions = AndroidDevicePermissions(context)
             val notifier = AndroidReminderNotifier(context, permissions).also { it.ensureChannel() }
             val engine =
