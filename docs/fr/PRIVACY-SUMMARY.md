@@ -125,7 +125,7 @@ Cette politique explique comment {{app_name}} (l'« Application »), publiée su
 - Elle **ne s'adresse pas aux enfants de moins de 13 ans**, et nous ne recueillons pas sciemment de renseignements personnels à leur sujet.
 - Si vous pensez qu'un enfant de moins de 13 ans nous a envoyé un signalement par courriel, écrivez à {{contact_email}} et nous le supprimerons.
 
-> **CONFLICT (ouvert) :** Ko a choisi **13+**, mais la barrière d'âge de l'application **bloque toute personne de moins de 18 ans** (section 1, « Sécurité et âge »). Le premier point ci-dessus ne décrit donc pas la version actuelle. Voir la note CONFLICT de PRIVACY.md §7 et KO-DECISIONS C1. [KO DECISION: audience 13+ or 18+, C1]
+> **C1 :** Ko a choisi **13+**, avec un mode adolescent pour les 13 à 17 ans. [FUTURE – PENDING teen setup] Ce mode n'existe pas encore : la barrière d'âge de l'application **bloque toute personne de moins de 18 ans** (section 1, « Sécurité et âge »). Le premier point ci-dessus ne décrit donc pas la version actuelle. Voir la note C1 de PRIVACY.md §7, KO-DECISIONS C1 et TEEN-MODE-IMPACT.md S6.
 
 ## 8. Sécurité
 

@@ -39,7 +39,7 @@ The invite only claims what [LISTING.md](LISTING.md) §1.4a and [IN-APP-COPY-AUD
 | Voice | Chat **Mic**: tap to start, tap **Done** to finish (not hold). Home-screen push-to-talk: hold. Replies are read aloud by the phone's voice, or an optional Piper voice download | PRIVACY A.3; CLOSED-TEST-PLAN §10.4 |
 | Overlay | Opt-in, off by default: Settings › Permissions › "Show Maya on your home screen" | PRIVACY A.8 |
 | Trial and paywall | The billing build has a trial of 3 days or 50 messages, whichever comes first (`licensing/…/TrialConfig.kt:13,16`). After that, the unlock screen appears, with "Unlock for <price>" and **Restore purchase** (`licensing/src/main/res/values/strings.xml:18,21`) | CLOSED-TEST-PLAN §4 |
-| Age | 18+ only. The app locks out under-18s, and C1 is still open | CLOSED-TEST-PLAN §4; KO-DECISIONS C1 |
+| Age | 18+ only. The app locks out under-18s until the teen setup ships (C1: 13+ with a teen setup) | CLOSED-TEST-PLAN §4; KO-DECISIONS C1 |
 
 **Not to claim:** "on-device AI", "runs on your phone" (about the AI), a model download, chat memory or history kept between sessions, "booked" or "added to your calendar". All of these are False or chat-native in IN-APP-COPY-AUDIT §2, §4 and §5, and `ReleaseCopyCheckTest` (#103, draft) bans most of them in app copy.
 
@@ -183,7 +183,7 @@ Formal *vous*, Canadian French ("courriel", "téléphone", "magasin Google Play"
 - **[UNVERIFIED for our own page]:** those pages describe Google's own apps, and the opt-out page for a closed test is the opt-in URL itself. Confirm the button labels on day 0 (CLOSED-TEST-PLAN §10.1).
 - In French, the Play page may show translated labels **[UNVERIFIED]**. The French invite gives the English label with "or the French equivalent".
 
-**Age.** Adults only while C1 is open. The app's under-18 lock is real (`ComplianceCopy.UNDER_AGE_TITLE`, CLOSED-TEST-PLAN §4). Recruiting (C17) must only invite adults.
+**Age.** Adults only until the teen setup ships in the tester build (C1, TEEN-MODE-IMPACT.md S11). The app's under-18 lock is real (`ComplianceCopy.UNDER_AGE_TITLE`, CLOSED-TEST-PLAN §4). Recruiting (C17) must only invite adults.
 
 ## 5. Before sending (checklist)
 

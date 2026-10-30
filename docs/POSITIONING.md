@@ -73,7 +73,7 @@ Counts are Python `len()` on the exact text, including the full stop.
 
 ## 4. Audience line
 
-The in-app gate is 18+ (`chat/.../compliance/AgeGate.kt`), but Ko said 13+. **CONFLICT [KO DECISION] C1**: Lead advises 18+ only, and Lead is asking Ko to choose between that and 13+ with a teen mode. Until C1 is settled, public copy keeps "For ages 18 and over" ([LISTING.md §1.4](LISTING.md#14-full-description-limit-4000)). No line on this page targets teens.
+The in-app gate is 18+ (`chat/.../compliance/AgeGate.kt`), but Ko said 13+. **[KO DECISION] C1: Ko chose 13+ with a teen setup** [KO: record Ko's words and date], over Lead's 18+-only advice. **[FUTURE – PENDING teen setup]** Until the teen setup ships, public copy keeps "For ages 18 and over" ([LISTING.md §1.4](LISTING.md#14-full-description-limit-4000)). No line on this page targets teens.
 
 ## 5. "Why not just Gemini?" (INTERNAL ONLY, never public)
 

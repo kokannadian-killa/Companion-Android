@@ -117,7 +117,7 @@ Questions or feedback? Contact us at {{contact_email}}. Privacy policy: {{privac
 
 The final length grows by (name length − 12) for `{{app_name}}`, plus (email − 17) and (URL − 15) for the other two placeholders. That leaves more than 1,100 characters of headroom.
 
-**Age line:** "For ages 18 and over" matches the in-app age gate. **CONFLICT:** Ko chose 13+ for Play's target audience; see [KO-DECISIONS.md](KO-DECISIONS.md) C1 and STORE.md §6.7a. Change this line only when C1 is settled.
+**Age line:** "For ages 18 and over" matches the in-app age gate on `main` today (`chat/.../compliance/AgeGate.kt:11`, `ComplianceCopy.kt:52`). **C1:** Ko said 13–17-year-olds can use the app with a teen setup [KO: record Ko's words and date]; see [KO-DECISIONS.md](KO-DECISIONS.md) C1 and STORE.md §6.7a. **[FUTURE – PENDING teen setup]** Change this line only when the teen setup ships ([TEEN-MODE-IMPACT.md](TEEN-MODE-IMPACT.md) S7).
 
 **Where each claim comes from (checked on `main` @ `3ed82d6`):**
 
@@ -142,7 +142,7 @@ The final length grows by (name length − 12) for `{{app_name}}`, plus (email �
 | Explicit requests declined | `chat/.../safety/KeywordReplySafety.kt` (Deflect) |
 | Report this reply | REPORTING.md; PR #40 |
 | Crisis lines 988 / 9-8-8 | `chat/.../safety/CrisisResources.kt` |
-| 18+ | `chat/.../compliance/AgeGate.kt`; `ComplianceCopy.UNDER_AGE_TITLE` (CONFLICT above) |
+| 18+ | `chat/.../compliance/AgeGate.kt`; `ComplianceCopy.UNDER_AGE_TITLE` (true today; see the age line above) |
 | Permissions | merged manifests (SUPPORT-FAQ.md "Permissions" sources) |
 
 ### 1.4a Coming soon (not in the copy)
@@ -356,7 +356,7 @@ Searched with `rg` for `HttpURLConnection`, `OkHttp`, `openConnection`, `URL(`, 
 
 **Expected outcome:** something like ESRB Teen / PEGI 12 / USK 12 **[UNVERIFIED; IARC calculates it]**. If the Summary comes back as Everyone/3, re-check the language and AI answers before you submit. An under-rating is the risk Play calls misrepresentation.
 
-**Separate from IARC:** **Target audience and content** (App content) is its own form. **OPEN ([KO DECISION] C1):** 18+ only, or 13+ with a teen mode. Ko said 13+ on 2026-10-29 ("Keep the Play target audience at 13+": "Ages 13-15", "Ages 16-17", "Ages 18 and over"; Restrict Minor Access isn't offered then, and the Families policy may apply in some locales, PLAY_SUBMISSION §4). **CONFLICT:** the in-app age gate locks out under-18s; see STORE.md §6.7a. (Lead's earlier recommendation, from Lead, not Ko: "18 and over" only with Restrict Minor Access, STORE.md §6.7.) Play's age groups are "Ages 5 and under" … "Ages 13-15", "Ages 16-17", "Ages 18 and over" ([Target audience, answer/9867159](https://support.google.com/googleplay/android-developer/answer/9867159)). An 18+ audience with a Teen/PEGI 12 IARC rating is consistent: the rating describes content, while the audience is who the app is designed for.
+**Separate from IARC:** **Target audience and content** (App content) is its own form. **[KO DECISION] C1: 13+ with a teen setup.** Ko said 13+ on 2026-10-29 ("Keep the Play target audience at 13+.") and that 13–17-year-olds can use the app with a teen setup [KO: record Ko's words and date]. Tick "Ages 13-15", "Ages 16-17" and "Ages 18 and over". Restrict Minor Access isn't offered then: it needs "18 and over" as the only target age group ([PC/9867159](https://support.google.com/googleplay/android-developer/answer/9867159?hl=en)). The Families policy may apply in some locales, because Help says 13-15 and 16-17 *"may be considered to include children in some locales"* ([PC/9867159](https://support.google.com/googleplay/android-developer/answer/9867159?hl=en); Families, [PC/9893335](https://support.google.com/googleplay/android-developer/answer/9893335?hl=en); PLAY_SUBMISSION §4). **[FUTURE – PENDING teen setup]** Don't submit this form until the teen setup ships: the in-app age gate on `main` still locks out under-18s (`chat/.../compliance/AgeGate.kt:11`; STORE.md §6.7a; [TEEN-MODE-IMPACT.md](TEEN-MODE-IMPACT.md)). (Lead's earlier recommendation, from Lead, not Ko: "18 and over" only with Restrict Minor Access, STORE.md §6.7.) Play's age groups are "Ages 5 and under" … "Ages 13-15", "Ages 16-17", "Ages 18 and over" ([Target audience, answer/9867159](https://support.google.com/googleplay/android-developer/answer/9867159)). A 13+ audience with a Teen/PEGI 12 IARC rating is consistent: the rating describes content, while the audience is who the app is designed for. If the teen setup changes what the app's content or features do, re-answer the questionnaire: *"If you make changes to your app content or features that affect the responses to the rating questionnaire, you must submit a new content rating questionnaire"* (Content ratings, [PC/9898843](https://support.google.com/googleplay/android-developer/answer/9898843?hl=en)).
 
 ---
 
@@ -388,5 +388,5 @@ Source: [User Data policy, answer/10144311](https://support.google.com/googlepla
 4. ~~Approve the frame-05 rework (calendar reading isn't a v1 feature) (§1.7).~~ ✅ Done in PR #30.
 5. ~~Tighten CONTENT_POLICY "slightly flirty"~~ Ko kept "slightly flirty". The IARC sexuality row now declares mild suggestive themes instead (§2).
 6. Re-check PRIVACY.md / DATA_SAFETY.md for the PR #21 permissions and local reminder/note files (§1.1, last row).
-7. Target audience: **OPEN (C1)**: 18+ only, or 13+ with a teen mode. Ko said 13+ on 2026-10-29. Lead had proposed 18 and over only with Restrict Minor Access (§2; STORE.md §6.7). **CONFLICT** with the 18+ age gate: STORE.md §6.7a.
+7. Target audience: **C1: 13+ with a teen setup** (Ko said 13+ on 2026-10-29, and that 13–17 can use the app with a teen setup [KO: record Ko's words and date]). Groups 13-15, 16-17 and 18 and over (§2). Lead had proposed 18 and over only with Restrict Minor Access (§2; STORE.md §6.7). **[FUTURE – PENDING teen setup]** The 18+ age gate stays until the teen setup ships: STORE.md §6.7a, [TEEN-MODE-IMPACT.md](TEEN-MODE-IMPACT.md).
 8. Four-companion copy and screenshots: approve the new short/full description (§1.3–1.4), the picker frame, and re-rendering Maya with clearly adult styling (§1.7).

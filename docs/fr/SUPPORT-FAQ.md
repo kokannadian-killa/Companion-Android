@@ -240,9 +240,9 @@ Le protocole de sécurité publié ([Safety protocol](../SAFETY.md), section « 
 
 ## À qui s'adresse l'application
 
-Pour le moment, l'application demande votre année de naissance avant la première conversation et s'adresse aux 18 ans et plus. [KO DECISION: audience 13+ or 18+, C1]
+Pour le moment, l'application demande votre année de naissance avant la première conversation et s'adresse aux 18 ans et plus. [FUTURE – PENDING teen setup: 13 à 17 ans avec un mode adolescent, C1]
 
-<!-- CONFLICT kept open: Ko said 13+ (2026-10-29); the gate locks out under-18s (PRIVACY.md §7, KO-DECISIONS C1). -->
+<!-- C1: Ko chose 13+ with a teen setup; until it ships, the gate locks out under-18s (PRIVACY.md §7, KO-DECISIONS C1, TEEN-MODE-IMPACT.md S10). -->
 
 ## Signaler un problème
 
