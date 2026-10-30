@@ -138,8 +138,10 @@ once. `VoiceHints.resolve` maps the string; null, blank or unknown = the default
 - **Piper:** rate applies (sherpa-onnx `speed`, via `RoutingTtsEngine`); pitch does not, since Piper voices have no
   pitch control and shifting it would need resampling on every utterance. Each Piper voice has one speaker, so the
   hint never changes which Piper voice is used.
-- **Settings preview** uses the plain settings for now (the settings screen's controller isn't bound to the active
-  companion yet); follow-up once the settings loader change (PR A) is on main.
+- **Settings preview** sounds like the active companion: the Voice settings controller binds the selected companion's
+  hint (`VoiceSettingsStateHolder(voiceHints = CompanionSettings.active.map { it.profile.voiceHint })`), the same
+  way chat replies do, so switching companions changes the preview. The sliders still show the user's own values; a
+  voice the user picked overrides the hint, and a null or unknown hint uses the default.
 
 ## Floating overlay API (`OverlayVoice`)
 

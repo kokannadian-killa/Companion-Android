@@ -81,7 +81,7 @@ What the guidelines expect for this kind of app (points (36)–(40)): a clear no
 | Persistent badge | R1 "AI companion · not a human", cannot be turned off; also on push-to-talk | `ComplianceCopy.kt:9`; `app/src/main/kotlin/com/kokannadian/companion/app/companion/AiDisclosure.kt:30`, `:55`; `PushToTalkActivity.kt:242` | Meets the example |
 | Periodic reminder | R2 at session start, R3 every 2 h 45 min | `ComplianceCopy.kt:12-13`, `:29`; `chat/src/main/kotlin/com/kokannadian/companion/chat/compliance/AiNoticeSchedule.kt:23-24`; `app/src/main/kotlin/com/kokannadian/companion/app/chat/ChatSession.kt:296`, `:299`; card `app/src/main/kotlin/com/kokannadian/companion/app/safety/SafetyCards.kt:48` | Meets the example. Whether 2 h 45 min is often enough is a judgement call (Q7) |
 | Honest answer when asked | R4 filter replaces a denial with `HONEST_ANSWER` (English and French) | `chat/src/main/kotlin/com/kokannadian/companion/chat/compliance/AiHonesty.kt:10-14`; `ChatController.kt:615` | Meets the example |
-| Language | **Gap:** no French `AI_NOTICE_BANNER`; the banner is English on every device | `ComplianceCopy.kt:26-29` | Fix before an EU launch with French copy (needs the native-speaker review of STORE OPEN-9) |
+| Language | **Gap:** no French `AI_NOTICE_BANNER`; the banner is English on every device | `ComplianceCopy.kt:26-29` | Fix before an EU launch with French copy (needs the native-speaker review of STORE OPEN-9). Draft for that review: [fr/AI-BANNER-DRAFT.md](fr/AI-BANNER-DRAFT.md) |
 | Voice use | **Gap:** no spoken disclosure; voice users who are not looking at the screen only see the visual label | `ChatVoiceBridge.kt:103` speaks replies only | Add a short spoken line at the first spoken reply of a session (option D2 below), or confirm with the lawyer that the visual label is enough |
 | Accessibility (50(5)) | R1 has a content description | `AiDisclosure.kt:60` | Banner and label screen-reader behaviour not tested in this pass **[UNVERIFIED]** |
 
@@ -113,7 +113,7 @@ Guidelines (69)–(70) and (75)–(77) require a way to detect marked output, no
 
 My suggestion, not legal advice. Order matters: cheap fixes first, the costly watermark only after the lawyer answers.
 
-1. **Now (before any EU launch, all S):** C1 (prefix report text), D1 (no saved audio, with a test), French `AI_NOTICE_BANNER` after native review, and the public detection note in [§5](#5-detection-means). Update STORE R18 to point here.
+1. **Now (before any EU launch, all S):** C1 (prefix report text), D1 (no saved audio, with a test), French `AI_NOTICE_BANNER` after native review (draft: [fr/AI-BANNER-DRAFT.md](fr/AI-BANNER-DRAFT.md)), and the public detection note in [§5](#5-detection-means). Update STORE R18 to point here.
 2. **Next (S–M):** D2 spoken disclosure for voice use, E1 origin flag for notes and reminders.
 3. **After the lawyer (Q1, Q3):** choose between A2 (reply cap), A3 (text watermark) or signing the Code and following it fully. If audio is ever saved, apply D4.
 4. **Launch rule:** no EU listing until steps 1 and 3 are settled, because a new app gets no 50(2) grace.
@@ -124,7 +124,7 @@ My suggestion, not legal advice. Order matters: cheap fixes first, the costly wa
 |---|---|---|
 | Persona | C1; French banner; keep R1–R4; detection note; STORE R18/OPEN-5 update | `chat/.../report/ReportEmail.kt:41`, `app/.../report/ReportSender.kt:95-96`, `chat/.../compliance/ComplianceCopy.kt:26-29`, [STORE.md](STORE.md) |
 | Voice | D1 guard; D2 spoken line; later D3 or D4 if chosen | `voice/.../android/PiperTtsEngine.kt`, `voice/.../VoiceController.kt:215`, `app/.../chat/ChatVoiceBridge.kt:103` |
-| Actions | E1 origin flag and label for tool-written reminders and notes | `actions/.../reminders/AndroidReminderNotifier.kt:93`, `app/.../lists/RemindersNotesScreen.kt`, tool handlers for `set_reminder` and `create_note` |
+| Actions | E1 origin flag and label for tool-written reminders and notes; French strings for the label from [fr/AI-BANNER-DRAFT §3.3](fr/AI-BANNER-DRAFT.md#33-planned-strings-not-on-main) (NEEDS NATIVE REVIEW) | `actions/.../reminders/AndroidReminderNotifier.kt:93`, `app/.../lists/RemindersNotesScreen.kt`, tool handlers for `set_reminder` and `create_note` |
 | Persona (engine) | A2 or A3 once decided | `chat/.../llm/LlmEngine.kt:50`, `chat/.../llm/LocalLlmBackend.kt:16`, native sampler |
 | QA tests | Report email starts the reply with `AI-generated: `; share fallback marked; no audio file writes under `voice/`; French banner present; spoken disclosure fires once per session; origin flag set by tool calls; keep `StoreComplianceTest.kt:467` | `chat/src/test/...`, `app/src/test/...`, `voice/src/test/...` |
 
@@ -139,6 +139,8 @@ These are also listed in [COUNTRY-LAUNCH-BRIEF §5](COUNTRY-LAUNCH-BRIEF.md#5-qu
 5. **Q5, the prefix:** does the "AI-generated: " text prefix on copied or shared text count as machine-readable marking, or only as a label?
 6. **Q6, tool outputs:** do model-written reminder and note text count as marked-content outputs (guidelines (63)), or as short sequences or unaltered user input?
 7. **Q7, disclosure rhythm:** are the session-start banner, the 2 h 45 min reminder and the persistent label enough for an AI companion under guidelines (40), and is a spoken line needed for voice use?
+
+Language questions from the French banner draft ([fr/AI-BANNER-DRAFT §6](fr/AI-BANNER-DRAFT.md#6-open-questions)) are in [COUNTRY-LAUNCH-BRIEF §5](COUNTRY-LAUNCH-BRIEF.md#5-questions-for-the-lawyer), not repeated here: Q12 (does an English-only banner and prefix meet 50(5) for French-speaking users), Q13 (Quebec's Charter of the French language and France's loi n° 94-665) and Q14 (an English spoken disclosure for French users).
 
 ## 9. What this pass could not verify
 

@@ -39,7 +39,31 @@ class GettingReadyCopyTest {
         assertNull(GettingReadyCopy.progressPercent(ModelState.Loading))
         assertNull(GettingReadyCopy.retrying(ModelState.Downloading(1, 2, 1)))
         assertEquals(Line(R.string.model_retrying, listOf(2, 3)), GettingReadyCopy.retrying(ModelState.Downloading(1, 2, 2)))
-        assertEquals(Line(R.string.model_ready_held, listOf("Juno")), GettingReadyCopy.held("Juno"))
+        assertEquals(Line(R.string.model_ready_held, listOf("Juno")), GettingReadyCopy.held(GettingReady.LOADING, "Juno"))
+    }
+
+    @Test fun storageAndCantRunSteps() {
+        val storage = ModelState.Failed(ModelState.Reason.STORAGE, "short", shortBytes = 1_350_000_000L)
+        assertEquals(
+            Line(R.string.model_failed_storage, listOf("1.4")),
+            GettingReadyCopy.status(GettingReady.FAILED_STORAGE, storage, "Juno", java.util.Locale.US),
+        )
+        assertEquals(
+            Line(R.string.model_failed_storage, listOf("1,4")),
+            GettingReadyCopy.status(GettingReady.FAILED_STORAGE, storage, "Juno", java.util.Locale.FRANCE),
+        )
+        val cantRun = ModelState.Loading
+        assertEquals(Line(R.string.model_cant_run_ram, listOf("Juno")), GettingReadyCopy.status(GettingReady.CANT_RUN_RAM, cantRun, "Juno"))
+        assertEquals(Line(R.string.model_cant_run_memory_now), GettingReadyCopy.status(GettingReady.CANT_RUN_MEMORY_NOW, cantRun, "Juno"))
+        assertEquals(
+            Line(R.string.model_cant_run_crashed, listOf("Juno")),
+            GettingReadyCopy.status(GettingReady.CANT_RUN_CRASHED, cantRun, "Juno"),
+        )
+        // "Stays in the box until ready" is untrue when the model can't run here; low memory right now can still be fixed.
+        assertNull(GettingReadyCopy.held(GettingReady.CANT_RUN_RAM, "Juno"))
+        assertNull(GettingReadyCopy.held(GettingReady.CANT_RUN_CRASHED, "Juno"))
+        assertEquals(Line(R.string.model_ready_held, listOf("Juno")), GettingReadyCopy.held(GettingReady.CANT_RUN_MEMORY_NOW, "Juno"))
+        assertEquals(Line(R.string.model_ready_held, listOf("Juno")), GettingReadyCopy.held(GettingReady.FAILED_STORAGE, "Juno"))
     }
 
     @Test fun cardAndPushToTalkUseTheSharedCopyAndNoNewStrings() {
@@ -48,7 +72,7 @@ class GettingReadyCopyTest {
         val ptt = File(main, "overlay/voice/PushToTalkActivity.kt").readText()
         listOf(card, ptt).forEach { src ->
             assertTrue(src.contains("GettingReadyCopy.status(step, state, companionName).resolve(context)"))
-            assertTrue(src.contains("GettingReadyCopy.held(companionName).resolve(context)"))
+            assertTrue(src.contains("GettingReadyCopy.held(step, companionName)?.let"))
             assertTrue(src.contains("GettingReadyCopy.progressPercent(state)"))
         }
         assertTrue(ptt.contains("R.string.model_try_again"))
