@@ -72,13 +72,13 @@ Rebuild (no emulator needed; Robolectric native graphics renders the real Compos
 
 ```sh
 STORE_CAPTURES_OUT=/abs/cap ./gradlew --max-workers=2 :app:testDebugUnitTest --tests '*StoreScreenCaptureTest*'
-python3 design/scripts/make_store_captures.py /abs/cap docs/store-assets/screenshots/captures
+python3 design/scripts/make_store_captures.py /abs/cap docs/store-assets/screenshots/screens
 cd docs/store-assets/screenshots
-python3 compose.py 01 captures/01-home-overlay-screen.png -o final/01-chat.png --caption
-python3 compose.py 02 captures/02-reminder-screen.png -o final/02-reminder.png --caption
-python3 compose.py 03 captures/03-abilities-screen.png -o final/03-abilities.png --caption
-python3 compose.py 04 captures/04-onboarding-screen.png -o final/04-onboarding.png --caption
-python3 compose.py 05 captures/05-dark-screen.png -o final/05-dark.png --caption
+python3 compose.py 01 screens/01-home-overlay-screen.png -o final/01-chat.png --caption
+python3 compose.py 02 screens/02-reminder-screen.png -o final/02-reminder.png --caption
+python3 compose.py 03 screens/03-abilities-screen.png -o final/03-abilities.png --caption
+python3 compose.py 04 screens/04-onboarding-screen.png -o final/04-onboarding.png --caption
+python3 compose.py 05 screens/05-dark-screen.png -o final/05-dark.png --caption
 python3 compose.py 06 -o final/06-roster.png --caption --slot-name 1=Maya
 ```
 
@@ -86,7 +86,7 @@ python3 compose.py 06 -o final/06-roster.png --caption --slot-name 1=Maya
   so `verify.sh` never writes files. It renders 1080x2184 app windows (360x728 dp, xxhdpi) and Maya's
   overlay sprite with her window position.
 - `design/scripts/make_store_captures.py` adds an 84 px status bar ("9:00", signal, wifi, battery) to
-  make 1080x2268 phone screens in `captures/`, and draws the brand-free home screen for frame 01.
+  make 1080x2268 phone screens in `screens/`, and draws the brand-free home screen for frame 01.
 - The chat footer is the real `BuildInfo.aboutLine` (version + commit + build time); capture from a
   clean tree so it doesn't read `-dirty`, and re-capture from the release build before upload.
 - "tomorrow" is relative to the day you run it; the cards print "9:00 AM tomorrow" / "3:00 PM tomorrow"

@@ -13,7 +13,7 @@ Only system chrome is drawn here; everything inside the app window comes from th
 
 Usage:
   STORE_CAPTURES_OUT=/abs/cap ./gradlew --max-workers=2 :app:testDebugUnitTest --tests '*StoreScreenCaptureTest*'
-  python3 design/scripts/make_store_captures.py /abs/cap docs/store-assets/screenshots/captures
+  python3 design/scripts/make_store_captures.py /abs/cap docs/store-assets/screenshots/screens
 Needs Pillow and the Roboto variable font (sandbox Google Fonts folder, or ROBOTO_TTF=path).
 """
 import json
