@@ -283,6 +283,7 @@ The full draft answers and reasoning are in [LISTING.md §2](LISTING.md). In sho
     - *"You can start a closed test after completing your app setup."*
     - Testers must stay opted in **continuously for 14 days**. Someone who opts out and back in restarts the count ([PC/14151465](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en)).
     - Keep a record of feedback; the production application asks for a summary.
+    - ⛔ **HARD GATE before steps 25–26:** no production release until the **real Play Billing gateway** has landed in `main`. A build wired to `UnavailableBillingGateway` must never ship to production (§6).
 25. **[KO] Apply for production** from the Dashboard. The form asks about the closed test, the app and production readiness. *"Review usually takes seven days or less"* ([PC/14151465](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en)).
 26. **Production release.** After approval, the Production page unlocks. Roll out and send for review ([PC/14151465](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en)).
 
@@ -299,15 +300,17 @@ GitHub pre-release APKs and Play internal or closed test builds shouldn't stop t
 | `assembleRelease` / `bundleRelease` (default) | `true` | real trial | `UnavailableBillingGateway`: Unlock and Restore show "store unavailable" (TODO: Play Billing) |
 | `assembleRelease -PforceUnlocked=true` | `false` (`FORCE_UNLOCKED = true`) | always `Unlocked` | `UnavailableBillingGateway` |
 
-- **Tester APKs:** build release with `-PforceUnlocked=true`. **Production AABs must be built without it.** There's no automatic guard yet that refuses `bundleRelease` with the flag on; for now, check that the flag is off in CI or by hand **[OPEN]**.
+- **Tester APKs:** build release with `-PforceUnlocked=true`. **Production AABs must be built without it.** Guarded: `app/build.gradle.kts` fails any `bundle*Release` task when `-PforceUnlocked=true` ("Refusing to build an app bundle with -PforceUnlocked=true…"); `assembleRelease -PforceUnlocked=true` still works.
 - When not enforced, the trial store isn't created, so nothing is counted. The trial chip in the chat header is hidden. Settings › "Unlock {{app_name}}" still opens the paywall, which shows the unlocked state.
 - **⚠ Release is not shippable as is.** Once the trial ends, a release build can't be unlocked until a real Play Billing gateway replaces `UnavailableBillingGateway` (§5 step 23; [STORE.md](STORE.md) decisions 7–8).
+- ⛔ **HARD GATE: no production release until the real Play Billing gateway lands.** `UnavailableBillingGateway` must not ship to production: paying users would be locked out after the trial with no way to buy. Internal and closed tests are fine. Check this before §5 steps 25–26.
 - **[DECISION]** Should Play closed-test builds use `-PforceUnlocked=true`? Then testers never see the paywall. Alternatively, use Play licence testers to make real test purchases **[UNVERIFIED for this flow]**.
 
 ---
 
 ## 7. Open items for Ko / Lead
 
+0. ⛔ **HARD GATE (code):** no production release until the real Play Billing gateway replaces `UnavailableBillingGateway` (§6, §5 before step 25).
 1. **Code:** target API 36 before any upload (§0).
 2. **Code:** build the report flow; it blocks release (§3).
 3. **[DECISION]** Final name and `applicationId` before the first upload (§5.6).

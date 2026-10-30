@@ -49,11 +49,17 @@ class ChatSession private constructor(
 
     val controller =
         ChatController(
-            tools = ToolRegistry(ActionTools.all(app)),
+            // One monotonic clock for approval expiry in both (changing the phone's time can't stretch the 2 minutes).
+            // The registry owns approval expiry: its timers run in the session scope on elapsedRealtime.
+            tools = ToolRegistry(ActionTools.all(app), clock = SystemClock::elapsedRealtime, expiryScope = scope),
             backend = EchoLlmBackend(),
             systemPrompt = PersonaPrompt.load(app),
-            restingState = { restingState(SystemClock.elapsedRealtime() - lastInputAt, LocalTime.now().hour) },
+            // ASKING while an approval is pending comes from the registry inside the controller. overlayVisible is
+            // false until the home-screen overlay reports itself (then SLEEPY_OVERLAY instead of SLEEPY there).
+            restingState = { restingState(SystemClock.elapsedRealtime() - lastInputAt, LocalTime.now().hour, overlayVisible = false) },
             permissionRequester = permissions,
+            clock = SystemClock::elapsedRealtime,
+            expiryScope = scope, // observes the registry's expiries: the card goes away even with no chat screen open
         )
 
     val companionName: StateFlow<String> =
@@ -90,16 +96,13 @@ class ChatSession private constructor(
         }
     }
 
-    /** Allow ([accept]=true) or Deny on the approval card. */
+    /** Allow ([accept]=true) or Not now on the approval card. */
     fun confirm(accept: Boolean) = input { controller.respondToConfirmation(accept) }
 
     fun permissionResult(granted: Boolean) = input { controller.onPermissionResult(granted) }
 
     /** Allow on a permission card when a real requester is attached: it asks Android, then re-dispatches. */
     fun allowPermission() = input { controller.allowPermission() }
-
-    /** The approval card's 2 minutes are up: it counts as denied and Maya offers to ask again. */
-    fun expireStaleApproval() = scope.launch { controller.expirePendingIfStale() }
 
     private fun input(block: suspend () -> Unit) {
         lastInputAt = SystemClock.elapsedRealtime()

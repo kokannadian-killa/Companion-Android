@@ -7,7 +7,6 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Ignore
 import org.junit.Test
 
 /**
@@ -140,23 +139,20 @@ class ApprovalExpiryAndAutoApproveTest {
         }
 
     /**
-     * TODO(Actions): #27 review SHOULD. Expiry uses the injected `clock`, which defaults to wall time
-     * (`System::currentTimeMillis`, ToolRegistry.kt and ChatController.kt). If the user (or a network time correction)
-     * sets the device clock back while a card is pending, the card stays approvable for longer than 2 minutes. Fix:
-     * measure the TTL with a monotonic source (`SystemClock::elapsedRealtime`; requests only live in memory) shared by
-     * the registry and ChatController, then pass that clock here as `elapsed` and remove @Ignore.
-     * Un-ignored on 2026-10-29: fails, because the Allow 3 real minutes later runs the tool. (#24's ChatScreen timer
-     * also computes its delay from `System.currentTimeMillis()`.)
+     * #27 review SHOULD 2, fixed in reminder-hardening: the TTL is measured on a monotonic clock (the registry defaults
+     * to [MonotonicClock]; the app passes `SystemClock::elapsedRealtime` to the registry and ChatController). `now`
+     * plays the wall clock here and `elapsed` the monotonic one the registry is given, as in production.
      */
-    @Ignore("TODO(Actions): approval TTL uses the wall clock; setting the clock back extends the card (#27 review SHOULD 2)")
     @Test
     fun settingTheClockBackDoesNotExtendTheCard() =
         runTest {
             val t = FakeTool(ToolNames.SET_REMINDER)
-            val reg = registry(listOf(t)) // clock = { now } plays the wall clock, as in production
+            var elapsed = 5_000_000L
+            val reg = ToolRegistry(listOf(t), clock = { elapsed })
             val req = reg.dispatch(t.name, "{}").approvalRequest!!
-            now -= 60 * 60_000L // user sets the clock back 1 hour
+            now -= 60 * 60_000L // user sets the wall clock back 1 hour: elapsedRealtime doesn't move back
             now += 3 * 60_000L // then 3 real minutes pass with no answer
+            elapsed += 3 * 60_000L
             val r = reg.dispatch(t.name, "{}", reg.approve(req.id))
             assertEquals("card older than 2 real minutes must be expired", 0, t.calls.size)
             assertEquals(ApprovalErrors.EXPIRED, errorOf(r))

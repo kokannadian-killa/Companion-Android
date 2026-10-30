@@ -13,18 +13,22 @@ class ReminderReceiver : BroadcastReceiver() {
     ) {
         if (intent.action != AlarmReminderScheduler.ACTION_FIRE) return
         val id = intent.getStringExtra(AlarmReminderScheduler.EXTRA_ID) ?: return
+        // Primary or safety-net alarm: the engine shows each occurrence once and cancels the other alarm.
         ActionsGraph.get(context).reminderEngine.onFired(id)
     }
 }
 
-/** Re-registers reminders after reboot, app update, or when exact-alarm access changes. Not exported. */
+/**
+ * Re-registers reminders after reboot, app update, exact-alarm access change, a manual clock change (TIME_SET) or a
+ * time-zone change. Not exported: these are protected system broadcasts, still delivered to it.
+ */
 class RescheduleReceiver : BroadcastReceiver() {
     override fun onReceive(
         context: Context,
         intent: Intent,
     ) {
         val g = ActionsGraph.get(context)
-        RescheduleBroadcast.handle(intent.action, g.reminderEngine, g.exactAccess)
+        RescheduleBroadcast.handle(intent.action, g.reminderEngine, g.exactAccess, g::ensureStarted)
     }
 }
 
@@ -35,11 +39,20 @@ internal object RescheduleBroadcast {
         action: String?,
         engine: ReminderEngine,
         watcher: ExactAccessWatcher,
+        ensureStarted: () -> Unit = {
+            watcher.check(reschedule = false)
+            engine.rescheduleAll()
+        },
     ): Boolean =
         when (action) {
             ACTION_BOOT_COMPLETED, ACTION_MY_PACKAGE_REPLACED -> {
-                // AlarmManager forgets everything on reboot/update; re-arm (exact if allowed) and record access state.
-                watcher.check()
+                // AlarmManager forgets everything on reboot/update. This is a fresh process, so ActionsStartup is
+                // doing the same re-arm; ensureStarted() runs it once per process whichever comes first.
+                ensureStarted()
+                true
+            }
+            ACTION_TIME_SET, ACTION_TIMEZONE_CHANGED -> {
+                // RTC alarms follow the new clock by themselves, but repeating reminders keep their local time.
                 engine.rescheduleAll()
                 true
             }
@@ -52,6 +65,8 @@ internal object RescheduleBroadcast {
 
     const val ACTION_BOOT_COMPLETED = "android.intent.action.BOOT_COMPLETED"
     const val ACTION_MY_PACKAGE_REPLACED = "android.intent.action.MY_PACKAGE_REPLACED"
+    const val ACTION_TIME_SET = "android.intent.action.TIME_SET"
+    const val ACTION_TIMEZONE_CHANGED = "android.intent.action.TIMEZONE_CHANGED"
 }
 
 /** AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED (API 31); literal so minSdk 26 lint stays clean. */
