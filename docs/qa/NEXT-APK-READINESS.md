@@ -1,7 +1,7 @@
 # Next test APK: readiness
 
-QA note, 2026-10-30, refreshed at `c04b0d8`. The last test-APK candidate was built at `b7fcf19` (#131) and is now stale. This note covers what
-changed since then on `main` (`c04b0d8`), which [TEST_APK](../TEST_APK.md) steps cover each change, and what has to
+QA note, 2026-10-30, refreshed at `ff98ad1`. The last test-APK candidate was built at `b7fcf19` (#131) and is now stale. This note covers what
+changed since then on `main` (`ff98ad1`), which [TEST_APK](../TEST_APK.md) steps cover each change, and what has to
 merge before a new candidate is worth building for Ko's phone (D6). Nothing was built for this note and nothing was
 published. The full change list is in [RELEASE-NOTES-NEXT](RELEASE-NOTES-NEXT.md).
 
@@ -20,6 +20,7 @@ published. The full change list is in [RELEASE-NOTES-NEXT](RELEASE-NOTES-NEXT.md
 | **A voice for each companion**: Maya speaks a little higher, and System default tries a female-sounding voice | #134 | none (see section 2) |
 | **TalkBack on the push-to-talk button**: one button that reads its own text; "Stop and send" while listening; status lines announced | #170, #177 | 110a |
 | **Tools work before the model is ready** (K19): reminders, alarms, timers and notes, and a typed yes/no on the card, while the model is missing or loading; a command missing a detail asks for the whole command in one message. **A crisis message stops a reply being generated**, and the card shows at once. **Time limits on slow replies**: 60 s to the first words, then 45 s; with nothing usable she says **Sorry, that was taking too long on this phone…**. The notifications-off card now ends **If you do it in the next couple of minutes, I'll finish up then; after that, just ask me again.** | #139 (`c4b829e`) | 10b, 10c, 10g, 65 and 11h (from #139 itself); 11a, 11j and 11k come from the #139 TEST_APK delta PR #191 (`feature/test-apk-139`). #191 merged as `d8d8f30` |
+| **Cancel the model download** (model build only): stops it, deletes only the partial file, back to **Download**; the next try starts from 0% (K21 fixed) | #174 (`ff98ad1`) | 11d |
 | **Phone checks before the model downloads and loads** (model build only): a free-space check ("Free up about X GB…"), "not enough memory" on phones with less than 3 GB, "close a few apps" when free memory is low, a smaller context on tighter phones, and a crash-safe load (two loads that never finish stop further tries until Clear storage, a successful load or an app update). K22 is fixed | #143 (`f7933b7`) | 11e, 11l, 11m (no longer pending since #191) |
 | **Fewer false PG-13 swaps** (model build only): a health answer listing "age, sex, and overall health" and questions like **What sex is my cat?** are no longer replaced by a fixed PG-13 line; replies agreeing to go further are caught on their own | #141 (`6565e1f`) | 127c, 127d (K23: the model may still refuse) |
 | **The voice preview in Settings sounds like your companion**: **Preview voice** uses the active companion's voice style; your own sliders and voice still win | #181 (`784592d`) | none (see section 2) |
@@ -52,29 +53,28 @@ Docs, CI and tooling only: #132, #133, #137, #138 (native APK build path), #140,
 
 ## 3. What has to merge first
 
-States from `gh` and the shared build box on 2026-10-30 at about 15:25 (UTC−6, Edmonton), against `main` @ `c04b0d8`.
-Conflicts were checked with `git merge-tree` against `main`. CI still fails in about 2 seconds on every branch, `main`
-included, so "UNSTABLE" isn't a code signal (owner: **Lead**).
+**Nothing.** States from `gh` on 2026-10-30 at about 15:45 (UTC−6, Edmonton), `main` @ `ff98ad1`. CI still fails in
+about 2 seconds on every branch, `main` included, so "UNSTABLE" isn't a code signal (owner: **Lead**).
 
-**Landed since the last note:** #141 merged as `6565e1f` (PG-13 filter fixes; it lifts the native-candidate HOLD,
-and 127d is no longer pending). #191 merged as `d8d8f30` (the #139/#143 TEST_APK delta: 11a, 11e, 11h and 11j–11m
-are no longer pending, K22 fixed). Also merged: #193 (`3a3ab4b`, the previous version of this note) and #195
-(`c04b0d8`, docs only). Earlier: #143 as `f7933b7`. No TEST_APK step is marked PENDING on `main` any more.
+**Landed since the last note:** #174 merged as `ff98ad1`, the last blocker. **Cancel** on the download card: it
+stops the download, deletes only the partial file and goes back to **Download**. Step 11d now checks it, and K21 is
+fixed. It didn't change 11l or 11m (#143's memory steps, live since #191). Before it: #141 as `6565e1f` (127d live,
+native HOLD lifted), #191 as `d8d8f30`, #193 as `3a3ab4b`, #195 as `c04b0d8`. No TEST_APK step is PENDING.
 
-| Work | Owner | State | Head | Conflicts with `main` @ `c04b0d8` | What it changes for users | Steps it unblocks |
+Still open, **not blocking a test APK** (needed before a public release):
+
+| Work | Owner | State | Head | Conflicts with `main` | What it changes for users | Steps it unblocks |
 |---|---|---|---|---|---|---|
-| [#174](https://github.com/kokannadian-killa/Companion-Android/pull/174) Cancel on the download card | Voice | open, MERGEABLE. Restacked at 15:16 (merged `f7933b7`, resolving `ModelSetupCard.kt`, then `c04b0d8`, no rebase). Its full verify is blocked by the low-disk guard (7526 MiB free on /, needs 8192 MiB) | `3d32b97` | none | **Cancel** on the download card while it downloads: stops the download (or the wait before a retry), deletes only that download's `.part` file and goes back to **Download**; downloading again starts from zero (K21) | **11d** (QA rewrites it: it now says there's no way to stop the download) and **K21** (closed). It doesn't touch 11l or 11m (#143's memory steps, already live) or TEST_APK itself |
-| [#186](https://github.com/kokannadian-killa/Companion-Android/pull/186) Store screenshots, native retake | Store screenshots (`wt-retake`) | open, MERGEABLE; re-rendered 02 and 05 with the #187 captions (`ba99d82`, 14:23); no re-verify posted yet | `ba99d82` | none | Play screenshots 02–05 and 08 retaken on the native build | No phone step; closes TEST_APK "Not covered › Store screenshots" |
-| `feature/ai-written-label` (EU-AI-OUTPUT-MARKING-SPEC E1) | Actions, with Persona's EN copy | pushed at 15:16, **no PR yet**; #195 added the French label drafts | `76be55a` | none (clean `merge-tree`) | Model-written reminders and notes get an AI-written label in **Settings › Reminders & Notes** and on their notification | None is PENDING; QA adds steps next to 24 and 54 when it lands |
+| [#186](https://github.com/kokannadian-killa/Companion-Android/pull/186) Store screenshots, native retake | Store screenshots (`wt-retake`) | open; re-rendered 02 and 05 with the #187 captions (`ba99d82`); no re-verify posted yet | `ba99d82` | none at `c04b0d8` | Play screenshots 02–05 and 08 retaken on the native build | No phone step; closes TEST_APK "Not covered › Store screenshots" |
+| `feature/ai-written-label` (EU-AI-OUTPUT-MARKING-SPEC E1) | Actions, with Persona's EN copy | pushed (`76be55a`), no PR yet | `76be55a` | none at `c04b0d8` | Model-written reminders and notes get an AI-written label in **Settings › Reminders & Notes** and on their notification | None is PENDING; QA adds steps next to 24 and 54 when it lands |
 
-**Blocker left** for a candidate worth building for Ko's phone: **#174 only** (Lead, 2026-10-30). #186 and the
-AI-written label don't block a test APK but should land before a public release.
+## 4. Building the candidate
 
-## 4. Before building
-
-The candidate is on **HOLD** until #174 merges (Lead). Then: a post-merge verify on `main` under the lock, and a
-candidate with the model (`tools/release-apk.sh --native`), now that #141 has landed. The disk is the current
-blocker for any Gradle run: about 7.4 GB free at 15:16, under verify's 8 GB guard; cleanup needs Ko's yes.
+The candidate is being built from `main` @ `ff98ad1` (Lead, 2026-10-30): first a post-merge verify under the lock,
+then the placeholder candidate (`tools/release-apk.sh`, as for `0cb5b22` and `b7fcf19`). Then, now that #141 has
+lifted the HOLD, the model candidate (`tools/release-apk.sh --native`), only if there are at least 12 GB free. Both
+are signed with the Android Debug certificate (no keystore) and neither is published. Free disk was near 7.5–11 GB
+this afternoon, so the native build may wait for Ko's cleanup.
 
 - Free disk at least **12 GB** (`companion_disk_ok` alone allows 8 GB) and MemAvailable at least **4 GB**
   (`scripts/verify.sh --mem-check`).

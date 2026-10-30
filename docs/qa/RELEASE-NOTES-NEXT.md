@@ -4,10 +4,10 @@ Draft by QA for the next sideloaded test APK after pre-release **v0.0.1-73691c9*
 item links the merged PR it comes from. Where the code on `main` says something different from a PR description, the
 code wins, and the note says so. How to test all of it: [TEST_APK.md](../TEST_APK.md) (smoke test plus the full run).
 
-Range: `git log v0.0.1-73691c9..origin/main` (main at `c04b0d8`). That's PRs [#37], [#40] and [#46]–[#53], which merged
-just after the tag, plus every merged PR from [#54] to [#195] ([#174], [#186] and [#194] are not merged). [#126] merged as `f599e3f`, [#152] as `aa10c61`, [#153] as `a720c79`, [#155] as `430ac25`, [#156] as
+Range: `git log v0.0.1-73691c9..origin/main` (main at `ff98ad1`). That's PRs [#37], [#40] and [#46]–[#53], which merged
+just after the tag, plus every merged PR from [#54] to [#195] ([#186] and [#194] are not merged). [#126] merged as `f599e3f`, [#152] as `aa10c61`, [#153] as `a720c79`, [#155] as `430ac25`, [#156] as
 `9fd61e2`, [#157] as `8fcbd4e`, [#158] as `7a8ba12`, [#159] as `a8a815c`, [#160] as `a8fcdb4`, [#161] as `83f9046`, [#162] as `bedfd1b`, [#164] as `3ad4b5e`, [#151] as `d386b53`, [#154] as `0110cef`, [#163] as `1c0378b`, [#165] as `cc5c809`, [#166] as `3f930e1`, [#167] as `8009c0d`, [#168] as `31d1769`, [#142] as `5ea5880`, [#171] as `925b3ff`, [#169] as `06833b2`, [#172] as `e2a414f`, [#173] as `fbb1faa`, [#176] as `f171ffb`, [#170] as `c2c3da5`, [#177] as `69696bb`, [#175] as `1323e3c`, [#180] as `c64cabe`, [#182] as `7188cbe`, [#183] as `7cda8e4`,
-[#179] as `be8a0ca`, [#184] as `7654683`, [#188] as `ef53d4c`, [#185] as `36a84f6`, [#189] as `18782dd`, [#139] as `c4b829e`, [#187] as `fc982eb`, [#181] as `784592d`, [#178] as `222537d`, [#190] as `318720a`, [#192] as `061fe55`, [#143] as `f7933b7`, [#141] as `6565e1f`, [#191] as `d8d8f30`, [#193] as `3a3ab4b` and [#195] as `c04b0d8`. [#119] (`75d05c4`) and [#121] are both in main from
+[#179] as `be8a0ca`, [#184] as `7654683`, [#188] as `ef53d4c`, [#185] as `36a84f6`, [#189] as `18782dd`, [#139] as `c4b829e`, [#187] as `fc982eb`, [#181] as `784592d`, [#178] as `222537d`, [#190] as `318720a`, [#192] as `061fe55`, [#143] as `f7933b7`, [#141] as `6565e1f`, [#191] as `d8d8f30`, [#193] as `3a3ab4b`, [#195] as `c04b0d8` and [#174] as `ff98ad1`. [#119] (`75d05c4`) and [#121] are both in main from
 `3678880` on. Docs-only, test-only and build-only PRs are listed at the end.
 
 ## What's new since v0.0.1-73691c9
@@ -44,6 +44,10 @@ just after the tag, plus every merged PR from [#54] to [#195] ([#174], [#186] an
   taking too long on this phone, so I stopped. Could you send it again, maybe a bit shorter?** The notifications-off
   card now ends **If you do it in the next couple of minutes, I'll finish up then; after that, just ask me again.**
   (TEST_APK 10b, 10c, 10g, 65, 11h, 11j, 11k)
+- **Cancel the model download** ([#174], model build only): while the chat model downloads, the card has a
+  **Cancel** button. It stops the download, deletes only the partly downloaded file and shows **Download** again; the
+  next download starts from zero. Force stop still keeps the partial file, so **Download** carries on from about the
+  same %. Fixes [K21](KNOWN-ISSUES.md#k21). TEST_APK 11d.
 - **Phone checks before the model downloads and loads** ([#143], model build only): before each download try the
   app checks for room for what's left plus about 200 MB, and if there isn't enough it says **Free up about X GB to
   download the chat model.** with **Try again**, instead of the old "Check your connection" message (Known issues

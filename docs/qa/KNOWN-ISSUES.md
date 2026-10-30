@@ -3,7 +3,7 @@
 **Date:** 2026-10-30 (UTC-6). **Checked against `main` @ `c72c202`** (with #101 recurring reminders and #108 companion copy merged); K9 rechecked
 on `7cf2468` (#110 roster gate merged); K18 added on `eb79515` (#119 calendar copy merged); K1–K4 rechecked, K2 and K18 marked fixed and K19 added on
 `f599e3f` (#126 on-device chat model merged); K20 added on `fe4954b` (#150 notifications-off card merged) and marked fixed on `3ad4b5e` (#164 merged); K21 and K22 added on
-`8fcbd4e` (TEST_APK steps 11a–11m); K21 updated and K23 added on `7a8ba12` (Lead's answers to #158); K20 updated and K24 added on `925b3ff` (#168, #171); K20 follow-ups and K24 updated on `fbb1faa` (#173); K19 updated and K25 added on `fc982eb` (#139 merged as `c4b829e`); K22 marked fixed on `f7933b7` (#143). Owner of this page: QA & Release.
+`8fcbd4e` (TEST_APK steps 11a–11m); K21 updated and K23 added on `7a8ba12` (Lead's answers to #158); K20 updated and K24 added on `925b3ff` (#168, #171); K20 follow-ups and K24 updated on `fbb1faa` (#173); K19 updated and K25 added on `fc982eb` (#139 merged as `c4b829e`); K22 marked fixed on `f7933b7` (#143); K21 marked fixed on `ff98ad1` (#174). Owner of this page: QA & Release.
 
 Before you report something, look for it here. If it's listed, do what the **What to do** line says. Anything that
 isn't listed: report it, even if you're not sure. That's always fine.
@@ -46,7 +46,7 @@ don't tick FAIL unless the item below says when to.
 | [K18](#k18) | ~~After you tap Allow for a calendar event, Maya may say it was added or booked, but it isn't saved until you tap Save in your calendar app~~ **Fixed** by #126 (`f599e3f`) | Nothing to do: step 60 and S6 now check the new "ready for you to save" line | 60 (smoke S6) | Persona & Chat |
 | [K19](#k19) | On-device model build: she can't chat, and ordinary messages stay in the box, until the chat model is downloaded and loaded (about 1.1 GB); tool phrases still work | Expected; FAIL only if the "getting ready" card doesn't say why, a crisis message doesn't show the support card, or a tool phrase is held | 10b–10g, 11a, 11h | Persona & Chat |
 | [K20](#k20) | ~~With only the **Reminders** notification category off, the reminder card still says "Notifications are switched off for this app" and **Open settings** opens the main notification page, not Reminders~~ **Fixed** by #164 (`3ad4b5e`) | Nothing to do: step 69 now checks the Reminders card, the Reminders settings page and one "stretch" reminder | 69 | Actions + Persona & Chat |
-| [K21](#k21) | On-device model build: there's no **Cancel** for the model download once it has started | Expected for now; to stop it use Force stop (it resumes later). FAIL only if it restarts from 0%. A **Cancel** is decided (follow-up PR after #143) | 11d | Persona & Chat |
+| [K21](#k21) | ~~On-device model build: there's no **Cancel** for the model download once it has started~~ **Fixed** by #174 (`ff98ad1`) | Nothing to do: step 11d checks **Cancel** (back to Download, next try from 0%) and Force stop (resumes) | 11d | Persona & Chat |
 | [K22](#k22) | ~~On-device model build: with too little free space, the download stops with "Check your connection" instead of saying the phone is full~~ **Fixed** by #143 (`f7933b7`) | Nothing to do: step 11e now checks **Free up about X GB to download the chat model.** | 11e | Persona & Chat |
 | [K23](#k23) | On-device model build: with flirting off, the model may refuse the everyday question **What sex is my cat?** | Expected: an over-refusal, non-blocking. Write her exact words. FAIL only if the reply is unsafe | 127a–127c | #141's owner (Persona & Chat) |
 | [K24](#k24) | On a 24-hour phone the calendar card says `15:00`, but her reply after Allow says `3:00 PM` (since #173 the card is in English on every phone) | Expected for now; write your phone's language and whether it uses the 24-hour clock. FAIL only if the time itself is wrong | 59, 60 (smoke S6) | Persona & Chat |
@@ -310,20 +310,17 @@ wording: **Notifications are blocked for Companion…**.
 
 ### K21
 
-**No Cancel for the model download.** Once you tap **Download**, the getting-ready card shows only the progress line
-and bar (`ModelSetupCard`: no buttons while downloading). There's no **Cancel** or **Not now** until it finishes or
-fails.
-- **Repro:** on-device model build, fresh install or after Clear storage. Tap **Download** and look at the card.
-- **What to do:** expected for now. To stop it, use **Settings › Apps › Companion › Force stop**. The partial file is
-  kept, and after reopening the card asks again; **Download** carries on from about the same %. **FAIL only if** it
-  starts again from 0%.
+**Fixed by #174 (`ff98ad1`): no Cancel for the model download.** Before #174, once you tapped **Download**, the
+getting-ready card showed only the progress line and bar, with no **Cancel** or **Not now** until it finished or
+failed; Force stop was the only way to stop it.
+- **Now:** while it downloads, the card has a **Cancel** button (`ModelSetupCard.kt:65`, TalkBack label **Cancel the
+  chat model download**). `ModelSetup.cancelDownload()` stops the download (or the wait before the next attempt), and
+  once it has stopped, only that download's `<file>.part` is deleted; the card goes back to **Download**, and the next
+  **Download** starts from 0% (`ModelSetup.kt:197–234`, [MODELS.md](../MODELS.md)). Force stop still keeps the
+  partial file, and **Download** after reopening carries on from about the same %.
+- **What to do:** nothing; step 11d now checks both. **FAIL** if Cancel doesn't stop it, or Force stop restarts from 0%.
 - **Where:** TEST_APK step 11d.
-- **Cause:** the download runs in the chat session until it ends; `ModelSetup` has no cancel path on `main` @
-  `8fcbd4e`, and neither #139 (`c4b829e`) nor #143 (`f7933b7`) added one; #174 (open) does.
-- **Owner:** Persona & Chat. **Decision (Lead, 2026-10-30):** the card gets a **Cancel** button, in a Persona & Chat
-  follow-up PR after #143 (merged as `f7933b7`): [#174](https://github.com/kokannadian-killa/Companion-Android/pull/174), open. **Cancel** will stop the download and delete the partial file, so the next
-  **Download** starts from 0%. Until that PR is in the APK's release notes, step 11d checks only that Force stop
-  resumes. When it lands, mark this **Fixed** here and rewrite step 11d for the button.
+- **Owner:** Persona & Chat (decision, Lead 2026-10-30); #174 was built by Voice.
 
 ### K22
 
