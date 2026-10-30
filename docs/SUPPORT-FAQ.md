@@ -81,7 +81,7 @@ She pauses while the app itself is open. After your phone restarts she stays off
 
 ### Will the app change things on my phone without asking?
 
-No. Before it sets a reminder, alarm or timer, adds a calendar event, opens or finds an app, or saves, cancels or deletes a reminder or note, it shows a card that says exactly what it will do, with **Allow** and **Not now**. Nothing happens until you tap **Allow**.
+No. Before it sets a reminder, alarm or timer, adds a calendar event, opens or finds an app, or saves, changes, cancels or deletes a reminder or note, it shows a card that says exactly what it will do, with **Allow** and **Not now**. Nothing happens until you tap **Allow**. (The **Snooze 10 min** and **Done** buttons on a reminder notification work straight away: they're your own tap, and only snooze or dismiss that reminder.)
 
 Showing your reminders or notes doesn't change anything, so it doesn't ask.
 

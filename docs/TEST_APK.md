@@ -226,6 +226,24 @@ phones write **skipped (Android 12 or older)**. Full table of expected messages:
 | 74 | Type **open** + an app you don't have (for example **open Duolingo**). | She says it isn't installed and offers its Play Store page. No crash. | ☐ PASS ☐ FAIL |
 | 75 | Android 14/15: on a fresh install (or after turning **Alarms & reminders** off), ask for a reminder, tap **Allow**, then **Not now** on the Alarms & reminders question. Type **what are my reminders?** | It's listed **once**, with the "may be up to about an hour late" note when it was set; it still arrives (within an hour). | ☐ PASS ☐ FAIL |
 
+## F. Repeating reminders, editing, Snooze and Done
+
+Any Android version. About 20 minutes. In M1 the chat can't make a reminder repeat by itself yet, so step 76 makes one
+repeat from **Settings → Reminders & Notes**. Keep notifications **on**.
+
+| # | What to do | What you should see | Result |
+|---|---|---|---|
+| 76 | In the chat type **remind me in 3 minutes to stretch**, **Allow**. Open **Settings → Reminders & Notes** and tap **Edit** under "stretch". Leave the text and time, choose **Every day**, tap **Save**. | A card asks **change your reminder "stretch" … → "stretch" for …, every day?** (old → new). Tap **Not now**: nothing changes. Tap **Edit** again, **Every day**, **Save**, **Allow**: the row now says **Repeats every day**. | ☐ PASS ☐ FAIL |
+| 77 | Wait for the stretch notification. Then go back to **Reminders & Notes**. | The notification arrives on time (or within an hour without Alarms & reminders). Afterwards "stretch" is **still listed**, for the same time **tomorrow**, still "Repeats every day". | ☐ PASS ☐ FAIL |
+| 78 | When a reminder notification shows, check its buttons. Tap **Snooze 10 min**. | It has **Snooze 10 min** and **Done**. Snooze makes it go away **without** any Allow card, and it comes back about 10 minutes later (up to an hour late without Alarms & reminders). A repeating one is still listed for its next normal time. | ☐ PASS ☐ FAIL |
+| 79 | When it comes back, tap **Done**. | The notification goes away with no card and doesn't come back. A repeating reminder is still listed for its next time; a one-time reminder is gone from the list. | ☐ PASS ☐ FAIL |
+| 80 | In **Reminders & Notes**, tap **Skip next** under "stretch", **Allow**. | Its next time moves on by one day; it still says "Repeats every day". | ☐ PASS ☐ FAIL |
+| 81 | Tap **Edit**, change the time (for example to tomorrow 09:00) and choose **Every weekday**, **Save**, **Allow**. Then tap **Edit**, choose **Doesn't repeat**, **Save**, **Allow**. | After the first: "Repeats every weekday", next time on a weekday at 09:00. After the second: no "Repeats" line, one-time at the same next time. Typing a time like **tomorrow** in the time box shows "Use a date and time like 2026-10-30 08:00." and no card. | ☐ PASS ☐ FAIL |
+| 82 | Make "stretch" **Every day** again. In the chat type **what are my reminders?** | The list says "stretch" **every day, next at** … (the rule and the next time). | ☐ PASS ☐ FAIL |
+| 83 | Turn the phone **off** for longer than one day (or, with Alarms & reminders on, set the phone's date one day ahead in Settings), then turn it on / set it back to automatic. | **One** "Missed reminder" notification for stretch ("… (was due …)"), **not** one per missed day. Reminders & Notes still lists it for its next future time. | ☐ PASS ☐ FAIL |
+| 84 | **Settings → System → Date & time**: change the time zone (for example to Toronto), then open Reminders & Notes. Change it back afterwards. | "stretch" is still at the **same clock time** (for example 9:00 AM) in the new zone. | ☐ PASS ☐ FAIL |
+| 85 | Tap **Delete all** under "stretch", **Not now**, then **Delete all**, **Allow**. | After Not now it's still there. After Allow it's gone and no more stretch notifications come. | ☐ PASS ☐ FAIL |
+
 ## How to send results back
 
 1. Copy this list, fill in PASS or FAIL for every number you did, and write **skipped** for any you didn't:

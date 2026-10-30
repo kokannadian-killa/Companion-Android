@@ -66,7 +66,7 @@ Elle se met en pause pendant que l'application elle-même est ouverte. Après un
 
 ### L'application peut-elle modifier mon cellulaire sans me demander?
 
-Non. Avant de régler un rappel, une alarme ou une minuterie, d'ajouter un événement d'agenda, d'ouvrir ou de chercher une application, ou d'enregistrer, d'annuler ou de supprimer un rappel ou une note, elle affiche une carte qui dit exactement ce qu'elle va faire, avec **Allow** (autoriser) et **Not now** (pas maintenant). Rien ne se passe tant que vous ne touchez pas **Allow**.
+Non. Avant de régler un rappel, une alarme ou une minuterie, d'ajouter un événement d'agenda, d'ouvrir ou de chercher une application, ou d'enregistrer, de modifier, d'annuler ou de supprimer un rappel ou une note, elle affiche une carte qui dit exactement ce qu'elle va faire, avec **Allow** (autoriser) et **Not now** (pas maintenant). Rien ne se passe tant que vous ne touchez pas **Allow**. (Les boutons **Snooze 10 min** (répéter dans 10 min) et **Done** (terminé) d'une notification de rappel agissent tout de suite : c'est votre propre geste, et ils ne font que reporter ou fermer ce rappel.)
 
 Afficher vos rappels ou vos notes ne change rien; l'application ne demande donc pas.
 

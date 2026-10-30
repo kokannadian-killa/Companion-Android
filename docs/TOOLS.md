@@ -84,7 +84,8 @@ card is shown) calls `approve(request.id)` and re-dispatches with the returned `
 - Tools may bind the approval to a resolved target (`bindForApproval`): `cancel_reminder` resolves its query to one
   reminder id before the card is shown, so the card names that reminder and only that id can be cancelled. No match or
   several matches → answered without a card.
-  `delete_note` does the same for one note id.
+  `delete_note` does the same for one note id. `edit_reminder` binds the resolved change (absolute time, only the
+  changed fields) and its card shows old → new; unknown id or nothing to change → answered without a card.
 - "Don't ask again": per tool, off by default, revocable (`setAutoApprove`). Kept **in memory only** for now (`InMemoryAutoApproveStore`): it resets when the app restarts. Only tools with
   `allowsAutoApprove = true` qualify, and never `ToolNames.NEVER_AUTO_APPROVE` (downloads, dialing calls, calendar
   writes, get_app), whatever the store says.
@@ -111,7 +112,7 @@ permissions themselves and never crash with a `SecurityException`.
 
 | name | args (JSON) | Android mechanism | confirm? | permissions |
 |---|---|---|---|---|
-| `set_reminder` | `text`, `at` / `in_minutes`, `repeat?` | AlarmManager alarm (exact if allowed, else inexact: may be up to about an hour late) + an inexact safety-net alarm → notification; re-armed on every process start, boot, update, time/zone change | **yes** | POST_NOTIFICATIONS (33+), SCHEDULE_EXACT_ALARM (31+, optional). **Never** USE_EXACT_ALARM |
+| `set_reminder` | `text`, `at` / `in_minutes`, `repeat?` (`{"freq":"daily"\|"weekdays"\|"weekly"\|"monthly","days"?,"until"?,"count"?}`) | AlarmManager alarm for the next occurrence only (exact if allowed, else inexact: may be up to about an hour late) + an inexact safety-net alarm → notification with Snooze 10 min / Done; re-armed on every process start, boot, update, time/zone change | **yes** | POST_NOTIFICATIONS (33+), SCHEDULE_EXACT_ALARM (31+, optional). **Never** USE_EXACT_ALARM |
 | `set_alarm` | `hour`, `minute`, `label?` | `AlarmClock.ACTION_SET_ALARM` (with `EXTRA_SKIP_UI`) | **yes** | com.android.alarm.permission.SET_ALARM (normal) |
 | `start_timer` | `seconds`, `label?` | `AlarmClock.ACTION_SET_TIMER` | **yes** | com.android.alarm.permission.SET_ALARM (normal) |
 | `add_calendar_event` | `title`, `start`, `end?`, `location?` | `ACTION_INSERT` intent only: the calendar app opens prefilled and the user saves it there | **yes** | none (no calendar permission is declared) |
@@ -120,6 +121,9 @@ permissions themselves and never crash with a `SecurityException`.
 | `get_app` | `app_name`, `package?` | `ACTION_VIEW` on the Play Store page (`market://` → https), or a Play search; offered when another tool needs a missing app, with a resume card once it's installed | **yes**, never auto | none. Never `REQUEST_INSTALL_PACKAGES` / `QUERY_ALL_PACKAGES` |
 
 All of these are implemented in `:actions` (`ActionTools.all(context)`), plus `list_notes`, `list_reminders`
-(read-only), `cancel_reminder` (needs Allow) and `delete_note` (by id, needs Allow, never auto-approved; the card
-names the note). The Settings → Reminders & Notes screen uses the same tools and the same approval cards. See
+(read-only; shows each repeat rule and next time), `cancel_reminder` (needs Allow; `scope` `"next"` skips one
+occurrence of a repeating reminder, `"all"` (default) cancels it), `edit_reminder` (by id: `text`, `at` / `in_minutes`,
+`repeat` or `repeat: null` to stop repeating; needs Allow, the card shows old → new; atomic cancel + re-arm) and
+`delete_note` (by id, needs Allow, never auto-approved; the card names the note). The notification's Snooze 10 min
+and Done buttons need no card: they are the user's own taps on our own notification (see docs/actions-spec.md). The Settings → Reminders & Notes screen uses the same tools and the same approval cards. See
 docs/actions-spec.md.

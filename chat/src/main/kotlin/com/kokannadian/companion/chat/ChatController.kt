@@ -924,7 +924,13 @@ class ChatController(
         ): Boolean = permission in OPTIONAL_PERMISSIONS[tool].orEmpty()
 
         private val RESULT_TEXT_TOOLS =
-            setOf(ToolNames.LIST_NOTES, ToolNames.LIST_REMINDERS, ToolNames.CANCEL_REMINDER, ToolNames.DELETE_NOTE)
+            setOf(
+                ToolNames.LIST_NOTES,
+                ToolNames.LIST_REMINDERS,
+                ToolNames.CANCEL_REMINDER,
+                ToolNames.EDIT_REMINDER,
+                ToolNames.DELETE_NOTE,
+            )
 
         private val yes =
             Regex(
