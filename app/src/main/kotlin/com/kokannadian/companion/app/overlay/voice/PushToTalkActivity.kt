@@ -56,6 +56,7 @@ import com.kokannadian.companion.voice.VoiceController
 import com.kokannadian.companion.voice.android.VoiceFactory
 import com.kokannadian.companion.voice.android.voiceSettingsRepository
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -89,6 +90,7 @@ class PushToTalkActivity : ComponentActivity() {
             val chat = ChatSession.get(applicationContext)
             val v = VoiceFactory.create(applicationContext, lifecycleScope).also { voice = it }
             v.bindSettings(applicationContext.voiceSettingsRepository().settings)
+            v.bindVoiceHint(chat.active.map { it.profile.voiceHint }) // same companion voice style as chat
             session =
                 PushToTalkSession(
                     voice = v,

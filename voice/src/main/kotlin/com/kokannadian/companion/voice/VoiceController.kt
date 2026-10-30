@@ -122,12 +122,45 @@ class VoiceController(
     /** Installed system voices to offer in Voice settings (empty with the no-op synthesizer). */
     fun availableVoices(): List<TtsVoice> = (synthesizer as? ConfigurableSpeaker)?.availableVoices().orEmpty()
 
-    /** Applies rate, pitch and voice to the speaker now, and remembers "speak replies" and the online opt-in. */
+    /**
+     * Applies rate, pitch and voice to the speaker now (shaped by the companion's [voiceHint]), and remembers
+     * "speak replies" and the online opt-in. [settings] keeps the user's own values; the hint is applied on top.
+     */
     fun applySettings(settings: VoiceSettings) {
         val onlineChanged = settings.allowOnlineRecognition != _settings.value.allowOnlineRecognition
         _settings.value = settings
-        (synthesizer as? ConfigurableSpeaker)?.applySettings(settings)
+        pushToSpeaker()
         if (onlineChanged) refreshSpeechInput()
+    }
+
+    private val _voiceHint = MutableStateFlow(VoiceHintStyle.DEFAULT)
+
+    /** The active companion's voice style ([VoiceHintStyle.forHint]); DEFAULT until [setVoiceHint] or [bindVoiceHint]. */
+    val voiceHint: StateFlow<VoiceHintStyle> = _voiceHint.asStateFlow()
+
+    private var hintJob: Job? = null
+
+    /** Uses the companion's `CompanionProfile.voiceHint` (null, blank or unknown = the default voice). */
+    fun setVoiceHint(hint: String?) {
+        val style = VoiceHintStyle.forHint(hint)
+        if (style == _voiceHint.value) return
+        _voiceHint.value = style
+        pushToSpeaker()
+    }
+
+    /** Follows the active companion's hint (e.g. `ChatSession.active.map { it.profile.voiceHint }`) until [close]. */
+    fun bindVoiceHint(hints: Flow<String?>) {
+        hintJob?.cancel()
+        hintJob = scope.launch { hints.collect(::setVoiceHint) }
+    }
+
+    /** The settings the speaker actually gets: the user's, with the voice hint applied. */
+    fun effectiveSettings(): VoiceSettings =
+        VoiceHintStyle.effectiveSettings(_settings.value, _voiceHint.value, availableVoices())
+
+    private fun pushToSpeaker() {
+        val speaker = synthesizer as? ConfigurableSpeaker ?: return
+        speaker.applySettings(effectiveSettings())
     }
 
     /**
@@ -256,6 +289,7 @@ class VoiceController(
 
     override fun close() {
         settingsJob?.cancel()
+        hintJob?.cancel()
         listenJob?.cancel()
         recognizer.cancel()
         synthesizer.stop()

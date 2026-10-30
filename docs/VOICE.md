@@ -113,6 +113,34 @@ VoiceSettingsSection(settings)
 The holder calls `voice.bindSettings(repo.settings)`, so changes apply to the live speaker at once. Without the
 settings screen, call `voice.bindSettings(context.voiceSettingsRepository().settings)` yourself.
 
+## Voice hints (companion voice style, `VoiceHintStyle`)
+
+Each companion's `CompanionProfile.voiceHint` (agreed with Persona & Chat, `core.companion.VoiceHints`) shapes how
+replies sound. Chat (`ChatViewModel`) and the push-to-talk screen call
+`voice.bindVoiceHint(ChatSession.active.map { it.profile.voiceHint })`, so switching companions changes the voice at
+once. `VoiceHints.resolve` maps the string; null, blank or unknown = the default voice (no change).
+
+| Hint | Who | Pitch × | Rate × | Voice choice (best-effort) |
+|---|---|---|---|---|
+| `female_bright` | Maya (default) | 1.12 | 1.0 | a female-marked system voice |
+| `female_warm` | Juno | 0.95 | 1.0 | a female-marked system voice |
+| `male_bright` | Kai | 1.0 | 1.0 | a male-marked system voice |
+| `male_deep` | Rowan | 0.8 | 0.9 | a male-marked system voice |
+| null / unknown | | 1.0 | 1.0 | engine default |
+
+- **Rate and pitch multiply the user's sliders** (then clamp to 0.5–2.0). Voice settings still show and save the
+  user's own values; only what the speaker gets changes (`VoiceController.effectiveSettings()`).
+- **A voice the user picked always wins.** Only with "System default" does the hint pick a voice.
+- **Voice choice is best-effort.** Android's `Voice` API has no gender field, so `VoiceHintStyle.pickVoice` looks for
+  name markers on common engines (Google's en-US codes `sfg/tpc/tpf/iob/iog` = female, `iol/iom/tpd` = male;
+  Samsung-style `f00`/`m00`; `female`/`#male`), only among installed offline voices in the device language. No
+  match = the engine default with the hint's pitch/rate. Nothing is downloaded and no voice is cloned.
+- **Piper:** rate applies (sherpa-onnx `speed`, via `RoutingTtsEngine`); pitch does not, since Piper voices have no
+  pitch control and shifting it would need resampling on every utterance. Each Piper voice has one speaker, so the
+  hint never changes which Piper voice is used.
+- **Settings preview** uses the plain settings for now (the settings screen's controller isn't bound to the active
+  companion yet); follow-up once the settings loader change (PR A) is on main.
+
 ## Floating overlay API (`OverlayVoice`)
 
 The floating Maya overlay belongs to Android Actions, and `:voice` does not build its service.
