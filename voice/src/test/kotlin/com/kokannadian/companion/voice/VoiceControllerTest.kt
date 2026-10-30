@@ -3,6 +3,7 @@ package com.kokannadian.companion.voice
 import com.kokannadian.companion.core.avatar.AvatarState
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -170,5 +171,31 @@ class VoiceControllerTest {
             engine.listener.onDone(engine.lastId())
             say.join()
             assertNull(voice.avatarOverride.value)
+        }
+
+    @Test fun sayReplyReadsTheCleanedTextNotTheMarkdownOrEmoji() =
+        runTest(UnconfinedTestDispatcher()) {
+            val voice = controller()
+            voice.sayReply("*smiles* That's **great** news 🎉! Read [this](https://example.com).")
+            assertEquals(listOf("That's great news! Read this."), synth.said)
+        }
+
+    @Test fun aReplyWithNothingToSayIsNotSpoken() =
+        runTest(UnconfinedTestDispatcher()) {
+            val voice = controller()
+            voice.sayReply("😊 *hugs*")
+            assertTrue(synth.said.isEmpty())
+        }
+
+    @Test fun switchingCompanionsStopsSpeechButTheFirstIdAndRepeatsDoNot() =
+        runTest(UnconfinedTestDispatcher()) {
+            val voice = controller()
+            val ids = MutableStateFlow("maya")
+            voice.bindCompanion(ids)
+            assertEquals(0, synth.stops)
+            ids.value = "maya"
+            assertEquals(0, synth.stops)
+            ids.value = "juno"
+            assertEquals(1, synth.stops)
         }
 }
