@@ -61,7 +61,7 @@ class ListCancelAndSummaryTest {
             SetAlarmTool(g.launcher).approvalSummary("""{"hour":17,"minute":30,"label":"gym"}"""),
         )
         assertEquals("set an alarm for 12:00 AM", SetAlarmTool(g.launcher).approvalSummary("""{"hour":0,"minute":0}"""))
-        assertEquals("start a timer for 10 minutes", StartTimerTool(g.launcher).approvalSummary("""{"seconds":600}"""))
+        assertEquals("start a 10-minute timer", StartTimerTool(g.launcher).approvalSummary("""{"seconds":600}"""))
         assertEquals(
             "add \"Dentist\" to your calendar at 3:00 PM tomorrow",
             AddCalendarEventTool(g.launcher, g.clock).approvalSummary("""{"title":"Dentist","start":"2026-10-30T15:00"}"""),
