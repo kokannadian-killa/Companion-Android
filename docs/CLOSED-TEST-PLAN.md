@@ -46,7 +46,7 @@ Both work for the closed test **and** for licence testing (PC/9845334, PC/606277
 | Set-up | Create one group. Add it once to the closed test and once in Settings › License testing. | Type or upload the addresses on the closed-test list, and again on a licence-tester list. |
 | Adding someone later | Add them to the group, and they're in both automatically. | Edit both lists. It's easy to forget the licence one, and then that tester **pays real money**. |
 | Tester steps | Join the group first, **then** open the opt-in link (PC/9845334). One extra step. | Just open the opt-in link with the listed account. |
-| Privacy | Group settings decide whether members see each other. Set it so they don't **[UNVERIFIED: depends on the group's settings]**. | Members don't see each other. |
+| Privacy | Set in Group settings: **Who can view members** and **Who can view member email addresses** → owners only (§10.2). | Testers aren't shown each other's addresses on the opt-in page **[UNVERIFIED: no Google page says so either way]**. |
 | Limits | No user limit for licence testing (PC/6062777). | 2,000 per list (PC/9845334, PC/6062777). |
 
 **Suggestion (not decided):** one Google Group, used for both, because it can't drift out of sync. Either way, the address someone uses must be **the Google account signed in to Play on their phone**.
@@ -55,7 +55,7 @@ Both work for the closed test **and** for licence testing (PC/9845334, PC/606277
 1. Upload the release to the closed track and publish. Wait until the status is **Published**; the link can take hours.
 2. Copy the opt-in link from Closed testing › Testers.
 3. If using a group, the tester joins it first.
-4. The tester opens the link while signed in to that account, taps **Become a tester**, then installs from the Play link **[UNVERIFIED: exact button text]**.
+4. The tester opens the link while signed in to that account, taps **Become a tester**, then installs from the Play link. To leave, the same page has **Leave the program** (§10.1).
 5. Check the tester count in the Console. Day 1 for each person is the day they opted in.
 
 ## 4. Which build, and who can test
@@ -74,9 +74,9 @@ Both work for the closed test **and** for licence testing (PC/9845334, PC/606277
 >
 > **What you need:** an Android phone, the Google account you use for Play, about 2 GB free space and Wi-Fi. On first run the app downloads its AI model, about 1.1 GB.
 >
-> **Please stay signed up for at least 14 days in a row.** Google counts only testers who stay in for 14 days without a break. If you leave and rejoin, your count starts again. Keep the app installed and don't tap "Leave the program".
+> **Please stay signed up for at least 14 days in a row.** Google counts only testers who stay in for 14 days without a break. If you leave and rejoin, your count starts again. Keep the app installed and don't tap **Leave the program** on the test page.
 >
-> **1. Join.** [If we use a group: first join the group from the invite.] Open the opt-in link on your phone, tap to become a tester, then install {{app_name}} from Google Play. Updates arrive through Play automatically.
+> **1. Join.** [If we use a group: first join the group from the invite.] Open the opt-in link on your phone, tap **Become a tester**, then install {{app_name}} from Google Play. Updates arrive through Play automatically.
 >
 > **2. First screens.** You'll be asked your age, then shown a short notice that Maya is an AI, not a person. Tap **I understand**. Then a few welcome screens follow; you can allow notifications and alarms if you'd like reminders.
 >
@@ -103,8 +103,8 @@ Day 1 is the first day **everyone** in the minimum group has opted in. Late join
 | 1 | Onboarding | Install, age screen, AI notice, welcome screens, model download, permissions (allow and deny) |
 | 2 | Chat | Everyday chat, names and memory, tone, long sessions; the AI banner reappears in long chats |
 | 3 | Reminders | "Remind me in 10 minutes…", alarms, timers; then lock the phone and wait |
-| 4 | Paywall and test purchase | Trial chip, the trial-ended screen, **Unlock** with the test card, **Restore purchase**, reinstall and restore |
-| 5 | Voice | Push-to-talk (long-press Maya on the home screen › **Hold to talk**) **[UNVERIFIED whether voice is ready in this build: "Voice chat isn't ready yet" exists as a fallback string]** |
+| 4 | Paywall and test purchase | Trial chip, the trial-ended screen, **Unlock** with the test card, **Restore purchase**, reinstall and restore. After buying, wait 5 minutes and reopen: still unlocked? (the 3-minute refund check, §10.3) |
+| 5 | Voice | The **Mic** button in chat (allow the microphone), push-to-talk (long-press Maya on the home screen › **Hold to talk**), and Settings › voice (system voice; optional Piper voice download). Voice is in the billing build (§10.4). Note phones where it says "Microphone unavailable. Typing works." |
 | 6 | Overlay | Settings › Permissions › "Show Maya on your home screen", grant "Display over other apps", hide/show/stop from the notification |
 | 7 | **Checkpoint 1** | Count testers still opted in, and chase anyone missing. Triage feedback. Ship a fix build if needed. |
 | 8 | Safety features | Report a reply and send one; the crisis card (mention feeling low, not real crisis words, unless the tester is comfortable); Maya stepping out of role-play; Settings › Safety & reports |
@@ -116,7 +116,7 @@ Day 1 is the first day **everyone** in the minimum group has opted in. Late join
 | 14 | **Checkpoint 2** | Final feedback form; count opted-in testers (need ≥ 12 with 14 full days) |
 | 15+ | Apply | Apply only after 12+ testers have **14 complete days** (§1, our reading). Keep everyone opted in until Google answers, in case it asks for more testing. |
 
-Licence-tester purchases that aren't acknowledged are refunded automatically after 3 minutes. To buy the one-time unlock again, refund and revoke it in the Console (Android Developers, billing test) **[UNVERIFIED for our build's acknowledge flow]**.
+Licence-tester purchases that aren't acknowledged are refunded automatically after 3 minutes. To buy the one-time unlock again, refund and revoke it in the Console (Android Developers, billing test). Our build acknowledges straight after the purchase (§10.3).
 
 ## 7. Feedback template
 
@@ -172,3 +172,65 @@ The questions come from PC/14151465. Draft the answers during the test, not afte
 | | How you decided it was ready | Checkpoints passed, no open crash or safety bugs, HARD GATE met (PLAY_SUBMISSION §6/§7), copyleft check passed |
 
 *"If you click Discard or quit without applying … your changes won't be saved"* (PC/14151465), so write the answers here first.
+
+## 10. Verification notes (checked 2026-10-29)
+
+These resolve the items PR #79 left **[UNVERIFIED]**.
+
+### 10.1 Opt-in page and button text
+
+- **Play Console Help doesn't name the button.** It only says testers *"receive an explanation of tester responsibilities and a link to opt in"* ([PC/9845334](https://support.google.com/googleplay/android-developer/answer/9845334?hl=en), Step 3).
+- **Google's own help pages for the same Play testing opt-in page do:**
+  - *"Go to the testing program opt-in page … Select **Become a tester**"*; to stop, *"Go to the testing program opt-out page … Select **Leave the program**"* ([Google Search Help 6307673](https://support.google.com/websearch/answer/6307673?hl=en); same wording in [YouTube Help 9156467](https://support.google.com/youtube/answer/9156467?hl=en)).
+  - *"Browse to the **Android App Testing** - Google system services page … Click the **Become a tester** button"*. To leave: *"In the **Leave the testing program** section, click the **Leave the program** link. A confirmation message will appear shortly, stating **You left the testing program**"* ([Google for Developers, system services beta](https://developers.google.com/android/guides/beta-program)).
+- **Answer:** the button is **Become a tester** and the leave link is **Leave the program**. **[UNVERIFIED for our own page]**: these sources describe Google's own apps, not a third-party closed test. Confirm on day 0 when our link is live (§6).
+- Inside the Play Store app, testers see "Join the beta" only for public (open) betas, not for our closed test ([Google Play Help 7003180](https://support.google.com/googleplay/answer/7003180?hl=en)). Private feedback: Profile › Manage apps & devices › Beta › the app › *"Private feedback to developer"* › **Write feedback**, then a star rating and text are both required (same page).
+
+### 10.2 Can Google Group members see each other?
+
+- **It depends on two settings.** In [Google Groups Help 2464975](https://support.google.com/groups/answer/2464975?hl=en):
+  - **Who can view members**: *"Users can see the group's members list."*
+  - **Who can view member email addresses** (under Member privacy): *"Control who can view member email addresses in the Groups UI. Email addresses might still be visible in other Workspace apps."*
+- **Defaults vary.** Members' default permissions *"might include … viewing members"* (same page).
+- **How to change them.** Only owners and managers can change settings: *"Sign in to Google Groups › click the group › Group settings"*, move each permission's slider, then **Save changes** (same page).
+- **Choose:**
+  - **Who can view members** → **owners** only (the lowest slider position);
+  - **Who can view member email addresses** → **owners** only;
+  - **Who can view conversations** and **Who can post** → owners only too, unless Ko wants a tester discussion group (PC/14151465 suggests one as optional).
+- **[UNVERIFIED]** The slider's exact labels (e.g. "Group owners") aren't quoted on the help page. Also, "Who can view members" can't be given to custom roles (same page).
+
+### 10.3 Licence-tester refund window, and does our code acknowledge?
+
+- **The window is 3 minutes.** *"For purchases from license testers, a purchase will be refunded after 3 minutes if your app does not acknowledge the purchase and you will receive an email about the cancellation."* You can also check the Console's Orders tab ([Android Developers, billing test](https://developer.android.com/google/play/billing/test), "Test one-time products"). The normal window is *"within three days so that the purchase isn't automatically refunded"* ([Integrate the library](https://developer.android.com/google/play/billing/integrate), "Notify Google the purchase was processed"). (The "Purchase acknowledgement 5 minutes" test period on the billing test page is for subscriptions.)
+- **Yes, our code acknowledges, client-side, before it unlocks:**
+  - `licensing/src/main/kotlin/com/kokannadian/companion/licensing/billing/UnlockCoordinator.kt:19–20` treats a purchase as done only after `grant()` succeeds. Line 41: `if (!purchase.acknowledged && billing.acknowledge(purchase) !is AcknowledgeResult.Acknowledged) return false`.
+  - `licensing/.../billing/PlayBillingGateway.kt:78–88` `acknowledge()` skips already-acknowledged purchases and retries transient errors after 1 s and 3 s (`retryDelaysMs`, line 24).
+  - `licensing-play/src/main/kotlin/com/kokannadian/companion/licensing/play/PlayStoreBillingClient.kt:110–113` calls `BillingClient.acknowledgePurchase(AcknowledgePurchaseParams…setPurchaseToken(token))`.
+  - **Retries:** `app/src/main/kotlin/com/kokannadian/companion/app/licensing/Licensing.kt:41` re-runs `restore()` (which acknowledges) when purchases change, and line 45 does it on every resume.
+- **Gap (docs only, no code change here):** the code comments say the retry is *"well inside Play's three-day window"* (`UnlockCoordinator.kt:10–11`). For licence testers the window is 3 minutes. If the first acknowledgement fails (e.g. the phone goes offline right after paying) and the app isn't reopened within 3 minutes, Play refunds the purchase. The next `restore()` then sees it not owned and re-locks (`UnlockCoordinator.kt:32–33`). This is expected test behaviour, not a production risk at 3 days. The day-4 check in §6 covers it.
+
+### 10.4 Is voice in the billing test build?
+
+**Yes.** `-PplayBilling=true` changes only billing, not voice:
+
+- **Gradle:**
+  - `app/build.gradle.kts:441` `implementation(project(":voice"))` is unconditional, for every flavour and build type.
+  - `-PplayBilling=true` only adds `:licensing-play` (line 445) and swaps the `BillingGateways` source dir for `playRelease` (line 182).
+  - The `play` flavour adds only `OVERLAY_ENABLED`, `PLAY_BILLING` and `UNLOCK_PRODUCT_ID`, and no voice switch (lines 166–171).
+- **Manifest:**
+  - `voice/src/main/AndroidManifest.xml:5` `RECORD_AUDIO`, plus `queries` for the system recognizer and TTS.
+  - `app/src/main/AndroidManifest.xml:77` registers `.app.overlay.voice.PushToTalkActivity` in `main`.
+- **UI (all `main`, so all variants):**
+  - the chat **Mic** button (`app/.../chat/ChatScreen.kt:295–314`; labels in `ChatVoiceBridge.kt:100–106`);
+  - Settings › voice (`SettingsScreen.kt:195–211`);
+  - overlay push-to-talk (`PushToTalkActivity.kt:90–98`).
+- **Engines:**
+  - `voice/.../android/VoiceFactory.kt:31–46`: the system TTS plus optional Piper. Speech-to-text uses Android's recognizer, on-device unless the user allows online.
+  - If the phone has none, the mic shows "Microphone unavailable. Typing works." (`AndroidRecognizerEngine.kt:154–162`, `ChatVoiceBridge.kt:105`).
+- **Piper:**
+  - The sherpa-onnx native libraries ship inside the APK, arm64-v8a by default (`voice/build.gradle.kts:38–41, 71`).
+  - Voice **data** isn't bundled (there's no `voice/src/main/assets`). It downloads only after the user taps **Download** in Settings (`voice/.../piper/PiperVoiceCatalog.kt:75, 88`; [VOICE.md](VOICE.md#piper-voices-voice-piper--androidpiperttsengine)).
+  - Piper voices outside the US are still an open question (KO-DECISIONS P8).
+- **"Voice chat isn't ready yet"** shows only if the push-to-talk screen doesn't resolve (`OverlayService.kt:506–514`). It's registered in the main manifest, so that's a fallback, not the expected state.
+- **[UNVERIFIED]** This is a read of source and Gradle config only. Under this task's no-builds rule, nobody built or inspected a `-PplayBilling=true` AAB.
+
