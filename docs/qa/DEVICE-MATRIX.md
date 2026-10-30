@@ -144,6 +144,186 @@ will still be denied." ([exact alarms][ea14])
 
 Record the results with `Matrix row: D4b`.
 
+### D6: adb runbook
+
+**Draft for Ko's own phone (D6, Android 16).** This is the first D6 pass: smoke **S1–S9**, then TEST_APK steps **79**
+and **120–122**, all with adb capturing evidence. The rest of the D6 row (the full run) is a later pass. The phone's
+details are placeholders until Ko confirms them. Don't write a serial number anywhere in this doc.
+
+| Field | Value |
+|---|---|
+| Phone model | `<model — Ko to confirm>` |
+| Android version (API) | `<Android version — Ko to confirm>` (`<API level — Ko to confirm>`) |
+| ABI | `<ro.product.cpu.abi — must be arm64-v8a>` |
+
+**1. Prerequisites**
+- **adb.** On the box it's in `/workspace/companion/toolchain/android-sdk/platform-tools` (`adb version`: 1.0.41,
+  platform-tools 37.0.1). Put it on the path for this shell:
+  ```sh
+  export PATH="/workspace/companion/toolchain/android-sdk/platform-tools:$PATH"
+  PKG=com.kokannadian.companion
+  ```
+  The phone has to reach the machine that runs adb: by USB cable to that machine, or on the same Wi-Fi for Wireless
+  debugging. If that isn't the box, use the same platform-tools on Ko's computer.
+- **Developer options.** **Settings › About phone**, tap **Build number** 7 times. Then **Settings › System ›
+  Developer options**. Path names vary a little by phone maker.
+- **Either USB debugging.** Turn on **USB debugging** and plug the phone in. The phone asks **Allow USB debugging?**
+  with the computer's RSA key fingerprint. Tap **Allow** (tick **Always allow from this computer** only on Ko's own
+  computer).
+- **Or Wireless debugging** (Android 11+). Turn on **Wireless debugging**, tap **Pair device with pairing code**, then
+  run the two commands below. The pairing port and the connect port are **different**: the connect address is shown on
+  the main **Wireless debugging** screen.
+  ```sh
+  adb pair <phone-ip>:<pairing-port>      # enter the 6-digit pairing code when asked
+  adb connect <phone-ip>:<connect-port>
+  ```
+- **Check the phone.** It must show as `device`. `unauthorized` means the RSA prompt wasn't accepted; unlock the
+  phone and accept it. If more than one device is listed, add `-s <serial>` to every command (don't write the serial
+  into the results).
+  ```sh
+  adb devices -l
+  ```
+- **Record the phone.** Copy these into the results header. **Stop if `ro.product.cpu.abi` isn't `arm64-v8a`**: the
+  APK is arm64-v8a only ([BUILD-ABIS](../BUILD-ABIS.md)).
+  ```sh
+  adb shell getprop ro.product.model
+  adb shell getprop ro.build.version.release
+  adb shell getprop ro.build.version.sdk
+  adb shell getprop ro.product.cpu.abi
+  adb shell getprop ro.build.fingerprint
+  ```
+
+**2. Install**
+
+The candidate APK is named by `tools/release-apk.sh` as `companion-<base>-<sha>-debug.apk`, for example
+`companion-0.0.1-<sha>-debug.apk`. It sits next to a `.sha256` file. `<sha>` is the 7-character commit baked into the
+APK's versionName (`<base>+<sha>`).
+```sh
+APK=companion-0.0.1-<sha>-debug.apk
+sha256sum -c "$APK.sha256"                  # must print: <APK name>: OK
+adb shell pm list packages "$PKG"           # prints package:com.kokannadian.companion if an old copy is installed
+```
+- **Old copy installed: uninstall only if Ko agrees.** ⚠️ This **wipes the app's data on the phone**: chat, notes,
+  reminders, settings and any downloaded voice. The matrix wants a fresh install for the smoke test. If Ko says no,
+  skip the uninstall and write **not a fresh install** in the results header. S2 (onboarding) is then **blocked**.
+  An old copy signed with a different debug key can't be updated (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`); that also
+  needs the uninstall, so ask again.
+  ```sh
+  adb uninstall "$PKG"                       # ONLY with Ko's OK: wipes app data
+  ```
+- **Install, then confirm the version.** `-r` replaces an existing copy. `-d` allows a version-code downgrade (debug
+  APKs only). Expect `versionCode=1` and `versionName=0.0.1+<sha>`, with `<sha>` matching the file name.
+  ```sh
+  adb install -r -d "$APK"
+  adb install --no-streaming -r -d "$APK"    # only if the phone rejects the streamed install
+  adb shell dumpsys package "$PKG" | grep -E 'versionName|versionCode'
+  ```
+
+**3. Logs and state**
+
+Put every file for the run in one folder, named by commit and date:
+```sh
+SHA=<sha>; DATE=$(date +%Y%m%d); RUN=qa/device-runs/d6/$SHA-$DATE; mkdir -p "$RUN"
+adb logcat -c                                                          # clear old logs first
+adb logcat -b all -v threadtime > "$RUN/d6-$SHA-$DATE-all.log" &       # full capture, all buffers
+ALL_LOG=$!
+```
+Once the app is open (after S2), start the app-only capture. The PID changes whenever the app's process restarts, so
+run this again if the app was killed or the phone restarted:
+```sh
+APP_PID=$(adb shell pidof -s "$PKG"); echo "app pid: $APP_PID"        # empty = the app isn't running: open it first
+adb logcat -v threadtime --pid="$APP_PID" > "$RUN/d6-$SHA-$DATE-app.log" &
+APP_LOG=$!
+```
+Mark each step in the log so the window for each step is easy to find. Afterwards, stop only the two captures you
+started, by their PIDs:
+```sh
+adb shell log -t D6 "S4 start"                # and "S4 end"
+kill "$APP_LOG" "$ALL_LOG"
+```
+
+**Useful tags.** The app logs very little, so most evidence comes from system tags and dumpsys. The tags below were
+checked in the source on `main` @ `6f8be9c` (`rg 'Log\.'` and `TAG` constants, non-test code only).
+
+| Area | Tag | Where it comes from |
+|---|---|---|
+| Reminders | `CompanionReminders` (W) | the app: `actions/…/ActionsGraph.kt:121`, ReminderEngine's log |
+| Voice (Piper) | `PiperTtsEngine` (W): "Piper voice failed to load", "Piper synthesis failed" | the app: `voice/…/android/PiperTtsEngine.kt:101, 141, 191` |
+| Alarms | none in the app | use `dumpsys alarm` (below) |
+| Overlay | none in the app | system `ActivityTaskManager` ("Background activity launch blocked", as in [TEST_APK Appendix A](../TEST_APK.md#appendix-a-advanced-checks-optional-needs-a-computer-with-adb)) |
+| Crashes | `AndroidRuntime` (E) | system |
+
+`companion_reminder` in `AndroidReminderNotifier.kt` is a **notification** tag, not a log tag. A filtered live view:
+```sh
+adb logcat -v threadtime CompanionReminders:V PiperTtsEngine:V AndroidRuntime:E ActivityTaskManager:I '*:S'
+```
+
+**State dumps**, saved into `$RUN` for the steps in the table below:
+```sh
+adb shell dumpsys alarm | grep -A3 "$PKG"                  > "$RUN/<step>-alarm.txt"     # reminders: companion-reminder://<id> and -backup://<id>
+adb shell cmd appops get "$PKG"                            > "$RUN/<step>-appops.txt"    # SCHEDULE_EXACT_ALARM, SYSTEM_ALERT_WINDOW, RECORD_AUDIO, POST_NOTIFICATION
+adb shell dumpsys deviceidle                               > "$RUN/<step>-deviceidle.txt" # Doze state and allowlist
+adb shell dumpsys package "$PKG" | grep -A1 POST_NOTIFICATIONS
+adb exec-out screencap -p                                  > "$RUN/<step>.png"           # screenshot
+```
+
+**4. Order and what to capture**
+
+Run them in this order. For every step: write the `log -t D6` start and end markers, take a screenshot of the
+result, and write PASS, FAIL or blocked, with a note. The extra captures are listed per step.
+
+| Order | Step | What it checks | Extra capture |
+|---|---|---|---|
+| 1 | S1 | Install; the Companion icon appears | `adb install` output, `dumpsys package` version lines |
+| 2 | S2 | Onboarding (18+, intro pages, notifications and Alarms & reminders allowed), lands in the chat | `appops` after S2; `POST_NOTIFICATIONS` line; start the app-only log |
+| 3 | S3 | A note through the Allow card, then listed once | app log window |
+| 4 | S4 | A 2-minute reminder arrives with the phone locked | `alarm` right after Allow (expect the primary and the backup alarm); `deviceidle` when it fires; app log window (`CompanionReminders`) |
+| 5 | S5 | An alarm in the Clock app rings on time | screenshot of the Clock app; full log window |
+| 6 | S6 | The calendar opens with the event filled in, saved only after Save ([K18](KNOWN-ISSUES.md#k18)) | screenshots before and after Save |
+| 7 | S7 | Maya on the home screen; a tap opens the chat or the **Tap to open** notification | `appops` (SYSTEM_ALERT_WINDOW); full log window (`ActivityTaskManager`) |
+| 8 | S8 | Push-to-talk: hold to talk, her reply, then the screen closes | `appops` (RECORD_AUDIO); full log window |
+| 9 | S9 | The open-source licences list, and each row opens | screenshot |
+| 10 | 79 | After installing Spotify, **Not now** on the "is installed now" card clears the offer (repeats steps 75–78 first; needs a Play Store account) | screenshots of the card and of the chat after coming back; app log window |
+| 11 | 120 | Kristin Piper voice fully downloaded and picked; the preview and replies use it | screenshot showing **Installed**; app log window (`PiperTtsEngine` should be silent) |
+| 12 | 121 | Removing Kristin and turning **Speak replies** off goes back to the system voice | screenshot; app log window |
+| 13 | 122 | Long-press (or **⋮**) on a reply shows **Copy** and **Report this reply** | screenshot of the menu |
+
+Step 120 needs Kristin downloaded, which is step 118 without the Cancel; it's about 64 MB on Wi-Fi.
+
+**5. Results template**
+
+Save this as `$RUN/results.md`:
+```
+Matrix row: D6 (adb)   Phone: <model — Ko to confirm>   Android: <Android version — Ko to confirm> (API <sdk>)
+ABI: <ro.product.cpu.abi>   Build fingerprint: <ro.build.fingerprint>
+APK: companion-0.0.1-<sha>-debug.apk   SHA-256: <full sha256 from the .sha256 file>   Commit: <full commit from the release notes>
+Fresh install: yes / no (not a fresh install)   Date: <YYYY-MM-DD>   Tester: Ko
+```
+
+| Step | Result (PASS / FAIL / blocked) | Evidence file(s) | Notes |
+|---|---|---|---|
+| S1 | | | |
+| S2 | | | |
+| S3 | | | |
+| S4 | | | |
+| S5 | | | |
+| S6 | | | |
+| S7 | | | |
+| S8 | | | |
+| S9 | | | |
+| 79 | | | |
+| 120 | | | |
+| 121 | | | |
+| 122 | | | |
+
+**6. Sending the results back**
+
+Keep everything in `qa/device-runs/d6/<sha>-<date>/`: `results.md`, both logcat files, the dumpsys `.txt` files and
+the screenshots. **Don't upload them anywhere**: no GitHub (issues, PRs or commits), cloud drives or chat
+attachments. Logs and screenshots can contain what was typed in the chat, notifications from other apps and the
+phone's details. Tell QA & Release where the folder is, and QA copies it off the machine for triage. QA puts one
+line in [How to record results](#how-to-record-results) and passes each FAIL to its owning team.
+
 ### Coverage check
 
 | Requirement | Row(s) |
@@ -161,7 +341,7 @@ Record the results with `Matrix row: D4b`.
 
 | Row | Who | Effort |
 |---|---|---|
-| D6 Pixel 16 | **TODO(Ko):** Ko if his phone is on Android 16 — pending his answer. Otherwise, a tester. | Full run, about 4¼ h plus waits (TEST_APK "Before you start") |
+| D6 Pixel 16 | **TODO(Ko):** Ko if his phone is on Android 16 — pending his answer. Otherwise, a tester. First pass by adb: [D6 adb runbook](#d6-adb-runbook). | Full run, about 4¼ h plus waits (TEST_APK "Before you start") |
 | D4 Samsung 14 | A tester with that phone | Full run, plus the Unrestricted pass |
 | D2 Samsung 10 | One tester | Smoke, plus that row's steps, plus the Unrestricted pass |
 | D4b (optional) | D3's tester, on the same phone, **after** the full D3 pass on Android 13 (Lead's order). Otherwise, whoever has a phone due for the 13 → 14 update | [D4b steps](#d4b-upgraded-to-android-14-optional) |
