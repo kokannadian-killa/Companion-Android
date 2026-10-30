@@ -44,8 +44,10 @@ data class UiMessage(
     val text: String,
     val streaming: Boolean = false,
     val hidden: Boolean = false,
+    /** A small centred note, not a chat bubble (e.g. "You're now chatting with Juno"). Never sent to the model. */
+    val note: Boolean = false,
 ) {
-    val reportable: Boolean get() = !fromUser && !streaming
+    val reportable: Boolean get() = !fromUser && !streaming && !note
 }
 
 /** Something the UI must ask the user before the chat can continue. */
@@ -108,7 +110,7 @@ data class ChatUiState(
  *
  * Safety: the draft is reviewed with the current user turn; a recent-turns window can only escalate to
  * Refuse/Support (strongest verdict wins). Support keeps [ChatUiState.supportMode] on for
- * [supportTurns] user turns, which turns off the flirty persona pool.
+ * [supportTurns] user turns, which turns off the flirty persona pool (which is only on when the user opted in: [flirting]).
  */
 class ChatController(
     private val tools: ToolRegistry,
@@ -136,6 +138,8 @@ class ChatController(
      * long-lived session scope (the same one it gives the registry). null = not observed.
      */
     private val expiryScope: CoroutineScope? = null,
+    /** The user's opt-in flirting toggle (Settings, off by default). Off = only the plain persona lines. */
+    private val flirting: () -> Boolean = { false },
     /** Id recorded in reports for LLM-written replies (e.g. the loaded ModelCatalog id). */
     private val modelId: () -> String = { backend.id },
 ) : ChatEngine {
@@ -202,6 +206,21 @@ class ChatController(
         synchronized(messages) {
             messages[0] = ChatMessage(ChatMessage.Role.SYSTEM, prompt)
         }
+
+    /**
+     * The user picked another companion (or renamed this one): swaps the system prompt and keeps the whole chat
+     * history. With a [note], also shows it as a small divider in the chat (UI only, never sent to the model).
+     */
+    fun switchCompanion(
+        prompt: String,
+        note: String? = null,
+    ) {
+        updateSystemPrompt(prompt)
+        if (!note.isNullOrBlank()) {
+            val id = nextId++
+            _state.update { it.copy(messages = it.messages + UiMessage(id, fromUser = false, text = note, note = true)) }
+        }
+    }
 
     /** Handle one typed message; returns the final (safety-reviewed) reply text. */
     override suspend fun send(userText: String): String =
@@ -576,7 +595,7 @@ class ChatController(
         return crisis
     }
 
-    private fun flirty() = supportLeft == 0
+    private fun flirty() = flirting() && supportLeft == 0
 
     private fun review(
         userText: String,
@@ -702,7 +721,10 @@ class ChatController(
                 RegexOption.IGNORE_CASE,
             )
         private val no =
-            Regex("^(n|no|nope|nah|deny|cancel|don't|dont|stop|never ?mind|no thanks|no thank you)[.! ]*$", RegexOption.IGNORE_CASE)
+            Regex(
+                "^(n|no|nope|nah|deny|cancel|don't|dont|stop|never ?mind|no thanks|no thank you|not now|later)[.! ]*$",
+                RegexOption.IGNORE_CASE,
+            )
 
         fun yesNo(t: String): Boolean? =
             when {

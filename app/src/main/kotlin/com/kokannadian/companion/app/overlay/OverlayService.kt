@@ -1,0 +1,745 @@
+package com.kokannadian.companion.app.overlay
+
+import android.annotation.SuppressLint
+import android.app.KeyguardManager
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.ServiceInfo
+import android.content.res.Configuration
+import android.graphics.Color
+import android.graphics.PixelFormat
+import android.graphics.drawable.GradientDrawable
+import android.os.Build
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import android.os.PowerManager
+import android.os.SystemClock
+import android.provider.Settings
+import android.text.TextUtils
+import android.util.TypedValue
+import android.view.ContextThemeWrapper
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewConfiguration
+import android.view.WindowInsets
+import android.view.WindowManager
+import android.widget.Button
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.annotation.VisibleForTesting
+import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import com.kokannadian.companion.R
+import com.kokannadian.companion.app.MainActivity
+import com.kokannadian.companion.app.chat.ChatSession
+import com.kokannadian.companion.avatar.OverlaySpriteView
+import com.kokannadian.companion.core.avatar.restingState
+import com.kokannadian.companion.core.overlay.OverlayAnchor
+import com.kokannadian.companion.core.overlay.OverlayHooks
+import com.kokannadian.companion.core.overlay.OverlayHost
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import java.time.LocalTime
+import com.kokannadian.companion.actions.R as ActionsR
+
+/**
+ * Floating Maya on the home screen (opt-in, see [OverlayController]). A foreground service of type specialUse
+ * ("floating_companion_overlay") with a low-importance notification (Hide/Show, Stop) that owns up to four small
+ * TYPE_APPLICATION_OVERLAY windows: Maya herself (exactly her size, not focusable), the "×" stop target while she is
+ * dragged, her speech bubble and the double-tap menu. Animation runs on one main-thread Handler ticker capped at 12 fps
+ * (6 in Battery Saver), with no wakelocks, and stops completely while she is hidden (screen off, lock, chat in front,
+ * Hide). START_NOT_STICKY and never started at boot: after a kill she stays off until the app is opened again.
+ */
+class OverlayService :
+    Service(),
+    OverlayHost,
+    OverlayGestureActions {
+    private val main = Handler(Looper.getMainLooper())
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private lateinit var wm: WindowManager
+    private lateinit var session: ChatSession
+    private lateinit var machine: OverlayStateMachine
+    private lateinit var classifier: OverlayGestureClassifier
+    private lateinit var router: OverlayGestureRouter
+
+    @VisibleForTesting internal val routerForTest: OverlayGestureRouter get() = router
+
+    @VisibleForTesting internal val machineForTest: OverlayStateMachine get() = machine
+
+    private lateinit var mayaRoot: FrameLayout
+    private lateinit var sprite: OverlaySpriteView
+    private lateinit var mayaParams: WindowManager.LayoutParams
+    private var mayaAdded = false
+
+    private var dismissView: TextView? = null
+    private var bubbleView: TextView? = null
+    private var menuView: View? = null
+
+    private var conditions = OverlayConditions()
+    private var run = OverlayRunPolicy.runState(conditions)
+    private var approvalPending = false
+    private var lastTickAt = 0L
+    private var imeBottom = 0
+    private var receiversRegistered = false
+
+    private val ticker = Runnable { tick() }
+    private val gestureTimer = Runnable { routeGestures(classifier.onTimer(SystemClock.uptimeMillis())) }
+    private val hideBubbleRunnable = Runnable { removeBubble() }
+    private val hideMenuRunnable = Runnable { removeMenu() }
+    private val openChatRunnable = Runnable { openChat() }
+
+    private val receiver =
+        object : BroadcastReceiver() {
+            override fun onReceive(
+                context: Context,
+                intent: Intent,
+            ) {
+                conditions =
+                    when (intent.action) {
+                        Intent.ACTION_SCREEN_OFF -> conditions.copy(screenOn = false, locked = true)
+                        Intent.ACTION_SCREEN_ON -> conditions.copy(screenOn = true, locked = isLocked())
+                        Intent.ACTION_USER_PRESENT -> conditions.copy(locked = false)
+                        PowerManager.ACTION_POWER_SAVE_MODE_CHANGED -> conditions.copy(powerSave = isPowerSave())
+                        else -> conditions
+                    }
+                applyConditions()
+            }
+        }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        wm = getSystemService(WindowManager::class.java)
+        session = ChatSession.get(this)
+        createChannel(this)
+        startInForeground()
+        if (!Settings.canDrawOverlays(this)) {
+            stopSelf()
+            return
+        }
+        machine = OverlayStateMachine(computeBounds())
+        classifier = OverlayGestureClassifier(ViewConfiguration.get(this).scaledTouchSlop.toFloat())
+        router = OverlayGestureRouter(this, voice = { OverlayHooks.voice }, approvalPending = { approvalPending })
+        buildMaya()
+        conditions =
+            OverlayConditions(
+                screenOn = getSystemService(PowerManager::class.java).isInteractive,
+                locked = isLocked(),
+                chatInForeground = ChatForeground.visible.value,
+                powerSave = isPowerSave(),
+            )
+        val filter =
+            IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_OFF)
+                addAction(Intent.ACTION_SCREEN_ON)
+                addAction(Intent.ACTION_USER_PRESENT)
+                addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
+            }
+        ContextCompat.registerReceiver(this, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        receiversRegistered = true
+        OverlayHooks.attachHost(this)
+        scope.launch { session.tools.pendingRequests.collect { approvalPending = it.isNotEmpty() } }
+        scope.launch {
+            ChatForeground.visible.collect {
+                conditions = conditions.copy(chatInForeground = it)
+                applyConditions()
+            }
+        }
+        applyConditions()
+    }
+
+    override fun onStartCommand(
+        intent: Intent?,
+        flags: Int,
+        startId: Int,
+    ): Int {
+        if (!::machine.isInitialized) return START_NOT_STICKY
+        when (intent?.action) {
+            ACTION_HIDE -> setHidden(true)
+            ACTION_SHOW -> setHidden(false)
+            ACTION_STOP -> stopMaya()
+        }
+        return START_NOT_STICKY
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (::machine.isInitialized) {
+            machine.updateBounds(computeBounds())
+            render()
+        }
+    }
+
+    override fun onDestroy() {
+        main.removeCallbacksAndMessages(null)
+        scope.cancel()
+        if (::machine.isInitialized) {
+            router.dispatch(classifier.cancel())
+            router.abortVoice()
+            removeBubble()
+            removeMenu()
+            removeDismissTarget()
+            removeMaya()
+            sprite.release()
+            OverlayHooks.detachHost(this)
+        }
+        if (receiversRegistered) unregisterReceiver(receiver)
+        super.onDestroy()
+    }
+
+    // ---- foreground + notification ----
+
+    private fun startInForeground() {
+        val type =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
+        val name = ChatSession.get(this).companionName.value
+        ServiceCompat.startForeground(this, NOTIFICATION_ID, buildNotification(this, name, hidden = conditions.hiddenByUser), type)
+    }
+
+    // ---- visibility ----
+
+    private fun setHidden(hidden: Boolean) {
+        conditions = conditions.copy(hiddenByUser = hidden)
+        startInForeground() // refresh the Hide/Show action
+        applyConditions()
+    }
+
+    private fun stopMaya() {
+        router.dispatch(classifier.cancel())
+        router.abortVoice()
+        stopSelf()
+    }
+
+    private fun applyConditions() {
+        if (!::machine.isInitialized) return
+        run = OverlayRunPolicy.runState(conditions)
+        if (run.visible) {
+            addMaya()
+            lastTickAt = SystemClock.uptimeMillis()
+            main.removeCallbacks(ticker)
+            tick()
+        } else {
+            main.removeCallbacks(ticker)
+            routeGestures(classifier.cancel()) // drag ends; a held long-press is cancelled (Voice drops it)
+            router.abortVoice()
+            removeBubble()
+            removeMenu()
+            removeDismissTarget()
+            removeMaya()
+        }
+        OverlayHooks.reportVisible(run.visible && mayaAdded)
+    }
+
+    // ---- ticker ----
+
+    private fun tick() {
+        if (!run.visible) return
+        val now = SystemClock.uptimeMillis()
+        val env =
+            OverlayEnv(
+                mood = OverlayHooks.mood.value,
+                resting =
+                    restingState(
+                        session.msSinceLastInput(),
+                        LocalTime.now().hour,
+                        overlayVisible = true,
+                        approvalPending = approvalPending,
+                    ),
+                walking = run.walking,
+            )
+        val f = machine.tick(now - lastTickAt, env)
+        lastTickAt = now
+        draw(f)
+        main.postDelayed(ticker, OverlayRunPolicy.frameIntervalMs(f.clip.fps, run.fpsCap))
+    }
+
+    private fun render() {
+        if (mayaAdded) draw(machine.frame())
+    }
+
+    private fun draw(f: OverlayFrame) {
+        sprite.show(f.clip, f.frame)
+        if (mayaParams.x != f.x || mayaParams.y != f.y) {
+            mayaParams.x = f.x
+            mayaParams.y = f.y
+            if (mayaAdded) wm.updateViewLayout(mayaRoot, mayaParams)
+            positionBubble()
+        }
+    }
+
+    // ---- windows ----
+
+    private fun overlayParams(
+        w: Int,
+        h: Int,
+        touchable: Boolean,
+    ) = WindowManager
+        .LayoutParams(
+            w,
+            h,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                (if (touchable) 0 else WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE),
+            PixelFormat.TRANSLUCENT,
+        ).apply { gravity = Gravity.TOP or Gravity.START }
+
+    @SuppressLint("ClickableViewAccessibility") // taps/long-press are classified by OverlayGestureClassifier
+    private fun buildMaya() {
+        val b = machine.bounds
+        sprite = OverlaySpriteView(this)
+        mayaRoot =
+            FrameLayout(this).apply {
+                addView(sprite, FrameLayout.LayoutParams(b.winW, b.winH))
+                filterTouchesWhenObscured = true
+                contentDescription = getString(R.string.overlay_maya_description, companionName())
+                setOnTouchListener { _, e -> onMayaTouch(e) }
+            }
+        ViewCompat.setOnApplyWindowInsetsListener(mayaRoot) { _, insets ->
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+            if (ime != imeBottom) {
+                imeBottom = ime
+                machine.updateBounds(computeBounds())
+                render()
+            }
+            insets
+        }
+        mayaParams = overlayParams(b.winW, b.winH, touchable = true)
+        val f = machine.frame()
+        mayaParams.x = f.x
+        mayaParams.y = f.y
+    }
+
+    private fun addMaya() {
+        if (mayaAdded) return
+        wm.addView(mayaRoot, mayaParams)
+        mayaAdded = true
+    }
+
+    private fun removeMaya() {
+        if (!mayaAdded) return
+        wm.removeView(mayaRoot)
+        mayaAdded = false
+    }
+
+    private fun onMayaTouch(e: MotionEvent): Boolean {
+        val t = e.eventTime
+        val g =
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> classifier.onDown(e.rawX, e.rawY, t)
+                MotionEvent.ACTION_MOVE -> classifier.onMove(e.rawX, e.rawY, t)
+                MotionEvent.ACTION_UP -> classifier.onUp(e.rawX, e.rawY, t)
+                MotionEvent.ACTION_CANCEL -> classifier.cancel()
+                else -> emptyList()
+            }
+        routeGestures(g)
+        return true
+    }
+
+    private fun routeGestures(g: List<OverlayGesture>) {
+        router.dispatch(g)
+        main.removeCallbacks(gestureTimer)
+        classifier.nextDeadline()?.let { main.postAtTime(gestureTimer, it) }
+    }
+
+    // ---- gesture actions ----
+
+    override fun onTap() {
+        removeMenu()
+        machine.tap()
+        main.removeCallbacks(openChatRunnable)
+        main.postDelayed(openChatRunnable, OPEN_CHAT_DELAY_MS) // let the hop start first
+    }
+
+    override fun onMenu() {
+        main.removeCallbacks(openChatRunnable)
+        showMenu()
+    }
+
+    override fun onDragStart(
+        x: Float,
+        y: Float,
+    ) {
+        removeMenu()
+        machine.startDrag(x, y)
+        showDismissTarget()
+        render()
+    }
+
+    override fun onDragMove(
+        x: Float,
+        y: Float,
+    ) {
+        machine.drag(x, y)
+        highlightDismiss(overDismiss(x, y))
+        render()
+    }
+
+    override fun onDragEnd(
+        x: Float,
+        y: Float,
+        cancelled: Boolean,
+    ) {
+        val stop = !cancelled && overDismiss(x, y)
+        removeDismissTarget()
+        if (stop) {
+            stopMaya()
+            return
+        }
+        machine.endDrag(x, y)
+        render()
+    }
+
+    override fun anchor(): OverlayAnchor = OverlayAnchor(mayaParams.x, mayaParams.y, mayaParams.width, mayaParams.height)
+
+    private fun openChat() {
+        startActivity(openChatIntent(this))
+    }
+
+    // ---- × target ----
+
+    private fun dismissCenter(): Pair<Float, Float> {
+        val b = machine.bounds
+        return b.screenW / 2f to b.floorY - dp(DISMISS_SIZE_DP) * 1.5f
+    }
+
+    private fun overDismiss(
+        x: Float,
+        y: Float,
+    ): Boolean {
+        val (cx, cy) = dismissCenter()
+        return OverlayGeometry.overDismissTarget(x, y, cx, cy, dp(DISMISS_SIZE_DP).toFloat())
+    }
+
+    private fun showDismissTarget() {
+        if (dismissView != null) return
+        val size = dp(DISMISS_SIZE_DP)
+        val v =
+            TextView(themed()).apply {
+                text = "×"
+                gravity = Gravity.CENTER
+                setTextColor(Color.WHITE)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 28f)
+                background = GradientDrawable().apply { shape = GradientDrawable.OVAL }
+                contentDescription = getString(R.string.overlay_dismiss_description)
+            }
+        val (cx, cy) = dismissCenter()
+        val p =
+            overlayParams(size, size, touchable = false).apply {
+                x = (cx - size / 2).toInt()
+                y = (cy - size / 2).toInt()
+            }
+        wm.addView(v, p)
+        dismissView = v
+        highlightDismiss(false)
+    }
+
+    private fun highlightDismiss(over: Boolean) {
+        (dismissView?.background as? GradientDrawable)?.setColor(if (over) DISMISS_HOT else DISMISS_IDLE)
+    }
+
+    private fun removeDismissTarget() {
+        dismissView?.let { wm.removeView(it) }
+        dismissView = null
+    }
+
+    // ---- bubble (OverlayHost) ----
+
+    override fun showBubble(
+        text: String,
+        durationMs: Long,
+    ) {
+        main.post {
+            if (!mayaAdded) return@post
+            removeBubble()
+            val v =
+                TextView(themed()).apply {
+                    this.text = text
+                    maxLines = BUBBLE_MAX_LINES
+                    ellipsize = TextUtils.TruncateAt.END
+                    maxWidth = dp(BUBBLE_MAX_WIDTH_DP)
+                    setTextColor(ContextCompat.getColor(context, R.color.companion_overlay_on_surface))
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                    val pad = dp(10)
+                    setPadding(pad, pad / 2 + 2, pad, pad / 2 + 2)
+                    background = roundRect(ContextCompat.getColor(context, R.color.companion_overlay_surface))
+                }
+            v.measure(
+                View.MeasureSpec.makeMeasureSpec(dp(BUBBLE_MAX_WIDTH_DP), View.MeasureSpec.AT_MOST),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+            )
+            val p = overlayParams(v.measuredWidth, v.measuredHeight, touchable = false)
+            bubbleView = v
+            bubbleParams = p
+            placeBubble(p)
+            wm.addView(v, p)
+            main.removeCallbacks(hideBubbleRunnable)
+            main.postDelayed(hideBubbleRunnable, durationMs.coerceAtLeast(0))
+        }
+    }
+
+    override fun hideBubble() {
+        main.post { removeBubble() }
+    }
+
+    private var bubbleParams: WindowManager.LayoutParams? = null
+
+    private fun placeBubble(p: WindowManager.LayoutParams) {
+        val pos =
+            OverlayGeometry.bubblePos(
+                mayaParams.x,
+                mayaParams.y,
+                mayaParams.width,
+                mayaParams.height,
+                p.width,
+                p.height,
+                machine.bounds,
+                gap = dp(4),
+            )
+        p.x = pos.x
+        p.y = pos.y
+    }
+
+    private fun positionBubble() {
+        val v = bubbleView ?: return
+        val p = bubbleParams ?: return
+        placeBubble(p)
+        wm.updateViewLayout(v, p)
+    }
+
+    private fun removeBubble() {
+        main.removeCallbacks(hideBubbleRunnable)
+        bubbleView?.let { wm.removeView(it) }
+        bubbleView = null
+        bubbleParams = null
+    }
+
+    // ---- double-tap menu ----
+
+    @SuppressLint("ClickableViewAccessibility") // ACTION_OUTSIDE only closes the menu; the buttons are real buttons
+    private fun showMenu() {
+        removeMenu()
+        val ctx = themed()
+        val menu =
+            LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                background = roundRect(ContextCompat.getColor(ctx, R.color.companion_overlay_surface))
+                setPadding(dp(4), dp(4), dp(4), dp(4))
+                elevation = dp(4).toFloat()
+            }
+
+        fun item(
+            label: String,
+            action: () -> Unit,
+        ) = Button(ctx).apply {
+            text = label
+            isAllCaps = false
+            filterTouchesWhenObscured = true
+            setOnClickListener {
+                removeMenu()
+                action()
+            }
+            menu.addView(this, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        }
+        item(getString(R.string.overlay_menu_open_chat)) { openChat() }
+        item(getString(R.string.overlay_menu_hide)) { setHidden(true) }
+        item(getString(R.string.overlay_menu_stop, companionName())) { stopMaya() }
+        menu.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
+        val p =
+            overlayParams(menu.measuredWidth, menu.measuredHeight, touchable = true).apply {
+                flags = flags or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
+            }
+        val pos =
+            OverlayGeometry.bubblePos(
+                mayaParams.x,
+                mayaParams.y,
+                mayaParams.width,
+                mayaParams.height,
+                p.width,
+                p.height,
+                machine.bounds,
+                gap = dp(4),
+            )
+        p.x = pos.x
+        p.y = pos.y
+        menu.setOnTouchListener { _, e ->
+            if (e.actionMasked == MotionEvent.ACTION_OUTSIDE) removeMenu()
+            false
+        }
+        wm.addView(menu, p)
+        menuView = menu
+        main.postDelayed(hideMenuRunnable, MENU_TIMEOUT_MS)
+    }
+
+    private fun removeMenu() {
+        main.removeCallbacks(hideMenuRunnable)
+        menuView?.let { wm.removeView(it) }
+        menuView = null
+    }
+
+    // ---- helpers ----
+
+    private fun companionName(): String = session.companionName.value
+
+    private fun themed() = ContextThemeWrapper(this, R.style.Theme_Companion)
+
+    private fun roundRect(color: Int) =
+        GradientDrawable().apply {
+            cornerRadius = dp(14).toFloat()
+            setColor(color)
+            setStroke(dp(1), BUBBLE_STROKE)
+        }
+
+    private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
+
+    private fun isLocked() = getSystemService(KeyguardManager::class.java).isKeyguardLocked
+
+    private fun isPowerSave() = getSystemService(PowerManager::class.java).isPowerSaveMode
+
+    /** Screen size and the floor: above the navigation bar and the keyboard. */
+    private fun computeBounds(): OverlayBounds {
+        val w: Int
+        val h: Int
+        val navBottom: Int
+        val top: Int
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val m = wm.maximumWindowMetrics
+            val ins = m.windowInsets.getInsets(WindowInsets.Type.navigationBars() or WindowInsets.Type.displayCutout())
+            val status = m.windowInsets.getInsets(WindowInsets.Type.statusBars())
+            w = m.bounds.width()
+            h = m.bounds.height()
+            navBottom = ins.bottom
+            top = status.top
+        } else {
+            val dm = resources.displayMetrics
+            w = dm.widthPixels
+            h = dm.heightPixels + dp(LEGACY_NAV_DP) // displayMetrics excludes the nav bar before R
+            navBottom = dp(LEGACY_NAV_DP)
+            top = dp(LEGACY_STATUS_DP)
+        }
+        return OverlayBounds(
+            screenW = w,
+            screenH = h,
+            floorY = h - maxOf(navBottom, imeBottom),
+            winW = dp(MAYA_W_DP),
+            winH = dp(MAYA_H_DP),
+            topY = top,
+        )
+    }
+
+    companion object {
+        const val ACTION_HIDE = "com.kokannadian.companion.overlay.HIDE"
+        const val ACTION_SHOW = "com.kokannadian.companion.overlay.SHOW"
+        const val ACTION_STOP = "com.kokannadian.companion.overlay.STOP"
+        const val CHANNEL_ID = "maya_overlay"
+        const val NOTIFICATION_ID = 4201
+
+        /** Maya's window: 3:4 like the art. */
+        const val MAYA_W_DP = 72
+        const val MAYA_H_DP = 96
+        private const val DISMISS_SIZE_DP = 56
+        private const val BUBBLE_MAX_WIDTH_DP = 220
+        private const val BUBBLE_MAX_LINES = 3
+        private const val OPEN_CHAT_DELAY_MS = 300L
+        private const val MENU_TIMEOUT_MS = 6_000L
+        private const val LEGACY_NAV_DP = 48
+        private const val LEGACY_STATUS_DP = 24
+        private const val DISMISS_IDLE = 0xCC444444.toInt()
+        private const val DISMISS_HOT = 0xEED32F2F.toInt()
+        private const val BUBBLE_STROKE = 0x33000000
+
+        fun start(context: Context) {
+            if (!Settings.canDrawOverlays(context)) return
+            ContextCompat.startForegroundService(context, Intent(context, OverlayService::class.java))
+        }
+
+        fun stop(context: Context) {
+            context.stopService(Intent(context, OverlayService::class.java))
+        }
+
+        /** Brings MainActivity (the chat, with any pending approval card) forward. */
+        fun openChatIntent(context: Context): Intent =
+            Intent(context, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+
+        internal fun createChannel(context: Context) {
+            val nm = context.getSystemService(NotificationManager::class.java)
+            val ch =
+                NotificationChannel(
+                    CHANNEL_ID,
+                    context.getString(R.string.overlay_channel_name),
+                    NotificationManager.IMPORTANCE_LOW,
+                ).apply {
+                    description = context.getString(R.string.overlay_channel_description)
+                    setShowBadge(false)
+                }
+            nm.createNotificationChannel(ch)
+        }
+
+        private fun servicePending(
+            context: Context,
+            action: String,
+            code: Int,
+        ): PendingIntent =
+            PendingIntent.getService(
+                context,
+                code,
+                Intent(context, OverlayService::class.java).setAction(action),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+
+        internal fun buildNotification(
+            context: Context,
+            companionName: String,
+            hidden: Boolean,
+        ): Notification {
+            val open =
+                PendingIntent.getActivity(
+                    context,
+                    0,
+                    openChatIntent(context),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                )
+            val toggle =
+                if (hidden) {
+                    NotificationCompat.Action(0, context.getString(R.string.overlay_action_show), servicePending(context, ACTION_SHOW, 1))
+                } else {
+                    NotificationCompat.Action(0, context.getString(R.string.overlay_action_hide), servicePending(context, ACTION_HIDE, 2))
+                }
+            return NotificationCompat
+                .Builder(context, CHANNEL_ID)
+                .setSmallIcon(ActionsR.drawable.ic_stat_companion)
+                .setContentTitle(context.getString(R.string.overlay_notification_title, companionName))
+                .setContentText(
+                    context.getString(if (hidden) R.string.overlay_notification_text_hidden else R.string.overlay_notification_text),
+                ).setContentIntent(open)
+                .setOngoing(true)
+                .setSilent(true)
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .setCategory(NotificationCompat.CATEGORY_SERVICE)
+                .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+                .addAction(toggle)
+                .addAction(
+                    NotificationCompat.Action(0, context.getString(R.string.overlay_action_stop), servicePending(context, ACTION_STOP, 3)),
+                ).build()
+        }
+    }
+}

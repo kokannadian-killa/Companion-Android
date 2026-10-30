@@ -1,6 +1,7 @@
 package com.kokannadian.companion.app.onboarding
 
 import android.os.Build
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,24 +31,31 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.kokannadian.companion.R
 import com.kokannadian.companion.actions.permissions.isSatisfied
+import com.kokannadian.companion.app.companion.CompanionPicker
+import com.kokannadian.companion.app.overlay.OverlayController
+import com.kokannadian.companion.app.overlay.OverlayToggleCard
 import com.kokannadian.companion.app.permissions.PermissionStepCard
 import com.kokannadian.companion.app.permissions.appName
 import com.kokannadian.companion.app.permissions.rememberPermissionStatus
 import com.kokannadian.companion.app.ui.theme.CompanionTheme
 import com.kokannadian.companion.avatar.AvatarView
+import com.kokannadian.companion.core.companion.AvatarSets
+import com.kokannadian.companion.core.companion.CompanionRoster
 import com.kokannadian.companion.core.permissions.CompanionPermission
 import com.kokannadian.companion.core.permissions.PermissionRequester
 import com.kokannadian.companion.core.permissions.PermissionStatus
 import kotlinx.coroutines.launch
 
 /**
- * First-run onboarding: hello, abilities, privacy, then the permission steps this device needs (notifications on
+ * First-run onboarding: choose a companion, hello (with the one-time "I'm an AI" notice), abilities, privacy, then the permission steps this device needs (notifications on
  * API 33+, exact alarms on API 31+, each only if not already allowed). Every step is skippable ("Not now") and
  * nothing blocks the app. Calls [onDone] when finished or skipped.
  *
@@ -59,6 +67,9 @@ fun OnboardingScreen(
     requester: PermissionRequester,
     companionName: String = COMPANION_DEFAULT_NAME,
     sdkInt: Int = Build.VERSION.SDK_INT,
+    selectedCompanion: String = CompanionRoster.DEFAULT_ID,
+    companionNames: Map<String, String> = emptyMap(),
+    onSelectCompanion: (String) -> Unit = {},
     onDone: () -> Unit,
 ) {
     // Decided once when onboarding starts, so a step doesn't vanish mid-swipe the moment it's granted.
@@ -68,6 +79,7 @@ fun OnboardingScreen(
                 sdkInt,
                 requester.status(CompanionPermission.NOTIFICATIONS),
                 requester.status(CompanionPermission.EXACT_ALARMS),
+                extraSteps = if (OverlayController.OVERLAY_AVAILABLE) listOf(OnboardingPage.Overlay) else emptyList(),
             )
         }
     val pager = rememberPagerState { pages.size }
@@ -85,7 +97,9 @@ fun OnboardingScreen(
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             if (!last) TextButton(onClick = onDone) { Text("Skip") } else Spacer(Modifier.height(48.dp))
         }
-        HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth()) { i -> PageContent(pages[i], requester, companionName) }
+        HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth()) { i ->
+            PageContent(pages[i], requester, companionName, selectedCompanion, companionNames, onSelectCompanion)
+        }
         PageDots(count = pages.size, current = pager.currentPage)
         Spacer(Modifier.height(16.dp))
         Button(
@@ -108,15 +122,25 @@ private fun PageContent(
     page: OnboardingPage,
     requester: PermissionRequester,
     companionName: String,
+    selectedCompanion: String,
+    companionNames: Map<String, String>,
+    onSelectCompanion: (String) -> Unit,
 ) {
     val app = appName()
+    val spot = page.spot?.takeIf { CompanionRoster.avatarSetFor(CompanionRoster.byId(selectedCompanion)) == AvatarSets.MAYA }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(Modifier.semantics { contentDescription = "$companionName avatar" }) {
-            AvatarView(page.pose, size = if (page is OnboardingPage.Hello) 260.dp else 180.dp)
+        when {
+            page is OnboardingPage.ChooseCompanion -> Unit // the cards carry the faces
+            // Decorative: the page title says the same thing, so TalkBack skips the illustration.
+            spot != null -> Image(painterResource(spotDrawable(spot)), contentDescription = null, Modifier.size(220.dp))
+            else ->
+                Box(Modifier.semantics { contentDescription = "$companionName avatar" }) {
+                    AvatarView(page.pose, size = if (page is OnboardingPage.Hello) 260.dp else 180.dp)
+                }
         }
         Text(page.titleFor(app, companionName), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
         Text(
@@ -134,10 +158,19 @@ private fun PageContent(
                     }
                 }
             is OnboardingPage.PermissionStep -> PermissionStepCard(requester, page.permission)
+            is OnboardingPage.ChooseCompanion -> CompanionPicker(selectedCompanion, companionNames, onSelectCompanion)
+            OnboardingPage.Overlay -> OverlayToggleCard(companionName)
             else -> Unit
         }
     }
 }
+
+private fun spotDrawable(spot: OnboardingSpot): Int =
+    when (spot) {
+        OnboardingSpot.WELCOME -> R.drawable.onboarding_spot_welcome
+        OnboardingSpot.REMINDERS -> R.drawable.onboarding_spot_reminders
+        OnboardingSpot.ASK_FIRST -> R.drawable.onboarding_spot_ask_first
+    }
 
 @Composable
 private fun PageDots(

@@ -12,7 +12,7 @@ The walking overlay (Maya on top of other apps) isn't in M1. Its M2 test plan, i
 ## Before you start
 
 **How long it takes:** about **45 minutes** for the must-do part (A), mostly waiting for reminders. Part B is another
-20–30 minutes and can be done another day. Step A3 can take up to an hour of waiting in the background, so you can
+20–30 minutes and can be done another day. Part C (Android 16 phones only) is about 10 more minutes. Step A3 can take up to an hour of waiting in the background, so you can
 do other steps while it runs.
 
 **What you need**
@@ -156,10 +156,32 @@ come back.
 | 47 | Use the app on and off for 10 minutes. | No "app isn't responding" message and no crash. | ☐ PASS ☐ FAIL |
 | 48 | Turn on **airplane mode** and repeat step 5–6 (a 2-minute reminder). | It still works and arrives. Nothing needs the internet. | ☐ PASS ☐ FAIL |
 
+## C. Android 16 (targetSdk 36)
+
+Do this part only if the APK was built from `feature/target-36` or later, **and** your phone runs **Android 16**.
+Android 16 forces the app to draw right up to the screen edges and changes how "Back" looks, so these steps check
+nothing ends up hidden and Back still goes where you expect. It takes about 10 minutes.
+
+| # | What to do | What you should see | Result |
+|---|---|---|---|
+| 49 | Open **Settings › About phone** and look at **Android version**. | It says **16** (or higher). If it's lower, skip the rest of part C and write **skipped – Android _N_** for 50–57. | ☐ PASS ☐ FAIL |
+| 50 | Open Companion and look at the chat screen. | Maya's name and the **Settings** button at the top are **below** the clock and battery icons, not under them. The message box and **Send** at the bottom are fully visible, **above** the gesture line or the Back/Home buttons. | ☐ PASS ☐ FAIL |
+| 51 | Tap the message box so the keyboard opens. | The message box sits just above the keyboard. Your last messages are still visible above it. Nothing is hidden behind the keyboard. | ☐ PASS ☐ FAIL |
+| 52 | Open **Settings › Apps › Companion**, then tap the **gear** (or "Additional settings in the app"), just like step 43. | The permissions screen opens. Its title isn't under the clock bar, and the **Done** button isn't under the bottom bar. Scroll to the end to check. | ☐ PASS ☐ FAIL |
+| 53 | In Companion, tap **Settings** (top right). Then **slowly** swipe in from the left or right edge of the screen and hold your finger there without letting go. | You see a little preview of going back. Let go: you're back on the chat screen, and the app did **not** close. | ☐ PASS ☐ FAIL |
+| 54 | Tap **Settings** (top right) again. Start the same slow swipe, then drag back to the edge and let go there (a cancelled Back). | You stay on the Settings screen. Nothing changes. | ☐ PASS ☐ FAIL |
+| 55 | On the chat screen, slowly swipe Back and let go. | You see a preview of the home screen, then you land on the home screen. Open Companion again: the chat is still there. | ☐ PASS ☐ FAIL |
+| 56 | Repeat steps 5–8 (a 2-minute reminder, then tap the notification). | It goes off on time and tapping it opens the app, the same as on older Android. | ☐ PASS ☐ FAIL |
+| 57 | *(Only if you have a tablet or an unfolded foldable.)* Open Companion and turn the device sideways, then back. | The app fills the screen. Maya isn't stretched or cut off, and the message box is still at the bottom. | ☐ PASS ☐ FAIL |
+
+If you use 3-button navigation (Back, Home and Recents buttons) instead of gestures, steps 53–55 are just a tap on
+**Back** with no preview. They should still go to the same places.
+
 ### Not in M1: please skip
 
-- **Walking overlay** (Maya walking around on top of other apps): **Not in M1 – overlay not wired yet (pending Lead
-  decision).** The app doesn't ask for "Display over other apps" yet, so there's nothing to test.
+- **Walking overlay** (Maya walking around on top of other apps): **Not in M1.** It's opt-in and off by default
+  ("Show Maya on your home screen" on the last onboarding page and in Permissions). If your build has that switch, its
+  phone steps are in the overlay PR; leave it off for the M1 checklist.
 - **Real conversation, personality and PG-13 replies:** the AI brain arrives in M2. For now she only repeats what you
   typed for normal chat. Don't mark this as a fail.
 - **"Don't ask again" switch:** there isn't one in the app yet. Step 26 only checks that the calendar never offers it.
@@ -175,7 +197,7 @@ come back.
    2 PASS
    3 FAIL – no Settings button
    ...
-   48 skipped
+   57 skipped
    ```
 2. For every **FAIL**, add a screenshot (press **Power + Volume down** together) **or** a one-line note saying what
    you saw instead.

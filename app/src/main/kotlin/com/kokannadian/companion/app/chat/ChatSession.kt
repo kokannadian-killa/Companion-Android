@@ -3,9 +3,11 @@ package com.kokannadian.companion.app.chat
 import android.content.Context
 import android.os.SystemClock
 import com.kokannadian.companion.BuildConfig
+import com.kokannadian.companion.R
 import com.kokannadian.companion.actions.ActionTools
 import com.kokannadian.companion.app.licensing.Licensing
 import com.kokannadian.companion.app.licensing.SendGate
+import com.kokannadian.companion.app.settings.ActiveCompanion
 import com.kokannadian.companion.app.settings.CompanionSettings
 import com.kokannadian.companion.chat.ChatController
 import com.kokannadian.companion.chat.EchoLlmBackend
@@ -13,6 +15,9 @@ import com.kokannadian.companion.chat.PersonaPrompt
 import com.kokannadian.companion.chat.report.ReportStore
 import com.kokannadian.companion.chat.report.ReportsRepository
 import com.kokannadian.companion.core.avatar.restingState
+import com.kokannadian.companion.core.companion.CompanionRoster
+import com.kokannadian.companion.core.companion.CompanionStyle
+import com.kokannadian.companion.core.overlay.OverlayHooks
 import com.kokannadian.companion.core.tools.ToolRegistry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -27,11 +32,10 @@ import java.time.LocalTime
 
 /**
  * The one process-wide chat session: a single [ChatController] (conversation, pending approval card,
- * avatar state) shared by every surface that shows Maya — the chat screen in [com.kokannadian.companion.app.MainActivity],
- * the overlay route [ChatActivity], and the walking home-screen overlay itself (Actions/Avatar own it).
- *
- * Overlay usage: observe `ChatSession.get(context).controller.state` for the avatar pose, and on tap
- * call `ChatLauncher.openChat(context)`. Turns run in [scope], so a reply or approval in flight keeps
+ * avatar state) shared by every surface that shows the companion — the chat screen in [com.kokannadian.companion.app.MainActivity],
+ * the overlay route [ChatActivity], and the walking home-screen overlay
+ * ([com.kokannadian.companion.app.overlay.OverlayService], which observes [tools] for pending approvals and opens
+ * MainActivity on tap). Turns run in [scope], so a reply or approval in flight keeps
  * going if the chat screen closes.
  *
  * Tools: the real Actions tools via `ToolRegistry(ActionTools.all(app))`; the registry owns approvals.
@@ -54,26 +58,63 @@ class ChatSession private constructor(
 
     @Volatile private var lastInputAt = SystemClock.elapsedRealtime()
 
+    /** Time since the user last typed or answered a card (the sleepy rule's input). */
+    fun msSinceLastInput(): Long = SystemClock.elapsedRealtime() - lastInputAt
+
+    /**
+     * The one tool registry. It owns approvals and their expiry; the home-screen overlay observes
+     * [ToolRegistry.pendingRequests] to hold up the card (ASKING) while one is pending.
+     */
+    val tools = ToolRegistry(ActionTools.all(app), clock = SystemClock::elapsedRealtime, expiryScope = scope)
+
+    /** Mirrors the opt-in flirting toggle for [ChatController]'s scripted lines (off until settings load). */
+    @Volatile private var flirtingOn = false
+
     val controller =
         ChatController(
             // One monotonic clock for approval expiry in both (changing the phone's time can't stretch the 2 minutes).
             // The registry owns approval expiry: its timers run in the session scope on elapsedRealtime.
-            tools = ToolRegistry(ActionTools.all(app), clock = SystemClock::elapsedRealtime, expiryScope = scope),
+            tools = tools,
             backend = EchoLlmBackend(),
-            systemPrompt = PersonaPrompt.load(app),
-            // ASKING while an approval is pending comes from the registry inside the controller. overlayVisible is
-            // false until the home-screen overlay reports itself (then SLEEPY_OVERLAY instead of SLEEPY there).
-            restingState = { restingState(SystemClock.elapsedRealtime() - lastInputAt, LocalTime.now().hour, overlayVisible = false) },
+            systemPrompt = PersonaPrompt.load(app, CompanionRoster.default),
+            flirting = { flirtingOn },
+            // ASKING while an approval is pending comes from the registry inside the controller. While the home-screen
+            // overlay is showing her, sleepy is SLEEPY_OVERLAY (OverlayHooks.overlayVisible, reported by OverlayService).
+            restingState = {
+                restingState(msSinceLastInput(), LocalTime.now().hour, overlayVisible = OverlayHooks.isOverlayVisible())
+            },
             permissionRequester = permissions,
             clock = SystemClock::elapsedRealtime,
             expiryScope = scope, // observes the registry's expiries: the card goes away even with no chat screen open
+        )
+
+    /**
+     * The selected companion with its name, style and flirting setting. [ActiveCompanion.profile]'s voiceHint is
+     * what Voice should use (unknown or blank = the default voice).
+     */
+    val active: StateFlow<ActiveCompanion> =
+        settings.active.stateIn(
+            scope,
+            SharingStarted.Eagerly,
+            ActiveCompanion(CompanionRoster.default, CompanionRoster.default.defaultName, CompanionStyle(), flirting = false),
         )
 
     val companionName: StateFlow<String> =
         settings.companionName.stateIn(scope, SharingStarted.Eagerly, PersonaPrompt.DEFAULT_COMPANION_NAME)
 
     init {
-        scope.launch { companionName.collect { controller.updateSystemPrompt(PersonaPrompt.load(app, it)) } }
+        scope.launch { settings.migrateLegacyName() }
+        scope.launch {
+            var lastId: String? = null
+            settings.active.collect { a ->
+                flirtingOn = a.flirting
+                val prompt = PersonaPrompt.load(app, a.profile, a.name, a.style, a.flirting)
+                // History is kept across a switch; only a real change of companion (not the first load) adds a note.
+                val note = if (lastId != null && lastId != a.profile.id) app.getString(R.string.companion_switched_note, a.name) else null
+                controller.switchCompanion(prompt, note)
+                lastId = a.profile.id
+            }
+        }
         scope.launch {
             while (true) {
                 delay(RESTING_CHECK_MS)

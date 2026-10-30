@@ -18,7 +18,7 @@ val chatNdkVersion = (findProperty("companion.chat.ndk") as String?) ?: "27.3.13
 
 android {
     namespace = "com.kokannadian.companion.chat"
-    compileSdk = 35
+    compileSdk = 36
     defaultConfig {
         minSdk = 26
         consumerProguardFiles("consumer-rules.pro")
