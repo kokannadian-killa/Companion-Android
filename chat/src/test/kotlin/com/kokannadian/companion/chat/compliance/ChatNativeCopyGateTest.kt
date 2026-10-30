@@ -90,16 +90,56 @@ class ChatNativeCopyGateTest {
         }
     }
 
-    @Test fun `the safety protocol drops designed to refuse only without the model`() {
-        val detection = SafetyProtocol.sections.single { it.title == "Detection" }.body
-        assertTrue("the swap must find its clause", detection.contains(SafetyProtocol.DESIGNED_TO_REFUSE))
+    @Test fun `a release build shows the published safety protocol word for word`() {
         assertEquals(SafetyProtocol.sections, SafetyProtocol.sectionsFor(ChatBackendKind.ON_DEVICE_MODEL))
+        val detection = SafetyProtocol.sections.single { it.title == "Detection" }.body
+        assertEquals(
+            "Every message you send is checked on your phone, before the companion replies, for signs of suicide, " +
+                "self-harm or an eating disorder (English and French). The check runs without a network connection, " +
+                "leans towards showing help when unsure, and every reply is also checked: companions are designed to " +
+                "refuse and replies are filtered for self-harm methods or encouragement.",
+            detection,
+        )
+        assertTrue("the swap must find its clause", detection.contains(SafetyProtocol.DESIGNED_TO_REFUSE))
+        val response = SafetyProtocol.sections.single { it.title == "Response" }.body
+        assertTrue("the swap must find its sentence", response.contains(SafetyProtocol.STAYS_SUPPORTIVE))
+        try {
+            ChatBuild.nativeOverrideForTests = true
+            assertEquals(SafetyProtocol.sections, SafetyProtocol.sectionsFor(ChatBuild.backendKind))
+        } finally {
+            ChatBuild.nativeOverrideForTests = null
+        }
+    }
+
+    @Test fun `a test build where Echo answers shows no companion replies claims in Settings Safety`() {
         val placeholder = SafetyProtocol.sectionsFor(ChatBackendKind.PLACEHOLDER)
         assertEquals(SafetyProtocol.sections.map { it.title }, placeholder.map { it.title })
-        val shown = placeholder.single { it.title == "Detection" }.body
-        assertFalse(shown, shown.contains("designed to refuse"))
-        assertTrue(shown, shown.contains(SafetyProtocol.PLACEHOLDER_FILTERED))
-        assertEquals(SafetyProtocol.sections.filter { it.title != "Detection" }, placeholder.filter { it.title != "Detection" })
+        val detection = placeholder.single { it.title == "Detection" }.body
+        assertEquals(SafetyProtocol.PLACEHOLDER_DETECTION, detection)
+        assertTrue(detection, detection.contains("crisis card shows straight away"))
+        assertTrue(detection, detection.contains("fixed placeholder, not AI"))
+        val shown = placeholder.joinToString(" ") { it.body }
+        listOf(
+            "before the companion replies",
+            "every reply is also checked",
+            "designed to refuse",
+            "companion stays supportive",
+            "companion replies",
+        ).forEach { assertFalse(it, shown.contains(it, ignoreCase = true)) }
+        val response = placeholder.single { it.title == "Response" }.body
+        assertTrue(response, response.contains(SafetyProtocol.PLACEHOLDER_FLIRTING_OFF))
+        // Still true without the model: the fixed crisis line and card, trial/paywall rule, not-a-therapist line.
+        assertTrue(response, response.contains("short fixed message") && response.contains("isn't a crisis service"))
+        assertEquals(
+            SafetyProtocol.sections.filter { it.title !in setOf("Detection", "Response") },
+            placeholder.filter { it.title !in setOf("Detection", "Response") },
+        )
+        try {
+            ChatBuild.nativeOverrideForTests = false
+            assertEquals(placeholder, SafetyProtocol.sectionsFor(ChatBuild.backendKind))
+        } finally {
+            ChatBuild.nativeOverrideForTests = null
+        }
     }
 
     @Test fun `through the controller Echo gets the placeholder answers and a model the usual ones`() =

@@ -60,6 +60,8 @@
     <string name="report_safety_title">Safety &amp; reports</string>
     <string name="report_safety_entry_subtitle">Report a reply, and see or delete your saved reports</string>
     <string name="report_safety_intro">%1$s checks every reply before you see it and keeps things friendly and PG-13. If something still slips through, long-press the message (or tap ⋮) to report it.</string>
+    <!-- Test build without the native chat model (ChatBackendKind.PLACEHOLDER): no "checks every reply", which reads as a model replying. -->
+    <string name="report_safety_intro_placeholder">%1$s\'s chat replies in this test build are a fixed placeholder, not AI. They\'re still checked on your phone before you see them and kept PG-13. If something still slips through, long-press the message (or tap ⋮) to report it.</string>
     <string name="report_problem_entry">Report a problem</string>
     <string name="report_problem_entry_subtitle">Not about one message? Tell us here.</string>
     <string name="report_saved_reports">Saved reports</string>

@@ -6,6 +6,7 @@ import com.kokannadian.companion.app.settings.LicenceNotices
 import com.kokannadian.companion.chat.compliance.ChatBackendKind
 import com.kokannadian.companion.chat.compliance.ChatBackendKind.ON_DEVICE_MODEL
 import com.kokannadian.companion.chat.compliance.ChatBackendKind.PLACEHOLDER
+import com.kokannadian.companion.chat.compliance.SafetyProtocol
 import com.kokannadian.companion.core.companion.CompanionRoster
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -24,7 +25,10 @@ class ChatNativeCopyAppGateTest {
 
     /** Claims only a model can keep: free chat, company, free wording, a style that shapes replies, a model download. */
     private val modelClaim =
-        Regex("(?i)what's on your mind|keep you company|in your own words|downloaded on first use|chats with you\\.|designed to refuse")
+        Regex(
+            "(?i)what's on your mind|keep you company|in your own words|downloaded on first use|chats with you\\.|designed to refuse|" +
+                "before the companion replies|every reply is also checked|companion stays supportive",
+        )
 
     private fun strings(): Map<String, String> {
         val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(File("src/main/res/values/strings.xml"))
@@ -96,6 +100,36 @@ class ChatNativeCopyAppGateTest {
             assertTrue(test, test.contains("test build") || test.contains("will mean"))
         }
         assertTrue(s.getValue("companion_flirting_subtitle_placeholder").contains("PG-13"))
+    }
+
+    @Test fun `Settings Safety renders the gated protocol in both kinds of build`() {
+        // Only the gated list reaches the screen; the ungated SafetyProtocol.sections stays for docs/site sync.
+        main.walkTopDown().filter { it.extension == "kt" }.forEach {
+            assertFalse(it.path, Regex("SafetyProtocol\\.sections\\b").containsMatchIn(it.readText()))
+        }
+        val release = SafetyProtocol.sectionsFor(ON_DEVICE_MODEL).joinToString(" ") { it.body }
+        assertEquals(SafetyProtocol.sections.joinToString(" ") { it.body }, release)
+        assertTrue(release.contains("before the companion replies") && release.contains("every reply is also checked"))
+        val test = SafetyProtocol.sectionsFor(PLACEHOLDER).joinToString(" ") { it.body }
+        assertFalse(test, modelClaim.containsMatchIn(test))
+        assertTrue(test, test.contains("This test build's chat replies are a fixed placeholder, not AI."))
+    }
+
+    @Test fun `Safety and reports intro in both kinds of build`() {
+        val s = strings()
+        assertEquals(
+            "%1\$s checks every reply before you see it and keeps things friendly and PG-13. If something still slips through, " +
+                "long-press the message (or tap ⋮) to report it.",
+            s.getValue("report_safety_intro"),
+        )
+        val test = s.getValue("report_safety_intro_placeholder")
+        assertTrue(test, test.startsWith("%1\$s's chat replies in this test build are a fixed placeholder, not AI."))
+        assertFalse(test, Regex("(?i)every reply|friendly").containsMatchIn(test))
+        assertTrue(test, test.contains("long-press the message (or tap ⋮) to report it."))
+        val ui = src("report/ReportUi.kt")
+        assertTrue(ui.contains("backend: ChatBackendKind = ChatBuild.backendKind"))
+        assertTrue(ui.contains("if (backend == ChatBackendKind.PLACEHOLDER) R.string.report_safety_intro_placeholder else"))
+        assertTrue(ui.contains("Text(stringResource(intro, companionName)"))
     }
 
     @Test fun `screens read the build's backend kind`() {
