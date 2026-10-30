@@ -19,15 +19,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -43,17 +40,45 @@ import com.kokannadian.companion.core.permissions.CompanionPermission
 import com.kokannadian.companion.core.permissions.PermissionRequester
 import com.kokannadian.companion.core.permissions.PermissionStatus
 import kotlinx.coroutines.launch
+import android.os.Build
+import com.kokannadian.companion.actions.permissions.isSatisfied
+import com.kokannadian.companion.app.permissions.PermissionStepCard
+import com.kokannadian.companion.app.permissions.appName
+import com.kokannadian.companion.app.permissions.rememberPermissionStatus
 
-/** First-run onboarding: hello, abilities, privacy, permissions. Calls [onDone] when finished or skipped. */
+/**
+ * First-run onboarding: hello, abilities, privacy, then the permission steps this device needs (notifications on
+ * API 33+, exact alarms on API 31+, each only if not already allowed). Every step is skippable ("Not now") and
+ * nothing blocks the app. Calls [onDone] when finished or skipped.
+ *
+ * @param requester the real one is [com.kokannadian.companion.app.permissions.ActivityPermissionRequester].
+ * @param sdkInt injectable for previews/tests.
+ */
 @Composable
 fun OnboardingScreen(
     requester: PermissionRequester,
+    sdkInt: Int = Build.VERSION.SDK_INT,
     onDone: () -> Unit,
 ) {
-    val pages = OnboardingPage.all
+    // Decided once when onboarding starts, so a step doesn't vanish mid-swipe the moment it's granted.
+    val pages =
+        remember {
+            OnboardingPage.pagesFor(
+                sdkInt,
+                requester.status(CompanionPermission.NOTIFICATIONS),
+                requester.status(CompanionPermission.EXACT_ALARMS),
+            )
+        }
     val pager = rememberPagerState { pages.size }
     val scope = rememberCoroutineScope()
     val last = pager.currentPage == pages.lastIndex
+    val current = pages[pager.currentPage]
+    val (currentStatus, _) =
+        if (current is OnboardingPage.PermissionStep) {
+            key(current) { rememberPermissionStatus(requester, current.permission) }
+        } else {
+            PermissionStatus.GRANTED to {}
+        }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp, vertical = 16.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
@@ -65,7 +90,15 @@ fun OnboardingScreen(
         Button(
             onClick = { if (last) onDone() else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
             modifier = Modifier.fillMaxWidth().height(52.dp),
-        ) { Text(if (last) "Let's chat" else "Next") }
+        ) {
+            Text(
+                when {
+                    last -> "Let's chat"
+                    current is OnboardingPage.PermissionStep && !currentStatus.isSatisfied -> "Not now"
+                    else -> "Next"
+                },
+            )
+        }
     }
 }
 
@@ -74,17 +107,18 @@ private fun PageContent(
     page: OnboardingPage,
     requester: PermissionRequester,
 ) {
+    val app = appName()
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(Modifier.semantics { contentDescription = "$APP_NAME avatar" }) {
+        Box(Modifier.semantics { contentDescription = "$app avatar" }) {
             AvatarView(page.pose, size = if (page is OnboardingPage.Hello) 260.dp else 180.dp)
         }
-        Text(page.title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+        Text(page.titleFor(app), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
         Text(
-            page.body,
+            page.bodyFor(app),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -97,43 +131,8 @@ private fun PageContent(
                         Text(c.label, style = MaterialTheme.typography.bodyLarge)
                     }
                 }
-            is OnboardingPage.Permissions -> PermissionCards(page.explainers, requester)
+            is OnboardingPage.PermissionStep -> PermissionStepCard(requester, page.permission)
             else -> Unit
-        }
-    }
-}
-
-@Composable
-private fun PermissionCards(
-    explainers: List<PermissionExplainer>,
-    requester: PermissionRequester,
-) {
-    val scope = rememberCoroutineScope()
-    val status = remember { mutableStateMapOf<CompanionPermission, PermissionStatus>() }
-    explainers.forEach { e ->
-        val s = status[e.permission] ?: requester.status(e.permission)
-        Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(e.title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                    Text(e.why, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                }
-                Spacer(Modifier.width(12.dp))
-                when (s) {
-                    PermissionStatus.GRANTED, PermissionStatus.NOT_REQUIRED ->
-                        Text(
-                            "Allowed ✓",
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        )
-                    else ->
-                        OutlinedButton(onClick = { scope.launch { status[e.permission] = requester.request(e.permission) } }) {
-                            Text(if (s == PermissionStatus.DENIED) "Try again" else "Allow")
-                        }
-                }
-            }
         }
     }
 }
@@ -162,7 +161,7 @@ private fun PageDots(
 @Composable
 private fun OnboardingLightPreview() =
     CompanionTheme(darkTheme = false) {
-        Surface { OnboardingScreen(StubPermissionRequester()) {} }
+        Surface { OnboardingScreen(StubPermissionRequester(), sdkInt = 34) {} }
     }
 
 @Preview(name = "Onboarding dark", heightDp = 760)

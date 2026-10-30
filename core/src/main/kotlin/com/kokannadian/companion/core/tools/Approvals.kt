@@ -35,6 +35,19 @@ class Approval internal constructor(
     override fun toString() = "Approval(requestId=$requestId, tool=$tool)"
 }
 
+/** What [CompanionTool.bindForApproval] decided before an approval card is created. */
+sealed interface ApprovalBinding {
+    /** Ask for approval of exactly [argsJson] (may differ from the args the caller passed). */
+    data class Bind(
+        val argsJson: String,
+    ) : ApprovalBinding
+
+    /** Don't ask: return [result] (must be ok=false; nothing ran). */
+    data class Reject(
+        val result: ToolResult,
+    ) : ApprovalBinding
+}
+
 /** Where the per-tool "don't ask again" choices live (the app persists them; settings can revoke). */
 interface AutoApproveStore {
     fun enabled(): Set<String>

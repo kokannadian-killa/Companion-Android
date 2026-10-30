@@ -115,6 +115,8 @@ class SetReminderTool(
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val newId: () -> String = { UUID.randomUUID().toString() },
     private val watcher: ExactAccessWatcher? = null,
+    /** The launcher label, i.e. :app's @string/app_name (never hardcoded: the store name isn't final). */
+    private val appName: () -> String = { "this app" },
 ) : CompanionTool {
     override val name = ToolNames.SET_REMINDER
     override val description =
@@ -196,7 +198,7 @@ class SetReminderTool(
             buildString {
                 append("Reminder set: \"").append(args.text).append("\" at ").append(whenText)
                 append(ReminderTime.describeRepeat(args.repeat)).append('.')
-                if (!exact) append(" It may be a few minutes late: turn on Alarms & reminders for Companion in Settings to make it exact.")
+                if (!exact) append(" It may be a few minutes late: turn on Alarms & reminders for ${appName()} in Settings to make it exact.")
             }
         return Results.success(msg, reminder.toJson(clock.zone).put("exact", exact))
     }

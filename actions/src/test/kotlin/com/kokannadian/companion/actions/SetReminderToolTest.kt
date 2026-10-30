@@ -121,6 +121,17 @@ class SetReminderToolTest {
             assertTrue(second.message, second.message.contains("may be a few minutes late"))
         }
 
+    @Test fun inexactNoteUsesTheAppLabelNotAHardcodedName() =
+        runBlocking {
+            val g = TestGraph(permissions = FakePermissions(sdkInt = 34, exact = false), scheduler = FakeScheduler(exact = false))
+            g.prompt.asked = true
+            val t = SetReminderTool(g.engine, g.permissions, g.prompt, Dispatchers.Unconfined, appName = { "Maya" })
+            val r = t.invoke("""{"text":"x","in_minutes":2}""")
+            assertTrue(r.ok)
+            assertTrue(r.message, r.message.contains("Alarms & reminders for Maya"))
+            assertFalse(r.message, r.message.contains("Companion"))
+        }
+
     @Test fun exactGrantedAfterPromptIsExact() =
         runBlocking {
             val g = TestGraph(permissions = FakePermissions(sdkInt = 34, exact = false))

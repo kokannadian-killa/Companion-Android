@@ -1,23 +1,34 @@
 package com.kokannadian.companion.app.onboarding
 
+import com.kokannadian.companion.actions.permissions.PermissionRules
+import com.kokannadian.companion.actions.permissions.isSatisfied
+import com.kokannadian.companion.app.permissions.PermissionCopy
 import com.kokannadian.companion.core.avatar.AvatarState
 import com.kokannadian.companion.core.permissions.CompanionPermission
+import com.kokannadian.companion.core.permissions.PermissionStatus
 
-/** Working name only; the store name is still to be decided by Ko. */
-const val APP_NAME = "Companion"
-
-data class Capability(val emoji: String, val label: String)
-
-data class PermissionExplainer(val permission: CompanionPermission, val title: String, val why: String)
+data class Capability(
+    val emoji: String,
+    val label: String,
+)
 
 /**
  * One onboarding screen. [pose] reuses the avatar sprite strips, so the screens add no new image assets.
- * Copy is placeholder English; move it to strings.xml when localization starts.
+ * [title] / [body] may contain [PermissionCopy.APP_TOKEN] (`{app}`), filled from @string/app_name at render time;
+ * the app name is never hardcoded. Copy is placeholder English; move it to strings.xml when localization starts.
  */
-sealed class OnboardingPage(val pose: AvatarState, val title: String, val body: String) {
+sealed class OnboardingPage(
+    val pose: AvatarState,
+    val title: String,
+    val body: String,
+) {
+    fun titleFor(appName: String) = PermissionCopy.fill(title, appName)
+
+    fun bodyFor(appName: String) = PermissionCopy.fill(body, appName)
+
     data object Hello : OnboardingPage(
         AvatarState.WAVE,
-        "Hi, I'm $APP_NAME!",
+        "Hi, I'm {app}!",
         "I'm here to chat, keep you company, and help with the little things in your day.",
     )
 
@@ -26,14 +37,15 @@ sealed class OnboardingPage(val pose: AvatarState, val title: String, val body: 
         "Here's what I can do",
         "Just ask in your own words.",
     ) {
-        val capabilities = listOf(
-            Capability("⏰", "Set reminders"),
-            Capability("🔔", "Set alarms"),
-            Capability("⏱️", "Start timers"),
-            Capability("📅", "Check and add calendar events"),
-            Capability("📝", "Take notes"),
-            Capability("📱", "Open your apps"),
-        )
+        val capabilities =
+            listOf(
+                Capability("⏰", "Set reminders"),
+                Capability("🔔", "Set alarms"),
+                Capability("⏱️", "Start timers"),
+                Capability("📅", "Check and add calendar events"),
+                Capability("📝", "Take notes"),
+                Capability("📱", "Open your apps"),
+            )
     }
 
     data object Privacy : OnboardingPage(
@@ -42,21 +54,52 @@ sealed class OnboardingPage(val pose: AvatarState, val title: String, val body: 
         "The chat model runs right here on this device, so your conversations aren't sent to a server to get my replies.",
     )
 
-    data object Permissions : OnboardingPage(
+    /** A skippable step that asks for one permission. */
+    sealed class PermissionStep(
+        val permission: CompanionPermission,
+        pose: AvatarState,
+        title: String,
+        body: String,
+    ) : OnboardingPage(pose, title, body)
+
+    /** API 33+: POST_NOTIFICATIONS. */
+    data object Notifications : PermissionStep(
+        CompanionPermission.NOTIFICATIONS,
+        AvatarState.HAPPY,
+        PermissionCopy.NOTIF_TITLE,
+        PermissionCopy.NOTIF_BODY,
+    )
+
+    /** API 31+: exact alarms (special app access, granted in Settings). */
+    data object ExactAlarms : PermissionStep(
+        CompanionPermission.EXACT_ALARMS,
         AvatarState.IDLE,
-        "A few permissions",
-        "You can allow these now or later. I'll only ask again when you use something that needs one.",
-    ) {
-        val explainers = listOf(
-            PermissionExplainer(CompanionPermission.NOTIFICATIONS, "Notifications", "So your reminders and timers can actually reach you."),
-            PermissionExplainer(CompanionPermission.EXACT_ALARMS, "Alarms & reminders", "So alarms and reminders go off right on time, not a few minutes late."),
-            PermissionExplainer(CompanionPermission.CALENDAR, "Calendar", "So I can tell you what's coming up and add events you ask for."),
-        )
-    }
+        PermissionCopy.EXACT_TITLE,
+        PermissionCopy.EXACT_BODY,
+    )
 
     companion object {
-        // A getter, not a stored val: a stored list in the sealed parent's companion can capture a null
-        // subobject depending on which page is touched first (class-init order).
-        val all: List<OnboardingPage> get() = listOf(Hello, Abilities, Privacy, Permissions)
+        /** The fixed intro pages. A getter (not a stored val): see class-init order note in git history. */
+        val intro: List<OnboardingPage> get() = listOf(Hello, Abilities, Privacy)
+
+        /**
+         * The pages for this device. Permission steps are included only where Android has that permission
+         * (notifications: API 33+, exact alarms: API 31+) and it isn't already satisfied when onboarding starts.
+         *
+         * @param extraSteps hook for later steps, appended after the permission steps. The overlay PR adds its
+         *   "display over other apps" step here (opt-in, off by default; docs/OVERLAY-ACTIONS.md). Not implemented yet.
+         */
+        fun pagesFor(
+            sdkInt: Int,
+            notifications: PermissionStatus,
+            exactAlarms: PermissionStatus,
+            extraSteps: List<OnboardingPage> = emptyList(),
+        ): List<OnboardingPage> =
+            buildList {
+                addAll(intro)
+                if (PermissionRules.hasNotificationStep(sdkInt) && !notifications.isSatisfied) add(Notifications)
+                if (PermissionRules.hasExactAlarmStep(sdkInt) && !exactAlarms.isSatisfied) add(ExactAlarms)
+                addAll(extraSteps)
+            }
     }
 }

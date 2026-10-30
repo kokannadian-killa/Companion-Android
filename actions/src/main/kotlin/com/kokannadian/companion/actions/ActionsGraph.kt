@@ -43,6 +43,8 @@ class ActionsGraph(
     val apps: AppCatalog,
     val notes: NoteStore,
     val clock: Clock = DeviceClock,
+    /** User-facing app name for tool messages: the app's launcher label (@string/app_name). */
+    val appName: () -> String = { "this app" },
 ) {
     /** Re-arms reminders when exact-alarm access is granted or (noticed) revoked. */
     val exactAccess = ExactAccessWatcher(permissions, exactAlarmPrompt, reminderEngine)
@@ -50,7 +52,7 @@ class ActionsGraph(
     /** Order matches [com.kokannadian.companion.core.tools.ToolNames.ALL]. */
     val tools: List<CompanionTool> by lazy {
         listOf(
-            SetReminderTool(reminderEngine, permissions, exactAlarmPrompt, watcher = exactAccess),
+            SetReminderTool(reminderEngine, permissions, exactAlarmPrompt, watcher = exactAccess, appName = appName),
             SetAlarmTool(launcher),
             StartTimerTool(launcher),
             AddCalendarEventTool(launcher, clock),
@@ -91,10 +93,17 @@ class ActionsGraph(
                 launcher = AndroidIntentLauncher(context),
                 apps = AndroidAppCatalog(context),
                 notes = JsonFileNoteStore(File(context.filesDir, JsonFileNoteStore.FILE_NAME)),
+                appName = { appLabel(context) },
             )
         }
     }
 }
+
+/** The application label from the manifest, i.e. :app's @string/app_name. */
+internal fun appLabel(context: Context): String =
+    runCatching { context.applicationInfo.loadLabel(context.packageManager).toString() }
+        .getOrNull()
+        ?.takeIf { it.isNotBlank() } ?: "this app"
 
 /** System clock that follows the device's *current* time zone (Clock.systemDefaultZone() freezes it). */
 internal object DeviceClock : Clock() {
