@@ -2,7 +2,6 @@ package com.kokannadian.companion.app.chat
 
 import android.content.Context
 import android.os.SystemClock
-import android.util.Log
 import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -32,6 +31,7 @@ import com.kokannadian.companion.chat.llm.ApprovedModelDownload
 import com.kokannadian.companion.chat.llm.ChatReadiness
 import com.kokannadian.companion.chat.llm.LlamaCppEngine
 import com.kokannadian.companion.chat.llm.LlmEngine
+import com.kokannadian.companion.chat.llm.LlmTimingLog
 import com.kokannadian.companion.chat.llm.LocalLlmBackend
 import com.kokannadian.companion.chat.llm.ModelDownloader
 import com.kokannadian.companion.chat.llm.ModelSetup
@@ -144,6 +144,9 @@ class ChatSession private constructor(
      */
     private val backend = SwitchableLlmBackend(EchoLlmBackend(), fallbackAllowed = !nativeCompiledIn)
 
+    /** Per-reply timings for TEST_APK 10g ([LlmTimingLog]: numbers only, app-private). */
+    private val timings = LlmTimingLog(File(app.filesDir, LlmTimingLog.FILE_NAME))
+
     /** The llama.cpp bridge. Its library is loaded only off the main thread ([model]'s start / download). */
     private val llama = LlamaCppEngine()
 
@@ -175,8 +178,8 @@ class ChatSession private constructor(
                 downloader = ModelDownloader(userAgent = ModelDownloader.userAgent(BuildConfig.VERSION_NAME)),
                 onReady = { e, spec ->
                     localEngine = e
-                    // Timing only, to logcat (`adb logcat -s CompanionLlm`, TEST_APK 10g); never sent anywhere.
-                    backend.useLocal(spec.id, LocalLlmBackend(e, spec.template, log = { Log.i("CompanionLlm", it) }))
+                    // Timing only (TEST_APK 10g): numbers in an app-private file, no logcat (R14), never sent anywhere.
+                    backend.useLocal(spec.id, LocalLlmBackend(e, spec.template, log = timings::append))
                 },
                 onUnavailable = {
                     backend.useFallback()
