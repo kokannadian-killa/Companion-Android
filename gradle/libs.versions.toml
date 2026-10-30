@@ -6,6 +6,8 @@ coreKtx = "1.15.0"
 activityCompose = "1.9.3"
 lifecycle = "2.8.7"
 datastore = "1.1.1"
+# sherpa-onnx >= 2.0.0 only: 1.x statically links GPL-3.0 espeak-ng (k2-fsa/sherpa-onnx#3731). See LICENSE-NOTES.md.
+sherpaOnnx = "2.0.1"
 composeBom = "2024.12.01"
 junit = "4.13.2"
 orgJson = "20240303"
@@ -36,6 +38,8 @@ kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutine
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 androidx-core-splashscreen = { module = "androidx.core:core-splashscreen", version.ref = "coreSplashscreen" }
 androidx-datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
+# Not on Maven Central: resolved from the GitHub release via the ivy repo in settings.gradle.kts, SHA-256 pinned in voice/build.gradle.kts.
+sherpa-onnx-static = { module = "com.k2fsa.sherpa.onnx:sherpa-onnx-static-link-onnxruntime", version.ref = "sherpaOnnx" }
 junit = { module = "junit:junit", version.ref = "junit" }
 # Real org.json for JVM unit tests (android.jar only ships stubs that throw).
 org-json = { module = "org.json:json", version.ref = "orgJson" }

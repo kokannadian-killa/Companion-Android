@@ -39,6 +39,7 @@ import com.kokannadian.companion.chat.PersonaPrompt
 import com.kokannadian.companion.chat.report.ReportsRepository
 import com.kokannadian.companion.licensing.Entitlement
 import com.kokannadian.companion.voice.VoiceController
+import com.kokannadian.companion.voice.android.PiperVoices
 import com.kokannadian.companion.voice.android.VoiceFactory
 import com.kokannadian.companion.voice.android.voiceSettingsRepository
 import com.kokannadian.companion.voice.settings.VoiceSettingsSection
@@ -46,10 +47,19 @@ import com.kokannadian.companion.voice.settings.VoiceSettingsStateHolder
 import com.kokannadian.companion.licensing.R as LicensingR
 
 /** Sub-pages of the app Settings screen. */
-enum class SettingsPage { MAIN, SAFETY }
+enum class SettingsPage(
+    val title: String,
+    val parent: SettingsPage? = null,
+) {
+    MAIN("Settings"),
+    SAFETY("Safety & reports", MAIN),
+    ABOUT("About", MAIN),
+    LICENCES("Open-source licences", ABOUT),
+}
 
 /**
- * The app Settings screen (hosted by :app): companion name, Voice's [VoiceSettingsSection]
+ * The app Settings screen (hosted by :app): the companion picker, style sliders, flirting opt-in and AI notice
+ * ([CompanionSection]), the selected companion's name (each companion keeps its own rename), Voice's [VoiceSettingsSection]
  * (wired as in docs/VOICE.md), an "Unlock {{app_name}}" entry that opens the paywall ([onUnlock]),
  * and "Safety & reports" (docs/REPORTING.md §4.3: report a problem, saved reports).
  */
@@ -61,10 +71,12 @@ fun SettingsScreen(
     onResetName: () -> Unit,
     entitlement: Entitlement? = null,
     onUnlock: () -> Unit = {},
+    companion: CompanionSettings? = null,
+    defaultName: String = PersonaPrompt.DEFAULT_COMPANION_NAME,
     onClose: () -> Unit,
 ) {
     var page by remember { mutableStateOf(SettingsPage.MAIN) }
-    BackHandler { if (page == SettingsPage.MAIN) onClose() else page = SettingsPage.MAIN }
+    BackHandler { page.parent?.let { page = it } ?: onClose() }
     Column(
         Modifier
             .fillMaxSize()
@@ -75,15 +87,19 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            val title = if (page == SettingsPage.MAIN) "Settings" else stringResource(R.string.report_safety_title)
+            val title = if (page == SettingsPage.SAFETY) stringResource(R.string.report_safety_title) else page.title
             Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-            TextButton(onClick = { if (page == SettingsPage.MAIN) onClose() else page = SettingsPage.MAIN }) {
+            TextButton(onClick = { page.parent?.let { page = it } ?: onClose() }) {
                 Text(if (page == SettingsPage.MAIN) "Done" else "Back")
             }
         }
         when (page) {
             SettingsPage.MAIN -> {
-                NameSection(companionName, onRename, onResetName)
+                companion?.let {
+                    CompanionSection(it)
+                    HorizontalDivider()
+                }
+                NameSection(companionName, defaultName, onRename, onResetName)
                 HorizontalDivider()
                 VoiceSection()
                 HorizontalDivider()
@@ -93,6 +109,8 @@ fun SettingsScreen(
                     page = SettingsPage.SAFETY
                 }
                 PrivacyPolicyEntry(BuildConfig.PRIVACY_POLICY_URL)
+                HorizontalDivider()
+                SettingsEntry("About", "Version and open-source licences") { page = SettingsPage.ABOUT }
                 Text(
                     BuildInfo.aboutLine(BuildConfig.VERSION_NAME, BuildConfig.BUILD_TIME),
                     style = MaterialTheme.typography.labelSmall,
@@ -100,6 +118,11 @@ fun SettingsScreen(
                 )
             }
             SettingsPage.SAFETY -> SafetyReportsPage(companionName, reports)
+            SettingsPage.ABOUT -> {
+                Text(BuildInfo.aboutLine(BuildConfig.VERSION_NAME, BuildConfig.BUILD_TIME), style = MaterialTheme.typography.bodyMedium)
+                SettingsEntry("Open-source licences", "Libraries, models and voices this app uses") { page = SettingsPage.LICENCES }
+            }
+            SettingsPage.LICENCES -> LicencesScreen()
         }
     }
 }
@@ -107,6 +130,7 @@ fun SettingsScreen(
 @Composable
 private fun NameSection(
     current: String,
+    defaultName: String,
     onRename: (String, (Boolean) -> Unit) -> Unit,
     onResetName: () -> Unit,
 ) {
@@ -138,7 +162,7 @@ private fun NameSection(
             TextButton(onClick = {
                 onResetName()
                 error = null
-            }) { Text("Reset to ${PersonaPrompt.DEFAULT_COMPANION_NAME}") }
+            }) { Text("Reset to $defaultName") }
         }
     }
 }
@@ -162,6 +186,7 @@ private fun VoiceSection() {
                     v,
                     scope,
                     hasMicPermission = { VoiceFactory.hasMicPermission(context) },
+                    piper = PiperVoices.manager(context), // downloadable Piper voices (shown only when the catalog is non-empty)
                 )
             }
         VoiceSettingsSection(holder)

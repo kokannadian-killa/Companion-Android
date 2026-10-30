@@ -1,16 +1,23 @@
 package com.kokannadian.companion.voice.settings
 
 import com.kokannadian.companion.voice.MicUnavailableReason
+import com.kokannadian.companion.voice.TtsEngineChoice
 import com.kokannadian.companion.voice.TtsVoice
 import com.kokannadian.companion.voice.VoiceController
 import com.kokannadian.companion.voice.VoiceSettings
 import com.kokannadian.companion.voice.VoiceSettingsRepository
+import com.kokannadian.companion.voice.piper.DownloadRequest
+import com.kokannadian.companion.voice.piper.PiperInstallState
+import com.kokannadian.companion.voice.piper.PiperVoice
+import com.kokannadian.companion.voice.piper.PiperVoiceManager
+import com.kokannadian.companion.voice.piper.RemovalRequest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -50,10 +57,33 @@ data class VoiceSettingsUiState(
     val previewing: Boolean = false,
     /** Why the mic can't listen right now (null when it can). */
     val micUnavailableReason: MicUnavailableReason? = null,
+    /** Offered (commercial-licence) Piper voices and their install state. Empty when Piper isn't wired in. */
+    val piperVoices: List<PiperVoiceRow> = emptyList(),
+    /** Approval dialog to show: nothing is downloaded until the user approves it. */
+    val pendingDownload: DownloadRequest? = null,
+    /** Removal confirmation to show. */
+    val pendingRemoval: RemovalRequest? = null,
 ) {
+    /** The selected Piper voice if it is installed; otherwise Piper falls back to the system voice. */
+    val activePiperVoice: PiperVoice?
+        get() =
+            piperVoices
+                .firstOrNull { it.voice.id == settings.piperVoiceId && it.state == PiperInstallState.Installed }
+                ?.voice
+
     /** Label of the selected voice, falling back to default if the saved voice was uninstalled. */
     val selectedVoice: TtsVoice? get() = voices.firstOrNull { it.name == settings.voiceName }
 }
+
+data class PiperVoiceRow(
+    val voice: PiperVoice,
+    val state: PiperInstallState,
+)
+
+private data class PiperDialogs(
+    val download: DownloadRequest? = null,
+    val removal: RemovalRequest? = null,
+)
 
 /**
  * State holder behind [VoiceSettingsSection]. Writes go to [repository] (DataStore); the [voice] controller
@@ -67,7 +97,10 @@ class VoiceSettingsStateHolder(
     private val voice: VoiceController,
     private val scope: CoroutineScope,
     private val hasMicPermission: () -> Boolean,
+    /** Downloaded Piper voices (`PiperVoices.manager(context)` on Android); null hides the Piper option. */
+    private val piper: PiperVoiceManager? = null,
 ) {
+    private val dialogs = MutableStateFlow(PiperDialogs())
     private val voices = MutableStateFlow(voice.availableVoices())
     private val granted = MutableStateFlow(hasMicPermission())
     private val rationale = MutableStateFlow(false)
@@ -91,16 +124,24 @@ class VoiceSettingsStateHolder(
                 )
             },
             voice.micUnavailableReason,
-        ) { state, reason -> state.copy(micUnavailableReason = reason) }
-            .stateIn(
-                scope,
-                SharingStarted.Eagerly,
-                VoiceSettingsUiState(
-                    canSpeak = voice.canSpeak,
-                    canListen = voice.canListen,
-                    micUnavailableReason = voice.micUnavailableReason.value,
-                ),
+            piper?.states ?: flowOf(emptyMap()),
+            dialogs,
+        ) { state, reason, piperStates, d ->
+            state.copy(
+                micUnavailableReason = reason,
+                piperVoices = piper?.voices.orEmpty().map { PiperVoiceRow(it, piperStates[it.id] ?: PiperInstallState.NotInstalled()) },
+                pendingDownload = d.download,
+                pendingRemoval = d.removal,
             )
+        }.stateIn(
+            scope,
+            SharingStarted.Eagerly,
+            VoiceSettingsUiState(
+                canSpeak = voice.canSpeak,
+                canListen = voice.canListen,
+                micUnavailableReason = voice.micUnavailableReason.value,
+            ),
+        )
 
     fun setSpeakReplies(enabled: Boolean) = write { repository.setSpeakReplies(enabled) }
 
@@ -113,6 +154,64 @@ class VoiceSettingsStateHolder(
 
     /** "Allow online speech recognition" (off by default). The UI shows the disclosure next to the switch. */
     fun setAllowOnlineRecognition(allowed: Boolean) = write { repository.setAllowOnlineRecognition(allowed) }
+
+    fun setEngine(engine: TtsEngineChoice) = write { repository.setEngine(engine) }
+
+    /** Uses an installed Piper voice (and switches the engine to Piper). */
+    fun selectPiperVoice(id: String) {
+        if (piper?.isInstalled(id) != true) return
+        write {
+            repository.setPiperVoice(id)
+            repository.setEngine(TtsEngineChoice.PIPER)
+        }
+    }
+
+    /** Opens the approval dialog (name, size, source, licence). Downloads nothing. */
+    fun requestPiperDownload(id: String) {
+        val request = piper?.requestDownload(id) ?: return
+        dialogs.value = dialogs.value.copy(download = request)
+    }
+
+    /** The user tapped "Download" in the approval dialog. */
+    fun approvePendingDownload() {
+        val request = dialogs.value.download ?: return
+        dialogs.value = dialogs.value.copy(download = null)
+        val job = piper?.download(request.approve()) ?: return
+        val id = request.voice.id
+        scope.launch {
+            job.join()
+            if (piper.isInstalled(id) && uiState.value.settings.piperVoiceId == null) repository.setPiperVoice(id)
+        }
+    }
+
+    fun dismissPendingDownload() {
+        dialogs.value = dialogs.value.copy(download = null)
+    }
+
+    fun cancelPiperDownload(id: String) {
+        piper?.cancel(id)
+    }
+
+    /** Opens the removal confirmation. Deletes nothing. */
+    fun requestPiperRemoval(id: String) {
+        val request = piper?.requestRemoval(id) ?: return
+        dialogs.value = dialogs.value.copy(removal = request)
+    }
+
+    /** The user tapped "Remove" in the confirmation: deletes only that voice's downloaded data. */
+    fun confirmPendingRemoval() {
+        val request = dialogs.value.removal ?: return
+        dialogs.value = dialogs.value.copy(removal = null)
+        val manager = piper ?: return
+        scope.launch {
+            manager.remove(request.confirm())
+            if (uiState.value.settings.piperVoiceId == request.voice.id) repository.setPiperVoice(null)
+        }
+    }
+
+    fun dismissPendingRemoval() {
+        dialogs.value = dialogs.value.copy(removal = null)
+    }
 
     fun resetToDefaults() = write { repository.resetVoice() }
 

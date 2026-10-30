@@ -18,7 +18,7 @@ data class PermissionSnapshot(
     val allSatisfied: Boolean get() = notifications.isSatisfied && exactAlarms.isSatisfied
 }
 
-/** What asking for notifications should do right now (TEST_APK 6.1 / 6.4). */
+/** What asking for notifications should do right now (TEST_APK A1 step 1, B3 steps 41 and 43). */
 enum class NotificationAsk {
     /** API 32 and below with notifications on: no runtime permission exists. */
     NOT_REQUIRED,

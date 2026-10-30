@@ -40,6 +40,14 @@ class VoiceSettingsRepository(
 
     suspend fun setPitch(pitch: Float) = edit { it[PITCH] = VoiceSettings.clampPitch(pitch) }
 
+    suspend fun setEngine(engine: TtsEngineChoice) = edit { it[ENGINE] = engine.name }
+
+    /** null = no Piper voice chosen. */
+    suspend fun setPiperVoice(id: String?) =
+        edit {
+            if (id == null) it.remove(PIPER_VOICE) else it[PIPER_VOICE] = id
+        }
+
     /** Privacy opt-in for the system (possibly cloud) recognizer. Not touched by [resetVoice]. */
     suspend fun setAllowOnlineRecognition(allowed: Boolean) = edit { it[ALLOW_ONLINE_RECOGNITION] = allowed }
 
@@ -52,6 +60,8 @@ class VoiceSettingsRepository(
             it.remove(VOICE_NAME)
             it.remove(SPEECH_RATE)
             it.remove(PITCH)
+            it.remove(ENGINE)
+            it.remove(PIPER_VOICE)
         }
 
     private suspend fun edit(block: (MutablePreferences) -> Unit) {
@@ -67,6 +77,8 @@ class VoiceSettingsRepository(
             pitch = VoiceSettings.clampPitch(p[PITCH] ?: defaults.pitch),
             micPermissionRequested = p[MIC_REQUESTED] ?: false,
             allowOnlineRecognition = p[ALLOW_ONLINE_RECOGNITION] ?: false,
+            engine = TtsEngineChoice.entries.firstOrNull { it.name == p[ENGINE] } ?: TtsEngineChoice.SYSTEM,
+            piperVoiceId = p[PIPER_VOICE],
         )
     }
 
@@ -77,5 +89,7 @@ class VoiceSettingsRepository(
         val PITCH = floatPreferencesKey("pitch")
         val MIC_REQUESTED = booleanPreferencesKey("mic_permission_requested")
         val ALLOW_ONLINE_RECOGNITION = booleanPreferencesKey("allow_online_recognition")
+        val ENGINE = stringPreferencesKey("tts_engine")
+        val PIPER_VOICE = stringPreferencesKey("piper_voice_id")
     }
 }
