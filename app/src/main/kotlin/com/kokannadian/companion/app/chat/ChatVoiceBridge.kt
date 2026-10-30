@@ -17,7 +17,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Connects the chat screen to [VoiceController] (all of this runs in [scope], e.g. the ViewModel's):
- * - **Mic → chat:** each finished transcript is sent as a chat message via [send] (ChatController.send).
+ * - **Mic → chat:** each finished transcript is sent as a chat message via [send] (ChatViewModel: licensing gate, then ChatController.send).
  * - **Chat → speech:** each new, finished assistant bubble is read aloud with [VoiceController.sayReply],
  *   which does nothing when "Speak replies" is off. Replies already on screen when the bridge starts are not read.
  * - **Barge-in:** opening the mic stops speech at once (and drops the reply being read).

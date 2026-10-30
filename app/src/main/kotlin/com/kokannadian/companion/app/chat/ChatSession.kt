@@ -3,6 +3,8 @@ package com.kokannadian.companion.app.chat
 import android.content.Context
 import android.os.SystemClock
 import com.kokannadian.companion.actions.ActionTools
+import com.kokannadian.companion.app.licensing.Licensing
+import com.kokannadian.companion.app.licensing.SendGate
 import com.kokannadian.companion.app.settings.CompanionSettings
 import com.kokannadian.companion.chat.ChatController
 import com.kokannadian.companion.chat.EchoLlmBackend
@@ -37,6 +39,9 @@ class ChatSession private constructor(
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val settings = CompanionSettings(app)
 
+    /** Trial / unlock state and the store; [submit] checks it before every user message. */
+    val licensing = Licensing.get(app)
+
     /** Forwards to the visible activity's PermissionRequester (see [SessionPermissionRequester]). */
     val permissions = SessionPermissionRequester()
 
@@ -67,7 +72,23 @@ class ChatSession private constructor(
     /** WAVE, then resting. Called each time a chat surface opens. */
     fun greet() = scope.launch { controller.greet() }
 
-    fun send(text: String) = input { controller.send(text) }
+    /**
+     * A message the user typed. Checks the entitlement first: [SendGate.Decision.SEND] counts it once and sends it;
+     * [SendGate.Decision.PAYWALL] sends and counts nothing. [onDecision] runs on the main thread before the reply.
+     */
+    fun submit(
+        text: String,
+        onDecision: (SendGate.Decision) -> Unit,
+    ) {
+        scope.launch {
+            val decision = licensing.sendGate.admit()
+            onDecision(decision)
+            if (decision == SendGate.Decision.SEND) {
+                lastInputAt = SystemClock.elapsedRealtime()
+                controller.send(text)
+            }
+        }
+    }
 
     /** Allow ([accept]=true) or Deny on the approval card. */
     fun confirm(accept: Boolean) = input { controller.respondToConfirmation(accept) }
