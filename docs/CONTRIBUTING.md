@@ -75,6 +75,15 @@ tests switch on automatically once `com.kokannadian.companion.chat.safety.Keywor
 - `scripts/check-test-apk-refs.sh` (in `verify.sh` and CI) fails on duplicate, missing or out-of-order steps, smoke IDs
   and Parts, and on refs to steps that don't exist. `--self-test` checks the checker itself.
 
+## Docs: links
+- Link other docs by their **repo path** (`[Safety protocol](SAFETY.md)`, `[C10](KO-DECISIONS.md#…)`), never by a site
+  page (`safety.html`): `scripts/build-site.py` turns links to the published sources (PRIVACY, SAFETY, SUPPORT,
+  SUPPORT-FAQ) into links to their page and shows other doc links as plain text.
+- `scripts/check-doc-links.sh` fails, with file:line, on any relative link in `docs/` (including `docs/fr`) or
+  `README.md` whose file or directory doesn't exist, or whose `#anchor` matches no heading (GitHub slugs, `-1`/`-2` for
+  repeats) or `<a id>`/`<a name>` in the target. It skips web, `mailto:` and `tel:` links and anything in code or HTML
+  comments. `--self-test` checks the checker itself.
+
 ## Secrets: never commit
 No keystores, signing configs with passwords, API keys, tokens, `.env`, `google-services.json`, or model weights (`*.gguf`).
 They are in `.gitignore`; if you add a new kind of secret file, add it there too. Release signing uses CI secrets only.
