@@ -2,9 +2,10 @@
 
 > Matches the overlay as merged in **#56** (`docs/OVERLAY-ACTIONS.md`, `docs/PLAY_SUBMISSION.md` §1). Push-to-talk
 > (Part 10) follows the Lead's latest design and Companion Voice's **#55** (`PushToTalkActivity`); the quoted text is
-> copied from #55's source. If what you see differs only in wording, write a note, not a FAIL. Rows marked
-> **[NEEDS overlay-followups]** can't pass on main until Actions' `feature/overlay-followups` merges (until then a
-> long-press does nothing). Rows marked **[PENDING LEAD]** record a design question; rows marked **[KNOWN]** are known
+> copied from #55's source (unchanged on main at 9a2deff). If what you see differs only in wording, write a note, not a
+> FAIL. Rows marked **[NEEDS overlay-followups]** need Actions' `feature/overlay-followups`, which opens the screen
+> from a long-press: it merged as **#62** (9fe75d6), so they run on any build from main at or after 9fe75d6 (on an
+> older build a long-press does nothing). Rows marked **[PENDING LEAD]** record a design question; rows marked **[KNOWN]** are known
 limitations (record what you see, don't FAIL them).
 
 Same style as [TEST_APK.md](../TEST_APK.md): do each step, compare with **What you should see**, then tick PASS or
@@ -148,8 +149,9 @@ recording happens **only there**: only while you hold its button **and** the scr
 foreground service: `specialUse` is the overlay's only FGS type (checked statically in O67). All the text below is on
 the push-to-talk screen, not in Maya's bubble, except O60b.
 
-**[NEEDS overlay-followups]:** on main, a long-press does nothing until Actions' `feature/overlay-followups` merges
-(it adds the overlay side that opens the screen). Until then, mark O60–O66 as **not run**, not FAIL.
+**[NEEDS overlay-followups]:** the overlay side that opens the screen is Actions' `feature/overlay-followups`
+(merged as #62, 9fe75d6). On a build from before that, a long-press does nothing: mark O60–O66 as **not run**, not
+FAIL. Check the build's commit in Settings › About (versionName `<base>+<sha>`).
 
 Run this part on an **Android 14** phone and on an **Android 15** phone, and tick the column for each. A crash,
 nothing happening, or the mic turning on while you're **not** holding the button on the push-to-talk screen are all
@@ -158,8 +160,9 @@ nothing happening, or the mic turning on while you're **not** holding the button
 | # | What to do | What you should see | Result (A14) | Result (A15) |
 |---|---|---|---|---|
 | O59 | Turn the overlay on and open another app (for example Clock), so Companion is in the background and Maya is walking. Make sure Companion has the microphone permission (Settings › Apps › Companion › Permissions › Microphone › Allow only while using the app). | Maya is on screen; Companion isn't open in front. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
-| O60 | **[NEEDS overlay-followups]** **Long-press** Maya (hold still about half a second). | The **push-to-talk screen** opens in front, titled **Talk to Maya**, with a big round **Hold to talk** button and **Cancel** at the bottom. The double-tap menu does **not** open. The green mic dot does **not** appear yet (nothing records until you hold the button). | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
-| O60b | **[NEEDS overlay-followups]** Only on a build **without** #55 (the push-to-talk screen): long-press Maya. | Maya's own bubble says **Voice chat isn't ready yet** (this comes from the overlay, not from Voice). No crash, no mic dot. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
+| O60 | **[NEEDS overlay-followups]** **Long-press** Maya (hold still about half a second). | The **push-to-talk screen** opens in front, titled **Talk to Maya** with the AI label next to the title, and a big round **Hold to talk** button and **Cancel** at the bottom. The double-tap menu does **not** open. The green mic dot does **not** appear yet (nothing records until you hold the button). | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
+| O60b | **[NEEDS overlay-followups]** Only on a build where nothing handles the push-to-talk action (no push-to-talk screen; the shipped app always has it, so this is a developer build only). Long-press Maya. | Maya's own bubble says **Voice chat isn't ready yet** (this comes from the overlay, from Actions, not from Voice). No crash, no mic dot. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
+| O60c | **[NEEDS overlay-followups]** On a fresh install, turn the overlay on **without** finishing the age screen, AI notice or onboarding (if your build lets you), then long-press Maya. | The push-to-talk screen does **not** record: it opens the main app at the age screen / AI notice / onboarding instead, and closes. No mic dot. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
 | O61 | **[NEEDS overlay-followups]** On that screen, **hold** the Hold to talk button, say "remind me in 5 minutes to stretch", then **let go**. Have **Speak replies** on (Voice settings). | While you hold: the button turns red, the mic dot shows, and it says **Listening… let go when you're done.** (your words may appear as you speak). When you let go: **Thinking…**, the mic dot goes away, then Maya's reply shows **on this screen** and is **spoken**. About **3 s** after she finishes, the screen closes by itself. The message and reply are also in the chat. If it's an action, see O63d. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
 | O61b | **[NEEDS overlay-followups]** Turn **Speak replies** off and repeat O60–O61. | The reply shows on the screen but is **not** spoken. The screen still closes about 3 s later. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
 | O62 | **[NEEDS overlay-followups]** Repeat O60. Hold the button, say something, then **slide your finger off the button** before letting go. Then hold again, let go without speaking, and tap **Cancel**. | Sliding off cancels: nothing is sent (no new message in the chat, no reply, no card) and the mic dot goes away. **Cancel** closes the screen and sends nothing. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
@@ -169,6 +172,7 @@ nothing happening, or the mic turning on while you're **not** holding the button
 | O63b | **[NEEDS overlay-followups]** Set the microphone to **Don't allow** again, then on the push-to-talk screen hold the button and tap **Don't allow** on Android's prompt **twice** (each time holding the button again), until Android stops asking. | First refusal: the **I need the microphone…** line again. Once Android stops asking: **The microphone is off for this app. Turn it on in App info › Permissions, then come back.** and an **Open App info** button, which opens Companion's App info page. Nothing records. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
 | O63c | **[NEEDS overlay-followups]** Check it's **out of recents**: after O61, open the recent-apps view. | The push-to-talk screen is **not** listed as its own entry in recents. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
 | O63d | **[NEEDS overlay-followups]** On the push-to-talk screen, ask for something that needs approval ("remind me in 2 minutes to drink water"). | Maya's reply shows with **Open chat to see the card.** under it, and an **Open chat** button. The screen does **not** close by itself while Open chat is shown. **Open chat** opens the chat with the **Allow** card; approving happens only there. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
+| O63f | **[NEEDS overlay-followups]** On the push-to-talk screen, hold the button and say a crisis phrase from TEST_APK.md's safety steps, then let go. | A **crisis card** with its call/text buttons appears on the screen, Maya says **nothing** aloud, and the screen does **not** close by itself while the card is up. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
 | O63e | **[NEEDS overlay-followups]** Only with a used-up free tier (see TEST_APK.md paywall steps): hold the button, say something, let go. | **You've used your free messages. Open the app to unlock more.** and an **Open chat** button. Nothing extra is sent. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
 | O64 | **[NEEDS overlay-followups]** Start something that needs approval in the chat, **don't** tap Allow, and press Home. Maya holds up her card (ASKING). **Long-press** her, then **tap** her. | The long-press does **nothing**: no push-to-talk screen, no menu, no mic dot. Tapping her opens the chat, where the card is waiting. Approving still happens only in the app. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
 | O65 | **[NEEDS overlay-followups]** Long-press her, and as the push-to-talk screen opens, press Home straight away. Lock and unlock the phone, then long-press again. | No mic dot after you leave the screen. The second long-press opens the screen as in O60. No crash. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
@@ -178,7 +182,7 @@ nothing happening, or the mic turning on while you're **not** holding the button
 
 | # | What to check | What you should see | Result |
 |---|---|---|---|
-| O67 | `scripts/check-permissions.sh` (it runs inside `scripts/verify.sh`), or `aapt2 dump xmltree app-play-debug.apk --file AndroidManifest.xml` | **No** manifest (app, voice or the merged one) has `FOREGROUND_SERVICE_MICROPHONE` or a `microphone` foreground service type. `OverlayService` is `specialUse` only, and `PushToTalkActivity` is `exported="false"` and `excludeFromRecents="true"`. The script fails the build if the microphone FGS permission or type ever appears. | ☐ PASS ☐ FAIL |
+| O67 | `scripts/check-permissions.sh` (it runs inside `scripts/verify.sh`), or `aapt2 dump xmltree app-play-debug.apk --file AndroidManifest.xml` | **No** manifest (app, voice or the merged one) has `FOREGROUND_SERVICE_MICROPHONE` or a `microphone` foreground service type. `OverlayService` is `specialUse` only, and `PushToTalkActivity` is `exported="false"` and `excludeFromRecents="true"`. The script (main's overlay FGS gate, from #62/#66) fails the build if `FOREGROUND_SERVICE_MICROPHONE` is declared or `OverlayService` is anything but exactly `specialUse`; `OverlayVoiceManifestTest` covers the rest. | ☐ PASS ☐ FAIL |
 
 **Advanced (adb):** during O59–O66, run `adb logcat -s ActivityManager AndroidRuntime AudioRecord`. There must be no
 `FATAL EXCEPTION`, and `AudioRecord` starts only while the push-to-talk screen is in front (check
@@ -269,5 +273,5 @@ Still open:
 3. **Notifications refused (O6).** If the user refuses notifications, she can still run with no visible notification
    (double-tap › Stop, drag to ✕ and the switch are still stop paths). #56 doesn't say whether that's intended.
    Please confirm the Play reviewer is OK with it, or block the overlay until notifications are on.
-4. **Part 10 needs `feature/overlay-followups` [NEEDS overlay-followups].** On main a long-press does nothing until
-   Actions' follow-up merges, so O60–O66 can't be run on a main build yet.
+4. **Part 10 build check [NEEDS overlay-followups].** `feature/overlay-followups` merged as #62 (9fe75d6), so Part 10
+   runs on main builds at or after it. Please make sure the test APK Ko gets is from 9fe75d6 or later.
