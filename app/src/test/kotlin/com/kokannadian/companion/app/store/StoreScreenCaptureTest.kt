@@ -5,8 +5,10 @@ import android.app.Activity
 import android.app.Application
 import android.content.ComponentName
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ActivityInfo
 import android.content.pm.ApplicationInfo
+import android.content.pm.PackageInfo
 import android.content.pm.ResolveInfo
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -18,6 +20,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.material3.Surface
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import com.kokannadian.companion.app.chat.ChatActivity
 import com.kokannadian.companion.app.chat.ChatSession
@@ -90,8 +95,34 @@ class StoreScreenCaptureTest {
             }
         shadowOf(app.packageManager).addResolveInfoForIntent(Intent("android.intent.action.SET_TIMER"), ri)
         shadowOf(app.packageManager).addActivityIfNotPresent(ComponentName("com.example.clock", "com.example.clock.TimerActivity"))
+        // Two ordinary launcher apps (MAIN/LAUNCHER, what AndroidAppCatalog lists) for the open-app frame.
+        installLauncherApp("com.example.camera", "Camera")
+        installLauncherApp("com.example.calculator", "Calculator")
         freshSession()
         compose.mainClock.autoAdvance = false
+    }
+
+    private fun installLauncherApp(
+        pkg: String,
+        label: String,
+    ) {
+        val spm = shadowOf(app.packageManager)
+        spm.installPackage(
+            PackageInfo().apply {
+                packageName = pkg
+                applicationInfo =
+                    ApplicationInfo().apply {
+                        packageName = pkg
+                        nonLocalizedLabel = label
+                    }
+            },
+        )
+        val cn = ComponentName(pkg, "$pkg.MainActivity")
+        spm.addActivityIfNotPresent(cn).apply { nonLocalizedLabel = label }
+        spm.addIntentFilterForActivity(
+            cn,
+            IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) },
+        )
     }
 
     @After fun tearDown() {
@@ -206,6 +237,33 @@ class StoreScreenCaptureTest {
         settle(800)
         say("add dentist to my calendar tomorrow at 3pm")
         snap(c.get(), "chat-calendar-dark.png")
+        c.pause().stop().destroy()
+    }
+
+    /** Frame 07: opening an app from the chat: one opened after Allow, then the next open-app approval card. */
+    @Test fun chatOpenApp() {
+        val c = Robolectric.buildActivity(ChatActivity::class.java).setup()
+        settle(800)
+        say("open the Calculator app")
+        allow()
+        say("open the Camera app")
+        snap(c.get(), "chat-open-app.png")
+        c.pause().stop().destroy()
+    }
+
+    /** Frame 08: Settings > Safety & reports (the published safety protocol and in-app reporting), via the chat's Settings. */
+    @Test fun settingsSafety() {
+        val c = Robolectric.buildActivity(ChatActivity::class.java).setup()
+        settle(800)
+        // Scrolling animates, so let the test clock run on its own while Compose performs the taps and scrolls.
+        compose.mainClock.autoAdvance = true
+        compose.onNodeWithText("Settings").performClick()
+        compose.onNodeWithText("Safety & reports").performScrollTo().performClick()
+        compose.onNodeWithText("Safety & reports").performScrollTo() // the page title: back to the top, as on opening it
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        settle(400)
+        snap(c.get(), "settings-safety.png")
         c.pause().stop().destroy()
     }
 

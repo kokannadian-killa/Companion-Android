@@ -25,6 +25,9 @@ jobs:
       - name: Public pages are up to date (site/ vs docs)
         run: scripts/check-site.sh
 
+      - name: TEST_APK step references exist (docs + code comments vs docs/TEST_APK.md)
+        run: scripts/check-test-apk-refs.sh
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
