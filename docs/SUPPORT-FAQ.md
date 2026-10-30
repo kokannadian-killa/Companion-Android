@@ -86,7 +86,7 @@ There's no **Remove** button for the chat model in the app yet. To remove it, us
 - **The file doesn't match:** the download is checked (SHA-256) before it's used. If it doesn't match, the card says "The downloaded file didn't match the expected checksum, so it was deleted and won't be used." Tap **Try again** to download it again from the start.
 - **Not enough space:** free up some space, then tap **Try again**. [FUTURE – PENDING #143] The app checks the space before every try and after a failure, says how much to free up, and doesn't try again on its own.
 
-<!-- Sources (all `main` @ 60f79d4 unless a PR head is named):
+<!-- Sources (all `main` @ aa10c61 unless a PR head is named):
      Size: chat/.../llm/ModelCatalog.kt:29 sizeBytes = 1_117_320_736 (shown with Formatter.formatShortFileSize,
      app/.../chat/ModelSetupCard.kt:49, :87); stored in app-private noBackupFilesDir/models (app/.../chat/ChatSession.kt:163,
      :170); the .part is renamed in the same folder (chat/.../llm/ModelDownloader.kt:33, :64). Out of space today: a
