@@ -1,3 +1,5 @@
+# NOTE: the feature graphic is now built by make_store_assets.py (repo-relative); this older script needs the
+# out-of-repo base-matte.png and is kept only for history.
 # Play Store feature graphic (1024x500) and a theme/splash preview, from the avatar matte.
 # No text on the feature graphic: the store name isn't final, and Play overlays its own title.
 import math
