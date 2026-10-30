@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Local merge gate while GitHub Actions is unavailable.
 # Runs `./gradlew assembleDebug test lintDebug spotlessCheck` with its own build dir and 2 workers
-# (--continue, so one failure doesn't hide the others), then prints a Markdown summary to paste into PRs.
+# (--continue, so one failure doesn't hide the others), then the permissions gate (scripts/check-permissions.sh,
+# merged manifest vs docs/DATA_SAFETY.md), then prints a Markdown summary to paste into PRs.
 #
 # Usage: scripts/verify.sh [--out FILE] [--fast] [extra gradle args...]
 #   --fast             skip Android Lint (format check, build and unit tests still run)
@@ -105,6 +106,11 @@ if [[ $FAST -eq 0 ]]; then
   fi
 fi
 
+# Permissions release gate: sensitive permissions in the merged manifest must be named in docs/DATA_SAFETY.md.
+PERM_OUT="$(VERIFY_BUILD_ROOT="$BUILD_ROOT" "$ROOT/scripts/check-permissions.sh" 2>&1)"; PERM_RC=$?
+PERM_LINE="$(printf '%s\n' "$PERM_OUT" | sed -n 's/^RESULT: //p' | tail -1)"
+[[ -z "$PERM_LINE" ]] && PERM_LINE="❌ check-permissions.sh produced no result (exit $PERM_RC)"
+
 # Format (Spotless/ktlint).
 if grep -qE "Execution failed for task ':spotless[A-Za-z]*Check'" "$LOG"; then
   FMT_FILES="$(awk '/had format violations:/ {f=1; next} f && /^ *[^ ].*\.(kt|kts)$/ {print $NF; next} f && !/^ *[^ ].*\.(kt|kts)$/ && !/^ *$/ {f=0}' "$LOG" | sort -u | wc -l)"
@@ -115,7 +121,7 @@ else
   FMT_LINE="⚠️ not run (see log)"
 fi
 
-if [[ $RC -eq 0 && $FAILED -eq 0 ]]; then RESULT="✅ PASS"; else RESULT="❌ FAIL"; fi
+if [[ $RC -eq 0 && $FAILED -eq 0 && $PERM_RC -eq 0 ]]; then RESULT="✅ PASS"; else RESULT="❌ FAIL"; fi
 
 SUMMARY="$(cat <<MD
 ### verify.sh: $RESULT
@@ -126,6 +132,7 @@ SUMMARY="$(cat <<MD
 | Gradle | \`${TASKS[*]}\`, exit $RC, $((DUR/60))m $((DUR%60))s, --max-workers=2 |
 | Unit tests | $PASSED passed, $FAILED failed, $SKIPS skipped ($TESTS total) |
 | Android Lint | $LINT_LINE |
+| Permissions | $PERM_LINE |
 | Format | $FMT_LINE |
 | Debug APK | $APK_LINE |
 MD
@@ -136,6 +143,9 @@ if [[ $RC -ne 0 ]]; then
   SUMMARY+=$'\n\n<details><summary>Gradle errors</summary>\n\n```\n'
   SUMMARY+="$(grep -E '^(e: |FAILURE|\* What went wrong|> |.*FAILED$|.*: Error: .*\[[A-Za-z]+\]$)' "$LOG" | grep -vE '^> Task ' | sed -E 's#'"$ROOT"'/##' | awk '!seen[$0]++' | head -40)"
   SUMMARY+=$'\n```\n</details>'
+fi
+if [[ $PERM_RC -ne 0 ]]; then
+  SUMMARY+=$'\n\n<details><summary>Permissions gate (scripts/check-permissions.sh)</summary>\n\n```\n'"$PERM_OUT"$'\n```\n</details>'
 fi
 if [[ $FAILED -gt 0 ]]; then
   SUMMARY+=$'\n\nFailing tests:\n'
