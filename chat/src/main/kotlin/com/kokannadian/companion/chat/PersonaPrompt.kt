@@ -1,6 +1,7 @@
 package com.kokannadian.companion.chat
 
 import com.kokannadian.companion.chat.safety.KeywordReplySafety
+import com.kokannadian.companion.core.companion.CompanionProfile
 
 /**
  * Loads the PG-13 system prompt generated from persona/persona.md (assets/persona/system_prompt.md,
@@ -17,9 +18,10 @@ object PersonaPrompt {
         template: String,
         companionName: String = DEFAULT_COMPANION_NAME,
         userName: String? = null,
+        defaultName: String = DEFAULT_COMPANION_NAME,
     ): String =
         template
-            .replace("{{companion_name}}", sanitizeName(companionName))
+            .replace("{{companion_name}}", sanitizeName(companionName, defaultName))
             .replace("{{user_name}}", userName?.takeIf { it.isNotBlank() } ?: "the user")
             .trim()
 
@@ -37,6 +39,23 @@ object PersonaPrompt {
             userName,
         )
 
+    /** [profile]'s prompt (its [CompanionProfile.personaPrompt] asset) with [companionName] filled in. */
+    fun load(
+        context: android.content.Context,
+        profile: CompanionProfile,
+        companionName: String = profile.defaultName,
+        userName: String? = null,
+    ): String =
+        render(
+            context.assets
+                .open(profile.personaPrompt)
+                .bufferedReader()
+                .use { it.readText() },
+            companionName,
+            userName,
+            profile.defaultName,
+        )
+
     /**
      * Validates a user-chosen companion name: trimmed, single-spaced, 1..[MAX_NAME_LENGTH] chars,
      * letters/digits/space/'-. only, and nothing the PG-13 layer would flag. Returns the cleaned
@@ -50,6 +69,9 @@ object PersonaPrompt {
         return name
     }
 
-    /** [validateName], falling back to [DEFAULT_COMPANION_NAME]. */
-    fun sanitizeName(raw: String?): String = validateName(raw) ?: DEFAULT_COMPANION_NAME
+    /** [validateName], falling back to [defaultName] (Maya's unless a companion's default is given). */
+    fun sanitizeName(
+        raw: String?,
+        defaultName: String = DEFAULT_COMPANION_NAME,
+    ): String = validateName(raw) ?: defaultName
 }

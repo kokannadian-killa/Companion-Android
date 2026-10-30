@@ -39,6 +39,8 @@ data class UiMessage(
     val fromUser: Boolean,
     val text: String,
     val streaming: Boolean = false,
+    /** A small centred note, not a chat bubble (e.g. "You're now chatting with Juno"). Never sent to the model. */
+    val note: Boolean = false,
 )
 
 /** Something the UI must ask the user before the chat can continue. */
@@ -173,6 +175,21 @@ class ChatController(
         synchronized(messages) {
             messages[0] = ChatMessage(ChatMessage.Role.SYSTEM, prompt)
         }
+
+    /**
+     * The user picked another companion (or renamed this one): swaps the system prompt and keeps the whole chat
+     * history. With a [note], also shows it as a small divider in the chat (UI only, never sent to the model).
+     */
+    fun switchCompanion(
+        prompt: String,
+        note: String? = null,
+    ) {
+        updateSystemPrompt(prompt)
+        if (!note.isNullOrBlank()) {
+            val id = nextId++
+            _state.update { it.copy(messages = it.messages + UiMessage(id, fromUser = false, text = note, note = true)) }
+        }
+    }
 
     /** Handle one typed message; returns the final (safety-reviewed) reply text. */
     override suspend fun send(userText: String): String =
