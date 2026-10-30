@@ -862,7 +862,8 @@ class ChatController(
         /** At most this many permission prompts for one call (set_reminder needs two at most). */
         const val MAX_PERMISSION_STEPS = 3
 
-        private val RESULT_TEXT_TOOLS = setOf(ToolNames.LIST_NOTES, ToolNames.LIST_REMINDERS, ToolNames.CANCEL_REMINDER)
+        private val RESULT_TEXT_TOOLS =
+            setOf(ToolNames.LIST_NOTES, ToolNames.LIST_REMINDERS, ToolNames.CANCEL_REMINDER, ToolNames.DELETE_NOTE)
 
         private val yes =
             Regex(

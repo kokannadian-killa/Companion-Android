@@ -69,8 +69,9 @@ class ChatSession private constructor(
     fun msSinceLastInput(): Long = SystemClock.elapsedRealtime() - lastInputAt
 
     /**
-     * The one tool registry. It owns approvals and their expiry; the home-screen overlay observes
-     * [ToolRegistry.pendingRequests] to hold up the card (ASKING) while one is pending.
+     * The one registry, and so the one approval path, for every surface: the chat and the Reminders & Notes screen
+     * dispatch through it, and it owns the 2-minute expiry (timers in the session scope, on elapsedRealtime). The
+     * home-screen overlay observes [ToolRegistry.pendingRequests] to hold up the card (ASKING) while one is pending.
      */
     val tools = ToolRegistry(ActionTools.all(app), clock = SystemClock::elapsedRealtime, expiryScope = scope)
 

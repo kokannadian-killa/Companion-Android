@@ -181,6 +181,17 @@ This is the simplest option: the reply is shown on the push-to-talk screen, whic
 - **Open chat** appears when a card is waiting or the free messages are used up.
 - **Open App info** appears after "Don't ask again".
 
+**Store compliance on the push-to-talk screen** (STORE.md §6.3, reusing #59's components):
+
+- **Gate (R5/R6):** `PushToTalkGate` runs the main chat's `SafetyGate` over the same `SafetyPrefs` (under-18 lock, age
+  screen, AI notice), plus first-run onboarding. If any step isn't done, the screen opens the main app (whose root shows
+  those screens) and closes, with no mic, no permission prompt, no recording and no submit. `PushToTalkSession` checks it
+  again on every press and before every submit.
+- **System cards (R2/R3, R10/R11):** the AI notice and the crisis card come back in `PushToTalkSession.cards` and are
+  drawn with the chat's `SystemCardItem` (the crisis card has tap-to-call and tap-to-text). They're never treated as Maya's
+  reply and never spoken. A crisis card ends the turn with no TTS at all, and the screen doesn't auto-close while one is shown.
+- **AI label (R1):** the chat's `AiLabel` sits next to the screen's title, always visible.
+
 States (`PushToTalkState`):
 
 ```

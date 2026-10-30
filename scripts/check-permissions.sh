@@ -135,6 +135,23 @@ done <<<"$PERMS"
 TODOS="$(grep -cE 'TODO\(Store\)' "$DOC" || true)"
 echo "Not classified as sensitive (normal/signature, not gated): ${OTHER[*]:-none}"
 
+# Overlay gate: the floating overlay records nothing, so its FGS is specialUse ONLY (no microphone/camera type) and the
+# app never asks for a microphone FGS (push-to-talk records in Companion Voice's own screen, not in the service).
+FGS_BAD=""
+if grep -qx 'android.permission.FOREGROUND_SERVICE_MICROPHONE' <<<"$PERMS"; then FGS_BAD="FOREGROUND_SERVICE_MICROPHONE is declared"; fi
+if [[ -n "$MANIFEST" ]]; then
+  OVERLAY_TAG="$(tr '\n' ' ' <"$MANIFEST" | grep -oE '<service[^>]*OverlayService[^>]*>' | head -1)"
+  if [[ -n "$OVERLAY_TAG" ]]; then
+    OVERLAY_TYPE="$(grep -oE 'android:foregroundServiceType="[^"]*"' <<<"$OVERLAY_TAG" | sed -E 's/.*="([^"]*)"/\1/')"
+    if [[ "$OVERLAY_TYPE" == "specialUse" ]]; then echo "OverlayService foregroundServiceType: specialUse (ok)"
+    else FGS_BAD="${FGS_BAD:+$FGS_BAD; }OverlayService foregroundServiceType is '${OVERLAY_TYPE}' (must be exactly specialUse)"; fi
+  fi
+fi
+if [[ -n "$FGS_BAD" ]]; then
+  echo "RESULT: ❌ overlay FGS: ${FGS_BAD}"
+  exit 1
+fi
+
 if [[ ${#MISSING[@]} -gt 0 ]]; then
   echo "RESULT: ❌ undeclared in DATA_SAFETY.md: \`$(IFS=,; echo "${MISSING[*]}")\` (${#FOUND[@]} ok)"
   exit 1

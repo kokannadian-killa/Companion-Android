@@ -2,7 +2,7 @@
 # Local merge gate while GitHub Actions is unavailable.
 # Runs `./gradlew assembleDebug test lintDebug :app:lintPlayDebug spotlessCheck` with its own build dir and 2 workers
 # (--continue, so one failure doesn't hide the others), then the permissions gate (scripts/check-permissions.sh,
-# merged manifest vs docs/DATA_SAFETY.md), then prints a Markdown summary to paste into PRs.
+# merged manifest vs docs/DATA_SAFETY.md), the public pages gate (scripts/check-site.sh, site/ vs docs), then prints a Markdown summary to paste into PRs.
 #
 # Usage: scripts/verify.sh [--out FILE] [--fast] [extra gradle args...]
 #   --fast             skip Android Lint (format check, build and unit tests still run)
@@ -114,6 +114,11 @@ PERM_OUT="$(VERIFY_BUILD_ROOT="$BUILD_ROOT" "$ROOT/scripts/check-permissions.sh"
 PERM_LINE="$(printf '%s\n' "$PERM_OUT" | sed -n 's/^RESULT: //p' | tail -1)"
 [[ -z "$PERM_LINE" ]] && PERM_LINE="❌ check-permissions.sh produced no result (exit $PERM_RC)"
 
+# Public pages gate: the committed site/ must match what scripts/build-site.py makes from the docs.
+SITE_OUT="$("$ROOT/scripts/check-site.sh" 2>&1)"; SITE_RC=$?
+SITE_LINE="$(printf '%s\n' "$SITE_OUT" | sed -n 's/^RESULT: //p' | tail -1)"
+[[ -z "$SITE_LINE" ]] && SITE_LINE="❌ check-site.sh produced no result (exit $SITE_RC)"
+
 # Format (Spotless/ktlint).
 if grep -qE "Execution failed for task ':spotless[A-Za-z]*Check'" "$LOG"; then
   FMT_FILES="$(awk '/had format violations:/ {f=1; next} f && /^ *[^ ].*\.(kt|kts)$/ {print $NF; next} f && !/^ *[^ ].*\.(kt|kts)$/ && !/^ *$/ {f=0}' "$LOG" | sort -u | wc -l)"
@@ -124,7 +129,7 @@ else
   FMT_LINE="⚠️ not run (see log)"
 fi
 
-if [[ $RC -eq 0 && $FAILED -eq 0 && $PERM_RC -eq 0 ]]; then RESULT="✅ PASS"; else RESULT="❌ FAIL"; fi
+if [[ $RC -eq 0 && $FAILED -eq 0 && $PERM_RC -eq 0 && $SITE_RC -eq 0 ]]; then RESULT="✅ PASS"; else RESULT="❌ FAIL"; fi
 
 SUMMARY="$(cat <<MD
 ### verify.sh: $RESULT
@@ -136,6 +141,7 @@ SUMMARY="$(cat <<MD
 | Unit tests | $PASSED passed, $FAILED failed, $SKIPS skipped ($TESTS total) |
 | Android Lint | $LINT_LINE |
 | Permissions | $PERM_LINE |
+| Public pages | $SITE_LINE |
 | Format | $FMT_LINE |
 | Debug APK | $APK_LINE |
 MD
@@ -149,6 +155,9 @@ if [[ $RC -ne 0 ]]; then
 fi
 if [[ $PERM_RC -ne 0 ]]; then
   SUMMARY+=$'\n\n<details><summary>Permissions gate (scripts/check-permissions.sh)</summary>\n\n```\n'"$PERM_OUT"$'\n```\n</details>'
+fi
+if [[ $SITE_RC -ne 0 ]]; then
+  SUMMARY+=$'\n\n<details><summary>Public pages (scripts/check-site.sh)</summary>\n\n```\n'"$(printf '%s\n' "$SITE_OUT" | head -60)"$'\n```\n</details>'
 fi
 if [[ $FAILED -gt 0 ]]; then
   SUMMARY+=$'\n\nFailing tests:\n'
