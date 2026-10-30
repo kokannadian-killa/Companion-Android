@@ -19,16 +19,31 @@ permission on any level: `add_calendar_event` hands an `ACTION_INSERT` to the ca
 `—` = the case can't happen for that tool (it needs no permission and uses no notification or alarm).
 `error` codes are in `data.error`.
 
-| Tool | Case | API | Result | Message (exact text, or start of it) |
+**Card rows** (`needsPermission` set): the chat doesn't show the tool's message. It shows
+`PersonaLines.permissionPrompt(needsPermission)` (`chat/…/persona/PersonaLines.kt:257-270`; for
+`android.settings.APP_NOTIFICATION_SETTINGS` it returns `NOTIFICATIONS_OFF_PROMPT`, `:31-33`, picked at `:258`). The
+controller puts that prompt on the card (`chat/…/ChatController.kt:687-690`, and `:462-465` for the next permission in a
+chain), the card draws it (`app/…/chat/ChatScreen.kt:302`, button **Allow** or **Open settings** at `:319-320`) and voice reads
+it (`app/…/chat/ChatVoiceBridge.kt:106`); no second bubble repeats it (`ChatController.kt:574-577`). The tool's message is
+kept only in the history the model reads (`ChatController.kt:637`, `:946`). Tapping **Not now** on a required permission
+shows `PersonaLines.permissionDenied()` (`PersonaLines.kt:273`, `ChatController.kt:440-443`): "No worries, I won't do it
+without permission. You can change that in Settings anytime." Exact alarms are optional, so **Not now** there sets an
+inexact reminder (`ChatController.kt:955-965`). Tool messages for these rows (tests check them):
+"I need permission to show notifications so your reminder can pop up." (POST_NOTIFICATIONS,
+`actions/…/tools/SetReminderTool.kt:188-192`), "Notifications are turned off for this app in Settings…" (`:196-201`),
+"Reminder notifications are turned off for this app in Settings…" (`:203-209`), "Allow alarms & reminders so your
+reminder goes off right on time." (`:211-216`).
+
+| Tool | Case | API | Result | What the chat shows (exact text, or start of it) |
 |---|---|---|---|---|
-| set_reminder | Notifications permission denied up front | 33+ | ok=false, `needsPermission=POST_NOTIFICATIONS`, nothing saved | "I need permission to show notifications so your reminder can pop up." |
+| set_reminder | Notifications permission denied up front | 33+ | ok=false, `needsPermission=POST_NOTIFICATIONS`, nothing saved | Card: "I need your okay to send you notifications, so I can actually remind you. Tap Allow on the next screen and I'll finish up." |
 | set_reminder | Same, below 33 | 26–32 | ok=true (no runtime permission) | "Reminder set: …" |
 | set_reminder | Revoked between Allow and run | 33+ | ok=false, `needsPermission=POST_NOTIFICATIONS`, nothing saved; the same card is re-armed, so granting it and tapping Allow again sets it | as above |
 | set_reminder | Revoked mid-session | 33+ | new calls as above; earlier reminders stay armed | as above |
 | set_reminder | "Don't ask again" / permanently denied | 33+ | same result every time (the tool can't tell). The app's permission requester sends the user to Settings instead of a system dialog that would no longer show | as above |
-| set_reminder | Notifications off for the app in Settings (channel on or off) | all | ok=false, `notifications_disabled`, `needsPermission=android.settings.APP_NOTIFICATION_SETTINGS` (card: "Open settings"), nothing saved | "Notifications are turned off for this app in Settings, so I can't show reminders. Nothing was saved." |
-| set_reminder | Reminders channel blocked | all (26+) | ok=false, `notifications_disabled`, `needsPermission=android.settings.APP_NOTIFICATION_SETTINGS`, nothing saved | "Reminder notifications are turned off for this app in Settings, so I can't show reminders. Nothing was saved. Turn on the Reminders notifications and ask me again." |
-| set_reminder | Exact alarms off (first time) | 31+ | ok=false, `needsPermission=SCHEDULE_EXACT_ALARM` (asked once), nothing saved | "Allow alarms & reminders so your reminder goes off right on time." |
+| set_reminder | Notifications off for the app in Settings (channel on or off) | all | ok=false, `notifications_disabled`, `needsPermission=android.settings.APP_NOTIFICATION_SETTINGS` (card: "Open settings"), nothing saved | Card: "Notifications are switched off for this app, so your reminder couldn't pop up and I haven't saved it. Tap Open settings and turn them on, and I'll finish up once they're on." |
+| set_reminder | Reminders channel blocked | all (26+) | ok=false, `notifications_disabled`, `needsPermission=android.settings.APP_NOTIFICATION_SETTINGS`, nothing saved | Card: "Notifications are switched off for this app, so your reminder couldn't pop up and I haven't saved it. Tap Open settings and turn them on, and I'll finish up once they're on." (the same prompt as the app switch: [K20](qa/KNOWN-ISSUES.md#k20)) |
+| set_reminder | Exact alarms off (first time) | 31+ | ok=false, `needsPermission=SCHEDULE_EXACT_ALARM` (asked once), nothing saved | Card: "I need your okay to schedule exact alarms, so your reminder fires on time. Tap Allow on the next screen and I'll finish up." |
 | set_reminder | Exact alarms off (declined / later calls) | 31+ | ok=true, inexact alarm, `exact=false` | "Reminder set: … Without the Alarms & reminders permission it may be up to about an hour late: turn it on for Companion in Settings to make it on time." |
 | set_reminder | AlarmManager throws (SecurityException, 500-alarm limit) | all | ok=false, `internal`; reminder rolled back, no alarm | "I couldn't schedule that reminder, so I didn't save it. Please try again." |
 | set_reminder (when it fires) | Permission revoked / notifications off / channel blocked by then | all | not shown; kept with `missed=true` and retried on the next re-arm (never deleted unseen) | (no chat message) |

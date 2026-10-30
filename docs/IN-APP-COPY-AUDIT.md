@@ -104,6 +104,7 @@ Checked against `main` @ `a6ea916` on 2026-10-30. Docs only: no `.kt` or `.xml` 
 | `chat/…/persona/PersonaLines.kt:78` | open-app success | "Opening $app." | App opens | **True** | `actions/…/tools/OpenAppTool.kt:104` | Persona |
 | `chat/…/persona/PersonaLines.kt:82-84` | get_app | "Once it's installed, I'll offer to finish what you asked." | Resume after install | **True** | `ChatController.kt:679,687` (`offerResume`), called from `app/…/chat/ChatActivity.kt:39`; overlay hint `strings_overlay.xml:14` (`OverlayService.kt:337`) | Persona |
 | `app/…/permissions/PermissionCopy.kt:18-19` | 🛡 `NOTIF_BODY` | "That's how your reminders and timers reach you, even when {app} is closed." | Timers notify through this app | **False** | Timers are run by the clock app (`ClockTools.kt:131,179`); only reminders use this app's notifications (`AndroidReminderNotifier.kt:67`). "Reminders… when closed" is true (AlarmManager, `actions/…/reminders/AlarmReminderScheduler.kt:47,53`) | Android |
+| `chat/…/persona/PersonaLines.kt:31-33` | `NOTIFICATIONS_OFF_PROMPT` (reminder card when notifications are off in Settings, picked at `:258`) | "Notifications are switched off for this app, so your reminder couldn't pop up and I haven't saved it. Tap Open settings and turn them on, and I'll finish up once they're on." | Nothing saved; Open settings fixes it; the reminder is set after | **True** (app switch) / **Unclear** (Reminders category only) | set_reminder stops before saving (`actions/…/tools/SetReminderTool.kt:196-210`); the card button reads **Open settings** (`app/…/chat/ChatScreen.kt:319-320`) and opens this app's notification settings (`:316`, `AndroidPermissions.kt:77-78`); on return the call is retried once (`ChatController.kt:410-415` → `:451`). When only the Reminders category is off, the card uses the same "Notifications are switched off for this app" wording and opens the same app page, not the category (`SetReminderTool.kt:203-209` returns the same `needsPermission`; `AndroidPermissions.kt:77-78`). The retry check does count the category (`AndroidPermissions.kt:74` → `actions/…/permissions/PermissionStatusHelper.kt:107-109`): [K20](qa/KNOWN-ISSUES.md#k20) | Persona |
 | `app/…/permissions/PermissionCopy.kt:35,45` + `app/…/lists/RemindersNotesScreen.kt:136` | `EXACT_SKIP_NOTE`, `STATE_EXACT_OFF`, "Inexact" badge | "…may be up to about an hour late." | Inexact delay bound | **Unclear** | `AlarmReminderScheduler.kt:19` says "up to about an hour late on Android 12+ (more in Doze)". **Per Companion Lead, 2026-10-30:** wording left to Actions to match Android's inexact window | Android |
 | `app/…/permissions/PermissionCopy.kt:50-51` | `ROW_CALENDAR`, `CALENDAR_WHY` | "So I can open your calendar with the event filled in for you to save" (was "So I can add events you ask for", `feature/calendar-open-copy`) | Calendar access | **True** | No permission; card notes it at `app/…/permissions/PermissionUi.kt:158`. | Android |
 | `actions/src/main/res/values/strings.xml:3-5` | reminder channel/title | "Reminders" / "Reminders you asked for in chat" / "Reminder" | Notification channel | **True** | `AndroidReminderNotifier.kt:67,72` | Android |
@@ -138,11 +139,11 @@ Checked against `main` @ `a6ea916` on 2026-10-30. Docs only: no `.kt` or `.xml` 
 
 | Verdict | Rows |
 |---|---|
-| True | 38 |
+| True | 39 |
 | False | 10 |
 | Chat-native (true only after chat-native) | 19 |
 | Unclear | 7 |
-| **Total** | **74** |
+| **Total** | **75** |
 
 Each row is counted by its first verdict (the `OverlayCopy.kt:13` row counts as True; its pronoun is in the False row for `OverlayCopy.kt:13,17,20`). One row can cover several strings.
 
