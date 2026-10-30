@@ -325,6 +325,34 @@ crisis messages still go through (Send shows crisis lines), and tool commands st
 
 All rows also show `model_ready_title` and `model_ready_held`.
 
+## TTS audio is never stored (EU AI Act Art. 50, option D1)
+
+Spoken replies are played and then gone: no synthesized audio is written to the phone's storage, recorded or shared.
+This is option D1 in [EU-AI-OUTPUT-MARKING-SPEC.md §4](EU-AI-OUTPUT-MARKING-SPEC.md#4-options-per-surface), the
+basis for asking the lawyer whether live TTS fits the ephemeral exception (Q3 in
+[§8](EU-AI-OUTPUT-MARKING-SPEC.md#8-questions-for-the-lawyer)). It is not legal advice.
+
+- **System voice:** `AndroidTtsEngine` only calls `TextToSpeech.speak`, never `synthesizeToFile`.
+- **Piper:** `PiperTtsEngine` uses `generateWithCallback` and streams each chunk of samples straight to an `AudioTrack`
+  in `MODE_STREAM`. It never calls the whole-clip `generate()` or `GeneratedAudio.save()`, which writes a WAV.
+- **Files :voice does write** are voice *data*, never audio: the approved Piper download (`VoiceDataDownloader`) and
+  the install marker plus the CMUdict lexicon (`PiperVoiceManager`).
+
+**Guard.** `voice/src/test/.../TtsNeverStoredTest.kt` scans app/, voice/ and core/ main code (comments stripped) and
+fails on:
+- `synthesizeToFile`, `MediaRecorder`, `MediaMuxer`, `AudioRecord`, `GeneratedAudio` or `AudioTrack.MODE_STATIC`
+  anywhere;
+- a whole-clip `generate(` or an audio file name (`.wav`, `.pcm`, `.mp3`, ...) in :voice;
+- a file write in :voice outside its two voice-data files (a stale allowlist entry fails too);
+- a file write in any file that plays or drives speech (`AudioTrack`, `TextToSpeech`, `OfflineTts`, `TtsEngine`,
+  `VoiceController`, `SpeechSynthesizer`, `sayReply`), including `ChatVoiceBridge` and push-to-talk in :app.
+
+It also checks that its patterns catch planted examples. `app/src/test/.../chat/TtsNeverStoredRuntimeTest.kt`
+(Robolectric) speaks a reply on the real system engine, and on the real Piper engine, which fails to load on the JVM
+and falls back to the system voice. It checks that `synthesizeToFile` is never called and that no file appears or
+changes in the app's data, cache, files or external dirs. A future "save voice" feature would need option D4 (signed
+metadata plus a watermark) and a change to this guard.
+
 ## Piper voices (`:voice`, `piper/` + `android/PiperTtsEngine`)
 
 **Engine choice.** Voice settings show *System voice* / *Piper voice* when the catalog has voices. Piper uses

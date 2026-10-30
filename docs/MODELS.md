@@ -79,6 +79,9 @@ the input box. `scripts/verify-native.sh` runs the whole verify gate with the br
 - Download: `<file>.part`, resumed with `Range` on the next attempt; 3 attempts with backoff. A short read keeps
   the `.part`; a wrong size or SHA-256 deletes it, throws `ModelChecksumException`, is **not** retried and is
   never loaded.
+- **Cancel** (K21, shown on the card while downloading): `ModelSetup.cancelDownload()` stops the download (or the
+  wait before the next attempt), deletes only that download's `<file>.part` in the app's model folder (never a
+  finished model or any other file) and the card goes back to **Download**. Downloading again starts from zero.
 - Loaded: `ChatSession.localEngine` is set (so `LlmYesNoCrisisCheck.onDevice` uses the real model) and the chat's
   `SwitchableLlmBackend` switches to `LocalLlmBackend` (ChatML, Qwen `<tools>` / `<tool_call>`). Missing model,
   failed download or failed load: nothing answers ordinary messages (never Echo, see above) and the card says why.
