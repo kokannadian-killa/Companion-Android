@@ -6,6 +6,9 @@ If something looks odd but you're not sure, tick FAIL and write one line about i
 
 The app is called **Companion** on your phone for now, and your companion is **Maya** unless you renamed her.
 
+The walking overlay (Maya on top of other apps) isn't in M1. Its M2 test plan, in the same style, is
+[qa/overlay-test-plan.md](qa/overlay-test-plan.md) (draft until Actions' overlay PR lands).
+
 ## Before you start
 
 **How long it takes:** about **45 minutes** for the must-do part (A), mostly waiting for reminders. Part B is another
