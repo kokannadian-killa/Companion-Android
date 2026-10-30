@@ -15,7 +15,8 @@ fun isNightHour(hourOfDay: Int): Boolean = hourOfDay >= 23 || hourOfDay < 6
  * - [approvalPending] (the [com.kokannadian.companion.core.tools.ToolRegistry.pendingRequests] list is not empty):
  *   ASKING, she holds up the card until it is approved, denied ("Not now") or expires. Wins over sleepy.
  * - Sleepy ([SLEEPY_AFTER_MS] without input, or 23:00-06:00): SLEEPY_OVERLAY when the home-screen overlay is
- *   showing her ([overlayVisible]), SLEEPY otherwise. The overlay isn't wired yet, so the app passes false for now.
+ *   showing her ([overlayVisible]), SLEEPY otherwise
+ *   (the app passes `OverlayHooks.isOverlayVisible()`; the overlay itself passes true).
  * - Otherwise IDLE.
  */
 fun restingState(

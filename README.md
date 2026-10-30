@@ -33,11 +33,11 @@ Requirements: JDK 17, Android SDK with `platforms;android-35` and `build-tools;3
 # On the shared build box:
 source /workspace/companion/env.sh
 COMPANION_BUILD_DIR=/workspace/companion/build-<you> ./gradlew --max-workers=2 assembleDebug test
-# APK: $COMPANION_BUILD_DIR/app/outputs/apk/debug/app-debug.apk
-# (without COMPANION_BUILD_DIR: app/build/outputs/apk/debug/app-debug.apk)
+# APK: $COMPANION_BUILD_DIR/app/outputs/apk/play/debug/app-play-debug.apk (play flavor; direct: apk/direct/debug/)
+# (without COMPANION_BUILD_DIR: app/build/outputs/apk/play/debug/app-play-debug.apk)
 ```
 
-Install on a device: `adb install -r app-debug.apk`. CI builds every PR (see `.github/workflows/android.yml`)
+Install on a device: `adb install -r app-play-debug.apk`. CI builds every PR (see `.github/workflows/android.yml`)
 and uploads the debug APK as an artifact.
 
 ## Docs

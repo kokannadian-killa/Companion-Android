@@ -40,6 +40,8 @@ import androidx.compose.ui.unit.dp
 import com.kokannadian.companion.R
 import com.kokannadian.companion.actions.permissions.isSatisfied
 import com.kokannadian.companion.app.companion.CompanionPicker
+import com.kokannadian.companion.app.overlay.OverlayController
+import com.kokannadian.companion.app.overlay.OverlayToggleCard
 import com.kokannadian.companion.app.permissions.PermissionStepCard
 import com.kokannadian.companion.app.permissions.appName
 import com.kokannadian.companion.app.permissions.rememberPermissionStatus
@@ -77,6 +79,7 @@ fun OnboardingScreen(
                 sdkInt,
                 requester.status(CompanionPermission.NOTIFICATIONS),
                 requester.status(CompanionPermission.EXACT_ALARMS),
+                extraSteps = if (OverlayController.OVERLAY_AVAILABLE) listOf(OnboardingPage.Overlay) else emptyList(),
             )
         }
     val pager = rememberPagerState { pages.size }
@@ -156,6 +159,7 @@ private fun PageContent(
                 }
             is OnboardingPage.PermissionStep -> PermissionStepCard(requester, page.permission)
             is OnboardingPage.ChooseCompanion -> CompanionPicker(selectedCompanion, companionNames, onSelectCompanion)
+            OnboardingPage.Overlay -> OverlayToggleCard(companionName)
             else -> Unit
         }
     }
