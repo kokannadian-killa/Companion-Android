@@ -38,7 +38,7 @@ FAIL. Steps are numbered **O1, O2, …** so they don't clash with TEST_APK's num
 | O3 | Open Companion and go to the **Permissions** screen. Find **Show Maya on your home screen**. | The switch is **off**. | ☐ PASS ☐ FAIL |
 | O4 | Turn the switch on. | **Before** any Android settings page opens, Companion shows its own short explanation: she walks along the bottom, you tap her to chat, Android calls this "Display over other apps", and you can hide or stop her from her notification or by double-tapping her. It also says you'll need to find Companion in a list. There are **Turn on** and **Not now** buttons. | ☐ PASS ☐ FAIL |
 | O5 | Tap **Not now**. | The explanation closes. The switch is back **off**. No Android settings page opened, and no Maya. | ☐ PASS ☐ FAIL |
-| O6 | If notifications are off for Companion (see TEST_APK step 52), turn the switch on again. | She asks for notifications first (so her Hide/Stop notification can show), then shows the explanation. | ☐ PASS ☐ FAIL |
+| O6 | If notifications are off for Companion (see TEST_APK step 63), turn the switch on again. | She asks for notifications first (so her Hide/Stop notification can show), then shows the explanation. | ☐ PASS ☐ FAIL |
 | O7 | Turn the switch on again and tap **Turn on**. | Android's **Display over other apps** page opens (on newer phones it's a list; find **Companion**). | ☐ PASS ☐ FAIL |
 | O8 | Switch **Companion** on there, then press Back until you're in Companion. | Maya appears in a small bubble near the bottom of the screen. A **"Maya is on your home screen"** notification appears ("Tap to chat. Hide or stop any time."). The switch on the Permissions screen is **on**. | ☐ PASS ☐ FAIL |
 | O9 | Look at Maya while the Companion chat is open in front. | There's only **one** Maya: the overlay hides while the chat is open. Press Home: the overlay Maya appears. | ☐ PASS ☐ FAIL |
@@ -213,7 +213,7 @@ Nothing is ever installed by Companion: Allow only opens a store page, and you i
 | O78 | Do O73–O74, **install Spotify**, then come back to Companion's chat within **30 minutes**. | A **new** card: **Spotify is installed now.** followed by the normal question for opening Spotify, with Allow / Not now. Spotify opens only after you tap Allow. | ☐ PASS ☐ FAIL |
 | O79 | Repeat O78 but wait **more than 30 minutes** before going back to the chat (or change the phone's clock forward). | **No** offer appears. | ☐ PASS ☐ FAIL |
 | O80 | Repeat O78 and tap **Not now** on the "is installed now" card. Leave the chat and come back. | The offer does **not** come back: Not now cleared the saved request. | ☐ PASS ☐ FAIL |
-| O81 | **[KNOWN]** Do O73–O74, install the app, then go back to the **home screen with Maya on the overlay** without opening the chat. | Resume from the overlay is implemented in #75/#81, not yet seen on a real phone. Expected: a bubble like **<App> is installed. Want me to finish what you asked?** for about 12 seconds; tapping it opens the chat with the card (the approval happens only in the chat). Record what you see. The **[KNOWN]** label is dropped only after TEST_APK step 79 passes on a device. | ☐ PASS ☐ FAIL |
+| O81 | **[KNOWN]** Do O73–O74, install the app, then go back to the **home screen with Maya on the overlay** without opening the chat. | Resume from the overlay is implemented in #75/#81, not yet seen on a real phone. Expected: a bubble like **<App> is installed. Want me to finish what you asked?** for about 12 seconds; tapping it opens the chat with the card (the approval happens only in the chat). Record what you see. The **[KNOWN]** label is dropped only after TEST_APK step 90 passes on a device. | ☐ PASS ☐ FAIL |
 
 ## Play `specialUse` evidence (for the Store team and the Lead)
 
@@ -300,4 +300,4 @@ Still open:
    or block the overlay until notifications are on.
 3. **get_app resume from the overlay (O81) [KNOWN].** Implemented in #75/#81, not yet seen on a real phone: when the app
    finishes installing while only Maya's overlay is showing, she offers a 12-second "<App> is installed…" bubble that
-   opens the chat with the card. The [KNOWN] label is dropped only after TEST_APK step 79 passes on a device.
+   opens the chat with the card. The [KNOWN] label is dropped only after TEST_APK step 90 passes on a device.
