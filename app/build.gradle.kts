@@ -47,6 +47,17 @@ val buildTime: String =
 val forceUnlocked: Boolean = providers.gradleProperty("forceUnlocked").orNull.toBoolean()
 val enforceLicensingInDebug: Boolean = providers.gradleProperty("enforceLicensing").orNull.toBoolean()
 
+// ---- Privacy policy link (docs/PRIVACY.md Part B) ----
+// Empty by default, so Settings hides the "Privacy policy" row. Set it with -PprivacyPolicyUrl=https://…
+// The app only opens https URLs (PrivacyLink.validUrl); anything else is ignored at runtime.
+val privacyPolicyUrl: String =
+    providers
+        .gradleProperty("privacyPolicyUrl")
+        .orNull
+        ?.trim()
+        .orEmpty()
+val privacyPolicyUrlLiteral: String = "\"" + privacyPolicyUrl.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+
 // Guard: an always-unlocked build must never become a Play upload. App bundles (bundle*Release) refuse
 // -PforceUnlocked=true; tester APKs (assembleRelease) stay allowed. Checked twice: the requested task names at
 // configuration time (fails fast, before any work), and a doFirst on every bundle*Release task (catches abbreviations
@@ -82,6 +93,7 @@ android {
         versionName = "$baseVersionName+$gitSha"
         buildConfigField("String", "GIT_SHA", "\"$gitSha\"")
         buildConfigField("String", "BUILD_TIME", "\"$buildTime\"")
+        buildConfigField("String", "PRIVACY_POLICY_URL", privacyPolicyUrlLiteral)
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -141,4 +153,6 @@ dependencies {
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.androidx.test.rules)
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.compose.ui.test.junit4)
 }

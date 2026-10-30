@@ -15,15 +15,15 @@ area-level rights table is [`ASSETS.md`](../ASSETS.md). This file only maps **so
 | Source image | Reference used | Feeds | Rights |
 |---|---|---|---|
 | `style-sheet-v1-raw.jpg` | text only | `design/style-sheet.png`, `design/style-sheet-preview.jpg`; reference for `base-open-raw.jpg` | Pending Ko |
-| `base-open-raw.jpg` | style sheet | Bust sprites (`avatar_idle/talk/think/celebrate/concerned/sleepy/wave.png`); launcher icon (`ic_launcher_face_fg.png`, `_bg.png`); splash (`splash_face.xml` reuses the fg); Play hi-res icon and feature graphic (`docs/store-assets/*`, `design/ic_launcher_play_512.png`, `design/play_feature_graphic_1024x500.png`, `design/adaptive-preview.png`); `ic_notification_large_face.png`; reference for every full-body source below | Pending Ko |
-| `wave-arm-raw.jpg` | base | `avatar_wave.png` forearm | Pending Ko |
+| `base-open-raw.jpg` | style sheet | Bust sprites (`avatar_idle/talk/think/celebrate/concerned/sleepy/wave.png`); launcher icon (`ic_launcher_face_fg.png` face-only layer, `_bg.png`); onboarding spots `onboarding_spot_reminders` (bust) and `onboarding_spot_welcome` (via the wave strip); splash (`splash_face.xml` reuses the fg); Play hi-res icon and feature graphic (`docs/store-assets/*`, `design/ic_launcher_play_512.png`, `design/play_feature_graphic_1024x500.png`, `design/adaptive-preview.png`); `ic_notification_large_face.png`; reference for every full-body source below | Pending Ko |
+| `wave-arm-raw.jpg` | base | `avatar_wave.png` forearm, so also `onboarding_spot_welcome` | Pending Ko |
 | `fullbody-side-raw.jpg` | base | `avatar_walk_left.png`, `avatar_walk_right.png`, `avatar_turn.png` | Pending Ko |
 | `fullbody-front-raw.jpg` | base | `avatar_stand.png`, `avatar_tap.png`, `avatar_turn.png` | Pending Ko |
 | `threequarter-left-raw.jpg`, `threequarter-right-raw.jpg` | front + side | `avatar_turn.png` | Pending Ko |
 | `sit-front-raw.jpg` | front | `avatar_sit.png`; reference for `sleepy-sit-raw.jpg` | Pending Ko |
 | `held-front-raw.jpg` | front | reference for `held-toes-raw.jpg` | Pending Ko |
 | `held-toes-raw.jpg` | held-front | `avatar_held.png` (shoes re-drawn toes-down in code) | Pending Ko |
-| `asking-front-raw.jpg` | front | `avatar_asking.png` ('?' card, head tilt and '?' bubble drawn in code) | Pending Ko |
+| `asking-front-raw.jpg` | front | `avatar_asking.png` ('?' card, head-layer tilt and '?' bubble drawn in code); `onboarding_spot_ask_first` (card redrawn with a check) | Pending Ko |
 | `sleepy-sit-raw.jpg` | sit | `avatar_sleepy_overlay.png` | Pending Ko |
 
 ## Derived assets (inherit the source's status)
@@ -34,7 +34,8 @@ area-level rights table is [`ASSETS.md`](../ASSETS.md). This file only maps **so
 | `avatar/src/main/assets/sprites/avatar_{walk_left,walk_right,turn,stand,sit,tap,held,asking,sleepy_overlay}.png` | `design/scripts/make_walk_sprites.py` | full-body sources above |
 | `app/src/main/res/drawable-nodpi/ic_launcher_face_fg.png`, `ic_launcher_face_bg.png` (wrapped by `drawable/ic_launcher_foreground.xml` / `ic_launcher_background.xml`, used by `mipmap-anydpi-v26/ic_launcher.xml` and `ic_launcher_round.xml`) | `design/scripts/make_store_assets.py` | base |
 | `app/src/main/res/drawable/splash_face.xml` | (reuses the launcher fg) | base |
-| `docs/store-assets/hi-res-icon-512x512.png`, `docs/store-assets/feature-graphic-1024x500.png`; design copies `design/ic_launcher_play_512.png`, `design/play_feature_graphic_1024x500.png`, `design/adaptive-preview.png` | `design/scripts/make_store_assets.py` | base |
+| `app/src/main/res/drawable-nodpi/onboarding_spot_{welcome,reminders,ask_first}.webp` (480x480, transparent; kept by `res/raw/keep_onboarding_spots.xml` until onboarding references them) | `design/scripts/make_onboarding_spots.py` | wave strip frame 7 / base / asking-front |
+| `docs/store-assets/hi-res-icon-512x512.png` (same face-only layer as the launcher), `docs/store-assets/feature-graphic-1024x500.png`; design copies `design/ic_launcher_play_512.png`, `design/play_feature_graphic_1024x500.png`, `design/adaptive-preview.png` | `design/scripts/make_store_assets.py` | base |
 | `actions/src/main/res/drawable-nodpi/ic_notification_large_face.png` | `design/scripts/make_notification_art.py` | base |
 | `design/store/01-…05-*.png`, review previews in `design/previews/` | `make_store_screens.py`, `make_theme_preview.py`, `make_onboarding_mock.py`, sprite scripts | sprite strips / launcher fg |
 
@@ -45,4 +46,5 @@ area-level rights table is [`ASSETS.md`](../ASSETS.md). This file only maps **so
 | `actions/src/main/res/drawable/ic_stat_companion.xml` | Hand-written vector path |
 | `app/src/main/res/drawable/ic_launcher_monochrome.xml` (themed-icon layer) | Same vector path as `ic_stat_companion`, scaled into the 66dp safe zone |
 | Icons and bubbles on the feature graphic (bell, check, dots, stars) | Drawn in code by `make_store_assets.py` |
+| Bell, clock, check card, disc backdrop and stars on the onboarding spots | Drawn in code by `make_onboarding_spots.py` |
 | Poppins font used for drawn '?' / z's / mock text | Google Fonts, SIL Open Font License 1.1 |

@@ -32,8 +32,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.kokannadian.companion.BuildConfig
+import com.kokannadian.companion.R
 import com.kokannadian.companion.app.BuildInfo
+import com.kokannadian.companion.app.report.SafetyReportsPage
 import com.kokannadian.companion.chat.PersonaPrompt
+import com.kokannadian.companion.chat.report.ReportsRepository
 import com.kokannadian.companion.licensing.Entitlement
 import com.kokannadian.companion.voice.VoiceController
 import com.kokannadian.companion.voice.android.VoiceFactory
@@ -48,11 +51,12 @@ enum class SettingsPage { MAIN, SAFETY }
 /**
  * The app Settings screen (hosted by :app): companion name, Voice's [VoiceSettingsSection]
  * (wired as in docs/VOICE.md), an "Unlock {{app_name}}" entry that opens the paywall ([onUnlock]),
- * and a "Safety & reports" entry (stub until the report flow lands).
+ * and "Safety & reports" (docs/REPORTING.md §4.3: report a problem, saved reports).
  */
 @Composable
 fun SettingsScreen(
     companionName: String,
+    reports: ReportsRepository,
     onRename: (String, (Boolean) -> Unit) -> Unit,
     onResetName: () -> Unit,
     entitlement: Entitlement? = null,
@@ -71,7 +75,7 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            val title = if (page == SettingsPage.MAIN) "Settings" else "Safety & reports"
+            val title = if (page == SettingsPage.MAIN) "Settings" else stringResource(R.string.report_safety_title)
             Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
             TextButton(onClick = { if (page == SettingsPage.MAIN) onClose() else page = SettingsPage.MAIN }) {
                 Text(if (page == SettingsPage.MAIN) "Done" else "Back")
@@ -85,16 +89,17 @@ fun SettingsScreen(
                 HorizontalDivider()
                 SettingsEntry(stringResource(LicensingR.string.paywall_title), unlockSubtitle(entitlement), onUnlock)
                 HorizontalDivider()
-                SettingsEntry("Safety & reports", "How $companionName keeps chats safe, and reporting a reply") {
+                SettingsEntry(stringResource(R.string.report_safety_title), stringResource(R.string.report_safety_entry_subtitle)) {
                     page = SettingsPage.SAFETY
                 }
+                PrivacyPolicyEntry(BuildConfig.PRIVACY_POLICY_URL)
                 Text(
                     BuildInfo.aboutLine(BuildConfig.VERSION_NAME, BuildConfig.BUILD_TIME),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            SettingsPage.SAFETY -> SafetyStub(companionName)
+            SettingsPage.SAFETY -> SafetyReportsPage(companionName, reports)
         }
     }
 }
@@ -189,12 +194,14 @@ private fun SettingsEntry(
     }
 }
 
-/** Placeholder until the report-this-reply flow lands (next task). */
+/** "Privacy policy" row: hidden unless [rawUrl] is a valid https URL (PrivacyLink.validUrl). */
 @Composable
-private fun SafetyStub(name: String) {
-    Text(
-        "$name checks every reply before you see it and keeps things friendly and PG-13. " +
-            "Reporting a reply from the chat is coming soon.",
-        style = MaterialTheme.typography.bodyMedium,
-    )
+private fun PrivacyPolicyEntry(rawUrl: String) {
+    val url = PrivacyLink.validUrl(rawUrl) ?: return
+    val context = LocalContext.current
+    HorizontalDivider()
+    SettingsEntry(
+        stringResource(R.string.settings_privacy_policy),
+        stringResource(R.string.settings_privacy_policy_subtitle, stringResource(R.string.app_name)),
+    ) { PrivacyLink.open(context, url) }
 }
