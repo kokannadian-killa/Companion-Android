@@ -1,7 +1,7 @@
 # Next test APK: readiness
 
 QA note, 2026-10-30. The last test-APK candidate was built at `b7fcf19` (#131) and is now stale. This note covers what
-changed since then on `main` (`18782dd`), which [TEST_APK](../TEST_APK.md) steps cover each change, and what has to
+changed since then on `main` (`fc982eb`), which [TEST_APK](../TEST_APK.md) steps cover each change, and what has to
 merge before a new candidate is worth building for Ko's phone (D6). Nothing was built for this note and nothing was
 published. The full change list is in [RELEASE-NOTES-NEXT](RELEASE-NOTES-NEXT.md).
 
@@ -19,12 +19,14 @@ published. The full change list is in [RELEASE-NOTES-NEXT](RELEASE-NOTES-NEXT.md
 | **Cleaner read-aloud**: no formatting marks, emoji or *stage directions* read out; web addresses read as "link"; reading stops on a new message | #146 | 117a (new, this PR) |
 | **A voice for each companion**: Maya speaks a little higher, and System default tries a female-sounding voice | #134 | none (see section 2) |
 | **TalkBack on the push-to-talk button**: one button that reads its own text; "Stop and send" while listening; status lines announced | #170, #177 | 110a |
+| **Tools work before the model is ready** (K19): reminders, alarms, timers and notes, and a typed yes/no on the card, while the model is missing or loading; a command missing a detail asks for the whole command in one message. **A crisis message stops a reply being generated**, and the card shows at once. **Time limits on slow replies**: 60 s to the first words, then 45 s; with nothing usable she says **Sorry, that was taking too long on this phone…**. The notifications-off card now ends **If you do it in the next couple of minutes, I'll finish up then; after that, just ask me again.** | #139 | 10b, 10c, 10g, 65, 11h, 11j, 11k (11h, 11j and 11k are still marked PENDING #139) |
 | **Hello page fits on small screens** (360 × 640 dp) | #135 | 4a (fit added, this PR) |
 | **Licences**: LLVM libc++ and OpenMP listed | #144 | 129 (added, this PR) |
 
 Outside the app (public pages, checked by `scripts/check-site.sh`, no phone step): #129, #136, #144, #151, #167.
 Docs, CI and tooling only: #132, #133, #137, #138 (native APK build path), #140, #142, #147, #148, #152–#156,
-#158–#163, #165, #166, #169, #172, #175, #176, #179, #180, #182–#185, #188, #189.
+#158–#163, #165, #166, #169, #172, #175, #176, #179, #180, #182–#185, #187 ("Example conversation." captions),
+#188, #189.
 
 ## 2. Changes with no step
 
@@ -39,20 +41,20 @@ Docs, CI and tooling only: #132, #133, #137, #138 (native APK build path), #140,
 
 ## 3. What has to merge first
 
-States from `gh` on 2026-10-30. CI fails in about 2 seconds on every branch, `main` included, so "UNSTABLE" isn't a
-code signal (owner: **Lead**). Conflicts were checked with `git merge-tree` against `main` @ `18782dd`.
+States from `gh` on 2026-10-30 at about 14:25 (UTC−6, Edmonton). #139 merged at 14:18 as `c4b829e`. CI fails in about 2 seconds on every branch, `main` included, so "UNSTABLE" isn't a
+code signal (owner: **Lead**). Conflicts were checked with `git merge-tree` against `main` @ `fc982eb`.
 
 | PR | State | Head | Mergeable | What it changes for users | PENDING steps it unblocks |
 |---|---|---|---|---|---|
-| [#139](https://github.com/kokannadian-killa/Companion-Android/pull/139) | open | `ed960a7` | MERGEABLE (UNSTABLE), no conflicts | Reminders, alarms, timers and notes work before the model is ready (K19); a crisis message stops a reply being generated; time limits on slow replies (60 s to first words, 45 s after) | 11h, 11j, 11k, and the K19 part of 11a on `feature/test-apk-139` |
+| [#139](https://github.com/kokannadian-killa/Companion-Android/pull/139) | **merged** as `c4b829e` | `ed960a7` | n/a | Reminders, alarms, timers and notes work before the model is ready (K19); a crisis message stops a reply being generated; time limits on slow replies (60 s to first words, 45 s after) | 11h, 11j, 11k (drop their PENDING marks once the release notes list #139), and the K19 part of 11a on `feature/test-apk-139` |
 | [#141](https://github.com/kokannadian-killa/Companion-Android/pull/141) | open | `a5af82b` | MERGEABLE (UNSTABLE), no conflicts | PG-13 filter fixes: medical uses of "sex" (like "age, sex, and overall health") no longer swapped for a fixed line | 127d |
-| [#143](https://github.com/kokannadian-killa/Companion-Android/pull/143) | open | `57de7f9` | **CONFLICTING** (DIRTY): `ModelSetupCard.kt`; 134 commits behind `main` | Free-space check ("Free up about X GB…"), "not enough memory" on phones with 3 GB or less, "close a few apps", and a crash-safe load. Its can't-run line depends on #139, so it merges after #139 | 11e, 11l, 11m |
-| [#174](https://github.com/kokannadian-killa/Companion-Android/pull/174) | open, stacked on #143 | `0013d5a` | **CONFLICTING** (DIRTY): `ModelSetupCard.kt` (from #143) | **Cancel** on the download card: stops it and deletes only the partial file (K21) | None marked PENDING yet. Step 11d and K21 need rewriting for the button when it lands (QA) |
+| [#143](https://github.com/kokannadian-killa/Companion-Android/pull/143) | open | `f35dfbd` | **CONFLICTING** (DIRTY): `docs/TEST_APK.md` (after #139's TEST_APK edits) | Free-space check ("Free up about X GB…"), "not enough memory" on phones with 3 GB or less, "close a few apps", and a crash-safe load. Its can't-run line needed #139, which is now merged | 11e, 11l, 11m |
+| [#174](https://github.com/kokannadian-killa/Companion-Android/pull/174) | open, stacked on #143 | `0013d5a` | **CONFLICTING** (DIRTY): `ModelSetupCard.kt` and `docs/TEST_APK.md` (still on #143's old head `57de7f9`) | **Cancel** on the download card: stops it and deletes only the partial file (K21) | None marked PENDING yet. Step 11d and K21 need rewriting for the button when it lands (QA) |
 
-Order: #139, then #141 (independent), then #143, then #174. When #139 merges, `feature/test-apk-139` @ `aa572ed` is
-ready to open as a PR. It updates 11a (K19, a command missing a detail and a typed **no** without the model), 11j
+Left to merge: #141 (independent), then #143, then #174. #139 is in, so `feature/test-apk-139` @ `aa572ed` is ready
+to open as a PR. It updates 11a (K19, a command missing a detail and a typed **no** without the model), 11j
 (both "too long" cases and the stop reasons) and 11k (send the crisis message during the typing bubble). It merges
-cleanly with #139.
+cleanly with `main` @ `fc982eb`.
 
 ## 4. Before building
 
