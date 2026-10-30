@@ -102,8 +102,8 @@ class ActivityPermissionRequesterTest {
     }
 
     @Test
-    @Config(sdk = [30])
-    fun android11NeedsNothingAndOpensNothing() {
+    @Config(sdk = [26, 30])
+    fun android8To11NeedNothingAndOpenNothing() {
         launch()
         assertEquals(PermissionStatus.NOT_REQUIRED, requester.status(CompanionPermission.NOTIFICATIONS))
         assertEquals(PermissionStatus.NOT_REQUIRED, requester.status(CompanionPermission.EXACT_ALARMS))
@@ -114,7 +114,7 @@ class ActivityPermissionRequesterTest {
     }
 
     @Test
-    @Config(sdk = [34])
+    @Config(sdk = [26, 34])
     fun calendarNeedsNoPermission() {
         launch()
         assertEquals(PermissionStatus.NOT_REQUIRED, requester.status(CompanionPermission.CALENDAR))

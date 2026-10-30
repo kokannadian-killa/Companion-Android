@@ -13,7 +13,7 @@ import org.robolectric.annotation.Config
 
 /** ChatActivity (the overlay's chat route) uses the real PermissionRequester, like MainActivity, not the stub. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [26, 34])
 class ChatActivityPermissionsTest {
     private val app: Application = ApplicationProvider.getApplicationContext()
 

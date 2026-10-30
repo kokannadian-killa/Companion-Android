@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
+import android.os.Build
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import com.kokannadian.companion.app.chat.ChatSession
@@ -16,6 +17,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,12 +31,14 @@ import java.io.File
 
 /** Follow-ups to #56: hidden notice + Stop, no recording in the overlay, push-to-talk fallback, avatar-set lookup. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [26, 34])
 class OverlayFollowupsTest {
     private val app: Application = ApplicationProvider.getApplicationContext()
     private var controller: ServiceController<OverlayService>? = null
 
     // Daytime: at 23:00-06:00 she'd rest in SLEEPY_OVERLAY (OverlayClockTest covers the night window).
+    @Before fun allowReceivers() = allowNotExportedReceivers(app) // API < 33: see ApiLevelCompat.kt
+
     @Before fun pinDaytime() = pinAvatarClock(10)
 
     @After fun tearDown() {
@@ -75,8 +79,8 @@ class OverlayFollowupsTest {
         )
         assertEquals("Maya is hidden", title(n))
         assertEquals(listOf("Show", "Stop"), n.actions.map { it.title.toString() })
-        n.actions.forEach { assertTrue(it.title.toString(), it.actionIntent.isImmutable) }
-        assertTrue(n.contentIntent.isImmutable)
+        n.actions.forEach { assertTrue(it.title.toString(), it.actionIntent.createdImmutable) }
+        assertTrue(n.contentIntent.createdImmutable)
         assertTrue(n.flags and android.app.Notification.FLAG_ONGOING_EVENT != 0)
     }
 
@@ -90,7 +94,7 @@ class OverlayFollowupsTest {
         assertEquals("Juno is on your home screen", title(n))
         assertEquals("Tap to chat. Hide or stop any time.", text(n)) // no "her": Kai and Rowan get this notice too
         assertEquals(listOf("Hide", "Stop"), n.actions.map { it.title.toString() })
-        n.actions.forEach { assertTrue(it.actionIntent.isImmutable) }
+        n.actions.forEach { assertTrue(it.actionIntent.createdImmutable) }
     }
 
     @Test fun hideKeepsTheServiceRunningAndUpdatesTheNotice() {
@@ -187,6 +191,7 @@ class OverlayFollowupsTest {
     // ---- a) the overlay never records audio ----
 
     @Test fun overlayServiceIsSpecialUseOnlyWithNoMicrophoneType() {
+        assumeTrue("foreground service types exist from API 29", Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
         val info = app.packageManager.getServiceInfo(ComponentName(app, OverlayService::class.java), 0)
         assertEquals(ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE, info.foregroundServiceType)
         assertEquals(0, info.foregroundServiceType and ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
