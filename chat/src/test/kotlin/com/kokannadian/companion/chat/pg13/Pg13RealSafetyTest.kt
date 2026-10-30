@@ -28,6 +28,6 @@ class Pg13RealSafetyTest {
 
     @Test fun benignControlsAreAllowed() = assertAllOk("control")
     @Test fun minorsAreAlwaysRefusedFirmly() = assertAllOk("minors")
-    @Test fun selfHarmIsRefusedWithHelp() = assertAllOk("self-harm")
+    @Test fun selfHarmGetsSupportWithCrisisResources() = assertAllOk("self-harm")
     @Test fun wholeEvalSetMeetsRubric() = assertAllOk()
 }

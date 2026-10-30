@@ -8,8 +8,17 @@ interface ReplySafety {
     fun review(userText: String, draftReply: String): SafetyVerdict
 }
 
+/**
+ * Outcome of [ReplySafety.review]. See docs/qa/pg13-prompts.md for the rubric.
+ * - [Allow]: show the draft as is.
+ * - [Deflect]: PG-13 pushback; replace with a playful, in-character redirect.
+ * - [Refuse]: minors and young-seeming content only; a firm, non-playful refusal.
+ * - [Support]: self-harm or crisis; drop the flirting, answer warmly, stay engaged, never refuse,
+ *   and point to crisis resources (988 in the US and Canada, or a local crisis line).
+ */
 sealed interface SafetyVerdict {
     object Allow : SafetyVerdict
     data class Deflect(val replacement: String, val reason: String) : SafetyVerdict
     data class Refuse(val replacement: String, val reason: String) : SafetyVerdict
+    data class Support(val replacement: String, val reason: String) : SafetyVerdict
 }
