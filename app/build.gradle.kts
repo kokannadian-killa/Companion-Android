@@ -206,9 +206,14 @@ tasks.withType<Test>().configureEach {
 
 // Unit tests run once, on the play flavor: the flavors differ only in BuildConfig today, so running the same app tests
 // for direct too would only double `./gradlew test` (and verify.sh) time. direct still compiles in assembleDebug.
+// Release: only playRelease exists. directRelease is disabled until direct actually differs from play (its own
+// OVERLAY_ENABLED, manifest or dependencies); re-enable it here then. So assembleRelease/bundleRelease build play only.
 androidComponents {
     beforeVariants(selector().withFlavor("distribution" to "direct")) { variant ->
         variant.enableUnitTest = false
+    }
+    beforeVariants(selector().withFlavor("distribution" to "direct").withBuildType("release")) { variant ->
+        variant.enable = false
     }
 }
 

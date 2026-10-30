@@ -205,18 +205,18 @@ interface OverlayGestureActions {
     fun anchor(): OverlayAnchor
 
     /**
-     * A long-press ended normally while no voice hook was set: open the app's push-to-talk screen
+     * The long-press fired (450 ms) and no approval card is pending: open the app's push-to-talk screen
      * ([com.kokannadian.companion.core.overlay.OverlayHooks.ACTION_PUSH_TO_TALK]), which does the recording.
      */
     fun onPushToTalk()
 }
 
 /**
- * Routes gestures. Long-press is ONLY push-to-talk through [voice] (it never opens the menu), and only when no approval
- * card is pending: while [approvalPending] a long-press calls nothing at all, so speech can never approve a card.
- * A long-press that started the hook ends with exactly one of onLongPressEnd (release) or onCancel (drag, cancel,
- * [abortVoice]). With no hook set, a long-press released normally calls [OverlayGestureActions.onPushToTalk] (the app's
- * push-to-talk screen) instead; dragged, cancelled or pending ones call nothing.
+ * Routes gestures. Long-press is ONLY push-to-talk (it never opens the menu), and only when no approval card is
+ * pending: while [approvalPending] a long-press calls nothing at all, so speech can never approve a card. When it
+ * fires (450 ms) it ALWAYS calls [OverlayGestureActions.onPushToTalk] (the app's push-to-talk screen, which records)
+ * and, if a [voice] hook is set, its onLongPressStart for mood and UI. A press that started the hook ends with exactly
+ * one of onLongPressEnd (release) or onCancel (drag, cancel, [abortVoice]).
  */
 class OverlayGestureRouter(
     private val actions: OverlayGestureActions,
@@ -224,9 +224,6 @@ class OverlayGestureRouter(
     private val approvalPending: () -> Boolean,
 ) {
     private var activeVoice: OverlayVoiceHook? = null
-
-    /** A long-press is held with no hook set: on release, open the push-to-talk screen. */
-    private var fallbackPress = false
 
     val voiceActive: Boolean get() = activeVoice != null
 
@@ -242,23 +239,14 @@ class OverlayGestureRouter(
             OverlayGesture.LongPressStart -> {
                 if (approvalPending()) return
                 val hook = voice()
-                if (hook == null) {
-                    fallbackPress = true
-                    return
-                }
                 activeVoice = hook
-                hook.onLongPressStart(actions.anchor())
+                hook?.onLongPressStart(actions.anchor())
+                actions.onPushToTalk()
             }
             OverlayGesture.LongPressEnd -> {
                 val hook = activeVoice
                 activeVoice = null
-                if (hook != null) {
-                    hook.onLongPressEnd()
-                } else if (fallbackPress) {
-                    fallbackPress = false
-                    // An approval card may have appeared while holding: still never route speech then.
-                    if (!approvalPending()) actions.onPushToTalk()
-                }
+                hook?.onLongPressEnd()
             }
             OverlayGesture.LongPressCancel -> abortVoice()
         }
@@ -266,7 +254,6 @@ class OverlayGestureRouter(
 
     /** Hidden, stopped, removed or screen off while holding: tell Voice to drop the recording. */
     fun abortVoice() {
-        fallbackPress = false
         activeVoice?.onCancel()
         activeVoice = null
     }

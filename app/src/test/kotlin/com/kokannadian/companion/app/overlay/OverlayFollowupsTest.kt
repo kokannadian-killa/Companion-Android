@@ -65,12 +65,21 @@ class OverlayFollowupsTest {
 
     @Test fun hiddenNotificationSaysPlainlyMayaIsHiddenButStillRunningWithShowAndStop() {
         val n = OverlayService.buildNotification(app, "Maya", hidden = true)
-        assertEquals("Maya is hidden but still running", title(n))
-        assertTrue(text(n).contains("Stop"))
+        assertEquals("Maya is hidden but still running. Tap Show to bring her back or Stop to end.", text(n))
+        assertEquals(
+            "Maya is hidden but still running. Tap Show to bring her back or Stop to end.",
+            n.extras.getCharSequence(android.app.Notification.EXTRA_BIG_TEXT).toString(),
+        )
+        assertEquals("Maya is hidden", title(n))
         assertEquals(listOf("Show", "Stop"), n.actions.map { it.title.toString() })
         n.actions.forEach { assertTrue(it.title.toString(), it.actionIntent.isImmutable) }
         assertTrue(n.contentIntent.isImmutable)
         assertTrue(n.flags and android.app.Notification.FLAG_ONGOING_EVENT != 0)
+    }
+
+    @Test fun hiddenNotificationUsesTheSelectedCompanionsName() {
+        val n = OverlayService.buildNotification(app, "Juno", hidden = true)
+        assertEquals("Juno is hidden but still running. Tap Show to bring her back or Stop to end.", text(n))
     }
 
     @Test fun visibleNotificationHasHideAndStop() {
@@ -86,7 +95,8 @@ class OverlayFollowupsTest {
         assertFalse(shadowOf(s).isStoppedBySelf)
         assertFalse(shadowOf(s).isForegroundStopped)
         val n = shadowOf(s).lastForegroundNotification!!
-        assertTrue(title(n).endsWith("is hidden but still running"))
+        val name = ChatSession.get(app).companionName.value
+        assertEquals("$name is hidden but still running. Tap Show to bring her back or Stop to end.", text(n))
         assertEquals(listOf("Show", "Stop"), n.actions.map { it.title.toString() })
         command(s, OverlayService.ACTION_SHOW)
         assertEquals(listOf("Hide", "Stop"), shadowOf(s).lastForegroundNotification!!.actions.map { it.title.toString() })
@@ -97,6 +107,77 @@ class OverlayFollowupsTest {
         command(s, OverlayService.ACTION_HIDE)
         command(s, OverlayService.ACTION_STOP)
         assertTrue(shadowOf(s).isStoppedBySelf)
+    }
+
+    // ---- Stop turns the switch off and keeps it off ----
+
+    private fun switchedOn(): OverlayPrefs = OverlayPrefs(app).apply { enabled = true }
+
+    @Test fun stopFromTheNotificationTurnsTheSwitchOffAndPersistsIt() {
+        val prefs = switchedOn()
+        val s = start()
+        command(s, OverlayService.ACTION_STOP)
+        assertFalse(prefs.enabled)
+        assertFalse(OverlayPrefs(app).enabled) // a fresh read: persisted, not just in memory
+        val ctl = OverlayController(app, canDraw = { true }, service = CountingStarter())
+        assertFalse(ctl.isOn())
+    }
+
+    @Test fun afterStopOpeningTheAppDoesNotBringHerBack() {
+        switchedOn()
+        val s = start()
+        command(s, OverlayService.ACTION_STOP)
+        val starter = CountingStarter()
+        OverlayController(app, canDraw = { true }, service = starter).onAppOpened()
+        assertEquals(0, starter.starts)
+    }
+
+    @Test fun stopFromTheMenuOrTheDismissTargetAlsoTurnsTheSwitchOff() {
+        val prefs = switchedOn()
+        val s = start()
+        val b = s.machineForTest.bounds
+        // Drag her onto the × target: same Stop as the menu's (both call stopMaya).
+        s.routerForTest.dispatch(OverlayGesture.DragStart(100f, 100f))
+        s.routerForTest.dispatch(OverlayGesture.DragEnd(b.screenW / 2f, b.floorY - 56 * app.resources.displayMetrics.density * 1.5f, false))
+        assertTrue(shadowOf(s).isStoppedBySelf)
+        assertFalse(prefs.enabled)
+    }
+
+    @Test fun stopBeforeTheServiceIsReadyStillTurnsTheSwitchOff() {
+        val prefs = switchedOn()
+        ShadowSettings.setCanDrawOverlays(false) // onCreate bails out before building her
+        val c = Robolectric.buildService(OverlayService::class.java).create()
+        controller = c
+        c.get().onStartCommand(Intent(app, OverlayService::class.java).setAction(OverlayService.ACTION_STOP), 0, 1)
+        assertFalse(prefs.enabled)
+    }
+
+    @Test fun hideDoesNotTouchTheSwitch() {
+        val prefs = switchedOn()
+        val s = start()
+        command(s, OverlayService.ACTION_HIDE)
+        assertTrue(prefs.enabled)
+    }
+
+    @Test fun userCanTurnHerBackOnAfterStop() {
+        switchedOn()
+        val s = start()
+        command(s, OverlayService.ACTION_STOP)
+        val starter = CountingStarter()
+        val ctl = OverlayController(app, canDraw = { true }, service = starter)
+        assertEquals(OverlayController.Result.Started, ctl.setEnabled(true))
+        assertTrue(OverlayPrefs(app).enabled)
+        assertEquals(1, starter.starts)
+    }
+
+    private class CountingStarter : OverlayServiceStarter {
+        var starts = 0
+
+        override fun start() {
+            starts++
+        }
+
+        override fun stop() = Unit
     }
 
     // ---- a) the overlay never records audio ----
@@ -176,23 +257,61 @@ class OverlayFollowupsTest {
         assertTrue(started!!.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
     }
 
-    @Test fun serviceLongPressWithNoHookOpensPushToTalk() {
+    private fun longPress(s: OverlayService) {
+        s.routerForTest.dispatch(OverlayGesture.LongPressStart)
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    @Test fun serviceLongPressOpensPushToTalkWithNoHook() {
         registerPushToTalkScreen()
         val s = start()
         shadowOf(app).clearNextStartedActivities()
-        s.routerForTest.dispatch(OverlayGesture.LongPressStart)
-        s.routerForTest.dispatch(OverlayGesture.LongPressEnd)
+        longPress(s) // fires at 450 ms: the screen opens now, not on release
         val i = shadowOf(app).nextStartedActivity
         assertEquals(OverlayHooks.ACTION_PUSH_TO_TALK, i.action)
+        assertEquals(app.packageName, i.`package`)
         assertTrue(i.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
+        s.routerForTest.dispatch(OverlayGesture.LongPressEnd)
+        assertNull(shadowOf(app).nextStartedActivity) // once per press
     }
 
-    @Test fun serviceLongPressWithNoHookAndNoScreenDoesNotCrash() {
+    @Test fun serviceLongPressOpensPushToTalkEvenWithAHookAndStillCallsTheHook() {
+        registerPushToTalkScreen()
+        val calls = mutableListOf<String>()
+        OverlayHooks.voice =
+            object : com.kokannadian.companion.core.overlay.OverlayVoiceHook {
+                override fun onLongPressStart(anchor: com.kokannadian.companion.core.overlay.OverlayAnchor) {
+                    calls += "start"
+                }
+
+                override fun onLongPressEnd() {
+                    calls += "end"
+                }
+
+                override fun onCancel() {
+                    calls += "cancel"
+                }
+            }
         val s = start()
         shadowOf(app).clearNextStartedActivities()
-        s.routerForTest.dispatch(OverlayGesture.LongPressStart)
+        longPress(s)
+        assertEquals(OverlayHooks.ACTION_PUSH_TO_TALK, shadowOf(app).nextStartedActivity.action)
         s.routerForTest.dispatch(OverlayGesture.LongPressEnd)
+        assertEquals(listOf("start", "end"), calls)
+    }
+
+    @Test fun serviceLongPressWithNoScreenShowsVoiceNotReadyAndDoesNotCrash() {
+        val s = start()
+        shadowOf(app).clearNextStartedActivities()
+        longPress(s)
         assertNull(shadowOf(app).nextStartedActivity)
+        assertEquals("Voice chat isn't ready yet", app.getString(com.kokannadian.companion.R.string.overlay_voice_not_ready))
+        assertEquals("Voice chat isn't ready yet", s.lastBubbleTextForTest)
+        s.routerForTest.dispatch(OverlayGesture.LongPressEnd)
+    }
+
+    @Test fun pushToTalkActionValueIsFixedForCompanionVoice() {
+        assertEquals("com.kokannadian.companion.action.PUSH_TO_TALK", OverlayHooks.ACTION_PUSH_TO_TALK)
     }
 
     // ---- 2) avatar-set lookup ----

@@ -5,8 +5,10 @@
     <string name="overlay_notification_title">%1$s is on your home screen</string>
     <string name="overlay_notification_text">Tap to chat. Hide or stop her any time.</string>
     <!-- Hidden: the service keeps running so Show works; say so plainly (STORE.md §1.4). -->
-    <string name="overlay_notification_title_hidden">%1$s is hidden but still running</string>
-    <string name="overlay_notification_text_hidden">Tap Show to bring her back, or Stop to turn the overlay off.</string>
+    <string name="overlay_notification_title_hidden">%1$s is hidden</string>
+    <string name="overlay_notification_text_hidden">%1$s is hidden but still running. Tap Show to bring her back or Stop to end.</string>
+    <!-- Long-press when no app screen handles OverlayHooks.ACTION_PUSH_TO_TALK yet (Companion Voice ships it). -->
+    <string name="overlay_voice_not_ready">Voice chat isn\'t ready yet</string>
     <string name="overlay_action_hide">Hide</string>
     <string name="overlay_action_show">Show</string>
     <string name="overlay_action_stop">Stop</string>

@@ -83,6 +83,10 @@ class OverlayService :
 
     @VisibleForTesting internal val machineForTest: OverlayStateMachine get() = machine
 
+    /** The last text asked of [showBubble], shown or not (tests). */
+    @VisibleForTesting internal var lastBubbleTextForTest: String? = null
+        private set
+
     private lateinit var mayaRoot: FrameLayout
     private lateinit var sprite: OverlaySpriteView
     private lateinit var mayaParams: WindowManager.LayoutParams
@@ -173,11 +177,14 @@ class OverlayService :
         flags: Int,
         startId: Int,
     ): Int {
+        if (intent?.action == ACTION_STOP) {
+            stopMaya()
+            return START_NOT_STICKY
+        }
         if (!::machine.isInitialized) return START_NOT_STICKY
         when (intent?.action) {
             ACTION_HIDE -> setHidden(true)
             ACTION_SHOW -> setHidden(false)
-            ACTION_STOP -> stopMaya()
         }
         return START_NOT_STICKY
     }
@@ -224,9 +231,13 @@ class OverlayService :
         applyConditions()
     }
 
+    /** Stop (notification, menu or ×): the switch goes off and stays off until the user turns her back on. */
     private fun stopMaya() {
-        router.dispatch(classifier.cancel())
-        router.abortVoice()
+        if (::machine.isInitialized) {
+            router.dispatch(classifier.cancel())
+            router.abortVoice()
+        }
+        switchOff(this)
         stopSelf()
     }
 
@@ -417,9 +428,14 @@ class OverlayService :
         startActivity(openChatIntent(this))
     }
 
-    /** Long-press released with no voice hook set: hand the press to the app's push-to-talk screen (it records, not us). */
+    /**
+     * Long-press fired: hand the press to the app's push-to-talk screen (it records, never this service). Until
+     * Companion Voice ships that screen nothing resolves, so say so in her bubble instead of crashing.
+     */
     override fun onPushToTalk() {
-        startPushToTalk(this) { startActivity(it) }
+        if (!startPushToTalk(this) { startActivity(it) }) {
+            showBubble(getString(R.string.overlay_voice_not_ready), VOICE_NOT_READY_MS)
+        }
     }
 
     // ---- × target ----
@@ -475,6 +491,7 @@ class OverlayService :
         text: String,
         durationMs: Long,
     ) {
+        lastBubbleTextForTest = text
         main.post {
             if (!mayaAdded) return@post
             removeBubble()
@@ -668,6 +685,7 @@ class OverlayService :
         private const val BUBBLE_MAX_LINES = 3
         private const val OPEN_CHAT_DELAY_MS = 300L
         private const val MENU_TIMEOUT_MS = 6_000L
+        internal const val VOICE_NOT_READY_MS = 3_000L
         private const val LEGACY_NAV_DP = 48
         private const val LEGACY_STATUS_DP = 24
         private const val DISMISS_IDLE = 0xCC444444.toInt()
@@ -677,6 +695,13 @@ class OverlayService :
         fun start(context: Context) {
             if (!Settings.canDrawOverlays(context)) return
             ContextCompat.startForegroundService(context, Intent(context, OverlayService::class.java))
+        }
+
+        /** Persists the overlay switch as off (and drops a half-finished turn-on), as the toggle's Off does. */
+        internal fun switchOff(context: Context) {
+            val prefs = OverlayPrefs(context)
+            prefs.enabled = false
+            prefs.pendingGrant = false
         }
 
         fun stop(context: Context) {
@@ -752,6 +777,12 @@ class OverlayService :
                 } else {
                     NotificationCompat.Action(0, context.getString(R.string.overlay_action_hide), servicePending(context, ACTION_HIDE, 2))
                 }
+            val text =
+                if (hidden) {
+                    context.getString(R.string.overlay_notification_text_hidden, companionName)
+                } else {
+                    context.getString(R.string.overlay_notification_text)
+                }
             return NotificationCompat
                 .Builder(context, CHANNEL_ID)
                 .setSmallIcon(ActionsR.drawable.ic_stat_companion)
@@ -760,9 +791,9 @@ class OverlayService :
                         if (hidden) R.string.overlay_notification_title_hidden else R.string.overlay_notification_title,
                         companionName,
                     ),
-                ).setContentText(
-                    context.getString(if (hidden) R.string.overlay_notification_text_hidden else R.string.overlay_notification_text),
-                ).setContentIntent(open)
+                ).setContentText(text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                .setContentIntent(open)
                 .setOngoing(true)
                 .setSilent(true)
                 .setPriority(NotificationCompat.PRIORITY_LOW)

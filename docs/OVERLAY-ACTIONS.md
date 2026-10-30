@@ -51,7 +51,8 @@ The name used below is **Maya** (the avatar). The app's working name is still `A
 ### 1.1 What the user sees
 Maya, about 96 dp tall, walks slowly along the bottom of the screen above the navigation bar, stops, stands, sits
 and idles. She can be dragged. Tapping her opens the chat. Double-tapping her opens a small menu: **Hide**, **Stop Maya**,
-**Open chat**. Long-pressing her (450 ms) is push-to-talk only, owned by Companion Voice (`OverlayHooks.voice`), and
+**Open chat**. Long-pressing her (450 ms) is push-to-talk only: it opens the app's push-to-talk activity
+(`OverlayHooks.ACTION_PUSH_TO_TALK`, owned by Companion Voice; `OverlayHooks.voice` gets start/end/cancel for mood), and
 does nothing while an approval card is pending. Dragging her onto a "×" target that appears at the bottom centre while dragging also stops her
 (the familiar chat-head gesture). A low-importance ongoing notification "Maya is on your screen" carries
 **Hide/Show** and **Stop** actions.
@@ -188,10 +189,10 @@ As built: `OverlayGestureClassifier` (pure Kotlin, GestureDetector semantics) fe
   `onLongPressEnd()` on release, or `onCancel()` if she is dragged, the touch is cancelled, or she is hidden, stopped,
   removed or the screen turns off while held. It never opens the menu. While an approval card is pending (ASKING) a
   long-press calls nothing at all, so speech can never approve a card.
-- No voice hook set: a long-press released normally (not dragged, cancelled or aborted, and no card pending at release)
-  starts the app's own push-to-talk screen, `Intent(OverlayHooks.ACTION_PUSH_TO_TALK)` in this package with
-  `FLAG_ACTIVITY_NEW_TASK`; that screen (owned by Companion Voice) is where recording happens. If no activity handles
-  the action yet, nothing happens. The overlay service never records: its FGS is `specialUse` only, and
+- Every long-press, the moment it fires at 450 ms (and only while no card is pending), also starts the app's own
+  push-to-talk activity, `Intent(OverlayHooks.ACTION_PUSH_TO_TALK)` with `setPackage(own package)` and
+  `FLAG_ACTIVITY_NEW_TASK`, hook or not; that screen (owned by Companion Voice, a non-exported intent-filter) is where
+  recording happens. If no activity resolves yet she shows the bubble "Voice chat isn't ready yet". The overlay service never records: its FGS is `specialUse` only, and
   `scripts/check-permissions.sh` fails if it gains another type or the app declares `FOREGROUND_SERVICE_MICROPHONE`.
 - `ACTION_CANCEL` → treat as release.
 - The view is `importantForAccessibility = yes` with `contentDescription = "Maya. Tap to chat, double-tap for options, drag to move."`
@@ -428,7 +429,7 @@ deterministic recipes rather than open-ended LLM control. **Ping the lead before
 | Permission | Kind | Why | Module |
 |---|---|---|---|
 | `INTERNET` | normal | model download (existing); `download_file` | `:chat` (existing) |
-| `RECORD_AUDIO` | runtime | push-to-talk (existing). The overlay only listens while the user is holding a long-press (push-to-talk, owned by Companion Voice), never while an approval card is pending; the overlay itself records nothing. No `microphone` FGS type | `:voice` (existing) |
+| `RECORD_AUDIO` | runtime | push-to-talk (existing), only in the app's push-to-talk activity that a long-press opens (owned by Companion Voice), never while an approval card is pending; the overlay itself never listens or records. No `microphone` FGS type | `:voice` (existing) |
 | `POST_NOTIFICATIONS` | runtime (33+) | reminders; overlay notification | `:actions` / `:app` |
 | `SCHEDULE_EXACT_ALARM` | special, user-granted | exact reminders, **inexact fallback if denied** | `:actions` (M1 PR) |
 | `RECEIVE_BOOT_COMPLETED` | normal | reschedule reminders (not used to start the overlay) | `:actions` (M1 PR) |
