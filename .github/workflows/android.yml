@@ -37,6 +37,9 @@ jobs:
       - name: Doc links resolve (relative links and #anchors in docs/ and README.md)
         run: scripts/check-doc-links.sh
 
+      - name: verify.sh env guard self-test (COMPANION_BUILD_DIR must not reach Gradle)
+        run: scripts/verify.sh --self-test
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
