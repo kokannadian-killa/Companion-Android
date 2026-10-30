@@ -8,7 +8,7 @@ It builds on two docs and doesn't replace them:
 - [CLOSED-TEST-PLAN.md](CLOSED-TEST-PLAN.md): Play's rules, tester numbers, the 14-day schedule and the feedback template.
 - [TEST_APK.md](TEST_APK.md): the phone checklist. The smoke run S1–S9 comes from there.
 
-**Placeholders.** Each one waits on a decision in [KO-DECISIONS](KO-DECISIONS.md#1-before-the-closed-test-18-items). Don't send the invite until all four are filled.
+**Placeholders.** Each one waits on a decision in [KO-DECISIONS](KO-DECISIONS.md#1-before-the-closed-test-19-items). Don't send the invite until all four are filled.
 
 | Placeholder | What it is | KO-DECISIONS item |
 |---|---|---|
