@@ -34,13 +34,14 @@ unless chat-native changes its lines.
      exact release commit with a clean tree (same `<base>+<sha>` and build time, since `BUILD_TIME` is the HEAD commit time),
      or use `:app:testPlayReleaseUnitTest`. Release enforces licensing (`LICENSING_ENFORCED`), so check the trial or paywall
      doesn't change the chat frames. If neither is possible, note in CAPTIONS.md that the footer is from commit X.
-4. **Disk and Gradle rules:** at least 8192 MiB free (`df --output=avail -B1M /workspace`), under the verify lock,
+4. **Disk and Gradle rules:** at least 8192 MiB free (`df --output=avail -B1M /workspace`) and MemAvailable at least
+   4096 MiB (`scripts/verify.sh --mem-check`), under the verify lock,
    `--no-daemon`, in-process Kotlin, with your own build root.
 
 ## Commands
 
 ```sh
-source /workspace/companion/env.sh && companion_disk_ok
+source /workspace/companion/env.sh && companion_disk_ok && scripts/verify.sh --mem-check
 BR=/workspace/companion/build-retake        # your own build root; verify.sh writes verify-init.gradle there
 CAP=/workspace/companion/retake-cap && mkdir -p "$CAP"
 # one frame at a time (or all four test names in one run):
