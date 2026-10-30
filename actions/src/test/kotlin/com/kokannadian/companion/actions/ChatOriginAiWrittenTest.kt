@@ -102,7 +102,11 @@ class ChatOriginAiWrittenTest {
             val s = session()
             s.chat.send("remind me in 30 minutes to call mom")
             assertEquals(CallOrigin.USER, s.card()?.origin)
-            assertTrue(s.g.store.all().isEmpty()) // nothing saved before Allow
+            assertTrue(
+                s.g.store
+                    .all()
+                    .isEmpty(),
+            ) // nothing saved before Allow
             s.allow()
             assertFalse(s.onlyReminder().aiWritten)
         }
@@ -139,7 +143,12 @@ class ChatOriginAiWrittenTest {
             s.modelCalls(ToolNames.SET_REMINDER, """{"text":"call dad","in_minutes":45}""")
             assertNull(s.card()) // no card: both ran right away
             // all() is sorted by trigger time: the parser's (30 min) first, then the model's (45 min).
-            assertEquals(listOf(false, true), s.g.store.all().map { it.aiWritten })
+            assertEquals(
+                listOf(false, true),
+                s.g.store
+                    .all()
+                    .map { it.aiWritten },
+            )
         }
 
     @Test fun permissionStepAfterAllowKeepsTheOrigin() =
