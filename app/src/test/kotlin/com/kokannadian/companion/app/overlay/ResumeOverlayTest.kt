@@ -52,6 +52,7 @@ class ResumeOverlayTest {
     private val timerArgs = """{"seconds":300}"""
 
     @Before fun setUp() {
+        pinAvatarClock(10) // daytime (#73)
         ShadowSettings.setCanDrawOverlays(true)
         settle()
         clearCards()
@@ -60,6 +61,7 @@ class ResumeOverlayTest {
     }
 
     @After fun tearDown() {
+        unpinAvatarClock()
         runCatching { service?.destroy() }
         repeat(chatStarted) { ChatForeground.onStop() }
         clearCards()
