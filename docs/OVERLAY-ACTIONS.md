@@ -475,3 +475,17 @@ Each step is a small PR to `main`, after the M1 reminders PR (`feature/actions-r
    Art intend to add them to `AvatarState`?
 9. **Play flavor split**: create `play`/`direct` product flavors now (so the overlay can be compiled out if `specialUse`
    is rejected, and any future accessibility work stays out of the Play manifest), or later at M4?
+
+## Lead decisions (2026-10-29, signed off)
+
+Build order: the reminders PR, then a small `:core` approvals PR (`feature/core-approvals`), then the overlay.
+
+1. **`:core` change:** yes, as its own PR. `requiresConfirmation` defaults to true, and the PR adds `approvalSummary`, `ApprovalRequest`/`Approval` and an approval-checked `ToolRegistry.dispatch`. Every module's affected tests get updated in the same PR so main stays green.
+2. **What counts as approval:** an explicit act on a visible card. That's a tap on Allow, or a typed or spoken "yes" in the chat while that specific card is on screen. The overlay is tap-only. `open_app` and `open_settings` are gated too, since every action is. Each tool has a "don't ask again for this" toggle, off by default and revocable in settings. It's never offered for downloads, calls or calendar writes.
+3. **Timeout:** 2 minutes. An expired approval counts as denied, and Maya says so.
+4. **After a kill or reboot:** for v1 the overlay stays off until the app is opened again. A "show Maya at startup" option comes after the Play review.
+5. **Dragging:** when dropped, she snaps to the nearest edge (bottom by default) and walks along it from there.
+6. **Downloads:** allowed. They go through DownloadManager into Downloads after approval, and the card shows the file name, size and source. Executables (.apk, .so, .dex, .jar) are blocked.
+7. **Where the code lives:** the service goes in `:app` and uses `:avatar`'s renderer. No new module.
+8. **Poses:** use the `AvatarState` names WALK_LEFT, WALK_RIGHT, SIT and STAND, which Art is adding on `feature/avatar-walk`. Placeholders stay until it merges.
+9. **Build flavors:** `play` and `direct` flavors get added in the overlay PR. `play` is the default, and the overlay sits behind a flavor flag so it can be compiled out.
