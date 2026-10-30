@@ -186,13 +186,14 @@ cancels listening and stops speech.
 Actions owns the overlay service, window, touch code, bubble and pose. Voice doesn't touch their gesture or drawing
 code and **sets no `OverlayHooks.voice` hook**.
 
-**How the screen opens** (Actions' feature/overlay-followups, not merged yet): after the 450 ms long-press ends
+**How the screen opens** (Actions' #62): after the 450 ms long-press ends
 normally (no drag or cancel, no approval card pending) and while no voice hook is set, the overlay starts an activity
 with `OverlayHooks.ACTION_PUSH_TO_TALK` = `"com.kokannadian.companion.action.PUSH_TO_TALK"`, package-scoped
 (`setPackage`), with `FLAG_ACTIVITY_NEW_TASK`. `PushToTalkActivity` handles it with an intent-filter (action +
 DEFAULT category) and `exported="false"`, so only this app can start it. If nothing handles the action, the overlay
-shows its own fallback bubble (Actions' string, not ours). Until their PR merges, a long-press on main does nothing.
-TODO: reference `OverlayHooks.ACTION_PUSH_TO_TALK` instead of the literal once it is on main.
+shows its own fallback bubble (Actions' string, not ours). `PushToTalkActivity.ACTION_PUSH_TO_TALK` is just
+`OverlayHooks.ACTION_PUSH_TO_TALK`, so the two can't drift; only the manifest's intent-filter repeats the literal
+(checked by `OverlayVoiceManifestTest`).
 
 Voice installs no hook, because a hook would stop the overlay's launch. The overlay's mood and bubble are left alone.
 This is the simplest option: the reply is shown on the push-to-talk screen, which the user is looking at anyway.

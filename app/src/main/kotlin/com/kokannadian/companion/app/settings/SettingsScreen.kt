@@ -19,8 +19,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,10 +40,10 @@ import com.kokannadian.companion.chat.PersonaPrompt
 import com.kokannadian.companion.chat.report.ReportsRepository
 import com.kokannadian.companion.licensing.Entitlement
 import com.kokannadian.companion.licensing.paywall.paywallTitle
-import com.kokannadian.companion.voice.VoiceController
 import com.kokannadian.companion.voice.android.PiperVoices
 import com.kokannadian.companion.voice.android.VoiceFactory
 import com.kokannadian.companion.voice.android.voiceSettingsRepository
+import com.kokannadian.companion.voice.settings.VoiceSettingsLoaderSection
 import com.kokannadian.companion.voice.settings.VoiceSettingsSection
 import com.kokannadian.companion.voice.settings.VoiceSettingsStateHolder
 
@@ -191,13 +189,8 @@ private fun NameSection(
 private fun VoiceSection() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var voice by remember { mutableStateOf<VoiceController?>(null) }
-    LaunchedEffect(Unit) { voice = VoiceFactory.create(context, scope) }
-    DisposableEffect(Unit) { onDispose { voice?.close() } }
-    val v = voice
-    if (v == null) {
-        Text("Loading voice settings…", style = MaterialTheme.typography.bodyMedium)
-    } else {
+    // Bounded: resolves to the section, or an error with Retry, even if the TTS engine never answers.
+    VoiceSettingsLoaderSection(create = { VoiceFactory.create(context, scope) }) { v ->
         val holder =
             remember(v) {
                 VoiceSettingsStateHolder(
