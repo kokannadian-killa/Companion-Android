@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 # Local merge gate while GitHub Actions is unavailable.
-# Runs `./gradlew assembleDebug test lintDebug :app:lintPlayDebug spotlessCheck` with its own build dir and 2 workers
+# First the doc links gate (scripts/check-doc-links.sh --self-test, then the real check: relative links and #anchors in
+# docs/ and README.md) and the FR copy gate (scripts/check-fr-copy.sh --self-test, then the real check: French overclaims
+# and listing words in docs/fr and values-fr*/strings*.xml). Both run before the lock and Gradle and fail fast: a failure
+# prints the summary and exits 1 without building (skipped with --tests-only, like the other release gates).
+# Then it runs `./gradlew assembleDebug test lintDebug :app:lintPlayDebug spotlessCheck` with its own build dir and 2 workers
 # (--continue, so one failure doesn't hide the others), then the permissions gate (scripts/check-permissions.sh,
 # merged manifest vs docs/DATA_SAFETY.md), the public pages gate (scripts/check-site.sh, site/ vs docs), the bundled
 # notices gate (scripts/check-bundled-notices.sh, Play Billing build), the step refs gate (scripts/check-test-apk-refs.sh,
@@ -11,7 +15,11 @@
 #   --tests-only       run only the unit tests (`test`): no APK, lint, format or release gates (flaky audits;
 #                      add --rerun-tasks to force every test to run again). Not a merge gate.
 #   --no-wait          exit 75 at once if another verify holds the machine-wide lock, instead of waiting
+#   --self-test        check the COMPANION_BUILD_DIR guard (below) without Gradle or the lock, then exit
 #   VERIFY_BUILD_ROOT  where build outputs go (default: <repo>/.verify-build)
+#   COMPANION_BUILD_DIR is ignored: build.gradle.kts would move every build dir there, away from VERIFY_BUILD_ROOT where
+#                      this script reads tests, lint, the manifest and the APK. Gradle runs under
+#                      `env -u COMPANION_BUILD_DIR` (as in check-bundled-notices.sh) and a set value prints one warning.
 #   Source /workspace/companion/env.sh first on the shared box (JDK, SDK, Gradle cache).
 #
 # One verify at a time per machine: every worktree takes an flock on the same absolute path
@@ -25,6 +33,32 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT" || exit 2
 
+# Gradle always runs under this prefix, so COMPANION_BUILD_DIR can't override the init script's build dirs.
+GRADLE_ENV=(env -u COMPANION_BUILD_DIR)
+env_guard_warning() {
+  [[ -n "${COMPANION_BUILD_DIR:-}" ]] || return 0
+  echo "verify.sh: WARNING: ignoring COMPANION_BUILD_DIR=$COMPANION_BUILD_DIR (Gradle runs without it); results go to VERIFY_BUILD_ROOT=${VERIFY_BUILD_ROOT:-$ROOT/.verify-build}" >&2
+}
+
+if [[ "${1:-}" == "--self-test" ]]; then
+  F=0
+  check() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; F=$((F + 1)); fi; }
+  W="$(COMPANION_BUILD_DIR=/tmp/dummy-cbd VERIFY_BUILD_ROOT=/tmp/dummy-vbr env_guard_warning 2>&1)"
+  check "set COMPANION_BUILD_DIR prints one warning naming it and VERIFY_BUILD_ROOT" \
+    '[[ "$W" == *"WARNING: ignoring COMPANION_BUILD_DIR=/tmp/dummy-cbd"*"VERIFY_BUILD_ROOT=/tmp/dummy-vbr"* && $(printf "%s\n" "$W" | wc -l) -eq 1 ]]'
+  W="$(env -u COMPANION_BUILD_DIR bash -c "$(declare -f env_guard_warning); ROOT=/r; env_guard_warning" 2>&1)"
+  check "unset COMPANION_BUILD_DIR prints nothing" '[[ -z "$W" ]]'
+  W="$(COMPANION_BUILD_DIR="" env_guard_warning 2>&1)"
+  check "empty COMPANION_BUILD_DIR (ignored by build.gradle.kts too) prints nothing" '[[ -z "$W" ]]'
+  check "COMPANION_BUILD_DIR is absent from the Gradle env" \
+    '! COMPANION_BUILD_DIR=/tmp/dummy-cbd "${GRADLE_ENV[@]}" printenv COMPANION_BUILD_DIR >/dev/null'
+  BARE="$(grep -nE '^[^#]*\./gradlew ' "${BASH_SOURCE[0]}" | grep -vF '"${GRADLE_ENV[@]}" ./gradlew' | grep -vF 'spotlessApply')"
+  check "every Gradle run in verify.sh starts with \"\${GRADLE_ENV[@]}\"" '[[ -z "$BARE" ]]'
+  [[ -n "$BARE" ]] && echo "     $BARE"
+  if [[ $F -eq 0 ]]; then echo "RESULT: ✅ self-test: 5 of 5 env guard cases behave as expected"; exit 0; fi
+  echo "RESULT: ❌ self-test: $F of 5 env guard cases failed"; exit 1
+fi
+
 OUT=""; FAST=0; NO_WAIT=0; TESTS_ONLY=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -35,6 +69,60 @@ while [[ $# -gt 0 ]]; do
     *) break ;;
   esac
 done
+env_guard_warning
+
+SHA="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
+BRANCH="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknown)"
+DIRTY=""; [[ -n "$(git status --porcelain 2>/dev/null)" ]] && DIRTY=" (uncommitted changes)"
+
+# Doc links gate: every relative Markdown link and #anchor in docs/ and README.md must resolve. Runs before the lock
+# and Gradle (no build needed, takes seconds) and fails fast, so a broken link never waits for or costs a full build.
+if [[ $TESTS_ONLY -eq 1 ]]; then
+  DOCLINK_RC=0; DOCLINK_LINE="skipped (--tests-only)"; FRCOPY_RC=0; FRCOPY_LINE="skipped (--tests-only)"
+else
+# The checker's own self-test first (temp fixtures with good and bad links, anchors and skipped code/comments).
+DOCLINK_SELF_OUT="$("$ROOT/scripts/check-doc-links.sh" --self-test 2>&1)"; DOCLINK_SELF_RC=$?
+DOCLINK_SELF_LINE="$(printf '%s\n' "$DOCLINK_SELF_OUT" | sed -n 's/^RESULT: //p' | tail -1)"
+[[ -z "$DOCLINK_SELF_LINE" ]] && DOCLINK_SELF_LINE="❌ self-test produced no result (exit $DOCLINK_SELF_RC)"
+DOCLINK_OUT="$("$ROOT/scripts/check-doc-links.sh" 2>&1)"; DOCLINK_RC=$?
+DOCLINK_LINE="$(printf '%s\n' "$DOCLINK_OUT" | sed -n 's/^RESULT: //p' | tail -1)"
+[[ -z "$DOCLINK_LINE" ]] && DOCLINK_LINE="❌ check-doc-links.sh produced no result (exit $DOCLINK_RC)"
+DOCLINK_LINE+="; $DOCLINK_SELF_LINE"
+if [[ $DOCLINK_SELF_RC -ne 0 ]]; then
+  DOCLINK_RC=1
+  DOCLINK_OUT+=$'\n\n'"$(printf '%s\n' "$DOCLINK_SELF_OUT" | grep -v '^ok  ')"
+fi
+# FR copy gate, same shape: French overclaims and listing words in docs/fr and values-fr*/strings*.xml (self-test first).
+FRCOPY_SELF_OUT="$("$ROOT/scripts/check-fr-copy.sh" --self-test 2>&1)"; FRCOPY_SELF_RC=$?
+FRCOPY_SELF_LINE="$(printf '%s\n' "$FRCOPY_SELF_OUT" | sed -n 's/^RESULT: //p' | tail -1)"
+[[ -z "$FRCOPY_SELF_LINE" ]] && FRCOPY_SELF_LINE="❌ self-test produced no result (exit $FRCOPY_SELF_RC)"
+FRCOPY_OUT="$("$ROOT/scripts/check-fr-copy.sh" 2>&1)"; FRCOPY_RC=$?
+FRCOPY_LINE="$(printf '%s\n' "$FRCOPY_OUT" | sed -n 's/^RESULT: //p' | tail -1)"
+[[ -z "$FRCOPY_LINE" ]] && FRCOPY_LINE="❌ check-fr-copy.sh produced no result (exit $FRCOPY_RC)"
+FRCOPY_LINE+="; $FRCOPY_SELF_LINE"
+if [[ $FRCOPY_SELF_RC -ne 0 ]]; then
+  FRCOPY_RC=1
+  FRCOPY_OUT+=$'\n\n'"$(printf '%s\n' "$FRCOPY_SELF_OUT" | grep -v '^ok  ')"
+fi
+if [[ $DOCLINK_RC -ne 0 || $FRCOPY_RC -ne 0 ]]; then
+  SUMMARY="$(cat <<MD
+### verify.sh: ❌ FAIL (doc gates; Gradle not run)
+
+| | |
+|---|---|
+| Commit | \`$SHA\` on \`$BRANCH\`$DIRTY |
+| Gradle | not run: a doc gate failed first (fix it, then rerun) |
+| Doc links | $DOCLINK_LINE |
+| FR copy | $FRCOPY_LINE |
+MD
+)"
+  [[ $DOCLINK_RC -ne 0 ]] && SUMMARY+=$'\n\n<details><summary>Doc links (scripts/check-doc-links.sh)</summary>\n\n```\n'"$(printf '%s\n' "$DOCLINK_OUT" | head -60)"$'\n```\n</details>'
+  [[ $FRCOPY_RC -ne 0 ]] && SUMMARY+=$'\n\n<details><summary>FR copy (scripts/check-fr-copy.sh)</summary>\n\n```\n'"$(printf '%s\n' "$FRCOPY_OUT" | head -60)"$'\n```\n</details>'
+  echo "$SUMMARY"
+  [[ -n "$OUT" ]] && echo "$SUMMARY" > "$OUT"
+  exit 1
+fi
+fi
 
 # ---- Machine-wide lock (shared by every worktree: an absolute path, never relative to the repo) ----
 LOCK_FILE="/workspace/companion/.verify.lock"
@@ -92,9 +180,6 @@ trap cleanup EXIT
 trap 'echo "verify.sh: interrupted" >&2; cleanup; exit 130' INT
 trap 'echo "verify.sh: terminated" >&2; cleanup; exit 143' TERM
 
-SHA="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
-BRANCH="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknown)"
-DIRTY=""; [[ -n "$(git status --porcelain 2>/dev/null)" ]] && DIRTY=" (uncommitted changes)"
 START=$(date +%s)
 
 # Only clear old test results, so stale XML can't hide a failure.
@@ -104,7 +189,8 @@ find "$BUILD_ROOT" \( -path '*/reports/lint-results-debug.*' -o -path '*/reports
 # fd 9 (the lock) is closed for Gradle so nothing it forks can keep holding the lock after we exit.
 # kotlin.compiler.execution.strategy=in-process: compile Kotlin inside the single-use Gradle JVM, so no
 # KotlinCompileDaemon is started (or reused from another agent) and none outlives the run.
-./gradlew --no-daemon --max-workers=2 --init-script "$INIT" \
+# COMPANION_BUILD_DIR is dropped (GRADLE_ENV) so build.gradle.kts can't move the build dirs out of BUILD_ROOT.
+"${GRADLE_ENV[@]}" ./gradlew --no-daemon --max-workers=2 --init-script "$INIT" \
   --project-cache-dir "$BUILD_ROOT/.gradle-project" --continue \
   -Pkotlin.compiler.execution.strategy=in-process \
   "${TASKS[@]}" "$@" >"$LOG" 2>&1 9>&- &
@@ -130,7 +216,7 @@ APK="$(find "$BUILD_ROOT" \( -path '*outputs/apk/play/debug/*.apk' -o -path '*ou
 APK_LINE="none produced"
 if [[ -n "$APK" ]]; then
   APK_BYTES="$(stat -c %s "$APK" 2>/dev/null || wc -c < "$APK")"
-  APK_LINE="\`${APK#"$ROOT"/}\` ($(du -h "$APK" | cut -f1); ${APK_BYTES} bytes, $(awk -v b="$APK_BYTES" 'BEGIN { printf "%.1f", b / 1048576 }') MB)"
+  APK_LINE="\`${APK#"$ROOT"/}\` ($(du -h "$APK" | cut -f1); ${APK_BYTES} bytes, $(awk -v b="$APK_BYTES" 'BEGIN { printf "%.1f", b / 1048576 }') MiB)"
 fi
 [[ $TESTS_ONLY -eq 1 ]] && APK_LINE="not built (--tests-only)"
 
@@ -156,7 +242,7 @@ if [[ $FAST -eq 0 ]]; then
       h="${x%.xml}.html"; m="${x#"$BUILD_ROOT"/}"; m="${m%%/reports/*}"
       if grep -qE 'severity="(Error|Fatal)"' "$x"; then LINT_DETAILS+=$'\n'"- :$m lint report: \`${h#"$ROOT"/}\`"; fi
     done
-    [[ -z "$LINT_DETAILS" ]] && LINT_DETAILS=$'\n'"- Lint HTML reports: \`${BUILD_ROOT#"$ROOT"/}/<module>/reports/lint-results-debug.html\` (app: \`lint-results-playDebug.html\`)\`"
+    [[ -z "$LINT_DETAILS" ]] && LINT_DETAILS=$'\n'"- Lint HTML reports: \`${BUILD_ROOT#"$ROOT"/}/<module>/reports/lint-results-debug.html\` (app: \`lint-results-playDebug.html\`)"
   fi
 fi
 
@@ -206,7 +292,7 @@ else
   FMT_LINE="⚠️ not run (see log)"
 fi
 
-if [[ $RC -eq 0 && $FAILED -eq 0 && $PERM_RC -eq 0 && $SITE_RC -eq 0 && $NOTICE_RC -eq 0 && $STEPREF_RC -eq 0 ]]; then RESULT="✅ PASS"; else RESULT="❌ FAIL"; fi
+if [[ $RC -eq 0 && $FAILED -eq 0 && $PERM_RC -eq 0 && $SITE_RC -eq 0 && $NOTICE_RC -eq 0 && $STEPREF_RC -eq 0 && $DOCLINK_RC -eq 0 && $FRCOPY_RC -eq 0 ]]; then RESULT="✅ PASS"; else RESULT="❌ FAIL"; fi
 
 SUMMARY="$(cat <<MD
 ### verify.sh: $RESULT
@@ -221,6 +307,8 @@ SUMMARY="$(cat <<MD
 | Public pages | $SITE_LINE |
 | Bundled notices | $NOTICE_LINE |
 | Step refs | $STEPREF_LINE |
+| Doc links | $DOCLINK_LINE |
+| FR copy | $FRCOPY_LINE |
 | Format | $FMT_LINE |
 | Debug APK | $APK_LINE |
 MD

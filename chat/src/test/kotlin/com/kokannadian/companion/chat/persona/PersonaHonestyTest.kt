@@ -36,6 +36,52 @@ class PersonaHonestyTest {
     private val args = ToolResultSamples.args
     private val addedOrBooked = Regex("""\b(?:added|booked)\b""", RegexOption.IGNORE_CASE)
 
+    /** What the calendar tool can never say (it only opens a pre-filled screen): QA's bug after #119 on main. */
+    private val calendarOverclaim = Regex("""\b(?:added|booked|on your calendar)\b""", RegexOption.IGNORE_CASE)
+
+    private fun assertNoCalendarOverclaim(
+        where: String,
+        line: String,
+    ) = assertFalse("$where: $line", calendarOverclaim.containsMatchIn(line))
+
+    /** Every line the user can see for the calendar tool, outside the ChatController. */
+    private fun calendarLines(
+        v: Int,
+        flirty: Boolean,
+    ): List<String> {
+        val tool = ToolNames.ADD_CALENDAR_EVENT
+        val a = args.getValue(tool)
+        return listOf(
+            lines.success(tool, a, ToolResultSamples.ok(tool), v, flirty),
+            lines.success(tool, a, ToolResult.failure("No calendar app"), v, flirty),
+            lines.confirmPrompt(tool, a),
+            lines.confirmPrompt(tool, "{}"),
+            lines.resumePrompt("Calendar", tool, a),
+            lines.failure(tool, "No calendar app", v),
+            lines.failure(tool, null, v),
+            lines.permissionPrompt("android.permission.WRITE_CALENDAR"),
+            lines.permissionPrompt("android.permission.READ_CALENDAR"),
+            lines.approvalExpired("open your calendar with \"Dentist\" filled in for 3:00 PM tomorrow"),
+            lines.askFor(tool, "start"),
+            lines.askFor(tool, "title"),
+        )
+    }
+
+    @Test fun `the calendar overclaim check has no false positives on the honest wording`() {
+        listOf("ready for you to save", "I opened your calendar", "Want me to open your calendar with", "access your calendar")
+            .forEach { assertFalse(it, calendarOverclaim.containsMatchIn(it)) }
+        listOf("Added!", "Booked: Dentist", "Dentist is on your calendar", "\"Dentist\" is ON YOUR CALENDAR now", "I've added it")
+            .forEach { assertTrue(it, calendarOverclaim.containsMatchIn(it)) }
+    }
+
+    @Test fun `no calendar line says added, booked or on your calendar, flirting on or off`() {
+        for (flirty in listOf(false, true)) {
+            for (v in 0 until 6) {
+                calendarLines(v, flirty).forEach { assertNoCalendarOverclaim("v$v flirty=$flirty", it) }
+            }
+        }
+    }
+
     @Test fun `calendar line says opened and ready to save, never added or booked`() {
         val a = args.getValue(ToolNames.ADD_CALENDAR_EVENT)
         val r = ToolResultSamples.ok(ToolNames.ADD_CALENDAR_EVENT)
@@ -48,7 +94,7 @@ class PersonaHonestyTest {
                 assertTrue(l, l.contains("Dentist"))
                 assertFalse(l, addedOrBooked.containsMatchIn(l))
                 assertFalse(l, ToolOutcome.claimsCompletion(l))
-                assertFalse(l, l.contains("on your calendar for") || l.contains("is on your calendar"))
+                assertNoCalendarOverclaim("v$v flirty=$flirty", l)
             }
         }
     }
@@ -180,8 +226,9 @@ class PersonaHonestyTest {
         ) = LlmReply("Sounds good.")
     }
 
-    @Test fun `every companion shows the opened line for the calendar, flirting on or off`() =
+    @Test fun `every companion shows the opened line for the calendar and never added, booked or on your calendar, flirting on or off`() =
         runTest {
+            assertEquals("all four companions, gated or not", 4, CompanionRoster.all.size)
             for (p in CompanionRoster.all) {
                 for (flirting in listOf(false, true)) {
                     val prompt = File("src/main/assets/${p.personaPrompt}").readText()
@@ -197,10 +244,10 @@ class PersonaHonestyTest {
                         )
                     val ask = c.send("add dentist to my calendar tomorrow at 3pm")
                     assertTrue("${p.id}: $ask", c.state.value.pending is PendingAction.Confirm)
-                    assertFalse("${p.id}: $ask", addedOrBooked.containsMatchIn(ask))
+                    assertNoCalendarOverclaim("${p.id} flirting=$flirting ask", ask)
                     val done = c.respondToConfirmation(accept = true)
                     assertTrue("${p.id}: $done", done.contains("ready for you to save"))
-                    assertFalse("${p.id}: $done", addedOrBooked.containsMatchIn(done))
+                    assertNoCalendarOverclaim("${p.id} flirting=$flirting done", done)
                     assertFalse("${p.id}: $done", ToolOutcome.claimsCompletion(done))
                 }
             }

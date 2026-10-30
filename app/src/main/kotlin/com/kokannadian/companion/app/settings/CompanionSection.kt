@@ -38,10 +38,14 @@ import kotlin.math.roundToInt
  * Settings: who you're chatting with (the picker), the selected companion's own two style sliders (saved per
  * companion), the separate flirting opt-in and the AI notice. In a test build without the native chat model
  * ([ChatBackendKind.PLACEHOLDER]) the style and flirting lines say what they do there (`*_placeholder` strings).
+ *
+ * @param selectableCount how many companions can be picked ([CompanionRoster.selectable]); with one (roster gate:
+ *   Maya only) the style text doesn't mention other companions' styles. The placeholder line never does.
  */
 @Composable
 fun CompanionSection(
     settings: CompanionSettings,
+    selectableCount: Int = CompanionRoster.selectable.size,
     backend: ChatBackendKind = ChatBuild.backendKind,
 ) {
     val placeholder = backend == ChatBackendKind.PLACEHOLDER
@@ -62,7 +66,15 @@ fun CompanionSection(
         val shownName = names[selected.id] ?: selected.defaultName
         Text(stringResource(R.string.companion_style_title), style = MaterialTheme.typography.titleSmall)
         Text(
-            stringResource(if (placeholder) R.string.companion_style_for_placeholder else R.string.companion_style_for, shownName),
+            stringResource(
+                when {
+                    placeholder -> R.string.companion_style_for_placeholder
+                    selectableCount > 1 -> R.string.companion_style_for
+                    else -> R.string.companion_style_for_single
+                },
+                shownName,
+            ),
+            Modifier.testTag("style-for"),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

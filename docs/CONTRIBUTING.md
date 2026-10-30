@@ -18,6 +18,8 @@ cd /workspace/companion/wt-<team>
 COMPANION_BUILD_DIR=/workspace/companion/build-<team> ./gradlew --max-workers=2 assembleDebug test
 ```
 - Always use **your own build dir** (`COMPANION_BUILD_DIR`) and **`--max-workers=2`** (and `-j 2` / `NINJA_JOBS=2` for anything native).
+- `scripts/verify.sh` ignores `COMPANION_BUILD_DIR` (it warns once and runs Gradle under `env -u COMPANION_BUILD_DIR`):
+  set `VERIFY_BUILD_ROOT` for its build dir instead. `scripts/verify.sh --self-test` checks that guard without Gradle.
 - Only kill processes you started. Stop if free disk drops below 8 GB (`companion_disk_ok` in env.sh).
 - Never write under `/workspace/lillith` or `/workspace/lifecraft` (the JDK there is used read-only).
 
@@ -74,6 +76,24 @@ tests switch on automatically once `com.kokannadian.companion.chat.safety.Keywor
 - **Renumbering is QA's job:** ask QA. QA updates every reference and adds a row to TEST_APK Appendix B.
 - `scripts/check-test-apk-refs.sh` (in `verify.sh` and CI) fails on duplicate, missing or out-of-order steps, smoke IDs
   and Parts, and on refs to steps that don't exist. `--self-test` checks the checker itself.
+
+## Docs: links
+- Link other docs by their **repo path** (`[Safety protocol](SAFETY.md)`, `[C10](KO-DECISIONS.md#…)`), never by a site
+  page (`safety.html`): `scripts/build-site.py` turns links to the published sources (PRIVACY, SAFETY, SUPPORT,
+  SUPPORT-FAQ) into links to their page and shows other doc links as plain text.
+- `scripts/check-doc-links.sh` (in `verify.sh`, where it runs first and stops the run before Gradle, and in CI) fails,
+  with file:line, on any relative link in `docs/` (including `docs/fr`) or `README.md` whose file or directory doesn't
+  exist, or whose `#anchor` matches no heading (GitHub slugs, `-1`/`-2` for repeats) or `<a id>`/`<a name>` in the
+  target. It skips web, `mailto:` and `tel:` links and anything in code or HTML
+  comments. `--self-test` checks the checker itself.
+
+## Docs: French copy
+- `scripts/check-fr-copy.sh` (in `verify.sh` right after the doc links gate, also before Gradle, and in CI) fails, with
+  file:line, on French forms of the in-app banned phrases (`ReleaseCopyCheckTest`) anywhere in `docs/fr` or a
+  `values-fr*/strings*.xml`, on the `docs/LISTING.md` §1.6 words inside the copy blocks of `docs/fr/LISTING.md`, and on
+  unknown `{{placeholders}}`. Matching ignores case and accents. It skips HTML comments, inline code and tagged fences.
+- A line that quotes a banned phrase on purpose gets `<!-- fr-copy: quoted -->`; real copy owned elsewhere goes in its
+  `KNOWN_PENDING` with an owner. Both are printed on every run, and stale ones fail. `--self-test` checks the checker.
 
 ## Secrets: never commit
 No keystores, signing configs with passwords, API keys, tokens, `.env`, `google-services.json`, or model weights (`*.gguf`).

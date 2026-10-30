@@ -85,13 +85,11 @@ class ReleaseCopyCheckTest {
          * TEMPORARY: overclaims on `main` @ f819e79 that other teams own. This list may only shrink: each entry must
          * still match, so a fix fails the test until its entry is deleted here too. (#108, companion copy, fixed the
          * Android overlay/push-to-talk/permission entries; feature/chat-native's ToolOutcome persona lines fixed the 4
-         * Persona entries: the calendar line is "opened… ready for you to save", the note line no longer says secrets.)
+         * Persona entries: the calendar line is "opened… ready for you to save", the note line no longer says secrets;
+         * #123, neutral voice settings copy, fixed the 3 Voice entries.)
          */
         val KNOWN_PENDING: List<Pending> =
             listOf(
-                Pending("only on while you hold it", "VoiceSettingsSection.kt", "§6 VoiceSettingsSection.kt:257-258", "Voice"),
-                Pending("talk to her", "VoiceSettingsSection.kt", "§6 VoiceSettingsSection.kt:257", "Voice"),
-                Pending("Read her chat replies", "VoiceSettingsSection.kt", "§3 VoiceSettingsSection.kt:134", "Voice"),
                 Pending("your chat history stays (no place)", "OnboardingContent.kt", "§4 OnboardingContent.kt:52", "Android"),
             )
 

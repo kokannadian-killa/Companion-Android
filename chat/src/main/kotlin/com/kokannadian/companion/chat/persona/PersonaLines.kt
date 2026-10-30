@@ -227,7 +227,7 @@ class PersonaLines(
                 ToolNames.SET_REMINDER -> "set that reminder"
                 ToolNames.SET_ALARM -> "set that alarm"
                 ToolNames.START_TIMER -> "start that timer"
-                ToolNames.ADD_CALENDAR_EVENT -> "open your calendar for that event"
+                ToolNames.ADD_CALENDAR_EVENT -> "open your calendar with that event filled in"
                 ToolNames.CREATE_NOTE -> "save that note"
                 ToolNames.OPEN_APP -> "open that app"
                 ToolNames.GET_APP -> "open the Play Store"

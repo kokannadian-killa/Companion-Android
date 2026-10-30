@@ -15,7 +15,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class OnboardingContentTest {
-    private val intro = listOf(OnboardingPage.ChooseCompanion, OnboardingPage.Hello, OnboardingPage.Abilities, OnboardingPage.Privacy)
+    // Roster gate: Maya is the only selectable companion, so there is no picker page (see the roster tests below).
+    private val intro = listOf(OnboardingPage.Hello, OnboardingPage.Abilities, OnboardingPage.Privacy)
 
     // ---- which steps show, per API level ----
 
@@ -58,9 +59,18 @@ class OnboardingContentTest {
 
     // ---- roster, AI notice, flirting opt-in, Art's spots ----
 
-    @Test fun pickingACompanionIsTheFirstPage() {
-        assertEquals(OnboardingPage.ChooseCompanion, OnboardingPage.pagesFor(34, DENIED, DENIED).first())
+    @Test fun pickingACompanionIsTheFirstPageWhenThereIsAChoice() {
+        assertEquals(OnboardingPage.ChooseCompanion, OnboardingPage.pagesFor(34, DENIED, DENIED, selectableCompanions = 4).first())
         assertTrue(OnboardingPage.ChooseCompanion.body.contains("switch"))
+    }
+
+    @Test fun withOnlyMayaSelectableThereIsNoPickerPage() {
+        assertEquals(1, com.kokannadian.companion.core.companion.CompanionRoster.selectable.size)
+        val pages = OnboardingPage.pagesFor(34, DENIED, DENIED)
+        assertFalse(OnboardingPage.ChooseCompanion in pages)
+        assertEquals(OnboardingPage.Hello, pages.first())
+        assertEquals(intro, OnboardingPage.introFor(1))
+        assertEquals(listOf(OnboardingPage.ChooseCompanion) + intro, OnboardingPage.introFor(2))
     }
 
     @Test fun onboardingSaysOnceThatTheCompanionIsAnAi() {
@@ -115,12 +125,25 @@ class OnboardingContentTest {
     }
 
     @Test fun calendarCopyNeverImpliesReadingIt() {
-        assertEquals("So I can add events you ask for", PermissionCopy.CALENDAR_WHY)
+        assertEquals("So I can open your calendar with the event filled in for you to save", PermissionCopy.CALENDAR_WHY)
         val all =
             (OnboardingPage.Abilities.capabilities.map { it.label } + PermissionCopy.CALENDAR_WHY)
                 .joinToString(" ")
                 .lowercase()
         listOf("coming up", "check", "read", "see your").forEach { assertFalse("implies reading: $it", it in all) }
+    }
+
+    /** add_calendar_event opens the calendar app pre-filled; the user saves it. Never "add events". */
+    @Test fun calendarCopySaysOpenFilledInNotAdd() {
+        val label =
+            OnboardingPage.Abilities.capabilities
+                .single { "calendar" in it.label.lowercase() }
+                .label
+        assertEquals("Open your calendar with the event filled in", label)
+        listOf(label, PermissionCopy.CALENDAR_WHY).forEach {
+            assertFalse(it, Regex("""\badd(ed|s)?\b""", RegexOption.IGNORE_CASE).containsMatchIn(it))
+            assertTrue(it, "filled in" in it)
+        }
     }
 
     @Test fun lateWordingMatchesTheTool() {

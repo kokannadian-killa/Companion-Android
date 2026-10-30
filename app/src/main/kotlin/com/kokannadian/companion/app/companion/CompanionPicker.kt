@@ -32,14 +32,15 @@ import androidx.compose.ui.unit.dp
 import com.kokannadian.companion.R
 import com.kokannadian.companion.chat.compliance.ChatBackendKind
 import com.kokannadian.companion.chat.compliance.ChatBuild
-import com.kokannadian.companion.core.companion.AvatarSets
 import com.kokannadian.companion.core.companion.CompanionProfile
 import com.kokannadian.companion.core.companion.CompanionRoster
 import com.kokannadian.companion.actions.R as ActionsR
 
 /**
- * The four companion cards (onboarding's first page and Settings). One radio group: TalkBack reads each card as
- * "name. vibe", a radio button, and "Selected" / "Not selected". [backend] picks the vibe line ([PlaceholderCopy.vibe]):
+ * The selectable companion cards (onboarding's first page and Settings): [CompanionRoster.selectable], so companions
+ * without their own art never appear (roster gate; Maya only today). One radio group: TalkBack reads each card as
+ * "name. vibe", a radio button, and "Selected" / "Not selected". With a single companion there is nothing to choose,
+ * so the card shows without a radio button or click action. [backend] picks the vibe line ([PlaceholderCopy.vibe]):
  * a test build without the native chat model notes that the personality comes with the model.
  */
 @Composable
@@ -48,13 +49,17 @@ fun CompanionPicker(
     names: Map<String, String>,
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
-    roster: List<CompanionProfile> = CompanionRoster.all,
+    roster: List<CompanionProfile> = CompanionRoster.selectable,
     backend: ChatBackendKind = ChatBuild.backendKind,
 ) {
-    Column(modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        roster.forEach { profile ->
+    val shown = roster.filter(CompanionRoster::isSelectable) // never an art-less companion, whatever the caller passes
+    val choice = shown.size > 1
+    Column(if (choice) modifier.selectableGroup() else modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        shown.forEach { profile ->
             val vibe = PlaceholderCopy.vibe(profile.vibe, backend)
-            CompanionCard(profile, names[profile.id] ?: profile.defaultName, vibe, profile.id == selectedId) { onSelect(profile.id) }
+            CompanionCard(profile, names[profile.id] ?: profile.defaultName, vibe, profile.id == selectedId, choice) {
+                onSelect(profile.id)
+            }
         }
     }
 }
@@ -65,18 +70,17 @@ private fun CompanionCard(
     name: String,
     vibe: String,
     selected: Boolean,
+    choice: Boolean,
     onClick: () -> Unit,
 ) {
     val state = stringResource(if (selected) R.string.companion_selected else R.string.companion_not_selected)
     val label = stringResource(R.string.companion_card_label, name, vibe)
+    val base = Modifier.fillMaxWidth().testTag("companion-${profile.id}")
     OutlinedCard(
-        Modifier
-            .fillMaxWidth()
-            .testTag("companion-${profile.id}")
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+        (if (choice) base.selectable(selected = selected, role = Role.RadioButton, onClick = onClick) else base)
             .semantics {
                 contentDescription = label
-                stateDescription = state
+                if (choice) stateDescription = state
             },
         border =
             BorderStroke(
@@ -85,8 +89,10 @@ private fun CompanionCard(
             ),
     ) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            // Stand-in art until Art ships a set per companion (decorative: the card's label carries the meaning).
-            Image(painterResource(standInAvatar(profile)), contentDescription = null, Modifier.size(56.dp).clip(CircleShape))
+            // The companion's own face (decorative: the card's label carries the meaning). Gated companions have none.
+            companionFace(profile)?.let {
+                Image(painterResource(it), contentDescription = null, Modifier.size(56.dp).clip(CircleShape))
+            }
             Column(Modifier.weight(1f)) {
                 // The card's contentDescription already reads "name. vibe"; keep TalkBack from reading it twice.
                 Text(name, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.titleMedium)
@@ -97,19 +103,17 @@ private fun CompanionCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            RadioButton(selected = selected, onClick = null)
+            if (choice) RadioButton(selected = selected, onClick = null)
         }
     }
 }
 
-/** A small static face per avatar set. Every set falls back to Maya's until Art adds theirs ([AvatarSets.BUNDLED]). */
+/**
+ * Each art-bearing companion's own small face, keyed by companion id. Only Maya's ships; a gated companion (no own
+ * art) has none, so nothing can draw Maya's face under another name. Art adds an entry when it flips [CompanionProfile.hasOwnArt].
+ */
+internal val COMPANION_FACES: Map<String, Int> = mapOf(CompanionRoster.MAYA to ActionsR.drawable.ic_notification_large_face)
+
+/** [profile]'s own face, or null if it has no art of its own. */
 @DrawableRes
-internal fun standInAvatar(profile: CompanionProfile): Int =
-    // Only Maya's set exists today, so avatarSetFor() is always AvatarSets.MAYA; Art adds a branch per new set.
-    if (CompanionRoster.avatarSetFor(profile) ==
-        AvatarSets.MAYA
-    ) {
-        ActionsR.drawable.ic_notification_large_face
-    } else {
-        ActionsR.drawable.ic_notification_large_face
-    }
+internal fun companionFace(profile: CompanionProfile): Int? = COMPANION_FACES[profile.id]?.takeIf { profile.hasOwnArt }

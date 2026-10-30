@@ -31,6 +31,21 @@ jobs:
       - name: TEST_APK step checker self-test (injected numbering and ref defects must fail)
         run: scripts/check-test-apk-refs.sh --self-test
 
+      - name: Doc link checker self-test (bad links and anchors in temp fixtures must fail)
+        run: scripts/check-doc-links.sh --self-test
+
+      - name: Doc links resolve (relative links and #anchors in docs/ and README.md)
+        run: scripts/check-doc-links.sh
+
+      - name: FR copy checker self-test (each French banned-phrase family in temp fixtures must fail)
+        run: scripts/check-fr-copy.sh --self-test
+
+      - name: FR copy has no banned phrases (docs/fr and values-fr*/strings*.xml)
+        run: scripts/check-fr-copy.sh
+
+      - name: verify.sh env guard self-test (COMPANION_BUILD_DIR must not reach Gradle)
+        run: scripts/verify.sh --self-test
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

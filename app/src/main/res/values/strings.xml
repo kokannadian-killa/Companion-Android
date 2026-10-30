@@ -91,6 +91,8 @@
     <string name="companion_ai_label_description">%1$s is an AI companion, not a human</string>
     <string name="companion_style_title">Chat style</string>
     <string name="companion_style_for">How %1$s chats with you. Each companion keeps its own style.</string>
+    <!-- Roster gate: with only one selectable companion there are no other styles to keep. -->
+    <string name="companion_style_for_single">How %1$s chats with you.</string>
     <string name="companion_style_hint">Playful means jokes and banter, not flirting. Safety rules stay the same at every setting.</string>
     <!-- Test build without the native chat model (ChatBackendKind.PLACEHOLDER): the style only reaches a model. -->
     <string name="companion_style_for_placeholder">How %1$s will chat with you once the chat model is in. This test build\'s replies are a placeholder, so the style doesn\'t change them yet.</string>
@@ -106,4 +108,6 @@
     <string name="companion_flirting_subtitle">Off by default. When on, light flirting only if you start it, always PG-13.</string>
     <!-- Test build without the native chat model: only the fixed persona lines (PersonaLines) have a flirty variant. -->
     <string name="companion_flirting_subtitle_placeholder">Off by default. In this test build it only changes a few fixed lines, like the one after an alarm is set. Always PG-13.</string>
+    <!-- Onboarding Hello page: matches the real default (CompanionSettings.flirting is false until turned on). -->
+    <string name="onboarding_flirting_opt_in">Flirting is off unless you turn it on in Settings.</string>
 </resources>

@@ -142,7 +142,9 @@ class ChatNativeCopyAppGateTest {
         assertFalse("the card shows the gated vibe", picker.contains("profile.vibe,\n"))
         val section = src("settings/CompanionSection.kt")
         assertTrue(section.contains("backend: ChatBackendKind = ChatBuild.backendKind"))
-        listOf("companion_style_for", "companion_style_hint", "companion_flirting_subtitle").forEach {
+        // The style line also has the roster gate's single-companion variant, so it picks with a when: placeholder first.
+        assertTrue(section.contains("placeholder -> R.string.companion_style_for_placeholder\n"))
+        listOf("companion_style_hint", "companion_flirting_subtitle").forEach {
             assertTrue(it, section.contains("R.string.${it}_placeholder else R.string.$it"))
         }
         assertTrue(src("onboarding/OnboardingScreen.kt").contains("onSelectCompanion, backend = chatBackend)"))

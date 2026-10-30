@@ -75,16 +75,15 @@ import com.kokannadian.companion.chat.BuildConfig as ChatBuildConfig
  */
 class ChatSession private constructor(
     app: Context,
-    ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     /**
-     * Where the get_app resume's file reads and writes run (default [Dispatchers.IO]). A var only so a Robolectric test
-     * can keep the hops on the main looper (e.g. `Dispatchers.Main.immediate`) and drive them with virtual time; the
-     * session is a process singleton, so it can't be passed per test.
+     * Where the get_app resume's file reads and writes run. Always [Dispatchers.IO] in the app; a var only so a
+     * Robolectric test can keep the hops on the main looper (`Dispatchers.Main.immediate`) and drive them with virtual
+     * time. The session is a process singleton, so a per-test constructor argument wouldn't reach it.
      */
     @VisibleForTesting
     @Volatile
-    internal var io: CoroutineDispatcher = ioDispatcher
+    internal var io: CoroutineDispatcher = Dispatchers.IO
 
     // get_app's remembered request (no Context field: this is a process singleton).
     private val readyResumeOffer = { ActionTools.readyResumeOffer(app) }
