@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="actions_reminder_channel_name">Reminders</string>
+    <string name="actions_reminder_channel_description">Reminders you asked your companion to set</string>
+    <string name="actions_reminder_title">Reminder</string>
+</resources>
