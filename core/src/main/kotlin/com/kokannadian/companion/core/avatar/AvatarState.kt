@@ -6,5 +6,8 @@ package com.kokannadian.companion.core.avatar
  * CONCERNED is a gentle "oops" when a tool fails or a permission is denied.
  * SLEEPY is the resting idle after a while with no input, or at night (see [restingState]).
  * WAVE is the greeting on app open; it loops until the caller moves on (see [WAVE_GREETING_MS]).
+ * WALK_LEFT, WALK_RIGHT, STAND and SIT are full-body poses for the floating home-screen overlay:
+ * walking in place facing left or right (the overlay moves the window), standing idle, and sitting
+ * on the bottom edge of the screen. They use smaller 192x256 frames.
  */
-enum class AvatarState { IDLE, LISTENING, THINKING, TALKING, HAPPY, CONFUSED, CELEBRATE, CONCERNED, SLEEPY, WAVE }
+enum class AvatarState { IDLE, LISTENING, THINKING, TALKING, HAPPY, CONFUSED, CELEBRATE, CONCERNED, SLEEPY, WAVE, WALK_LEFT, WALK_RIGHT, SIT, STAND }

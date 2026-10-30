@@ -15,17 +15,44 @@ class StripForTest {
     @Test fun confusedSharesConcernedStrip() = assertEquals(CONCERNED_STRIP, stripFor(AvatarState.CONFUSED))
     @Test fun sleepyUsesSleepyStrip() = assertEquals(SLEEPY_STRIP, stripFor(AvatarState.SLEEPY))
     @Test fun waveUsesWaveStrip() = assertEquals(WAVE_STRIP, stripFor(AvatarState.WAVE))
+    @Test fun walkLeftUsesWalkLeftStrip() = assertEquals(WALK_LEFT_STRIP, stripFor(AvatarState.WALK_LEFT))
+    @Test fun walkRightUsesWalkRightStrip() = assertEquals(WALK_RIGHT_STRIP, stripFor(AvatarState.WALK_RIGHT))
+    @Test fun standUsesStandStrip() = assertEquals(STAND_STRIP, stripFor(AvatarState.STAND))
+    @Test fun sitUsesSitStrip() = assertEquals(SIT_STRIP, stripFor(AvatarState.SIT))
+    @Test fun overlayStripsUseBodyFrames() = listOf(WALK_LEFT_STRIP, WALK_RIGHT_STRIP, STAND_STRIP, SIT_STRIP, TURN_STRIP).forEach {
+        assertEquals(BODY_FRAME_W to BODY_FRAME_H, it.frameW to it.frameH)
+    }
+    @Test fun walkCyclesHaveEightToTenFrames() = listOf(WALK_LEFT_STRIP, WALK_RIGHT_STRIP).forEach {
+        assertEquals(true, it.frames in 8..10)
+    }
 
-    /** Every state's strip file exists and its PNG width matches frames x FRAME_W (reads the IHDR header). */
+    /** Every strip file (all states plus turn) exists and its PNG size matches frames x frameW by frameH (reads the IHDR header). */
     @Test fun everyStripFileMatchesItsFrameCount() {
-        AvatarState.entries.map(::stripFor).distinct().forEach { strip ->
+        ALL_STRIPS.forEach { strip ->
             val f = File("src/main/assets/${strip.asset}")
             assertNotNull("missing ${strip.asset}", f.takeIf { it.exists() })
             val b = f.readBytes()
             val w = ((b[16].toInt() and 0xff) shl 24) or ((b[17].toInt() and 0xff) shl 16) or ((b[18].toInt() and 0xff) shl 8) or (b[19].toInt() and 0xff)
             val h = ((b[20].toInt() and 0xff) shl 24) or ((b[21].toInt() and 0xff) shl 16) or ((b[22].toInt() and 0xff) shl 8) or (b[23].toInt() and 0xff)
-            assertEquals("${strip.asset} width", strip.frames * FRAME_W, w)
-            assertEquals("${strip.asset} height", FRAME_H, h)
+            assertEquals("${strip.asset} width", strip.frames * strip.frameW, w)
+            assertEquals("${strip.asset} height", strip.frameH, h)
+        }
+    }
+
+    /** avatar_sprites.json lists every shipped strip with the same frame count, fps and frame size as the code. */
+    @Test fun spriteJsonMatchesStrips() {
+        val json = File("src/main/assets/sprites/avatar_sprites.json").readText()
+        ALL_STRIPS.forEach { strip ->
+            val file = strip.asset.removePrefix("sprites/")
+            val entry = Regex("""\{[^{}]*"file": "${Regex.escape(file)}"[^{}]*\}""").find(json)?.value
+            assertNotNull("$file missing from avatar_sprites.json", entry)
+            fun field(name: String) = Regex(""""$name": (\d+)""").find(entry!!)?.groupValues?.get(1)?.toInt()
+            assertEquals("$file frames", strip.frames, field("frames"))
+            assertEquals("$file fps", strip.fps, field("fps"))
+            if (strip.frameW != FRAME_W) {
+                assertEquals("$file frameWidth", strip.frameW, field("frameWidth"))
+                assertEquals("$file frameHeight", strip.frameH, field("frameHeight"))
+            }
         }
     }
 }
