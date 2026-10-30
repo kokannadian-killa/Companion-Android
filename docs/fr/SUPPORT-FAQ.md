@@ -33,6 +33,55 @@ Les réponses de votre compagnon viennent d'un modèle de clavardage d'IA qui fo
 
 Si votre copie affiche un avis « Test build » (version de test), elle n'a pas de modèle d'IA : ses réponses sont un simple texte de remplacement.
 
+## Le modèle de clavardage
+
+<!-- Maintainer note (English): translation of docs/SUPPORT-FAQ.md "The chat model" (branch feature/faq-chat-model).
+     Every claim has file:line sources in the English section's Sources comment, the same rule as the rest of this
+     file. Key ones: ModelCatalog.kt:29 (size); strings_model.xml:16-19 (Wi-Fi), :23-27, :35, :37; ModelSetup.kt:78-79,
+     :124-143; ModelDownloader.kt:33-43, :57-63; ChatReadiness.kt:21-22; ChatSubmitPolicy.kt:9-21; ChatSession.kt:253;
+     llama_bridge.cpp:155-164. [FUTURE – PENDING #NNN] lines are not on `main` yet: #143 @ 57de7f9 (DeviceGuards.kt:13-19,
+     :80-82, :141; strings_model.xml:30-36), #139 @ bfc0819 (LocalLlmBackend.kt:104, :107; strings_model.xml:38). -->
+
+### Quelle est la taille du téléchargement, et combien d'espace faut-il?
+
+Le modèle de clavardage fait environ 1,1 Go. Il est enregistré dans l'espace de stockage propre à l'application sur votre cellulaire : il vous faut donc au moins cet espace libre. Si l'espace manque pendant le téléchargement, celui-ci s'arrête : libérez de l'espace, puis touchez **Try again** (réessayer).
+
+[FUTURE – PENDING #143] Avant chaque essai, l'application vérifie qu'il y a de la place pour ce qui reste à télécharger, plus environ 200 Mo, pour que votre cellulaire ne soit pas complètement plein. S'il n'y en a pas assez, la carte indique combien d'espace libérer (« Free up about … GB », libérez environ … Go), et rien n'est téléchargé tant que vous n'avez pas libéré de l'espace et touché **Try again**.
+
+### Faut-il le Wi-Fi?
+
+Le Wi-Fi est recommandé, pas obligatoire. Sur les données mobiles, la carte vous avertit d'abord que le téléchargement utilisera environ 1,1 Go de vos données. Vous pouvez quand même toucher **Download** (télécharger). Rien n'est téléchargé avant que vous le touchiez, et **Not now** (pas maintenant) remet le téléchargement à plus tard.
+
+### Est-ce que ça fonctionne sur un cellulaire qui a peu de mémoire?
+
+Si le modèle ne peut pas être chargé sur votre cellulaire, la carte l'indique et propose **Try again**. Si le cellulaire ne peut pas du tout faire fonctionner le modèle, la carte le dit aussi. Votre compagnon ne peut pas clavarder tant que le modèle n'est pas chargé.
+
+[FUTURE – PENDING #143] L'application vérifie d'abord la mémoire vive (RAM) du cellulaire. Sur les cellulaires qu'Android classe comme ayant peu de mémoire, ou qui ont moins d'environ 3 Go de mémoire, le modèle n'est pas proposé : la carte indique que le cellulaire n'a pas assez de mémoire. Si moins d'environ 1 Go est libre à ce moment-là, la carte vous demande de fermer quelques applications, puis de réessayer. Si le chargement du modèle ferme l'application deux fois, l'application ne le charge plus sur ce cellulaire.
+
+### Pourquoi les réponses sont-elles lentes au début?
+
+À chaque démarrage, l'application charge le modèle depuis le stockage de votre cellulaire vers la mémoire. D'ici là, la carte affiche « Loading the chat model… » (chargement du modèle de clavardage) et votre message attend dans la zone de texte. La première réponse prend aussi plus de temps, parce que le modèle lit d'abord les consignes de votre compagnon et la conversation jusque-là. Les réponses suivantes réutilisent ce travail : elles arrivent donc habituellement plus vite. Les réponses sont générées sur votre cellulaire : plus il est lent, plus elles sont lentes.
+
+[FUTURE – PENDING #139] Si aucune réponse n'a commencé après 60 secondes, ou si une réponse dure encore 45 secondes après son début, la réponse est arrêtée. Les phrases complètes déjà écrites sont gardées.
+
+### Que peut faire votre compagnon pendant que le modèle se prépare?
+
+Tant que le modèle n'est pas téléchargé et chargé, votre compagnon ne peut pas répondre aux messages. Votre message reste dans la zone de texte (il n'est pas envoyé et ne compte pas dans l'essai) jusqu'à ce que votre compagnon soit prêt. Si vous avez besoin d'aide tout de suite, **Send** (envoyer) fonctionne quand même pour un message de crise : vous obtenez la carte de crise avec des lignes d'aide, qui n'a pas besoin du modèle.
+
+[FUTURE – PENDING #139] Les rappels, alarmes, minuteries et notes que vous tapez dans la conversation fonctionnent quand même, avec la carte d'approbation habituelle.
+
+### Comment retirer le modèle de clavardage?
+
+Il n'y a pas encore de bouton **Remove** (retirer) pour le modèle dans l'application. Pour le retirer, utilisez dans Android **Paramètres › Applications › {{app_name}} › Stockage › Effacer le stockage**.
+
+**Attention :** Effacer le stockage supprime toutes les données de l'application, pas seulement le modèle. Cela comprend vos **rappels et vos notes**, les paramètres, les signalements enregistrés, les voix téléchargées et votre réponse sur l'âge. Désinstaller l'application retire aussi le modèle, avec toutes les données de l'application. Pour clavarder de nouveau ensuite, il faudra retélécharger le modèle.
+
+### Que faire si le téléchargement échoue?
+
+- **La connexion coupe :** l'application réessaie automatiquement, jusqu'à 3 essais en tout, et reprend là où le téléchargement s'était arrêté (« Connection dropped, resuming (try 2 of 3) », connexion perdue, reprise). Si le téléchargement ne peut toujours pas se terminer, la carte vous demande de vérifier votre connexion et précise que ce qui est déjà téléchargé est gardé. Touchez **Try again** quand la connexion est revenue.
+- **Le fichier ne correspond pas :** le téléchargement est vérifié (SHA-256) avant d'être utilisé. S'il ne correspond pas, il est supprimé et n'est pas utilisé. Touchez **Try again** pour le télécharger de nouveau depuis le début.
+- **Pas assez d'espace :** libérez de l'espace, puis touchez **Try again**. [FUTURE – PENDING #143] L'application vérifie l'espace avant chaque essai et après un échec, indique combien d'espace libérer et ne réessaie pas automatiquement.
+
 ## Autorisations
 
 ### Quelles autorisations l'application demande-t-elle, et pourquoi?
