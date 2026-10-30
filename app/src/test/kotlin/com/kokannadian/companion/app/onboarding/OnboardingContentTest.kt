@@ -25,6 +25,13 @@ class OnboardingContentTest {
             OnboardingPage.pagesFor(34, DENIED, DENIED),
         )
 
+    @Test fun helloMentionsReporting() {
+        assertTrue(OnboardingPage.Hello.bodyFor("App").endsWith("If Maya ever says something off, long-press the message to report it."))
+        assertTrue(
+            OnboardingPage.Hello.bodyFor("App", "Ava").endsWith("If Ava ever says something off, long-press the message to report it."),
+        )
+    }
+
     @Test fun android12HasNoNotificationStep() =
         assertEquals(intro + OnboardingPage.ExactAlarms, OnboardingPage.pagesFor(31, NOT_REQUIRED, DENIED))
 
