@@ -189,6 +189,8 @@ class ChatSession private constructor(
                 freeBytes = { dir -> allocatableBytes(app, dir) },
                 // RamPolicy: can't-run before any download prompt, and the context length at load.
                 memory = { deviceMemory(app) },
+                // LoadMarker: an update gets a fresh crash count (the new version may not crash while loading).
+                appVersionCode = BuildConfig.VERSION_CODE.toLong(),
             )
         }
 

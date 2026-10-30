@@ -33,7 +33,7 @@
     <!-- RamPolicy: under 1 GiB free right now. Try again is offered. -->
     <string name="model_cant_run_memory_now">Your phone is low on free memory right now. Close a few apps, then try again.</string>
     <!-- LoadMarker: the app was closed twice while loading the model, so it isn't loaded again. -->
-    <string name="model_cant_run_crashed">Loading the chat model closed the app twice, so it won\'t be loaded again on this phone and %1$s can\'t chat here. Reminders, alarms, timers and notes still work.</string>
+    <string name="model_cant_run_crashed">Loading the chat model closed the app twice, so it won\'t be loaded again until the app is updated, and %1$s can\'t chat here. Reminders, alarms, timers and notes still work.</string>
     <!-- "Getting ready" state (Companion Lead, 2026-10-30): native build, model not loaded yet. %1$s = companion name -->
     <string name="model_ready_title">%1$s is getting ready</string>
     <string name="model_ready_checking">Checking for the chat model on your phone…</string>

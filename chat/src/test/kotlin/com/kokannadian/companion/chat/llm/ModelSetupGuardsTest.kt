@@ -55,6 +55,7 @@ class ModelSetupGuardsTest {
         var mem: DeviceMemory? = null,
         val dir: File = tmp.newFolder(),
         val engine: FakeEngine = FakeEngine(),
+        version: Long = 0L,
         open: (URL, Long) -> Pair<InputStream, Long> = { _, _ -> ByteArrayInputStream(bytes) to 0L },
     ) {
         var opens = 0
@@ -74,6 +75,7 @@ class ModelSetupGuardsTest {
                 backoffMs = { 0L },
                 freeBytes = { free },
                 memory = { mem },
+                appVersionCode = version,
             )
 
         fun install() = File(dir, spec.fileName).writeBytes(bytes)
@@ -166,6 +168,45 @@ class ModelSetupGuardsTest {
             third.setup.retryLoad()
             assertEquals(ModelState.CantRun(CantRunReason.CRASHED_WHILE_LOADING), third.setup.state.value)
             assertEquals(0, third.engine.loads)
+        }
+
+    @Test fun `a Try again that loads clears the marker, so the next launch loads on its own`() =
+        runTest {
+            val dir = tmp.newFolder()
+            val first = H(dir = dir, version = 7).also { it.install() }
+            first.engine.crashOnLoad = true
+            runCatching { first.setup.start() } // dies mid-load once
+
+            val second = H(dir = dir, version = 7)
+            second.setup.start()
+            assertEquals(ModelState.Reason.LOAD, (second.setup.state.value as ModelState.Failed).reason)
+            second.setup.retryLoad() // this time it works
+            assertEquals(ModelState.Ready, second.setup.state.value)
+            assertEquals(0, LoadMarker(dir, 7).unfinished)
+
+            val third = H(dir = dir, version = 7)
+            third.setup.start()
+            assertEquals(ModelState.Ready, third.setup.state.value)
+            assertEquals(1, third.engine.loads)
+        }
+
+    @Test fun `an app update clears can't run after two crashed loads and tries once more`() =
+        runTest {
+            val dir = tmp.newFolder()
+            repeat(LoadMarker.MAX_CRASHES) {
+                val h = H(dir = dir, version = 7).also { it.install() }
+                h.engine.crashOnLoad = true
+                runCatching { h.setup.retryLoad() }
+            }
+            val same = H(dir = dir, version = 7)
+            same.setup.start()
+            assertEquals(ModelState.CantRun(CantRunReason.CRASHED_WHILE_LOADING), same.setup.state.value)
+
+            val updated = H(dir = dir, version = 8) // new versionCode
+            updated.setup.start()
+            assertEquals(ModelState.Ready, updated.setup.state.value)
+            assertEquals(1, updated.engine.loads)
+            assertEquals(0, LoadMarker(dir, 8).unfinished)
         }
 
     @Test fun `a normal load failure doesn't count as a crash`() =

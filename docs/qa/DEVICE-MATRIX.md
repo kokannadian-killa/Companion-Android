@@ -374,7 +374,8 @@ shows which build is installed). **None of them has been run yet.**
   and the 60 s first-words / 45 s rest-of-reply limits (#139), haven't been measured on a phone. Owner: Persona & Chat;
   M1–M3 results are the input.
 - **Don't force a crash while loading.** After #143, two loads that never finish (the app killed while **Loading the
-  chat model…**) stop the model loading on that phone until Clear storage. Don't Force stop during loading.
+  chat model…**) stop the model loading on that phone until the app is updated (a new versionCode) or Clear storage. A load that
+  finishes, such as a Try again after one, clears the count. Don't Force stop during loading.
 
 ## Who runs what
 
