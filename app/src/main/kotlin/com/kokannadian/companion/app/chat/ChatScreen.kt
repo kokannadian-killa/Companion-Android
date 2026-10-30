@@ -292,7 +292,7 @@ private fun PendingCard(
         }
     val notifSettings =
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-            vm.permissionResult(notificationsOn(context))
+            vm.permissionResult(notificationsOn(context), backFromSettings = true)
         }
     Card(
         Modifier.fillMaxWidth(),
@@ -314,10 +314,12 @@ private fun PendingCard(
                                 is PermissionRoute.Runtime -> runtime.launch(route.permissions.toTypedArray())
                                 PermissionRoute.ExactAlarmSettings -> exactAlarm.launch(exactAlarmSettingsIntent(context))
                                 PermissionRoute.NotificationSettings, PermissionRoute.ChannelNotificationSettings ->
-                                    // No settings screen on this device at all: treat it as not turned on (fails closed).
-                                    if (!launchFirst(notificationSettingsIntents(context, route)) { notifSettings.launch(it) }) {
-                                        vm.permissionResult(notificationsOn(context))
-                                    }
+                                    // No settings screen on this device at all: settings_unavailable, no retry waiting.
+                                    openNotificationSettings(
+                                        notificationSettingsIntents(context, route),
+                                        { notifSettings.launch(it) },
+                                        { vm.settingsUnavailable() },
+                                    )
                             }
                         }) {
                             val opensSettings = CompanionPermission.isNotificationSettings(pending.permission)

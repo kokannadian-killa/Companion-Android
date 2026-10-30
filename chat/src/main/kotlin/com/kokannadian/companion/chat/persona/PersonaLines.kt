@@ -60,10 +60,18 @@ class PersonaLines(
                 "Tap Open settings and turn them on. If you do it in the next couple of minutes, I'll finish up then; " +
                 "after that, just ask me again."
 
-        /** The card when only the Reminders channel is switched off (the app's notifications are on). Placeholder wording. */
+        /**
+         * The card when only the Reminders channel is switched off (the app's notifications are on). Persona's wording;
+         * SetReminderTool's message says the same. "A couple of minutes" is the approval window the retry runs in.
+         */
         const val REMINDERS_CHANNEL_OFF =
-            "Reminder notifications are switched off, so I can't ping you. " +
-                "Tap Open settings, turn on Reminders, then ask me again."
+            "Reminder notifications are switched off, so I can't ping you. Tap Open settings and turn on Reminders. " +
+                "If you do it in the next couple of minutes, I'll set it then; after that, just ask me again."
+
+        /** No Settings screen opened at all (error `settings_unavailable`): nothing was set and nothing will retry. Persona's wording. */
+        const val SETTINGS_COULDNT_OPEN =
+            "I couldn't open Settings on this phone, so I haven't set it. " +
+                "You can turn on Reminders for Companion in your phone's Settings, then ask me again."
 
         /**
          * The persona [line] claims more than the tool's own [resultMessage] does (QA follow-up 6 to #126). Only a

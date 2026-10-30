@@ -370,7 +370,13 @@ class ChatSession private constructor(
     /** Allow ([accept]=true) or Not now on the approval card. */
     fun confirm(accept: Boolean) = input { controller.respondToConfirmation(accept) }
 
-    fun permissionResult(granted: Boolean) = input { controller.onPermissionResult(granted) }
+    fun permissionResult(
+        granted: Boolean,
+        backFromSettings: Boolean = false,
+    ) = input { controller.onPermissionResult(granted, backFromSettings) }
+
+    /** No Settings screen opened for the permission card: Maya says so; nothing retries. */
+    fun settingsUnavailable() = input { controller.onSettingsUnavailable() }
 
     /** Allow on a permission card when a real requester is attached: it asks Android, then re-dispatches. */
     fun allowPermission() = input { controller.allowPermission() }
