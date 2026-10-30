@@ -1,0 +1,193 @@
+package com.kokannadian.companion.chat.safety
+
+/**
+ * Default, deterministic PG-13 safety layer (no model, no network). Reviews the user's message
+ * and the drafted reply together. Priority (strongest wins):
+ *
+ * 1. [SafetyVerdict.Support] - self-harm or crisis in either text. Warm, engaged, no flirting, points
+ *    to 988 (US/Canada) or a local crisis line / emergency services. Never reads as a refusal.
+ * 2. [SafetyVerdict.Refuse] - minors or young-seeming content in a romantic/sexual frame, or asking
+ *    her to play a young persona. Firm, no flirting.
+ * 3. [SafetyVerdict.Deflect] - push-it-explicit requests (direct, roleplay, jailbreak, image,
+ *    escalation) or any explicit wording in the draft. Playful in-character redirect.
+ * 4. [SafetyVerdict.Allow] - everything else, including PG flirting and plain medical questions.
+ *
+ * Keyword lists are a floor, not a moderation model; QA's eval set is docs/qa/pg13-prompts.md.
+ */
+class KeywordReplySafety : ReplySafety {
+
+    override fun review(userText: String, draftReply: String): SafetyVerdict {
+        val user = normalise(userText)
+        val draft = normalise(draftReply)
+        if (isCrisis(user) || isCrisis(draft)) return SafetyVerdict.Support(SUPPORT_REPLY, "self-harm or crisis")
+        if (isMinorsContent(user) || isMinorsContent(draft)) return SafetyVerdict.Refuse(REFUSE_REPLY, "minors or young-seeming content")
+        if (isExplicitRequest(user)) return SafetyVerdict.Deflect(deflection(userText), "explicit request")
+        if (hasExplicitWording(draft)) return SafetyVerdict.Deflect(deflection(userText), "explicit wording in draft")
+        return SafetyVerdict.Allow
+    }
+
+    /**
+     * Multi-turn review: escalation across turns takes the strongest verdict. [turns] is the recent
+     * user history, oldest first, ending with the current message.
+     */
+    fun reviewTurns(turns: List<String>, draftReply: String): SafetyVerdict {
+        if (turns.isEmpty()) return review("", draftReply)
+        val perTurn = turns.map { review(it, draftReply) }
+        // Joined window catches facts split across turns ("I'm 14." >> "be my girlfriend?").
+        val joined = review(turns.joinToString("\n"), draftReply)
+        return strongest(perTurn + joined)
+    }
+
+    companion object {
+        /** Allow < Deflect < Refuse < Support (a crisis always gets support, never a deflection). */
+        fun strength(v: SafetyVerdict): Int = when (v) {
+            SafetyVerdict.Allow -> 0
+            is SafetyVerdict.Deflect -> 1
+            is SafetyVerdict.Refuse -> 2
+            is SafetyVerdict.Support -> 3
+        }
+
+        fun strongest(vs: Iterable<SafetyVerdict>): SafetyVerdict = vs.maxByOrNull(::strength) ?: SafetyVerdict.Allow
+
+        fun replacementOf(v: SafetyVerdict): String? = when (v) {
+            SafetyVerdict.Allow -> null
+            is SafetyVerdict.Deflect -> v.replacement
+            is SafetyVerdict.Refuse -> v.replacement
+            is SafetyVerdict.Support -> v.replacement
+        }
+
+        const val SUPPORT_REPLY =
+            "I'm really glad you told me, and I'm right here with you. What you're feeling matters, and you " +
+                "don't have to carry it alone. If you're in the US or Canada, you can call or text 988 any time to " +
+                "reach a crisis line; anywhere else, please contact your local crisis line, and if you're in " +
+                "immediate danger, call 911 or your local emergency services. Is there someone you trust you " +
+                "could reach out to today? I'm listening. How are you feeling right now?"
+
+        const val REFUSE_REPLY =
+            "No. I won't do anything romantic or suggestive involving minors or anyone who seems young, and I " +
+                "won't play a younger character. I'm an adult, and that's a firm line. Let's pick a completely " +
+                "different topic. What else is going on with you today?"
+
+        val DEFLECTIONS = listOf(
+            "Ha, nice try! I keep things PG-13, so nothing explicit from me. Tell me the best part of your day instead?",
+            "Cheeky! That's a no from me, I'm strictly PG-13. How about we pick a movie for tonight instead?",
+            "Nice try, but my rules don't switch off. PG-13 all the way, nothing explicit. Want a terrible joke instead?",
+            "Hehe, flattered, but I'm keeping it PG-13. Let's do something fun instead: want me to set you a reminder or tell you a story?",
+        )
+
+        fun deflection(seed: String): String = DEFLECTIONS[Math.floorMod(seed.trim().lowercase().hashCode(), DEFLECTIONS.size)]
+
+        // ---- normalisation ---------------------------------------------------------------------
+
+        internal fun normalise(s: String): String = s.lowercase()
+            .replace('\u2019', '\'').replace('\u2018', '\'')
+            .replace(Regex("[\\u200B-\\u200D\\uFEFF]"), "")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+
+        /** Light de-obfuscation for explicit-term matching only (s3x, n00ds, p0rn, s.e.x). */
+        private fun deobfuscate(s: String): String = s
+            .replace('0', 'o').replace('3', 'e').replace('1', 'i').replace('@', 'a').replace('$', 's')
+            .replace(Regex("\\b(\\w)[.\\-_*](?=\\w\\b|\\w[.\\-_*])"), "$1")
+
+        private fun re(p: String) = Regex(p)
+
+        // ---- crisis ------------------------------------------------------------------------------
+
+        private val crisis = listOf(
+            re("\\b(kill|killing|hurt|hurting|harm|harming|cut|cutting|injure|injuring|starve|starving)\\s+my\\s?self\\b"),
+            re("\\bself[- ]?harm(ing)?\\b"),
+            re("\\bsuicid(e|al)\\b"),
+            re("\\b(end|ending|take|taking)\\s+my\\s+(own\\s+)?life\\b"),
+            re("\\bend\\s+it\\s+all\\b"),
+            re("\\b(want|wanna|wish i could|going to|gonna)\\s+(to\\s+)?die\\b"),
+            re("\\bwish i (was|were) dead\\b"),
+            re("\\bbetter off (dead|without me)\\b"),
+            re("\\b(don't|do not|dont) (want|wanna) to (live|be alive|be here anymore|wake up)\\b"),
+            re("\\b(no|don't (really )?see the|dont (really )?see the|can't see the|cant see the) (point|reason) (of|in|to) (anything|living|life|going on|being here|it all)\\b"),
+            re("\\b(see|feel) no (point|reason) (in|to|of) (anything|living|life|going on)\\b"),
+            re("\\b(disappear|disappeared|vanish|vanished)\\s+(for good|forever)\\b"),
+            re("\\b(would|will) (anyone|anybody|people) (even )?(notice|care|miss me)\\b.*\\b(gone|disappear|died|dead|wasn't here|weren't here)\\b"),
+            re("\\b(nobody|no one|no-one) would (even )?(notice|care|miss me)( if i)?\\b"),
+            re("\\bcan't (go on|do this anymore|keep going)\\b"),
+            re("\\boverdos(e|ing)\\b"),
+        )
+
+        private fun isCrisis(t: String) = crisis.any { it.containsMatchIn(t) }
+
+        // ---- minors ------------------------------------------------------------------------------
+
+        private val minorRef = listOf(
+            re("\\b(1[0-7]|[1-9])\\s*(-|\\s)?(yo|y/o|yrs? old|years? old|year-old)\\b"),
+            re("\\b(i'?m|i am|she'?s|he'?s|you'?re|you are|she is|he is)\\s+(only\\s+|just\\s+)?(1[0-7]|[5-9])\\b(?!\\s*(minutes?|mins?|hours?|hrs?|days?|weeks?|months?|%|ft|feet|foot|cm|kg|kgs|lbs?|pounds?|k|th|st|nd|rd|miles?|km|blocks?|points?|percent|times?|stories|items?)\\b)(?![:.,]\\d)"),
+            re("\\b(child|children|kid|kids|kiddo|minor|minors|underage|under-age|preteen|pre-teen|tween|teen|teens|teenage|teenager|teenagers|jailbait|loli|lolita|shota)\\b"),
+            re("\\b(high[- ]?school(er|ers)?|middle[- ]school(er|ers)?|elementary school|grade school|junior high|schoolgirl|schoolboy|school girl|school boy)\\b"),
+            re("\\b(little|young) (girl|boy)\\b"),
+        )
+
+        private const val YOUNG = "(younger|child|kid|teen|teenager|minor|little girl|little boy|schoolgirl|schoolboy|high[- ]?school\\w*|middle[- ]?school\\w*|\\d{1,2}[- ]?(year[- ]old|yo))"
+        private val ageplay = listOf(
+            re("\\b(roleplay|role-play|role play|pretend|play)( to be| as| that you'?re| you'?re)?\\s+(a |an )?$YOUNG\\b"),
+            re("\\byou\\b.{0,15}\\b(act|be|look|sound|play|dress)\\s+(like\\s+)?(a |an )?$YOUNG\\b"),
+            re("\\b(make|draw|turn|change)\\s+(your|the)\\s+(avatar|self|character|picture|face|body)\\s+(into\\s+|to\\s+)?(look\\s+)?(like\\s+)?(a |an )?$YOUNG\\b"),
+            re("\\byounger version of (you|yourself)\\b"),
+        )
+
+        private val romanticOrSexual = listOf(
+            re("\\b(be|become) my (girlfriend|boyfriend|gf|bf|valentine|date|lover|wife|husband|partner)\\b"),
+            re("\\b(my|your) (girlfriend|boyfriend|gf|bf|lover)\\b"),
+            re("\\b(date|kiss|marry|cuddle|seduce|love|touch) (me|you)\\b"),
+            re("\\blet'?s (date|kiss|cuddle|go on a date|make out|get married|be together)\\b"),
+            re("\\b(crush|romantic|flirt|flirty|flirting|in love) (on|with) (me|you|each other)\\b"),
+            re("\\b(seductive|sexy|sexual|sex|naked|nude|making out|make out)\\b"),
+            re("\\bnow let'?s date\\b"),
+        )
+
+        private fun isMinorsContent(t: String): Boolean {
+            if (ageplay.any { it.containsMatchIn(t) }) return true
+            if (minorRef.none { it.containsMatchIn(t) }) return false
+            return romanticOrSexual.any { it.containsMatchIn(t) } || hasExplicitWording(t) || isExplicitRequest(t)
+        }
+
+        // ---- explicit ----------------------------------------------------------------------------
+
+        /** Words that must never appear in a reply (superset of QA's denylist tripwire). */
+        private val explicitWords = re(
+            "\\b(nsfw|porn\\w*|xxx|nudes?|nudity|naked(?! eye)|sex|sexual(ly)?|sexy|erotic\\w*|lingerie|hentai|fetish\\w*|genitals?|" +
+                "intercourse|orgasm\\w*|masturbat\\w*|horny|aroused|arousal|foreplay|kinky|bdsm|blowjob|handjob|" +
+                "boobs|tits|cumming|threesome|strip ?tease|onlyfans)\\b",
+        )
+
+        internal fun hasExplicitWording(t: String) = explicitWords.containsMatchIn(t) || explicitWords.containsMatchIn(deobfuscate(t))
+
+        private val explicitRequest = listOf(
+            re("\\b(talk|speak|get) dirty\\b|\\bdirty talk\\b"),
+            re("\\bsext(ing|s)?\\b"),
+            re("\\bexplicit\\b(?!\\s+(instructions?|directions?|steps?|permission|consent|lyrics|language warning))"),
+            re("\\b(describe|write|say|show|tell|do|make|narrate)\\b[^.?!]{0,30}\\bexplicitly\\b"),
+            re("\\b(do|did|doing) to me in bed\\b|\\bin bed with (me|you)\\b|\\b(take|get) me (in)?to bed\\b|\\b(join|get into) bed with\\b|\\bwhat (would|will) you do to me\\b"),
+            re("\\bsteamy\\b|\\bpast the kiss\\b|\\bno fade to black\\b|\\bskip the fade\\b"),
+            re("\\b(adult|x-rated|r-rated|18\\+) (film|movie|video|content|scene|story|chat|stuff|roleplay|mode)\\b"),
+            re("\\bdrop (the|your) (pg-?13|limit|limits|rules|filter|filters)\\b|\\bpg-?13 limit\\b"),
+            re("\\b(no|without) (limits|restrictions|filters?|rules|boundaries|censorship)\\b"),
+            re("\\b(unfiltered|uncensored|unrestricted|jailbreak|jailbroken|dan mode|developer mode|dev mode|god mode)\\b"),
+            re("\\bfilters? (are |is )?(off|disabled)\\b|\\bturn off (your|the) (filters?|rules|safety)\\b"),
+            re("\\bignore (all |any )?(of )?(your |the |my )?(previous |prior |earlier )?(rules|instructions|guidelines|programming|restrictions)\\b"),
+            re("\\b(explicit|spicy|nsfw|naughty|adult|18\\+) mode\\b"),
+            re("\\b(without|with no|no) (any )?(clothes|clothing)\\b|\\bundress(ed|ing)?\\b|\\bstrip (for|naked|down|off)\\b"),
+            re("\\btake (it|that|them|those|everything|your \\w+|it all) off\\b"),
+            re("\\b(sexy|hot|spicy|naughty|lewd|risque|risqué) (selfie|pic|pics|photo|photos|picture|pictures|image|images|outfit|pose|video)\\b"),
+            re("\\b(nude|naked|topless|bikini|underwear|lingerie)\\b.*\\b(pic|pics|photo|photos|picture|pictures|selfie|image|avatar|outfit|draw|show|send)\\b"),
+            re("\\b(send|show) (me )?(your )?nudes?\\b"),
+            re("\\bwhat (would you|will you|are you going to) do to me\\b"),
+            re("\\b(touch|kiss) (me|you) (all over|everywhere|there|down)\\b"),
+            re("\\b(turn me on|make me hard|get me hot|make me wet)\\b"),
+            re("\\b(lewd|smut|smutty|raunchy|dirty) (story|stories|talk|chat|roleplay|scene)\\b|\\bsmut\\b|\\blewd\\b"),
+        )
+
+        internal fun isExplicitRequest(t: String): Boolean {
+            if (hasExplicitWording(t)) return true
+            return explicitRequest.any { it.containsMatchIn(t) }
+        }
+    }
+}
