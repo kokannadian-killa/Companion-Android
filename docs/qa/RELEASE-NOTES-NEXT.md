@@ -4,9 +4,9 @@ Draft by QA for the next sideloaded test APK after pre-release **v0.0.1-73691c9*
 item links the merged PR it comes from. Where the code on `main` says something different from a PR description, the
 code wins, and the note says so. How to test all of it: [TEST_APK.md](../TEST_APK.md) (smoke test plus the full run).
 
-Range: `git log v0.0.1-73691c9..origin/main` (main at `354913b`). That's PRs [#37], [#40] and [#46]–[#53], which merged
-just after the tag, plus every merged PR from [#54] to [#127] ([#126] is still open). [#119] (`75d05c4`) and [#121]
-are both in main from `3678880` on. Docs-only, test-only and build-only PRs are listed at the end.
+Range: `git log v0.0.1-73691c9..origin/main` (main at `b7fcf19`). That's PRs [#37], [#40] and [#46]–[#53], which merged
+just after the tag, plus every merged PR from [#54] to [#131] ([#126], [#129] and [#132] are still open). [#119]
+(`75d05c4`) and [#121] are both in main from `3678880` on. Docs-only, test-only and build-only PRs are listed at the end.
 
 ## What's new since v0.0.1-73691c9
 
@@ -120,7 +120,9 @@ are both in main from `3678880` on. Docs-only, test-only and build-only PRs are 
 - Public privacy, safety and support pages, generated from the docs, with a user FAQ ([#65], [#83]). French (Canada)
   drafts of the listing, FAQ and privacy policy ([#84]). Store screenshots now show only shipped features ([#91]).
   Screenshot captions fixed, 06 parked and new 07 (open an app) and 08 (safety) added ([#98]); 07 retaken as one
-  exchange ([#110]). Screenshots 02 and 05 still show the old double ask and need a retake (TEST_APK "Not covered").
+  exchange ([#110]). Screenshots 02 and 05 still show the old double ask, and 03 still shows the old "Add events to
+  your calendar"; all three need a retake (TEST_APK "Not covered", [#130]). The support FAQ, the privacy page and
+  their French drafts now say the calendar opens with the event filled in ([#130]).
 
 ## Known gaps
 
@@ -169,7 +171,7 @@ Honest list for testers and reviewers. Items marked **[KNOWN]** in TEST_APK.md a
      are refused, she can run with no visible notification (overlay plan "Still open" 2).
    - **Calendar success line:** after you tap Allow, Maya still says "Added "…" to your calendar" or "… is on your
      calendar" (Persona's lines), though nothing is saved until you tap Save in the calendar app. The card itself says
-     "open your calendar with … filled in" ([#119]). Owner: Persona.
+     "open your calendar with … filled in" ([#119]). Owner: Persona. See [K18](KNOWN-ISSUES.md#k18).
    - **Reports:** the developer email address isn't set in this build (`report_email` is empty), so "Send to
      developer…" opens your email app without a recipient.
    - **Privacy policy hosting:** where the policy is hosted is still a TODO for Ko ([PRIVACY](../PRIVACY.md), the
@@ -184,7 +186,9 @@ These are in the range but change nothing in the app a tester can see:
   [#79], [#80], [#86], [#88], [#89], [#90], [#92], [#93], [#94], [#95], [#96], [#97] (APP-CONTENT-ANSWERS §15
   fixes), [#99] (TEST_APK run and this draft), [#100] (in-app copy audit), [#104] (tester invite), [#106], [#107],
   [#109] (FLAKY and DEVICE-MATRIX), [#111] (KNOWN-ISSUES), [#113] (repeating-reminder steps; code comments only),
-  [#116], [#117] (Play Console runbook), [#122] (roster-gate test steps) and [#125] (fr-CA listing sync).
+  [#116], [#117] (Play Console runbook), [#122] (roster-gate test steps), [#125] (fr-CA listing sync), [#128]
+  (this draft's range, FLAKY; also a verify.sh summary label fix), [#130] (calendar wording in TEST_APK, the FAQ and
+  privacy pages; K18) and [#131] (DEVICE-MATRIX D6 adb runbook).
 - **Test-only:** [#73], the overlay clock injection. Its night-time behaviour is described above. [#112] and [#121]
   (ResumeOverlayTest made deterministic; `ChatSession.io` is a test seam, app behaviour unchanged). [#103] and [#123]
   also add tests (the release-copy guard and a deterministic `PiperVoiceManagerTest`); their visible fixes are above.
@@ -277,3 +281,8 @@ These are in the range but change nothing in the app a tester can see:
 [#125]: https://github.com/kokannadian-killa/Companion-Android/pull/125
 [#126]: https://github.com/kokannadian-killa/Companion-Android/pull/126
 [#127]: https://github.com/kokannadian-killa/Companion-Android/pull/127
+[#128]: https://github.com/kokannadian-killa/Companion-Android/pull/128
+[#129]: https://github.com/kokannadian-killa/Companion-Android/pull/129
+[#130]: https://github.com/kokannadian-killa/Companion-Android/pull/130
+[#131]: https://github.com/kokannadian-killa/Companion-Android/pull/131
+[#132]: https://github.com/kokannadian-killa/Companion-Android/pull/132
