@@ -103,6 +103,37 @@ class IntentParserTest {
         )
     }
 
+    @Test fun listAndCancel() {
+        listOf(
+            "what are my reminders?",
+            "What reminders do I have?",
+            "show my reminders",
+            "show me my upcoming reminders",
+            "list reminders",
+            "can you tell me my reminders please",
+            "do I have any reminders today?",
+            "my reminders",
+        ).forEach { tool(it, ToolNames.LIST_REMINDERS) }
+        listOf("show my notes", "what are my notes?", "read me my notes", "list notes", "what notes do I have?")
+            .forEach { assertEquals(it, null, tool(it, ToolNames.LIST_NOTES)["query"]) }
+        assertEquals("groceries", tool("show my notes about groceries", ToolNames.LIST_NOTES)["query"])
+        assertEquals("rent", tool("do I have any notes about rent?", ToolNames.LIST_NOTES)["query"])
+        assertEquals("dentist", tool("cancel the dentist reminder", ToolNames.CANCEL_REMINDER)["text"])
+        assertEquals("call mom", tool("delete my reminder to call mom", ToolNames.CANCEL_REMINDER)["text"])
+        assertEquals("dentist", tool("please remove the reminder about the dentist", ToolNames.CANCEL_REMINDER)["text"])
+        assertEquals("gym", tool("don't remind me about the gym", ToolNames.CANCEL_REMINDER)["text"])
+        val bare = parser.parse("cancel my reminder")
+        assertTrue("$bare", bare is Intent.NeedsDetail && bare.toolName == ToolNames.CANCEL_REMINDER)
+        // Setting a reminder still parses as set_reminder, and chat about notes/reminders falls through.
+        tool("remind me to call mom at 6pm", ToolNames.SET_REMINDER)
+        listOf(
+            "my notes from class were a mess",
+            "I keep forgetting my reminders",
+            "what's the point of reminders?",
+            "reminders are annoying",
+        ).forEach { assertEquals("\"$it\" should fall through", Intent.Unrecognised, parser.parse(it)) }
+    }
+
     // ---- missing details ----------------------------------------------------------------------
 
     @Test fun needsDetail() {

@@ -1,0 +1,50 @@
+package com.kokannadian.companion.app.chat
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.kokannadian.companion.chat.ChatUiState
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+
+/**
+ * Screen-side handle on the shared [ChatSession]: the conversation lives in the session (so the
+ * overlay and every chat screen see the same Maya), this just greets on open and forwards input.
+ */
+class ChatViewModel(
+    app: Application,
+) : AndroidViewModel(app) {
+    private val session = ChatSession.get(app)
+
+    val state: StateFlow<ChatUiState> = session.controller.state
+    val companionName: StateFlow<String> = session.companionName
+
+    init {
+        session.greet() // WAVE on open, then resting
+    }
+
+    fun send(text: String) = session.send(text)
+
+    fun confirm(accept: Boolean) = session.confirm(accept)
+
+    fun permissionResult(granted: Boolean) = session.permissionResult(granted)
+
+    /** Whether the permission card's Allow should go through the attached PermissionRequester. */
+    val usePermissionRequester: Boolean get() = session.permissions.isReal
+
+    fun allowPermission() = session.allowPermission()
+
+    fun expireStaleApproval() = session.expireStaleApproval()
+
+    /** Rename the companion; [onResult] gets false if the name was rejected. */
+    fun rename(
+        raw: String,
+        onResult: (Boolean) -> Unit,
+    ) {
+        viewModelScope.launch { onResult(session.settings.setCompanionName(raw) != null) }
+    }
+
+    fun resetName() {
+        viewModelScope.launch { session.settings.resetCompanionName() }
+    }
+}
