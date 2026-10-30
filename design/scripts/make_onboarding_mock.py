@@ -16,9 +16,9 @@ def wrap(d,t,f,w):
         else: out.append(line); line=word
     out.append(line); return out
 pages=[('wave',1,'Hi, I\'m Companion!','I\'m here to chat, keep you company, and help with the little things in your day.',None),
- ('celebrate',2,'Here\'s what I can do','Just ask in your own words.',['Set reminders','Set alarms','Start timers','Add events to your calendar','Take notes','Open your apps']),
+ ('celebrate',2,'Here\'s what I can do','Just ask in your own words.',['Set reminders','Set alarms','Start timers','Open your calendar with the event filled in','Take notes','Open your apps']),
  ('think',8,'Our chats stay on your phone','The chat model runs right here on this device, so your conversations aren\'t sent to a server to get my replies.',None),
- ('idle',0,'A few permissions','You can allow these now or later.',[('Notifications','So reminders and timers reach you.'),('Alarms & reminders','So they go off right on time.'),('Calendar','So I can see and add events.')])]
+ ('idle',0,'A few permissions','You can allow these now or later.',[('Notifications','So reminders and timers reach you.'),('Alarms & reminders','So they go off right on time.'),('Calendar','So I can open your calendar with the event filled in for you to save')])]
 W,Hh=360,760; sheet=Image.new('RGB',(W*4+50,Hh+20),(140,140,140))
 for n,(sp,fi,title,body,extra) in enumerate(pages):
     p=Image.new('RGBA',(W,Hh),BG+(255,)); d=ImageDraw.Draw(p)

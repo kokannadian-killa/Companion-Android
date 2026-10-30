@@ -179,6 +179,15 @@ Only `app/src/main/res/values-fr/strings_crisis.xml` and `ComplianceCopy.CRISIS_
 
 No fr string claims a capability the EN one doesn't.
 
+#### For the full-fr pass
+
+These are drafts and are **not shipped**. Lead decided on 2026-10-30 to keep `values-fr` crisis-only until a full French pass. They follow the crisis card's "tu" and fr-CA "clavarder" (`docs/fr/LISTING.md`). Settings stays in English with the French in brackets, because the app screens are English-only.
+
+| Key (EN row above) | Draft fr | Status |
+|---|---|---|
+| `companion_style_for_single` | "Comment %1$s clavarde avec toi." | **[NEEDS NATIVE REVIEW]** |
+| `onboarding_flirting_opt_in` | "Le flirt est désactivé, sauf si tu l'actives dans Settings (Paramètres)." | **[NEEDS NATIVE REVIEW]** |
+
 ## 9. Not changed here
 
 No `.kt` or `.xml` was edited. `CONTENT_POLICY.md` is unchanged. CONFLICT C1 stays OPEN. The fixes above are for each owner's own PR.

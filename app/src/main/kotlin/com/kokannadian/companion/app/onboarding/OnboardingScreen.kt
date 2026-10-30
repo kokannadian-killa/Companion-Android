@@ -5,6 +5,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -31,13 +33,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import com.kokannadian.companion.R
 import com.kokannadian.companion.actions.permissions.isSatisfied
@@ -135,51 +142,96 @@ private fun PageContent(
     val app = appName()
     // The spots are Maya's own art: only on Maya's pages (a gated id reads as Maya, see CompanionRoster.selectableById).
     val spot = page.spot?.takeIf { CompanionRoster.selectableById(selectedCompanion).id == CompanionRoster.MAYA }
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        when {
-            page is OnboardingPage.ChooseCompanion -> Unit // the cards carry the faces
-            // Decorative: the page title says the same thing, so TalkBack skips the illustration.
-            spot != null -> Image(painterResource(spotDrawable(spot)), contentDescription = null, Modifier.size(220.dp))
-            else ->
-                Box(Modifier.semantics { contentDescription = "$companionName avatar" }) {
-                    AvatarView(page.pose, size = if (page is OnboardingPage.Hello) 260.dp else 180.dp)
-                }
-        }
-        Text(page.titleFor(app, companionName), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-        Text(
-            page.bodyFor(app, companionName, chatBackend, Locale.getDefault().language),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-        when (page) {
-            is OnboardingPage.Abilities ->
-                page.capabilities.forEach { c ->
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(c.emoji, Modifier.width(36.dp), style = MaterialTheme.typography.titleLarge)
-                        Text(c.label, style = MaterialTheme.typography.bodyLarge)
+    val title = page.titleFor(app, companionName)
+    val body = page.bodyFor(app, companionName, chatBackend, Locale.getDefault().language)
+    val flirtingLine = stringResource(R.string.onboarding_flirting_opt_in)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val fullArt =
+            if (spot != null) {
+                SPOT_ART
+            } else if (page is OnboardingPage.Hello) {
+                HELLO_AVATAR
+            } else {
+                AVATAR_ART
+            }
+        // Hello: the art gives way so the AI notice and the flirting line fit without scrolling on short screens.
+        val art = if (page is OnboardingPage.Hello) helloArtSize(title, body, flirtingLine, fullArt) else fullArt
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(PAGE_GAP),
+        ) {
+            when {
+                page is OnboardingPage.ChooseCompanion -> Unit // the cards carry the faces
+                // Decorative: the page title says the same thing, so TalkBack skips the illustration.
+                spot != null ->
+                    Image(painterResource(spotDrawable(spot)), contentDescription = null, Modifier.size(art).testTag("onboarding-art"))
+                else ->
+                    Box(Modifier.testTag("onboarding-art").semantics { contentDescription = "$companionName avatar" }) {
+                        AvatarView(page.pose, size = art)
                     }
-                }
-            is OnboardingPage.PermissionStep -> PermissionStepCard(requester, page.permission)
-            is OnboardingPage.ChooseCompanion ->
-                CompanionPicker(selectedCompanion, companionNames, onSelectCompanion, backend = chatBackend)
-            OnboardingPage.Overlay -> OverlayToggleCard(companionName)
-            // The flirting opt-in (off by default) said once in onboarding now that the picker page is usually skipped.
-            OnboardingPage.Hello ->
-                Text(
-                    stringResource(R.string.onboarding_flirting_opt_in),
-                    Modifier.testTag("onboarding-flirting-opt-in"),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-            else -> Unit
+            }
+            Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+            Text(
+                body,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            when (page) {
+                is OnboardingPage.Abilities ->
+                    page.capabilities.forEach { c ->
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(c.emoji, Modifier.width(36.dp), style = MaterialTheme.typography.titleLarge)
+                            Text(c.label, style = MaterialTheme.typography.bodyLarge)
+                        }
+                    }
+                is OnboardingPage.PermissionStep -> PermissionStepCard(requester, page.permission)
+                is OnboardingPage.ChooseCompanion ->
+                    CompanionPicker(selectedCompanion, companionNames, onSelectCompanion, backend = chatBackend)
+                OnboardingPage.Overlay -> OverlayToggleCard(companionName)
+                // The flirting opt-in (off by default) said once in onboarding now that the picker page is usually skipped.
+                OnboardingPage.Hello ->
+                    Text(
+                        flirtingLine,
+                        Modifier.testTag("onboarding-flirting-opt-in"),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                else -> Unit
+            }
         }
     }
+}
+
+private val PAGE_GAP = 12.dp
+private val SPOT_ART = 220.dp
+private val AVATAR_ART = 180.dp
+private val HELLO_AVATAR = 260.dp
+private val MIN_HELLO_ART = 96.dp
+
+/**
+ * Hello's art size: [full] when the page fits, else smaller (down to [MIN_HELLO_ART]) so the title, the body (with the
+ * AI notice) and the flirting line are all on screen without scrolling (a 360x640 dp phone; OnboardingFlirtingLineTest).
+ */
+@Composable
+private fun BoxWithConstraintsScope.helloArtSize(
+    title: String,
+    body: String,
+    flirtingLine: String,
+    full: Dp,
+): Dp {
+    val measurer = rememberTextMeasurer()
+    val type = MaterialTheme.typography
+    val width = Constraints(maxWidth = constraints.maxWidth)
+    val textPx =
+        measurer.measure(title, type.headlineSmall, constraints = width).size.height +
+            measurer.measure(body, type.bodyLarge, constraints = width).size.height +
+            measurer.measure(flirtingLine, type.bodyLarge, constraints = width).size.height
+    val text = with(LocalDensity.current) { textPx.toDp() }
+    // Three gaps between art, title, body and line, plus a little slack for rounding.
+    return (maxHeight - text - PAGE_GAP * 3 - 4.dp).coerceIn(MIN_HELLO_ART, full)
 }
 
 private fun spotDrawable(spot: OnboardingSpot): Int =
