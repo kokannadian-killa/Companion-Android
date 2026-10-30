@@ -81,7 +81,8 @@ class ChatSubmitPolicyTest {
     @Test fun `ChatSession holds sends through the policy and never lets Echo stand in for a native build`() {
         val main = File("src/main/kotlin/com/kokannadian/companion/app/chat")
         val session = File(main, "ChatSession.kt").readText()
-        assertTrue(session.contains("ChatSubmitPolicy.decide(crisis, readinessNow()) { licensing.sendGate.admit(it) }"))
+        assertTrue(session.contains("ChatSubmitPolicy.decide(crisis, readinessNow(), toolIntent) { licensing.sendGate.admit(it) }"))
+        assertTrue(session.contains("val toolIntent = controller.handlesWithoutModel(text)"))
         assertTrue(session.contains("SwitchableLlmBackend(EchoLlmBackend(), fallbackAllowed = !nativeCompiledIn)"))
         // C: no library load for the copy or readiness; prompt() (called on Main) doesn't touch the engine either.
         assertTrue(session.contains("ChatBuildConfig.CHAT_NATIVE"))

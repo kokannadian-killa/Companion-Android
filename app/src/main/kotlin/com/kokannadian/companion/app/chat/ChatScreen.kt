@@ -218,7 +218,7 @@ fun ChatScreen(vm: ChatViewModel) {
                     // Cleared only once sent; if the trial is over (paywall) or the model isn't ready (card) the text stays.
                     vm.submit(text) { input = "" }
                 },
-                enabled = !state.busy,
+                // Enabled during a reply too, so a crisis message can interrupt it; other text waits (ChatSession.submit).
                 modifier = Modifier.padding(start = 8.dp),
             ) { Text("Send") }
         }

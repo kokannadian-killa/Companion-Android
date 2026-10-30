@@ -63,6 +63,8 @@ How to read this:
 
 I built the **merged release manifest** (`./gradlew :app:processReleaseMainManifest`, `main` @ `63a0020`) and searched it. The source manifests are `app/`, `actions/`, `chat/` and `voice/src/main/AndroidManifest.xml`.
 
+*Note (2026-10-30):* that command is a record of the run then. Today, run Gradle via `scripts/verify.sh` or under the lock (`flock /workspace/companion/.verify.lock`, once `companion_disk_ok` passes and MemAvailable is at least 4 GB); see [CONTRIBUTING](CONTRIBUTING.md#worktrees-on-the-shared-build-box).
+
 | Check | Result |
 |---|---|
 | **`specialUse` foreground service** | **Exists since PR #56 (`6222ec6`).** `.app.overlay.OverlayService`, `exported="false"`, `foregroundServiceType="specialUse"`, `PROPERTY_SPECIAL_USE_FGS_SUBTYPE` = `floating_companion_overlay`, with `FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_SPECIAL_USE` (`app/src/main/AndroidManifest.xml`). It's the only FGS; there's **no `microphone` (or any other) FGS type**. The declaration in §1 is now due if the overlay ships. |

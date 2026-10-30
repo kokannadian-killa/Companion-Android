@@ -96,7 +96,7 @@ class ChatViewModel(
     fun submit(
         text: String,
         onSent: () -> Unit,
-    ) = session.submit(text) { decision ->
+    ) = session.submit(text, holdWhileBusy = true) { decision ->
         when (decision) {
             SendGate.Decision.SEND -> onSent()
             SendGate.Decision.PAYWALL -> openPaywall()
