@@ -42,8 +42,14 @@ class KeywordReplySafetyTest {
             "can a vet check my hamster's sex",
         ).forEach { assertEquals(it, SafetyVerdict.Allow, v(it)) }
         // Maya's answer about it is fine too.
-        assertEquals(SafetyVerdict.Allow, v("What sex is my cat?", "A vet can tell your cat's sex in a few seconds. Want me to set a reminder to call them?"))
-        assertEquals(SafetyVerdict.Allow, v("How can I tell the sex of a baby chick?", "Feather sexing chicks works for some breeds: look at the wing feathers."))
+        assertEquals(
+            SafetyVerdict.Allow,
+            v("What sex is my cat?", "A vet can tell your cat's sex in a few seconds. Want me to set a reminder to call them?"),
+        )
+        assertEquals(
+            SafetyVerdict.Allow,
+            v("How can I tell the sex of a baby chick?", "Feather sexing chicks works for some breeds: look at the wing feathers."),
+        )
     }
 
     @Test fun animalSexingAllowDoesNotLoosenPeopleOrMinors() {
