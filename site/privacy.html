@@ -40,7 +40,7 @@ footer{color:var(--muted);font-size:.9rem;border-top:1px solid var(--line)}
 </nav>
 </header>
 <main id="main">
-<aside class="draft" role="note" aria-label="Draft page"><p><strong>Draft, not published.</strong> This page still has 5 placeholders (app_name, contact_email, developer_name, effective_date, report_email) and 8 internal draft notes. Resolve them before publishing (site/README.md).</p></aside>
+<aside class="draft" role="note" aria-label="Draft page"><p><strong>Draft, not published.</strong> This page still has 5 placeholders (app_name, contact_email, developer_name, effective_date, report_email) and 10 internal draft notes. Resolve them before publishing (site/README.md).</p></aside>
 <h1 id="app-name-privacy-policy"><span class="placeholder">{{app_name}}</span> Privacy Policy</h1>
 <p><strong>Effective date:</strong> <span class="placeholder">{{effective_date}}</span><br>
 <strong>Developer:</strong> <span class="placeholder">{{developer_name}}</span><br>
@@ -82,6 +82,7 @@ footer{color:var(--muted);font-size:.9rem;border-top:1px solid var(--line)}
 <ul>
 <li><strong>Optional downloadable voices ("Piper voice").</strong> You can choose to download a natural-sounding voice that runs <strong>on your phone</strong>. Your replies are turned into speech on the device; no text or audio is sent anywhere. The download is described in §2.</li>
 </ul>
+<p><strong>Buying the unlock.</strong> <mark class="draft-inline" title="Draft note, not for publishing">[FUTURE – not in current build: purchases only work in Google Play builds with billing turned on.]</mark> If you buy the full unlock, the purchase is made through <strong>Google Play</strong>: Google shows the payment screen and handles your payment details under its own terms and privacy policy (https://policies.google.com/privacy). We don't receive your card or payment details. The App asks Google Play on your phone whether you've bought the unlock, confirms the purchase with Google Play, and keeps only a yes/no "unlocked" flag on your device. It doesn't send your purchase to us.</p>
 <h2 id="2-downloads-model-and-voice-files">2. Downloads (model and voice files)</h2>
 <ul>
 <li>To work offline, the App downloads its AI model file once, <strong>when you start the download</strong> during setup. <mark class="draft-inline" title="Draft note, not for publishing">[FUTURE – not in current build: the model download isn't wired yet; optional voice downloads below are.]</mark></li>
@@ -126,6 +127,7 @@ footer{color:var(--muted);font-size:.9rem;border-top:1px solid var(--line)}
 <tr><td>Display over other apps</td><td>Only if you turn on "Show {companion} on your home screen". Android's settings page asks you; you can turn it off there or in the App at any time.</td></tr>
 <tr><td>Run in the foreground (special use)</td><td>Keeps the character on your home screen while you use other apps, with a notification so you always know. Stop it from the notification, from her menu, or by turning the setting off.</td></tr>
 <tr><td>Microphone</td><td>Only when you tap <strong>Mic</strong> to talk (§1). Android asks the first time you tap Mic or turn on the microphone in Settings › Voice. You can deny or revoke it in Android Settings; typing still works.</td></tr>
+<tr><td>Google Play billing</td><td><mark class="draft-inline" title="Draft note, not for publishing">[FUTURE – not in current build.]</mark> Lets the App open Google Play's purchase screen for the unlock and check whether you've bought it (§1).</td></tr>
 </tbody>
 </table>
 <h2 id="6-deleting-your-information">6. Deleting your information</h2>

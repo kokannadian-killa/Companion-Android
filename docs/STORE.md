@@ -77,7 +77,7 @@ No store reviews these permissions, but Android itself still adds friction:
 - Installing APKs and self-updating via `REQUEST_INSTALL_PACKAGES`.
 - `USE_EXACT_ALARM` and `QUERY_ALL_PACKAGES`.
 
-If Ko wants these, keep them in a separate `direct` product flavor so they never appear in the Play manifest. Since PR #56 the `play` (default) and `direct` flavors exist, but today they differ only in name: same manifest, same dependencies, overlay on in both (`OVERLAY_ENABLED`), and no billing, network or install-source difference ([PRIVACY.md](PRIVACY.md) A.8). A "deceptive or undeclared" use can get the Play developer account terminated ([AccessibilityService help](https://support.google.com/googleplay/android-developer/answer/10964491?hl=en)).
+If Ko wants these, keep them in a separate `direct` product flavor so they never appear in the Play manifest. Since PR #56 the `play` (default) and `direct` flavors exist, but today they differ only in name: same manifest, same dependencies, overlay on in both (`OVERLAY_ENABLED`), and no billing, network or install-source difference by default ([PRIVACY.md](PRIVACY.md) A.8; Play Billing, when built with `-PplayBilling=true`, is `play` only). A "deceptive or undeclared" use can get the Play developer account terminated ([AccessibilityService help](https://support.google.com/googleplay/android-developer/answer/10964491?hl=en)).
 
 ---
 
@@ -253,6 +253,10 @@ Net on a US$9.99 sale, before tax and payout fees (calculated from each platform
 - **Play (recommended):** Play Billing one-time product `full_unlock`.
   - The app queries purchases through the Play Billing Library and caches the entitlement locally, so it keeps working offline.
   - Google recommends backend verification of the `purchaseToken` ([Billing security](https://developer.android.com/google/play/billing/security)). We have no backend, so client-side checks are an **accepted piracy risk** for v1.
+  - **Built (groundwork, `feature/play-billing`):** `PlayBillingGateway` with Play Billing Library **9.1.0** (latest stable, 2026-06-18, [release notes](https://developer.android.com/google/play/billing/release-notes)); Play requires PBL 8+ for new apps and updates from 2026-08-31, extendable to 2026-11-01 ([deprecation FAQ](https://developer.android.com/google/play/billing/deprecation-faq)). Opt-in with `-PplayBilling=true`; product ID via `-PunlockProductId` (placeholder `TODO_KO_full_unlock` until Ko creates the product). **On-device only**, matching the privacy stance. What that risks:
+    - Patched apps or hooked billing on rooted devices can fake a purchase; we can't check the token's signature or call the Play Developer API without a server.
+    - Refunds and chargebacks are only seen on the next purchase query (every resume); with no Real-time developer notifications there's no push when it happens, and an offline phone keeps its cached unlock.
+    - A token isn't tied to a user we know, so a shared or replayed token isn't detected.
   - Play Integrity's `appLicensingVerdict` (LICENSED/UNLICENSED) would also need a server to decode tokens ([verdicts](https://developer.android.com/google/play/integrity/verdicts)), so it's not used in v1.
 - **Gumroad:** an online check through `POST api.gumroad.com/v2/licenses/verify` with `product_id` + `license_key`. No secret key is needed, which keeps secrets out of the APK. Check the `refunded`/disputed fields ([license keys](https://gumroad.com/help/article/76-license-keys)). Activate once, cache, then run offline. **The licence key leaves the phone**, so the privacy policy must say so.
 - **Lemon Squeezy:** a License API to activate/validate/deactivate, with activation limits ([License API](https://docs.lemonsqueezy.com/api/license-api), [keys](https://docs.lemonsqueezy.com/help/licensing/generating-license-keys)). Whether it can be called without a secret is [UNVERIFIED].

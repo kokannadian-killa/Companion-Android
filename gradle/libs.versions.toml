@@ -17,6 +17,9 @@ androidxTestRunner = "1.6.2"
 androidxTestCore = "1.6.1"
 androidxTestRules = "1.6.1"
 robolectric = "4.14.1"
+# Google Play Billing Library: latest stable (9.1.0, 2026-06-18); Play needs >= 8 for new apps/updates after
+# 2026-08-31 (developer.android.com/google/play/billing/deprecation-faq). Only :licensing-play uses it.
+playBilling = "9.1.0"
 
 spotless = "7.0.2"
 ktlint = "1.5.0"
@@ -49,6 +52,7 @@ androidx-test-core = { module = "androidx.test:core-ktx", version.ref = "android
 androidx-test-rules = { module = "androidx.test:rules", version.ref = "androidxTestRules" }
 # JVM tests against real framework behaviour (AlarmManager, receivers) without a device.
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
+play-billing = { module = "com.android.billingclient:billing", version.ref = "playBilling" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

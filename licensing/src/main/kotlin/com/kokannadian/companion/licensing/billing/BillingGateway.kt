@@ -2,8 +2,8 @@ package com.kokannadian.companion.licensing.billing
 
 /**
  * The one-time "full unlock" purchase, behind an interface so the app does not depend on a store SDK here.
- * No real implementation lives in this module yet: the Play Billing library and the product ID are added later,
- * once Ko has created the product in Play Console (docs/STORE.md). Debug builds and tests use `FakeBillingGateway`.
+ * [PlayBillingGateway] is the Play implementation (the Play Billing Library itself is only in `:licensing-play`, used by
+ * play release builds with `-PplayBilling=true`). Debug builds and tests use `FakeBillingGateway`.
  *
  * Rules any real implementation must follow (Play Billing integration guide,
  * https://developer.android.com/google/play/billing/integrate):
@@ -23,6 +23,9 @@ interface BillingGateway {
 
     /** Tells the store the purchase was delivered. Safe to call again for an already acknowledged purchase. */
     suspend fun acknowledge(purchase: FullUnlockPurchase): AcknowledgeResult
+
+    /** Called when the store reports a purchase change outside [purchaseFullUnlock] (e.g. a pending payment completed). */
+    fun setOnPurchasesChanged(listener: () -> Unit) = Unit
 }
 
 /** Opaque handle for whatever the store needs to show UI (an Activity on Play). Keeps this API JVM-testable. */
