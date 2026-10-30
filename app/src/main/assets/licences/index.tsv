@@ -1,0 +1,25 @@
+# Third-party notices shown in Settings > About > Open-source licences. Keep in sync with LICENSE-NOTES.md.
+# Columns (tab-separated): id, name, version, used for, licence (SPDX), text files (;), source URL, covers (, patterns).
+# covers: Maven group:artifact ("*" wildcard) from the release runtime classpath, or model:/voice:/data:/native: ids.
+# LicenceNoticesTest fails when a runtime dependency, catalog library, model or voice has no row.
+androidx	AndroidX (Core, Activity, Lifecycle, SavedState, Splash screen, Startup, Emoji2, Collection, Annotation and their support libraries)	core 1.15.0, activity 1.9.3, lifecycle 2.8.7	App framework	Apache-2.0	androidx-notice.txt;Apache-2.0.txt	https://android.googlesource.com/platform/frameworks/support/	androidx.activity:*,androidx.annotation:*,androidx.arch.core:*,androidx.autofill:*,androidx.collection:*,androidx.concurrent:*,androidx.core:*,androidx.customview:*,androidx.emoji2:*,androidx.graphics:*,androidx.interpolator:*,androidx.lifecycle:*,androidx.profileinstaller:*,androidx.savedstate:*,androidx.startup:*,androidx.tracing:*,androidx.versionedparcelable:*
+compose	Jetpack Compose (UI, Foundation, Animation, Runtime, Material, Material 3)	BOM 2024.12.01	User interface	Apache-2.0	androidx-notice.txt;Apache-2.0.txt	https://developer.android.com/jetpack/androidx/releases/compose	androidx.compose:*,androidx.compose.*:*
+datastore	AndroidX DataStore (Preferences)	1.1.1	Saved settings (voice, name, trial)	Apache-2.0	androidx-notice.txt;Apache-2.0.txt	https://developer.android.com/jetpack/androidx/releases/datastore	androidx.datastore:*
+kotlin	Kotlin standard library	2.0.21	Language runtime	Apache-2.0	kotlin-notice.txt;Apache-2.0.txt	https://github.com/JetBrains/kotlin	org.jetbrains.kotlin:*
+coroutines	kotlinx.coroutines	1.9.0	Background work	Apache-2.0	coroutines.txt	https://github.com/Kotlin/kotlinx.coroutines	org.jetbrains.kotlinx:kotlinx-coroutines-*
+jb-annotations	JetBrains Java Annotations	23.0.0	Nullability annotations (via Kotlin libraries)	Apache-2.0	Apache-2.0.txt	https://github.com/JetBrains/java-annotations	org.jetbrains:annotations
+okio	Okio (Square)	3.4.0	File I/O for DataStore	Apache-2.0	Apache-2.0.txt	https://github.com/square/okio	com.squareup.okio:*
+guava-lf	Guava ListenableFuture (Google)	1.0	Future interface used by AndroidX	Apache-2.0	Apache-2.0.txt	https://github.com/google/guava	com.google.guava:listenablefuture
+sherpa-onnx	sherpa-onnx	2.0.1	On-device Piper speech (native libraries in the app)	Apache-2.0	sherpa-onnx-notice.txt;Apache-2.0.txt	https://github.com/k2-fsa/sherpa-onnx	com.k2fsa.sherpa.onnx:*,native:libsherpa-onnx-jni.so
+onnxruntime	ONNX Runtime (Microsoft), linked into sherpa-onnx	1.28.2	Neural-network runtime	MIT	onnxruntime.txt;onnxruntime-third-party-notices.txt	https://github.com/microsoft/onnxruntime	native:onnxruntime
+eigen	Eigen, linked into sherpa-onnx	5.0.1	Linear algebra	MPL-2.0	MPL-2.0.txt;eigen-other.txt	https://gitlab.com/libeigen/eigen/-/tree/5.0.1	native:eigen
+kaldi	kaldi-native-fbank and kaldi-decoder, linked into sherpa-onnx	1.22.4 / 0.3.0	Audio features and decoding	Apache-2.0	Apache-2.0.txt	https://github.com/csukuangfj/kaldi-native-fbank	native:kaldi-native-fbank,native:kaldi-decoder
+openfst	OpenFst (Google), linked into sherpa-onnx	1.8.5	Finite-state decoding	Apache-2.0	openfst-notice.txt;Apache-2.0.txt	https://github.com/csukuangfj/openfst	native:openfst
+sentencepiece	simple-sentencepiece, linked into sherpa-onnx	0.7	Text tokenizer	Apache-2.0	Apache-2.0.txt	https://github.com/pkufool/simple-sentencepiece	native:simple-sentencepiece
+json	nlohmann/json, linked into sherpa-onnx	3.12.0	JSON parsing	MIT	json.txt	https://github.com/nlohmann/json	native:nlohmann-json
+utf8proc	utf8proc, linked into sherpa-onnx	2.12.0	Unicode text handling	MIT (plus the Unicode data licence)	utf8proc.txt	https://github.com/JuliaStrings/utf8proc	native:utf8proc
+hclust	hclust-cpp / fastcluster, linked into sherpa-onnx	2026-02-25	Clustering (not used by the app)	BSD-2-Clause	hclust-cpp.txt	https://github.com/csukuangfj/hclust-cpp	native:hclust-cpp
+llama-cpp	llama.cpp / ggml	b11887	On-device chat model (native build)	MIT	llama.cpp.txt	https://github.com/ggml-org/llama.cpp	native:llama.cpp
+qwen	Qwen2.5 1.5B Instruct (GGUF)	rev 91cad51	Chat model, downloaded on first use	Apache-2.0	qwen-notice.txt;Apache-2.0.txt	https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF	model:qwen2.5-1.5b-instruct-q4_k_m
+cmudict	CMU Pronouncing Dictionary (CMUdict)	commit 7479086	Pronunciations for Piper voices, downloaded with a voice	BSD-2-Clause	cmudict.txt	https://github.com/cmusphinx/cmudict	data:cmudict
+piper-voices	Piper voices: Kristin (US), LJ Speech (US), Cori (UK)	pinned revisions	Optional downloadable voices	Public domain	piper-voices.txt	https://huggingface.co/rhasspy/piper-voices	voice:en_US-kristin-medium,voice:en_US-ljspeech-high,voice:en_GB-cori-high

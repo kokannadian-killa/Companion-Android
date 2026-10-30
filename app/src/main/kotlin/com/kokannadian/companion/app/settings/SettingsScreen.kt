@@ -41,7 +41,15 @@ import com.kokannadian.companion.voice.settings.VoiceSettingsSection
 import com.kokannadian.companion.voice.settings.VoiceSettingsStateHolder
 
 /** Sub-pages of the app Settings screen. */
-enum class SettingsPage { MAIN, SAFETY }
+enum class SettingsPage(
+    val title: String,
+    val parent: SettingsPage? = null,
+) {
+    MAIN("Settings"),
+    SAFETY("Safety & reports", MAIN),
+    ABOUT("About", MAIN),
+    LICENCES("Open-source licences", ABOUT),
+}
 
 /**
  * The app Settings screen (hosted by :app): companion name, Voice's [VoiceSettingsSection]
@@ -55,7 +63,7 @@ fun SettingsScreen(
     onClose: () -> Unit,
 ) {
     var page by remember { mutableStateOf(SettingsPage.MAIN) }
-    BackHandler { if (page == SettingsPage.MAIN) onClose() else page = SettingsPage.MAIN }
+    BackHandler { page.parent?.let { page = it } ?: onClose() }
     Column(
         Modifier
             .fillMaxSize()
@@ -66,9 +74,8 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            val title = if (page == SettingsPage.MAIN) "Settings" else "Safety & reports"
-            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-            TextButton(onClick = { if (page == SettingsPage.MAIN) onClose() else page = SettingsPage.MAIN }) {
+            Text(page.title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+            TextButton(onClick = { page.parent?.let { page = it } ?: onClose() }) {
                 Text(if (page == SettingsPage.MAIN) "Done" else "Back")
             }
         }
@@ -81,6 +88,7 @@ fun SettingsScreen(
                 SettingsEntry("Safety & reports", "How $companionName keeps chats safe, and reporting a reply") {
                     page = SettingsPage.SAFETY
                 }
+                SettingsEntry("About", "Version and open-source licences") { page = SettingsPage.ABOUT }
                 Text(
                     BuildInfo.aboutLine(BuildConfig.VERSION_NAME, BuildConfig.BUILD_TIME),
                     style = MaterialTheme.typography.labelSmall,
@@ -88,6 +96,11 @@ fun SettingsScreen(
                 )
             }
             SettingsPage.SAFETY -> SafetyStub(companionName)
+            SettingsPage.ABOUT -> {
+                Text(BuildInfo.aboutLine(BuildConfig.VERSION_NAME, BuildConfig.BUILD_TIME), style = MaterialTheme.typography.bodyMedium)
+                SettingsEntry("Open-source licences", "Libraries, models and voices this app uses") { page = SettingsPage.LICENCES }
+            }
+            SettingsPage.LICENCES -> LicencesScreen()
         }
     }
 }

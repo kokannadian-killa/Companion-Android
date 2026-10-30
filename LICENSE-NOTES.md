@@ -6,6 +6,7 @@ Track every third-party component that ships in the APK or is downloaded by it h
 | Component | Use | Licence | Obligations |
 |---|---|---|---|
 | AndroidX (incl. DataStore Preferences for voice settings and trial/entitlement state) / Jetpack Compose / Kotlin / kotlinx.coroutines | App framework | Apache-2.0 | Include licence notices in the app's "Open-source licences" screen |
+| Okio, `com.google.guava:listenablefuture`, `org.jetbrains:annotations` (transitive via AndroidX/DataStore) | App framework | Apache-2.0 | Same as above |
 | llama.cpp / ggml (tag b11887, fetched by CMake; native build is opt-in with `-Pcompanion.chat.native=true`) | On-device LLM inference (`:chat` JNI bridge) | MIT | Keep copyright + MIT notice in the app's licences screen |
 | **Qwen2.5-1.5B-Instruct-GGUF, `qwen2.5-1.5b-instruct-q4_k_m.gguf`** (default model) | Chat model, downloaded at runtime by `ModelDownloader` | Apache-2.0 (model card `license: apache-2.0`) | Attribution + licence text. Pinned: repo `Qwen/Qwen2.5-1.5B-Instruct-GGUF` rev `91cad51170dc346986eccefdc2dd33a9da36ead9`, 1,117,320,736 bytes, SHA-256 `6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e` (see docs/MODELS.md) |
 | Qwen2.5-3B-Instruct (not used) | Chat model | **Not Apache-2.0.** Published under the *Qwen Research License* (HF `license: other`, `license_name: qwen-research`): "for non-commercial purposes only"; commercial use requires requesting a licence from Alibaba Cloud. https://huggingface.co/Qwen/Qwen2.5-3B-Instruct/blob/main/LICENSE | Do not ship it in the paid app without a written commercial licence |
@@ -27,3 +28,5 @@ Track every third-party component that ships in the APK or is downloaded by it h
 Rules:
 - Model weights (`*.gguf`, Piper `*.onnx`, tokens, lexicons) are never committed or bundled in the repo; they are downloaded on device with checksum verification.
 - Adding a dependency or model means adding a row here in the same PR.
+- The in-app list (Settings > About > Open-source licences) is `app/src/main/assets/licences/index.tsv`, with full texts bundled in `app/src/main/assets/licences/texts/` (works offline). This file stays the decision log; the TSV is what the user sees. Keep both in sync.
+- `LicenceNoticesTest` (`:app:testDebugUnitTest`) fails if any release-runtime Maven module, non-test version-catalog library, chat model, offered Piper voice, CMUdict or sherpa-onnx native component has no TSV row. The classpath comes from the `writeRuntimeArtifacts` task in `app/build.gradle.kts` (no licence-report plugin, no extra network).
