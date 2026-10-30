@@ -44,8 +44,8 @@ import com.kokannadian.companion.voice.android.VoiceFactory
 import java.util.Locale
 
 /**
- * Voice settings section: speak replies, system voice, rate and pitch with a preview, and the mic permission
- * explainer. Drop it into any settings screen; it handles the permission prompt and the App-settings link.
+ * Voice settings section: speak replies, system voice, rate and pitch with a preview, the mic permission
+ * explainer, and the "Allow online speech recognition" opt-in. Drop it into any settings screen; it handles the permission prompt and the App-settings link.
  */
 @Composable
 fun VoiceSettingsSection(
@@ -81,6 +81,7 @@ fun VoiceSettingsSection(
             permissionLauncher.launch(VoiceFactory.MIC_PERMISSION)
         },
         onOpenAppSettings = { appSettingsLauncher.launch(appSettingsIntent(context)) },
+        onAllowOnlineRecognition = state::setAllowOnlineRecognition,
     )
 }
 
@@ -96,6 +97,7 @@ fun VoiceSettingsContent(
     onRequestMic: () -> Unit,
     onOpenAppSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    onAllowOnlineRecognition: (Boolean) -> Unit = {},
 ) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Voice", style = MaterialTheme.typography.titleMedium)
@@ -121,9 +123,40 @@ fun VoiceSettingsContent(
             SettingSlider("Pitch", ui.settings.pitch, VoiceSettings.MIN_PITCH..VoiceSettings.MAX_PITCH, onPitch)
             OutlinedButton(onClick = onPreview) { Text(if (ui.previewing) "Stop preview" else "Preview voice") }
         }
-        if (ui.canListen) MicPermissionCard(ui.mic, onRequestMic, onOpenAppSettings)
+        if (ui.canListen) {
+            MicPermissionCard(ui.mic, onRequestMic, onOpenAppSettings)
+            OnlineRecognitionRow(ui.settings.allowOnlineRecognition, onAllowOnlineRecognition)
+        }
+        ui.micUnavailableReason?.let { reason ->
+            Text(
+                reason.userMessage,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
+
+@Composable
+private fun OnlineRecognitionRow(
+    allowed: Boolean,
+    onChange: (Boolean) -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("Allow online speech recognition", style = MaterialTheme.typography.bodyLarge)
+            Text(
+                if (allowed) ONLINE_RECOGNITION_DISCLOSURE else "Off: speech is turned into text only on your phone.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(checked = allowed, onCheckedChange = onChange)
+    }
+}
+
+/** Shown next to the switch once it is on. */
+const val ONLINE_RECOGNITION_DISCLOSURE = "Audio may be sent to your phone's speech provider (e.g. Google) to turn it into text."
 
 @Composable
 private fun VoicePicker(
@@ -201,7 +234,8 @@ private fun MicPermissionCard(
             Text("Microphone", style = MaterialTheme.typography.titleSmall)
             Text(
                 "Hold the mic button and talk to her instead of typing. The mic is only on while you hold it, " +
-                    "speech is turned into text on your phone where it can, and we never record or upload your voice.",
+                    "speech is turned into text on your phone unless you allow online recognition below, " +
+                    "and we never record or upload your voice.",
                 style = MaterialTheme.typography.bodyMedium,
             )
             when (status) {
