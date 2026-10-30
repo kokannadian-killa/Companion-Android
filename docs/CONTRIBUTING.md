@@ -18,6 +18,8 @@ cd /workspace/companion/wt-<team>
 COMPANION_BUILD_DIR=/workspace/companion/build-<team> ./gradlew --max-workers=2 assembleDebug test
 ```
 - Always use **your own build dir** (`COMPANION_BUILD_DIR`) and **`--max-workers=2`** (and `-j 2` / `NINJA_JOBS=2` for anything native).
+- `scripts/verify.sh` ignores `COMPANION_BUILD_DIR` (it warns once and runs Gradle under `env -u COMPANION_BUILD_DIR`):
+  set `VERIFY_BUILD_ROOT` for its build dir instead. `scripts/verify.sh --self-test` checks that guard without Gradle.
 - Only kill processes you started. Stop if free disk drops below 8 GB (`companion_disk_ok` in env.sh).
 - Never write under `/workspace/lillith` or `/workspace/lifecraft` (the JDK there is used read-only).
 

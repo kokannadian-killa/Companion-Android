@@ -14,7 +14,11 @@
 #   --tests-only       run only the unit tests (`test`): no APK, lint, format or release gates (flaky audits;
 #                      add --rerun-tasks to force every test to run again). Not a merge gate.
 #   --no-wait          exit 75 at once if another verify holds the machine-wide lock, instead of waiting
+#   --self-test        check the COMPANION_BUILD_DIR guard (below) without Gradle or the lock, then exit
 #   VERIFY_BUILD_ROOT  where build outputs go (default: <repo>/.verify-build)
+#   COMPANION_BUILD_DIR is ignored: build.gradle.kts would move every build dir there, away from VERIFY_BUILD_ROOT where
+#                      this script reads tests, lint, the manifest and the APK. Gradle runs under
+#                      `env -u COMPANION_BUILD_DIR` (as in check-bundled-notices.sh) and a set value prints one warning.
 #   Source /workspace/companion/env.sh first on the shared box (JDK, SDK, Gradle cache).
 #
 # One verify at a time per machine: every worktree takes an flock on the same absolute path
@@ -28,6 +32,32 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT" || exit 2
 
+# Gradle always runs under this prefix, so COMPANION_BUILD_DIR can't override the init script's build dirs.
+GRADLE_ENV=(env -u COMPANION_BUILD_DIR)
+env_guard_warning() {
+  [[ -n "${COMPANION_BUILD_DIR:-}" ]] || return 0
+  echo "verify.sh: WARNING: ignoring COMPANION_BUILD_DIR=$COMPANION_BUILD_DIR (Gradle runs without it); results go to VERIFY_BUILD_ROOT=${VERIFY_BUILD_ROOT:-$ROOT/.verify-build}" >&2
+}
+
+if [[ "${1:-}" == "--self-test" ]]; then
+  F=0
+  check() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; F=$((F + 1)); fi; }
+  W="$(COMPANION_BUILD_DIR=/tmp/dummy-cbd VERIFY_BUILD_ROOT=/tmp/dummy-vbr env_guard_warning 2>&1)"
+  check "set COMPANION_BUILD_DIR prints one warning naming it and VERIFY_BUILD_ROOT" \
+    '[[ "$W" == *"WARNING: ignoring COMPANION_BUILD_DIR=/tmp/dummy-cbd"*"VERIFY_BUILD_ROOT=/tmp/dummy-vbr"* && $(printf "%s\n" "$W" | wc -l) -eq 1 ]]'
+  W="$(env -u COMPANION_BUILD_DIR bash -c "$(declare -f env_guard_warning); ROOT=/r; env_guard_warning" 2>&1)"
+  check "unset COMPANION_BUILD_DIR prints nothing" '[[ -z "$W" ]]'
+  W="$(COMPANION_BUILD_DIR="" env_guard_warning 2>&1)"
+  check "empty COMPANION_BUILD_DIR (ignored by build.gradle.kts too) prints nothing" '[[ -z "$W" ]]'
+  check "COMPANION_BUILD_DIR is absent from the Gradle env" \
+    '! COMPANION_BUILD_DIR=/tmp/dummy-cbd "${GRADLE_ENV[@]}" printenv COMPANION_BUILD_DIR >/dev/null'
+  BARE="$(grep -nE '^[^#]*\./gradlew ' "${BASH_SOURCE[0]}" | grep -vF '"${GRADLE_ENV[@]}" ./gradlew' | grep -vF 'spotlessApply')"
+  check "every Gradle run in verify.sh starts with \"\${GRADLE_ENV[@]}\"" '[[ -z "$BARE" ]]'
+  [[ -n "$BARE" ]] && echo "     $BARE"
+  if [[ $F -eq 0 ]]; then echo "RESULT: ✅ self-test: 5 of 5 env guard cases behave as expected"; exit 0; fi
+  echo "RESULT: ❌ self-test: $F of 5 env guard cases failed"; exit 1
+fi
+
 OUT=""; FAST=0; NO_WAIT=0; TESTS_ONLY=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -38,6 +68,7 @@ while [[ $# -gt 0 ]]; do
     *) break ;;
   esac
 done
+env_guard_warning
 
 SHA="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
 BRANCH="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknown)"
@@ -143,7 +174,8 @@ find "$BUILD_ROOT" \( -path '*/reports/lint-results-debug.*' -o -path '*/reports
 # fd 9 (the lock) is closed for Gradle so nothing it forks can keep holding the lock after we exit.
 # kotlin.compiler.execution.strategy=in-process: compile Kotlin inside the single-use Gradle JVM, so no
 # KotlinCompileDaemon is started (or reused from another agent) and none outlives the run.
-./gradlew --no-daemon --max-workers=2 --init-script "$INIT" \
+# COMPANION_BUILD_DIR is dropped (GRADLE_ENV) so build.gradle.kts can't move the build dirs out of BUILD_ROOT.
+"${GRADLE_ENV[@]}" ./gradlew --no-daemon --max-workers=2 --init-script "$INIT" \
   --project-cache-dir "$BUILD_ROOT/.gradle-project" --continue \
   -Pkotlin.compiler.execution.strategy=in-process \
   "${TASKS[@]}" "$@" >"$LOG" 2>&1 9>&- &
