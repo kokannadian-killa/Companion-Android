@@ -2,7 +2,7 @@
 
 Checked **2026-10-29** (America/Edmonton). Every price below comes from a page fetched that day; the URL is in the row. **[UNVERIFIED]** marks anything we couldn't confirm from a primary source. Nothing here is decided until Ko ticks it in [Decisions for Ko](#7-decisions-for-ko). Background and the store choice are in [STORE.md](STORE.md) §3 and decisions 7–8.
 
-**Short version:** keep the model (free download, trial, then one `full_unlock` purchase). Price it at **US$9.99** (Play converts it to local prices; Ko checks the CAD price in Play Console). Ko would get about **US$8.49** per sale. For the closed test, use the real billing build and make every tester a Play licence tester. Keep `forceUnlocked` for sideloaded tester APKs only (see §4: Play won't take a `forceUnlocked` bundle from our build).
+**Short version:** keep the model (free download, trial, then one `full_unlock` purchase). Price it at **US$9.99** (Play converts it to local prices; Ko checks the CAD price in Play Console). Ko would get about **US$8.49** per sale. For the closed test, use the real billing build and make every tester a Play licence tester; `forceUnlocked` is for sideloaded tester APKs only (Lead's decision, see §4).
 
 ## 1. Comparable apps
 
@@ -67,7 +67,7 @@ Play also lets a one-time product have a **discount offer**, a **pre-order offer
 
 ## 4. Closed tests: licence testers or `forceUnlocked`
 
-**Lead's rule (from Lead, not Ko):** "closed-test builds stay unlocked" ([PLAY_SUBMISSION.md §6](PLAY_SUBMISSION.md#6-test-builds-stay-unlocked-licensing-flags)). The tool for that is `-PforceUnlocked=true`.
+**Lead's decision (Lead's rule, not Ko's; 2026-10-29):** closed tests use the billing build (`-PplayBilling=true`) plus Play licence testers; `-PforceUnlocked=true` is only for sideloaded test APKs ([PLAY_SUBMISSION.md §6](PLAY_SUBMISSION.md#6-test-builds-and-licensing-flags)). That is approach 3 below. It replaces Lead's earlier rule, "closed-test builds stay unlocked". The findings and options below are kept as the background.
 
 What we found:
 - **Play needs an app bundle.** New apps must publish with the Android App Bundle ([About app bundles](https://developer.android.com/guide/app-bundle)). We assume this covers testing tracks too **[UNVERIFIED]**. Our Gradle **refuses** `bundle*Release -PforceUnlocked=true` (`app/build.gradle.kts`, the `forceUnlocked` guard). So today a `forceUnlocked` build can go to sideloaded testers (GitHub pre-release APKs) but **not to a Play closed test**.
@@ -77,11 +77,11 @@ What we found:
 
 | Approach | Good | Bad |
 |---|---|---|
-| **1. Real billing build + every closed tester is a licence tester** ⭐ | The exact AAB that goes to production is the one tested, including the paywall, buy, restore and refund (the PLAY_SUBMISSION §6 hard gate needs this anyway). No money changes hands. No special build to forget about. | Testers see the trial end and the paywall (they tap a test card to unlock). Ko has to keep the licence list and the closed-test list in sync (use one Google Group for both). Breaks Lead's rule as written. |
+| **1. Real billing build + every closed tester is a licence tester** ⭐ | The exact AAB that goes to production is the one tested, including the paywall, buy, restore and refund (the PLAY_SUBMISSION §6 hard gate needs this anyway). No money changes hands. No special build to forget about. | Testers see the trial end and the paywall (they tap a test card to unlock). Ko has to keep the licence list and the closed-test list in sync (use one Google Group for both). Broke Lead's old rule (since replaced, above). |
 | 2. `forceUnlocked` bundle for the closed test | Testers never see the paywall (Lead's rule) | Needs the bundle guard lifted, and an always-unlocked AAB could be promoted to production by mistake. Play promotes the same bundle between tracks. Billing is then untested by the 12 testers. |
-| 3. Mixed: licence testers get the real build; `forceUnlocked` APKs stay for sideloaded testers only | Keeps Lead's rule for GitHub testers; Play testing stays real | Two kinds of tester build to explain |
+| 3. Mixed: licence testers get the real build; `forceUnlocked` APKs stay for sideloaded testers only | Sideloaded (GitHub) testers stay unlocked; Play testing stays real | Two kinds of tester build to explain |
 
-**Recommendation: 3**, i.e. approach 1 for everything on Play, with `forceUnlocked` kept for sideloaded APKs. This needs Ko's and Lead's agreement, since it changes Lead's rule for Play tracks.
+**Recommendation: 3**, i.e. approach 1 for everything on Play, with `forceUnlocked` kept for sideloaded APKs. **Adopted by Lead** (above).
 
 ## 5. Checking purchases only on the phone: risks
 
@@ -102,18 +102,19 @@ Today the app asks Google Play on the phone whether `full_unlock` is owned, ackn
 - **Licence:** `com.android.billingclient:billing:9.1.0`'s POM declares the **Android Software Development Kit License** (`https://developer.android.com/studio/terms.html`). We checked the POM in the Gradle cache.
 - **Bundled notices:** the AAR contains `third_party_licenses.txt` (744,708 bytes) and an index `third_party_licenses.json` with **65 entries** (AndroidX libraries, Guava, Protocol Buffers, Kotlin, Dagger, JSR 305/330 and others). The AAR's `classes.jar` holds `com/android/billingclient/api` (269 classes) and `com/google/android/gms/internal/play_billing` (337 classes), so some third-party code is likely built into the library itself; we haven't worked out which entries that is. The Play services AARs it pulls in (`base`, `basement`, `tasks`, `location`, `places-placereport`) and `transport-runtime` each ship their own `third_party_licenses.txt/.json` too.
 - **Google's guidance:** "you are responsible for displaying open source library notices used in your app"; Google offers the `oss-licenses-plugin` and the `play-services-oss-licenses` library to collect and show them ([Include open source notices](https://developers.google.com/android/guides/opensource)).
-- **What LICENSE-NOTES has now:** the Play Billing row (versions, SDK License, "only in `-PplayBilling=true` play builds") and the in-app licence rows `play-billing` (`LicenseRef-Android-SDK-License`, text `play-billing.txt`) and `google-datatransport` (Apache-2.0) in `app/src/main/assets/licences/index.tsv`. It already lists the bundled notices as **[OPEN before release]**.
-- **Still to do (before any `-PplayBilling=true` release):**
-  1. Choose how to show the notices: copy the bundled `third_party_licenses` texts into our own licences screen at build time, or use Google's `oss-licenses-plugin` (which would add a new dependency and a second licences screen; record it in LICENSE-NOTES if chosen).
-  2. Check which of the 65 entries are actually in our APK, and add any licence text we don't already ship.
-  3. Do the same for the Play services and Data Transport AARs.
+- **Done (feature/oss-notices):** the notices now ship in the app.
+  - **How:** a Gradle task (`playReleaseBundledNotices` in `app/build.gradle.kts`) reads `third_party_licenses.json/.txt` from every library in the `playRelease` runtime classpath and writes them into generated assets (`licences/bundled/`). Settings › About › Open-source licences shows them under "Notices included in Google Play libraries", one row per library, every notice as supplied. Builds without those libraries (debug, default release, `direct`) have no such section.
+  - **Count (Billing 9.1.0 build):** 7 libraries carry 142 notices: Billing 65, `play-services-basement` 17, `-base` 16, `-tasks` 16, `-location` 16, `-places-placereport` 11, `transport-runtime` 1 (`transport-api`, `transport-backend-cct` and `firebase-encoders-json` ship empty indexes). We ship all of them rather than guess which code is compiled in.
+  - **Why not Google's `oss-licenses-plugin` (0.13.0):** it adds no runtime dependency (the `play-services-oss-licenses` UI library is separate; dependency reports for debug, default release and billing release are unchanged with it applied). But it keeps one text per notice name, and Billing and Play services ship **different texts under the same name** (Kotlin 28,564 vs 105,133/112,095 bytes, J2ObjC, Dagger), so some notices would be dropped. It would also add generated resources to every variant.
+  - **Gate:** `scripts/check-bundled-notices.sh` (in `verify.sh` and CI) runs `:app:checkBundledLicenceNotices -PplayBilling=true`, which re-reads each library and fails if the merged `playRelease` assets miss any notice, byte for byte. `LicenceNoticesTest` checks the generated list in the release unit tests.
+- **Still open:** the curated rows `play-billing` (`LicenseRef-Android-SDK-License`, `play-billing.txt`) and `google-datatransport` (Apache-2.0) in `app/src/main/assets/licences/index.tsv` stay; nobody has read all 142 notices for unusual terms **[UNVERIFIED]**. Re-run the gate after any Billing or Play services version bump (it runs on every `verify.sh`).
 
 ## 7. Decisions for Ko
 
 1. **Price:** US$4.99, **US$9.99** (recommended) or US$14.99. Then check the CAD and other local prices Play suggests.
 2. **Enrol in Play's 15% service-fee tier** (otherwise Canadian sales pay 30%).
 3. **Trial:** keep 3 days / 50 messages from first launch (A), start at the first message (B), or another option from §3.
-4. **Closed test:** real billing build with all testers as licence testers (recommended), or keep Lead's "closed-test builds stay unlocked" for Play (needs the bundle guard changed). Agree this with Lead.
+4. ~~**Closed test**~~ **Decided by Lead (not Ko):** billing build with every closed tester a licence tester; `forceUnlocked` only for sideloaded APKs (§4). Ko's part: add the testers to License testing (one Google Group for both lists).
 5. **Server check:** stay phone-only for v1 (recommended) or plan a server (privacy and upkeep cost, §5).
 6. **Launch discount:** none, or a Play discount offer at launch (§2).
 7. **Product ID:** create the one-time product in Play Console and give us the real ID to replace `TODO_KO_full_unlock`.

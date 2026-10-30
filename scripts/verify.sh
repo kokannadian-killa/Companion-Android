@@ -2,7 +2,8 @@
 # Local merge gate while GitHub Actions is unavailable.
 # Runs `./gradlew assembleDebug test lintDebug :app:lintPlayDebug spotlessCheck` with its own build dir and 2 workers
 # (--continue, so one failure doesn't hide the others), then the permissions gate (scripts/check-permissions.sh,
-# merged manifest vs docs/DATA_SAFETY.md), the public pages gate (scripts/check-site.sh, site/ vs docs), then prints a Markdown summary to paste into PRs.
+# merged manifest vs docs/DATA_SAFETY.md), the public pages gate (scripts/check-site.sh, site/ vs docs), the bundled
+# notices gate (scripts/check-bundled-notices.sh, Play Billing build), then prints a Markdown summary to paste into PRs.
 #
 # Usage: scripts/verify.sh [--out FILE] [--fast] [extra gradle args...]
 #   --fast             skip Android Lint (format check, build and unit tests still run)
@@ -119,6 +120,11 @@ SITE_OUT="$("$ROOT/scripts/check-site.sh" 2>&1)"; SITE_RC=$?
 SITE_LINE="$(printf '%s\n' "$SITE_OUT" | sed -n 's/^RESULT: //p' | tail -1)"
 [[ -z "$SITE_LINE" ]] && SITE_LINE="❌ check-site.sh produced no result (exit $SITE_RC)"
 
+# Bundled notices gate: every third_party_licenses notice in the Play Billing build's libraries must ship in the app.
+NOTICE_OUT="$(VERIFY_BUILD_ROOT="$BUILD_ROOT" "$ROOT/scripts/check-bundled-notices.sh" 2>&1)"; NOTICE_RC=$?
+NOTICE_LINE="$(printf '%s\n' "$NOTICE_OUT" | sed -n 's/^RESULT: //p' | tail -1)"
+[[ -z "$NOTICE_LINE" ]] && NOTICE_LINE="❌ check-bundled-notices.sh produced no result (exit $NOTICE_RC)"
+
 # Format (Spotless/ktlint).
 if grep -qE "Execution failed for task ':spotless[A-Za-z]*Check'" "$LOG"; then
   FMT_FILES="$(awk '/had format violations:/ {f=1; next} f && /^ *[^ ].*\.(kt|kts)$/ {print $NF; next} f && !/^ *[^ ].*\.(kt|kts)$/ && !/^ *$/ {f=0}' "$LOG" | sort -u | wc -l)"
@@ -129,7 +135,7 @@ else
   FMT_LINE="⚠️ not run (see log)"
 fi
 
-if [[ $RC -eq 0 && $FAILED -eq 0 && $PERM_RC -eq 0 && $SITE_RC -eq 0 ]]; then RESULT="✅ PASS"; else RESULT="❌ FAIL"; fi
+if [[ $RC -eq 0 && $FAILED -eq 0 && $PERM_RC -eq 0 && $SITE_RC -eq 0 && $NOTICE_RC -eq 0 ]]; then RESULT="✅ PASS"; else RESULT="❌ FAIL"; fi
 
 SUMMARY="$(cat <<MD
 ### verify.sh: $RESULT
@@ -142,6 +148,7 @@ SUMMARY="$(cat <<MD
 | Android Lint | $LINT_LINE |
 | Permissions | $PERM_LINE |
 | Public pages | $SITE_LINE |
+| Bundled notices | $NOTICE_LINE |
 | Format | $FMT_LINE |
 | Debug APK | $APK_LINE |
 MD
@@ -158,6 +165,9 @@ if [[ $PERM_RC -ne 0 ]]; then
 fi
 if [[ $SITE_RC -ne 0 ]]; then
   SUMMARY+=$'\n\n<details><summary>Public pages (scripts/check-site.sh)</summary>\n\n```\n'"$(printf '%s\n' "$SITE_OUT" | head -60)"$'\n```\n</details>'
+fi
+if [[ $NOTICE_RC -ne 0 ]]; then
+  SUMMARY+=$'\n\n<details><summary>Bundled notices (scripts/check-bundled-notices.sh)</summary>\n\n```\n'"$(printf '%s\n' "$NOTICE_OUT" | head -60)"$'\n```\n</details>'
 fi
 if [[ $FAILED -gt 0 ]]; then
   SUMMARY+=$'\n\nFailing tests:\n'

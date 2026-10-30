@@ -32,6 +32,14 @@ object LicenceNotices {
     const val INDEX_ASSET = "licences/index.tsv"
     const val TEXTS_DIR = "licences/texts"
 
+    /**
+     * Notices that Google libraries carry in their own third_party_licenses files (Play Billing, Play services,
+     * transport), generated at build time into play release builds only (app/build.gradle.kts, "Notices bundled inside
+     * Google libraries"). Same columns as [INDEX_ASSET]; absent from builds without those libraries.
+     */
+    const val BUNDLED_INDEX_ASSET = "licences/bundled/index.tsv"
+    const val BUNDLED_TEXTS_DIR = "licences/bundled/texts"
+
     fun parse(reader: Reader): List<LicenceNotice> =
         reader.readLines().filter { it.isNotBlank() && !it.startsWith("#") }.map { line ->
             val c = line.split('\t')
