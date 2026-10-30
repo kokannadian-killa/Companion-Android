@@ -109,8 +109,8 @@ fun notificationSettingsIntents(
     }
 
 /**
- * Launches the first of [intents] that the device can open (ActivityNotFoundException moves on to the next, like
- * ActivityPermissionRequester). Returns false if none could be opened.
+ * Launches the first of [intents] that the device can open (ActivityNotFoundException or SecurityException moves on
+ * to the next, like ActivityPermissionRequester). Returns false if none could be opened.
  */
 fun launchFirst(
     intents: List<Intent>,
@@ -122,8 +122,22 @@ fun launchFirst(
             true
         } catch (_: ActivityNotFoundException) {
             false
+        } catch (_: SecurityException) {
+            false
         }
     }
+
+/**
+ * The chat card's Open settings for a notification route: launches the first screen that opens; if none does, calls
+ * [onNothingOpened] once (the chat says SETTINGS_COULDNT_OPEN, error `settings_unavailable`, and nothing retries).
+ */
+fun openNotificationSettings(
+    intents: List<Intent>,
+    launch: (Intent) -> Unit,
+    onNothingOpened: () -> Unit,
+) {
+    if (!launchFirst(intents, launch)) onNothingOpened()
+}
 
 /** Exact-alarm special access page (API 31+); app details as a fallback (the route is only used on 31+). */
 fun exactAlarmSettingsIntent(context: Context): Intent {

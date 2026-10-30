@@ -171,7 +171,7 @@ class NotificationsOffFlowTest {
             assertFalse(r.ok)
             assertEquals(AndroidPermissionNames.CHANNEL_NOTIFICATION_SETTINGS, r.needsPermission)
             assertEquals("reminders_channel_disabled", r.error())
-            assertTrue(r.message, r.message.contains("Nothing was saved"))
+            assertEquals(PersonaLines.REMINDERS_CHANNEL_OFF, r.message)
             assertTrue(stored().isEmpty())
             assertTrue(shadowOf(am).scheduledAlarms.isEmpty())
         }

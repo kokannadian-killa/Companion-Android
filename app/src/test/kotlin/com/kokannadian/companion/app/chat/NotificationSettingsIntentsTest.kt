@@ -59,4 +59,40 @@ class NotificationSettingsIntentsTest {
             launchFirst(notificationSettingsIntents(app, PermissionRoute.NotificationSettings)) { throw ActivityNotFoundException() },
         )
     }
+
+    // ---- the card's nothing-opens branch (ChatScreen -> openNotificationSettings) -------------------------------
+
+    @Test fun nothingOpensCallsSettingsUnavailableOnceAfterTryingEveryScreen() {
+        val intents = notificationSettingsIntents(app, PermissionRoute.ChannelNotificationSettings)
+        val tried = mutableListOf<String?>()
+        var unavailable = 0
+        openNotificationSettings(
+            intents,
+            {
+                tried += it.action
+                if (it.action ==
+                    Settings.ACTION_APP_NOTIFICATION_SETTINGS
+                ) {
+                    throw SecurityException()
+                } else {
+                    throw ActivityNotFoundException()
+                }
+            },
+            { unavailable++ },
+        )
+        assertEquals(intents.map { it.action }, tried)
+        assertEquals(1, unavailable)
+    }
+
+    @Test fun aScreenThatOpensIsNotSettingsUnavailable() {
+        var opened: Intent? = null
+        var unavailable = 0
+        openNotificationSettings(
+            notificationSettingsIntents(app, PermissionRoute.ChannelNotificationSettings),
+            { if (it.action == Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS) throw ActivityNotFoundException() else opened = it },
+            { unavailable++ },
+        )
+        assertEquals(Settings.ACTION_APP_NOTIFICATION_SETTINGS, opened?.action)
+        assertEquals(0, unavailable)
+    }
 }

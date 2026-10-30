@@ -407,11 +407,26 @@ class ChatController(
      * (set_reminder's exact alarms): the tool works without it, so a "no" continues exactly like a grant (the same one approval-free
      * re-dispatch) and set_reminder returns ok with its "may be up to about an hour late" note.
      */
-    suspend fun onPermissionResult(granted: Boolean): String =
+    suspend fun onPermissionResult(
+        granted: Boolean,
+        backFromSettings: Boolean = false,
+    ): String =
         lock.withLock {
             val p = _state.value.pending as? PendingAction.Permission ?: return@withLock ""
             setPending(null)
-            runTurn("") { permissionAnswered(p, granted) }
+            runTurn("") { permissionAnswered(p, granted, backFromSettings) }
+        }
+
+    /**
+     * The card had to open a Settings screen and none opened on this phone (UI path without a requester; the
+     * requester path gets [PermissionStatus.SETTINGS_UNAVAILABLE] from [allowPermission]). Nothing runs, the re-armed
+     * approval is dropped so no 2-minute retry is waiting, and Maya says [PersonaLines.SETTINGS_COULDNT_OPEN].
+     */
+    suspend fun onSettingsUnavailable(): String =
+        lock.withLock {
+            val p = _state.value.pending as? PendingAction.Permission ?: return@withLock ""
+            setPending(null)
+            runTurn("") { settingsUnavailable(p) }
         }
 
     /** Whether a [PermissionRequester] is wired in, so the UI should call [allowPermission] on the card's Allow. */
@@ -429,26 +444,62 @@ class ChatController(
             runTurn("") {
                 val group = CompanionPermission.fromAndroidName(p.permission)
                 val status = if (group == null) PermissionStatus.UNKNOWN else requester.request(group)
-                permissionAnswered(p, status == PermissionStatus.GRANTED || status == PermissionStatus.NOT_REQUIRED)
+                if (status == PermissionStatus.SETTINGS_UNAVAILABLE) return@runTurn settingsUnavailable(p)
+                permissionAnswered(
+                    p,
+                    status == PermissionStatus.GRANTED || status == PermissionStatus.NOT_REQUIRED,
+                    backFromSettings = CompanionPermission.isNotificationSettings(p.permission),
+                )
             }
         }
+
+    /** No Settings screen opened: a distinct outcome (`settings_unavailable`), never the 2-minute retry. */
+    private fun settingsUnavailable(p: PendingAction.Permission): Draft {
+        p.request?.let { tools.deny(it.id) } // nothing re-armed: no retry is waiting for the user
+        record(
+            toolMessage(
+                p.toolName,
+                ToolResult(
+                    false,
+                    PersonaLines.SETTINGS_COULDNT_OPEN,
+                    data = """{"error":"${CompanionPermission.SETTINGS_UNAVAILABLE_ERROR}"}""",
+                ),
+            ),
+        )
+        return Draft(PersonaLines.SETTINGS_COULDNT_OPEN, Outcome.TOOL_FAILED)
+    }
+
+    private fun denied(p: PendingAction.Permission): Draft {
+        p.request?.let { tools.deny(it.id) }
+        record(toolMessage(p.toolName, ToolResult.failure("Permission denied")))
+        return Draft(lines.permissionDenied(), Outcome.TOOL_FAILED)
+    }
 
     private suspend fun permissionAnswered(
         p: PendingAction.Permission,
         granted: Boolean,
+        backFromSettings: Boolean = false,
     ): Draft {
-        if (!granted && !optionalPermission(p.toolName, p.permission)) {
-            p.request?.let { tools.deny(it.id) }
-            record(toolMessage(p.toolName, ToolResult.failure("Permission denied")))
-            return Draft(lines.permissionDenied(), Outcome.TOOL_FAILED)
-        }
+        // Half fixed: back from the app's notification settings with the app switch on but the Reminders channel still
+        // off reads as "not granted". Re-dispatch once so the tool can say which: reminders_channel_disabled gets the
+        // channel card (REMINDERS_CHANNEL_OFF) below; anything else is the plain denial. The channel step is never
+        // retried this way (it's in `asked` after this), so there is no loop, and a blocked tool saves nothing.
+        val halfFixedCheck =
+            !granted &&
+                backFromSettings &&
+                p.permission == CompanionPermission.NOTIFICATION_SETTINGS &&
+                CompanionPermission.CHANNEL_NOTIFICATION_SETTINGS !in p.asked
+        if (!granted && !halfFixedCheck && !optionalPermission(p.toolName, p.permission)) return denied(p)
         // Approval reuse (Lead, on #27's registry): the approved call that stopped at needsPermission is re-dispatched
         // ONCE after the grant with no second card. The registry re-armed the same request (same id, same exact args,
         // still inside its 2-minute window), so approve(id) here is that one re-dispatch, not a new user approval. The
         // registry itself refuses it as EXPIRED (window over) or MISMATCH (args changed). Null if never gated.
         val approval = p.request?.let { tools.approve(it.id) }
-        if (p.request != null && approval == null) return reAsk(p.toolName, p.argsJson, p.request.summary)
+        if (p.request != null && approval == null) {
+            return if (halfFixedCheck) denied(p) else reAsk(p.toolName, p.argsJson, p.request.summary)
+        }
         val r = dispatch(p.toolName, p.argsJson, approval)
+        if (halfFixedCheck && !r.ok && r.needsPermission != CompanionPermission.CHANNEL_NOTIFICATION_SETTINGS) return denied(p)
         val asked = p.asked + p.permission
         val next = r.needsPermission
         return when {

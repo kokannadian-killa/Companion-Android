@@ -639,7 +639,12 @@ class ChatControllerTest {
 
     @Test fun notificationSettingsStillOffAfterTheRequesterSavesNothing() = runTest {
         for (settings in listOf(CompanionPermission.NOTIFICATION_SETTINGS, CompanionPermission.CHANNEL_NOTIFICATION_SETTINGS)) {
-            val rem = gatedReminder(ToolResult.permissionRequired(settings, "off"), ToolResult.success("Reminder set"))
+            // The tool re-checks on the one half-fixed re-dispatch (app page only) and is still blocked.
+            val rem = gatedReminder(
+                ToolResult.permissionRequired(settings, "off"),
+                ToolResult.permissionRequired(settings, "still off"),
+                ToolResult.success("Reminder set"),
+            )
             val req = FakeRequester(PermissionStatus.DENIED)
             val c = ChatController(
                 tools = ToolRegistry(listOf(rem), clock = { now }),
@@ -653,9 +658,150 @@ class ChatControllerTest {
             c.respondToConfirmation(true)
             val r = c.allowPermission()
             assertEquals(settings, listOf(CompanionPermission.NOTIFICATIONS), req.asked)
-            assertEquals(settings, 1, rem.calls.size)
+            val expectedCalls = if (settings == CompanionPermission.NOTIFICATION_SETTINGS) 2 else 1
+            assertEquals(settings, expectedCalls, rem.calls.size)
             assertFalse(r, ActionClaims.claimsDone(r))
+            assertNull(c.state.value.pending)
         }
+    }
+
+    // ---- settings_unavailable and the half-fixed re-dispatch (QA review of #164) ---------------------------------
+
+    private fun requesterChat(rem: FakeTool, req: FakeRequester, reg: ToolRegistry = ToolRegistry(listOf(rem), clock = { now })) =
+        ChatController(tools = reg, backend = backend, systemPrompt = "t", reactionMs = 0, clock = { now }, permissionRequester = req)
+
+    @Test fun noSettingsScreenOpensSaysSoAndStartsNoRetry() = runTest {
+        for (settings in listOf(CompanionPermission.NOTIFICATION_SETTINGS, CompanionPermission.CHANNEL_NOTIFICATION_SETTINGS)) {
+            val rem = gatedReminder(ToolResult.permissionRequired(settings, "off"), ToolResult.success("Reminder set"))
+            val reg = ToolRegistry(listOf(rem), clock = { now })
+            val c = requesterChat(rem, FakeRequester(PermissionStatus.SETTINGS_UNAVAILABLE), reg)
+            c.send("remind me to call mom in 10 minutes")
+            val card = (c.state.value.pending as PendingAction.Confirm).request!!
+            c.respondToConfirmation(true)
+            val r = c.allowPermission()
+            assertEquals(settings, PersonaLines.SETTINGS_COULDNT_OPEN, r)
+            assertNotEquals(settings, PersonaLines().permissionDenied(), r)
+            assertNull(settings, c.state.value.pending)
+            assertEquals(settings, 1, rem.calls.size) // no re-dispatch
+            assertNull(settings, reg.approve(card.id)) // nothing re-armed: no 2-minute retry is waiting
+            now += 60_000
+            assertEquals(settings, "", c.onPermissionResult(granted = true)) // a late "back from settings" does nothing
+            assertEquals(settings, 1, rem.calls.size)
+        }
+    }
+
+    @Test fun uiPathNoSettingsScreenIsTheSameDistinctOutcome() = runTest {
+        val rem = gatedReminder(
+            ToolResult.permissionRequired(CompanionPermission.CHANNEL_NOTIFICATION_SETTINGS, "off"),
+            ToolResult.success("Reminder set"),
+        )
+        val reg = ToolRegistry(listOf(rem), clock = { now })
+        val c = ChatController(tools = reg, backend = backend, systemPrompt = "t", reactionMs = 0, clock = { now })
+        c.send("remind me to call mom in 10 minutes")
+        val card = (c.state.value.pending as PendingAction.Confirm).request!!
+        c.respondToConfirmation(true)
+        assertEquals(PersonaLines.SETTINGS_COULDNT_OPEN, c.onSettingsUnavailable())
+        assertNull(c.state.value.pending)
+        assertEquals(1, rem.calls.size)
+        assertNull(reg.approve(card.id))
+        assertTrue(
+            c.history.any { it.role == ChatMessage.Role.TOOL && it.content.contains(CompanionPermission.SETTINGS_UNAVAILABLE_ERROR) },
+        )
+    }
+
+    @Test fun halfFixedAppOnChannelStillOffReDispatchesOnceToTheChannelCardThenStops() = runTest {
+        val channelOff = ToolResult(
+            false,
+            PersonaLines.REMINDERS_CHANNEL_OFF,
+            data = """{"error":"reminders_channel_disabled"}""",
+            needsPermission = CompanionPermission.CHANNEL_NOTIFICATION_SETTINGS,
+        )
+        val rem = gatedReminder(
+            ToolResult.permissionRequired(CompanionPermission.NOTIFICATION_SETTINGS, "off"),
+            channelOff,
+            channelOff,
+        )
+        val req = FakeRequester(PermissionStatus.DENIED) // the channel still reads as "notifications off"
+        val c = requesterChat(rem, req)
+        c.send("remind me to call mom in 10 minutes")
+        c.respondToConfirmation(true)
+        c.allowPermission()
+        assertEquals(2, rem.calls.size) // exactly one re-dispatch
+        val p = c.state.value.pending as PendingAction.Permission
+        assertEquals(CompanionPermission.CHANNEL_NOTIFICATION_SETTINGS, p.permission)
+        assertEquals(PersonaLines.REMINDERS_CHANNEL_OFF, p.prompt)
+        // Still off after the channel page: the plain denial, no third dispatch, no loop.
+        val r = c.allowPermission()
+        assertEquals(PersonaLines().permissionDenied(), r)
+        assertEquals(2, rem.calls.size)
+        assertNull(c.state.value.pending)
+    }
+
+    @Test fun halfFixedViaTheUiPathAlsoReachesTheChannelCardButNotNowDoesNot() = runTest {
+        val channelOff = ToolResult.permissionRequired(CompanionPermission.CHANNEL_NOTIFICATION_SETTINGS, "channel off")
+        for (back in listOf(true, false)) {
+            val rem = gatedReminder(ToolResult.permissionRequired(CompanionPermission.NOTIFICATION_SETTINGS, "off"), channelOff)
+            val c = ChatController(
+                tools = ToolRegistry(listOf(rem), clock = { now }),
+                backend = backend,
+                systemPrompt = "t",
+                reactionMs = 0,
+                clock = { now },
+            )
+            c.send("remind me to call mom in 10 minutes")
+            c.respondToConfirmation(true)
+            c.onPermissionResult(granted = false, backFromSettings = back)
+            if (back) {
+                assertEquals(2, rem.calls.size)
+                assertEquals(PersonaLines.REMINDERS_CHANNEL_OFF, (c.state.value.pending as PendingAction.Permission).prompt)
+            } else {
+                assertEquals("Not now never re-dispatches", 1, rem.calls.size)
+                assertNull(c.state.value.pending)
+            }
+        }
+    }
+
+    @Test fun halfFixedThenChannelFixedSetsTheReminderExactlyOnce() = runTest {
+        val rem = gatedReminder(
+            ToolResult.permissionRequired(CompanionPermission.NOTIFICATION_SETTINGS, "off"),
+            ToolResult.permissionRequired(CompanionPermission.CHANNEL_NOTIFICATION_SETTINGS, "channel off"),
+            ToolResult.success("Reminder set"),
+        )
+        val reg = ToolRegistry(listOf(rem), clock = { now })
+        val req = FakeRequester(PermissionStatus.DENIED)
+        val c = requesterChat(rem, req, reg)
+        c.send("remind me to call mom in 10 minutes")
+        val card = (c.state.value.pending as PendingAction.Confirm).request!!
+        c.respondToConfirmation(true)
+        c.allowPermission() // half fixed -> channel card
+        assertEquals(2, rem.calls.size)
+        req.answer = PermissionStatus.GRANTED
+        c.allowPermission() // the re-armed approval was spent on the re-dispatch: a fresh Allow card, nothing ran yet
+        assertEquals(2, rem.calls.size)
+        assertTrue(c.state.value.pending is PendingAction.Confirm)
+        val done = c.respondToConfirmation(true)
+        assertTrue(done, ActionClaims.claimsDone(done))
+        assertEquals(3, rem.calls.size) // first try, half-fixed re-dispatch, the one that set it: set once, never twice
+        assertNull(c.state.value.pending)
+        assertNull(reg.approve(card.id)) // nothing left that could set it again
+        assertEquals("", c.allowPermission())
+        assertEquals("", c.onPermissionResult(granted = true, backFromSettings = true))
+        assertEquals(3, rem.calls.size)
+    }
+
+    @Test fun halfFixedAfterTheWindowExpiredIsTheDenialNotANewCard() = runTest {
+        val rem = gatedReminder(
+            ToolResult.permissionRequired(CompanionPermission.NOTIFICATION_SETTINGS, "off"),
+            ToolResult.success("Reminder set"),
+        )
+        val c = requesterChat(rem, FakeRequester(PermissionStatus.DENIED))
+        c.send("remind me to call mom in 10 minutes")
+        c.respondToConfirmation(true)
+        now += 10 * 60_000 // well past the approval window
+        val r = c.allowPermission()
+        assertEquals(PersonaLines().permissionDenied(), r)
+        assertEquals(1, rem.calls.size)
+        assertNull(c.state.value.pending)
     }
 
     @Test fun grantWithinTheWindowReDispatchesOnceWithNoSecondCard() = runTest {
