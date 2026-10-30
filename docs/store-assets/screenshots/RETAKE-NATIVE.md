@@ -169,7 +169,7 @@ Captions: if a frame's content changes, update its CAPTIONS.md row in the same P
 
 ## Frame 07 retake plan (draft, not run)
 
-07 is still the #110 capture. This PR leaves it alone. It gets its own retake PR, which also settles its label (CAPTIONS.md, Store/Policy note on the "Example conversation." label).
+07 is still the #110 capture. This PR leaves it alone. It gets its own retake PR, which also applies its signed-off label (below).
 
 - **Single ask:** use `StoreScreenCaptureTest.chatOpenApp` as is: one exchange, `say("open the Calculator app")`, then snap. Don't tap
   Allow. The frame shows the request and one open-app approval card ("Not now" / "Allow"). The #101 fix means the ask shows up only once, and
@@ -180,8 +180,13 @@ Captions: if a frame's content changes, update its CAPTIONS.md row in the same P
   `--tests '*StoreScreenCaptureTest.chatOpenApp'` into a fresh `$CAP`. Copy only `chat-open-app.png` into
   `screens/07-open-app-screen.png`, or rerun `make_store_captures.py`, then restore every other frame. Then run
   `python3 compose.py 07 screens/07-open-app-screen.png -o final/07-open-app.png --caption`.
-- **Label decision (proposed, for Store to sign off in CAPTIONS/LISTING):** add the label to match 02 and 05, so the caption reads
-  "Open your apps from the chat. Example conversation." That's 51 characters. A compose.py dry run at the current head
-  (`--caption-text`, output in /tmp, nothing committed) fits it on **2 lines at 62 px** (the same size as 02), with no fit warning. The
-  lines are "Open your apps from the" (790 px) and "chat. Example conversation." (908 px), in the 940x260 box. Without the
-  label, the caption fits at 68 px. Store edits the caption text and Chars cells; Art doesn't.
+- **Label (signed off by Store on #186):** "Open your apps from the chat. Example conversation." That's 51 characters. A compose.py
+  dry run (`--caption-text`, output in /tmp, nothing committed) fits it on **2 lines at 62 px** (the same size as 02), with no
+  fit warning. The lines are "Open your apps from the" (790 px) and "chat. Example conversation." (908 px), in the 940x260 box.
+- **What the 07 PR still owes** (none of it is done in #186):
+  1. CAPTIONS.md row 07, Caption cell: the signed-off label above.
+  2. CAPTIONS.md, the Store/Policy note on the chat-frame labels (the one saying 07 "gets its own retake PR, which should decide
+     its label"): reword it to say 07 carries the label too.
+  3. LISTING.md §1.7 row 6: Caption and Chars cells (51), plus the What-it-shows cell for the new frame.
+  4. LISTING.md §1.7, the labelled-frames bullet: list 02, 05 and 07.
+  5. A clearly visible approval card in the frame: one card (Allow / Not now), not cut off, and no repeated ask in a chat line.
