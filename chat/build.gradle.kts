@@ -128,11 +128,21 @@ dependencies {
 // docs/, site/, persona/ and scripts/ (StoreComplianceTest, PublicSiteTest, PersonaSyncTest, ...). With
 // org.gradle.caching=true an undeclared read means a stale FROM-CACHE result: #123 fixed the Voice copy, but every
 // verify kept restoring the old ReleaseCopyCheckTest pass until #129 changed the test class. Declare them as inputs.
+// chat/src/main/assets (the persona prompts PersonaSyncTest, PersonaHonestyTest, CompanionPromptSafetyTest and
+// CompanionSwitchTest read) is not a :chat source set Gradle tracks for unit tests either (QA item 3).
 tasks.withType<Test>().configureEach {
     inputs
         .files(
             fileTree(rootDir) {
-                include("*/src/*/res/values*/strings*.xml", "*/src/main/**/*.kt", "docs/**", "site/**", "persona/**", "scripts/**")
+                include(
+                    "*/src/*/res/values*/strings*.xml",
+                    "*/src/main/**/*.kt",
+                    "chat/src/main/assets/**",
+                    "docs/**",
+                    "site/**",
+                    "persona/**",
+                    "scripts/**",
+                )
                 exclude("**/build/**", "**/.gradle/**", "**/.cxx/**")
             },
         ).withPropertyName("repoFilesReadByTests")

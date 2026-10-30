@@ -26,8 +26,12 @@ if [[ -f /workspace/companion/env.sh && -z "${JAVA_HOME:-}" ]]; then
   # shellcheck disable=SC1091
   source /workspace/companion/env.sh
 fi
-
-exec ./gradlew --no-daemon --max-workers=2 \
+# Team rule (docs/CONTRIBUTING.md): disk OK, MemAvailable >= 4096 MiB and /workspace/companion/.verify.lock held for
+# the whole Gradle run (exit 3 if a guard stops it); under scripts/verify.sh it doesn't lock again.
+# shellcheck source-path=SCRIPTDIR source=lib/lock-guard.sh
+source "$ROOT/scripts/lib/lock-guard.sh"
+lock_guard_enter "model-safety-device.sh"
+lock_guard_run "$LG_GRADLEW" --no-daemon --max-workers=2 \
   -Pcompanion.chat.native=true \
   -Pandroid.testInstrumentationRunnerArguments.class=com.kokannadian.companion.app.safety.OnDeviceModelSafetyTest \
   -Pandroid.testInstrumentationRunnerArguments.companionModelPath="$MODEL" \
