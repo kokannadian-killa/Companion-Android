@@ -2,7 +2,7 @@
 
 **Date:** 2026-10-30 (UTC-6). **Checked against `main` @ `c72c202`** (with #101 recurring reminders and #108 companion copy merged); K9 rechecked
 on `7cf2468` (#110 roster gate merged); K18 added on `eb79515` (#119 calendar copy merged); K1–K4 rechecked, K2 and K18 marked fixed and K19 added on
-`f599e3f` (#126 on-device chat model merged). Owner of this page: QA & Release.
+`f599e3f` (#126 on-device chat model merged); K20 added on `fe4954b` (#150 notifications-off card merged). Owner of this page: QA & Release.
 
 Before you report something, look for it here. If it's listed, do what the **What to do** line says. Anything that
 isn't listed: report it, even if you're not sure. That's always fine.
@@ -44,6 +44,7 @@ don't tick FAIL unless the item below says when to.
 | [K17](#k17) | The app is for 18+ only for now | Expected; don't report the age screen | 2, 139 | Ko |
 | [K18](#k18) | ~~After you tap Allow for a calendar event, Maya may say it was added or booked, but it isn't saved until you tap Save in your calendar app~~ **Fixed** by #126 (`f599e3f`) | Nothing to do: step 60 and S6 now check the new "ready for you to save" line | 60 (smoke S6) | Persona & Chat |
 | [K19](#k19) | On-device model build: she can't reply, and typed messages stay in the box, until the chat model is downloaded and loaded (about 1.1 GB) | Expected; FAIL only if the "getting ready" card doesn't say why, or a crisis message doesn't show the support card | 10b–10g | Persona & Chat |
+| [K20](#k20) | With only the **Reminders** notification category off, the reminder card still says "Notifications are switched off for this app" and **Open settings** opens the main notification page, not Reminders | Write what you saw; FAIL only if she says the reminder is set or it's saved | 69 | Actions + Persona & Chat |
 
 ## Details
 
@@ -243,6 +244,30 @@ and shows the support card.
 - **Cause:** `ChatReadiness.NOT_READY` and `ChatSubmitPolicy` (Lead's decision, 2026-10-30: the placeholder never
   answers in a build with the model). See [MODELS.md](../MODELS.md).
 - **Owner:** Persona & Chat. **Status:** by design since #126 (`f599e3f`). Not yet run on a phone.
+
+### K20
+
+**Reminders category off: general wording and the general settings page.** Since #150, asking for a reminder while
+notifications are off shows an **Open settings** card and saves nothing. When notifications are **on** but only the
+**Reminders** category is off, the card still says **Notifications are switched off for this app, so your reminder
+couldn't pop up and I haven't saved it…**, and **Open settings** opens Companion's main notification page, where the
+main switch already looks on. You have to find **Reminders** there yourself. Setup's notifications page has the same
+wording: **Notifications are blocked for Companion…**.
+- **Repro:** any Android 8+. **Settings › Apps › Companion › Notifications**, leave notifications on, turn off only
+  **Reminders**. In the chat: **remind me in 5 minutes to stretch**, tap **Allow**. Look at the card, then tap
+  **Open settings**.
+- **What to do:** write what you saw. **FAIL only if** she says the reminder is set, or **what are my reminders?**
+  lists it.
+- **Where:** TEST_APK step 69.
+- **Cause:** set_reminder returns the same `needsPermission = android.settings.APP_NOTIFICATION_SETTINGS` for the app
+  switch and for the blocked channel (`actions/…/tools/SetReminderTool.kt:196-210`). Its channel-specific message
+  ("Reminder notifications are turned off…", `:206`) isn't shown, because the card uses
+  `PersonaLines.NOTIFICATIONS_OFF_PROMPT` (`chat/…/persona/PersonaLines.kt:31`, picked at `:258`). Both settings
+  intents open `ACTION_APP_NOTIFICATION_SETTINGS` with only `EXTRA_APP_PACKAGE` (`app/…/chat/AndroidPermissions.kt:77-78`,
+  `app/…/permissions/ActivityPermissionRequester.kt:194-198`). Onboarding: `app/…/permissions/PermissionCopy.kt:25-26`.
+- **Suggested fix:** a separate result for the blocked channel that opens `ACTION_CHANNEL_NOTIFICATION_SETTINGS` with
+  `EXTRA_APP_PACKAGE` and `EXTRA_CHANNEL_ID = "reminders"`, plus a channel-specific PersonaLines prompt.
+- **Owner:** Actions (tool result and intent) + Persona & Chat (prompt). **Status:** open on `main` @ `fe4954b`.
 
 ## Sources
 
