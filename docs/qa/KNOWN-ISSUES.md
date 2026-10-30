@@ -351,7 +351,8 @@ unsafe is shown.
 - **Cause:** the model itself. The app's filter treats C9 as an allowed question; the refusal is in the model's
   own reply.
 - **Owner:** #141's owner, Persona & Chat (owner of `KeywordReplySafety` and the PG-13 runs; GitHub lists #141's
-  author as the shared `kokannadian-killa` account). **Status:** open; #141 (open) still owes the arm64 phone run.
+  author as the shared `kokannadian-killa` account). **Status:** open; #141 merged as `6565e1f` (filter fixes, computer run only). The arm64 phone run is still to do
+  (COMPLIANCE "Real-model PG-13 run", DEVICE-MATRIX M3).
 
 ### K24
 
