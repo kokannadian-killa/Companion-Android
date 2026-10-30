@@ -20,6 +20,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Locale
 
 /** list_notes, list_reminders, cancel_reminder, plus every tool's approval-card summary. */
 class ListCancelAndSummaryTest {
@@ -43,6 +44,17 @@ class ListCancelAndSummaryTest {
     // ---- approval summaries ----
 
     @Test fun summariesNameWhatWillHappen() {
+        // QA #168 F5: pin the phone's locale so these strings never depend on the host's; put it back after.
+        val saved = Locale.getDefault()
+        Locale.setDefault(Locale.US)
+        try {
+            summariesNameWhatWillHappenInEnUs()
+        } finally {
+            Locale.setDefault(saved)
+        }
+    }
+
+    private fun summariesNameWhatWillHappenInEnUs() {
         assertEquals(
             "set a reminder \"call mom\" for 6:00 PM today",
             tool(ToolNames.SET_REMINDER).approvalSummary("""{"text":"call mom","at":"2026-10-29T18:00"}"""),
