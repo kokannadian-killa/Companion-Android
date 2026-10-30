@@ -13,11 +13,12 @@ and keep the table layout (`| id | file | ... | caption |`).
 | 04 | 04-onboarding.png | Onboarding hello/welcome page ("Hi, I'm Maya!") with Maya waving; not the companion picker | Meet Maya and say hi |
 | 05 | 05-dark.png | Dark theme chat: adding a calendar event, in-chat approval card ("Not now" / "Allow") | A cozy dark theme for late-night chats |
 | 06 | 06-roster.png | **PARKED, not in the upload set** (2026-10-30): roster layout, slot 1 = Maya, slots 2-4 empty. Frame moved to `later/06-roster.png`; re-add when more companions are approved | Meet your companions |
-| 07 | 07-open-app.png | Light theme chat: "open the Calculator app" → Allow → opened, then "open the Camera app" with its approval card ("Not now" / "Allow") | Open your apps from the chat |
+| 07 | 07-open-app.png | Light theme chat: "open the Calculator app" with its approval card ("Not now" / "Allow") | Open your apps from the chat |
 | 08 | 08-safety.png | Settings > Safety & reports: the safety protocol (detection, response, crisis resources) | Safety rules, right in Settings |
 
 Notes
 - Rows 01, 02 and 04 changed on 2026-10-30 to match LISTING.md §1.7: no AI-chat or "own words" claims while chat uses `EchoLlmBackend` (LISTING §1.4a), and no "little" (STORE.md §6.7). The committed PNGs still show the old captions until `compose.py` is re-run (not done in that docs-only change).
 - Row 06 is new copy (not in LISTING §1.7); it is placeholder like the rest, and only makes sense once more than one companion ships. Parked on 2026-10-30 (Lead): the frame is in `later/`, the row stays so `compose.py 06 --caption` still works when it is re-added.
 - 2026-10-30 (Lead): row 01's screen is the overlay + reminder home screen (what the upload frame shows); row 04 re-captioned so it doesn't promise a companion picker (the frame is the Hello page); rows 07 (open an app) and 08 (Settings > Safety & reports) added. All captions describe only what today's build does, with no AI-chat claims.
+- 2026-10-30 (roster gate): frame 07 retaken as one exchange so the "open the Calculator app" request stays in frame; caption unchanged. Frames 03/04 recaptured: with Maya the only selectable companion, onboarding has no picker page (one fewer page dot).
 - Captures: take them on a 1080-wide phone (9:19-9:20, e.g. 1080x2340/2400) with demo data only, no real names, numbers or notifications.

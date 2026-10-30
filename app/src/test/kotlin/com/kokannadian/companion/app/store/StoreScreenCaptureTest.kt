@@ -233,13 +233,14 @@ class StoreScreenCaptureTest {
         c.pause().stop().destroy()
     }
 
-    /** Frame 07: opening an app from the chat: one opened after Allow, then the next open-app approval card. */
+    /**
+     * Frame 07: opening an app from the chat: "open the Calculator app" and its open-app approval card. One exchange,
+     * so the request stays in view under the avatar (a second exchange scrolled it off the top).
+     */
     @Test fun chatOpenApp() {
         val c = Robolectric.buildActivity(ChatActivity::class.java).setup()
         settle(800)
         say("open the Calculator app")
-        allow()
-        say("open the Camera app")
         snap(c.get(), "chat-open-app.png")
         c.pause().stop().destroy()
     }
