@@ -154,7 +154,8 @@ No microphone or camera FGS type: the overlay itself records nothing (push-to-ta
 
 ## 5d. Overlay push-to-talk (feature/overlay-voice): no new permissions
 
-A long-press on the overlay opens the app's push-to-talk screen (`PushToTalkActivity`, not exported). The mic is used
+A long-press on the overlay opens the app's push-to-talk screen (`PushToTalkActivity`, not exported, reached only by
+the app's own package-scoped `ACTION_PUSH_TO_TALK`). The mic is used
 only there, while the user holds its button and the screen is visible, with the existing `RECORD_AUDIO`. The overlay
 service never opens the mic: no `microphone` foreground-service type and no `FOREGROUND_SERVICE_MICROPHONE`. Only the
 overlay's `specialUse` FGS (5c) remains. Audio isn't stored or sent. Speech-to-text runs on the device unless the user

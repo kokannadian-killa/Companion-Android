@@ -1,6 +1,5 @@
 package com.kokannadian.companion.app.overlay.voice
 
-import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -28,6 +27,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,13 +49,15 @@ import com.kokannadian.companion.app.ui.theme.CompanionTheme
 import com.kokannadian.companion.voice.VoiceController
 import com.kokannadian.companion.voice.android.VoiceFactory
 import com.kokannadian.companion.voice.android.voiceSettingsRepository
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * The app's push-to-talk screen, opened by a long-press on the overlay (OverlayVoiceSession). The mic opens only
- * while the user holds the big button **and this activity is visible**: [onStop] cancels. Mic permission is asked
- * here (a normal foreground activity), so no foreground service and no microphone FGS type is needed.
- * Not exported: only the app opens it.
+ * The app's push-to-talk screen. The overlay opens it after a long-press on Maya, with [ACTION_PUSH_TO_TALK]
+ * (package-scoped, FLAG_ACTIVITY_NEW_TASK). The mic opens only while the user holds the big button **and this activity
+ * is visible**: [onStop] cancels. Mic permission is asked here (a normal foreground activity), so no foreground service
+ * and no microphone FGS type is needed. Not exported; singleTop, so a second long-press reuses this screen. It closes
+ * itself on Cancel, and a few seconds after a reply finishes.
  */
 class PushToTalkActivity : ComponentActivity() {
     private var voice: VoiceController? = null
@@ -87,6 +89,7 @@ class PushToTalkActivity : ComponentActivity() {
             CompanionTheme {
                 Surface(Modifier.fillMaxSize()) {
                     session?.let { s ->
+                        CloseAfterReply(s) { finish() }
                         PushToTalkScreen(
                             s,
                             onCancel = {
@@ -109,6 +112,11 @@ class PushToTalkActivity : ComponentActivity() {
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent) // singleTop: another long-press while open just keeps this screen
+    }
+
     override fun onStop() {
         super.onStop()
         session?.cancel() // recording only while this screen is visible
@@ -122,8 +130,31 @@ class PushToTalkActivity : ComponentActivity() {
     }
 
     companion object {
-        /** NEW_TASK: started from the overlay service, not from an activity. */
-        fun intent(context: Context): Intent = Intent(context, PushToTalkActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        /**
+         * The overlay's `OverlayHooks.ACTION_PUSH_TO_TALK`, matched by this activity's intent-filter.
+         * TODO: reference OverlayHooks.ACTION_PUSH_TO_TALK once Actions' feature/overlay-followups merges.
+         */
+        const val ACTION_PUSH_TO_TALK = "com.kokannadian.companion.action.PUSH_TO_TALK"
+
+        /** How long a finished reply stays on screen before it closes itself. */
+        const val CLOSE_AFTER_REPLY_MILLIS = 3_000L
+    }
+}
+
+/** Closes the screen a moment after a reply finishes, unless the user presses again or should open chat. */
+@Composable
+private fun CloseAfterReply(
+    session: PushToTalkSession,
+    close: () -> Unit,
+) {
+    val state by session.state.collectAsState()
+    val reply by session.reply.collectAsState()
+    val openChat by session.openChatSuggested.collectAsState()
+    LaunchedEffect(state, reply, openChat) {
+        if (state == PushToTalkState.IDLE && reply != null && !openChat) {
+            delay(PushToTalkActivity.CLOSE_AFTER_REPLY_MILLIS)
+            close()
+        }
     }
 }
 

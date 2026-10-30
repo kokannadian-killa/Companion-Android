@@ -11,7 +11,7 @@ import javax.xml.parsers.DocumentBuilderFactory
 /**
  * The manifest side of overlay push-to-talk: the overlay never opens the mic, so no module declares a microphone
  * foreground service type or FOREGROUND_SERVICE_MICROPHONE, PushToTalkService isn't declared, and the mic is used
- * only from the private PushToTalkActivity.
+ * only from the private PushToTalkActivity, which the overlay opens with ACTION_PUSH_TO_TALK.
  */
 class OverlayVoiceManifestTest {
     private val ns = "http://schemas.android.com/apk/res/android"
@@ -57,11 +57,21 @@ class OverlayVoiceManifestTest {
         }
     }
 
-    @Test fun pushToTalkActivityIsPrivate() {
+    @Test fun actionMatchesTheOverlay() {
+        // TODO: assertEquals(OverlayHooks.ACTION_PUSH_TO_TALK, ...) once Actions' feature/overlay-followups merges.
+        assertEquals("com.kokannadian.companion.action.PUSH_TO_TALK", PushToTalkActivity.ACTION_PUSH_TO_TALK)
+    }
+
+    @Test fun pushToTalkActivityIsPrivateAndHandlesTheOverlayAction() {
         val app = parse(File(root(), "app/src/main/AndroidManifest.xml"))
         val activity = app.all("activity").single { it.getAttributeNS(ns, "name") == ".app.overlay.voice.PushToTalkActivity" }
         assertEquals("false", activity.getAttributeNS(ns, "exported"))
-        assertEquals(0, activity.getElementsByTagName("intent-filter").length)
+        assertEquals("true", activity.getAttributeNS(ns, "excludeFromRecents"))
+        assertEquals("singleTop", activity.getAttributeNS(ns, "launchMode"))
+        val filters = activity.all("intent-filter")
+        assertEquals(1, filters.size)
+        assertEquals(listOf(PushToTalkActivity.ACTION_PUSH_TO_TALK), filters[0].all("action").map { it.getAttributeNS(ns, "name") })
+        assertEquals(listOf("android.intent.category.DEFAULT"), filters[0].all("category").map { it.getAttributeNS(ns, "name") })
         assertFalse(
             "the old permission screen is folded into PushToTalkActivity",
             app.all("activity").any { it.getAttributeNS(ns, "name").endsWith("MicPermissionActivity") },

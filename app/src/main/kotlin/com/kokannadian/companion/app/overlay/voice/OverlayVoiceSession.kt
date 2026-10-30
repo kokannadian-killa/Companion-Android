@@ -4,27 +4,15 @@ import com.kokannadian.companion.core.overlay.OverlayAnchor
 import com.kokannadian.companion.core.overlay.OverlayVoiceHook
 
 /**
- * The overlay's push-to-talk hook (`OverlayHooks.voice`). **It never opens the microphone.** A long-press on Maya
- * only opens [PushToTalkActivity], where the user holds a big button to talk. Recording happens only there, while
- * that activity is visible, so the overlay keeps its single `specialUse` foreground service and needs no
- * microphone FGS type.
+ * A no-op `OverlayVoiceHook`. **It never opens the microphone and doesn't launch anything.**
  *
- * - The press is ignored unless the overlay reports itself visible.
- * - With an approval card pending the overlay doesn't call the hook. If it ever did, this is a silent no-op.
- * - [onLongPressEnd] / [onCancel] do nothing: the launch is immediate, and the activity owns press and release.
- *
- * Called on the main thread (Actions' contract).
+ * The overlay itself opens [PushToTalkActivity] after a long-press, with the action
+ * [PushToTalkActivity.ACTION_PUSH_TO_TALK] (Actions' `OverlayHooks.ACTION_PUSH_TO_TALK`), package-scoped, with
+ * FLAG_ACTIVITY_NEW_TASK. It does that only while **no** hook is set, so Voice ships no hook: [OverlayVoiceInstaller]
+ * is not called anywhere. This class is UNUSED and kept only as a candidate to delete, waiting for Ko's yes.
  */
-class OverlayVoiceSession(
-    private val overlayVisible: () -> Boolean,
-    private val cardPending: () -> Boolean,
-    private val openPushToTalk: () -> Unit,
-) : OverlayVoiceHook {
-    override fun onLongPressStart(anchor: OverlayAnchor) {
-        if (!overlayVisible()) return
-        if (cardPending()) return // defensive: Actions doesn't call us with a card pending; no bubble
-        openPushToTalk()
-    }
+class OverlayVoiceSession : OverlayVoiceHook {
+    override fun onLongPressStart(anchor: OverlayAnchor) = Unit
 
     override fun onLongPressEnd() = Unit
 
