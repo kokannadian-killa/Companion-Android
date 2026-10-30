@@ -159,9 +159,15 @@ checks its pinned SHA-256 and unpacks only those ABIs. Devices without a package
 dialog. The dialog shows the voice name, size, source URLs and licences. `PiperVoiceManager.requestDownload` only builds a
 `DownloadRequest`. Only `DownloadRequest.approve()`, which is called from the dialog, yields the single-use
 `ApprovedDownload` that `download()` accepts. Each file is pinned (immutable HF revision / git commit, size, SHA-256).
-It downloads to `.part`, resumes with `Range`, can be cancelled (the partial is kept), and is verified before it's moved
+It downloads to `.part`, resumes with `Range` after a failure, and is verified before it's moved
 into place. A mismatch deletes it. **Remove** asks first, then deletes only `noBackupFilesDir/piper/<voice>` (and the
-shared lexicon when no voice is left). The downloader is a copy of `:chat`'s `ModelDownloader` pattern, and `:chat`
+shared lexicon when no voice is left).
+**Partial downloads.** The user's **Cancel** stops the download and deletes that voice's partial and temp files right
+away. After a failure (network, checksum of a later file) the finished part is kept so **Try again** resumes. Whenever a
+voice that isn't installed has files on disk, its card shows **Clear partial download (X MB)**. It asks first
+(**Clear** / **Keep**) and then deletes only regular files directly in `piper/<voice>/` (no links followed, no
+sub-folders). It never touches `shared/`, another voice or an installed voice, and it refuses ids that could resolve
+outside `piper/`. The downloader is a copy of `:chat`'s `ModelDownloader` pattern, and `:chat`
 is unchanged.
 
 **Offered voices** (all public domain; see LICENSE-NOTES.md): `en_US-kristin-medium` (63.5 MB), `en_US-ljspeech-high`
