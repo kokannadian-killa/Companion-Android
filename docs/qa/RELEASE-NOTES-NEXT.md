@@ -4,13 +4,26 @@ Draft by QA for the next sideloaded test APK after pre-release **v0.0.1-73691c9*
 item links the merged PR it comes from. Where the code on `main` says something different from a PR description, the
 code wins, and the note says so. How to test all of it: [TEST_APK.md](../TEST_APK.md) (smoke test plus the full run).
 
-Range: `git log v0.0.1-73691c9..origin/main` (main at `b7fcf19`). That's PRs [#37], [#40] and [#46]–[#53], which merged
-just after the tag, plus every merged PR from [#54] to [#131] ([#126], [#129] and [#132] are still open). [#119]
-(`75d05c4`) and [#121] are both in main from `3678880` on. Docs-only, test-only and build-only PRs are listed at the end.
+Range: `git log v0.0.1-73691c9..origin/main` (main at `f599e3f`). That's PRs [#37], [#40] and [#46]–[#53], which merged
+just after the tag, plus every merged PR from [#54] to [#133] ([#129] and [#132] are still open). [#126] merged as
+`f599e3f`. [#119] (`75d05c4`) and [#121] are both in main from `3678880` on. Docs-only, test-only and build-only PRs are listed at the end.
 
 ## What's new since v0.0.1-73691c9
 
 ### Companions and chat
+- **On-device chat model** ([#126]): Qwen2.5 1.5B Instruct (Q4_K_M, Apache-2.0) replaces the `EchoLlmBackend`
+  placeholder, run on the phone by llama.cpp. It isn't in the APK: on first launch a **getting ready** card asks to
+  download it once (about 1.1 GB from Hugging Face, Wi-Fi recommended, a warning on mobile data). The download resumes
+  after a dropped connection and is checked against a fixed SHA-256 before it's used. Until the model is loaded she
+  can't reply and messages stay in the box; a crisis message still shows the support card. While she thinks there's a
+  typing bubble, and the checked reply then shows word by word. Safety stays in the app's own filters: every reply is
+  checked for self-harm methods and amounts, PG-13 wording and "I'm human" claims before you see it (COMPLIANCE
+  "Real-model safety checks"). **Only builds with the native bridge have the model** (release builds by default,
+  `scripts/verify-native.sh`). The sideloaded test APK from `tools/release-apk.sh` doesn't: there, the banner, the
+  setup pages and Settings now say it's a test build with placeholder replies, not AI.
+- **The calendar reply is honest** ([#126]): after you tap Allow, Maya says she **opened** your calendar with the event
+  filled in and it's ready for you to save, never "added" or "booked". Every success line now says only what the
+  action really did.
 - **Meet Maya:** the app defines four adult companions (Maya, Juno, Kai and Rowan) ([#51]), but in this build only
   **Maya** can be picked: a companion appears only once its own art ships. Setup starts at **Hi, I'm Maya!** (no
   picker page), and Settings › Companion shows Maya's card only. ([#110])
@@ -113,6 +126,8 @@ just after the tag, plus every merged PR from [#54] to [#131] ([#126], [#129] an
 ### Platform
 - Targets **Android 16** (targetSdk 36): edge-to-edge screens and predictive Back. ([#47])
 - The APK is **64-bit ARM only** (arm64-v8a) by default, which makes it smaller. ([#53])
+- One new permission, `ACCESS_NETWORK_STATE` (normal, granted at install), used only to tell whether you're on mobile
+  data before the model download. ([#126])
 - Build tools updated (AGP 9.5.0, Gradle 9.6.0, Kotlin 2.2.10, Lifecycle 2.10.0). Nothing should look different.
   ([#70], [#87])
 
@@ -128,18 +143,18 @@ just after the tag, plus every merged PR from [#54] to [#131] ([#126], [#129] an
 
 Honest list for testers and reviewers. Items marked **[KNOWN]** in TEST_APK.md are recorded, not failed.
 
-1. **Chat replies are a placeholder.** `main` still wires `EchoLlmBackend` into the chat
-   (`app/.../chat/ChatSession.kt`, `backend = EchoLlmBackend()`). Normal chat answers
-   `You said: "…". (My real brain arrives in M2.)` plus a few fixed lines. The llama.cpp engine, the Qwen model
-   catalogue and the downloader are in `:chat`, but only tests use them, and `ChatSession.localEngine` stays `null`.
-   As a result:
-   - The style sliders don't change replies yet (and only Maya can be picked, [#110]).
-   - The onboarding page "Our chats stay on your phone" says the chat model runs on the device, but this build has no
-     model.
-   - The crisis check's second opinion (meant for borderline phrases) has no model, so it always shows the card. It
-     fails safe, but it can over-trigger.
-   - Actions (reminders, alarms, timers, notes, calendar, open app, get app) come from the built-in phrase parser, not
-     a model.
+1. **The sideloaded test APK still has placeholder replies.** [#126] added the on-device model, but `tools/release-apk.sh`
+   builds through `scripts/verify.sh`, where the native bridge is off. So that APK still answers with `EchoLlmBackend`
+   (`You said: "…". (My real brain arrives in M2.)` plus a few fixed lines). It now says so in the chat banner, the
+   setup pages and Settings, and the actions (reminders, alarms, timers, notes, calendar, open app, get app) work from
+   the built-in phrase parser. In that build the style sliders don't change replies (K3), and the crisis check's second
+   opinion has no model, so it always shows the card (K4). A test APK with the model needs a native build
+   (`scripts/verify-native.sh` or `-Pcompanion.chat.native=true -Pcompanion.chat.abis=arm64-v8a`); TEST_APK steps
+   10b–10g cover its first run.
+   - **The model hasn't run on a phone yet.** The safety runs in COMPLIANCE "Real-model safety checks" used an x86_64
+     computer; the arm64 phone run (`scripts/model-safety-device.sh`) is still to do. The PG-13 prompt set
+     ([pg13-prompts](pg13-prompts.md)) hasn't been run against the model.
+   - Until the model is downloaded and loaded, the model build can't reply, not even to "remind me …" ([K19](KNOWN-ISSUES.md#k19)).
 2. **Resume from the overlay (O81) is implemented in [#75]/[#81], not yet seen on a real phone.** When the app is
    installed while only the overlay is showing, Maya shows a 12-second "<App> is installed…" bubble. O81 stays
    [KNOWN] until TEST_APK step 90 passes on a device; only then is the label dropped. The approval card itself only
@@ -169,9 +184,6 @@ Honest list for testers and reviewers. Items marked **[KNOWN]** in TEST_APK.md a
    - **Overlay:** she may sit behind the keyboard on some phones (O18). She isn't hidden on banking or other secure
      screens, except where Android or the app hides overlays itself (overlay plan "Still open" 1). If notifications
      are refused, she can run with no visible notification (overlay plan "Still open" 2).
-   - **Calendar success line:** after you tap Allow, Maya still says "Added "…" to your calendar" or "… is on your
-     calendar" (Persona's lines), though nothing is saved until you tap Save in the calendar app. The card itself says
-     "open your calendar with … filled in" ([#119]). Owner: Persona. See [K18](KNOWN-ISSUES.md#k18).
    - **Reports:** the developer email address isn't set in this build (`report_email` is empty), so "Send to
      developer…" opens your email app without a recipient.
    - **Privacy policy hosting:** where the policy is hosted is still a TODO for Ko ([PRIVACY](../PRIVACY.md), the
@@ -188,7 +200,8 @@ These are in the range but change nothing in the app a tester can see:
   [#109] (FLAKY and DEVICE-MATRIX), [#111] (KNOWN-ISSUES), [#113] (repeating-reminder steps; code comments only),
   [#116], [#117] (Play Console runbook), [#122] (roster-gate test steps), [#125] (fr-CA listing sync), [#128]
   (this draft's range, FLAKY; also a verify.sh summary label fix), [#130] (calendar wording in TEST_APK, the FAQ and
-  privacy pages; K18) and [#131] (DEVICE-MATRIX D6 adb runbook).
+  privacy pages; K18), [#131] (DEVICE-MATRIX D6 adb runbook) and [#133] (this draft's range to `b7fcf19`, the K18
+  link; also `.gitignore` for `qa/device-runs/`).
 - **Test-only:** [#73], the overlay clock injection. Its night-time behaviour is described above. [#112] and [#121]
   (ResumeOverlayTest made deterministic; `ChatSession.io` is a test seam, app behaviour unchanged). [#103] and [#123]
   also add tests (the release-copy guard and a deterministic `PiperVoiceManagerTest`); their visible fixes are above.
@@ -286,3 +299,4 @@ These are in the range but change nothing in the app a tester can see:
 [#130]: https://github.com/kokannadian-killa/Companion-Android/pull/130
 [#131]: https://github.com/kokannadian-killa/Companion-Android/pull/131
 [#132]: https://github.com/kokannadian-killa/Companion-Android/pull/132
+[#133]: https://github.com/kokannadian-killa/Companion-Android/pull/133
