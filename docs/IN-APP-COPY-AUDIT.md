@@ -179,3 +179,7 @@ No fr string claims a capability the EN one doesn't.
 ## 9. Not changed here
 
 No `.kt` or `.xml` was edited. `CONTENT_POLICY.md` is unchanged. CONFLICT C1 stays OPEN. The fixes above are for each owner's own PR.
+
+## Licences screen version (added per Companion Lead / QA)
+
+- `app/src/main/assets/licences/index.tsv:9` showed Kotlin standard library **2.0.21**; the build uses **2.2.10** (`gradle/libs.versions.toml:3`, since #70). **Fixed in this PR** (asset data only; owner Store). `docs/NOTICES-REVIEW.md:57` updated to match.
