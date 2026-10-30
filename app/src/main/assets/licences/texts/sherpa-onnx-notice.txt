@@ -1,0 +1,9 @@
+sherpa-onnx 2.0.1 (Next-gen Kaldi)
+Copyright (c) Xiaomi Corporation and the k2-fsa contributors.
+
+Licensed under the Apache License, Version 2.0 (see Apache-2.0.txt).
+Source: https://github.com/k2-fsa/sherpa-onnx/tree/v2.0.1
+The native libraries are built by the sherpa-onnx project and ship unmodified in the app
+(arm64-v8a and armeabi-v7a). They statically link ONNX Runtime, Eigen, kaldi-native-fbank,
+kaldi-decoder, OpenFst, simple-sentencepiece, nlohmann/json, utf8proc and hclust-cpp,
+each listed separately. No GPL code (espeak-ng) is included since sherpa-onnx 2.0.0.

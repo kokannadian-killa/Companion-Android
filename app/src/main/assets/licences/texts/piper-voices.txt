@@ -1,0 +1,24 @@
+Piper voices (optional downloads in Settings > Voice)
+
+These voice models are in the public domain. They are downloaded only if you choose one,
+from pinned revisions of https://huggingface.co/csukuangfj (ONNX exports of the Piper voices,
+https://huggingface.co/rhasspy/piper-voices). Piper voice training: Michael Hansen (rhasspy).
+
+en_US-kristin-medium
+  Recordings: LibriVox (public domain), voice of Kristin Hughes.
+  Model card: https://huggingface.co/rhasspy/piper-voices/blob/main/en/en_US/kristin/medium/MODEL_CARD
+  Dataset terms: https://brycebeattie.com/files/tts/
+  LibriVox public-domain statement: https://librivox.org/pages/public-domain/
+
+en_US-ljspeech-high
+  Recordings: LJ Speech dataset (public domain), from LibriVox.
+  Model card: https://huggingface.co/rhasspy/piper-voices/blob/main/en/en_US/ljspeech/high/MODEL_CARD
+  Dataset: https://keithito.com/LJ-Speech-Dataset/
+
+en_GB-cori-high
+  Recordings: LibriVox (public domain).
+  Model card: https://huggingface.co/rhasspy/piper-voices/blob/main/en/en_GB/cori/high/MODEL_CARD
+  Dataset terms: https://brycebeattie.com/files/tts/
+  LibriVox public-domain statement: https://librivox.org/pages/public-domain/
+
+No espeak-ng data is used: pronunciations come from CMUdict (see its notice).

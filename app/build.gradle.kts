@@ -122,6 +122,55 @@ android {
 
 kotlin { jvmToolchain(17) }
 
+// ---- Licence notices: the release runtime classpath, written for LicenceNoticesTest (no plugin, no extra network) ----
+
+/** Every Maven `group:artifact` the release APK ships; the test checks each has a row in assets/licences/index.tsv. */
+abstract class WriteRuntimeArtifacts : DefaultTask() {
+    @get:Input
+    abstract val coordinates: ListProperty<String>
+
+    @get:OutputFile
+    abstract val output: RegularFileProperty
+
+    @TaskAction
+    fun write() = output.get().asFile.writeText(coordinates.get().joinToString("\n", postfix = "\n"))
+}
+
+fun collectModules(root: org.gradle.api.artifacts.result.ResolvedComponentResult): List<String> {
+    val seen = mutableSetOf<org.gradle.api.artifacts.result.ResolvedComponentResult>()
+    val queue = ArrayDeque(listOf(root))
+    while (queue.isNotEmpty()) {
+        val c = queue.removeFirst()
+        if (!seen.add(c)) continue
+        c.dependencies
+            .filterIsInstance<org.gradle.api.artifacts.result.ResolvedDependencyResult>()
+            .forEach { queue += it.selected }
+    }
+    return seen
+        .mapNotNull { it.id as? org.gradle.api.artifacts.component.ModuleComponentIdentifier }
+        .map { "${it.group}:${it.module}" }
+        .distinct()
+        .sorted()
+}
+
+val writeRuntimeArtifacts =
+    tasks.register<WriteRuntimeArtifacts>("writeRuntimeArtifacts") {
+        coordinates.set(
+            configurations.named("releaseRuntimeClasspath").flatMap { cfg ->
+                cfg.incoming.resolutionResult.rootComponent
+                    .map(::collectModules)
+            },
+        )
+        output.set(layout.buildDirectory.file("licences/runtime-artifacts.txt"))
+    }
+
+tasks.withType<Test>().configureEach {
+    dependsOn(writeRuntimeArtifacts)
+    val artifacts = writeRuntimeArtifacts.flatMap { it.output }
+    inputs.file(artifacts)
+    doFirst { systemProperty("companion.runtimeArtifacts", artifacts.get().asFile.absolutePath) }
+}
+
 dependencies {
     implementation(project(":core"))
     implementation(project(":actions"))
