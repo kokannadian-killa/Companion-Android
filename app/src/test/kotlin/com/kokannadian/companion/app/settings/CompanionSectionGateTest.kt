@@ -60,6 +60,14 @@ class CompanionSectionGateTest {
         compose.onNodeWithText("Each companion keeps its own style", substring = true).assertDoesNotExist()
     }
 
+    @Config(qualifiers = "fr")
+    @Test
+    fun frenchSingleCompanionLine() {
+        show()
+        compose.onNodeWithTag("style-for", useUnmergedTree = true).assertTextEquals("Comment Maya clavarde avec toi.")
+        compose.onNodeWithText("Each companion keeps its own style", substring = true).assertDoesNotExist()
+    }
+
     @Test fun withAChoiceTheLineIsShown() {
         show(selectableCount = 4)
         compose
