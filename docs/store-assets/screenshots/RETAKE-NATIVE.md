@@ -4,6 +4,16 @@
 Run this in one PR after Persona's chat-native work merges (Lead, 2026-10-30). Frame 07 was retaken in #110 and stays as is,
 unless chat-native changes its lines.
 
+**Why each frame is retaken**
+
+| Frame | Reason |
+|---|---|
+| 02 | Captured before the #101 fix, so it shows the approval ask twice (once in the bubble, once on the card). After #101 the ask is only on the card. QA flagged this in #122 (TEST_APK "Not covered"). |
+| 03 | Shows 7 page dots. With no picker page the roster-gate build has 6. Native body text. |
+| 04 | Shows 7 dots and no flirting line. The build has 6 dots and the "Flirting is off…" line on Hello. |
+| 05 | Same #101 double ask as 02 (QA, #122). It also needs #119's calendar copy ("open … filled in", never "add"). |
+| 08 | Re-crop so it starts at the Age rule and ends above the referral-count text. |
+
 ## Before you start (blockers)
 
 1. **Chat-native is on `main`.** That includes the release-text switch `nativeOverrideForTests = true` (Lead's name for
