@@ -83,6 +83,7 @@ card is shown) calls `approve(request.id)` and re-dispatches with the returned `
 - Tools may bind the approval to a resolved target (`bindForApproval`): `cancel_reminder` resolves its query to one
   reminder id before the card is shown, so the card names that reminder and only that id can be cancelled. No match or
   several matches → answered without a card.
+  `delete_note` does the same for one note id.
 - "Don't ask again": per tool, off by default, revocable (`setAutoApprove`). Kept **in memory only** for now (`InMemoryAutoApproveStore`): it resets when the app restarts. Only tools with
   `allowsAutoApprove = true` qualify, and never `ToolNames.NEVER_AUTO_APPROVE` (downloads, dialing calls, calendar
   writes), whatever the store says.
@@ -115,4 +116,6 @@ permissions themselves and never crash with a `SecurityException`.
 | `open_app` | `app_name` | PackageManager launcher query, fuzzy label match, `getLaunchIntentForPackage` | **yes** | `<queries>` for LAUNCHER intent in manifest |
 
 All of these are implemented in `:actions` (`ActionTools.all(context)`), plus `list_notes`, `list_reminders`
-(read-only) and `cancel_reminder` (needs Allow). See docs/actions-spec.md.
+(read-only), `cancel_reminder` (needs Allow) and `delete_note` (by id, needs Allow, never auto-approved; the card
+names the note). The Settings → Reminders & Notes screen uses the same tools and the same approval cards. See
+docs/actions-spec.md.

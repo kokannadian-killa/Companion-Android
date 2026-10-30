@@ -61,6 +61,10 @@ class OverlayGesturesTest {
         }
 
         override fun anchor() = OverlayAnchor(10, 20, 72, 96)
+
+        override fun onPushToTalk() {
+            calls += "pushToTalk"
+        }
     }
 
     private val voice = FakeVoice()
@@ -158,7 +162,7 @@ class OverlayGesturesTest {
         feed(c.onUp(100f, 100f, 2_000))
         feed(c.onTimer(5_000))
         assertEquals(listOf("start@10,20,72x96", "end"), voice.calls)
-        assertTrue(actions.calls.isEmpty()) // no menu, no tap
+        assertEquals(listOf("pushToTalk"), actions.calls) // the app's push-to-talk screen; no menu, no tap
         assertFalse(router.voiceActive)
     }
 
@@ -187,7 +191,7 @@ class OverlayGesturesTest {
         feed(c.onMove(160f, 100f, 600))
         feed(c.onUp(170f, 100f, 700))
         assertEquals(listOf("start@10,20,72x96", "cancel"), voice.calls)
-        assertEquals(listOf("dragStart", "dragEnd"), actions.calls)
+        assertEquals(listOf("pushToTalk", "dragStart", "dragEnd"), actions.calls)
     }
 
     @Test fun abortWhileHoldingCallsOnCancelOnce() {
@@ -203,11 +207,95 @@ class OverlayGesturesTest {
         assertTrue(voice.calls.isEmpty())
     }
 
-    @Test fun noHookInstalledMeansLongPressIsIgnored() {
-        val r = OverlayGestureRouter(actions, voice = { null }, approvalPending = { false })
-        r.dispatch(OverlayGesture.LongPressStart)
-        r.dispatch(OverlayGesture.LongPressEnd)
+    // ---- push-to-talk screen: always opened when the long-press fires, hook or not ----
+
+    @Test fun longPressOpensPushToTalkTheMomentItFiresWithTheHookStartedFirst() {
+        val order = mutableListOf<String>()
+        val r =
+            OverlayGestureRouter(
+                object : OverlayGestureActions by actions {
+                    override fun onPushToTalk() {
+                        order += "pushToTalk"
+                    }
+                },
+                voice = {
+                    object : OverlayVoiceHook {
+                        override fun onLongPressStart(anchor: OverlayAnchor) {
+                            order += "start"
+                        }
+
+                        override fun onLongPressEnd() {
+                            order += "end"
+                        }
+
+                        override fun onCancel() {
+                            order += "cancel"
+                        }
+                    }
+                },
+                approvalPending = { pending },
+            )
+        r.dispatch(c.onDown(100f, 100f, 0))
+        r.dispatch(c.onTimer(449))
+        assertTrue(order.isEmpty())
+        r.dispatch(c.onTimer(450))
+        assertEquals(listOf("start", "pushToTalk"), order)
+        r.dispatch(c.onUp(100f, 100f, 1_500))
+        assertEquals(listOf("start", "pushToTalk", "end"), order)
+    }
+
+    private var hook: OverlayVoiceHook? = null
+    private val noHook = OverlayGestureRouter(actions, voice = { hook }, approvalPending = { pending })
+
+    @Test fun noHookLongPressStillOpensPushToTalkOnce() {
+        noHook.dispatch(c.onDown(100f, 100f, 0))
+        noHook.dispatch(c.onTimer(450))
+        assertEquals(listOf("pushToTalk"), actions.calls) // at 450 ms, not on release
+        noHook.dispatch(c.onUp(100f, 100f, 1_500))
+        noHook.dispatch(c.onTimer(5_000))
+        assertEquals(listOf("pushToTalk"), actions.calls) // no menu, no tap, no second open
+        assertFalse(noHook.voiceActive)
+    }
+
+    @Test fun noHookLongPressWhilePendingDoesNothing() {
+        pending = true
+        noHook.dispatch(c.onDown(100f, 100f, 0))
+        noHook.dispatch(c.onTimer(450))
+        noHook.dispatch(c.onUp(100f, 100f, 1_500))
         assertTrue(actions.calls.isEmpty())
-        assertFalse(r.voiceActive)
+    }
+
+    @Test fun pendingApprovalBlocksBothTheScreenAndTheHook() {
+        hook = voice
+        pending = true
+        noHook.dispatch(c.onDown(100f, 100f, 0))
+        noHook.dispatch(c.onTimer(450))
+        noHook.dispatch(c.onUp(100f, 100f, 1_500))
+        assertTrue(actions.calls.isEmpty())
+        assertTrue(voice.calls.isEmpty())
+    }
+
+    @Test fun noHookDraggedOrAbortedLongPressCallsNothingFurther() {
+        noHook.dispatch(c.onDown(100f, 100f, 0))
+        noHook.dispatch(c.onTimer(450))
+        noHook.dispatch(c.onMove(160f, 100f, 600))
+        noHook.dispatch(c.onUp(170f, 100f, 700))
+        assertEquals(listOf("pushToTalk", "dragStart", "dragEnd"), actions.calls)
+        actions.calls.clear()
+        noHook.dispatch(c.onDown(100f, 100f, 2_000))
+        noHook.dispatch(c.onTimer(2_450))
+        noHook.dispatch(c.cancel())
+        noHook.abortVoice() // hidden / screen off mid-press
+        noHook.dispatch(OverlayGesture.LongPressEnd) // a stray end after the abort
+        assertEquals(listOf("pushToTalk"), actions.calls)
+    }
+
+    @Test fun aHookSetLaterGetsStartAndEndAndTheScreenStillOpens() {
+        hook = voice
+        noHook.dispatch(c.onDown(100f, 100f, 0))
+        noHook.dispatch(c.onTimer(450))
+        noHook.dispatch(c.onUp(100f, 100f, 1_500))
+        assertEquals(listOf("start@10,20,72x96", "end"), voice.calls)
+        assertEquals(listOf("pushToTalk"), actions.calls)
     }
 }

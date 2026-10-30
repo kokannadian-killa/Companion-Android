@@ -1,0 +1,277 @@
+package com.kokannadian.companion.app.lists
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.kokannadian.companion.core.tools.ApprovalErrors
+import com.kokannadian.companion.core.tools.ApprovalRequest
+import com.kokannadian.companion.core.tools.ToolNames
+import com.kokannadian.companion.core.tools.ToolRegistry
+import com.kokannadian.companion.core.tools.ToolResult
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+data class ReminderRow(
+    val id: String,
+    val text: String,
+    val atMillis: Long,
+    /** "Today, 6:00 PM", "Tomorrow, 8:00 AM", "Fri, Oct 30, 9:15 AM"; plus ", every day" / ", every week". */
+    val whenLabel: String,
+    /** The last time it came due, the notification couldn't be shown (kept and retried). */
+    val missed: Boolean = false,
+)
+
+data class NoteRow(
+    val id: String,
+    val title: String,
+    /** Body, one line, shortened; empty when the title already is the body's first line. */
+    val preview: String,
+)
+
+/** The Allow / Not now card on this screen, mirroring the registry's state for [request]. */
+data class ListApprovalCard(
+    val request: ApprovalRequest,
+    val status: Status = Status.PENDING,
+) {
+    enum class Status {
+        /** In the registry's pendingRequests: Allow / Not now work. */
+        PENDING,
+
+        /** Allow tapped, the approved call is running. */
+        RUNNING,
+
+        /** The registry expired it (2 minutes, elapsedRealtime). Nothing ran; only Dismiss is offered. */
+        EXPIRED,
+    }
+}
+
+data class RemindersNotesUi(
+    val loading: Boolean = true,
+    val reminders: List<ReminderRow> = emptyList(),
+    val notes: List<NoteRow> = emptyList(),
+    /** More notes exist than list_notes returns in one page. */
+    val moreNotes: Int = 0,
+    /** Exact-alarm access right now: reminders are armed exactly (else inexact, may be up to about an hour late). */
+    val exactAlarms: Boolean = true,
+    val card: ListApprovalCard? = null,
+    /** Short result line ("Deleted your note "groceries"."), or a load error. */
+    val message: String? = null,
+)
+
+/**
+ * Reminders & Notes screen. Reads with list_reminders / list_notes and changes things with cancel_reminder / delete_note,
+ * all through the app's one [ToolRegistry] (ChatSession.tools), so it uses the *same* approval path as the chat:
+ * dispatch → the registry returns an [ApprovalRequest] → the card shows it → Allow = [ToolRegistry.approve] + dispatch
+ * with that approval; Not now = [ToolRegistry.deny]. Nothing is cancelled or deleted without the tap.
+ *
+ * Expiry is the registry's: this screen runs no timer. It observes [ToolRegistry.expired] and
+ * [ToolRegistry.pendingRequests]; when its request leaves the pending list unanswered, the card turns "expired".
+ */
+class RemindersNotesViewModel(
+    private val tools: ToolRegistry,
+    private val exactAlarms: () -> Boolean,
+    private val clock: Clock = Clock.systemDefaultZone(),
+    private val io: CoroutineDispatcher = Dispatchers.IO,
+) : ViewModel() {
+    private val _ui = MutableStateFlow(RemindersNotesUi())
+    val ui: StateFlow<RemindersNotesUi> = _ui.asStateFlow()
+
+    init {
+        viewModelScope.launch { tools.expired.collect { expiredFromRegistry(it.id) } }
+        viewModelScope.launch {
+            tools.pendingRequests.collect { pending ->
+                val card = _ui.value.card ?: return@collect
+                if (card.status == ListApprovalCard.Status.PENDING && pending.none { it.id == card.request.id }) {
+                    expiredFromRegistry(card.request.id) // left the list without Allow / Not now from here
+                }
+            }
+        }
+    }
+
+    /** Reload both lists (on open, on resume, and after every change). */
+    fun refresh() {
+        viewModelScope.launch { reload() }
+    }
+
+    fun cancelReminder(id: String) = ask(ToolNames.CANCEL_REMINDER, id)
+
+    fun deleteNote(id: String) = ask(ToolNames.DELETE_NOTE, id)
+
+    /** Allow on the card: approve exactly the request it shows, then run it once. */
+    fun allow() {
+        val card = _ui.value.card ?: return
+        if (card.status != ListApprovalCard.Status.PENDING) return
+        _ui.update { it.copy(card = card.copy(status = ListApprovalCard.Status.RUNNING)) }
+        viewModelScope.launch {
+            val req = card.request
+            val approval = tools.approve(req.id)
+            if (approval == null) { // the registry no longer has it pending: expired (or answered elsewhere)
+                expiredFromRegistry(req.id, force = true)
+                return@launch
+            }
+            val r = withContext(io) { tools.dispatch(req.tool, req.argsJson, approval) }
+            if (errorOf(r) == ApprovalErrors.EXPIRED) {
+                expiredFromRegistry(req.id, force = true)
+                return@launch
+            }
+            _ui.update { it.copy(card = null, message = r.message) }
+            reload()
+        }
+    }
+
+    /** Not now: the registry denies the request; nothing changes. */
+    fun notNow() {
+        val card = _ui.value.card ?: return
+        tools.deny(card.request.id)
+        _ui.update { it.copy(card = null, message = "Okay, nothing changed.") }
+    }
+
+    /** Dismiss an expired card. */
+    fun dismissCard() {
+        val card = _ui.value.card ?: return
+        if (card.status == ListApprovalCard.Status.EXPIRED) _ui.update { it.copy(card = null) }
+    }
+
+    fun clearMessage() = _ui.update { it.copy(message = null) }
+
+    /** Leaving the screen with a card up counts as Not now, so Maya isn't left holding up a card nobody can see. */
+    override fun onCleared() {
+        _ui.value.card
+            ?.takeIf { it.status == ListApprovalCard.Status.PENDING }
+            ?.let { tools.deny(it.request.id) }
+        super.onCleared()
+    }
+
+    private fun ask(
+        tool: String,
+        id: String,
+    ) {
+        if (_ui.value.card
+                ?.status
+                .let { it == ListApprovalCard.Status.PENDING || it == ListApprovalCard.Status.RUNNING }
+        ) {
+            return
+        }
+        viewModelScope.launch {
+            val args = JSONObject().put("id", id).toString()
+            val r = withContext(io) { tools.dispatch(tool, args) }
+            val req = r.approvalRequest
+            if (req != null) {
+                _ui.update { it.copy(card = ListApprovalCard(req), message = null) }
+            } else {
+                // Answered without a card (already gone, bad id) or, never for these tools, auto-approved.
+                _ui.update { it.copy(message = r.message) }
+                reload()
+            }
+        }
+    }
+
+    private fun expiredFromRegistry(
+        requestId: String,
+        force: Boolean = false,
+    ) {
+        _ui.update { s ->
+            val card = s.card
+            val live = card?.status == ListApprovalCard.Status.PENDING || (force && card?.status == ListApprovalCard.Status.RUNNING)
+            if (card != null && card.request.id == requestId && live) {
+                s.copy(card = card.copy(status = ListApprovalCard.Status.EXPIRED))
+            } else {
+                s
+            }
+        }
+    }
+
+    private suspend fun reload() {
+        val rem = withContext(io) { tools.dispatch(ToolNames.LIST_REMINDERS, "{}") }
+        val notes = withContext(io) { tools.dispatch(ToolNames.LIST_NOTES, """{"limit":$NOTES_PAGE}""") }
+        val exact = runCatching { exactAlarms() }.getOrDefault(false)
+        val failed = listOf(rem, notes).firstOrNull { !it.ok }
+        _ui.update {
+            it.copy(
+                loading = false,
+                reminders = if (rem.ok) parseReminders(rem.data) else it.reminders,
+                notes = if (notes.ok) parseNotes(notes.data).first else it.notes,
+                moreNotes = if (notes.ok) parseNotes(notes.data).second else it.moreNotes,
+                exactAlarms = exact,
+                message = failed?.message ?: it.message,
+            )
+        }
+    }
+
+    private fun parseReminders(data: String?): List<ReminderRow> {
+        val arr = data?.let { runCatching { JSONObject(it).optJSONArray("reminders") }.getOrNull() } ?: return emptyList()
+        return (0 until arr.length())
+            .mapNotNull { i ->
+                val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                val at = o.optLong("at_epoch_ms", -1).takeIf { it >= 0 } ?: return@mapNotNull null
+                ReminderRow(
+                    id = o.optString("id"),
+                    text = o.optString("text"),
+                    atMillis = at,
+                    whenLabel = whenLabel(at, o.optString("repeat", "none")),
+                    missed = o.optBoolean("missed", false),
+                )
+            }.sortedBy { it.atMillis }
+    }
+
+    private fun parseNotes(data: String?): Pair<List<NoteRow>, Int> {
+        val o = data?.let { runCatching { JSONObject(it) }.getOrNull() } ?: return emptyList<NoteRow>() to 0
+        val arr = o.optJSONArray("notes") ?: return emptyList<NoteRow>() to 0
+        val rows =
+            (0 until arr.length()).mapNotNull { i ->
+                val n = arr.optJSONObject(i) ?: return@mapNotNull null
+                val body = n.optString("body")
+                val title = if (n.isNull("title")) null else n.optString("title").takeIf { it.isNotBlank() }
+                val firstLine = body.lineSequence().firstOrNull().orEmpty()
+                val rest = if (title == null) body.lines().drop(1).joinToString(" ") else body
+                NoteRow(n.optString("id"), title ?: firstLine, oneLine(rest))
+            }
+        return rows to (o.optInt("total", rows.size) - rows.size).coerceAtLeast(0)
+    }
+
+    internal fun whenLabel(
+        atMillis: Long,
+        repeat: String,
+    ): String {
+        val zone = clock.zone
+        val at = Instant.ofEpochMilli(atMillis).atZone(zone)
+        val today = LocalDate.now(clock)
+        val time = at.format(DateTimeFormatter.ofPattern("h:mm a", Locale.US))
+        val day =
+            when (at.toLocalDate()) {
+                today -> "Today"
+                today.plusDays(1) -> "Tomorrow"
+                else -> at.format(DateTimeFormatter.ofPattern("EEE, MMM d", Locale.US))
+            }
+        val every =
+            when (repeat) {
+                "daily" -> ", every day"
+                "weekly" -> ", every week"
+                else -> ""
+            }
+        return "$day, $time$every"
+    }
+
+    companion object {
+        /** list_notes' maximum page; more than this shows "and N more" (no paging in this first version). */
+        const val NOTES_PAGE = 50
+
+        private fun oneLine(s: String): String {
+            val one = s.replace(Regex("\\s+"), " ").trim()
+            return if (one.length > 80) one.take(79).trimEnd() + "…" else one
+        }
+
+        private fun errorOf(r: ToolResult): String? = r.data?.let { runCatching { JSONObject(it).optString("error") }.getOrNull() }
+    }
+}

@@ -1,6 +1,8 @@
 package com.kokannadian.companion.app.overlay
 
 import com.kokannadian.companion.avatar.OverlayClip
+import com.kokannadian.companion.avatar.OverlaySpriteSet
+import com.kokannadian.companion.avatar.OverlaySpriteSets
 import com.kokannadian.companion.avatar.OverlaySprites
 import com.kokannadian.companion.core.avatar.AvatarState
 import kotlin.random.Random
@@ -45,6 +47,8 @@ data class OverlayFrame(
 class OverlayStateMachine(
     bounds: OverlayBounds,
     private val random: Random = Random.Default,
+    /** The selected companion's art ([OverlaySpriteSets.forCompanion]); swapped live when the user switches. */
+    var sprites: OverlaySpriteSet = OverlaySpriteSets.MAYA,
 ) {
     enum class Mode { STAND, WALK, TURN, SIT, OVERRIDE, HELD, TAP }
 
@@ -114,7 +118,7 @@ class OverlayStateMachine(
         when (mode) {
             Mode.HELD -> Unit
             Mode.TAP ->
-                if (elapsed >= OverlaySprites.TAP.durationMs) {
+                if (elapsed >= sprites.tap.durationMs) {
                     mode = beforeTap
                     elapsed = beforeTapElapsed
                 }
@@ -202,7 +206,7 @@ class OverlayStateMachine(
         enter(Mode.TURN)
     }
 
-    private fun turnClip(): OverlayClip = if (turnToRight) OverlaySprites.TURN_TO_RIGHT else OverlaySprites.TURN_TO_LEFT
+    private fun turnClip(): OverlayClip = if (turnToRight) sprites.turnToRight else sprites.turnToLeft
 
     private fun enter(m: Mode) {
         mode = m
@@ -270,13 +274,13 @@ class OverlayStateMachine(
     fun frame(): OverlayFrame {
         val clip =
             when (mode) {
-                Mode.STAND -> OverlaySprites.forState(AvatarState.STAND)
-                Mode.WALK -> OverlaySprites.forState(if (facingRight) AvatarState.WALK_RIGHT else AvatarState.WALK_LEFT)
+                Mode.STAND -> sprites.forState(AvatarState.STAND)
+                Mode.WALK -> sprites.forState(if (facingRight) AvatarState.WALK_RIGHT else AvatarState.WALK_LEFT)
                 Mode.TURN -> turnClip()
-                Mode.SIT -> OverlaySprites.forState(AvatarState.SIT)
-                Mode.OVERRIDE -> OverlaySprites.forState(overrideState ?: AvatarState.STAND)
-                Mode.HELD -> OverlaySprites.forState(AvatarState.HELD)
-                Mode.TAP -> OverlaySprites.TAP
+                Mode.SIT -> sprites.forState(AvatarState.SIT)
+                Mode.OVERRIDE -> sprites.forState(overrideState ?: AvatarState.STAND)
+                Mode.HELD -> sprites.forState(AvatarState.HELD)
+                Mode.TAP -> sprites.tap
             }
         val s = bounds.scale
         if (mode == Mode.HELD) {

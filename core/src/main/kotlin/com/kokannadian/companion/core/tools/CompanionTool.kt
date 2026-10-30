@@ -94,6 +94,7 @@ object ToolNames {
     const val LIST_NOTES = "list_notes"
     const val LIST_REMINDERS = "list_reminders"
     const val CANCEL_REMINDER = "cancel_reminder"
+    const val DELETE_NOTE = "delete_note"
 
     // Planned (overlay PR); reserved here so the auto-approve deny-list covers them from day one.
     const val OPEN_SETTINGS = "open_settings"
@@ -111,6 +112,7 @@ object ToolNames {
             LIST_NOTES,
             LIST_REMINDERS,
             CANCEL_REMINDER,
+            DELETE_NOTE,
         )
 
     /** "Don't ask again" can never be enabled for these (downloads, calls, calendar writes). Lead decision 2. */

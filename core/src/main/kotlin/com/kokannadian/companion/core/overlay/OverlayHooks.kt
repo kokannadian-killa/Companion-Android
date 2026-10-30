@@ -50,6 +50,7 @@ interface OverlayHost {
  *
  * ```
  * OverlayHooks.voice = myPushToTalk            // long-press on Maya -> onLongPressStart / onLongPressEnd / onCancel
+ * // every long-press (450 ms) also starts the ACTION_PUSH_TO_TALK activity, which does the recording
  * OverlayHooks.setMood(AvatarState.LISTENING)  // override her pose (LISTENING, THINKING, TALKING, ...)
  * OverlayHooks.setMood(null)                   // hand the pose back to the overlay's own state machine
  * OverlayHooks.showBubble("On it!", 3_000)     // small speech bubble next to her, auto-hides
@@ -58,7 +59,17 @@ interface OverlayHost {
  * Every member is thread-safe. Bubble calls are a no-op while the overlay isn't showing.
  */
 object OverlayHooks {
-    /** Push-to-talk hook; null (default) = a long-press does nothing. */
+    /**
+     * Activity action for the app's own push-to-talk screen (owned by Companion Voice; that screen is where any
+     * recording happens). Every long-press on Maya, once it fires at 450 ms and while no approval card is pending,
+     * starts an activity with this action, setPackage(this app) and FLAG_ACTIVITY_NEW_TASK, whether or not a [voice]
+     * hook is set (the hook still gets start/end/cancel for mood and UI). Register it on a non-exported activity.
+     * If nothing handles it yet she shows "Voice chat isn't ready yet". The overlay service itself never records audio.
+     * The value is fixed: Companion Voice matches it.
+     */
+    const val ACTION_PUSH_TO_TALK = "com.kokannadian.companion.action.PUSH_TO_TALK"
+
+    /** Push-to-talk mood/UI hook; null (default) = a long-press only opens the ACTION_PUSH_TO_TALK screen. */
     @Volatile var voice: OverlayVoiceHook? = null
 
     @Volatile private var host: OverlayHost? = null

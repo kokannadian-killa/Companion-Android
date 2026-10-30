@@ -33,6 +33,11 @@ interface NoteStore {
     fun add(note: Note)
 
     fun all(): List<Note>
+
+    fun get(id: String): Note? = all().firstOrNull { it.id == id }
+
+    /** Removes the note with [id]. @return the removed note, or null if there was none (nothing changed). */
+    fun remove(id: String): Note?
 }
 
 /** Notes live only on the device, in `filesDir/companion_notes.json`. */
@@ -53,6 +58,23 @@ class JsonFileNoteStore(
         synchronized(lock) {
             val arr = json.read()?.optJSONArray("notes") ?: return emptyList()
             (0 until arr.length()).mapNotNull { runCatching { Note.fromJson(arr.getJSONObject(it)) }.getOrNull() }
+        }
+
+    override fun remove(id: String): Note? =
+        synchronized(lock) {
+            val arr = json.read()?.optJSONArray("notes") ?: return null
+            var removed: Note? = null
+            val kept = JSONArray()
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i)
+                if (removed == null && o != null && o.optString("id") == id) {
+                    removed = runCatching { Note.fromJson(o) }.getOrNull() ?: Note(id, null, "", 0L)
+                } else {
+                    kept.put(arr.get(i)) // unreadable entries are kept as they are, never dropped by a delete
+                }
+            }
+            if (removed != null) json.write(JSONObject().put("version", 1).put("notes", kept))
+            removed
         }
 
     companion object {

@@ -45,6 +45,7 @@ import androidx.core.view.WindowInsetsCompat
 import com.kokannadian.companion.R
 import com.kokannadian.companion.app.MainActivity
 import com.kokannadian.companion.app.chat.ChatSession
+import com.kokannadian.companion.avatar.OverlaySpriteSets
 import com.kokannadian.companion.avatar.OverlaySpriteView
 import com.kokannadian.companion.core.avatar.restingState
 import com.kokannadian.companion.core.overlay.OverlayAnchor
@@ -81,6 +82,10 @@ class OverlayService :
     @VisibleForTesting internal val routerForTest: OverlayGestureRouter get() = router
 
     @VisibleForTesting internal val machineForTest: OverlayStateMachine get() = machine
+
+    /** The last text asked of [showBubble], shown or not (tests). */
+    @VisibleForTesting internal var lastBubbleTextForTest: String? = null
+        private set
 
     private lateinit var mayaRoot: FrameLayout
     private lateinit var sprite: OverlaySpriteView
@@ -134,7 +139,7 @@ class OverlayService :
             stopSelf()
             return
         }
-        machine = OverlayStateMachine(computeBounds())
+        machine = OverlayStateMachine(computeBounds(), sprites = OverlaySpriteSets.forCompanion(session.active.value.profile.id))
         classifier = OverlayGestureClassifier(ViewConfiguration.get(this).scaledTouchSlop.toFloat())
         router = OverlayGestureRouter(this, voice = { OverlayHooks.voice }, approvalPending = { approvalPending })
         buildMaya()
@@ -156,6 +161,8 @@ class OverlayService :
         receiversRegistered = true
         OverlayHooks.attachHost(this)
         scope.launch { session.tools.pendingRequests.collect { approvalPending = it.isNotEmpty() } }
+        // The selected companion's art (roster #51), Maya's until Art ships theirs; follows a switch live.
+        scope.launch { session.active.collect { machine.sprites = OverlaySpriteSets.forCompanion(it.profile.id) } }
         scope.launch {
             ChatForeground.visible.collect {
                 conditions = conditions.copy(chatInForeground = it)
@@ -170,11 +177,14 @@ class OverlayService :
         flags: Int,
         startId: Int,
     ): Int {
+        if (intent?.action == ACTION_STOP) {
+            stopMaya()
+            return START_NOT_STICKY
+        }
         if (!::machine.isInitialized) return START_NOT_STICKY
         when (intent?.action) {
             ACTION_HIDE -> setHidden(true)
             ACTION_SHOW -> setHidden(false)
-            ACTION_STOP -> stopMaya()
         }
         return START_NOT_STICKY
     }
@@ -221,9 +231,13 @@ class OverlayService :
         applyConditions()
     }
 
+    /** Stop (notification, menu or ×): the switch goes off and stays off until the user turns her back on. */
     private fun stopMaya() {
-        router.dispatch(classifier.cancel())
-        router.abortVoice()
+        if (::machine.isInitialized) {
+            router.dispatch(classifier.cancel())
+            router.abortVoice()
+        }
+        switchOff(this)
         stopSelf()
     }
 
@@ -414,6 +428,16 @@ class OverlayService :
         startActivity(openChatIntent(this))
     }
 
+    /**
+     * Long-press fired: hand the press to the app's push-to-talk screen (it records, never this service). Until
+     * Companion Voice ships that screen nothing resolves, so say so in her bubble instead of crashing.
+     */
+    override fun onPushToTalk() {
+        if (!startPushToTalk(this) { startActivity(it) }) {
+            showBubble(getString(R.string.overlay_voice_not_ready), VOICE_NOT_READY_MS)
+        }
+    }
+
     // ---- × target ----
 
     private fun dismissCenter(): Pair<Float, Float> {
@@ -467,6 +491,7 @@ class OverlayService :
         text: String,
         durationMs: Long,
     ) {
+        lastBubbleTextForTest = text
         main.post {
             if (!mayaAdded) return@post
             removeBubble()
@@ -660,6 +685,7 @@ class OverlayService :
         private const val BUBBLE_MAX_LINES = 3
         private const val OPEN_CHAT_DELAY_MS = 300L
         private const val MENU_TIMEOUT_MS = 6_000L
+        internal const val VOICE_NOT_READY_MS = 3_000L
         private const val LEGACY_NAV_DP = 48
         private const val LEGACY_STATUS_DP = 24
         private const val DISMISS_IDLE = 0xCC444444.toInt()
@@ -671,6 +697,13 @@ class OverlayService :
             ContextCompat.startForegroundService(context, Intent(context, OverlayService::class.java))
         }
 
+        /** Persists the overlay switch as off (and drops a half-finished turn-on), as the toggle's Off does. */
+        internal fun switchOff(context: Context) {
+            val prefs = OverlayPrefs(context)
+            prefs.enabled = false
+            prefs.pendingGrant = false
+        }
+
         fun stop(context: Context) {
             context.stopService(Intent(context, OverlayService::class.java))
         }
@@ -679,6 +712,26 @@ class OverlayService :
         fun openChatIntent(context: Context): Intent =
             Intent(context, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+
+        /** The app's own push-to-talk screen ([OverlayHooks.ACTION_PUSH_TO_TALK], this package only), as a new task. */
+        fun pushToTalkIntent(context: Context): Intent =
+            Intent(OverlayHooks.ACTION_PUSH_TO_TALK)
+                .setPackage(context.packageName)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+        /**
+         * Starts [pushToTalkIntent] if an activity in this app handles it (Companion Voice ships that screen) and
+         * returns true; otherwise does nothing and returns false, so the overlay never crashes before Voice lands.
+         */
+        internal fun startPushToTalk(
+            context: Context,
+            start: (Intent) -> Unit,
+        ): Boolean {
+            val intent = pushToTalkIntent(context)
+            if (intent.resolveActivity(context.packageManager) == null) return false
+            start(intent)
+            return true
+        }
 
         internal fun createChannel(context: Context) {
             val nm = context.getSystemService(NotificationManager::class.java)
@@ -724,13 +777,23 @@ class OverlayService :
                 } else {
                     NotificationCompat.Action(0, context.getString(R.string.overlay_action_hide), servicePending(context, ACTION_HIDE, 2))
                 }
+            val text =
+                if (hidden) {
+                    context.getString(R.string.overlay_notification_text_hidden, companionName)
+                } else {
+                    context.getString(R.string.overlay_notification_text)
+                }
             return NotificationCompat
                 .Builder(context, CHANNEL_ID)
                 .setSmallIcon(ActionsR.drawable.ic_stat_companion)
-                .setContentTitle(context.getString(R.string.overlay_notification_title, companionName))
-                .setContentText(
-                    context.getString(if (hidden) R.string.overlay_notification_text_hidden else R.string.overlay_notification_text),
-                ).setContentIntent(open)
+                .setContentTitle(
+                    context.getString(
+                        if (hidden) R.string.overlay_notification_title_hidden else R.string.overlay_notification_title,
+                        companionName,
+                    ),
+                ).setContentText(text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                .setContentIntent(open)
                 .setOngoing(true)
                 .setSilent(true)
                 .setPriority(NotificationCompat.PRIORITY_LOW)

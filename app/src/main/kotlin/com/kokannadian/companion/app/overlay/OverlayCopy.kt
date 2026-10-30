@@ -8,9 +8,12 @@ object OverlayCopy {
     const val PAGE_BODY =
         "I can walk along the bottom of your screen while you use your phone. Tap me to chat, double-tap for options, " +
             "drag me anywhere, or drop me on the × to stop. It's off unless you turn it on."
+
+    /** The listening promise (Lead's wording): the overlay never records; a long-press opens the app's voice chat. */
+    const val EXPLAIN_LISTENING = "She never listens from the home screen. Long-press her to open voice chat in the app."
     const val EXPLAIN =
         "Android calls this \"Display over other apps\". On the next screen, find {app}, turn it on, then come back. " +
-            "{companion} never reads what's on your screen and only listens while you hold her down to talk."
+            EXPLAIN_LISTENING
     const val STATE_ON = "On: she's on your home screen (pauses while this app is open)"
     const val STATE_OFF = "Off"
     const val STATE_WAITING = "Waiting for \"Display over other apps\""
