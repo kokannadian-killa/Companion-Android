@@ -17,5 +17,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- In-app chat route for the home-screen overlay (ChatLauncher.openChat). Not exported:
+             only this app can open it. -->
+        <activity
+            android:name=".app.chat.ChatActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.Companion"
+            android:windowSoftInputMode="adjustResize" />
     </application>
 </manifest>

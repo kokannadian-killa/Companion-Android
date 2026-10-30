@@ -46,7 +46,7 @@ import kotlinx.coroutines.launch
 
 /** First-run onboarding: hello, abilities, privacy, permissions. Calls [onDone] when finished or skipped. */
 @Composable
-fun OnboardingScreen(requester: PermissionRequester, onDone: () -> Unit) {
+fun OnboardingScreen(requester: PermissionRequester, companionName: String = COMPANION_DEFAULT_NAME, onDone: () -> Unit) {
     val pages = OnboardingPage.all
     val pager = rememberPagerState { pages.size }
     val scope = rememberCoroutineScope()
@@ -56,7 +56,7 @@ fun OnboardingScreen(requester: PermissionRequester, onDone: () -> Unit) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             if (!last) TextButton(onClick = onDone) { Text("Skip") } else Spacer(Modifier.height(48.dp))
         }
-        HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth()) { i -> PageContent(pages[i], requester) }
+        HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth()) { i -> PageContent(pages[i], requester, companionName) }
         PageDots(count = pages.size, current = pager.currentPage)
         Spacer(Modifier.height(16.dp))
         Button(
@@ -67,16 +67,16 @@ fun OnboardingScreen(requester: PermissionRequester, onDone: () -> Unit) {
 }
 
 @Composable
-private fun PageContent(page: OnboardingPage, requester: PermissionRequester) {
+private fun PageContent(page: OnboardingPage, requester: PermissionRequester, companionName: String) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(Modifier.semantics { contentDescription = "$APP_NAME avatar" }) {
+        Box(Modifier.semantics { contentDescription = "$companionName avatar" }) {
             AvatarView(page.pose, size = if (page is OnboardingPage.Hello) 260.dp else 180.dp)
         }
-        Text(page.title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+        Text(page.titleFor(companionName), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
         Text(
             page.body,
             style = MaterialTheme.typography.bodyLarge,

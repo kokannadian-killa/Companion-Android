@@ -16,9 +16,11 @@ class OnboardingContentTest {
 
     @Test fun helloWaves() = assertEquals(AvatarState.WAVE, OnboardingPage.Hello.pose)
 
-    @Test fun placeholderNameIsCompanion() {
-        assertEquals("Companion", APP_NAME)
-        assertTrue(OnboardingPage.Hello.title.contains("Companion"))
+    @Test fun companionIsMayaByDefaultAndRenamable() {
+        assertEquals("Maya", COMPANION_DEFAULT_NAME)
+        assertEquals("Hi, I'm Maya!", OnboardingPage.Hello.title)
+        assertEquals("Hi, I'm Ava!", OnboardingPage.Hello.titleFor("Ava"))
+        assertEquals(OnboardingPage.Privacy.title, OnboardingPage.Privacy.titleFor("Ava"))
     }
 
     @Test fun abilitiesCoverAllSixTools() {

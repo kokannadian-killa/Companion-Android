@@ -1,0 +1,54 @@
+package com.kokannadian.companion.app.chat
+
+import android.Manifest
+import android.app.AlarmManager
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.core.content.ContextCompat
+
+/**
+ * How the chat screen obtains an Android permission named by ToolResult.needsPermission.
+ * Pure mapping (unit-tested); the Compose side launches the matching activity-result contract.
+ */
+sealed interface PermissionRoute {
+    /** Already granted or not needed on this API level: just retry the tool. */
+    data object AlreadyGranted : PermissionRoute
+
+    /** Normal runtime permission dialog. */
+    data class Runtime(val permissions: List<String>) : PermissionRoute
+
+    /** SCHEDULE_EXACT_ALARM (API 31+) is a special app-op: open the system settings page. */
+    data object ExactAlarmSettings : PermissionRoute
+
+    companion object {
+        fun forPermission(permission: String, sdkInt: Int, isGranted: (String) -> Boolean, canScheduleExact: () -> Boolean): PermissionRoute =
+            when (permission) {
+                Manifest.permission.SCHEDULE_EXACT_ALARM, "android.permission.USE_EXACT_ALARM" ->
+                    if (sdkInt < Build.VERSION_CODES.S || canScheduleExact()) AlreadyGranted else ExactAlarmSettings
+                Manifest.permission.POST_NOTIFICATIONS ->
+                    if (sdkInt < Build.VERSION_CODES.TIRAMISU || isGranted(permission)) AlreadyGranted else Runtime(listOf(permission))
+                Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR -> {
+                    val both = listOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR)
+                    if (both.all(isGranted)) AlreadyGranted else Runtime(both)
+                }
+                else -> if (isGranted(permission)) AlreadyGranted else Runtime(listOf(permission))
+            }
+
+        fun forPermission(context: Context, permission: String): PermissionRoute = forPermission(
+            permission,
+            Build.VERSION.SDK_INT,
+            isGranted = { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED },
+            canScheduleExact = { canScheduleExactAlarms(context) },
+        )
+    }
+}
+
+fun canScheduleExactAlarms(context: Context): Boolean =
+    Build.VERSION.SDK_INT < Build.VERSION_CODES.S || context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
+
+fun exactAlarmSettingsIntent(context: Context): Intent =
+    Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}"))
