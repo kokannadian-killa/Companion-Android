@@ -25,8 +25,8 @@ Six Android versions need six phones, because a phone runs one Android version a
 
 | Row | Android (API) | Example device class (e.g., not verified) | Why this version matters | Runs (after smoke S1–S9) |
 |---|---|---|---|---|
-| **D1** | 8.1 (API 27) | Any **arm64** phone on Android 8.1, e.g. a Pixel 2 held on 8.1 | **Nearest real phone to minSdk 26** (Lead's choice; a 64-bit phone still on 8.0 is hard to find). `TYPE_APPLICATION_OVERLAY` and notification channels were both added in API 26, so they're present here ([LayoutParams][lp], [channels][ch]). There's no exact-alarm permission and no notification runtime permission. API 26 itself: see [API 26 coverage](#api-26-coverage). | Parts 1, 3, 5, 6, 8 and 9: steps 1–5, 8–12, 21–48, 57–65, 69–74, 81–110. Write **skipped – Android 8.1** for 6, 7, 49–56, 66–68 and 130–138. |
-| **D2** | 10 (API 29) | **Samsung**, **low-RAM (3–4 GB)**: e.g. a Galaxy A-series phone on One UI 2.x | **Background activity starts are restricted from Android 10** ([BAL][bal]). The listed exceptions include an app that has a visible window or holds `SYSTEM_ALERT_WINDOW` ([BAL][bal]); taps on Maya (81–90) and the push-to-talk screen (101–104) open screens while another app is in front. The older One UI is covered here, along with low memory: the system kills cached processes when RAM runs low ([memory][mem]). | Parts 1, 3, 5, 6, 8 and 9: steps 1–5, 8–12, 21–48, 57–65, 69–74, 81–110. Low-RAM focus: 30–34 (reminders after swipe-away, force stop, restart, power off), 92, 93, 98 (15 min of normal use) and 99. Write **skipped – Android 10** for 6, 7, 49–56, 66–68 and 130–138. |
+| **D1** | 8.1 (API 27) | Any **arm64** phone on Android 8.1, e.g. a Pixel 2 held on 8.1 | **Nearest real phone to minSdk 26** (Lead's choice; a 64-bit phone still on 8.0 is hard to find). `TYPE_APPLICATION_OVERLAY` and notification channels were both added in API 26, so they're present here ([LayoutParams][lp], [channels][ch]). There's no exact-alarm permission and no notification runtime permission. API 26 itself: see [API 26 coverage](#api-26-coverage). | Parts 1, 3, 5, 6, 8 and 9: steps 1–5, 6a, 8–12, 21–48, 57–65, 69–74, 81–110. Write **skipped – Android 8.1** for 6, 7, 49–56, 66–68 and 130–138. |
+| **D2** | 10 (API 29) | **Samsung**, **low-RAM (3–4 GB)**: e.g. a Galaxy A-series phone on One UI 2.x | **Background activity starts are restricted from Android 10** ([BAL][bal]). The listed exceptions include an app that has a visible window or holds `SYSTEM_ALERT_WINDOW` ([BAL][bal]); taps on Maya (81–90) and the push-to-talk screen (101–104) open screens while another app is in front. The older One UI is covered here, along with low memory: the system kills cached processes when RAM runs low ([memory][mem]). | Parts 1, 3, 5, 6, 8 and 9: steps 1–5, 6a, 8–12, 21–48, 57–65, 69–74, 81–110. Low-RAM focus: 30–34 (reminders after swipe-away, force stop, restart, power off), 92, 93, 98 (15 min of normal use) and 99. Write **skipped – Android 10** for 6, 7, 49–56, 66–68 and 130–138. |
 | **D3** | 13 (API 33) | Any phone still on Android 13, e.g. a Pixel 7 that hasn't updated, or a Galaxy on One UI 5 | **`POST_NOTIFICATIONS`:** from Android 13 a newly installed app's notifications are off until the user allows them ([notification permission][np]). **Exact alarms:** apps targeting Android 12+ need "Alarms & reminders" ([12 changes][a12]). | Smoke, plus Part 1 (1–12), Part 3 (21–48), **Part 4 (49–56)** and **Part 6 (63–69)** with the 13+ rows 6, 66, 67 and 68. Write **skipped – Android 13** for 130–138. |
 | **D4** | 14 (API 34) | **Samsung**, e.g. a Galaxy S- or A-series phone on One UI 6.x | **FGS types:** apps targeting 14+ must declare a foreground-service type, ours is `specialUse` ([FGS types required][fgs14], [specialUse][fgst]). **Full-screen intents** are limited to calling and alarm apps ([14 changes][b14]). The app uses none, and step 87 checks that. **Exact alarms are denied by default** for most new installs ([exact alarms][ea14]), so step 7 asks and Part 4 matters. **Background activity launches:** Android 14 adds the `PendingIntent` sender opt-in. This is why the app has the **Tap to open** fallback; see [the 14/15 fallback](#why-the-1415-tap-to-open-fallback-exists). **Samsung battery:** see the note below. | **Full run, Parts 1–13 (steps 1–140).** 138 only applies on a tablet or unfolded foldable. Samsung focus: 22, 30–37 (37 overnight, please), 40–42 (Snooze and Done), 50 and 55 (inexact reminders while locked), 81–100 and 101–110. Optional: [overlay-test-plan](overlay-test-plan.md) O40 (battery use). **Then the [Unrestricted pass](#second-pass-battery-set-to-unrestricted-d2-and-d4), before Part 13.** |
 | **D5** | 15 (API 35) | e.g. a Galaxy on One UI 7, or a Pixel held on Android 15 | **Background activity launches** tightened again, and non-visible windows don't count; see [the 14/15 fallback](#why-the-1415-tap-to-open-fallback-exists). **Overlay plus FGS:** the app "now needs to have the `SYSTEM_ALERT_WINDOW` permission and also have a visible overlay window" to start a foreground service from the background ([15: fgs-sysalert][b15sa]). **Edge-to-edge:** "Apps are edge-to-edge by default on devices running Android 15 if the app is targeting Android 15 (API level 35)." ([15: edge-to-edge][b15e]). We target 36 and set no opt-out, so the inset checks apply here too. | Smoke, plus Part 1 (1–12), Part 3 (21–48), Part 4 (49–56), Part 6 (63–69) and **Part 8 (81–100) in full**, with the 14–15 rows 83, 84, 87, 88, 89 and 90. **Part 9 (101–110)**, including the 102 fallback, and 99 (restart: she must not start by herself). **Also 131–133** (insets: chat screen, keyboard, Permissions screen), recorded as e.g. `131 PASS (Android 15)` even though TEST_APK marks them 16+. Write **skipped – Android 15** for 130 and 134–138. |
@@ -57,17 +57,26 @@ fact**. Their first pass uses the phone's **default** battery setting for Compan
 ### API 26 coverage
 
 API 26 (minSdk) has **no real phone** in the matrix. Its unit-test coverage is **partial**:
-- **What exists:** one Robolectric test pins SDK 26.
-  `actions/src/test/kotlin/com/kokannadian/companion/actions/ToolDenialsRobolectricTest.kt` has
-  `@Config(sdk = [26, 33, 34, 35])`, so its 13 tool-denial cases run on API 26: permissions, notifications off, the
-  Reminders channel blocked, exact alarms off, missing apps, and platform exceptions.
-- **Last local results:** in the 2026-10-30 00:40 (UTC-6) verify results, both variants show **11 passed and 2 skipped**
-  on `[26]`. The two `permissionRevoked…` cases are skipped by `assumeTrue`, because they need the 13+ notification
-  permission.
-- **What doesn't exist:** no other test in the repo runs on SDK 26. `rg '@Config\(sdk'` finds only SDK 30, 33, 34 and 35
-  elsewhere.
-- **So:** the overlay, chat, onboarding, voice and every other app-module test are **not** covered on API 26. Only the
-  actions-module denial matrix is.
+- **What exists:** 16 test classes pin SDK 26 (`rg -l --type kotlin '@Config\(.*sdk = \[[^]]*\b26\b'` on `main` @ `fe4954b`).
+  - **actions:** `ToolDenialsRobolectricTest` (`@Config(sdk = [26, 33, 34, 35])`: its tool-denial cases cover
+    permissions, notifications off, the Reminders channel blocked, exact alarms off, missing apps and platform
+    exceptions) and `RecurringAlarmRobolectricTest` (since #101, `[26, 34, 35]`).
+  - **app, from #132:** the overlay tests (`OverlayClockTest`, `OverlayServiceTest`, `OverlayControllerTest`,
+    `OverlayFollowupsTest`, `ResumeOverlayTest`, `OverlayLauncherTest`, `OverlayLaunchServiceTest`),
+    `PushToTalkComplianceTest`, `NoInstallPermissionsTest`, `ChatActivityPermissionsTest`,
+    `ActivityPermissionRequesterTest`, and `OnboardingSdkLevelsTest` (`[26, 30, 31, 33, 34]`).
+  - **From #150** (notifications switched off in Settings, `[26, 30, 33, 34]`): `NotificationsOffFlowTest` (actions:
+    set_reminder through the real ChatController saves nothing and shows the **Open settings** card; alarms and timers
+    aren't blocked) and `OnboardingNotificationsOffTest` (app: the onboarding Notifications step shows below 33 and
+    opens the app's notification settings). D1 and D2 check the same flow on a phone with TEST_APK step 6a.
+- **Last local results:** in the 2026-10-30 00:40 (UTC-6) verify results, `ToolDenialsRobolectricTest` showed **11
+  passed and 2 skipped** on `[26]` in both variants. The two `permissionRevoked…` cases are skipped by `assumeTrue`,
+  because they need the 13+ notification permission. Per-class SDK 26 counts for #132 and #150 come from their own
+  verify runs (for #150, Actions reported 2954 passed, 0 failed, 39 skipped overall) and haven't been re-tallied here.
+- **What doesn't exist:** the chat, voice, licensing and core modules have no SDK 26 test, and the app module's
+  other tests (chat screen, settings, safety and the rest) don't pin 26.
+- **So:** unit coverage on API 26 now spans the actions denial matrix, the overlay, push-to-talk, permissions and
+  onboarding. It's still Robolectric, not a phone: D1 (8.1) is the nearest real device.
 
 ### Why the 14/15 Tap-to-open fallback exists
 
@@ -337,9 +346,38 @@ line in [How to record results](#how-to-record-results) and passes each FAIL to 
 | Battery set to Unrestricted | D2 and D4, second pass |
 | ≥1 Samsung (One UI) | D2 (One UI 2.x), D4 (One UI 6.x); D5 if a One UI 7 phone is used |
 | ≥1 Pixel | D6; D3 or D5 if a Pixel is used |
-| Low-RAM (~3–4 GB) | D2. D1 is usually low-RAM too, being old. Write the RAM in the results header. On an on-device model build, these rows show whether the 1.1 GB model loads and how slow replies are (TEST_APK 10f–10g); the app has no RAM check of its own. |
+| Low-RAM (~3–4 GB) | D2. D1 is usually low-RAM too, being old. Write the RAM in the results header. On an on-device model build, these rows show whether the 1.1 GB model loads and how slow replies are (TEST_APK 10f–10g); on `main` @ `8fcbd4e` the app has no RAM check of its own (#143, open, adds one). |
+| On-device model build by RAM tier (arm64-v8a, `*-native`) | M1 (3 GB or less), M2 (4 GB), M3 (6 GB or more); see [On-device model build rows](#on-device-model-build-rows-m1m3) |
 | Full run, Parts 1–13 | D4 (Samsung, 14) and D6 (Pixel, 16) |
 | Smoke S1–S9 | Every row |
+
+## On-device model build rows (M1–M3)
+
+The first on-device model (chat-model) test APK is a separate build: `tools/release-apk.sh --native` names it
+`companion-<base>-<sha>-native-debug.apk`, with notes `release-notes-v<base>-<sha>-native.md`. It's **arm64-v8a only**:
+before it goes out, `tools/release-apk.sh --native --check-only <apk>` must report native libs for arm64-v8a only (no
+`lib/x86_64/`) and `lib/arm64-v8a/libcompanion_llama.so` present. Don't hand testers an APK without `-native` in its
+name for these rows. The model (Qwen2.5 1.5B Instruct Q4_K_M, 1,117,320,736 bytes, shown as 1.1 GB) downloads on the
+phone. These rows are split by **RAM**, because that's what decides whether the model loads and how fast it replies.
+Each can be the same phone as a D row above when the RAM matches, run as a separate pass with the native APK (step 9
+shows which build is installed). **None of them has been run yet.**
+
+| Row | RAM (Settings › About phone) | Android (API) | Example device class (e.g., not verified) | Why this tier matters | Runs (after smoke S1–S9) |
+|---|---|---|---|---|---|
+| **M1** | **3 GB or less**, or an Android Go phone (arm64) | Any 8.1+; D1's or D2's phone if it has 3 GB | e.g. an entry-level Galaxy A-series with 3 GB | **After #143** (open): under 3 GiB total, or `isLowRamDevice`, the app shows **This phone doesn't have enough memory for the on-device chat model, …** instead of the download question, and nothing downloads. **Before #143** (`main` @ `8fcbd4e`): no RAM check, so this row shows what happens to a 1.1 GB model on a 3 GB phone. | After #143: 10b (the can't-run line), 11l, 126, and S3–S6 once #139 is in too (tools work without the model). Write **skipped – not enough memory** for 10c–10g, 11a–11k, 11m and 127a–127h. Before #143: Part 1 10b–10g and 11a–11m, with the RAM in the header. |
+| **M2** | **4 GB** (the app reads about 3.5–3.8 GiB of total memory, per #143) | 10–13; D2's or D3's phone if it has 4 GB | e.g. a Galaxy A-series phone sold with 4 GB | The **lowest tier the #143 RAM guard lets through** (3 GiB total, 1 GiB free). Free memory is often under 2 GiB here, so #143 uses the smaller 3072-token context. The most likely tier for the **60 s / 45 s** reply limits (#139) to stop a reply. | Part 1 10b–10g and 11a–11m (11e optional, with adb), Part 11 125–127 and 127a–127h. Write the seconds for 10g, 11g and 11j, and the `llm-timings.txt` lines if adb is attached. |
+| **M3** | **6 GB or more** | 14–16; D4's Samsung or D6's Pixel | e.g. a recent Pixel or Galaxy S-series | **Reference timings** for the same steps, and the arm64 phone run #141 still owes (≥6 GB RAM preferred there). With adb, the one to record `llm-timings.txt` and `dumpsys meminfo` on. | Same as M2, plus the [D6 adb runbook](#d6-adb-runbook) row 2a captures. |
+
+- **PENDING rows.** Steps marked **PENDING #139**, **#141** or **#143** in TEST_APK check behaviour from a PR that
+  isn't merged. Use the APK's release notes: if they don't list the PR, write **skipped – pending #N**.
+- **Thresholds are estimates (TBD).** The 3 GiB total / 1 GiB free RAM lines and the 4096 / 3072 context switch (#143),
+  and the 60 s first-words / 45 s rest-of-reply limits (#139), haven't been measured on a phone. They stay TBD until
+  the M1–M3 phone runs. Owner: Persona & Chat; M1–M3 results are the input.
+- **Don't force a crash while loading.** After #143, two loads that never finish (the app killed while **Loading the
+  chat model…**) stop the model loading on that phone until the count is reset. Today that's Clear storage; #143 will also reset it
+  after a successful load and when an app update changes the versionCode (PENDING #143). Don't Force stop during loading.
+- **French strings from #143.** Its new card lines in French go to Store & Licensing for review under STORE.md OPEN-9
+  after #143 merges.
 
 ## Who runs what
 
@@ -350,6 +388,7 @@ line in [How to record results](#how-to-record-results) and passes each FAIL to 
 | D2 Samsung 10 | One tester | Smoke, plus that row's steps, plus the Unrestricted pass |
 | D4b (optional) | D3's tester, on the same phone, **after** the full D3 pass on Android 13 (Lead's order). Otherwise, whoever has a phone due for the 13 → 14 update | [D4b steps](#d4b-upgraded-to-android-14-optional) |
 | D1, D3, D5 | One tester each, from the closed-test list (tester code, not name, as in [CLOSED-TEST-PLAN](../CLOSED-TEST-PLAN.md)) | Smoke, plus that row's steps |
+| M1, M2, M3 | **Ko's phone** runs whichever tier it falls in. The other tiers are **unassigned for now**: Lead will ask Ko once a native APK exists. Native APK only. | Smoke, plus that row's steps: about 1 h plus two 1.1 GB downloads (M1 after #143: about 25 min) |
 
 - **Every phone runs the smoke test S1–S9 first, on a fresh install.** If a smoke step fails, stop and send results (as
   TEST_APK says).
@@ -380,6 +419,9 @@ line in [How to record results](#how-to-record-results) and passes each FAIL to 
 | D4 | | | | | | | |
 | D5 | | | | | | | |
 | D6 | | | | | | | |
+| M1 | | | | | | | |
+| M2 | | | | | | | |
+| M3 | | | | | | | |
 
 ## Not covered
 
