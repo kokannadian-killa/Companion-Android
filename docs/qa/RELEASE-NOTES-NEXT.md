@@ -4,9 +4,10 @@ Draft by QA for the next sideloaded test APK after pre-release **v0.0.1-73691c9*
 item links the merged PR it comes from. Where the code on `main` says something different from a PR description, the
 code wins, and the note says so. How to test all of it: [TEST_APK.md](../TEST_APK.md) (smoke test plus the full run).
 
-Range: `git log v0.0.1-73691c9..origin/main` (main at `aa10c61`). That's PRs [#37], [#40] and [#46]–[#53], which merged
-just after the tag, plus every merged PR from [#54] to [#152] ([#139], [#141], [#142], [#143] and [#151] are still
-open). [#126] merged as `f599e3f` and [#152] as `aa10c61`. [#119] (`75d05c4`) and [#121] are both in main from
+Range: `git log v0.0.1-73691c9..origin/main` (main at `9fd61e2`). That's PRs [#37], [#40] and [#46]–[#53], which merged
+just after the tag, plus every merged PR from [#54] to [#156] ([#139], [#141], [#142], [#143], [#151] and [#154] are
+still open). [#126] merged as `f599e3f`, [#152] as `aa10c61`, [#153] as `a720c79`, [#155] as `430ac25` and [#156] as
+`9fd61e2`. [#119] (`75d05c4`) and [#121] are both in main from
 `3678880` on. Docs-only, test-only and build-only PRs are listed at the end.
 
 ## What's new since v0.0.1-73691c9
@@ -246,7 +247,8 @@ These are in the range but change nothing in the app a tester can see:
   privacy pages; K18), [#131] (DEVICE-MATRIX D6 adb runbook) and [#133] (this draft's range to `b7fcf19`, the K18
   link; also `.gitignore` for `qa/device-runs/`), [#137] (this draft's range to `f599e3f`, K18 and K2 fixed, K19,
   TEST_APK steps 10b–10g), [#147] (tester invite paragraph for the model build, Play submission status), [#148]
-  (summary of Ko's open decisions) and [#152] (TEST_APK steps 6a, 65 and 69, K20, DEVICE-MATRIX for #150).
+  (summary of Ko's open decisions), [#152] (TEST_APK steps 6a, 65 and 69, K20, DEVICE-MATRIX for #150) and [#153]
+  (this draft's range to `aa10c61`, #134–#152).
   [#135], [#144] and [#145] are mostly docs too (the screenshot retake plan, the model-download compliance audit with
   Data safety, licence and KO-DECISIONS updates, and docs that still said the model wasn't wired); their visible
   changes are above.
@@ -261,8 +263,10 @@ These are in the range but change nothing in the app a tester can see:
   verify.sh and CI), [#129] (English copy gate `check-en-copy.sh`, in verify.sh and CI; `:chat` tests declare the repo
   files they read), [#136] (the French gate's AI-claim rules now match English, and both gates ignore Markdown
   emphasis), [#138] (`tools/release-apk.sh --native` for a test APK with the model, `--dry-run`, `--self-test`, always
-  `--no-build-cache`; more test inputs) and [#140] (verify.sh stops before Gradle when memory is under 4 GB or disk is
-  low).
+  `--no-build-cache`; more test inputs), [#140] (verify.sh stops before Gradle when memory is under 4 GB or disk is
+  low), [#155] (`scripts/check-release-notes.sh`: every PR merged since this draft's Range sha needs a link ref here;
+  report-only in verify.sh) and [#156] (its `--full`, `--both`, `--since` and `--skip` modes and the `notes-skip`
+  marker).
 
 [#37]: https://github.com/kokannadian-killa/Companion-Android/pull/37
 [#40]: https://github.com/kokannadian-killa/Companion-Android/pull/40
@@ -373,3 +377,7 @@ These are in the range but change nothing in the app a tester can see:
 [#150]: https://github.com/kokannadian-killa/Companion-Android/pull/150
 [#151]: https://github.com/kokannadian-killa/Companion-Android/pull/151
 [#152]: https://github.com/kokannadian-killa/Companion-Android/pull/152
+[#153]: https://github.com/kokannadian-killa/Companion-Android/pull/153
+[#154]: https://github.com/kokannadian-killa/Companion-Android/pull/154
+[#155]: https://github.com/kokannadian-killa/Companion-Android/pull/155
+[#156]: https://github.com/kokannadian-killa/Companion-Android/pull/156
