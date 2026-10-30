@@ -190,6 +190,23 @@ If you use 3-button navigation (Back, Home and Recents buttons) instead of gestu
 
 ---
 
+## D. Android 14 and 15: opening the app from Maya, and reminders without "Alarms & reminders"
+
+Do this part on a phone running **Android 14 or 15** (Settings › About phone › Android version), with Maya on the
+home screen. It takes about 10 minutes. Android 14 and 15 are stricter about apps opening screens from the background;
+if one is blocked, Maya should leave you a "Tap to open" notification instead of doing nothing.
+
+| # | What to do | What you should see | Result |
+|---|---|---|---|
+| 58 | On the home screen, tap Maya once. | The chat opens within about a second. **No** "Tap to open" notification appears. If a "Tap to open the chat" notification appears instead, tap it: the chat opens. Write down which happened. | ☐ PASS ☐ FAIL — opened directly / via notification |
+| 59 | Go home. Double-tap Maya and tap **Open chat**. | Same as step 58. | ☐ PASS ☐ FAIL |
+| 60 | Go home. Press and hold Maya. | The voice screen opens (or, before Voice ships, her bubble says "Voice chat isn't ready yet"). If a "Tap to open voice chat" notification appears instead, tap it: the voice screen opens. | ☐ PASS ☐ FAIL |
+| 61 | Swipe down the notification shade after steps 58–60. | No leftover "Tap to open" notification once the app has opened. No screen ever popped up over the lock screen or full screen by itself. | ☐ PASS ☐ FAIL |
+| 62 | Make sure **Alarms & reminders** is **off** for Companion (see step 10). In the chat type **remind me in 10 minutes to stretch** and tap **Allow**. When asked about Alarms & reminders, tap **Not now**. | Maya says the reminder is set and that it may be up to about an hour late. She does **not** say permission was denied. | ☐ PASS ☐ FAIL |
+| 63 | Wait for the stretch reminder (don't open Companion). | It arrives, on time or late. **FAIL only if nothing arrives within 1 hour** of when it was due. | ☐ PASS ☐ FAIL — late by: ____ |
+| 64 | Type **remind me in 10 minutes to drink water**, tap **Allow**. | It's set straight away with the same "may be up to about an hour late" note; you aren't asked about Alarms & reminders again. | ☐ PASS ☐ FAIL |
+| 65 | Turn **Alarms & reminders** back **on** (step 12), then set one more 2-minute reminder. | Set with no "late" note, and it arrives on time. | ☐ PASS ☐ FAIL |
+
 ## How to send results back
 
 1. Copy this list, fill in PASS or FAIL for every number you did, and write **skipped** for any you didn't:

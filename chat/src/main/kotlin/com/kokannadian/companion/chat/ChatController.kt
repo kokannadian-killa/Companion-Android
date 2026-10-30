@@ -384,7 +384,9 @@ class ChatController(
      * If the retry asks for another permission it hasn't asked for yet (set_reminder: notifications, then exact
      * alarms), that is requested next, up to [MAX_PERMISSION_STEPS].
      *
-     * Denied: nothing runs ("Permission denied", CONCERNED, no success claim).
+     * Denied: nothing runs ("Permission denied", CONCERNED, no success claim), except for an [OPTIONAL_PERMISSIONS] one
+     * (set_reminder's exact alarms): the tool works without it, so a "no" continues exactly like a grant (the same one approval-free
+     * re-dispatch) and set_reminder returns ok with its "may be up to about an hour late" note.
      */
     suspend fun onPermissionResult(granted: Boolean): String =
         lock.withLock {
@@ -416,7 +418,7 @@ class ChatController(
         p: PendingAction.Permission,
         granted: Boolean,
     ): Draft {
-        if (!granted) {
+        if (!granted && !optionalPermission(p.toolName, p.permission)) {
             p.request?.let { tools.deny(it.id) }
             record(toolMessage(p.toolName, ToolResult.failure("Permission denied")))
             return Draft(lines.permissionDenied(), Outcome.TOOL_FAILED)
@@ -907,6 +909,19 @@ class ChatController(
     companion object {
         /** At most this many permission prompts for one call (set_reminder needs two at most). */
         const val MAX_PERMISSION_STEPS = 3
+
+        /**
+         * Permissions a tool can do without: denying one re-dispatches the call instead of "Permission denied".
+         * set_reminder without exact alarms schedules an inexact alarm and returns ok with "it may be up to about an
+         * hour late" (SetReminderTool asks for exact alarms only once, so the retry never asks again).
+         */
+        val OPTIONAL_PERMISSIONS: Map<String, Set<String>> =
+            mapOf(ToolNames.SET_REMINDER to CompanionPermission.EXACT_ALARMS.androidNames.toSet())
+
+        internal fun optionalPermission(
+            tool: String,
+            permission: String,
+        ): Boolean = permission in OPTIONAL_PERMISSIONS[tool].orEmpty()
 
         private val RESULT_TEXT_TOOLS =
             setOf(ToolNames.LIST_NOTES, ToolNames.LIST_REMINDERS, ToolNames.CANCEL_REMINDER, ToolNames.DELETE_NOTE)

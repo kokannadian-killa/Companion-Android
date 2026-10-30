@@ -8,6 +8,7 @@ import androidx.lifecycle.ProcessLifecycleOwner
 import com.kokannadian.companion.BuildConfig
 import com.kokannadian.companion.R
 import com.kokannadian.companion.actions.ActionTools
+import com.kokannadian.companion.actions.ResumeOffer
 import com.kokannadian.companion.app.licensing.Licensing
 import com.kokannadian.companion.app.licensing.SendGate
 import com.kokannadian.companion.app.onboarding.OnboardingPrefs
@@ -58,7 +59,7 @@ class ChatSession private constructor(
 ) {
     // get_app's remembered request (no Context field: this is a process singleton).
     private val readyResumeOffer = { ActionTools.readyResumeOffer(app) }
-    private val clearResumeOffer = { ActionTools.clearResumeOffer(app) }
+    private val clearResumeOffer = { offer: ResumeOffer -> ActionTools.clearResumeOffer(app, offer) }
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val settings = CompanionSettings(app)
 
@@ -226,7 +227,7 @@ class ChatSession private constructor(
     val resume =
         ResumeCoordinator(
             ready = { withContext(Dispatchers.IO) { readyResumeOffer() } },
-            clear = { withContext(Dispatchers.IO) { clearResumeOffer() } },
+            clear = { withContext(Dispatchers.IO) { clearResumeOffer(it) } },
             showCard = { controller.offerResume(it.tool, it.argsJson, it.appName) },
             busy = {
                 val st = controller.state.value

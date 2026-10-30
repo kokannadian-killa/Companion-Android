@@ -25,7 +25,8 @@ import kotlinx.coroutines.flow.asStateFlow
  */
 class ResumeCoordinator(
     private val ready: suspend () -> ResumeOffer?,
-    private val clear: suspend () -> Unit,
+    /** Forget the offer that was just shown, only if it is still the remembered one (a newer request is kept). */
+    private val clear: suspend (ResumeOffer) -> Unit,
     private val showCard: suspend (ResumeOffer) -> Boolean,
     private val busy: () -> Boolean,
     private val chatVisible: () -> Boolean,
@@ -103,7 +104,7 @@ class ResumeCoordinator(
 
     private suspend fun card(offer: ResumeOffer): Boolean {
         if (!showCard(offer)) return false
-        clear()
+        clear(offer)
         _hint.value = null
         return true
     }
