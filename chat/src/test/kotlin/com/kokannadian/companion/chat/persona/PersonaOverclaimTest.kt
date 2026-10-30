@@ -1,0 +1,59 @@
+package com.kokannadian.companion.chat.persona
+
+import com.kokannadian.companion.core.tools.ToolNames
+import com.kokannadian.companion.core.tools.ToolResult
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDate
+import java.util.Locale
+
+/**
+ * QA follow-up 6 to #126 (PersonaLines.kt:45): a claim word in the tool's own message used to excuse every claim in the
+ * persona line. Now each claim in the line must be one the result message makes too, and the user's own words (an event
+ * titled "Booked flight") count for neither side.
+ */
+class PersonaOverclaimTest {
+    private val opened = ToolOutcome.OPENED_FOR_YOU
+
+    @Test fun `a claim the message doesn't make is an overclaim even if the message has another claim word`() {
+        assertTrue(PersonaLines.overclaims(opened, "It's on your calendar.", "Opened your calendar; the draft is saved there."))
+        assertTrue(PersonaLines.overclaims(opened, "Booked and added!", "Added the details to a new calendar screen."))
+    }
+
+    @Test fun `a claim the message itself makes is fine`() {
+        assertFalse(PersonaLines.overclaims(opened, "Added the details for you.", "Added the details to a new calendar screen."))
+        assertFalse(PersonaLines.overclaims(opened, "Opened the calendar, ready for you to save.", "Opened the calendar."))
+        assertFalse("DONE may claim completion", PersonaLines.overclaims(ToolOutcome.DONE, "Reminder set!", "ok"))
+    }
+
+    @Test fun `the user's own words neither make nor excuse a claim`() {
+        val args = mapOf("title" to "Booked flight", "start" to "2026-10-31T15:00")
+        // The title alone isn't a claim in the line…
+        assertFalse(
+            PersonaLines.overclaims(opened, "Opened the calendar for Booked flight, ready for you to save.", "Opened the calendar.", args),
+        )
+        // …and the title in the message doesn't excuse the line saying "booked".
+        assertTrue(PersonaLines.overclaims(opened, "Booked! Opened the calendar for it.", "Opened the calendar for Booked flight.", args))
+    }
+
+    @Test fun `success shows the tool's message instead of an overclaiming line`() {
+        val lines = PersonaLines({ LocalDate.of(2026, 10, 30) }, Locale.US)
+        val args = """{"title":"Booked flight","start":"2026-10-31T15:00"}"""
+        val result = ToolResult.success("Opened your calendar with Booked flight filled in. Tap Save to add it.")
+        for (v in 0..3) {
+            for (flirty in listOf(false, true)) {
+                val shown = lines.success(ToolNames.ADD_CALENDAR_EVENT, args, result, v, flirty)
+                val stripped = shown.replace("Booked flight", "")
+                assertFalse("$v/$flirty: $shown", ToolOutcome.claimsCompletion(stripped) && !result.message.contains(shown))
+            }
+        }
+        assertEquals(
+            result.message,
+            PersonaLines.overclaims(opened, "Booked!", result.message, mapOf("title" to "Booked flight")).let {
+                if (it) result.message else ""
+            },
+        )
+    }
+}

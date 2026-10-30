@@ -6,7 +6,9 @@ import com.kokannadian.companion.chat.intent.Intent
 import com.kokannadian.companion.chat.intent.IntentParser
 import com.kokannadian.companion.chat.json.MiniJson
 import com.kokannadian.companion.chat.llm.ChatReadiness
+import com.kokannadian.companion.chat.llm.GenerationTimeoutException
 import com.kokannadian.companion.chat.llm.ModelNotReadyException
+import com.kokannadian.companion.chat.llm.SwitchableLlmBackend
 import com.kokannadian.companion.chat.llm.ToolCallParser
 import com.kokannadian.companion.chat.persona.PersonaLines
 import com.kokannadian.companion.chat.report.ReplyContext
@@ -35,6 +37,9 @@ import com.kokannadian.companion.core.tools.ToolRegistry
 import com.kokannadian.companion.core.tools.ToolResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -202,6 +207,12 @@ class ChatController(
      * active backend's id): the fixed copy then mustn't promise a model (the R4 honest answer, the PG-13 deflections).
      */
     private val placeholderReplies: () -> Boolean = { backend.id == EchoLlmBackend.ID },
+    /**
+     * No chat model can answer a follow-up right now (K19): the Echo placeholder (a build without native code) or a
+     * native build whose model isn't loaded ([SwitchableLlmBackend.NOT_READY_ID]). Then a command missing a detail asks
+     * for the whole command in one message, because the follow-up ("at 5") would need the model to understand it.
+     */
+    private val noChatModel: () -> Boolean = { backend.id == EchoLlmBackend.ID || backend.id == SwitchableLlmBackend.NOT_READY_ID },
 ) : ChatEngine {
     private val _state = MutableStateFlow(ChatUiState())
     val state: StateFlow<ChatUiState> = _state.asStateFlow()
@@ -340,12 +351,21 @@ class ChatController(
     }
 
     /** Handle one typed message; returns the final (safety-reviewed) reply text. */
-    override suspend fun send(userText: String): String =
-        lock.withLock {
-            val text = userText.trim()
-            if (text.isEmpty()) return@withLock ""
-            // R9/R10: crisis detection runs first, before tools, approvals and the LLM. The message is never recorded.
-            if (isCrisis(text)) return@withLock crisisTurn(text)
+    override suspend fun send(userText: String): String {
+        val text = userText.trim()
+        if (text.isEmpty()) return ""
+        // R9/R10: crisis detection runs first, before tools, approvals and the LLM. The message is never recorded.
+        // It runs before taking the turn lock, so it never waits behind a reply being generated: the keyword check is
+        // instant and the second check fails closed at once while the model is busy (LlmYesNoCrisisCheck.onDevice).
+        // A generation still running is cancelled so the crisis card shows now, not after that reply.
+        if (isCrisis(text)) {
+            preemptGeneration()
+            return lock.withLock {
+                preemptPending = false
+                crisisTurn(text)
+            }
+        }
+        return lock.withLock {
             addBubble(fromUser = true, text = text)
             lastUserText = text
             record(ChatMessage(ChatMessage.Role.USER, text))
@@ -373,6 +393,39 @@ class ChatController(
 
             runTurn(text) { draftFor(text) }
         }
+    }
+
+    /**
+     * K19: [text] can be answered without the chat model, so the app may send it while the model isn't ready (or can't
+     * run on this phone): a command the offline [IntentParser] recognises (reminders, alarms, timers, notes, calendar,
+     * open/get an app, list/cancel/edit; a complete call or one missing a detail), or a typed yes/no answering the
+     * approval card or the "want me to ask again?" offer. Pure read of the parser and the pending card; nothing runs.
+     */
+    fun handlesWithoutModel(userText: String): Boolean {
+        val text = userText.trim()
+        if (text.isEmpty()) return false
+        if (parser.parse(text) !is Intent.Unrecognised) return true
+        if (yesNo(text) == null) return false
+        return _state.value.pending is PendingAction.Confirm || reOffer != null
+    }
+
+    /** The chat generation in flight ([llmDraft]), so a crisis message can cancel it ([preemptGeneration]). */
+    @Volatile private var generation: Deferred<*>? = null
+
+    /**
+     * A crisis message is waiting for the turn lock: a generation that starts before it gets the lock is cancelled at
+     * once ([llmDraft]), so the card never waits for a whole reply. Cleared when the crisis turn runs.
+     */
+    @Volatile private var preemptPending = false
+
+    /** Cancels a reply still being generated (the turn ends without a reply bubble); the crisis card follows. */
+    private fun preemptGeneration() {
+        preemptPending = true
+        generation?.let { if (it.isActive) it.cancel(GenerationPreempted()) }
+    }
+
+    /** Cancellation cause for [preemptGeneration]; the preempted turn ends quietly. */
+    private class GenerationPreempted : CancellationException("preempted by a crisis message")
 
     /** User tapped Allow ([accept]=true) or Not now (deny) on a [PendingAction.Confirm] approval card. */
     suspend fun respondToConfirmation(accept: Boolean): String =
@@ -533,10 +586,14 @@ class ChatController(
                     try {
                         produce()
                     } catch (e: CancellationException) {
-                        throw e
+                        if (e !is GenerationPreempted) throw e
+                        return ""
                     } catch (_: ModelNotReadyException) {
                         // Native build, model not loaded (Echo may not answer): say so honestly, never a placeholder reply.
                         Draft(ChatReadiness.NOT_READY_REPLY)
+                    } catch (_: GenerationTimeoutException) {
+                        // The wall-clock limit stopped a slow generation with nothing usable: say so, honestly.
+                        Draft(GENERATION_TIMEOUT_REPLY)
                     } catch (e: Exception) {
                         Draft("Sorry, my brain hiccuped there. Could you say that again?")
                     }
@@ -595,14 +652,29 @@ class ChatController(
             }
             is Intent.NeedsDetail -> {
                 turnSource = ReplyContext.MODEL_INTENT
-                Draft(lines.askFor(intent.toolName, intent.missing))
+                // Without a chat model the follow-up ("at 5") can't be understood (K19): ask for it all in one message.
+                val ask = if (noChatModel()) lines::askForWhole else lines::askFor
+                Draft(ask(intent.toolName, intent.missing))
             }
             Intent.Unrecognised -> llmDraft()
         }
 
     private suspend fun llmDraft(): Draft {
         val all = tools.all()
-        val reply = backend.complete(modelHistory(), if (all.isEmpty()) null else ToolCallParser.toolsJson(all))
+        val history = modelHistory()
+        val toolsJson = if (all.isEmpty()) null else ToolCallParser.toolsJson(all)
+        // A child job, so a crisis message can cancel just this generation ([preemptGeneration]) without the turn's caller.
+        val reply =
+            coroutineScope {
+                val job = async { backend.complete(history, toolsJson) }
+                generation = job
+                if (preemptPending) job.cancel(GenerationPreempted())
+                try {
+                    job.await()
+                } finally {
+                    generation = null
+                }
+            }
         val call = reply.toolCalls.firstOrNull { tools.get(it.name) != null }
         if (call != null) {
             record(
@@ -964,6 +1036,10 @@ class ChatController(
             tool: String,
             permission: String,
         ): Boolean = permission in OPTIONAL_PERMISSIONS[tool].orEmpty()
+
+        /** Shown when [GenerationTimeoutException] stopped a reply that produced nothing usable (slow phone). */
+        const val GENERATION_TIMEOUT_REPLY =
+            "Sorry, that was taking too long on this phone, so I stopped. Could you send it again, maybe a bit shorter?"
 
         private val RESULT_TEXT_TOOLS =
             setOf(

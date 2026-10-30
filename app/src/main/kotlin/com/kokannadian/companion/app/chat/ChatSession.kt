@@ -2,6 +2,7 @@ package com.kokannadian.companion.app.chat
 
 import android.content.Context
 import android.os.SystemClock
+import android.util.Log
 import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -174,7 +175,8 @@ class ChatSession private constructor(
                 downloader = ModelDownloader(userAgent = ModelDownloader.userAgent(BuildConfig.VERSION_NAME)),
                 onReady = { e, spec ->
                     localEngine = e
-                    backend.useLocal(spec.id, LocalLlmBackend(e, spec.template))
+                    // Timing only, to logcat (`adb logcat -s CompanionLlm`, TEST_APK 10g); never sent anywhere.
+                    backend.useLocal(spec.id, LocalLlmBackend(e, spec.template, log = { Log.i("CompanionLlm", it) }))
                 },
                 onUnavailable = {
                     backend.useFallback()
@@ -310,11 +312,17 @@ class ChatSession private constructor(
      */
     fun submit(
         text: String,
+        holdWhileBusy: Boolean = false,
         onDecision: (SendGate.Decision) -> Unit,
     ) {
         scope.launch {
             val crisis = controller.isCrisis(text)
-            val decision = ChatSubmitPolicy.decide(crisis, readinessNow()) { licensing.sendGate.admit(it) }
+            // Send stays enabled during a reply so a crisis message can interrupt it (ChatController.send cancels the
+            // generation). Any other typed message waits in the input box until the reply is done ([onDecision] not called).
+            if (holdWhileBusy && !crisis && controller.state.value.busy) return@launch
+            // K19: reminders, alarms, timers, notes and calendar typed in chat work without the model.
+            val toolIntent = controller.handlesWithoutModel(text)
+            val decision = ChatSubmitPolicy.decide(crisis, readinessNow(), toolIntent) { licensing.sendGate.admit(it) }
             onDecision(decision)
             if (decision == SendGate.Decision.SEND) {
                 lastInputAt = SystemClock.elapsedRealtime()
