@@ -10,6 +10,9 @@ import java.util.UUID
  * matching, unexpired, unused [Approval] (minted by [approve] after the user tapped Allow / said "yes" on the card),
  * or the user turned on "don't ask again" for it ([setAutoApprove], refused for [ToolNames.NEVER_AUTO_APPROVE] and
  * for tools with allowsAutoApprove=false). Without one, dispatch returns ok=false with [ToolResult.approvalRequest].
+ * Before the card is created the tool may bind the call to what it refers to now ([CompanionTool.bindForApproval]);
+ * the approved run then uses those bound args. An approved call that stops at an Android permission may be approved
+ * once more (same request, identical args, inside the original 2-minute window) after the grant.
  *
  * @param clock epoch millis; injectable for tests.
  */
@@ -21,8 +24,16 @@ class ToolRegistry(
 ) {
     private val tools = LinkedHashMap<String, CompanionTool>()
 
+    /**
+     * @param callerArgs the args the caller originally dispatched with. When the tool bound the call to something more
+     *   specific ([CompanionTool.bindForApproval]), the caller may redeem with either these or [ApprovalRequest.argsJson];
+     *   only the bound args ever run.
+     */
     private class Pending(
         val request: ApprovalRequest,
+        val callerArgs: String = request.argsJson,
+        /** Already re-armed once after a permission stop; a second stop doesn't re-arm again. */
+        val rearmed: Boolean = false,
         var nonce: Long? = null,
     )
 
@@ -97,13 +108,43 @@ class ToolRegistry(
         approval: Approval? = null,
     ): ToolResult {
         val tool = get(name) ?: return ToolResult.failure("Unknown tool: $name")
-        if (tool.requiresConfirmation) {
-            val gate = if (approval == null) gateWithoutApproval(tool, argsJson) else redeem(approval, name, argsJson)
-            if (gate != null) return gate
+        if (!tool.requiresConfirmation) return run(tool, argsJson)
+        if (approval == null) {
+            val bound = bind(tool, argsJson)
+            if (bound is ApprovalBinding.Reject) return bound.result.copy(ok = false, approvalRequest = null)
+            val boundArgs = (bound as ApprovalBinding.Bind).argsJson
+            return gateWithoutApproval(tool, boundArgs, callerArgs = argsJson) ?: run(tool, argsJson)
         }
-        val result = run(tool, argsJson)
-        if (approval != null && result.needsPermission != null) rearm(approval)
+        val redeemed =
+            when (val r = redeem(approval, name, argsJson)) {
+                is Redeemed.Refused -> return r.result
+                is Redeemed.Ok -> r.pending
+            }
+        val result = run(tool, redeemed.request.argsJson) // always the bound args the user saw on the card
+        if (result.needsPermission != null) rearm(redeemed)
         return result
+    }
+
+    private fun bind(
+        tool: CompanionTool,
+        argsJson: String,
+    ): ApprovalBinding =
+        try {
+            tool.bindForApproval(argsJson)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            ApprovalBinding.Bind(argsJson)
+        }
+
+    private sealed interface Redeemed {
+        class Ok(
+            val pending: Pending,
+        ) : Redeemed
+
+        class Refused(
+            val result: ToolResult,
+        ) : Redeemed
     }
 
     /** Null = may run (auto-approved). Otherwise the needs-approval result. */
@@ -111,6 +152,7 @@ class ToolRegistry(
     private fun gateWithoutApproval(
         tool: CompanionTool,
         argsJson: String,
+        callerArgs: String,
     ): ToolResult? {
         if (isAutoApproved(tool.name)) return null
         val now = clock()
@@ -122,7 +164,7 @@ class ToolRegistry(
                 "use ${tool.name}"
             }
         val request = ApprovalRequest(newId(), tool.name, argsJson, summary, now, now + ApprovalRequest.TTL_MILLIS)
-        pending[request.id] = Pending(request)
+        pending[request.id] = Pending(request, callerArgs)
         return ToolResult(
             ok = false,
             message = "Waiting for your OK to $summary.",
@@ -131,49 +173,44 @@ class ToolRegistry(
         )
     }
 
-    /** Null = the approval is valid and now spent. Otherwise why it was refused (the request is gone either way). */
+    /** Ok = the approval is valid and now spent. Otherwise why it was refused (the request is gone either way). */
     @Synchronized
     private fun redeem(
         approval: Approval,
         name: String,
         argsJson: String,
-    ): ToolResult? {
+    ): Redeemed {
         val p = pending[approval.requestId]
         if (p == null || p.nonce == null || p.nonce != approval.nonce) {
-            return refusal(ApprovalErrors.INVALID, "That approval was already used or cancelled, so I didn't do it.")
+            return Redeemed.Refused(refusal(ApprovalErrors.INVALID, "That approval was already used or cancelled, so I didn't do it."))
         }
         pending.remove(approval.requestId) // single use, whatever happens next
         val r = p.request
-        if (approval.tool != name || r.tool != name || approval.argsJson != argsJson || r.argsJson != argsJson) {
-            return refusal(ApprovalErrors.MISMATCH, "That approval was for something else, so I didn't do it.")
+        val sameArgs = argsJson == r.argsJson || argsJson == p.callerArgs
+        if (approval.tool != name || r.tool != name || approval.argsJson != r.argsJson || !sameArgs) {
+            return Redeemed.Refused(refusal(ApprovalErrors.MISMATCH, "That approval was for something else, so I didn't do it."))
         }
         if (r.isExpired(clock())) {
-            return refusal(
-                ApprovalErrors.EXPIRED,
-                "I waited 2 minutes without an answer, so I didn't ${r.summary}. Ask me again if you still want it.",
+            return Redeemed.Refused(
+                refusal(
+                    ApprovalErrors.EXPIRED,
+                    "I waited 2 minutes without an answer, so I didn't ${r.summary}. Ask me again if you still want it.",
+                ),
             )
         }
-        return null
+        return Redeemed.Ok(p)
     }
 
     /**
-     * The approved call stopped at an Android permission prompt: keep the same request (same id, same exact args, a fresh
-     * 2-minute window) pending so the caller can [approve] it once more after the grant without a second card. The spent
-     * [Approval] stays spent.
+     * The approved call stopped at an Android permission prompt: keep the same request (same id, same exact args, and
+     * the *original* 2-minute window, not a fresh one) pending so the caller can [approve] it once more after the grant
+     * without a second card. Lead decision: one retry, identical args, inside the original window. The spent [Approval]
+     * stays spent; a request whose window already closed is not re-armed.
      */
     @Synchronized
-    private fun rearm(approval: Approval) {
-        val t = tools[approval.tool] ?: return
-        val req =
-            ApprovalRequest(
-                approval.requestId,
-                t.name,
-                approval.argsJson,
-                runCatching { t.approvalSummary(approval.argsJson) }.getOrDefault("use ${t.name}"),
-                clock(),
-                clock() + ApprovalRequest.TTL_MILLIS,
-            )
-        pending[req.id] = Pending(req)
+    private fun rearm(spent: Pending) {
+        if (spent.rearmed || spent.request.isExpired(clock())) return
+        pending[spent.request.id] = Pending(spent.request, spent.callerArgs, rearmed = true)
     }
 
     private suspend fun run(
