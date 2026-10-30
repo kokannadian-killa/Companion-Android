@@ -108,6 +108,9 @@ class PermissionStatusHelper(
 
     private fun enabledInSettings(): Boolean = device.notificationsEnabled() && device.reminderChannelEnabled()
 
+    /** The app's notifications are on but its Reminders channel is switched off (open that channel's settings). */
+    fun remindersChannelOnlyOff(): Boolean = device.notificationsEnabled() && !device.reminderChannelEnabled()
+
     fun exactAlarms(): PermissionStatus = PermissionRules.exactAlarms(device.sdkInt, device.canScheduleExactAlarms())
 
     fun snapshot(): PermissionSnapshot = PermissionSnapshot(notifications(), exactAlarms())

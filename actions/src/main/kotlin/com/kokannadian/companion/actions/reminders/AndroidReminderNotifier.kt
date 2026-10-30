@@ -16,6 +16,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import com.kokannadian.companion.actions.R
 import com.kokannadian.companion.actions.platform.DevicePermissions
+import com.kokannadian.companion.core.permissions.CompanionPermission
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -153,7 +154,7 @@ class AndroidReminderNotifier(
         private const val SNOOZE_SCHEME = "companion-reminder-snooze"
         private const val DONE_SCHEME = "companion-reminder-done"
 
-        const val CHANNEL_ID = "reminders"
+        const val CHANNEL_ID = CompanionPermission.REMINDERS_CHANNEL_ID
         const val NOTIFICATION_TAG = "companion_reminder"
     }
 }

@@ -200,12 +200,13 @@ class SetReminderTool(
                 error = "notifications_disabled",
             )
         }
+        // Only the Reminders channel is off (the app's switch is on): point at that channel's own settings page.
         if (!permissions.reminderChannelEnabled()) {
             return Results.needsPermission(
-                AndroidPermissionNames.APP_NOTIFICATION_SETTINGS,
-                "Reminder notifications are turned off for this app in Settings, so I can't show reminders. Nothing was saved. " +
-                    "Turn on the Reminders notifications and ask me again.",
-                error = "notifications_disabled",
+                AndroidPermissionNames.CHANNEL_NOTIFICATION_SETTINGS,
+                "Reminder notifications are switched off for this app in Settings, so I can't show reminders. Nothing was saved. " +
+                    "Switch on the Reminders notifications and ask me again.",
+                error = "reminders_channel_disabled",
             )
         }
         if (permissions.sdkInt >= AndroidPermissionNames.API_S && !permissions.canScheduleExactAlarms() && !exactPrompt.alreadyAsked()) {

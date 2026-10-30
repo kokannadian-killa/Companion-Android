@@ -11,6 +11,7 @@ import android.os.Build
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
+import com.kokannadian.companion.core.permissions.CompanionPermission
 
 class AndroidDevicePermissions(
     context: Context,
@@ -50,7 +51,7 @@ class AndroidDevicePermissions(
 
     private companion object {
         /** Same id as AndroidReminderNotifier.CHANNEL_ID (kept here so platform/ doesn't depend on reminders/). */
-        const val REMINDER_CHANNEL_ID = "reminders"
+        const val REMINDER_CHANNEL_ID = CompanionPermission.REMINDERS_CHANNEL_ID
     }
 }
 
