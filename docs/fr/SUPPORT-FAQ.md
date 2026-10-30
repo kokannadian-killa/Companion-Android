@@ -1,5 +1,7 @@
 [NEEDS NATIVE REVIEW]
 
+Ton : vouvoiement (« vous ») pour les textes de la boutique, juridiques et de soutien ; tutoiement (« tu ») dans l'application.
+
 # Foire aux questions
 
 <!-- Maintainer note (English, not published): French (Canada) translation of docs/SUPPORT-FAQ.md at main @ 53d4172.
@@ -23,7 +25,7 @@ Installez-la à partir de Google Play sur un cellulaire Android 8.0 ou plus réc
 
 ### Fonctionne-t-elle sur tous les cellulaires?
 
-Elle nécessite un cellulaire 64 bits, parce que le modèle de conversation fonctionne sur votre cellulaire.
+Elle nécessite un cellulaire 64 bits : l'application est conçue seulement pour les cellulaires 64 bits.
 
 ## Autorisations
 
@@ -139,7 +141,7 @@ Les règles peuvent varier selon l'endroit où vous vivez (par exemple dans l'Es
 
 ### Où sont stockées mes conversations?
 
-Sur votre cellulaire seulement. Le modèle de conversation fonctionne sur votre cellulaire, et vos messages ne sont envoyés ni à nous ni à aucun serveur d'IA. Dans cette version, les conversations ne sont gardées que pendant que l'application est ouverte et sont effacées à sa fermeture. Il n'y a ni compte, ni analytique, ni publicité.
+Sur votre cellulaire seulement. Vos messages ne sont envoyés ni à nous ni à aucun serveur d'IA. Dans cette version, les conversations ne sont gardées que pendant que l'application est ouverte et sont effacées à sa fermeture. Il n'y a ni compte, ni analytique, ni publicité.
 
 ### Comment supprimer mes données?
 

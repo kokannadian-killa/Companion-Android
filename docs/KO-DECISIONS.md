@@ -38,7 +38,7 @@ Play needs the app set up before a closed test can start ("You can start a close
 | C15 | **Re-render Maya so she clearly reads as an adult**, and add a "Choose your companion" frame | Store graphics (screenshots, icon, feature graphic) | Adult proportions and settings; no school or childlike cues ([STORE §5](STORE.md#5-decisions-for-ko) row 16, [§6.7](STORE.md#67-roster-four-adult-companions-and-what-changes-for-the-store); [LISTING §4](LISTING.md#4-decisions-for-ko-via-companion-lead) item 8) | Store brief |
 | C16 | **Content rating and the built defaults.** Confirm the content rating target, and the Play-safe defaults the code already follows: no Accessibility automation, data-only downloads, `SCHEDULE_EXACT_ALARM`, no `direct` build for v1, Google Play first | IARC questionnaire; what's in the uploaded build | Rating: **Teen / PG-13**, declaring mild suggestive themes. Defaults: keep them all ([STORE §5](STORE.md#5-decisions-for-ko) rows 1–5, 9, 11) | Store brief |
 
-## 2. Before production (15 items)
+## 2. Before production (16 items)
 
 | # | Decide | Blocks | Suggestion (details) | From |
 |---|---|---|---|---|
@@ -57,6 +57,7 @@ Play needs the app set up before a closed test can start ("You can start a close
 | P13 | **NOTICES-REVIEW 3, 4 and 6**: Apache NOTICE files; whether the in-app licences screen is enough; ICOT and export conditions | Paid release | Ask a lawyer ([NOTICES-REVIEW §5](NOTICES-REVIEW.md#5-needs-ko--a-lawyer)) | Grok Bot |
 | P14 | **NOTICES-REVIEW 5: patent clauses.** Some licences end if *we* start a patent lawsuit | Nothing now; know this before any patent dispute | Note it ([NOTICES-REVIEW §5](NOTICES-REVIEW.md#5-needs-ko--a-lawyer)) | Grok Bot |
 | P15 | **Kokoro voice** (trained partly on other companies' TTS output). Is that OK in a paid app? | Only if we ever ship Kokoro; it's unused until Ko says yes | The doc gives no recommendation; Kokoro stays flagged and unused until Ko says yes ([VOICE](VOICE.md#questions-for-ko) Q1) | Voice doc |
+| P16 | **Publish a French (fr-CA) store listing at all?** The app UI is English-only apart from the crisis card (`app/src/main/res/values-fr/strings_crisis.xml`; `ComplianceCopy.CRISIS_LINE_FR`), so French-speaking users would land on English screens and buttons ("Mic", "Done", "Allow", "Report this reply") | Adding French to the Play listing; the native review of `docs/fr/` | The docs agent's suggestion, not Lead's: **English listing only until the app UI is translated**, or ship French with a line saying the app is in English. Whether Play has a rule on a listing language the app doesn't support is **[UNVERIFIED]**; no such rule was found ([fr/LISTING](fr/LISTING.md) "Points à vérifier") | French listing doc (#84) |
 
 ## 3. Later (8 items)
 
