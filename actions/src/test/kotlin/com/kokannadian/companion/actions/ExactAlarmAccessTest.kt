@@ -16,7 +16,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Duration
 
-/** QA blockers: exact-alarm denied / granted / revoked paths (docs/TEST_APK.md A3 steps 9–12, B3 step 42). */
+/** QA blockers: exact-alarm denied / granted / revoked paths (docs/TEST_APK.md steps 38–41 and 45). */
 class ExactAlarmAccessTest {
     /** Scheduler that reports exact only while the fake permission allows it, like AlarmReminderScheduler. */
     private class PermissionAwareScheduler(

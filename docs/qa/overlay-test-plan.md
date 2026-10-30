@@ -213,7 +213,7 @@ Nothing is ever installed by Companion: Allow only opens a store page, and you i
 | O78 | Do O73–O74, **install Spotify**, then come back to Companion's chat within **30 minutes**. | A **new** card: **Spotify is installed now.** followed by the normal question for opening Spotify, with Allow / Not now. Spotify opens only after you tap Allow. | ☐ PASS ☐ FAIL |
 | O79 | Repeat O78 but wait **more than 30 minutes** before going back to the chat (or change the phone's clock forward). | **No** offer appears. | ☐ PASS ☐ FAIL |
 | O80 | Repeat O78 and tap **Not now** on the "is installed now" card. Leave the chat and come back. | The offer does **not** come back: Not now cleared the saved request. | ☐ PASS ☐ FAIL |
-| O81 | **[KNOWN]** Do O73–O74, install the app, then go back to the **home screen with Maya on the overlay** without opening the chat. | Nothing is offered yet; the offer appears only when Companion's own screen (chat or main app) comes back to the front. Record what you see. | ☐ PASS ☐ FAIL |
+| O81 | **[KNOWN]** Do O73–O74, install the app, then go back to the **home screen with Maya on the overlay** without opening the chat. | Resume from the overlay is implemented in #75/#81, not yet seen on a real phone. Expected: a bubble like **<App> is installed. Want me to finish what you asked?** for about 12 seconds; tapping it opens the chat with the card (the approval happens only in the chat). Record what you see. The **[KNOWN]** label is dropped only after TEST_APK step 79 passes on a device. | ☐ PASS ☐ FAIL |
 
 ## Play `specialUse` evidence (for the Store team and the Lead)
 
@@ -298,5 +298,6 @@ Still open:
 2. **Notifications refused (O6).** If the user refuses notifications, she can still run with no visible notification
    (double-tap › Stop, drag to ✕ and the switch are still stop paths). Please confirm the Play reviewer is OK with it,
    or block the overlay until notifications are on.
-3. **get_app resume from the overlay (O81) [KNOWN].** The "is installed now" offer appears only when Companion's own
-   screen comes back to the front, not when the user returns to the home screen with Maya. Is that the intended v1?
+3. **get_app resume from the overlay (O81) [KNOWN].** Implemented in #75/#81, not yet seen on a real phone: when the app
+   finishes installing while only Maya's overlay is showing, she offers a 12-second "<App> is installed…" bubble that
+   opens the chat with the card. The [KNOWN] label is dropped only after TEST_APK step 79 passes on a device.
