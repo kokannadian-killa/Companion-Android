@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import com.kokannadian.companion.app.licensing.PaywallMessages
 import com.kokannadian.companion.app.licensing.SendGate
 import com.kokannadian.companion.chat.ChatUiState
+import com.kokannadian.companion.chat.report.ReplyContext
+import com.kokannadian.companion.chat.report.ReportsRepository
 import com.kokannadian.companion.licensing.Entitlement
 import com.kokannadian.companion.licensing.billing.BillingHost
 import com.kokannadian.companion.licensing.billing.PriceResult
@@ -121,6 +123,16 @@ class ChatViewModel(
             _paywall.update { it.copy(busy = false, message = message) }
         }
     }
+
+    val reports: ReportsRepository = session.reports
+
+    /** Report context for an AI bubble (null for user bubbles). */
+    fun replyContext(messageId: Long): ReplyContext? = session.controller.replyContext(messageId)
+
+    fun setReplyHidden(
+        messageId: Long,
+        hidden: Boolean,
+    ) = session.controller.setReplyHidden(messageId, hidden)
 
     fun confirm(accept: Boolean) = session.confirm(accept)
 
