@@ -15,12 +15,15 @@ import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -44,8 +47,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import com.kokannadian.companion.app.chat.ChatSession
+import com.kokannadian.companion.app.companion.AiLabel
 import com.kokannadian.companion.app.overlay.OverlayService
+import com.kokannadian.companion.app.safety.SystemCardItem
 import com.kokannadian.companion.app.ui.theme.CompanionTheme
+import com.kokannadian.companion.chat.SystemCard
 import com.kokannadian.companion.voice.VoiceController
 import com.kokannadian.companion.voice.android.VoiceFactory
 import com.kokannadian.companion.voice.android.voiceSettingsRepository
@@ -58,6 +64,10 @@ import kotlinx.coroutines.launch
  * is visible**: [onStop] cancels. Mic permission is asked here (a normal foreground activity), so no foreground service
  * and no microphone FGS type is needed. Not exported; singleTop, so a second long-press reuses this screen. It closes
  * itself on Cancel, and a few seconds after a reply finishes.
+ *
+ * Store compliance (STORE.md §6.3), reusing the chat's components: the same age + AI-notice gate as the main chat
+ * ([PushToTalkGate]; not passed = onboarding, no mic), the R1 [AiLabel] next to the title, and system cards (crisis card
+ * with tap-to-call / tap-to-text, AI notice) drawn by [SystemCardItem], never spoken.
  */
 class PushToTalkActivity : ComponentActivity() {
     private var voice: VoiceController? = null
@@ -70,6 +80,10 @@ class PushToTalkActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (!PushToTalkGate.passed(this)) {
+            openOnboarding() // R5/R6: before the gate there's no mic, no recording and no submit
+            return
+        }
         enableEdgeToEdge()
         lifecycleScope.launch {
             val chat = ChatSession.get(applicationContext)
@@ -83,6 +97,8 @@ class PushToTalkActivity : ComponentActivity() {
                     hasMicPermission = { VoiceFactory.hasMicPermission(applicationContext) },
                     requestMicPermission = { micPermission.launch(VoiceFactory.MIC_PERMISSION) },
                     scope = lifecycleScope,
+                    gatePassed = { PushToTalkGate.passed(applicationContext) },
+                    onGateRequired = ::openOnboarding,
                 )
         }
         setContent {
@@ -90,8 +106,10 @@ class PushToTalkActivity : ComponentActivity() {
                 Surface(Modifier.fillMaxSize()) {
                     session?.let { s ->
                         CloseAfterReply(s) { finish() }
+                        val name by ChatSession.get(applicationContext).companionName.collectAsState()
                         PushToTalkScreen(
                             s,
+                            companionName = name,
                             onCancel = {
                                 s.cancel()
                                 finish()
@@ -115,6 +133,14 @@ class PushToTalkActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent) // singleTop: another long-press while open just keeps this screen
+        if (!PushToTalkGate.passed(this)) openOnboarding()
+    }
+
+    /** The main app, whose root shows the age screen, the AI notice and onboarding before any chat. */
+    private fun openOnboarding() {
+        session?.cancel()
+        startActivity(OverlayService.openChatIntent(this))
+        finish()
     }
 
     override fun onStop() {
@@ -150,8 +176,10 @@ private fun CloseAfterReply(
     val state by session.state.collectAsState()
     val reply by session.reply.collectAsState()
     val openChat by session.openChatSuggested.collectAsState()
-    LaunchedEffect(state, reply, openChat) {
-        if (state == PushToTalkState.IDLE && reply != null && !openChat) {
+    val cards by session.cards.collectAsState()
+    val crisis = cards.any { it.system == SystemCard.CRISIS } // a crisis card stays up until the user closes it
+    LaunchedEffect(state, reply, openChat, crisis) {
+        if (state == PushToTalkState.IDLE && reply != null && !openChat && !crisis) {
             delay(PushToTalkActivity.CLOSE_AFTER_REPLY_MILLIS)
             close()
         }
@@ -159,8 +187,9 @@ private fun CloseAfterReply(
 }
 
 @Composable
-private fun PushToTalkScreen(
+internal fun PushToTalkScreen(
     session: PushToTalkSession,
+    companionName: String,
     onCancel: () -> Unit,
     onOpenChat: () -> Unit,
     onOpenAppInfo: () -> Unit,
@@ -171,6 +200,7 @@ private fun PushToTalkScreen(
     val partial by session.partialTranscript.collectAsState()
     val blocked by session.permissionBlocked.collectAsState()
     val openChat by session.openChatSuggested.collectAsState()
+    val cards by session.cards.collectAsState()
     Column(
         Modifier
             .fillMaxSize()
@@ -179,14 +209,24 @@ private fun PushToTalkScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(PushToTalkSession.TITLE, style = MaterialTheme.typography.headlineSmall)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(PushToTalkSession.TITLE, style = MaterialTheme.typography.headlineSmall)
+            AiLabel(companionName, Modifier.padding(start = 8.dp)) // R1, always visible
+        }
         val status =
             when (state) {
                 PushToTalkState.LISTENING -> partial.ifBlank { PushToTalkSession.LISTENING }
                 PushToTalkState.THINKING -> PushToTalkSession.THINKING
                 else -> reply ?: notice.orEmpty()
             }
-        Text(status, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            cards.forEach { SystemCardItem(it) } // R2/R3 AI notice, R10 crisis card: system UI, never spoken
+            Text(status, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+        }
         if (state == PushToTalkState.REPLYING || state == PushToTalkState.IDLE) {
             notice?.takeIf { reply != null }?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
         }
