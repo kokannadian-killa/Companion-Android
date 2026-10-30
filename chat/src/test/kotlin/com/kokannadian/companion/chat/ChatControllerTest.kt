@@ -683,6 +683,7 @@ class ChatControllerTest {
         assertEquals("re-dispatched once, with the same approval (no second card)", 2, rem.calls.size)
         assertNull(c.state.value.pending)
         assertTrue(r, ActionClaims.claimsDone(r))
+        assertTrue("the shown line keeps the tool's caveat: $r", r.contains("up to about an hour late"))
         val tool = c.history.last { it.role == ChatMessage.Role.TOOL }
         assertFalse(tool.content, tool.content.contains("Permission denied"))
         assertTrue(tool.content, tool.content.contains("up to about an hour late"))

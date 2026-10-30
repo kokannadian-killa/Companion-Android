@@ -51,6 +51,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.kokannadian.companion.R
+import com.kokannadian.companion.chat.compliance.ChatBackendKind
+import com.kokannadian.companion.chat.compliance.ChatBuild
 import com.kokannadian.companion.chat.report.ChatReport
 import com.kokannadian.companion.chat.report.ReplyContext
 import com.kokannadian.companion.chat.report.ReportCategory
@@ -313,6 +315,7 @@ fun SendPreview(
 fun SafetyReportsPage(
     companionName: String,
     repo: ReportsRepository,
+    backend: ChatBackendKind = ChatBuild.backendKind,
 ) {
     val reports by repo.reports.collectAsState()
     val scope = rememberCoroutineScope()
@@ -330,7 +333,10 @@ fun SafetyReportsPage(
         })
     } else {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.testTag("safety-reports")) {
-            Text(stringResource(R.string.report_safety_intro, companionName), style = MaterialTheme.typography.bodyMedium)
+            // Release builds (the model) keep report_safety_intro word for word; a test build where Echo answers says so.
+            val intro =
+                if (backend == ChatBackendKind.PLACEHOLDER) R.string.report_safety_intro_placeholder else R.string.report_safety_intro
+            Text(stringResource(intro, companionName), style = MaterialTheme.typography.bodyMedium)
             Column(
                 Modifier
                     .fillMaxWidth()

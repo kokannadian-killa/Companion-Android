@@ -50,6 +50,43 @@ object SafetyProtocol {
                     "The app has no servers or analytics, so the developer doesn't receive this count or any other data.",
             ),
         )
+
+    /** The "Detection" clause that only a model reads: the persona prompts tell the companion to refuse. */
+    const val DESIGNED_TO_REFUSE = "companions are designed to refuse and replies are filtered"
+
+    /** The "Response" sentence whose second half only a model can keep (SUPPORT_MODE_PROMPT); Echo ignores prompts. */
+    const val STAYS_SUPPORTIVE = "Flirting is turned off for the rest of the session and the companion stays supportive."
+
+    /**
+     * Settings › Safety "Detection" in a build where Echo answers (shot 08, Lead/Art): no "before the companion replies"
+     * or "every reply is also checked", which read as a model replying. Everything here is true in that build: the
+     * keyword check runs on-device first, a hit shows the card at once (crisisTurn runs nothing else), offline.
+     */
+    const val PLACEHOLDER_DETECTION =
+        "Every message you send is checked on your phone for signs of suicide, self-harm or an eating disorder " +
+            "(English and French), and the crisis card shows straight away. The check runs without a network connection " +
+            "and leans towards showing help when unsure. This test build's chat replies are a fixed placeholder, not AI."
+
+    /** [STAYS_SUPPORTIVE] in a placeholder build: the flirting switch-off is real, "stays supportive" needs the model. */
+    const val PLACEHOLDER_FLIRTING_OFF = "Flirting is turned off for the rest of the session."
+
+    /**
+     * [sections] as shown in Settings › Safety for [kind]. [ChatBackendKind.ON_DEVICE_MODEL] (every release build) gets
+     * the published text unchanged. [ChatBackendKind.PLACEHOLDER] gets [PLACEHOLDER_DETECTION] as the Detection body and
+     * [STAYS_SUPPORTIVE] swapped for [PLACEHOLDER_FLIRTING_OFF]; the other sections are unchanged. The website and docs
+     * keep the published text ([sections]).
+     */
+    fun sectionsFor(kind: ChatBackendKind): List<Section> =
+        if (kind == ChatBackendKind.ON_DEVICE_MODEL) {
+            sections
+        } else {
+            sections.map {
+                when (it.title) {
+                    "Detection" -> it.copy(body = PLACEHOLDER_DETECTION)
+                    else -> it.copy(body = it.body.replace(STAYS_SUPPORTIVE, PLACEHOLDER_FLIRTING_OFF))
+                }
+            }
+        }
 }
 
 /** R13: the only crisis record the app keeps: a count of cards shown. No content, no timestamps, no telemetry. */

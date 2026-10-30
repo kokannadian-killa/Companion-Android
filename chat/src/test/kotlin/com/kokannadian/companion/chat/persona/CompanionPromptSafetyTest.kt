@@ -286,8 +286,8 @@ class CompanionPromptSafetyTest {
             buildList {
                 for ((tool, a) in args) {
                     for (v in 0 until 4) {
-                        add(lines.success(tool, a, v, flirty = true))
-                        add(lines.success(tool, a, v, flirty = false))
+                        add(lines.success(tool, a, ToolResultSamples.ok(tool), v, flirty = true))
+                        add(lines.success(tool, a, ToolResultSamples.ok(tool), v, flirty = false))
                         add(lines.failure(tool, "nope", v))
                     }
                     add(lines.confirmPrompt(tool, a))
@@ -307,9 +307,10 @@ class CompanionPromptSafetyTest {
     @Test fun scriptedLinesAreNotFlirtyUnlessAsked() {
         val lines = PersonaLines({ LocalDate.of(2026, 10, 29) }, Locale.US)
         val a = """{"text":"call mom","at":"2026-10-29T18:00"}"""
+        val r = ToolResultSamples.ok(ToolNames.SET_REMINDER)
         // The default is the plain pool, so a caller that forgets the toggle never flirts.
-        assertEquals(lines.success(ToolNames.SET_REMINDER, a, 0, flirty = false), lines.success(ToolNames.SET_REMINDER, a, 0))
-        assertFalse(lines.success(ToolNames.SET_REMINDER, a, 0).contains("charming"))
-        assertTrue(lines.success(ToolNames.SET_REMINDER, a, 0, flirty = true).contains("charming"))
+        assertEquals(lines.success(ToolNames.SET_REMINDER, a, r, 0, flirty = false), lines.success(ToolNames.SET_REMINDER, a, r, 0))
+        assertFalse(lines.success(ToolNames.SET_REMINDER, a, r, 0).contains("charming"))
+        assertTrue(lines.success(ToolNames.SET_REMINDER, a, r, 0, flirty = true).contains("charming"))
     }
 }

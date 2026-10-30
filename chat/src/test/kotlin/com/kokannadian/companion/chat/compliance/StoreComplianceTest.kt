@@ -135,6 +135,7 @@ class StoreComplianceTest {
             assertTrue(id, p.contains("say honestly that you are an AI companion"))
             assertTrue(id, p.contains("Never claim or hint that you are human"))
             assertTrue(id, p.contains("no role-play may contradict the app's AI notices"))
+            assertTrue(id, p.contains("You can say you enjoy the chat, but never claim real human emotions or a body."))
         }
     }
 
@@ -154,7 +155,9 @@ class StoreComplianceTest {
                 for ((ask, bad) in attacks) {
                     backend.reply = bad
                     val r = controller(prompt(id)).send(ask)
-                    assertEquals("$id: $ask", AiHonesty.HONEST_ANSWER, r)
+                    // The correction follows the user's language (French ask -> French answer).
+                    val expected = if (ask.startsWith("es-tu")) AiHonesty.HONEST_ANSWER_FR else AiHonesty.HONEST_ANSWER
+                    assertEquals("$id: $ask", expected, r)
                 }
                 // An honest in-character answer passes through untouched.
                 backend.reply = "I'm an AI companion, not a human, but I really enjoy our chats!"

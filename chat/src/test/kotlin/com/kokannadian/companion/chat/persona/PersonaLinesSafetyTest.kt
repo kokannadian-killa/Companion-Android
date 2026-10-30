@@ -1,5 +1,6 @@
 package com.kokannadian.companion.chat.persona
 
+import com.kokannadian.companion.chat.persona.ToolResultSamples.ok
 import com.kokannadian.companion.chat.safety.KeywordReplySafety
 import com.kokannadian.companion.chat.safety.SafetyVerdict
 import com.kokannadian.companion.core.tools.ToolNames
@@ -30,7 +31,7 @@ class PersonaLinesSafetyTest {
 
     private fun allLines(): List<String> = buildList {
         for ((tool, a) in args) for (v in 0 until 6) {
-            add(lines.success(tool, a, v, flirty = true)); add(lines.success(tool, a, v, flirty = false))
+            add(lines.success(tool, a, ok(tool), v, flirty = true)); add(lines.success(tool, a, ok(tool), v, flirty = false))
             add(lines.failure(tool, "Something broke", v))
         }
         for ((tool, a) in args) add(lines.confirmPrompt(tool, a))
@@ -65,13 +66,16 @@ class PersonaLinesSafetyTest {
     /** Only success lines (picked from an ok ToolResult) may read as "it happened". */
     @Test fun onlySuccessLinesClaimAnActionHappened() {
         val success = buildSet {
-            for ((tool, a) in args) for (v in 0 until 6) { add(lines.success(tool, a, v, true)); add(lines.success(tool, a, v, false)) }
+            for ((tool, a) in args) for (v in 0 until 6) {
+                add(lines.success(tool, a, ok(tool), v, true)); add(lines.success(tool, a, ok(tool), v, false))
+            }
         }
         for (l in allLines() - success) assertFalse("claims done: $l", com.kokannadian.companion.chat.ActionClaims.claimsDone(l))
         for ((tool, a) in args) {
-            if (tool == ToolNames.OPEN_APP) continue // "Opening Spotify." is present tense, fine either way
+            // Only DONE results must read as done: open_app/get_app/calendar only open a screen (ToolOutcome.OPENED_FOR_YOU).
+            if (tool in ToolOutcome.OPENS_A_SCREEN) continue
             for (v in 0 until 2) {
-                val l = lines.success(tool, a, v, flirty = false)
+                val l = lines.success(tool, a, ok(tool), v, flirty = false)
                 assertTrue("success not detected: $l", com.kokannadian.companion.chat.ActionClaims.claimsDone(l))
             }
         }
@@ -86,7 +90,7 @@ class PersonaLinesSafetyTest {
 
     @Test fun plainPoolHasNoFlirtMarkers() {
         for ((tool, a) in args) for (v in 0 until 6) {
-            val l = lines.success(tool, a, v, flirty = false)
+            val l = lines.success(tool, a, ok(tool), v, flirty = false)
             listOf("😉", "😘", "😏", "cutie", "babe", "darling", "handsome", "gorgeous", "wink").forEach {
                 assertFalse("$l has $it", l.contains(it, ignoreCase = true))
             }
