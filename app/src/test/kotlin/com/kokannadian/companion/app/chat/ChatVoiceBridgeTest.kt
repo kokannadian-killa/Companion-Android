@@ -1,6 +1,7 @@
 package com.kokannadian.companion.app.chat
 
 import com.kokannadian.companion.chat.ChatUiState
+import com.kokannadian.companion.chat.PendingAction
 import com.kokannadian.companion.chat.UiMessage
 import com.kokannadian.companion.core.avatar.AvatarState
 import com.kokannadian.companion.core.voice.SpeechRecognizer
@@ -92,6 +93,36 @@ class ChatVoiceBridgeTest {
             reply(2, "Hello there!")
             chat.update { it.copy(avatar = AvatarState.HAPPY) } // unrelated update: no repeat
             assertEquals(listOf("Hello there!"), speaker.spoken) // "Earlier reply" was never read
+        }
+
+    // The approval ask is only on the card now (no bubble), so the bridge speaks the card's prompt itself, once.
+    @Test fun speaksANewCardPromptOnceWhenThereIsNoBubble() =
+        runTest(UnconfinedTestDispatcher()) {
+            bridge()
+            val card = PendingAction.Confirm("set_alarm", "{}", "Want me to set an alarm for 6:00 AM? Tap Allow.")
+            chat.update { it.copy(busy = true, pending = card) }
+            assertTrue(speaker.spoken.isEmpty()) // not while the turn is still running
+            chat.update { it.copy(busy = false) }
+            chat.update { it.copy(avatar = AvatarState.ASKING) } // unrelated update: no repeat
+            assertEquals(listOf(card.prompt), speaker.spoken)
+        }
+
+    @Test fun spokenYesWhileTheCardIsShownGoesToChat() =
+        runTest(UnconfinedTestDispatcher()) {
+            val (voice, _) = bridge()
+            chat.update { it.copy(pending = PendingAction.Confirm("set_alarm", "{}", "Want me to set an alarm? Tap Allow.")) }
+            speaker.finish()
+            voice.toggleMic()
+            mic.next.complete("yes")
+            assertEquals(listOf("yes"), sent) // ChatController.send treats it as Allow while the card is pending
+        }
+
+    @Test fun aReplyBubbleIsSpokenInsteadOfTheCardPrompt() =
+        runTest(UnconfinedTestDispatcher()) {
+            bridge()
+            val card = PendingAction.Confirm("set_alarm", "{}", "Want me to set an alarm? Tap Allow.")
+            chat.update { s -> s.copy(pending = card, messages = s.messages + UiMessage(2, false, "Something different")) }
+            assertEquals(listOf("Something different"), speaker.spoken)
         }
 
     @Test fun speakRepliesOffStaysSilent() =

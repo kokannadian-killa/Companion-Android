@@ -3,4 +3,8 @@
     <string name="actions_reminder_channel_name">Reminders</string>
     <string name="actions_reminder_channel_description">Reminders you asked for in chat</string>
     <string name="actions_reminder_title">Reminder</string>
+    <string name="actions_reminder_missed_title">Missed reminder</string>
+    <string name="actions_reminder_missed_text">%1$s (was due %2$s)</string>
+    <string name="actions_reminder_snooze">Snooze 10 min</string>
+    <string name="actions_reminder_done">Done</string>
 </resources>

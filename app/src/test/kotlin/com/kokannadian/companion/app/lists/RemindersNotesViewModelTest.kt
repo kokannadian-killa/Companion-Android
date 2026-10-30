@@ -44,6 +44,10 @@ class RemindersNotesViewModelTest {
     private val notes = linkedMapOf<String, Pair<String?, String>>()
     private val calls = mutableListOf<String>()
 
+    /** id → (repeat rule object, repeat_label) for the repeating ones, in list_reminders' v2 shape. */
+    private val repeats = mutableMapOf<String, Pair<JSONObject, String>>()
+    private val editArgs = mutableListOf<JSONObject>()
+
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
     @After fun tearDown() = Dispatchers.resetMain()
@@ -62,7 +66,14 @@ class RemindersNotesViewModelTest {
                         .put("id", id)
                         .put("text", v.first)
                         .put("at_epoch_ms", v.second)
-                        .put("repeat", "none"),
+                        .apply {
+                            val rep = repeats[id]
+                            if (rep == null) {
+                                put("repeat", JSONObject.NULL).put("repeat_label", "")
+                            } else {
+                                put("repeat", rep.first).put("repeat_label", rep.second)
+                            }
+                        },
                 )
             }
             return ToolResult.success("ok", JSONObject().put("reminders", arr).toString())
@@ -112,6 +123,20 @@ class RemindersNotesViewModelTest {
         }
     }
 
+    /** edit_reminder stand-in: records the bound args; summary "change your reminder <id>". */
+    private inner class EditTool : CompanionTool {
+        override val name = ToolNames.EDIT_REMINDER
+        override val description = "edit"
+        override val parametersJsonSchema = "{}"
+
+        override fun approvalSummary(argsJson: String) = "change your reminder \"${JSONObject(argsJson).getString("id")}\""
+
+        override suspend fun invoke(argsJson: String): ToolResult {
+            editArgs += JSONObject(argsJson)
+            return ToolResult.success("Changed.")
+        }
+    }
+
     private fun TestScope.setup(): Pair<RemindersNotesViewModel, ToolRegistry> {
         val reg =
             ToolRegistry(
@@ -120,6 +145,7 @@ class RemindersNotesViewModelTest {
                     ListNotes(),
                     RemoveById(ToolNames.CANCEL_REMINDER, reminders, "reminder"),
                     RemoveById(ToolNames.DELETE_NOTE, notes, "note"),
+                    EditTool(),
                 ),
                 clock = { testScheduler.currentTime }, // the registry's monotonic clock = virtual time
                 expiryScope = backgroundScope,
@@ -284,6 +310,83 @@ class RemindersNotesViewModelTest {
             val in2Days = now.plusSeconds(2 * 86_400).toEpochMilli()
             assertEquals("Sat, Oct 31, 2:00 PM, every week", vm.whenLabel(in2Days, "weekly"))
             assertEquals("Today, 2:00 PM, every day", vm.whenLabel(now.toEpochMilli(), "daily"))
+        }
+
+    @Test fun repeatingRowShowsRuleFromRepeatLabel() =
+        runTest {
+            seed()
+            repeats["r2"] = JSONObject().put("freq", "weekly").put(
+                "days",
+                org.json
+                    .JSONArray()
+                    .put("MON")
+                    .put("FRI"),
+            ) to
+                "every week on Mon, Fri"
+            val (vm, _) = setup()
+            val (r1, r2) = vm.ui.value.reminders
+            assertFalse(r1.repeating)
+            assertEquals("", r1.repeatLabel)
+            assertTrue(r2.repeating)
+            assertEquals("weekly", r2.freq)
+            assertEquals("every week on Mon, Fri", r2.repeatLabel)
+            assertEquals("Tomorrow, 8:00 AM, every week on Mon, Fri", r2.whenLabel)
+        }
+
+    @Test fun legacyStringRepeatStillLabels() =
+        runTest {
+            assertEquals("every day", RemindersNotesViewModel.repeatPhrase("daily"))
+            assertEquals("", RemindersNotesViewModel.repeatPhrase("none"))
+            assertEquals("every week on Mon", RemindersNotesViewModel.repeatPhrase("every week on Mon"))
+        }
+
+    @Test fun editSendsOnlyChangesThroughTheApprovalCard() =
+        runTest {
+            seed()
+            repeats["r2"] = JSONObject().put("freq", "daily") to "every day"
+            val (vm, _) = setup()
+            val r2 = vm.ui.value.reminders[1]
+            assertEquals("2026-10-30 08:00", vm.editTimeText(r2))
+            vm.editReminder(r2, "dentist", "2026-10-30 09:30", "none")
+            assertCard(vm, ListApprovalCard.Status.PENDING)
+            assertTrue("nothing changes before Allow", editArgs.isEmpty())
+            vm.allow()
+            val a = editArgs.single()
+            assertEquals("r2", a.getString("id"))
+            assertFalse("text unchanged is not sent", a.has("text"))
+            assertEquals("2026-10-30T09:30", a.getString("at"))
+            assertTrue("Doesn't repeat sends repeat=null", a.has("repeat") && a.isNull("repeat"))
+        }
+
+    @Test fun editNotNowChangesNothingAndNoChangeOrBadTimeAsksNothing() =
+        runTest {
+            seed()
+            val (vm, _) = setup()
+            val r1 = vm.ui.value.reminders[0]
+            vm.editReminder(r1, "call mom", vm.editTimeText(r1), "none")
+            assertEquals(null, vm.ui.value.card)
+            assertEquals("Nothing to change.", vm.ui.value.message)
+            vm.editReminder(r1, "call mom", "tomorrow-ish", "none")
+            assertEquals(null, vm.ui.value.card)
+            assertEquals("Use a date and time like 2026-10-30 08:00.", vm.ui.value.message)
+            vm.editReminder(r1, "call mom and dad", vm.editTimeText(r1), "weekly")
+            assertCard(vm, ListApprovalCard.Status.PENDING)
+            vm.notNow()
+            assertTrue(editArgs.isEmpty())
+        }
+
+    @Test fun deleteAndSkipNextSendScopes() =
+        runTest {
+            seed()
+            repeats["r2"] = JSONObject().put("freq", "daily") to "every day"
+            val (vm, _) = setup()
+            vm.skipNextReminder("r2")
+            assertCard(vm, ListApprovalCard.Status.PENDING)
+            vm.notNow()
+            vm.dismissCard()
+            vm.cancelReminder("r2")
+            vm.allow()
+            assertEquals(listOf("cancel_reminder r2"), calls)
         }
 
     private fun assertCard(

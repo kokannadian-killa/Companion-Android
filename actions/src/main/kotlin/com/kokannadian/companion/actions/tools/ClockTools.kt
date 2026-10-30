@@ -12,6 +12,7 @@ import com.kokannadian.companion.actions.internal.summaryOr
 import com.kokannadian.companion.actions.platform.IntentLauncher
 import com.kokannadian.companion.actions.platform.IntentSpec
 import com.kokannadian.companion.actions.platform.LaunchOutcome
+import com.kokannadian.companion.core.text.TimerText
 import com.kokannadian.companion.core.tools.CompanionTool
 import com.kokannadian.companion.core.tools.ToolNames
 import com.kokannadian.companion.core.tools.ToolResult
@@ -139,7 +140,7 @@ class StartTimerTool(
     override fun approvalSummary(argsJson: String): String =
         summaryOr("start a timer") {
             val a = StartTimerArgs.parse(argsJson)
-            "start a timer for ${describeSeconds(a.seconds)}" + (a.label?.let { " (${quoteForCard(it, 40)})" } ?: "")
+            "start ${TimerText.aTimer(a.seconds.toLong())}" + (a.label?.let { " (${quoteForCard(it, 40)})" } ?: "")
         }
 
     override val parametersJsonSchema =
@@ -156,7 +157,7 @@ class StartTimerTool(
         return when (launcher.launch(spec(a))) {
             LaunchOutcome.LAUNCHED ->
                 Results.success(
-                    "Timer started for ${describeSeconds(a.seconds)}" + (a.label?.let { " ($it)" } ?: "") + ".",
+                    "Started ${TimerText.aTimer(a.seconds.toLong())}" + (a.label?.let { " ($it)" } ?: "") + ".",
                     JSONObject().put("seconds", a.seconds).put("label", a.label ?: JSONObject.NULL),
                 )
             LaunchOutcome.NO_HANDLER ->
@@ -186,15 +187,7 @@ class StartTimerTool(
         )
 
     internal companion object {
-        fun describeSeconds(s: Int): String {
-            val h = s / 3600
-            val m = (s % 3600) / 60
-            val sec = s % 60
-            return listOfNotNull(
-                h.takeIf { it > 0 }?.let { "$it hour" + if (it == 1) "" else "s" },
-                m.takeIf { it > 0 }?.let { "$it minute" + if (it == 1) "" else "s" },
-                sec.takeIf { it > 0 }?.let { "$it second" + if (it == 1) "" else "s" },
-            ).joinToString(" ")
-        }
+        /** The length as a noun ("1 minute 1 second"); see [TimerText]. */
+        fun describeSeconds(s: Int): String = TimerText.length(s.toLong())
     }
 }

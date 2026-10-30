@@ -73,11 +73,28 @@ class IntentToolsTest {
         runBlocking {
             val r = StartTimerTool(launcher).invoke("""{"seconds":5400,"label":"pasta"}""")
             assertTrue(r.ok)
-            assertEquals("Timer started for 1 hour 30 minutes (pasta).", r.message)
+            assertEquals("Started a 90-minute timer (pasta).", r.message)
             val s = launcher.launched.single()
             assertEquals(AlarmClockApi.ACTION_SET_TIMER, s.action)
             assertEquals(5400, s.extras[AlarmClockApi.EXTRA_LENGTH])
             assertEquals(true, s.extras[AlarmClockApi.EXTRA_SKIP_UI])
+        }
+
+    @Test fun timerCardAndResultSayAHyphenatedSingularUnit() =
+        runBlocking {
+            val t = StartTimerTool(launcher)
+            assertEquals("start a 10-minute timer (\"pasta\")", t.approvalSummary("""{"seconds":600,"label":"pasta"}"""))
+            assertEquals("start a 1-minute timer", t.approvalSummary("""{"seconds":60}"""))
+            assertEquals("start a 90-second timer", t.approvalSummary("""{"seconds":90}"""))
+            assertEquals("start a 2-hour timer", t.approvalSummary("""{"seconds":7200}"""))
+            assertEquals("start a 10-minute timer", t.approvalSummary("""{"minutes":10}"""))
+            assertEquals("Started a 10-minute timer.", t.invoke("""{"seconds":600}""").message)
+            assertEquals("Started a 90-second timer (eggs).", t.invoke("""{"seconds":90,"label":"eggs"}""").message)
+            assertEquals("Started a 2-hour timer.", t.invoke("""{"seconds":7200}""").message)
+            for (secs in listOf(1, 60, 90, 600, 3600, 5400, 7200)) {
+                val text = t.approvalSummary("""{"seconds":$secs}""") + " " + t.invoke("""{"seconds":$secs}""").message
+                assertFalse(text, Regex("\\d+ (seconds?|minutes?|hours?) timer").containsMatchIn(text))
+            }
         }
 
     @Test fun timerArgValidation() =
