@@ -211,7 +211,13 @@ class ChatViewModel(
 
     fun confirm(accept: Boolean) = session.confirm(accept)
 
-    fun permissionResult(granted: Boolean) = session.permissionResult(granted)
+    fun permissionResult(
+        granted: Boolean,
+        backFromSettings: Boolean = false,
+    ) = session.permissionResult(granted, backFromSettings)
+
+    /** The card's Open settings found no Settings screen on this phone (settings_unavailable). */
+    fun settingsUnavailable() = session.settingsUnavailable()
 
     /** Whether the permission card's Allow should go through the attached PermissionRequester. */
     val usePermissionRequester: Boolean get() = session.permissions.isReal
