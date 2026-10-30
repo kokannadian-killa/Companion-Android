@@ -3,9 +3,7 @@ package com.kokannadian.companion.app.overlay
 import android.app.Application
 import android.content.ComponentName
 import android.content.Intent
-import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
-import android.content.pm.ResolveInfo
 import android.content.pm.ServiceInfo
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
@@ -202,23 +200,27 @@ class OverlayFollowupsTest {
     }
 
     @Test fun overlaySourcesUseNoRecordingApis() {
-        // Gradle runs unit tests from the module dir (app/).
+        // The overlay service's own package only (app/.../overlay/*.kt, not Voice's overlay/voice/ push-to-talk screen,
+        // which is where recording belongs) plus :core's overlay hooks. Gradle runs unit tests from the module dir (app/).
         val dirs =
             listOf(
                 File("src/main/kotlin/com/kokannadian/companion/app/overlay"),
                 File("../core/src/main/kotlin/com/kokannadian/companion/core/overlay"),
             )
         val forbidden = listOf("AudioRecord", "SpeechRecognizer", "MediaRecorder", "RECORD_AUDIO", "FOREGROUND_SERVICE_TYPE_MICROPHONE")
-        var scanned = 0
+        val scannedNames = mutableListOf<String>()
         dirs.forEach { dir ->
             assertTrue("missing $dir", dir.isDirectory)
-            dir.walkTopDown().filter { it.extension == "kt" }.forEach { f ->
-                scanned++
+            dir.listFiles().orEmpty().filter { it.isFile && it.extension == "kt" }.forEach { f ->
+                scannedNames += f.name
                 val code = f.readLines().filterNot { it.trimStart().startsWith("*") || it.trimStart().startsWith("//") }.joinToString("\n")
                 forbidden.forEach { word -> assertFalse("${f.name} uses $word", code.contains(word)) }
             }
         }
-        assertTrue(scanned >= 5)
+        assertTrue("OverlayService.kt must be scanned", "OverlayService.kt" in scannedNames)
+        assertTrue("OverlayGestures.kt must be scanned", "OverlayGestures.kt" in scannedNames)
+        assertTrue("OverlayHooks.kt must be scanned", "OverlayHooks.kt" in scannedNames)
+        assertFalse("Voice's push-to-talk screen is out of scope", "PushToTalkActivity.kt" in scannedNames)
     }
 
     // ---- a) push-to-talk fallback when no voice hook is set ----
@@ -230,31 +232,40 @@ class OverlayFollowupsTest {
         assertTrue(i.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
     }
 
-    @Test fun pushToTalkDoesNothingUntilVoiceShipsTheScreen() {
+    private val pushToTalkActivity = ComponentName(app, "com.kokannadian.companion.app.overlay.voice.PushToTalkActivity")
+
+    /** The package manager as it was before Voice's screen shipped: nothing handles ACTION_PUSH_TO_TALK. */
+    private fun removePushToTalkScreen() {
+        shadowOf(app.packageManager).removeActivity(pushToTalkActivity)
+        assertNull(app.packageManager.resolveActivity(OverlayService.pushToTalkIntent(app), 0))
+    }
+
+    @Test fun pushToTalkResolvesToVoicesPushToTalkActivity() {
+        val ri = app.packageManager.resolveActivity(OverlayService.pushToTalkIntent(app), PackageManager.MATCH_DEFAULT_ONLY)
+        assertEquals("com.kokannadian.companion.app.overlay.voice.PushToTalkActivity", ri!!.activityInfo.name)
+        assertEquals(app.packageName, ri.activityInfo.packageName)
+        assertFalse(ri.activityInfo.exported)
+    }
+
+    @Test fun pushToTalkDoesNothingWhenNoScreenResolves() {
         var started: Intent? = null
+        removePushToTalkScreen()
         assertFalse(OverlayService.startPushToTalk(app) { started = it })
         assertNull(started)
     }
 
-    private fun registerPushToTalkScreen() {
-        val ri =
-            ResolveInfo().apply {
-                activityInfo =
-                    ActivityInfo().apply {
-                        packageName = app.packageName
-                        name = "com.kokannadian.companion.voice.PushToTalkActivity"
-                        applicationInfo = app.applicationInfo
-                    }
-            }
-        shadowOf(app.packageManager).addResolveInfoForIntent(OverlayService.pushToTalkIntent(app), ri)
-    }
+    /** Which activity [intent] would open in this app (the real merged manifest under Robolectric). */
+    private fun resolvedComponent(intent: Intent): ComponentName? =
+        app.packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.let {
+            ComponentName(it.packageName, it.name)
+        }
 
-    @Test fun pushToTalkStartsTheScreenWhenItExists() {
-        registerPushToTalkScreen()
+    @Test fun pushToTalkStartsVoicesScreen() {
         var started: Intent? = null
         assertTrue(OverlayService.startPushToTalk(app) { started = it })
         assertEquals(OverlayHooks.ACTION_PUSH_TO_TALK, started!!.action)
         assertTrue(started!!.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
+        assertEquals(pushToTalkActivity, resolvedComponent(started!!))
     }
 
     private fun longPress(s: OverlayService) {
@@ -263,12 +274,12 @@ class OverlayFollowupsTest {
     }
 
     @Test fun serviceLongPressOpensPushToTalkWithNoHook() {
-        registerPushToTalkScreen()
         val s = start()
         shadowOf(app).clearNextStartedActivities()
         longPress(s) // fires at 450 ms: the screen opens now, not on release
         val i = shadowOf(app).nextStartedActivity
         assertEquals(OverlayHooks.ACTION_PUSH_TO_TALK, i.action)
+        assertEquals(pushToTalkActivity, resolvedComponent(i))
         assertEquals(app.packageName, i.`package`)
         assertTrue(i.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
         s.routerForTest.dispatch(OverlayGesture.LongPressEnd)
@@ -276,7 +287,6 @@ class OverlayFollowupsTest {
     }
 
     @Test fun serviceLongPressOpensPushToTalkEvenWithAHookAndStillCallsTheHook() {
-        registerPushToTalkScreen()
         val calls = mutableListOf<String>()
         OverlayHooks.voice =
             object : com.kokannadian.companion.core.overlay.OverlayVoiceHook {
@@ -295,12 +305,13 @@ class OverlayFollowupsTest {
         val s = start()
         shadowOf(app).clearNextStartedActivities()
         longPress(s)
-        assertEquals(OverlayHooks.ACTION_PUSH_TO_TALK, shadowOf(app).nextStartedActivity.action)
+        assertEquals(pushToTalkActivity, resolvedComponent(shadowOf(app).nextStartedActivity))
         s.routerForTest.dispatch(OverlayGesture.LongPressEnd)
         assertEquals(listOf("start", "end"), calls)
     }
 
     @Test fun serviceLongPressWithNoScreenShowsVoiceNotReadyAndDoesNotCrash() {
+        removePushToTalkScreen()
         val s = start()
         shadowOf(app).clearNextStartedActivities()
         longPress(s)
@@ -312,6 +323,11 @@ class OverlayFollowupsTest {
 
     @Test fun pushToTalkActionValueIsFixedForCompanionVoice() {
         assertEquals("com.kokannadian.companion.action.PUSH_TO_TALK", OverlayHooks.ACTION_PUSH_TO_TALK)
+        // Voice's screen still has its own copy until it switches to OverlayHooks; the two must never drift.
+        assertEquals(
+            OverlayHooks.ACTION_PUSH_TO_TALK,
+            com.kokannadian.companion.app.overlay.voice.PushToTalkActivity.ACTION_PUSH_TO_TALK,
+        )
     }
 
     // ---- 2) avatar-set lookup ----
