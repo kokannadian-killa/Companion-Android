@@ -26,6 +26,7 @@ import com.kokannadian.companion.core.permissions.PermissionStatus
 import com.kokannadian.companion.core.tools.Approval
 import com.kokannadian.companion.core.tools.ApprovalErrors
 import com.kokannadian.companion.core.tools.ApprovalRequest
+import com.kokannadian.companion.core.tools.GetApp
 import com.kokannadian.companion.core.tools.MonotonicClock
 import com.kokannadian.companion.core.tools.ToolNames
 import com.kokannadian.companion.core.tools.ToolRegistry
@@ -639,7 +640,7 @@ class ChatController(
         setPending(null)
     }
 
-    private fun fromResult(
+    private suspend fun fromResult(
         name: String,
         argsJson: String,
         r: ToolResult,
@@ -652,8 +653,53 @@ class ChatController(
                 setPending(PendingAction.Permission(name, argsJson, r.needsPermission!!, prompt, request))
                 Draft(prompt)
             }
-            else -> Draft(lines.failure(name, r.message, variant), Outcome.TOOL_FAILED)
+            else -> offerGetApp(name, r) ?: Draft(lines.failure(name, r.message, variant), Outcome.TOOL_FAILED)
         }
+
+    /**
+     * The request needs an app the phone doesn't have (the tool's `data.get_app`, see [GetApp]): ask the registry for a
+     * get_app card ("I need Spotify for that. Open its Play Store page?"). get_app is never auto-approved, so this is
+     * always a card (ASKING while it's pending). Null = no offer (then the normal failure line).
+     */
+    private suspend fun offerGetApp(
+        failedTool: String,
+        r: ToolResult,
+    ): Draft? {
+        if (failedTool == ToolNames.GET_APP || tools.get(ToolNames.GET_APP) == null) return null
+        val offer = r.data?.let { MiniJson.parseObject(it)?.get(GetApp.OFFER_KEY) } as? Map<*, *> ?: return null
+        val args = MiniJson.write(offer)
+        val ask = tools.dispatch(ToolNames.GET_APP, args)
+        val req = ask.approvalRequest ?: return null
+        return confirmCard(ToolNames.GET_APP, req.argsJson, req)
+    }
+
+    /**
+     * get_app's resume: the app the user just installed is there, so offer to finish the request it interrupted, with a
+     * **new** approval card (the original 2-minute approval is long gone). Uses [ToolRegistry.requestApproval], so even
+     * a tool with "don't ask again" on asks here: nothing runs without this fresh Allow. Deny, expiry or success of
+     * that card behave like any other card.
+     *
+     * @return true if the card is now shown; false (nothing shown) while a turn is running, another card is pending,
+     *   or the registry refused (then the caller may keep or drop its remembered request).
+     */
+    suspend fun offerResume(
+        toolName: String,
+        argsJson: String,
+        appName: String,
+    ): Boolean {
+        if (lock.isLocked || _state.value.busy || _state.value.pending != null) return false
+        return lock.withLock {
+            if (_state.value.pending != null) return@withLock false
+            val req = tools.requestApproval(toolName, argsJson).approvalRequest ?: return@withLock false
+            reOffer = null
+            runTurn("") {
+                val prompt = lines.resumePrompt(appName, toolName, req.argsJson, req.summary)
+                setPending(PendingAction.Confirm(toolName, req.argsJson, prompt, req))
+                Draft(prompt)
+            }
+            true
+        }
+    }
 
     /** List/cancel tools report exactly what they found or removed, so Maya reads their message back. */
     private fun okDraft(

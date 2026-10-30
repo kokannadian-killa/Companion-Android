@@ -48,14 +48,15 @@ class ToolRegistry(
     fun deny(requestId: String): Boolean
     fun canAutoApprove(name: String): Boolean
     fun setAutoApprove(name: String, enabled: Boolean): Boolean // false if not allowed for that tool
+    fun requestApproval(name: String, argsJson: String): ToolResult // always a new card, even with auto-approve on
 }
 
 data class ApprovalRequest(id, tool, argsJson, summary, createdAtMillis, expiresAtMillis /* +2 min, monotonic clock */)
 
 object ToolNames {
     SET_REMINDER, SET_ALARM, START_TIMER, ADD_CALENDAR_EVENT, CREATE_NOTE, OPEN_APP,
-    LIST_NOTES, LIST_REMINDERS, CANCEL_REMINDER; ALL
-    NEVER_AUTO_APPROVE = { add_calendar_event, dial, download_file }
+    LIST_NOTES, LIST_REMINDERS, CANCEL_REMINDER, GET_APP; ALL
+    NEVER_AUTO_APPROVE = { add_calendar_event, dial, download_file, get_app }
 }
 ```
 
@@ -86,7 +87,9 @@ card is shown) calls `approve(request.id)` and re-dispatches with the returned `
   `delete_note` does the same for one note id.
 - "Don't ask again": per tool, off by default, revocable (`setAutoApprove`). Kept **in memory only** for now (`InMemoryAutoApproveStore`): it resets when the app restarts. Only tools with
   `allowsAutoApprove = true` qualify, and never `ToolNames.NEVER_AUTO_APPROVE` (downloads, dialing calls, calendar
-  writes), whatever the store says.
+  writes, get_app), whatever the store says.
+- `requestApproval(name, args)` always creates a card, even for a tool with "don't ask again" on. get_app's resume
+  uses it so a request interrupted by a missing app never runs without a fresh Allow.
 - Every gated tool should override `approvalSummary` with what will happen, in plain words, naming the user's own
   text/time (see docs/actions-spec.md). It must not throw.
 
@@ -114,6 +117,7 @@ permissions themselves and never crash with a `SecurityException`.
 | `add_calendar_event` | `title`, `start`, `end?`, `location?` | `ACTION_INSERT` intent only: the calendar app opens prefilled and the user saves it there | **yes** | none (no calendar permission is declared) |
 | `create_note` | `title?`, `body` | Local on-device store (Room or JSON file) in app storage | **yes** | none |
 | `open_app` | `app_name` | PackageManager launcher query, fuzzy label match, `getLaunchIntentForPackage` | **yes** | `<queries>` for LAUNCHER intent in manifest |
+| `get_app` | `app_name`, `package?` | `ACTION_VIEW` on the Play Store page (`market://` → https), or a Play search; offered when another tool needs a missing app, with a resume card once it's installed | **yes**, never auto | none. Never `REQUEST_INSTALL_PACKAGES` / `QUERY_ALL_PACKAGES` |
 
 All of these are implemented in `:actions` (`ActionTools.all(context)`), plus `list_notes`, `list_reminders`
 (read-only), `cancel_reminder` (needs Allow) and `delete_note` (by id, needs Allow, never auto-approved; the card
