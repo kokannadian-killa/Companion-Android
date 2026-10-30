@@ -98,6 +98,13 @@ sealed interface PendingAction {
     val prompt: String
 
     /**
+     * Who produced the call (EU-AI-OUTPUT-MARKING-SPEC E1): [CallOrigin.MODEL] if the chat model emitted it,
+     * [CallOrigin.USER] if the deterministic intent parser built it from the user's own words. The call keeps it
+     * through the approval card and the permission steps, so only model-made items get the "Written by … (AI)" label.
+     */
+    val origin: CallOrigin
+
+    /**
      * Approval card: the [ToolRegistry] refused to run a gated tool without approval and returned [request].
      * Show [prompt] (Maya asking, e.g. "Want me to set an alarm for 6:00 AM? Tap Allow.") with Allow / Not now, then
      * call [ChatController.respondToConfirmation]. A typed "yes"/"allow" counts only while this card is pending.
@@ -108,6 +115,7 @@ sealed interface PendingAction {
         override val toolName: String,
         override val argsJson: String,
         override val prompt: String,
+        override val origin: CallOrigin,
         val request: ApprovalRequest? = null,
     ) : PendingAction
 
@@ -117,6 +125,7 @@ sealed interface PendingAction {
         override val argsJson: String,
         val permission: String,
         override val prompt: String,
+        override val origin: CallOrigin,
         /** Set when the user already approved this call; the retry after the grant reuses that approval. */
         val request: ApprovalRequest? = null,
         /** Permissions already requested for this same call (bounds the re-dispatch chain). */
@@ -240,8 +249,14 @@ class ChatController(
     /** Who wrote the reply of the turn in progress: [ReplyContext.MODEL_PERSONA], [ReplyContext.MODEL_INTENT] or the model id. */
     private var turnSource = ReplyContext.MODEL_PERSONA
 
-    /** Tool + exact args of a card that expired, offered again once ("want me to ask again?"). */
-    private var reOffer: Pair<String, String>? = null
+    /** Tool, exact args and origin of a card that expired, offered again once ("want me to ask again?"). */
+    private var reOffer: ReOffer? = null
+
+    private data class ReOffer(
+        val toolName: String,
+        val argsJson: String,
+        val origin: CallOrigin,
+    )
 
     private enum class Outcome { NONE, TOOL_OK, TOOL_FAILED, DECLINED }
 
@@ -378,7 +393,7 @@ class ChatController(
             reOffer = null
             if (offer != null && _state.value.pending == null) {
                 when (yesNo(text)) {
-                    true -> return@withLock runTurn(text) { runTool(offer.first, offer.second) }
+                    true -> return@withLock runTurn(text) { runTool(offer.toolName, offer.argsJson, offer.origin) }
                     false -> return@withLock runTurn(text) { Draft(lines.cancelled(variant), Outcome.DECLINED) }
                     null -> Unit
                 }
@@ -558,23 +573,23 @@ class ChatController(
         // registry itself refuses it as EXPIRED (window over) or MISMATCH (args changed). Null if never gated.
         val approval = p.request?.let { tools.approve(it.id) }
         if (p.request != null && approval == null) {
-            return if (halfFixedCheck) denied(p) else reAsk(p.toolName, p.argsJson, p.request.summary)
+            return if (halfFixedCheck) denied(p) else reAsk(p.toolName, p.argsJson, p.request.summary, p.origin)
         }
-        val r = dispatch(p.toolName, p.argsJson, approval)
+        val r = dispatch(p.toolName, p.argsJson, p.origin, approval)
         if (halfFixedCheck && !r.ok && r.needsPermission != CompanionPermission.CHANNEL_NOTIFICATION_SETTINGS) return denied(p)
         val asked = p.asked + p.permission
         val next = r.needsPermission
         return when {
             r.ok -> okDraft(p.toolName, p.argsJson, r)
-            errorOf(r) == ApprovalErrors.EXPIRED -> reAsk(p.toolName, p.argsJson, p.request?.summary)
+            errorOf(r) == ApprovalErrors.EXPIRED -> reAsk(p.toolName, p.argsJson, p.request?.summary, p.origin)
             errorOf(r) == ApprovalErrors.MISMATCH || errorOf(r) == ApprovalErrors.INVALID -> freshCard(p)
-            r.approvalRequest != null -> confirmCard(p.toolName, p.argsJson, r.approvalRequest!!)
+            r.approvalRequest != null -> confirmCard(p.toolName, p.argsJson, r.approvalRequest!!, p.origin)
             next != null && next !in asked && asked.size < MAX_PERMISSION_STEPS -> {
                 // The one approval-free retry is spent: a second retry needs a fresh Allow card after this grant, so
                 // drop the re-armed request (request = null -> the next dispatch gets a new card from the registry).
                 p.request?.let { tools.deny(it.id) }
                 val prompt = lines.permissionPrompt(next)
-                setPending(PendingAction.Permission(p.toolName, p.argsJson, next, prompt, null, asked))
+                setPending(PendingAction.Permission(p.toolName, p.argsJson, next, prompt, p.origin, null, asked))
                 Draft(prompt, onCard = true)
             }
             else -> {
@@ -592,21 +607,22 @@ class ChatController(
         name: String,
         argsJson: String,
         summary: String?,
+        origin: CallOrigin,
     ): Draft {
         setPending(null)
         record(toolMessage(name, ToolResult.failure("Approval expired after 2 minutes; nothing was done")))
-        reOffer = name to argsJson
+        reOffer = ReOffer(name, argsJson, origin)
         return Draft(lines.approvalExpired(summary))
     }
 
     /** The re-armed approval no longer matches (args changed / already used): ask the registry for a brand-new card. */
     private suspend fun freshCard(p: PendingAction.Permission): Draft {
-        val r = dispatch(p.toolName, p.argsJson, null)
+        val r = dispatch(p.toolName, p.argsJson, p.origin, null)
         val req = r.approvalRequest
         return if (r.ok) {
             okDraft(p.toolName, p.argsJson, r) // only if the user turned on "don't ask again" for it
         } else if (req != null) {
-            confirmCard(p.toolName, p.argsJson, req)
+            confirmCard(p.toolName, p.argsJson, req, p.origin)
         } else {
             setPending(null)
             Draft(lines.failure(p.toolName, r.message, variant), Outcome.TOOL_FAILED)
@@ -617,9 +633,10 @@ class ChatController(
         name: String,
         argsJson: String,
         req: ApprovalRequest,
+        origin: CallOrigin,
     ): Draft {
         val prompt = lines.confirmPrompt(name, argsJson, req.summary)
-        setPending(PendingAction.Confirm(name, argsJson, prompt, req))
+        setPending(PendingAction.Confirm(name, argsJson, prompt, origin, req))
         return Draft(prompt, onCard = true)
     }
 
@@ -712,7 +729,8 @@ class ChatController(
         when (val intent = parser.parse(text)) {
             is Intent.Tool -> {
                 turnSource = ReplyContext.MODEL_INTENT
-                runTool(intent.toolName, intent.argsJson)
+                // The deterministic parser built this call from the user's own words: no model wrote it (E1).
+                runTool(intent.toolName, intent.argsJson, CallOrigin.USER)
             }
             is Intent.NeedsDetail -> {
                 turnSource = ReplyContext.MODEL_INTENT
@@ -749,7 +767,7 @@ class ChatController(
             )
             // The model's own prose about the call ("Done! I've added...") is never shown: the user only
             // sees the approval prompt, then a success line if and only if the ToolResult is ok.
-            return runTool(call.name, call.argsJson)
+            return runTool(call.name, call.argsJson, CallOrigin.MODEL) // the chat model emitted this call (E1)
         }
         if (reply.toolCalls.isNotEmpty()) {
             // It tried a tool but the call was malformed or named a tool we don't have: nothing ran.
@@ -765,13 +783,14 @@ class ChatController(
     private suspend fun runTool(
         name: String,
         argsJson: String,
+        origin: CallOrigin,
     ): Draft {
         // The registry decides: read-only (or "don't ask again") tools run now; gated ones come back with a request.
-        val r = tools.dispatch(name, argsJson, CallOrigin.MODEL)
+        val r = tools.dispatch(name, argsJson, origin)
         val req = r.approvalRequest
-        if (req != null) return confirmCard(name, argsJson, req)
+        if (req != null) return confirmCard(name, argsJson, req, origin)
         record(toolMessage(name, r))
-        return fromResult(name, argsJson, r, request = null)
+        return fromResult(name, argsJson, r, request = null, origin = origin)
     }
 
     private suspend fun confirmInternal(
@@ -787,11 +806,12 @@ class ChatController(
         }
         if (req != null && req.isExpired(clock())) return expired(p, req) // Allow came too late: nothing ran
         val approval = req?.let { tools.approve(it.id) }
-        if (req != null && approval == null) return reAsk(p.toolName, p.argsJson, req.summary)
-        val r = dispatch(p.toolName, p.argsJson, approval)
-        if (errorOf(r) == ApprovalErrors.EXPIRED) return reAsk(p.toolName, p.argsJson, req?.summary)
-        if (r.approvalRequest != null) return confirmCard(p.toolName, p.argsJson, r.approvalRequest!!)
-        return fromResult(p.toolName, p.argsJson, r, req)
+        if (req != null && approval == null) return reAsk(p.toolName, p.argsJson, req.summary, p.origin)
+        // Allow runs the call with the origin of whoever proposed it (model or parser), never a new one (E1).
+        val r = dispatch(p.toolName, p.argsJson, p.origin, approval)
+        if (errorOf(r) == ApprovalErrors.EXPIRED) return reAsk(p.toolName, p.argsJson, req?.summary, p.origin)
+        if (r.approvalRequest != null) return confirmCard(p.toolName, p.argsJson, r.approvalRequest!!, p.origin)
+        return fromResult(p.toolName, p.argsJson, r, req, p.origin)
     }
 
     /** An unanswered card past its 2 minutes: counts as denied, and Maya says so (and offers to ask again). */
@@ -800,7 +820,7 @@ class ChatController(
         req: ApprovalRequest,
     ): Draft {
         tools.deny(req.id)
-        return reAsk(p.toolName, p.argsJson, req.summary)
+        return reAsk(p.toolName, p.argsJson, req.summary, p.origin)
     }
 
     /** Typing something else while a card is shown dismisses it: that request can never be approved later. */
@@ -817,15 +837,16 @@ class ChatController(
         argsJson: String,
         r: ToolResult,
         request: ApprovalRequest?,
+        origin: CallOrigin,
     ): Draft =
         when {
             r.ok -> okDraft(name, argsJson, r)
             r.needsPermission != null -> {
                 val prompt = lines.permissionPrompt(r.needsPermission!!)
-                setPending(PendingAction.Permission(name, argsJson, r.needsPermission!!, prompt, request))
+                setPending(PendingAction.Permission(name, argsJson, r.needsPermission!!, prompt, origin, request))
                 Draft(prompt, onCard = true)
             }
-            else -> offerGetApp(name, r) ?: Draft(lines.failure(name, r.message, variant), Outcome.TOOL_FAILED)
+            else -> offerGetApp(name, r, origin) ?: Draft(lines.failure(name, r.message, variant), Outcome.TOOL_FAILED)
         }
 
     /**
@@ -836,13 +857,14 @@ class ChatController(
     private suspend fun offerGetApp(
         failedTool: String,
         r: ToolResult,
+        origin: CallOrigin,
     ): Draft? {
         if (failedTool == ToolNames.GET_APP || tools.get(ToolNames.GET_APP) == null) return null
         val offer = r.data?.let { MiniJson.parseObject(it)?.get(GetApp.OFFER_KEY) } as? Map<*, *> ?: return null
         val args = MiniJson.write(offer)
-        val ask = tools.dispatch(ToolNames.GET_APP, args, CallOrigin.MODEL)
+        val ask = tools.dispatch(ToolNames.GET_APP, args, origin) // the offer comes from the failed call: same origin
         val req = ask.approvalRequest ?: return null
-        return confirmCard(ToolNames.GET_APP, req.argsJson, req)
+        return confirmCard(ToolNames.GET_APP, req.argsJson, req, origin)
     }
 
     /**
@@ -866,7 +888,9 @@ class ChatController(
             reOffer = null
             runTurn("") {
                 val prompt = lines.resumePrompt(appName, toolName, req.argsJson, req.summary)
-                setPending(PendingAction.Confirm(toolName, req.argsJson, prompt, req))
+                // USER: a fresh card the app raised after the user installed the app, and the user's own Allow runs
+                // it. GetApp.RESUMABLE has only intent tools (open_app, set_alarm, ...) that store no labelled item.
+                setPending(PendingAction.Confirm(toolName, req.argsJson, prompt, CallOrigin.USER, req))
                 Draft(prompt, onCard = true)
             }
             true
@@ -892,11 +916,12 @@ class ChatController(
     private suspend fun dispatch(
         name: String,
         argsJson: String,
-        approval: Approval? = null,
+        origin: CallOrigin,
+        approval: Approval?,
     ): ToolResult {
         val r =
             try {
-                tools.dispatch(name, argsJson, CallOrigin.MODEL, approval)
+                tools.dispatch(name, argsJson, origin, approval)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

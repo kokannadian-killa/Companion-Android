@@ -1,5 +1,6 @@
 package com.kokannadian.companion.app.chat
 
+import com.kokannadian.companion.core.tools.CallOrigin
 import com.kokannadian.companion.chat.ChatUiState
 import com.kokannadian.companion.chat.PendingAction
 import com.kokannadian.companion.chat.SystemCard
@@ -100,7 +101,7 @@ class ChatVoiceBridgeTest {
     @Test fun speaksANewCardPromptOnceWhenThereIsNoBubble() =
         runTest(UnconfinedTestDispatcher()) {
             bridge()
-            val card = PendingAction.Confirm("set_alarm", "{}", "Want me to set an alarm for 6:00 AM? Tap Allow.")
+            val card = PendingAction.Confirm("set_alarm", "{}", "Want me to set an alarm for 6:00 AM? Tap Allow.", CallOrigin.MODEL)
             chat.update { it.copy(busy = true, pending = card) }
             assertTrue(speaker.spoken.isEmpty()) // not while the turn is still running
             chat.update { it.copy(busy = false) }
@@ -111,7 +112,8 @@ class ChatVoiceBridgeTest {
     @Test fun spokenYesWhileTheCardIsShownGoesToChat() =
         runTest(UnconfinedTestDispatcher()) {
             val (voice, _) = bridge()
-            chat.update { it.copy(pending = PendingAction.Confirm("set_alarm", "{}", "Want me to set an alarm? Tap Allow.")) }
+            val card = PendingAction.Confirm("set_alarm", "{}", "Want me to set an alarm? Tap Allow.", CallOrigin.MODEL)
+            chat.update { it.copy(pending = card) }
             speaker.finish()
             voice.toggleMic()
             mic.next.complete("yes")
@@ -121,7 +123,7 @@ class ChatVoiceBridgeTest {
     @Test fun aReplyBubbleIsSpokenInsteadOfTheCardPrompt() =
         runTest(UnconfinedTestDispatcher()) {
             bridge()
-            val card = PendingAction.Confirm("set_alarm", "{}", "Want me to set an alarm? Tap Allow.")
+            val card = PendingAction.Confirm("set_alarm", "{}", "Want me to set an alarm? Tap Allow.", CallOrigin.MODEL)
             chat.update { s -> s.copy(pending = card, messages = s.messages + UiMessage(2, false, "Something different")) }
             assertEquals(listOf("Something different"), speaker.spoken)
         }
