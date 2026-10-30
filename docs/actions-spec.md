@@ -22,7 +22,7 @@ again" for that tool (`allowsAutoApprove`, off by default, revocable). Calendar 
 
 | Tool | Args (required **bold**) | Android API | Permission | Allow | Auto |
 |---|---|---|---|---|---|
-| `set_reminder` | **text** (≤500), `at` (ISO) *or* `in_minutes` (1..525600), `repeat` none/daily/weekly | `AlarmManager` exact alarm → `ReminderReceiver` → notification on channel `reminders` | POST_NOTIFICATIONS (33+), SCHEDULE_EXACT_ALARM (31+, optional) | **yes** | opt-in |
+| `set_reminder` | **text** (≤500), `at` (ISO) *or* `in_minutes` (1..525600), `repeat` (typed rule object, below) | `AlarmManager` exact alarm → `ReminderReceiver` → notification on channel `reminders` | POST_NOTIFICATIONS (33+), SCHEDULE_EXACT_ALARM (31+, optional) | **yes** | opt-in |
 | `set_alarm` | **hour** 0–23, **minute** 0–59 (defaults to 0 if omitted), `label` (≤100) | `AlarmClock.ACTION_SET_ALARM`, `EXTRA_SKIP_UI=true` | `com.android.alarm.permission.SET_ALARM` (normal) | **yes** | opt-in |
 | `start_timer` | **seconds** 1–86400, `label` | `AlarmClock.ACTION_SET_TIMER`, `EXTRA_LENGTH`, `EXTRA_SKIP_UI=true` | SET_ALARM (normal) | **yes** | opt-in |
 | `add_calendar_event` | **title**, **start** (ISO), `end` (default start+1h, must be after start), `location`, `description` | `Intent.ACTION_INSERT` on `content://com.android.calendar/events` (pre-filled editor) | none | **yes** | never |
@@ -30,7 +30,8 @@ again" for that tool (`allowsAutoApprove`, off by default, revocable). Calendar 
 | `open_app` | **app_name** | `<queries>` MAIN/LAUNCHER + `getLaunchIntentForPackage` | none | **yes** | opt-in |
 | `list_notes` | `query` (≤100, case-insensitive substring of title/body), `limit` 1–50 (default 10) | reads `companion_notes.json` | none | no (read-only) | n/a |
 | `list_reminders` | none | reads `companion_reminders.json` | none | no (read-only) | n/a |
-| `cancel_reminder` | `id` *or* `text` and/or `at` (ISO, matched to the minute) | `AlarmManager.cancel` + remove from store | none | **yes** | no |
+| `cancel_reminder` | `id` *or* `text` and/or `at` (ISO, matched to the minute), `scope` next/all (default all) | `AlarmManager.cancel` + remove from store (all), or re-arm the following one (next) | none | **yes** | no |
+| `edit_reminder` | **id**, `text`, `at` *or* `in_minutes`, `repeat` (rule object, or `null` to stop repeating) | atomic cancel + re-arm (`ReminderEngine.replace`) | none | **yes** | no |
 | `delete_note` | **id** (from `list_notes`) | remove from `companion_notes.json` | none | **yes** | never |
 | `get_app` | **app_name**, `package` | `ACTION_VIEW` `market://details?id=` → `https://play.google.com/store/apps/details?id=` (or `market://search?q=…&c=apps` → https search), `FLAG_ACTIVITY_NEW_TASK` | none | **yes** | never |
 
@@ -48,17 +49,36 @@ again" for that tool (`allowsAutoApprove`, off by default, revocable). Calendar 
 - **Engine:** the reminder is persisted (`filesDir/companion_reminders.json`, atomic write) *before* the alarm is scheduled.
   - **All or nothing:** if scheduling throws (AlarmManager's per-app limit, a platform SecurityException), `add()` cancels any half-armed alarm, removes the reminder again and the tool answers "I couldn't schedule that reminder, so I didn't save it." `cancel()` removes from the store first, then the alarms; a store failure changes nothing, a stray alarm left by a failed cancel finds no reminder and drops itself. `rescheduleAll()` skips (and logs) one reminder it can't re-arm instead of stopping. Full denial matrix: [TOOL-DENIALS.md](TOOL-DENIALS.md).
   - If `ReminderReceiver` fires more than 60 s early, it re-arms instead of notifying.
-  - When it fires, it shows the notification, then removes the reminder (one-shot) or advances it by a wall-clock day/week (DST-safe).
+  - When it fires, it shows the notification, then removes the reminder (one-shot) or arms the **next occurrence only** before the receiver finishes (exact or inexact, plus the safety net). See *Recurring reminders* below.
   - **Safety net:** when the primary alarm is exact, a second, inexact alarm (`companion-reminder-backup://<id>`, own request code, FLAG_IMMUTABLE) is armed for the same time. Revoking exact-alarm access deletes exact alarms silently; the safety net still fires. Whichever fires first notifies and cancels the other; a late one finds the reminder gone or moved and only re-arms. Each occurrence is shown once. `cancel()` cancels both.
   - **Notification fails** (notifications off / permission revoked / Reminders channel blocked): the reminder is **kept** with `missed=true` and logged, not deleted. It is retried on the next re-arm (below). A repeating one still advances.
-  - **Re-arm (`rescheduleAll`)** runs on **every process start** (`ActionsStartup`, a non-exported ContentProvider in :actions, so it covers Force stop + reopen), boot, app update, exact-access change, `TIME_SET` and `TIMEZONE_CHANGED`. It's idempotent (same PendingIntents are replaced). **Past-due behaviour:** anything past due (or missed) fires **once**, 5 s after the re-arm; a repeating reminder then moves to its next future time (missed days aren't replayed).
+  - **Re-arm (`rescheduleAll`)** runs on **every process start** (`ActionsStartup`, a non-exported ContentProvider in :actions, so it covers Force stop + reopen), boot, app update, exact-access change, `TIME_SET` and `TIMEZONE_CHANGED`. It's idempotent (same PendingIntents are replaced). **Past-due behaviour:** anything past due (or missed) fires **once**, 5 s after the re-arm; a repeating reminder then moves to its next future occurrence (missed ones aren't replayed, no burst). If it was more than 90 min late (or flagged missed) the notification says **Missed reminder** "… (was due …)".
   - **Time zones:** one-shots keep their absolute instant (a 3 PM reminder set in Edmonton fires at 3 PM Edmonton time = 5 PM in Toronto). Repeating reminders keep their local time ("daily 8 AM" stays 8 AM in the new zone).
   - `RescheduleReceiver` re-registers everything on `BOOT_COMPLETED`, `MY_PACKAGE_REPLACED` and `SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED`. Reminders that came due while the phone was off fire 5 s later.
 - **Exact-alarm access changes** (`ExactAccessWatcher`):
   - **Grant:** the system sends `SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED` (API 31+, manifest-declared, non-exported receiver). Every stored reminder is re-armed exact, and the ask-once flag is reset, so a later revoke explains itself again (TEST_APK Part 4, steps 38–41 and 45).
   - **Revoke:** Android kills the app and drops its exact alarms without a broadcast. The last known access state is kept in prefs. On the next run (app start, any receiver, the next `set_reminder`) a change is detected and everything is re-armed inexact.
   - **Safety:** `AlarmReminderScheduler` checks `canScheduleExactAlarms()` before `setExactAndAllowWhileIdle`. A `SecurityException` falls back to inexact. Every PendingIntent has `FLAG_IMMUTABLE`. No exception escapes a tool: `ok=false` with `internal`.
-- **Success data:** `{"id","text","at" (offset ISO),"at_epoch_ms","repeat","exact"}`.
+- **Success data:** `{"id","text","at" (offset ISO),"at_epoch_ms","repeat" (rule object or null),"repeat_label","exact"}`.
+
+### Recurring reminders
+
+- **`repeat` arg** (set_reminder, edit_reminder): `{"freq":"daily"|"weekdays"|"weekly"|"monthly","days":["MON",…] (weekly only),"until":"YYYY-MM-DD" (optional, inclusive),"count":1..1000 (optional, total including the first)}`. The model fills it; the tool parses no natural language. Omitted / `null` = one-time. Legacy strings `"none"`, `"daily"`, `"weekly"` are still accepted. Bad input is `invalid_args` with a friendly message ("I can repeat reminders daily, on weekdays, weekly or monthly.", "Days can only be picked for a weekly reminder.", "I couldn't understand the end date. Use a date like 2026-12-31.", "The number of times should be a whole number from 1 to 1000.", …). `until` before the first occurrence or more than 10 years out is rejected. Code: `tools/RepeatArg.kt`.
+- **Math** (`reminders/Recurrence.kt`, pure `java.time` in the phone's zone): each occurrence is the anchor's **wall-clock time** on the matching date. DST-safe: a time in the spring gap moves forward that day only (02:30 → 03:30), a time in the fall overlap fires once at the earlier offset. Weekdays = Mon–Fri. Weekly with no `days` = the first reminder's weekday. Monthly on the 29th–31st falls back to the last day of shorter months (Feb 28/29) and returns to the 31st after. If `at` doesn't match the rule (a weekly Mon/Fri asked for on a Thursday), the first reminder is the first matching day on or after it. Note: tzdata 2026e puts Alberta on permanent UTC-6 after 2026-03-08; the math uses whatever rules the phone has, so wall-clock times are right either way.
+- **Arming:** only the next occurrence (or a pending snooze, whichever is sooner) is armed, with the same exact/inexact + safety-net rules as one-time reminders. Missed occurrences count toward `count`; when `until`/`count` is used up the reminder is removed after its last notification.
+- **Time zones:** a repeating reminder keeps its local time in the new zone; if the current occurrence is already past there, it moves to the following one.
+- **Storage** (`companion_reminders.json`): `schema_version: 2`; each reminder has `repeat` as a rule object (omitted when one-time), `anchor` (local date-time of the first occurrence), `occurrence` (1-based index, omitted when 1), `zone`, `snooze_at_epoch_ms`. v1 files (`repeat` a string, no version) load unchanged and are rewritten as v2 on the next write (migration tests in `RecurringRemindersTest`).
+
+### edit_reminder
+
+By `id` (from `list_reminders`). Changes `text`, the time (`at` or `in_minutes`, not both) and/or `repeat`; `"repeat": null` stops repeating (it becomes a one-time reminder at its next time). `requiresConfirmation = true`, never auto-approved. `bindForApproval` resolves the change before the card: unknown id → `not_found`, nothing to change → `no_change`, bad args → `invalid_args`, all without a card. `in_minutes` is bound as an absolute `at`, so a late Allow doesn't shift the time. Changing the time or rule restarts the series (occurrence 1, `count` counts from there) and clears a snooze and the missed flag; a text-only edit keeps everything else. Invoke uses `ReminderEngine.replace(old, new)`: store first, then cancel the old alarms and arm the new ones; any failure restores the old reminder and its alarms (no half-state) and answers "I couldn't change that reminder, so it's unchanged. Please try again." Success data: the new reminder JSON plus `"previous"` and `"exact"`.
+
+### Notification actions: Snooze 10 min, Done
+
+Every reminder notification has two actions, each an explicit `PendingIntent` (FLAG_IMMUTABLE) to the non-exported `ReminderActionReceiver` (`companion-reminder-snooze://<id>`, `companion-reminder-done://<id>`):
+- **Snooze 10 min:** a one-off re-show 10 minutes from now under the **same id**. A one-time reminder is re-created (or re-timed) for now+10 min. A repeating one keeps its series and gets `snooze_at_epoch_ms`; the snooze fires once (shown, then cleared) and the regular next occurrence still fires.
+- **Done:** dismisses the notification and clears a pending snooze; a repeating reminder keeps its next occurrence.
+- **No approval card** for these taps, by design: they are the user's own taps on our own notification, act only on the reminder that notification shows, and can only postpone or dismiss it (nothing new is created, nothing is sent). The chat tools that change reminders still all need Allow.
 - **Notification art:** referenced only in `reminders/NotificationIcons.kt` (`SMALL = R.drawable.ic_stat_companion`, `LARGE = R.drawable.ic_notification_large_face`). Swapping the art is a one-line change there.
 
 ### Approval summaries
@@ -71,26 +91,31 @@ and cut to 60 chars. Unparseable args fall back to a generic line (never throws)
 |---|---|
 | `set_reminder` | `set a reminder "call mom" for 6:00 PM today` / `… in 2 minutes`, plus `, every day` |
 | `set_alarm` | `set an alarm for 5:30 PM ("gym")` |
-| `start_timer` | `start a timer for 10 minutes` |
+| `start_timer` | `start a 10-minute timer` (a hyphenated singular unit: `1-minute`, `90-second`, `2-hour`; `core/.../text/TimerText.kt`) |
 | `add_calendar_event` | `add "Dentist" to your calendar at 3:00 PM tomorrow` |
 | `create_note` | `save a note "Groceries"` (or the body when there is no title) |
 | `open_app` | `open "Spotify"` |
-| `cancel_reminder` | `cancel your reminder "call mom" at 6:00 PM today` (resolved from the store when the card is built) |
+| `cancel_reminder` | `cancel your reminder "call mom" at 6:00 PM today` (resolved from the store when the card is built); repeating: `cancel your repeating reminder "…", all future ones` / scope next: `skip the next one of your reminder "…" (it keeps repeating)` |
+| `edit_reminder` | `change your reminder "call mom" at 6:00 PM today → "call mom" for 9:00 AM tomorrow, every day` (old → new) |
 | `delete_note` | `delete your note "groceries"` (the title, else the body's first line; resolved when the card is built) |
 | `get_app` | `open the Play Store page for "Spotify"` |
 
 ### list_notes / list_reminders
 
 Read-only, `requiresConfirmation = false`. `list_notes` returns newest first: `{"notes":[{id,title,body,created_at}],"total":n}`.
-`list_reminders` returns soonest first: `{"reminders":[{id,text,at,at_epoch_ms,repeat}]}`. The `message` is a short
-spoken summary (e.g. `You have 2 reminders: "call mom" at 6:00 PM today; …`), which ChatController uses as the reply.
+`list_reminders` returns soonest first: `{"reminders":[{id,text,at,at_epoch_ms,repeat,repeat_label,snoozed_until_epoch_ms?}]}`
+(`at` is the next time; `repeat` the rule object or null; `repeat_label` e.g. "every week on Mon, Fri until Dec 31, 2026").
+The `message` is a short spoken summary (e.g. `You have 2 reminders: "call mom" at 6:00 PM today; "stretch" every
+weekday, next at 8:00 AM tomorrow`), which ChatController uses as the reply.
 
 ### cancel_reminder
 
 Resolves the reminder by `id` if given, else by `text` (case-insensitive substring; an exact text match wins) and/or
 `at` (same minute). No match → `not_found`; several → `ambiguous` with `data.candidates`. On success it cancels the
 scheduled alarm and removes the stored reminder (`ReminderEngine.cancel`), returning the reminder JSON plus
-`"cancelled":true`. Text/time matching runs again at invoke time, so the card names what will actually be cancelled
+`"cancelled":true`. `scope` (`"next"` or `"all"`, default `"all"`, anything else → `invalid_args`; both need Allow):
+for a repeating reminder `next` skips only the next occurrence and re-arms the one after it atomically
+(`ReminderEngine.skipNext`); if that was the last one the reminder is removed. For a one-time reminder both scopes cancel it. Text/time matching runs again at invoke time, so the card names what will actually be cancelled
 only if the store didn't change in between; an `id` is stable.
 
 ### delete_note
@@ -107,11 +132,14 @@ nothing. On success it returns the note JSON plus `"deleted":true`; other notes 
 Settings → **Reminders & Notes** (`RemindersNotesActivity`, not exported). Lists upcoming reminders (text, when,
 an Exact / Inexact badge from the current exact-alarm access, and "Missed" if the last notification couldn't be
 shown) and notes (title + one-line preview), each with an empty state. It refreshes when it comes to the front and
-on **Refresh**. **Cancel** / **Delete** dispatch `cancel_reminder` / `delete_note` (`{"id":…}`) through the app's one
+on **Refresh**. A repeating reminder shows its rule ("Repeats every weekday") and its next time. **Edit** opens a
+dialog (text, next time as `YYYY-MM-DD HH:MM`, repeat: doesn't repeat / every day / weekday / week / month) and
+dispatches `edit_reminder` with only the changed fields; **Skip next** (repeating only) dispatches `cancel_reminder`
+with `scope:"next"`; **Cancel** / **Delete all** / note **Delete** dispatch `cancel_reminder` (`scope:"all"`) / `delete_note` through the app's one
 `ToolRegistry` (`ChatSession.tools`), the same approval path as chat: the registry's `ApprovalRequest` is shown as an
 Allow / Not now card on the screen; nothing changes without Allow. The screen runs no timer: it observes the
 registry's `pendingRequests` / `expired`, and an unanswered card turns into "expired, nothing changed". Leaving the
-screen with a card up denies it. No edit screen yet.
+screen with a card up denies it.
 
 ### add_calendar_event
 
@@ -184,4 +212,5 @@ It never declares `USE_EXACT_ALARM`, `QUERY_ALL_PACKAGES`, `REQUEST_INSTALL_PACK
 ## Not in M1 / follow-ups
 
 - An onboarding permission screen (`PermissionRequester`). For now permissions are requested on demand through `PendingAction.Permission`.
-- Reminders & Notes has no edit screen and no paging (first 50 notes, then "and N more").
+- Reminders & Notes has no paging (first 50 notes, then "and N more"). The edit dialog's repeat choice is frequency only (weekly days / until / count come from chat).
+- The chat's offline `IntentParser` doesn't produce `edit_reminder` or typed `repeat` rules; that comes from the model (schema handed to Companion Persona & Chat).

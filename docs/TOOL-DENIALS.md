@@ -36,6 +36,16 @@ permission on any level: `add_calendar_event` hands an `ACTION_INSERT` to the ca
 | cancel_reminder | Already gone | all | ok=false, `not_found` | "I couldn't find that reminder. It may have already gone off." |
 | cancel_reminder | Store write fails | all | ok=false, `internal`; reminder and alarm both kept | "Something went wrong cancelling that reminder." |
 | cancel_reminder | Alarm cancel throws | all | ok=true; the stray alarm finds no reminder and drops itself | "Cancelled your reminder …" |
+| cancel_reminder (scope next) | Bad scope | all | ok=false, `invalid_args`, no card | "Should I skip just the next one or cancel them all?" |
+| cancel_reminder (scope next) | Re-arming the following one throws | all | ok=false, `internal`; the old occurrence and its alarms restored | "Something went wrong cancelling that reminder." |
+| cancel_reminder (scope next) | That was the last one (until / count) | all | ok=true; reminder removed | "Skipped the next one. That was the last one, so the reminder is now cancelled." |
+| set_reminder / edit_reminder | Bad `repeat` (unknown freq, days on non-weekly, bad until / count, until before the first one) | all | ok=false, `invalid_args`, no card, nothing saved | e.g. "I can repeat reminders daily, on weekdays, weekly or monthly." |
+| edit_reminder | Any permission denied | all | edits run; a fire-time denial is handled as for set_reminder (kept, `missed=true`) | "Changed your reminder to …" |
+| edit_reminder | Unknown id / nothing to change | all | ok=false, `not_found` / `no_change`, no card | "I couldn't find that reminder. It may have already gone off." |
+| edit_reminder | Re-arm throws or store write fails | all | ok=false, `internal`; the old reminder and its alarms restored (no half-state) | "I couldn't change that reminder, so it's unchanged. Please try again." |
+| edit_reminder | Reminder gone between card and Allow | all | ok=false, `not_found`; nothing changed | "I couldn't find that reminder. It may have already gone off." |
+| Snooze 10 min / Done (notification) | No approval card by design (user's own tap on our notification) | all | snooze re-arms the same id for now+10 min; done dismisses and clears a snooze; a failure leaves the reminder as it was | (no chat message) |
+| Snooze 10 min (when it fires) | Notifications off / permission revoked by then | all | as set_reminder: kept with `missed=true`, retried on the next re-arm | (no chat message) |
 | set_alarm | No clock app | all | ok=false, `unavailable` + get_app offer (curated Clock) | "I couldn't find a clock app that can set alarms." |
 | set_alarm | SecurityException / other platform error | all | ok=false, `internal` | "The clock app didn't accept that alarm, so no alarm was set. You can set it in the Clock app." |
 | set_alarm | Exact alarms off / notifications off | all | — (the clock app owns the alarm) | |

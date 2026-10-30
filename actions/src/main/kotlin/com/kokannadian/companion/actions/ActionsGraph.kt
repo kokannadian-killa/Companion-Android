@@ -25,6 +25,7 @@ import com.kokannadian.companion.actions.tools.AddCalendarEventTool
 import com.kokannadian.companion.actions.tools.CancelReminderTool
 import com.kokannadian.companion.actions.tools.CreateNoteTool
 import com.kokannadian.companion.actions.tools.DeleteNoteTool
+import com.kokannadian.companion.actions.tools.EditReminderTool
 import com.kokannadian.companion.actions.tools.GetAppTool
 import com.kokannadian.companion.actions.tools.ListNotesTool
 import com.kokannadian.companion.actions.tools.ListRemindersTool
@@ -75,6 +76,7 @@ class ActionsGraph(
             CancelReminderTool(reminderEngine),
             DeleteNoteTool(notes),
             GetAppTool(launcher, appResume, clock),
+            EditReminderTool(reminderEngine),
         )
     }
 

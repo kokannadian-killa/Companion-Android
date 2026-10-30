@@ -25,7 +25,13 @@ class ApprovalPolicyRealToolsTest {
             g.engine.add(Reminder("r1", "call mom", t0 + 3_600_000, createdAtMillis = t0))
             val store = InMemoryAutoApproveStore()
             val reg = ToolRegistry(g.graph.tools, clock = { now }, autoApprove = store)
-            for ((name, args) in listOf(ToolNames.ADD_CALENDAR_EVENT to calendarArgs, ToolNames.CANCEL_REMINDER to """{"id":"r1"}""")) {
+            for (
+            (name, args) in listOf(
+                ToolNames.ADD_CALENDAR_EVENT to calendarArgs,
+                ToolNames.CANCEL_REMINDER to """{"id":"r1"}""",
+                ToolNames.EDIT_REMINDER to """{"id":"r1","text":"call dad"}""",
+            )
+            ) {
                 assertFalse("$name: setAutoApprove(true) must be rejected", reg.setAutoApprove(name, true))
                 store.set(name, true) // tampered store
                 val r = reg.dispatch(name, args)
@@ -34,6 +40,7 @@ class ApprovalPolicyRealToolsTest {
             }
             assertTrue("calendar editor opened without Allow", g.launcher.launched.isEmpty())
             assertNotNull("reminder cancelled without Allow", g.store.get("r1"))
+            assertEquals("reminder edited without Allow", "call mom", g.store.get("r1")!!.text)
         }
 
     @Test fun realToolsExpireAtTwoMinutesAndRunAt1m59() =

@@ -22,9 +22,17 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.time.temporal.ChronoUnit
 
-private fun ReminderEngine.describe(r: Reminder): String {
-    val at = java.time.Instant.ofEpochMilli(r.triggerAtMillis)
-    return "\"${r.text}\" at ${ReminderTime.describe(at, clock.instant(), clock.zone)}${ReminderTime.describeRepeat(r.repeat)}"
+/**
+ * `"call mom" at 6:00 PM today` for a one-time reminder; `"pills" every day, next at 8:00 AM tomorrow` for a repeating
+ * one (rule first, then the next time), plus `, snoozed until 3:10 PM today` when a snooze is pending.
+ */
+internal fun ReminderEngine.describe(r: Reminder): String {
+    val now = clock.instant()
+    val at = ReminderTime.describe(java.time.Instant.ofEpochMilli(r.triggerAtMillis), now, clock.zone)
+    val snooze =
+        r.snoozeAtMillis?.let { ", snoozed until " + ReminderTime.describe(java.time.Instant.ofEpochMilli(it), now, clock.zone) } ?: ""
+    if (!r.repeat.isRepeating) return "\"${r.text}\" at $at$snooze"
+    return "\"${r.text}\" ${ReminderTime.repeatLabel(r.repeat, r.anchorIn(r.zone(clock.zone)))}, next at $at$snooze"
 }
 
 /** list_reminders: read-only list of the pending reminders, soonest first. No approval needed. */
@@ -33,7 +41,8 @@ class ListRemindersTool(
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) : CompanionTool {
     override val name = ToolNames.LIST_REMINDERS
-    override val description = "List the user's upcoming reminders (soonest first), with their ids for cancel_reminder."
+    override val description =
+        "List the user's upcoming reminders (soonest first): text, next time, repeat rule, and ids for edit_reminder / cancel_reminder."
     override val requiresConfirmation = false
     override val parametersJsonSchema = """{"type":"object","properties":{},"required":[]}"""
 
@@ -77,12 +86,32 @@ class CancelReminderTool(
 ) : CompanionTool {
     override val name = ToolNames.CANCEL_REMINDER
     override val description =
-        "Cancel one of the user's reminders, by `id` (preferred, from list_reminders) or by matching its `text` and/or time `at`."
+        "Cancel one of the user's reminders, by `id` (preferred, from list_reminders) or by matching its `text` and/or time `at`. " +
+            "For a repeating reminder, `scope` \"next\" skips only the next one; \"all\" (default) stops it for good."
     override val requiresConfirmation = true
     override val parametersJsonSchema =
         """{"type":"object","properties":{"id":{"type":"string"},""" +
             """"text":{"type":"string","maxLength":500,"description":"Words from the reminder, e.g. \"call mom\""},""" +
-            """"at":{"type":"string","description":"ISO-8601 local date-time of the reminder"}},"required":[]}"""
+            """"at":{"type":"string","description":"ISO-8601 local date-time of the reminder"},""" +
+            """"scope":{"type":"string","enum":["next","all"],"default":"all",""" +
+            """"description":"Repeating reminders: next = skip just the next one, all = cancel every future one"}},"required":[]}"""
+
+    enum class Scope(
+        val wire: String,
+    ) {
+        NEXT("next"),
+        ALL("all"),
+    }
+
+    /** @throws InvalidArgsException */
+    internal fun scopeOf(argsJson: String): Scope {
+        val raw = parseArgs(argsJson).optStringStrict("scope")?.trim()?.takeIf { it.isNotEmpty() } ?: return Scope.ALL
+        return Scope.entries.firstOrNull { it.wire.equals(raw, ignoreCase = true) }
+            ?: throw InvalidArgsException(
+                "Should I skip just the next one or cancel them all?",
+                "scope must be next|all, got $raw",
+            )
+    }
 
     internal sealed interface Match {
         data class One(
@@ -129,7 +158,10 @@ class CancelReminderTool(
     override fun bindForApproval(argsJson: String): ApprovalBinding =
         try {
             when (val m = resolve(argsJson)) {
-                is Match.One -> ApprovalBinding.Bind(JSONObject().put("id", m.reminder.id).toString())
+                is Match.One -> {
+                    val scope = scopeOf(argsJson)
+                    ApprovalBinding.Bind(JSONObject().put("id", m.reminder.id).put("scope", scope.wire).toString())
+                }
                 else -> ApprovalBinding.Reject(noUniqueMatch(m))
             }
         } catch (e: InvalidArgsException) {
@@ -151,7 +183,14 @@ class CancelReminderTool(
     override fun approvalSummary(argsJson: String): String =
         summaryOr("cancel a reminder") {
             when (val m = resolve(argsJson)) {
-                is Match.One -> "cancel your reminder ${engine.describe(m.reminder)}"
+                is Match.One ->
+                    if (scopeOf(argsJson) == Scope.NEXT && m.reminder.repeat.isRepeating) {
+                        "skip the next one of your reminder ${engine.describe(m.reminder)} (it keeps repeating)"
+                    } else if (m.reminder.repeat.isRepeating) {
+                        "cancel your repeating reminder ${engine.describe(m.reminder)}, all future ones"
+                    } else {
+                        "cancel your reminder ${engine.describe(m.reminder)}"
+                    }
                 else -> {
                     val text = parseArgs(argsJson).optText(500, "text", "message")
                     if (text != null) "cancel your reminder ${quoteForCard(text)}" else "cancel a reminder"
@@ -160,6 +199,12 @@ class CancelReminderTool(
         }
 
     override suspend fun invoke(argsJson: String): ToolResult {
+        val scope =
+            try {
+                scopeOf(argsJson)
+            } catch (e: InvalidArgsException) {
+                return Results.invalidArgs(e)
+            }
         val match =
             try {
                 withContext(io) { resolve(argsJson) }
@@ -174,14 +219,49 @@ class CancelReminderTool(
             is Match.One -> {
                 val r = match.reminder
                 val described = engine.describe(r)
+                if (scope == Scope.NEXT && r.repeat.isRepeating) return skipNext(r, described)
                 try {
                     withContext(io) { engine.cancel(r.id) }
                 } catch (e: Exception) {
                     if (e is CancellationException) throw e
                     return Results.error("internal", "Something went wrong cancelling that reminder.", e.message)
                 }
-                Results.success("Cancelled your reminder $described.", r.toJson(engine.clock.zone).put("cancelled", true))
+                Results.success(
+                    "Cancelled your reminder $described.",
+                    r.toJson(engine.clock.zone).put("cancelled", true).put("scope", Scope.ALL.wire),
+                )
             }
+        }
+    }
+
+    private suspend fun skipNext(
+        r: Reminder,
+        described: String,
+    ): ToolResult {
+        val zone = engine.clock.zone
+        val res =
+            try {
+                withContext(io) { engine.skipNext(r.id) }
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                // skipNext is atomic: the reminder and its alarm are as they were.
+                return Results.error("internal", "Something went wrong skipping that reminder, so nothing changed.", e.message)
+            }
+        return when (res) {
+            ReminderEngine.SkipResult.NotFound -> noUniqueMatch(Match.None)
+            is ReminderEngine.SkipResult.Ended ->
+                Results.success(
+                    "Skipped $described. That was the last one, so the reminder is now cancelled.",
+                    r.toJson(zone).put("cancelled", true).put("scope", Scope.NEXT.wire),
+                )
+            is ReminderEngine.SkipResult.Skipped ->
+                Results.success(
+                    "Skipped the next one. Your reminder is now ${engine.describe(res.next)}.",
+                    res.next
+                        .toJson(zone)
+                        .put("skipped_at_epoch_ms", r.triggerAtMillis)
+                        .put("scope", Scope.NEXT.wire),
+                )
         }
     }
 }

@@ -96,7 +96,7 @@ About 15 minutes. Any Android version.
 | 13 | Type **make a note: buy oat milk** | A card saying what she'll do, with **Allow** and **Not now**. Nothing is saved yet. Maya holds up a card (the **asking** pose), and it looks right, with nothing cut off. | Any | ☐ PASS ☐ FAIL |
 | 14 | Tap **Not now**. Then type **what notes do I have?** | She says kindly that she didn't do it. The notes answer comes right away with no card, and "buy oat milk" is **not** there. She's back to her normal pose. | Any | ☐ PASS ☐ FAIL |
 | 15 | Type **make a note: buy oat milk** again and tap **Allow**. Then type **what notes do I have?** | "buy oat milk" is listed **once**. | Any | ☐ PASS ☐ FAIL |
-| 16 | Type **set a timer for 1 minute**. When the card shows, tap **Allow** twice quickly. | The Clock app shows **one** 1-minute timer, not two. | Any | ☐ PASS ☐ FAIL |
+| 16 | Type **set a timer for 1 minute**. When the card shows, tap **Allow** twice quickly. | The card reads **Want me to start a 1-minute timer? Tap Allow.**, and that text is **not** also a chat bubble above it. The Clock app shows **one** 1-minute timer, not two, and she says **Started a 1-minute timer.** (or similar). | Any | ☐ PASS ☐ FAIL |
 | 17 | Open **Settings › Reminders & Notes** and tap **Delete** next to "buy oat milk". | It always asks first (**Quick check: …?**), even though notes need no permission. After you confirm, the note is gone. Back in the chat, **what notes do I have?** no longer lists it. (There's no chat command to delete a note yet.) | Any | ☐ PASS ☐ FAIL |
 | 18 | Type **make a note: expiry test**. Don't tap anything. Leave the app open and wait **2 minutes 10 seconds**. | The card disappears by itself and she says something like **"I didn't hear back in time, so I didn't … Want me to ask again?"** **what notes do I have?** doesn't list "expiry test". | Any | ☐ PASS ☐ FAIL |
 | 19 | Type **make a note: expiry test 2**. When the card shows, press Home. Wait 2½ minutes, then reopen Companion. | The card is gone (or disappears within a few seconds), and "expiry test 2" was **not** saved. If the card is still there and you tap **Allow**, nothing is saved and she says she waited too long. | Any | ☐ PASS ☐ FAIL |
@@ -208,7 +208,7 @@ notification instead of doing nothing.
 
 | # | Do | You should see | Android | Result |
 |---|---|---|---|---|
-| 70 | In Companion, open **Settings › Permissions** and turn on **Show Maya on your home screen**. Follow the steps: on **Display over other apps**, find Companion, turn it on and come back. If notifications are off, she asks for them first. | The switch says **On: she's on your home screen (pauses while this app is open)**. A **Maya is on your home screen** notification appears, with **Hide** and **Stop**. | Any | ☐ PASS ☐ FAIL |
+| 70 | In Companion, open **Settings › Permissions** and turn on **Show Maya on your home screen**. Follow the steps: on **Display over other apps**, find Companion, turn it on and come back. If notifications are off, she asks for them first. | The switch says **On: Maya is on your home screen (pauses while this app is open)**. A **Maya is on your home screen** notification appears, with **Hide** and **Stop**. | Any | ☐ PASS ☐ FAIL |
 | 71 | Press Home and watch for 30 seconds. | Maya walks along the bottom of the screen, animated and family-friendly. Apps and the keyboard still work under her. | Any | ☐ PASS ☐ FAIL |
 | 72 | Tap Maya once. | The chat opens within about a second (there's a short pause while Android waits for a possible double-tap). On Android 14/15, a **Tap to open the chat** notification may appear instead: tap it and the chat opens. Write which happened. | Any (fallback: 14–15) | ☐ PASS ☐ FAIL — direct / via notification |
 | 73 | Go Home and repeat the single tap **5 times**, going back Home each time. | Every tap ends in the chat, either directly or by tapping **Tap to open the chat**. Write how many of the 5 needed the notification. A notification that appears and then vanishes when the chat opens is fine (that's the 3-second safety net on a slow phone). | 14–15 (others: just count) | ☐ PASS ☐ FAIL — via notification: __/5 |
@@ -320,6 +320,24 @@ Do this **last**. It clears Companion's data (chat, notes, reminders and reports
   happen to chat that long.
 - **Buying the full version.** Only the Play closed test has billing (see the note at the top).
 - **A "Don't ask again" switch.** There isn't one. Step 48 only checks that the calendar never offers one.
+
+## F. Repeating reminders, editing, Snooze and Done
+
+Any Android version. About 20 minutes. In M1 the chat can't make a reminder repeat by itself yet, so step 76 makes one
+repeat from **Settings → Reminders & Notes**. Keep notifications **on**.
+
+| # | What to do | What you should see | Result |
+|---|---|---|---|
+| 76 | In the chat type **remind me in 3 minutes to stretch**, **Allow**. Open **Settings → Reminders & Notes** and tap **Edit** under "stretch". Leave the text and time, choose **Every day**, tap **Save**. | A card asks **change your reminder "stretch" … → "stretch" for …, every day?** (old → new). Tap **Not now**: nothing changes. Tap **Edit** again, **Every day**, **Save**, **Allow**: the row now says **Repeats every day**. | ☐ PASS ☐ FAIL |
+| 77 | Wait for the stretch notification. Then go back to **Reminders & Notes**. | The notification arrives on time (or within an hour without Alarms & reminders). Afterwards "stretch" is **still listed**, for the same time **tomorrow**, still "Repeats every day". | ☐ PASS ☐ FAIL |
+| 78 | When a reminder notification shows, check its buttons. Tap **Snooze 10 min**. | It has **Snooze 10 min** and **Done**. Snooze makes it go away **without** any Allow card, and it comes back about 10 minutes later (up to an hour late without Alarms & reminders). A repeating one is still listed for its next normal time. | ☐ PASS ☐ FAIL |
+| 79 | When it comes back, tap **Done**. | The notification goes away with no card and doesn't come back. A repeating reminder is still listed for its next time; a one-time reminder is gone from the list. | ☐ PASS ☐ FAIL |
+| 80 | In **Reminders & Notes**, tap **Skip next** under "stretch", **Allow**. | Its next time moves on by one day; it still says "Repeats every day". | ☐ PASS ☐ FAIL |
+| 81 | Tap **Edit**, change the time (for example to tomorrow 09:00) and choose **Every weekday**, **Save**, **Allow**. Then tap **Edit**, choose **Doesn't repeat**, **Save**, **Allow**. | After the first: "Repeats every weekday", next time on a weekday at 09:00. After the second: no "Repeats" line, one-time at the same next time. Typing a time like **tomorrow** in the time box shows "Use a date and time like 2026-10-30 08:00." and no card. | ☐ PASS ☐ FAIL |
+| 82 | Make "stretch" **Every day** again. In the chat type **what are my reminders?** | The list says "stretch" **every day, next at** … (the rule and the next time). | ☐ PASS ☐ FAIL |
+| 83 | Turn the phone **off** for longer than one day (or, with Alarms & reminders on, set the phone's date one day ahead in Settings), then turn it on / set it back to automatic. | **One** "Missed reminder" notification for stretch ("… (was due …)"), **not** one per missed day. Reminders & Notes still lists it for its next future time. | ☐ PASS ☐ FAIL |
+| 84 | **Settings → System → Date & time**: change the time zone (for example to Toronto), then open Reminders & Notes. Change it back afterwards. | "stretch" is still at the **same clock time** (for example 9:00 AM) in the new zone. | ☐ PASS ☐ FAIL |
+| 85 | Tap **Delete all** under "stretch", **Not now**, then **Delete all**, **Allow**. | After Not now it's still there. After Allow it's gone and no more stretch notifications come. | ☐ PASS ☐ FAIL |
 
 ## How to send results back
 
