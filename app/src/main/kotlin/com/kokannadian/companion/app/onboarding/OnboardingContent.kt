@@ -30,7 +30,7 @@ sealed class OnboardingPage(val pose: AvatarState, val title: String, val body: 
             Capability("⏰", "Set reminders"),
             Capability("🔔", "Set alarms"),
             Capability("⏱️", "Start timers"),
-            Capability("📅", "Check and add calendar events"),
+            Capability("📅", "Add events to your calendar"),
             Capability("📝", "Take notes"),
             Capability("📱", "Open your apps"),
         )
