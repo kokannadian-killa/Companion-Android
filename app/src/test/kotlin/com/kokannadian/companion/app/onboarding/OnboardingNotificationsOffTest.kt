@@ -70,7 +70,9 @@ class OnboardingNotificationsOffTest {
     }
 
     @Test fun appBlockedWithChannelStillOnShowsTheStepThatOpensSettings() {
-        nm.createNotificationChannel(NotificationChannel(CompanionPermission.REMINDERS_CHANNEL_ID, "Reminders", NotificationManager.IMPORTANCE_HIGH))
+        nm.createNotificationChannel(
+            NotificationChannel(CompanionPermission.REMINDERS_CHANNEL_ID, "Reminders", NotificationManager.IMPORTANCE_HIGH),
+        )
         shadowOf(nm).setNotificationsEnabled(false)
         launch()
         assertEquals(PermissionStatus.DENIED, requester.status(CompanionPermission.NOTIFICATIONS))
@@ -94,7 +96,9 @@ class OnboardingNotificationsOffTest {
     }
 
     @Test fun remindersChannelBlockedAlsoShowsTheStep() {
-        nm.createNotificationChannel(NotificationChannel(CompanionPermission.REMINDERS_CHANNEL_ID, "Reminders", NotificationManager.IMPORTANCE_NONE))
+        nm.createNotificationChannel(
+            NotificationChannel(CompanionPermission.REMINDERS_CHANNEL_ID, "Reminders", NotificationManager.IMPORTANCE_NONE),
+        )
         launch()
         assertEquals(PermissionStatus.DENIED, requester.status(CompanionPermission.NOTIFICATIONS))
         assertTrue("API $sdk", OnboardingPage.Notifications in pages())
