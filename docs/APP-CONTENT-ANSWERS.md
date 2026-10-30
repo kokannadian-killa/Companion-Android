@@ -4,7 +4,9 @@
 
 Written 2026-10-30 (America/Edmonton) against `main` @ `c8d50f5`. **Re-checked at `cc5c809`** (2026-10-30, about 11:10 MDT, after #144, #150, #157 and #164): §1.1 and §1.2 line numbers, §11, §12 and §14.4. No answer changes; the one new permission, `ACCESS_NETWORK_STATE`, is normal and needs no form (§14.4). PC/13161072, PC/9214102, PC/13392821 and PC/9859655 were re-read with `curl` then, and the quotes below are still on them. Every Help page was read live on 2026-10-30 with `curl` (copies are in `/tmp/app-content/`).
 
-**Re-checked at `c04b0d8`** (2026-10-30, about 15:30 MDT, after #143 device guards; #194 and #196 still **open** on GitHub): see §17. **No answer changes.** Line numbers in §1.2 ("Unrestricted internet", "Which build to rate") and §14.4 refreshed for `c04b0d8`. #194 (TTS audio never stored) and #196 (AI-written label) are described only as **[PENDING #194]** and **[PENDING #196]**, never as live.
+**Re-checked at `c04b0d8`** (2026-10-30, about 15:30 MDT, after #143 device guards; #194 and #196 still **open** on GitHub): see §17. **No answer changes.** Line numbers in §1.2 ("Unrestricted internet", "Which build to rate") and §14.4 refreshed for `c04b0d8`. #194 (TTS audio never stored) and #196 (AI-written label) were then described only as pending, never as live.
+
+**Update at `2506457`** (2026-10-30, about 16:20 MDT): #194 **merged** as `2506457`, so its marker is flipped in §17 (tests and VOICE.md only; **no answer changes**). #196 is still **[PENDING #196]**.
 
 **Conventions**
 - **[UNVERIFIED]**: anything we can't see without a Console login, including the IARC questions themselves, or anything Google doesn't state publicly.
@@ -306,9 +308,9 @@ No location, contacts, calendar, SMS, call log, accessibility, `QUERY_ALL_PACKAG
 12. FGS (§11, **C13**).
 13. Permissions Declaration Form, only if prompted (§12, §13).
 
-## 17. Re-check at `c04b0d8` (2026-10-30): #143 merged, #194 and #196 pending
+## 17. Re-check at `c04b0d8` (2026-10-30), updated at `2506457`: #143 and #194 merged, #196 pending
 
-**State on GitHub (`gh pr view`, 2026-10-30, about 15:25 MDT):** #143 (device guards) **merged** as `f7933b7`. #194 (TTS audio never stored) **OPEN**. #196 (AI-written label on reminders and notes) **OPEN**. Only what is on `main` @ `c04b0d8` is described as built. Everything from #194 and #196 is marked **[PENDING #194]** or **[PENDING #196]**.
+**State on GitHub (`gh pr view`, 2026-10-30, about 15:25 MDT):** #143 (device guards) **merged** as `f7933b7`. #194 (TTS audio never stored) **OPEN**. #196 (AI-written label on reminders and notes) **OPEN**. Only what is on `main` @ `c04b0d8` is described as built. Everything from #194 and #196 was then marked pending. **Update (`gh pr view`, 2026-10-30, about 16:20 MDT):** #194 **merged** as `2506457`; its rows below now describe the guard on `main`. #196 is still **OPEN**.
 
 **What #143 put on `main`** (all in `chat/src/main/kotlin/com/kokannadian/companion/chat/llm/DeviceGuards.kt` unless noted):
 - `StorageCheck` (`:12-36`): what's left to download plus `MARGIN_BYTES` (`:14`, 200 MB) must be free before a download attempt (`ModelSetup.kt:159`, checked in `download`, `ModelSetup.kt:174`). Free space comes from `StorageManager.getAllocatableBytes`, or `StatFs` as a fallback (`app/.../chat/ChatSession.kt:234-235`).
@@ -318,7 +320,7 @@ No location, contacts, calendar, SMS, call log, accessibility, `QUERY_ALL_PACKAG
 - **No manifest or Gradle change:** `git diff f7933b7^1 f7933b7 -- '*AndroidManifest.xml' '*.gradle.kts'` is empty.
 - **Nothing is sent:** the values are used in memory for the decision. The report code (`chat/.../report/`) doesn't reference `LoadMarker`, `DeviceMemory`, `totalMem` or `availMem` (`git grep` at `c04b0d8`).
 
-**What `main` does with TTS audio today (no #194 needed for this):** the system voice calls `TextToSpeech.speak` (`voice/.../android/AndroidTtsEngine.kt:24`). Piper streams `generateWithCallback` chunks (`voice/.../android/PiperTtsEngine.kt:120`) to an `AudioTrack` in `MODE_STREAM` (`:186`). `git grep` over every `src/main` at `c04b0d8` finds no `synthesizeToFile`, `MediaRecorder`, `GeneratedAudio` or `MODE_STATIC`. **[PENDING #194]:** a static and a Robolectric test that would fail if audio were ever written to storage. It is tests and VOICE.md only, so it changes no answer when it merges.
+**What `main` does with TTS audio today (no #194 needed for this):** the system voice calls `TextToSpeech.speak` (`voice/.../android/AndroidTtsEngine.kt:24`). Piper streams `generateWithCallback` chunks (`voice/.../android/PiperTtsEngine.kt:120`) to an `AudioTrack` in `MODE_STREAM` (`:186`). `git grep` over every `src/main` at `c04b0d8` finds no `synthesizeToFile`, `MediaRecorder`, `GeneratedAudio` or `MODE_STATIC`. **#194 (merged as `2506457`): the guard is on `main`.** `voice/src/test/kotlin/com/kokannadian/companion/voice/TtsNeverStoredTest.kt` scans `app/src/main`, `voice/src/main` and `core/src/main` with comments stripped (`:34`) and fails on `synthesizeToFile`, `MediaRecorder`, `GeneratedAudio`, `MODE_STATIC` and the other audio sinks (`:44`, patterns at `:121-126`). It also fails on a file write in code that speaks (`:65`), or if either engine changes its play-only shape (`:72`), and it checks its patterns against planted examples (`:82`). `app/src/test/kotlin/com/kokannadian/companion/app/chat/TtsNeverStoredRuntimeTest.kt` (Robolectric) speaks a reply on the system voice and on the Piper path (which falls back to the system voice on the JVM) and asserts that `synthesizeToFile` is never called and no app file appears or changes (`:93`, `:105`, `:111`, `:131`). Described in `docs/VOICE.md:328-356`. It is tests and docs only (`git diff 2506457^1 2506457 --stat`), so **no answer changes**.
 
 **[PENDING #196]:** a stored `ai_written` flag on reminders and notes the model creates, and a visible label in the list and the reminder notification. Not on `main`; the app shows no such label today. The flag would sit in the same app-private JSON files as the reminder and note text, which are already "not collected" (DATA_SAFETY §3, Other user-generated content).
 
@@ -350,7 +352,7 @@ No location, contacts, calendar, SMS, call log, accessibility, `QUERY_ALL_PACKAG
 | App info and performance › **Crash logs** | **No** (still **No**) | `LoadMarker` counts app deaths while loading, which is close to DS help's *"number of times your app has crashed"*. It stays in an app-private, no-backup file (`ChatSession.kt:178`, `DeviceGuards.kt:141-152`) and is never sent, so under "only processed locally" it isn't collected. DATA_SAFETY §5g |
 | App info and performance › **Diagnostics** | **No** (still **Yes**, only via emailed reports) | Total and free RAM and free storage are read on the device (`ChatSession.kt:234-240`) and used in memory only. Reports don't include them (above) |
 | **Device or other IDs** | **No** (still **No**) | The guards read no identifier; `isLowRamDevice` is a device class, not an ID |
-| **Audio** (voice recordings, other audio files) | **No** (still **No**) | TTS output is played, not stored or sent (`AndroidTtsEngine.kt:24`, `PiperTtsEngine.kt:120`, `:186`). It isn't user-created or user-provided audio either. **[PENDING #194]** adds the test guard only |
+| **Audio** (voice recordings, other audio files) | **No** (still **No**) | TTS output is played, not stored or sent (`AndroidTtsEngine.kt:24`, `PiperTtsEngine.kt:120`, `:186`). It isn't user-created or user-provided audio either. Guarded on `main` since #194 (`2506457`): `TtsNeverStoredTest.kt:44`, `TtsNeverStoredRuntimeTest.kt:93`, `:111` |
 | App activity › **Other user-generated content** | **No** (still **No**) | **[PENDING #196]**: the `ai_written` flag would stay in the app-private reminder and note files, which are never transmitted |
 | Encryption in transit, deletion, account | **No** | No new collected data, no account (DATA_SAFETY §2, §8) |
 
