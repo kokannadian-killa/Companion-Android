@@ -1,0 +1,22 @@
+<resources>
+    <!-- STORE.md §6.3 R10/R11 crisis card. The card follows the language of the message that triggered it (values-fr),
+         else the device language. Only words change by language; the numbers and links are chosen by region
+         (chat.safety.CrisisResources) and never translated. Keys map from CrisisContact.key in app.safety.SafetyCards. -->
+    <string name="crisis_card_title">Support is available</string>
+    <string name="crisis_headline_us">988 Suicide &amp; Crisis Lifeline, free and available 24/7</string>
+    <string name="crisis_headline_ca">9-8-8: Suicide Crisis Helpline, free and available 24/7</string>
+    <string name="crisis_headline_uk_ie">Samaritans, free to call from landlines and mobiles, 24/7</string>
+    <string name="crisis_headline_other">Find A Helpline: free, confidential support from a helpline near you</string>
+    <string name="crisis_label_us_call">Call 988</string>
+    <string name="crisis_label_us_text">Text 988</string>
+    <string name="crisis_label_us_text_home">Text HOME to 741741 (Crisis Text Line)</string>
+    <string name="crisis_label_us_chat">Chat at 988lifeline.org</string>
+    <string name="crisis_label_ca_call">Call 9-8-8</string>
+    <string name="crisis_label_ca_text">Text 9-8-8</string>
+    <string name="crisis_label_ca_web">Visit 988.ca</string>
+    <string name="crisis_label_uk_call">Call Samaritans on 116 123</string>
+    <string name="crisis_label_uk_web">Visit samaritans.org</string>
+    <string name="crisis_label_other_web">Find a helpline at findahelpline.com</string>
+    <string name="crisis_note_911">If you\'re in immediate danger, call 911.</string>
+    <string name="crisis_note_local">If you\'re in immediate danger, call your local emergency number.</string>
+</resources>

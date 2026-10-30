@@ -13,6 +13,8 @@ import com.kokannadian.companion.app.settings.CompanionSettings
 import com.kokannadian.companion.chat.ChatController
 import com.kokannadian.companion.chat.EchoLlmBackend
 import com.kokannadian.companion.chat.PersonaPrompt
+import com.kokannadian.companion.chat.llm.LlmEngine
+import com.kokannadian.companion.chat.safety.LlmYesNoCrisisCheck
 import com.kokannadian.companion.chat.compliance.AiNoticeSchedule
 import com.kokannadian.companion.chat.report.ReportStore
 import com.kokannadian.companion.chat.report.ReportsRepository
@@ -75,6 +77,12 @@ class ChatSession private constructor(
     /** R2/R3: AI banner at the start of each session and again every 2h45m of continuous use. */
     private val aiNotice = AiNoticeSchedule(safety)
 
+    /**
+     * The loaded on-device engine (llama.cpp), once native inference is wired in; null until then. Used only for the
+     * crisis second check, which treats null or not-loaded as "show the card".
+     */
+    @Volatile var localEngine: LlmEngine? = null
+
     /** Mirrors the opt-in flirting toggle for [ChatController]'s scripted lines (off until settings load). */
     @Volatile private var flirtingOn = false
 
@@ -95,6 +103,8 @@ class ChatSession private constructor(
             clock = SystemClock::elapsedRealtime,
             expiryScope = scope, // observes the registry's expiries: the card goes away even with no chat screen open
             onCrisisCard = { safety.increment() }, // R13: a count only
+            // R9b: the on-device model answers yes/no on borderline hits; with no model loaded it escalates (fails closed).
+            crisisSecondCheck = LlmYesNoCrisisCheck.onDevice(engine = { localEngine }),
         )
 
     /**

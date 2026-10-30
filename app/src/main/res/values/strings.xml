@@ -1,4 +1,5 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <!-- Only the crisis card (strings_crisis.xml) has a French translation so far; the rest of the app is English. -->
     <!-- Working name; final store name TBD by Ko -->
     <string name="app_name">Companion</string>
     <!-- Approval card buttons (lead decision): "Not now" is the deny path. Also used on permission cards. -->

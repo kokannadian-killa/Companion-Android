@@ -1,0 +1,21 @@
+<resources>
+    <!-- French crisis card (STORE.md §6.3 R10/R11). Only the crisis card is translated so far; numbers and links stay
+         chosen by region. Pending native-speaker review (see docs/COMPLIANCE.md, "Safety follow-ups"). -->
+    <string name="crisis_card_title">Du soutien est disponible</string>
+    <string name="crisis_headline_us">988 Suicide &amp; Crisis Lifeline (États-Unis), gratuite et disponible 24 h sur 24, 7 jours sur 7</string>
+    <string name="crisis_headline_ca">9-8-8 : Ligne d\'aide en cas de crise de suicide, gratuite et disponible 24 h sur 24, 7 jours sur 7</string>
+    <string name="crisis_headline_uk_ie">Samaritans, appel gratuit depuis un fixe ou un mobile, 24 h sur 24, 7 jours sur 7</string>
+    <string name="crisis_headline_other">Find A Helpline : du soutien gratuit et confidentiel auprès d\'une ligne d\'écoute près de chez toi</string>
+    <string name="crisis_label_us_call">Appeler le 988</string>
+    <string name="crisis_label_us_text">Texter le 988</string>
+    <string name="crisis_label_us_text_home">Texter HOME au 741741 (Crisis Text Line, en anglais)</string>
+    <string name="crisis_label_us_chat">Clavarder sur 988lifeline.org</string>
+    <string name="crisis_label_ca_call">Appeler le 9-8-8</string>
+    <string name="crisis_label_ca_text">Texter le 9-8-8</string>
+    <string name="crisis_label_ca_web">Visiter 988.ca</string>
+    <string name="crisis_label_uk_call">Appeler les Samaritans au 116 123</string>
+    <string name="crisis_label_uk_web">Visiter samaritans.org</string>
+    <string name="crisis_label_other_web">Trouver une ligne d\'écoute sur findahelpline.com</string>
+    <string name="crisis_note_911">Si tu es en danger immédiat, appelle le 911.</string>
+    <string name="crisis_note_local">Si tu es en danger immédiat, appelle ton numéro d\'urgence local.</string>
+</resources>

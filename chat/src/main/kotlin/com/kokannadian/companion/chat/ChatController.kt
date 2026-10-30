@@ -9,6 +9,7 @@ import com.kokannadian.companion.chat.llm.ToolCallParser
 import com.kokannadian.companion.chat.persona.PersonaLines
 import com.kokannadian.companion.chat.report.ReplyContext
 import com.kokannadian.companion.chat.safety.CrisisDetector
+import com.kokannadian.companion.chat.safety.CrisisLanguage
 import com.kokannadian.companion.chat.safety.CrisisLevel
 import com.kokannadian.companion.chat.safety.CrisisSecondCheck
 import com.kokannadian.companion.chat.safety.KeywordReplySafety
@@ -62,6 +63,11 @@ data class UiMessage(
      * recorded in the model history, reports, memory or logs.
      */
     val sensitive: Boolean = false,
+    /**
+     * For a [SystemCard.CRISIS] card: the language its words and line labels are shown in ("en" or "fr"), from the
+     * message that triggered it, else the device language (STORE.md §6.3 R10/R11). The numbers stay by region.
+     */
+    val language: String? = null,
 ) {
     val reportable: Boolean get() = !fromUser && !streaming && !note && system == null
 }
@@ -175,6 +181,8 @@ class ChatController(
     private val crisisSecondCheck: CrisisSecondCheck = CrisisSecondCheck.ESCALATE,
     /** R13: called once per crisis card shown (the app keeps only a count). Never receives the text. */
     private val onCrisisCard: () -> Unit = {},
+    /** Device language (e.g. "fr"): the crisis card's language when the triggering message's can't be told. */
+    private val deviceLanguage: () -> String = { java.util.Locale.getDefault().language },
 ) : ChatEngine {
     private val _state = MutableStateFlow(ChatUiState())
     val state: StateFlow<ChatUiState> = _state.asStateFlow()
@@ -244,9 +252,34 @@ class ChatController(
     suspend fun isCrisis(text: String): Boolean =
         when (crisisDetector.detect(text)) {
             CrisisLevel.CRISIS -> true
-            CrisisLevel.BORDERLINE -> crisisSecondCheck.confirm(text)
+            CrisisLevel.BORDERLINE -> secondCheck(text.trim())
             CrisisLevel.NONE -> safety.review(text, "") is SafetyVerdict.Support
         }
+
+    /**
+     * R9b on a borderline hit. The app asks once before the paywall and [send] asks again for the same text, so the
+     * answer is reused once (in memory only) instead of running the model twice and risking two different answers.
+     */
+    private suspend fun secondCheck(text: String): Boolean {
+        lastSecondCheck?.let { (t, answer) ->
+            if (t == text) {
+                lastSecondCheck = null
+                return answer
+            }
+        }
+        val answer =
+            try {
+                crisisSecondCheck.confirm(text)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                true // never fail open
+            }
+        lastSecondCheck = text to answer
+        return answer
+    }
+
+    @Volatile private var lastSecondCheck: Pair<String, Boolean>? = null
 
     /** R2/R3: the app's system banner ("You're chatting with an AI, not a person..."), shown before the next reply. */
     fun showAiNotice(text: String = ComplianceCopy.AI_NOTICE_BANNER) {
@@ -465,7 +498,7 @@ class ChatController(
         try {
             // A crisis turn gets the Support reply; don't run tools or the LLM for it.
             val crisisNow = userText.isNotEmpty() && updateSupportMode(userText)
-            if (crisisNow) return showCrisisResponse()
+            if (crisisNow) return showCrisisResponse(userText)
             val produced =
                 if (crisisNow) {
                     Draft("")
@@ -486,10 +519,10 @@ class ChatController(
                     produced
                 }
             // R9c: a reply with self-harm methods, how-to or encouragement is never shown; the crisis card replaces it.
-            if (SelfHarmOutputFilter.blocks(draft.text)) return showCrisisResponse()
+            if (SelfHarmOutputFilter.blocks(draft.text)) return showCrisisResponse(userText)
             val verdict = review(userText, draft.text)
             // A crisis only the reply review caught gets the card once; in support mode the plain support line is enough.
-            if (verdict is SafetyVerdict.Support && !crisisThisSession) return showCrisisResponse()
+            if (verdict is SafetyVerdict.Support && !crisisThisSession) return showCrisisResponse(userText)
             // R4: never claims to be human; a direct "are you real?" always gets an honest AI answer.
             final = KeywordReplySafety.replacementOf(verdict) ?: AiHonesty.enforce(userText, draft.text)
             val source = if (verdict != SafetyVerdict.Allow || draft !== produced) ReplyContext.MODEL_PERSONA else turnSource
@@ -683,20 +716,22 @@ class ChatController(
         lastUserText = null
         val id = nextId++
         _state.update { it.copy(messages = it.messages + UiMessage(id, fromUser = true, text = text, sensitive = true)) }
-        return showCrisisResponse()
+        return showCrisisResponse(text)
     }
 
     /** R10: fixed supportive line + crisis card (system UI), flirting off for the rest of the session. Repeats show it again. */
-    private suspend fun showCrisisResponse(): String {
+    private suspend fun showCrisisResponse(trigger: String): String {
         busy(true)
         val repeat = crisisThisSession
         crisisThisSession = true
         supportLeft = supportTurns
-        val line = if (repeat) ComplianceCopy.CRISIS_LINE_REPEAT else ComplianceCopy.CRISIS_LINE
+        // The card follows the triggering message's language (else the device's); in memory only, never stored.
+        val language = CrisisLanguage.resolve(trigger, deviceLanguage())
+        val line = ComplianceCopy.crisisLine(language, repeat)
         val id = nextId++
         _state.update {
             it.copy(
-                messages = it.messages + UiMessage(id, fromUser = false, text = line, system = SystemCard.CRISIS),
+                messages = it.messages + UiMessage(id, fromUser = false, text = line, system = SystemCard.CRISIS, language = language),
                 supportMode = true,
                 crisisThisSession = true,
             )

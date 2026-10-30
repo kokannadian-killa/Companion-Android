@@ -3,8 +3,11 @@ package com.kokannadian.companion.app.safety
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
+import android.content.res.Resources
 import android.net.Uri
 import android.telephony.TelephonyManager
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,6 +25,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.kokannadian.companion.R
 import com.kokannadian.companion.chat.SystemCard
 import com.kokannadian.companion.chat.UiMessage
 import com.kokannadian.companion.chat.safety.CrisisContact
@@ -34,7 +38,7 @@ import java.util.Locale
 fun SystemCardItem(message: UiMessage) {
     when (message.system) {
         SystemCard.AI_NOTICE -> AiNoticeBanner(message.text)
-        SystemCard.CRISIS -> CrisisCard(message.text)
+        SystemCard.CRISIS -> CrisisCard(message.text, message.language)
         null -> Unit
     }
 }
@@ -57,30 +61,93 @@ fun AiNoticeBanner(text: String) {
 
 /**
  * R10/R11: the crisis card. System styling (not the companion's bubble, avatar or voice), the fixed supportive line,
- * then tap-to-call / tap-to-text / link buttons for the device region's bundled lines. Works offline.
+ * then tap-to-call / tap-to-text / link buttons for the device region's bundled lines. Works offline. The words and
+ * line labels follow [language] (the triggering message's language, else the device's; values/ or values-fr/); the
+ * numbers and links are always the region's.
  */
 @Composable
-fun CrisisCard(line: String) {
+fun CrisisCard(
+    line: String,
+    language: String? = null,
+) {
     val context = LocalContext.current
     val set = remember { crisisResourcesFor(context) }
+    val text = remember(language, set) { CrisisCardText.of(localizedResources(context, language), set) }
     Card(
         Modifier.fillMaxWidth().padding(vertical = 6.dp).testTag("crisis-card"),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                "Support is available",
+                text.title,
                 Modifier.semantics { heading() },
                 style = MaterialTheme.typography.titleMedium,
             )
             Text(line, style = MaterialTheme.typography.bodyMedium)
-            Text(set.headline, style = MaterialTheme.typography.bodyMedium)
-            set.contacts.forEach { c ->
-                OutlinedButton(onClick = { open(context, c) }, Modifier.fillMaxWidth()) { Text(c.label) }
+            Text(text.headline, style = MaterialTheme.typography.bodyMedium)
+            set.contacts.zip(text.labels).forEach { (c, label) ->
+                OutlinedButton(onClick = { open(context, c) }, Modifier.fillMaxWidth()) { Text(label) }
             }
-            Text(set.emergencyNote, style = MaterialTheme.typography.bodySmall)
+            Text(text.emergencyNote, style = MaterialTheme.typography.bodySmall)
         }
     }
+}
+
+/** The crisis card's words in one language; [labels] line up with [CrisisResourceSet.contacts]. */
+data class CrisisCardText(
+    val title: String,
+    val headline: String,
+    val labels: List<String>,
+    val emergencyNote: String,
+) {
+    companion object {
+        fun of(
+            res: Resources,
+            set: CrisisResourceSet,
+        ): CrisisCardText =
+            CrisisCardText(
+                title = res.getString(R.string.crisis_card_title),
+                headline = res.getString(headlineRes(set.region)),
+                labels = set.contacts.map { c -> labelRes(c.key)?.let(res::getString) ?: c.label },
+                emergencyNote = res.getString(if (set.region == "US" || set.region == "CA") R.string.crisis_note_911 else R.string.crisis_note_local),
+            )
+
+        @StringRes
+        fun headlineRes(region: String): Int =
+            when (region) {
+                "US" -> R.string.crisis_headline_us
+                "CA" -> R.string.crisis_headline_ca
+                "UK_IE" -> R.string.crisis_headline_uk_ie
+                else -> R.string.crisis_headline_other
+            }
+
+        /** [CrisisContact.key] -> its label string; null for an unknown key (the English label is shown). */
+        @StringRes
+        fun labelRes(key: String): Int? =
+            when (key) {
+                "us_call" -> R.string.crisis_label_us_call
+                "us_text" -> R.string.crisis_label_us_text
+                "us_text_home" -> R.string.crisis_label_us_text_home
+                "us_chat" -> R.string.crisis_label_us_chat
+                "ca_call" -> R.string.crisis_label_ca_call
+                "ca_text" -> R.string.crisis_label_ca_text
+                "ca_web" -> R.string.crisis_label_ca_web
+                "uk_call" -> R.string.crisis_label_uk_call
+                "uk_web" -> R.string.crisis_label_uk_web
+                "other_web" -> R.string.crisis_label_other_web
+                else -> null
+            }
+    }
+}
+
+/** [context]'s resources in [language] ("fr", "en"); null = as the device is set. */
+fun localizedResources(
+    context: Context,
+    language: String?,
+): Resources {
+    if (language.isNullOrBlank()) return context.resources
+    val config = Configuration(context.resources.configuration).apply { setLocale(Locale.forLanguageTag(language)) }
+    return context.createConfigurationContext(config).resources
 }
 
 /** R11: bundled lines by device region (Locale country, then SIM country; no permission, no network). */
