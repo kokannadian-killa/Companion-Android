@@ -49,6 +49,14 @@ class PersonaLines(
         const val SETTINGS_COULDNT_OPEN =
             "I couldn't open Settings on this phone, so I haven't set it. " +
                 "You can turn on Reminders for Companion in your phone's Settings, then ask me again."
+
+        /**
+         * Like [SETTINGS_COULDNT_OPEN], for when it's the app's notifications that are off: no Settings screen opened, nothing
+         * was set and nothing will retry. Persona's wording. Not mapped to an outcome yet; Actions wires it in a follow-up.
+         */
+        const val SETTINGS_COULDNT_OPEN_NOTIFICATIONS =
+            "I couldn't open Settings on this phone, so I haven't set it. " +
+                "You can turn on notifications for Companion in your phone's Settings, then ask me again."
     }
 
     // ---- success ------------------------------------------------------------------------------
