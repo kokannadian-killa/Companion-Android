@@ -8,12 +8,12 @@ and keep the table layout (`| id | file | ... | caption |`).
 | Frame | File | Screen to capture | Caption (placeholder) |
 |---|---|---|---|
 | 01 | 01-chat.png | Home screen: Maya on the bottom edge as the overlay draws her, with a reminder firing as a heads-up notification (not chat) | Your companion, right on your phone |
-| 02 | 02-reminder.png | Light theme, chat: a running pasta timer ("Timer's running: 10 minutes for pasta."), then "remind me…" with the reminder approval card (ask once, on the card) | Ask for a reminder in the chat. Example conversation. |
+| 02 | 02-reminder.png | Light theme, chat: a running pasta timer ("please set a 10 min timer for the pasta" → "Timer's running: 10 minutes for pasta."), then "remind me…" with the reminder approval card (ask once, on the card) | Ask for a reminder in the chat. Example conversation. |
 | 03 | 03-abilities.png | Onboarding abilities page (reminders, alarms, timers, notes…) | Reminders, alarms, timers, notes and more |
 | 04 | 04-onboarding.png | Onboarding hello/welcome page ("Hi, I'm Maya!") with Maya waving; not the companion picker | Meet Maya and say hi |
 | 05 | 05-dark.png | Dark theme chat: a tea timer, then asking to open the calendar with the event filled in ("Put Dentist on my calendar tomorrow at 3pm"), in-chat approval card ("Not now" / "Allow") | A cozy dark theme for late-night chats. Example conversation. |
 | 06 | 06-roster.png | **PARKED, not in the upload set** (2026-10-30): roster layout, slot 1 = Maya, slots 2-4 empty. Frame moved to `later/06-roster.png`; re-add when more companions are approved | Meet your companions |
-| 07 | 07-open-app.png | Light theme chat: "open the Calculator app" with its approval card ("Not now" / "Allow") | Open your apps from the chat |
+| 07 | 07-open-app.png | Light theme chat: "open the Calculator app" with its approval card ("Not now" / "Allow"); the ask is only on the card | Open your apps from the chat. Example conversation. |
 | 08 | 08-safety.png | Settings > Safety & reports from the "Age" section (at the top) to the bottom of the window: Privacy and referral counts, the crisis-card count, the reports intro, "Report a problem", "Saved reports"; not Detection / Response / Crisis resources (see note below). Upload last | Safety rules, right in Settings |
 
 Notes
