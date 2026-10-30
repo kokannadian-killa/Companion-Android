@@ -4,9 +4,9 @@ Draft by QA for the next sideloaded test APK after pre-release **v0.0.1-73691c9*
 item links the merged PR it comes from. Where the code on `main` says something different from a PR description, the
 code wins, and the note says so. How to test all of it: [TEST_APK.md](../TEST_APK.md) (smoke test plus the full run).
 
-Range: `git log v0.0.1-73691c9..origin/main` (main at `1eb2240`). That's PRs [#37], [#40] and [#46]–[#53], which merged
-just after the tag, plus [#54]–[#125] (the last one merged is [#123], Voice). Docs-only, test-only and build-only PRs are
-listed at the end.
+Range: `git log v0.0.1-73691c9..origin/main` (main at `354913b`). That's PRs [#37], [#40] and [#46]–[#53], which merged
+just after the tag, plus every merged PR from [#54] to [#127] ([#126] is still open). [#119] (`75d05c4`) and [#121]
+are both in main from `3678880` on. Docs-only, test-only and build-only PRs are listed at the end.
 
 ## What's new since v0.0.1-73691c9
 
@@ -190,7 +190,8 @@ These are in the range but change nothing in the app a tester can see:
   also add tests (the release-copy guard and a deterministic `PiperVoiceManagerTest`); their visible fixes are above.
 - **Build tooling:** [#70] and [#87] (verify.sh lock plus Lifecycle 2.10.0), [#102] (TEST_APK step-ref gate; comment
   fixes only), [#105] (release-apk.sh `--dist` and APK checks), [#114] (step numbering checks), [#115] (disk guard in
-  MiB), [#118] and [#120] (doc link checker, in verify.sh and CI), [#124] (verify.sh ignores `COMPANION_BUILD_DIR`).
+  MiB), [#118] and [#120] (doc link checker, in verify.sh and CI), [#124] (verify.sh ignores `COMPANION_BUILD_DIR`), [#127] (French copy gate `check-fr-copy.sh`, in
+  verify.sh and CI).
 
 [#37]: https://github.com/kokannadian-killa/Companion-Android/pull/37
 [#40]: https://github.com/kokannadian-killa/Companion-Android/pull/40
@@ -274,3 +275,5 @@ These are in the range but change nothing in the app a tester can see:
 [#123]: https://github.com/kokannadian-killa/Companion-Android/pull/123
 [#124]: https://github.com/kokannadian-killa/Companion-Android/pull/124
 [#125]: https://github.com/kokannadian-killa/Companion-Android/pull/125
+[#126]: https://github.com/kokannadian-killa/Companion-Android/pull/126
+[#127]: https://github.com/kokannadian-killa/Companion-Android/pull/127

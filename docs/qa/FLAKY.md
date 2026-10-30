@@ -1,6 +1,6 @@
 # Flaky unit test audit
 
-**Date:** 2026-10-30 (00:47–01:06, box time UTC-6). **Updated** 2026-10-30 02:30 (UTC-6): `ResumeOverlayTest` failure added under [Seen failing](#seen-failing). **Updated** 2026-10-30 (UTC-6), `main` @ `1eb2240`: `ResumeOverlayTest` fixed by #112 and #121; the `PiperVoiceManagerTest` entry removed, fixed by #123.
+**Date:** 2026-10-30 (00:47–01:06, box time UTC-6). **Updated** 2026-10-30 02:30 (UTC-6): `ResumeOverlayTest` failure added under [Seen failing](#seen-failing). **Updated** 2026-10-30 (UTC-6), `main` @ `354913b`: `ResumeOverlayTest` fixed by #112 and #121; the `PiperVoiceManagerTest` entry removed, fixed by #123.
 **Main tested:** `c1bb4d6` (origin/main, which includes #87 `dfd6bd5` and #88) for the 3-run audit. The update is against `main` @ `d24c5b0` (#105).
 **Result:** 3 out of 3 runs passed. Every run had 1962 passed, 0 failed and 1 skipped (1963 total). No test failed, and no test came within 20% of its timeout.
 
