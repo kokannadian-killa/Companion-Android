@@ -32,6 +32,8 @@ In this search we found no other Play companion app that sells a one-time unlock
 
 **What this says:** cloud companions charge about **US$10–16 a month** (CA$13–20) for the main plan, because every message costs them server time. The one on-device companion we found sells for **US$19.99 once**. We have no per-message cost, so a one-time price below one or two months of a cloud plan is easy to explain.
 
+**Fuller comparison (2026-10-30):** [COMPETITORS.md](COMPETITORS.md) rechecks these US prices (none changed) and adds Play age ratings, minimum ages, phone actions, on-device vs cloud, and regulatory and press issues for eight apps. It's for internal planning only, not listing copy.
+
 ## 2. Price points for our model
 
 Our model: free download, a free trial, then one non-consumable in-app product `full_unlock` (product ID still a placeholder, `TODO_KO_full_unlock`). Everything runs on the phone, so a sale costs us nothing after Google's fee.
