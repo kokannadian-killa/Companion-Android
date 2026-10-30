@@ -33,4 +33,12 @@ class PermissionRouteTest {
         )
         assertEquals(PermissionRoute.AlreadyGranted, route("android.permission.READ_CALENDAR", 35, granted = both.toSet()))
     }
+
+    @Test fun notificationsOffInSettingsOpensTheAppsNotificationSettingsAtEveryLevel() {
+        val settings = "android.settings.APP_NOTIFICATION_SETTINGS"
+        for (sdk in listOf(26, 30, 33, 34)) {
+            assertEquals(PermissionRoute.NotificationSettings, PermissionRoute.forPermission(settings, sdk, { true }, { true }, { false }))
+            assertEquals(PermissionRoute.AlreadyGranted, PermissionRoute.forPermission(settings, sdk, { true }, { true }, { true }))
+        }
+    }
 }

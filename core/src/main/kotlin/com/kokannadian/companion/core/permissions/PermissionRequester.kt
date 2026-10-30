@@ -13,8 +13,16 @@ enum class CompanionPermission(
     ;
 
     companion object {
+        /**
+         * Not a permission: the Settings action a tool names in ToolResult.needsPermission when the app's notifications
+         * (or its Reminders channel) are switched off in Settings. No dialog can fix that, so the chat card's button opens
+         * ACTION_APP_NOTIFICATION_SETTINGS for this app instead, then the call is retried once. Requests no manifest permission.
+         */
+        const val NOTIFICATION_SETTINGS = "android.settings.APP_NOTIFICATION_SETTINGS"
+
         /** Maps an Android permission name (e.g. from ToolResult.needsPermission) back to its group, or null. */
-        fun fromAndroidName(name: String): CompanionPermission? = entries.firstOrNull { name in it.androidNames }
+        fun fromAndroidName(name: String): CompanionPermission? =
+            if (name == NOTIFICATION_SETTINGS) NOTIFICATIONS else entries.firstOrNull { name in it.androidNames }
     }
 }
 

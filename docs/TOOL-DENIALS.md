@@ -2,11 +2,13 @@
 
 Every on-device tool answers a denial with a `ToolResult` the persona can repeat as-is: `ok=false`, one or two plain
 sentences that say what didn't happen and what to do, and `needsPermission` **only** when granting a runtime permission
-would fix it (the chat then shows the permission card and retries). No tool throws, and set_reminder is all or
+would fix it (the chat then shows the permission card and retries), or, for notifications switched off in Settings, the
+`android.settings.APP_NOTIFICATION_SETTINGS` action (the card's button opens this app's notification settings instead). No tool throws, and set_reminder is all or
 nothing: a reminder is never saved without its alarm, or an alarm left without its reminder.
 
 Tests: `ToolDenialsRobolectricTest` (real Android pieces, Robolectric SDK **26, 33, 34, 35**) and `ToolDenialsTest`
-(fakes, incl. thrown scheduler/store errors). Phone steps: TEST_APK.md Part 6 (steps 63–74), plus Part 4 (steps 49–56) for reminders without exact alarms.
+(fakes, incl. thrown scheduler/store errors). Notifications off in Settings, end to end through the chat on SDK 26, 30, 33
+and 34: `NotificationsOffFlowTest`; onboarding: `OnboardingNotificationsOffTest`. Phone steps: TEST_APK.md Part 6 (steps 63–74), plus Part 4 (steps 49–56) for reminders without exact alarms.
 
 **Applies on:** POST_NOTIFICATIONS is a runtime permission on API 33+ only (always granted below). Exact alarms
 (SCHEDULE_EXACT_ALARM) exist on API 31+ and are denied by default for new installs on 34+. Calendar needs no
@@ -24,8 +26,8 @@ permission on any level: `add_calendar_event` hands an `ACTION_INSERT` to the ca
 | set_reminder | Revoked between Allow and run | 33+ | ok=false, `needsPermission=POST_NOTIFICATIONS`, nothing saved; the same card is re-armed, so granting it and tapping Allow again sets it | as above |
 | set_reminder | Revoked mid-session | 33+ | new calls as above; earlier reminders stay armed | as above |
 | set_reminder | "Don't ask again" / permanently denied | 33+ | same result every time (the tool can't tell). The app's permission requester sends the user to Settings instead of a system dialog that would no longer show | as above |
-| set_reminder | Notifications off for the app in Settings | all | ok=false, `notifications_disabled`, no needsPermission, nothing saved | "Notifications are turned off for this app in Settings, so I can't show reminders." |
-| set_reminder | Reminders channel blocked | all (26+) | ok=false, `notifications_disabled`, no needsPermission, nothing saved | "Reminder notifications are turned off for this app in Settings, so I can't show reminders. Turn on the Reminders notifications and ask me again." |
+| set_reminder | Notifications off for the app in Settings (channel on or off) | all | ok=false, `notifications_disabled`, `needsPermission=android.settings.APP_NOTIFICATION_SETTINGS` (card: "Open settings"), nothing saved | "Notifications are turned off for this app in Settings, so I can't show reminders. Nothing was saved." |
+| set_reminder | Reminders channel blocked | all (26+) | ok=false, `notifications_disabled`, `needsPermission=android.settings.APP_NOTIFICATION_SETTINGS`, nothing saved | "Reminder notifications are turned off for this app in Settings, so I can't show reminders. Nothing was saved. Turn on the Reminders notifications and ask me again." |
 | set_reminder | Exact alarms off (first time) | 31+ | ok=false, `needsPermission=SCHEDULE_EXACT_ALARM` (asked once), nothing saved | "Allow alarms & reminders so your reminder goes off right on time." |
 | set_reminder | Exact alarms off (declined / later calls) | 31+ | ok=true, inexact alarm, `exact=false` | "Reminder set: … Without the Alarms & reminders permission it may be up to about an hour late: turn it on for Companion in Settings to make it on time." |
 | set_reminder | AlarmManager throws (SecurityException, 500-alarm limit) | all | ok=false, `internal`; reminder rolled back, no alarm | "I couldn't schedule that reminder, so I didn't save it. Please try again." |
@@ -49,6 +51,7 @@ permission on any level: `add_calendar_event` hands an `ACTION_INSERT` to the ca
 | set_alarm | No clock app | all | ok=false, `unavailable` + get_app offer (curated Clock) | "I couldn't find a clock app that can set alarms." |
 | set_alarm | SecurityException / other platform error | all | ok=false, `internal` | "The clock app didn't accept that alarm, so no alarm was set. You can set it in the Clock app." |
 | set_alarm | Exact alarms off / notifications off | all | — (the clock app owns the alarm) | |
+| start_timer | Notifications off | all | — (the clock app posts the timer notification) | |
 | start_timer | No clock app | all | ok=false, `unavailable` + get_app offer | "I couldn't find a clock app that can run timers." |
 | start_timer | SecurityException / other platform error | all | ok=false, `internal` | "The clock app didn't accept that timer, so no timer is running. You can start it in the Clock app." |
 | add_calendar_event | Calendar permission denied | all | — (no permission used; ok=true when a calendar app opens) | "Opened your calendar with … Tap Save to keep it." |

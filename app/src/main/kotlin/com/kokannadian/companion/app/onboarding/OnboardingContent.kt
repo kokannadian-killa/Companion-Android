@@ -120,7 +120,7 @@ sealed class OnboardingPage(
         body: String,
     ) : OnboardingPage(pose, title, body)
 
-    /** API 33+: POST_NOTIFICATIONS. */
+    /** API 33+: POST_NOTIFICATIONS. Every level: notifications (or the Reminders channel) switched off in Settings. */
     data object Notifications : PermissionStep(
         CompanionPermission.NOTIFICATIONS,
         AvatarState.HAPPY,
@@ -201,6 +201,8 @@ sealed class OnboardingPage(
         /**
          * The pages for this device. Permission steps are included only where Android has that permission
          * (notifications: API 33+, exact alarms: API 31+) and it isn't already satisfied when onboarding starts.
+         * Below 33 there's no notification permission, but [notifications] is DENIED when they're switched off in Settings:
+         * then the step shows too, and its button opens this app's notification settings.
          *
          * @param extraSteps later steps, appended after the permission steps: the app passes [Overlay] (the opt-in
          *   home-screen toggle, off by default; docs/OVERLAY-ACTIONS.md) when BuildConfig.OVERLAY_ENABLED.
@@ -215,7 +217,11 @@ sealed class OnboardingPage(
         ): List<OnboardingPage> =
             buildList {
                 addAll(introFor(selectableCompanions))
-                if (PermissionRules.hasNotificationStep(sdkInt) && !notifications.isSatisfied) add(Notifications)
+                if (!notifications.isSatisfied &&
+                    (PermissionRules.hasNotificationStep(sdkInt) || notifications == PermissionStatus.DENIED)
+                ) {
+                    add(Notifications)
+                }
                 if (PermissionRules.hasExactAlarmStep(sdkInt) && !exactAlarms.isSatisfied) add(ExactAlarms)
                 addAll(extraSteps)
             }

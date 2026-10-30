@@ -205,7 +205,11 @@ class ToolDenialsRobolectricTest {
         shadowOf(nm).setNotificationsEnabled(false)
         val r = run(ToolNames.SET_REMINDER, remind)
         assertFriendlyFailure(r)
-        assertNull("a runtime grant can't fix this", r.needsPermission)
+        assertEquals(
+            "no runtime grant fixes this: the card opens the app's notification settings",
+            AndroidPermissionNames.APP_NOTIFICATION_SETTINGS,
+            r.needsPermission,
+        )
         assertEquals("notifications_disabled", r.error())
         assertTrue(storedIds().isEmpty())
         assertConsistent()
@@ -215,7 +219,7 @@ class ToolDenialsRobolectricTest {
         blockReminderChannel()
         val r = run(ToolNames.SET_REMINDER, remind)
         assertFriendlyFailure(r)
-        assertNull(r.needsPermission)
+        assertEquals(AndroidPermissionNames.APP_NOTIFICATION_SETTINGS, r.needsPermission)
         assertEquals("notifications_disabled", r.error())
         assertTrue(r.message, r.message.startsWith("Reminder notifications are turned off"))
         assertTrue(storedIds().isEmpty())

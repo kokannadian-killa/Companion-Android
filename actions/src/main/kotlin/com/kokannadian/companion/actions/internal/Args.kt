@@ -31,14 +31,15 @@ internal object Results {
 
     fun invalidArgs(e: InvalidArgsException) = error("invalid_args", e.userMessage, e.detail)
 
-    /** ok=false + [ToolResult.needsPermission]; nothing was changed on the device. */
+    /** ok=false + [ToolResult.needsPermission]; nothing was changed on the device. [error] goes in `data.error`. */
     fun needsPermission(
         permission: String,
         message: String,
+        error: String = "needs_permission",
     ) = ToolResult(
         ok = false,
         message = message,
-        data = JSONObject().put("error", "needs_permission").put("permission", permission).toString(),
+        data = JSONObject().put("error", error).put("permission", permission).toString(),
         needsPermission = permission,
     )
 }

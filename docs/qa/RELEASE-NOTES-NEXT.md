@@ -6,7 +6,8 @@ code wins, and the note says so. How to test all of it: [TEST_APK.md](../TEST_AP
 
 Range: `git log v0.0.1-73691c9..origin/main` (main at `f599e3f`). That's PRs [#37], [#40] and [#46]–[#53], which merged
 just after the tag, plus every merged PR from [#54] to [#133] ([#129] and [#132] are still open). [#126] merged as
-`f599e3f`. [#119] (`75d05c4`) and [#121] are both in main from `3678880` on. Docs-only, test-only and build-only PRs are listed at the end.
+`f599e3f`. [#119] (`75d05c4`) and [#121] are both in main from `3678880` on. [#150] (`fe4954b`) is listed ahead of the
+next range update, because it changes TEST_APK steps 6a, 65 and 69. Docs-only, test-only and build-only PRs are listed at the end.
 
 ## What's new since v0.0.1-73691c9
 
@@ -79,6 +80,13 @@ just after the tag, plus every merged PR from [#54] to [#133] ([#129] and [#132]
   Calendar app is missing, she says in plain words what didn't happen and what to do, and never claims it worked.
   Reminders are all-or-nothing, and a reminder that fires while notifications are off is kept as "missed" and shown
   later. ([#85])
+- **Notifications turned off in Settings, on every Android version** ([#150]): asking for a reminder while
+  Companion's notifications (or just its **Reminders** category) are off now shows a card with **Open settings** /
+  **Not now**. Nothing is saved. **Open settings** opens Companion's notification settings, and if you turn them on
+  and come back within 2 minutes the reminder is set. On Android 8–12, setup now also shows the notifications page
+  when they're off, with an **Open settings** button (there's no Android dialog below 13). Alarms and timers aren't
+  affected, because the clock app shows those. When only the Reminders category is off, the card's wording and the
+  screen it opens are still the general ones (Known issues [K20](KNOWN-ISSUES.md#k20)).
 - **Getting a missing app:** ask to open an app you don't have (for example Spotify) and she offers its Play Store
   page on an Allow card. Unknown names get a Play Store search. Nothing installs by itself. If you install it within
   30 minutes, she offers to finish what you asked, on a fresh card. ([#71])
@@ -303,3 +311,4 @@ These are in the range but change nothing in the app a tester can see:
 [#131]: https://github.com/kokannadian-killa/Companion-Android/pull/131
 [#132]: https://github.com/kokannadian-killa/Companion-Android/pull/132
 [#133]: https://github.com/kokannadian-killa/Companion-Android/pull/133
+[#150]: https://github.com/kokannadian-killa/Companion-Android/pull/150

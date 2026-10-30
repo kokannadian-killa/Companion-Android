@@ -68,4 +68,20 @@ class PermissionStatusHelperTest {
         assertTrue(PermissionStatus.NOT_REQUIRED.isSatisfied)
         assertFalse(PermissionStatus.UNKNOWN.isSatisfied)
     }
+
+    @Test fun blockedRemindersChannelCountsAsOffInSettingsAtEveryLevel() {
+        for (sdk in listOf(26, 30, 33, 34)) {
+            val h = PermissionStatusHelper(FakePermissions(sdkInt = sdk, channel = false))
+            assertEquals("API $sdk", PermissionStatus.DENIED, h.notifications())
+            assertEquals("API $sdk", NotificationAsk.OPEN_SETTINGS, h.notificationAsk(askedBefore = false, showRationale = false))
+        }
+    }
+
+    @Test fun appSwitchOffWithChannelOnIsDeniedAndOpensSettingsAtEveryLevel() {
+        for (sdk in listOf(26, 30, 33, 34)) {
+            val h = PermissionStatusHelper(FakePermissions(sdkInt = sdk, enabled = false, channel = true))
+            assertEquals("API $sdk", PermissionStatus.DENIED, h.notifications())
+            assertEquals("API $sdk", NotificationAsk.OPEN_SETTINGS, h.notificationAsk(askedBefore = false, showRationale = false))
+        }
+    }
 }
