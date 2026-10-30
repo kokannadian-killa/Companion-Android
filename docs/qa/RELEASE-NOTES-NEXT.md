@@ -48,7 +48,7 @@ just after the tag, plus [#54]–[#96]. Docs-only and build-only PRs are listed 
   30 minutes, she offers to finish what you asked, on a fresh card. ([#71])
 - **Finishing from the home screen:** when the app gets installed while only Maya's overlay is showing, she shows a
   short "<App> is installed. Want me to finish what you asked?" bubble. Tapping it opens the chat with the card.
-  Approving still happens only in the chat. (Not yet confirmed on a phone; see Known gaps.) ([#75], [#81])
+  Approving still happens only in the chat. (Implemented in [#75]/[#81], not yet seen on a real phone; see Known gaps.) ([#75], [#81])
 
 ### Maya on your home screen (overlay)
 - **Opt-in walking overlay:** "Show Maya on your home screen" (last onboarding page, and Settings › Permissions) lets
@@ -109,9 +109,10 @@ Honest list for testers and reviewers. Items marked **[KNOWN]** in TEST_APK.md a
      fails safe, but it can over-trigger.
    - Actions (reminders, alarms, timers, notes, calendar, open app, get app) come from the built-in phrase parser, not
      a model.
-2. **Resume from the overlay alone (O81) is still a known gap.** [#75] added a 12-second "<App> is installed…" bubble
-   on the overlay when the app is installed. The overlay test plan still marks O81 [KNOWN], and nobody has seen it on a
-   phone yet. The approval card itself only appears in the chat. (TEST_APK step 79.)
+2. **Resume from the overlay (O81) is implemented in [#75]/[#81], not yet seen on a real phone.** When the app is
+   installed while only the overlay is showing, Maya shows a 12-second "<App> is installed…" bubble. O81 stays
+   [KNOWN] until TEST_APK step 79 passes on a device; only then is the label dropped. The approval card itself only
+   appears in the chat. (TEST_APK step 79.)
 3. **The chat can't set repeating reminders.** The reminder tool supports daily and weekly repeats, but
    `IntentParser` never sets one: only one-time reminders come from chat. (TEST_APK step 29.)
 4. **No chat command to delete a note.** Notes can only be deleted from Settings › Reminders & Notes, and that always
