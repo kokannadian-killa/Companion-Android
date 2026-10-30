@@ -1,0 +1,7 @@
+Google Play Billing Library (com.android.billingclient:billing 9.1.0) and the Google Play services
+libraries it depends on (com.google.android.gms:play-services-base, -basement, -tasks, -location,
+-places-placereport) are licensed under the Android Software Development Kit License:
+https://developer.android.com/studio/terms.html
+
+These libraries are only included in Google Play builds that use Google Play's billing system.
+The Play Billing Library AAR also ships its own third-party notices (third_party_licenses.txt).
