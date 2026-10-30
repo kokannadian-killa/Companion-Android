@@ -172,7 +172,10 @@ android {
     // PlayBillingGateway. Debug builds always use FakeBillingGateway (src/debug). Only playRelease is wired: directRelease
     // is disabled (androidComponents below); if it's re-enabled, give it src/billingOff/kotlin too or it won't compile.
     sourceSets {
-        maybeCreate("playRelease").java.srcDir(if (playBilling) "src/billingPlay/kotlin" else "src/billingOff/kotlin")
+        // AGP 9 built-in Kotlin compiles the `kotlin` source dirs; a dir added via `java.srcDir` isn't seen by Kotlin.
+        maybeCreate("playRelease")
+            .kotlin.directories
+            .add(if (playBilling) "src/billingPlay/kotlin" else "src/billingOff/kotlin")
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
