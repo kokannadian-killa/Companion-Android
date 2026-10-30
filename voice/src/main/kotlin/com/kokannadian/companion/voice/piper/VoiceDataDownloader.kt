@@ -24,15 +24,18 @@ class OpenedDownload(
 
 /**
  * Resumable, cancellable download of one pinned [VoiceFile] with SHA-256 verification. Same pattern as :chat's
- * ModelDownloader (copied, not shared, so :chat is untouched): writes `<name>.part`, resumes with a Range request,
+ * ModelDownloader (copied, not shared): writes `<name>.part`, resumes with a Range request,
  * and renames into place only after size and hash match. A mismatch deletes the partial file. Cancelling the
  * coroutine keeps the `.part` so the next approved download resumes.
  *
  * Only voice *data* goes through here (model weights, tokens, dictionary); code is never downloaded.
  */
 class VoiceDataDownloader(
-    private val open: (url: String, from: Long) -> OpenedDownload = ::httpOpen,
+    private val open: (url: String, from: Long) -> OpenedDownload,
 ) {
+    /** Real HTTP. [userAgent] replaces the platform default, which names the device model and Android version. */
+    constructor(userAgent: String = DownloadUserAgent.of(null)) : this({ url, from -> httpOpen(url, from, userAgent) })
+
     suspend fun download(
         file: VoiceFile,
         dir: File,
@@ -102,12 +105,14 @@ class VoiceDataDownloader(
             return md.digest().joinToString("") { "%02x".format(it) }
         }
 
-        private fun httpOpen(
+        internal fun httpOpen(
             url: String,
             from: Long,
+            userAgent: String,
         ): OpenedDownload {
             val c = URL(url).openConnection() as HttpURLConnection
             c.instanceFollowRedirects = true
+            c.setRequestProperty("User-Agent", userAgent)
             c.connectTimeout = 15_000
             c.readTimeout = 30_000
             if (from > 0) c.setRequestProperty("Range", "bytes=$from-")
@@ -119,4 +124,19 @@ class VoiceDataDownloader(
             return OpenedDownload(c.inputStream, if (code == 206) from else 0L)
         }
     }
+}
+
+/**
+ * The generic User-Agent for voice-data downloads: `CompanionApp/<versionName>`. No device model, OS or
+ * Android version (the platform default `Dalvik/... (Linux; U; Android ...; <model> Build/...)` leaks both).
+ */
+object DownloadUserAgent {
+    const val PRODUCT = "CompanionApp"
+
+    fun of(versionName: String?): String {
+        val v = versionName.orEmpty().filter { it.isLetterOrDigit() || it in ".+-_" }.take(MAX_VERSION_CHARS)
+        return "$PRODUCT/${v.ifEmpty { "unknown" }}"
+    }
+
+    private const val MAX_VERSION_CHARS = 40
 }

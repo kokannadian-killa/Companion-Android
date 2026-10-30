@@ -1,9 +1,13 @@
 package com.kokannadian.companion.voice.android
 
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
 import com.kokannadian.companion.voice.PiperEngineProvider
 import com.kokannadian.companion.voice.TtsEngine
+import com.kokannadian.companion.voice.piper.DownloadUserAgent
 import com.kokannadian.companion.voice.piper.PiperVoiceManager
+import com.kokannadian.companion.voice.piper.VoiceDataDownloader
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -21,6 +25,7 @@ object PiperVoices {
             manager ?: PiperVoiceManager(
                 root = File(context.applicationContext.noBackupFilesDir, "piper"),
                 scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+                downloader = VoiceDataDownloader(userAgent = DownloadUserAgent.of(versionName(context))),
             ).also { manager = it }
         }
 
@@ -42,4 +47,18 @@ object PiperVoices {
                 return PiperTtsEngine(files).also { current = voiceId to it }
             }
         }
+
+    /** The app's versionName from package info (the app sets it; no device or OS details). */
+    private fun versionName(context: Context): String? =
+        runCatching {
+            val pm = context.packageManager
+            val info =
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    pm.getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(0))
+                } else {
+                    @Suppress("DEPRECATION")
+                    pm.getPackageInfo(context.packageName, 0)
+                }
+            info.versionName
+        }.getOrNull()
 }

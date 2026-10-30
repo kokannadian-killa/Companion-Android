@@ -15,8 +15,11 @@ import kotlin.coroutines.coroutineContext
  * Writes to `<dir>/<fileName>.part`, renames only after the hash matches.
  */
 class ModelDownloader(
-    private val open: (URL, Long) -> Pair<InputStream, Long> = ::httpOpen,
+    private val open: (URL, Long) -> Pair<InputStream, Long>,
 ) {
+    /** Real HTTP with `CompanionApp/<versionName>` instead of the platform default (device model + Android version). */
+    constructor(userAgent: String = userAgent(null)) : this({ url, from -> httpOpen(url, from, userAgent) })
+
     suspend fun download(
         spec: ModelSpec,
         dir: File,
@@ -73,12 +76,20 @@ class ModelDownloader(
             return md.digest().joinToString("") { "%02x".format(it) }
         }
 
-        private fun httpOpen(
+        /** Generic User-Agent with no device or OS details (same rule as :voice's DownloadUserAgent). */
+        fun userAgent(versionName: String?): String {
+            val v = versionName.orEmpty().filter { it.isLetterOrDigit() || it in ".+-_" }.take(40)
+            return "CompanionApp/${v.ifEmpty { "unknown" }}"
+        }
+
+        internal fun httpOpen(
             url: URL,
             from: Long,
+            userAgent: String,
         ): Pair<InputStream, Long> {
             val c = url.openConnection() as HttpURLConnection
             c.instanceFollowRedirects = true
+            c.setRequestProperty("User-Agent", userAgent)
             c.connectTimeout = 15_000
             c.readTimeout = 30_000
             if (from > 0) c.setRequestProperty("Range", "bytes=$from-")

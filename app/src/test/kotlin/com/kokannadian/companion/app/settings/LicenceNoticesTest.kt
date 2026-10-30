@@ -45,13 +45,41 @@ class LicenceNoticesTest {
 
     @Test fun nativeLibrariesLinkedIntoSherpaOnnxAreListed() {
         val native =
-            listOf("onnxruntime", "eigen", "kaldi-native-fbank", "kaldi-decoder", "openfst", "simple-sentencepiece")
+            listOf("onnxruntime", "eigen", "eigen-onnxruntime", "kaldi-native-fbank", "kaldi-decoder", "openfst", "simple-sentencepiece")
                 .plus(listOf("nlohmann-json", "utf8proc", "hclust-cpp", "libsherpa-onnx-jni.so", "llama.cpp"))
                 .map { "native:$it" }
         assertEquals(emptyList<String>(), missing(native))
         val eigen = notices.single { it.id == "eigen" }
         assertEquals("MPL-2.0", eigen.licence)
         assertTrue("MPL-2.0.txt" in eigen.texts)
+    }
+
+    @Test fun weakCopyleftRowsSayWhereTheSourceIsWhichVersionAndWhetherModified() {
+        val weak = notices.filter { WEAK_COPYLEFT.containsMatchIn(it.licence) }
+        assertTrue(weak.map { it.id }.containsAll(listOf("eigen", "eigen-onnxruntime")))
+        weak.forEach { n ->
+            assertTrue("${n.id}: version needs an exact tag or 40-hex commit", EXACT_VERSION.containsMatchIn(n.version))
+            assertTrue(
+                "${n.id}: source must be the upstream https URL",
+                n.sourceUrl.startsWith("https://") && n.sourceUrl.count { it == '/' } >= 4,
+            )
+            assertTrue("${n.id}: must say whether it is modified", Regex("(?i)unmodified|not modified").containsMatchIn(n.usedFor))
+            val texts = n.texts.map { File(assets, "${LicenceNotices.TEXTS_DIR}/$it").readText() }
+            assertTrue("${n.id}: full licence text must be bundled", texts.any { it.length > 10_000 && it.contains(n.licence.take(3)) })
+            val commit = Regex("[0-9a-f]{40}").find(n.version)?.value
+            if (commit !=
+                null
+            ) {
+                assertTrue("${n.id}: a bundled text must give the source for $commit", texts.any { commit in it && n.sourceUrl in it })
+            }
+        }
+    }
+
+    @Test fun cmudictHasItsOwnBsdRowWithBundledText() {
+        val n = notices.single { it.covers("data:cmudict") }
+        assertEquals("cmudict", n.id)
+        assertTrue(n.licence.startsWith("BSD"))
+        assertTrue(File(assets, "${LicenceNotices.TEXTS_DIR}/${n.texts.single()}").readText().contains("Carnegie Mellon University"))
     }
 
     @Test fun everyTextIsBundledAndEveryBundledTextIsUsed() {
@@ -79,5 +107,10 @@ class LicenceNoticesTest {
         val n = notices.single { it.id == "compose" }
         assertTrue(n.covers("androidx.compose.ui:ui-text"))
         assertTrue(!n.covers("androidx.core:core"))
+    }
+
+    private companion object {
+        val WEAK_COPYLEFT = Regex("MPL|LGPL|EPL|CDDL|EUPL|CPL-")
+        val EXACT_VERSION = Regex("""\b[0-9a-f]{40}\b|\b\d+\.\d+(\.\d+)?\b""")
     }
 }
