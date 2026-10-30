@@ -6,7 +6,7 @@ would fix it (the chat then shows the permission card and retries). No tool thro
 nothing: a reminder is never saved without its alarm, or an alarm left without its reminder.
 
 Tests: `ToolDenialsRobolectricTest` (real Android pieces, Robolectric SDK **26, 33, 34, 35**) and `ToolDenialsTest`
-(fakes, incl. thrown scheduler/store errors). Phone steps: TEST_APK.md part E (steps 66–75).
+(fakes, incl. thrown scheduler/store errors). Phone steps: TEST_APK.md Part 6 (steps 52–63), plus Part 4 (steps 38–45) for reminders without exact alarms.
 
 **Applies on:** POST_NOTIFICATIONS is a runtime permission on API 33+ only (always granted below). Exact alarms
 (SCHEDULE_EXACT_ALARM) exist on API 31+ and are denied by default for new installs on 34+. Calendar needs no
