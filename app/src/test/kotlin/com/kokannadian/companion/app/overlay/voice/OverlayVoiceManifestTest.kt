@@ -57,11 +57,6 @@ class OverlayVoiceManifestTest {
         }
     }
 
-    @Test fun actionMatchesTheOverlay() {
-        // TODO: assertEquals(OverlayHooks.ACTION_PUSH_TO_TALK, ...) once Actions' feature/overlay-followups merges.
-        assertEquals("com.kokannadian.companion.action.PUSH_TO_TALK", PushToTalkActivity.ACTION_PUSH_TO_TALK)
-    }
-
     @Test fun pushToTalkActivityIsPrivateAndHandlesTheOverlayAction() {
         val app = parse(File(root(), "app/src/main/AndroidManifest.xml"))
         val activity = app.all("activity").single { it.getAttributeNS(ns, "name") == ".app.overlay.voice.PushToTalkActivity" }

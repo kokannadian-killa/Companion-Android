@@ -123,7 +123,7 @@ fun VoiceSettingsContent(
         Text("Voice", style = MaterialTheme.typography.titleMedium)
         if (!ui.canSpeak) {
             Text(
-                "This phone has no text-to-speech engine, so she can only reply in text.",
+                VoiceSettingsCopy.NO_TTS,
                 style = MaterialTheme.typography.bodyMedium,
             )
         } else {
@@ -131,7 +131,7 @@ fun VoiceSettingsContent(
                 Column(Modifier.weight(1f)) {
                     Text("Speak replies", style = MaterialTheme.typography.bodyLarge)
                     Text(
-                        "Read her chat replies out loud.",
+                        VoiceSettingsCopy.SPEAK_REPLIES_SUMMARY,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -174,6 +174,23 @@ private fun OnlineRecognitionRow(
         }
         Switch(checked = allowed, onCheckedChange = onChange)
     }
+}
+
+/**
+ * Voice settings copy that describes how the mic works, kept here so VoiceSettingsCopyTest can check it against the
+ * real flows: the chat's Mic button is tap **Mic** to start, tap **Done** to finish (`ChatScreen.MicButton`); the
+ * push-to-talk screen opened by a long-press on the home-screen companion is hold to talk, let go to send
+ * (`PushToTalkActivity`). Neutral wording: no pronoun for the companion (any companion can be active).
+ */
+object VoiceSettingsCopy {
+    const val NO_TTS = "This phone has no text-to-speech engine, so replies are shown as text only."
+    const val SPEAK_REPLIES_SUMMARY = "Read chat replies aloud."
+    const val MIC_INTRO =
+        "In chat, tap Mic to talk instead of typing, then tap Done when you've finished. " +
+            "On the push-to-talk screen (long-press your companion on the home screen), hold the button while you talk " +
+            "and let go to send. The mic is only on while it's listening, " +
+            "speech is turned into text on your phone unless you allow online recognition below, " +
+            "and we never record or upload your voice."
 }
 
 /** Shown next to the switch once it is on. */
@@ -254,9 +271,7 @@ private fun MicPermissionCard(
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Microphone", style = MaterialTheme.typography.titleSmall)
             Text(
-                "Hold the mic button and talk to her instead of typing. The mic is only on while you hold it, " +
-                    "speech is turned into text on your phone unless you allow online recognition below, " +
-                    "and we never record or upload your voice.",
+                VoiceSettingsCopy.MIC_INTRO,
                 style = MaterialTheme.typography.bodyMedium,
             )
             when (status) {
