@@ -39,6 +39,8 @@ enum class PushToTalkState {
  * - No mic permission: the mic doesn't open and [requestMicPermission] asks (the activity's system prompt).
  * - Recognizer unavailable (e.g. no on-device recognizer and online recognition off): nothing listens; [notice] explains.
  * - Every transcript goes through [submit] (`ChatSession.submit`), so the send gate counts it and PAYWALL sends nothing.
+ *   MODEL_NOT_READY (native build, on-device model not loaded) sends nothing either and [notice] says so; a crisis
+ *   transcript is never held, so its card still shows.
  * - A transcript is never sent while an approval card is pending; cards stay tap-only in chat.
  * - [cancel] sends nothing that wasn't sent yet, and a later reply isn't shown or spoken here.
  * - STORE.md §6.3 R5/R6: nothing listens or sends unless [gatePassed] (the main chat's age + AI-notice gate, plus
@@ -233,10 +235,19 @@ class PushToTalkSession(
         sentAfterId = chat.value.messages.maxOfOrNull { it.id } ?: Long.MIN_VALUE
         _cards.value = _cards.value.filter { it.system == SystemCard.CRISIS }
         submit(text) { decision ->
-            if (decision == SendGate.Decision.PAYWALL) {
-                toIdle()
-                _notice.value = PAYWALL
-                _openChatSuggested.value = true
+            when (decision) {
+                SendGate.Decision.SEND -> Unit
+                SendGate.Decision.PAYWALL -> {
+                    toIdle()
+                    _notice.value = PAYWALL
+                    _openChatSuggested.value = true
+                }
+                // Native build, model not loaded: nothing was sent (Echo never answers); say so and point to the chat's card.
+                SendGate.Decision.MODEL_NOT_READY -> {
+                    toIdle()
+                    _notice.value = MODEL_NOT_READY
+                    _openChatSuggested.value = true
+                }
             }
         }
     }
@@ -295,5 +306,6 @@ class PushToTalkSession(
         const val PAYWALL = "You've used your free messages. Open the app to unlock more."
         const val DIDNT_CATCH = "I didn't catch that. Hold the button and try again?"
         const val CARD_WAITING = "Open chat to see the card."
+        const val MODEL_NOT_READY = "I can't reply yet: my chat model isn't ready on your phone. Nothing was sent. Open chat to set it up."
     }
 }

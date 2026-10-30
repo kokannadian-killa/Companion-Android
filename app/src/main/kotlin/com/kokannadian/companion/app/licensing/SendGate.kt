@@ -20,6 +20,13 @@ class SendGate(
 
         /** Trial is over: show the paywall and keep the text in the input box. Nothing is counted. */
         PAYWALL,
+
+        /**
+         * Native build and the on-device model isn't loaded yet ([com.kokannadian.companion.chat.llm.ChatReadiness.NOT_READY]):
+         * nothing is sent or counted, the text stays in the input box, and the chat's "getting ready" card shows why.
+         * Decided in [com.kokannadian.companion.app.chat.ChatSubmitPolicy] before [admit] is called; never for a crisis message.
+         */
+        MODEL_NOT_READY,
     }
 
     /**

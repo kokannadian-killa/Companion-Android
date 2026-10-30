@@ -94,7 +94,10 @@ class StoreScreenCaptureTest {
         compose.mainClock.autoAdvance = false
     }
 
-    @After fun tearDown() = unpinAvatarClock()
+    @After fun tearDown() {
+        unpinAvatarClock()
+        ChatSession.nativeOverrideForTests = null
+    }
 
     /** The session is process-wide; each frame starts from an empty conversation. */
     private fun freshSession() {
@@ -103,6 +106,10 @@ class StoreScreenCaptureTest {
             f.isAccessible = true
             f.set(null, null)
         }
+        // The frames show the chat answering (Echo + intents). Under verify-native.sh the build has CHAT_NATIVE=true and
+        // no model is downloaded here, so ordinary sends would be held behind the "getting ready" card; pin the
+        // no-native path so the frames are the same in both runs.
+        ChatSession.nativeOverrideForTests = false
         // An adult who has already passed the age screen, the AI notice and onboarding (what a returning user sees).
         SafetyPrefs.get(app).apply {
             ageConfirmedAdult = true

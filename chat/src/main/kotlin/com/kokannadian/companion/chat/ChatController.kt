@@ -5,6 +5,8 @@ import com.kokannadian.companion.chat.compliance.ComplianceCopy
 import com.kokannadian.companion.chat.intent.Intent
 import com.kokannadian.companion.chat.intent.IntentParser
 import com.kokannadian.companion.chat.json.MiniJson
+import com.kokannadian.companion.chat.llm.ChatReadiness
+import com.kokannadian.companion.chat.llm.ModelNotReadyException
 import com.kokannadian.companion.chat.llm.ToolCallParser
 import com.kokannadian.companion.chat.persona.PersonaLines
 import com.kokannadian.companion.chat.report.ReplyContext
@@ -522,6 +524,9 @@ class ChatController(
                         produce()
                     } catch (e: CancellationException) {
                         throw e
+                    } catch (_: ModelNotReadyException) {
+                        // Native build, model not loaded (Echo may not answer): say so honestly, never a placeholder reply.
+                        Draft(ChatReadiness.NOT_READY_REPLY)
                     } catch (e: Exception) {
                         Draft("Sorry, my brain hiccuped there. Could you say that again?")
                     }

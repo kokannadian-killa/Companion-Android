@@ -183,7 +183,20 @@ fun ChatScreen(vm: ChatViewModel) {
         state.pending?.let { PendingCard(it, vm) }
         val modelState by vm.model.collectAsState()
         val modelDismissed by vm.modelPromptDismissed.collectAsState()
-        ModelSetupCard(modelState, modelDismissed, name, vm::modelPrompt, vm::downloadModel, vm::retryModelLoad, vm::dismissModelPrompt)
+        val readiness by vm.readiness.collectAsState()
+        // Native build, model not loaded: the "getting ready" card names her and gives the status; a non-crisis Send is
+        // held (the text stays in the box, see ChatSubmitPolicy), so Echo never answers.
+        ModelSetupCard(
+            readiness,
+            modelState,
+            modelDismissed,
+            name,
+            vm::modelPrompt,
+            vm::downloadModel,
+            vm::retryModelLoad,
+            vm::dismissModelPrompt,
+            vm::showModelPrompt,
+        )
         chatVoice?.let { MicNotice(it) }
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(input, { input = it }, Modifier.weight(1f), placeholder = { Text("Say something") })
@@ -192,7 +205,7 @@ fun ChatScreen(vm: ChatViewModel) {
                 onClick = {
                     val text = input.trim()
                     if (text.isEmpty()) return@Button
-                    // Cleared only once sent; if the trial is over the paywall opens and the text stays.
+                    // Cleared only once sent; if the trial is over (paywall) or the model isn't ready (card) the text stays.
                     vm.submit(text) { input = "" }
                 },
                 enabled = !state.busy,

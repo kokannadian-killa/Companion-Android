@@ -28,12 +28,17 @@ class OnboardingPrivacyCopyTest {
 
     @Test fun `echo gives the placeholder privacy line in English and French`() {
         assertEquals(
-            "Test build: chat replies are a placeholder, not AI. " +
+            "Test build: you're not chatting with a person, and chat replies are a placeholder, not AI. " +
                 "And I always ask first before I change anything on your phone.",
             OnboardingPage.Privacy.bodyFor("App", "Maya", ChatBackendKind.PLACEHOLDER, "en"),
         )
         val fr = OnboardingPage.Privacy.bodyFor("App", "Maya", ChatBackendKind.PLACEHOLDER, "fr-CA")
-        assertTrue(fr, fr.startsWith("Version de test : les réponses du chat sont un espace réservé, pas une IA. "))
+        assertTrue(
+            fr,
+            fr.startsWith(
+                "Version de test : tu ne discutes pas avec une personne, et les réponses du chat sont un espace réservé, pas une IA. ",
+            ),
+        )
         listOf("en", "fr").forEach {
             assertFalse(OnboardingPage.Privacy.bodyFor("App", "Maya", ChatBackendKind.PLACEHOLDER, it).contains("runs right here"))
         }
@@ -51,7 +56,10 @@ class OnboardingPrivacyCopyTest {
 
     @Test fun `the app passes the real backend to onboarding and the AI banner`() {
         val session = File(main, "chat/ChatSession.kt").readText()
-        assertTrue(session.contains("ChatBackendKind.of(nativeCompiledIn = llama.isAvailable, localModelActive = backend.isLocal)"))
+        // C: the copy comes from the compile-time flag (BuildConfig.CHAT_NATIVE), never from a library load on Main.
+        assertTrue(session.contains("ChatBackendKind.of(nativeCompiledIn = nativeCompiledIn, localModelActive = backend.isLocal)"))
+        assertTrue(session.contains("val nativeCompiledIn: Boolean = nativeOverrideForTests ?: ChatBuildConfig.CHAT_NATIVE"))
+        assertFalse(session.contains("llama.isAvailable"))
         assertTrue(session.contains("controller.showAiNotice(ComplianceCopy.aiNoticeBanner(backendKind, Locale.getDefault().language))"))
         // Every banner goes through that function (no bare controller.showAiNotice() left).
         assertFalse(session.contains("controller.showAiNotice()"))

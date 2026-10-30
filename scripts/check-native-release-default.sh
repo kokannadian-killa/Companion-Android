@@ -5,6 +5,7 @@
 #   2. A debug task keeps it OFF (no CMake tasks).
 #   3. -Pcompanion.chat.native=false on a release task fails with the GradleException message.
 #   4. -Pcompanion.chat.native=true on a release task is accepted.
+#   5. The bare umbrella task `assemble` (builds release variants too) counts as release: native ON.
 # Writes only Gradle's configuration caches under VERIFY_BUILD_ROOT (default <repo>/.verify-build, as verify.sh).
 # Usage: scripts/check-native-release-default.sh   (source /workspace/companion/env.sh first on the shared box)
 set -uo pipefail
@@ -45,5 +46,9 @@ check "release + -Pcompanion.chat.native=false: fails with the GradleException" 
 out="$(gw :app:assemblePlayRelease -Pcompanion.chat.native=true)"; rc=$?
 [[ $rc -eq 0 ]] && grep -Eq "$NATIVE_RE" <<<"$out" && r=ok || r=bad
 check "release + -Pcompanion.chat.native=true: accepted" "$r"
+
+out="$(gw assemble)"; rc=$?
+[[ $rc -eq 0 ]] && grep -Eq "$NATIVE_RE" <<<"$out" && r=ok || r=bad
+check "bare assemble: counts as release, native ON (fail safe)" "$r"
 
 exit $FAIL

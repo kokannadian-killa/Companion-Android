@@ -41,12 +41,30 @@ class ChatNativeReleaseDefaultTest {
         assertTrue(nativeOn(listOf("clean", ":app:bundlePlayRelease"), null))
     }
 
+    @Test fun `bare umbrella tasks that build release variants count as release (fail safe)`() {
+        listOf("assemble", "build", "bundle", ":app:assemble", "app:build", ":chat:bundle")
+            .forEach { assertTrue(it, nativeOn(listOf(it), null)) }
+        val e = runCatching { nativeOn(listOf("build"), "false") }.exceptionOrNull()
+        assertTrue(e is IllegalStateException)
+        // Only the bare names: tasks that merely start or end with them stay off.
+        listOf("buildEnvironment", "buildNeeded", "prebuild", "assembleDebug", "bundleDebug", ":app:assembleAndroidTest")
+            .forEach { assertEquals(it, false, nativeOn(listOf(it), null)) }
+    }
+
     @Test fun `debug, test and verify task names keep native off`() {
-        // scripts/verify.sh: assembleDebug test spotlessCheck lintDebug :app:lintPlayDebug
+        // scripts/verify.sh: assembleDebug test spotlessCheck lintDebug :app:lintPlayDebug (none is a bare assemble / build /
+        // bundle, so E changed nothing it runs); CI: assembleDebug test; check-bundled-notices.sh: :app:checkBundledLicenceNotices.
         val verify = listOf("assembleDebug", "test", "spotlessCheck", "lintDebug", ":app:lintPlayDebug")
         assertEquals(false, nativeOn(verify, null))
-        listOf(":app:assemblePlayDebug", "testReleaseUnitTest", ":chat:testDebugUnitTest", "releaseNotes", "compileReleaseKotlin")
-            .forEach { assertEquals(it, false, nativeOn(listOf(it), null)) }
+        listOf(
+            ":app:assemblePlayDebug",
+            "testReleaseUnitTest",
+            ":chat:testDebugUnitTest",
+            "releaseNotes",
+            "compileReleaseKotlin",
+            ":app:checkBundledLicenceNotices",
+            ":app:connectedPlayDebugAndroidTest",
+        ).forEach { assertEquals(it, false, nativeOn(listOf(it), null)) }
         // verify-native.sh still turns it on explicitly.
         assertTrue(nativeOn(verify, "true"))
     }
@@ -60,11 +78,24 @@ class ChatNativeReleaseDefaultTest {
         assertEquals(false, nativeOn(listOf("assembleDebug"), "false"))
     }
 
+    @Test fun `verify script task lists keep native off`() {
+        // E only applies because verify.sh never runs a bare assemble / build / bundle: its task lists are checked here.
+        val lists =
+            File("../scripts/verify.sh").readLines().filter { it.contains("TASKS=(") || it.contains("TASKS+=(") }
+        assertTrue(lists.size >= 3)
+        val tasks = lists.flatMap { it.substringAfter("(").substringBefore(")").split(' ').filter(String::isNotBlank) }
+        assertEquals(listOf("assembleDebug", "test", "spotlessCheck", "lintDebug", ":app:lintPlayDebug", "test"), tasks)
+        tasks.forEach { assertEquals(it, false, nativeOn(listOf(it), null)) }
+    }
+
     @Test fun `the build file has the same rule`() {
         assertTrue(build.contains("gradle.startParameter.taskNames.any { releaseTaskPattern.containsMatchIn(it) }"))
         assertTrue(build.contains("if (releaseRequested && nativeProperty != null && !nativeProperty.toBoolean()) {"))
         assertTrue(build.contains("throw GradleException("))
         assertTrue(build.contains("is not allowed for a release build"))
         assertTrue(build.contains("val buildNative = nativeProperty?.toBoolean() ?: releaseRequested"))
+        // C: the app reads the same decision as a compile-time flag (no System.loadLibrary for the copy).
+        assertTrue(build.contains("buildConfigField(\"boolean\", \"CHAT_NATIVE\", buildNative.toString())"))
+        assertTrue(build.contains("buildConfig = true"))
     }
 }

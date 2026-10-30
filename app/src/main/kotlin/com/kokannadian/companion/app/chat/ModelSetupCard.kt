@@ -20,15 +20,21 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.kokannadian.companion.R
+import com.kokannadian.companion.chat.llm.ChatReadiness
 import com.kokannadian.companion.chat.llm.ModelDownloadPrompt
 import com.kokannadian.companion.chat.llm.ModelState
 
 /**
- * The on-device model's setup card above the input: the size / Wi-Fi prompt (nothing downloads before "Download"),
- * progress, and failures. Nothing at all for [ModelState.Unavailable] (no native engine in this build) or Ready.
+ * The "getting ready" card above the input (Companion Lead, 2026-10-30). Shown only while [readiness] is
+ * [ChatReadiness.NOT_READY] (native build, model not loaded), and then always, in every model state: it names the
+ * companion, gives the status ([GettingReady]: checking, the size / Wi-Fi prompt, download progress, loading, a failure
+ * with its retry, or "can't run on this phone") and says the message waits in the box (crisis sends still go through).
+ * Nothing downloads before "Download". "Not now" only collapses the details: the title, status and a Set up button stay.
+ * Nothing at all with no native model (ECHO: the placeholder banner covers it) or once the model answers.
  */
 @Composable
 fun ModelSetupCard(
+    readiness: ChatReadiness,
     state: ModelState,
     dismissed: Boolean,
     companionName: String,
@@ -36,53 +42,49 @@ fun ModelSetupCard(
     onDownload: (ModelDownloadPrompt) -> Unit,
     onRetryLoad: () -> Unit,
     onNotNow: () -> Unit,
+    onSetUp: () -> Unit,
 ) {
+    val step = GettingReady.of(readiness, state) ?: return
     val context = LocalContext.current
     val size = { bytes: Long -> Formatter.formatShortFileSize(context, bytes) }
-    when (state) {
-        ModelState.Unavailable, ModelState.Ready -> return
-        ModelState.NeedsDownload -> {
-            if (dismissed) return
-            val p = prompt() ?: return
-            SetupCard {
-                Text(stringResource(R.string.model_prompt_title, companionName), style = MaterialTheme.typography.titleSmall)
-                PromptBody(p, size)
-                PromptButtons(p, onDownload, onNotNow)
-            }
-        }
-        is ModelState.Downloading ->
-            SetupCard {
-                val pct = if (state.total > 0) (state.bytes * 100 / state.total).toInt().coerceIn(0, 100) else 0
-                Text(stringResource(R.string.model_downloading, pct, size(state.bytes), size(state.total)))
+    SetupCard {
+        Text(stringResource(R.string.model_ready_title, companionName), style = MaterialTheme.typography.titleSmall)
+        when (step) {
+            GettingReady.CHECKING -> Text(stringResource(R.string.model_ready_checking))
+            GettingReady.NEEDS_DOWNLOAD -> Text(stringResource(R.string.model_ready_needs_download, companionName))
+            GettingReady.DOWNLOADING -> {
+                val d = state as ModelState.Downloading
+                val pct = if (d.total > 0) (d.bytes * 100 / d.total).toInt().coerceIn(0, 100) else 0
+                Text(stringResource(R.string.model_downloading, pct, size(d.bytes), size(d.total)))
                 LinearProgressIndicator(progress = { pct / 100f }, modifier = Modifier.fillMaxWidth())
-                if (state.attempt > 1) Text(stringResource(R.string.model_retrying, state.attempt, MAX_ATTEMPTS))
+                if (d.attempt > 1) Text(stringResource(R.string.model_retrying, d.attempt, MAX_ATTEMPTS))
             }
-        ModelState.Loading -> SetupCard { Text(stringResource(R.string.model_loading)) }
-        is ModelState.Failed -> {
-            if (dismissed) return
-            SetupCard {
-                Text(
-                    stringResource(
-                        when (state.reason) {
-                            ModelState.Reason.DOWNLOAD -> R.string.model_failed_download
-                            ModelState.Reason.CHECKSUM -> R.string.model_failed_checksum
-                            ModelState.Reason.LOAD -> R.string.model_failed_load
-                        },
-                    ),
-                )
-                if (state.reason == ModelState.Reason.LOAD) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = onRetryLoad) { Text(stringResource(R.string.model_try_again)) }
-                        OutlinedButton(onClick = onNotNow) { Text(stringResource(R.string.model_prompt_not_now)) }
-                    }
-                } else {
-                    // Trying again shows the same size / Wi-Fi facts and needs a fresh tap.
-                    prompt()?.let { p ->
-                        PromptBody(p, size)
-                        PromptButtons(p, onDownload, onNotNow, retry = true)
-                    }
+            GettingReady.LOADING -> Text(stringResource(R.string.model_loading))
+            GettingReady.FAILED_DOWNLOAD -> Text(stringResource(R.string.model_failed_download))
+            GettingReady.FAILED_CHECKSUM -> Text(stringResource(R.string.model_failed_checksum))
+            GettingReady.FAILED_LOAD -> Text(stringResource(R.string.model_failed_load))
+            GettingReady.UNAVAILABLE -> Text(stringResource(R.string.model_ready_unavailable, companionName))
+        }
+        Text(stringResource(R.string.model_ready_held, companionName), style = MaterialTheme.typography.bodySmall)
+        val needsAction = step == GettingReady.NEEDS_DOWNLOAD || step.retry != null
+        when {
+            !needsAction -> Unit
+            dismissed ->
+                OutlinedButton(onClick = onSetUp, modifier = Modifier.testTag("model-set-up")) {
+                    Text(stringResource(R.string.model_ready_set_up))
                 }
-            }
+            step.retry == GettingReady.Retry.LOAD ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = onRetryLoad) { Text(stringResource(R.string.model_try_again)) }
+                    OutlinedButton(onClick = onNotNow) { Text(stringResource(R.string.model_prompt_not_now)) }
+                }
+            // First download, or trying again after a failed one: the same size / Wi-Fi facts and a fresh tap.
+            else ->
+                prompt()?.let { p ->
+                    Text(stringResource(R.string.model_prompt_title, companionName), style = MaterialTheme.typography.titleSmall)
+                    PromptBody(p, size)
+                    PromptButtons(p, onDownload, onNotNow, retry = step.retry != null)
+                }
         }
     }
 }

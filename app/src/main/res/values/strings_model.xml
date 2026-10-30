@@ -1,13 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- On-device chat model setup card (ModelSetupCard). English only for now, like the rest of the app. -->
+    <!-- Shown only in builds with the native model (BuildConfig.CHAT_NATIVE): there, nothing answers until the model
+         is loaded (no built-in placeholder replies), so none of these may promise replies before then. -->
     <!-- %1$s = companion name -->
-    <string name="model_prompt_title">Give %1$s her on-device brain?</string>
+    <string name="model_prompt_title">Download %1$s\'s on-device chat model?</string>
     <!-- %1$s = size (e.g. 1.1 GB), %2$s = model name, %3$s = licence -->
-    <string name="model_prompt_body">One-time download of %1$s from Hugging Face: %2$s (%3$s licence). It then runs on your phone, and nothing you type is sent anywhere. Until then she answers with simple built-in replies.</string>
+    <string name="model_prompt_body">One-time download of %1$s from Hugging Face: %2$s (%3$s licence). It then runs on your phone, and nothing you type is sent anywhere.</string>
     <!-- %1$s = size -->
     <string name="model_prompt_metered">You\'re on mobile data. Wi-Fi is recommended: this download uses about %1$s of your data.</string>
-    <string name="model_prompt_wifi">Wi-Fi recommended. You can keep chatting while it downloads.</string>
+    <string name="model_prompt_wifi">Wi-Fi recommended.</string>
     <string name="model_prompt_download">Download</string>
     <string name="model_prompt_not_now">Not now</string>
     <!-- %1$d = percent, %2$s = downloaded, %3$s = total -->
@@ -17,6 +19,16 @@
     <string name="model_loading">Loading the chat model…</string>
     <string name="model_failed_download">The download stopped. Check your connection and try again; what\'s downloaded so far is kept.</string>
     <string name="model_failed_checksum">The downloaded file didn\'t match the expected checksum, so it was deleted and won\'t be used.</string>
-    <string name="model_failed_load">The chat model couldn\'t be loaded on this phone, so simple built-in replies stay on.</string>
+    <string name="model_failed_load">The chat model couldn\'t be loaded on this phone.</string>
     <string name="model_try_again">Try again</string>
+    <!-- "Getting ready" state (Companion Lead, 2026-10-30): native build, model not loaded yet. %1$s = companion name -->
+    <string name="model_ready_title">%1$s is getting ready</string>
+    <string name="model_ready_checking">Checking for the chat model on your phone…</string>
+    <!-- %1$s = companion name -->
+    <string name="model_ready_needs_download">%1$s can\'t reply until the chat model is downloaded to your phone.</string>
+    <!-- %1$s = companion name -->
+    <string name="model_ready_unavailable">The chat model can\'t run on this phone, so %1$s can\'t reply here.</string>
+    <!-- %1$s = companion name. Ordinary messages are held (not sent, not counted); crisis messages still go through. -->
+    <string name="model_ready_held">Your message stays in the box until %1$s is ready. If you need support right now, Send still shows crisis lines.</string>
+    <string name="model_ready_set_up">Set up</string>
 </resources>

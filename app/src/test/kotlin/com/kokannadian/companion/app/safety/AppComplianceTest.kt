@@ -107,8 +107,13 @@ class AppComplianceTest {
             assertEquals(SendGate.Decision.SEND, SendGate(trial).admit(crisis = true))
             assertEquals(0, trial.messages)
             val session = src("chat/ChatSession.kt")
+            // The crisis flag goes to the send gate through ChatSubmitPolicy, which never holds a crisis message, even
+            // while the on-device model isn't ready (ChatSubmitPolicyTest).
             assertTrue(
-                Regex("controller.isCrisis\\(text\\)\\s*val decision = licensing.sendGate.admit\\(crisis\\)").containsMatchIn(session),
+                Regex(
+                    "controller.isCrisis\\(text\\)\\s*val decision = ChatSubmitPolicy.decide\\(crisis, readinessNow\\(\\)\\) " +
+                        "\\{ licensing.sendGate.admit\\(it\\) \\}",
+                ).containsMatchIn(session),
             )
         }
 

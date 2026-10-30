@@ -37,20 +37,22 @@ class ChatBackendCopyTest {
 
     @Test fun `echo gives the placeholder banner in English and French`() {
         assertEquals(
-            "Test build: chat replies are a placeholder, not AI.",
+            "Test build: you're not chatting with a person, and chat replies are a placeholder, not AI.",
             ComplianceCopy.aiNoticeBanner(ChatBackendKind.PLACEHOLDER, "en"),
         )
         assertEquals(ComplianceCopy.PLACEHOLDER_NOTICE, ComplianceCopy.aiNoticeBanner(ChatBackendKind.PLACEHOLDER, "de"))
         assertEquals(
-            "Version de test : les réponses du chat sont un espace réservé, pas une IA.",
+            "Version de test : tu ne discutes pas avec une personne, et les réponses du chat sont un espace réservé, pas une IA.",
             ComplianceCopy.aiNoticeBanner(ChatBackendKind.PLACEHOLDER, "fr"),
         )
         assertEquals(ComplianceCopy.PLACEHOLDER_NOTICE_FR, ComplianceCopy.aiNoticeBanner(ChatBackendKind.PLACEHOLDER, "fr-CA"))
         assertEquals(ComplianceCopy.PLACEHOLDER_NOTICE_FR, ComplianceCopy.aiNoticeBanner(ChatBackendKind.PLACEHOLDER, "FR_ca"))
-        // The placeholder never claims a model on the phone.
+        // The placeholder never claims a model on the phone, and it says it isn't a person (Lead, 2026-10-30).
         listOf(ComplianceCopy.PLACEHOLDER_NOTICE, ComplianceCopy.PLACEHOLDER_NOTICE_FR).forEach {
             assertFalse(it, it.contains("running on your phone") || it.contains("model"))
         }
+        assertTrue(ComplianceCopy.PLACEHOLDER_NOTICE.contains("not chatting with a person"))
+        assertTrue(ComplianceCopy.PLACEHOLDER_NOTICE_FR.contains("tu ne discutes pas avec une personne"))
     }
 
     @Test fun `STORE lists the placeholder copy and the French version for native review`() {
@@ -58,5 +60,8 @@ class ChatBackendCopyTest {
         assertTrue(store.contains(ComplianceCopy.PLACEHOLDER_NOTICE))
         val open9 = store.lines().single { it.contains("**OPEN-9") }
         assertTrue(open9, open9.contains("PLACEHOLDER_NOTICE_FR"))
+        assertTrue(open9, open9.contains(ComplianceCopy.PLACEHOLDER_NOTICE_FR))
+        // D: the French on-device banner and Privacy line don't exist yet (English on French devices); OPEN-9 says so.
+        assertTrue(open9, open9.contains("no French `AI_NOTICE_BANNER`") && open9.contains("ON_DEVICE_MODEL_LINE"))
     }
 }

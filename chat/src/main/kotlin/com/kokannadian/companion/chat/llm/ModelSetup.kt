@@ -12,7 +12,13 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /** Where the on-device model is: drives the chat's download prompt and progress card. */
 sealed interface ModelState {
-    /** This build has no native llama.cpp bridge (built without -Pcompanion.chat.native=true): Echo only, no prompt. */
+    /** Not known yet: [ModelSetup.start] hasn't checked the native bridge or the file (the app's initial state). */
+    data object Checking : ModelState
+
+    /**
+     * No usable native llama.cpp bridge: the build has none (BuildConfig.CHAT_NATIVE false: Echo only, no prompt), or
+     * it has one that can't load on this phone (the app shows "can't run here", never Echo).
+     */
     data object Unavailable : ModelState
 
     /** Not on the phone yet: the user is asked first (size + Wi-Fi), nothing downloads on its own. */
@@ -69,8 +75,10 @@ class ModelSetup(
     private val config: (File) -> ModelConfig = { ModelConfig(it.path) },
     private val attempts: Int = 3,
     private val backoffMs: (Int) -> Long = { 2_000L * it * it },
+    /** The app passes [ModelState.Checking] (nothing is known before [start]); tests keep the old NeedsDownload default. */
+    initialState: ModelState = ModelState.NeedsDownload,
 ) {
-    private val _state = MutableStateFlow<ModelState>(ModelState.NeedsDownload)
+    private val _state = MutableStateFlow(initialState)
     val state: StateFlow<ModelState> = _state.asStateFlow()
     private val lock = Mutex()
 
@@ -90,17 +98,14 @@ class ModelSetup(
             }
         }
 
-    /** The prompt to show, or null if there is nothing to ask (no native engine, already here, or busy). */
+    /**
+     * The prompt to show, or null if there is nothing to ask (no native engine, already here, or busy). Reads only [state]
+     * and the file, never [engineAvailable]: the UI calls this on the main thread and must not trigger the native
+     * library load. [state] is NeedsDownload / Failed only once [start] or [download] (off Main) found the engine.
+     */
     fun prompt(metered: Boolean): ModelDownloadPrompt? =
         when (_state.value) {
-            ModelState.NeedsDownload, is ModelState.Failed ->
-                if (engineAvailable() &&
-                    !isInstalled
-                ) {
-                    ModelDownloadPrompt(spec, metered)
-                } else {
-                    null
-                }
+            ModelState.NeedsDownload, is ModelState.Failed -> if (!isInstalled) ModelDownloadPrompt(spec, metered) else null
             else -> null
         }
 

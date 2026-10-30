@@ -2,6 +2,7 @@ package com.kokannadian.companion.app.chat
 
 import android.content.Context
 import android.os.SystemClock
+import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ProcessLifecycleOwner
@@ -20,6 +21,7 @@ import com.kokannadian.companion.app.safety.SafetyPrefs
 import com.kokannadian.companion.app.safety.SafetyStep
 import com.kokannadian.companion.app.settings.ActiveCompanion
 import com.kokannadian.companion.app.settings.CompanionSettings
+import com.kokannadian.companion.chat.BuildConfig as ChatBuildConfig
 import com.kokannadian.companion.chat.ChatController
 import com.kokannadian.companion.chat.EchoLlmBackend
 import com.kokannadian.companion.chat.PersonaPrompt
@@ -27,11 +29,13 @@ import com.kokannadian.companion.chat.compliance.AiNoticeSchedule
 import com.kokannadian.companion.chat.compliance.ChatBackendKind
 import com.kokannadian.companion.chat.compliance.ComplianceCopy
 import com.kokannadian.companion.chat.llm.ApprovedModelDownload
+import com.kokannadian.companion.chat.llm.ChatReadiness
 import com.kokannadian.companion.chat.llm.LlamaCppEngine
 import com.kokannadian.companion.chat.llm.LlmEngine
 import com.kokannadian.companion.chat.llm.LocalLlmBackend
 import com.kokannadian.companion.chat.llm.ModelDownloader
 import com.kokannadian.companion.chat.llm.ModelSetup
+import com.kokannadian.companion.chat.llm.ModelState
 import com.kokannadian.companion.chat.llm.SwitchableLlmBackend
 import com.kokannadian.companion.chat.report.ReportStore
 import com.kokannadian.companion.chat.report.ReportsRepository
@@ -47,6 +51,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -62,8 +67,10 @@ import java.util.Locale
  * going if the chat screen closes.
  *
  * Tools: the real Actions tools via `ToolRegistry(ActionTools.all(app))`; the registry owns approvals.
- * Backend: the on-device model (llama.cpp, [model]) once the user has downloaded it and it has loaded, else
- * [EchoLlmBackend]. The crisis check runs in the controller before either is asked.
+ * Backend: the on-device model (llama.cpp, [model]) once the user has downloaded it and it has loaded. [EchoLlmBackend]
+ * only in builds without native code (`BuildConfig.CHAT_NATIVE` false); in a native build ordinary messages are held
+ * until the model is loaded ([readiness], [ChatSubmitPolicy]) and Echo is never called. The crisis check runs in the
+ * controller before any backend is asked.
  */
 class ChatSession private constructor(
     app: Context,
@@ -113,31 +120,47 @@ class ChatSession private constructor(
      */
     @Volatile var localEngine: LlmEngine? = null
 
-    /** Echo until the model is ready, then [LocalLlmBackend]; back to Echo if it is unloaded or fails to load. */
-    private val backend = SwitchableLlmBackend(EchoLlmBackend())
+    /**
+     * The native llama.cpp bridge is compiled into this build: `BuildConfig.CHAT_NATIVE` from the chat module (on for
+     * every release build, see chat/build.gradle.kts). A compile-time constant, so reading it never loads the library
+     * (the UI reads [backendKind] and [readiness] on the main thread). [nativeOverrideForTests] replaces it in tests.
+     */
+    val nativeCompiledIn: Boolean = nativeOverrideForTests ?: ChatBuildConfig.CHAT_NATIVE
 
-    /** The llama.cpp bridge; [LlamaCppEngine.isAvailable] is false in builds without the native library (debug default). */
+    /**
+     * [LocalLlmBackend] once the model is ready. Echo is the fallback only when [nativeCompiledIn] is false; in a native
+     * build there is no fallback and an unloaded model throws (ChatController answers with an honest "can't reply yet").
+     */
+    private val backend = SwitchableLlmBackend(EchoLlmBackend(), fallbackAllowed = !nativeCompiledIn)
+
+    /** The llama.cpp bridge. Its library is loaded only off the main thread ([model]'s start / download). */
     private val llama = LlamaCppEngine()
 
     /**
      * Which backend the AI notice banner and the onboarding Privacy page may describe. On-device wording when the model
      * answers now or will answer once downloaded (native bridge in the build: every release build); the placeholder
      * wording only in builds without it, where Echo is the only backend. See [ChatBackendKind] for the decision.
+     * Based on the compile-time [nativeCompiledIn], so no library load is needed for the copy.
      */
     val backendKind: ChatBackendKind
-        get() = ChatBackendKind.of(nativeCompiledIn = llama.isAvailable, localModelActive = backend.isLocal)
+        get() = ChatBackendKind.of(nativeCompiledIn = nativeCompiledIn, localModelActive = backend.isLocal)
+
+    /** Who may answer right now ([ChatReadiness]); NOT_READY holds ordinary messages ([submit], [ChatSubmitPolicy]). */
+    fun readinessNow(): ChatReadiness = ChatReadiness.of(nativeCompiledIn = nativeCompiledIn, localModelActive = backend.isLocal)
 
     /**
      * First-run model setup: nothing is downloaded until the user approves the size / Wi-Fi prompt in the chat. The
      * GGUF goes to app-private `noBackupFilesDir/models` (never bundled, never backed up). Builds without the native
-     * bridge report [com.kokannadian.companion.chat.llm.ModelState.Unavailable] and keep Echo.
+     * bridge report [ModelState.Unavailable] and keep Echo, without ever loading the library ([nativeCompiledIn] is
+     * checked first). It starts in [ModelState.Checking] until [ModelSetup.start] (on Dispatchers.IO) has looked.
      */
     val model: ModelSetup =
         llama.let { engine ->
             ModelSetup(
                 dir = File(app.noBackupFilesDir, "models"),
                 engine = engine,
-                engineAvailable = { engine.isAvailable },
+                // Only called from start / download / unload, which run on Dispatchers.IO (never the UI's prompt()).
+                engineAvailable = { nativeCompiledIn && engine.isAvailable },
                 downloader = ModelDownloader(userAgent = ModelDownloader.userAgent(BuildConfig.VERSION_NAME)),
                 onReady = { e, spec ->
                     localEngine = e
@@ -147,8 +170,16 @@ class ChatSession private constructor(
                     backend.useFallback()
                     localEngine = null
                 },
+                initialState = ModelState.Checking,
             )
         }
+
+    /**
+     * [readinessNow] as state for the UI's "getting ready" card and send hint. [model]'s state changes after onReady /
+     * onUnavailable have switched the backend, so mapping it is in step with [backend].
+     */
+    val readiness: StateFlow<ChatReadiness> =
+        model.state.map { readinessNow() }.stateIn(scope, SharingStarted.Eagerly, readinessNow())
 
     /** "Not now" on the model prompt: hidden until the app process restarts (it is asked again next time). */
     val modelPromptDismissed = MutableStateFlow(false)
@@ -261,9 +292,11 @@ class ChatSession private constructor(
     }
 
     /**
-     * A message the user typed. Checks the entitlement first: [SendGate.Decision.SEND] counts it once and sends it;
-     * [SendGate.Decision.PAYWALL] sends and counts nothing. [onDecision] runs on the main thread before the reply.
-     * A message the on-device crisis check flags (R9) always goes through and is never counted (R10).
+     * A message the user typed or spoke. [ChatSubmitPolicy] decides: [SendGate.Decision.SEND] counts it once and sends
+     * it; [SendGate.Decision.PAYWALL] sends and counts nothing; [SendGate.Decision.MODEL_NOT_READY] (native build, model
+     * not loaded) sends and counts nothing, so Echo never answers and the caller keeps the text. [onDecision] runs on
+     * the main thread before the reply. A message the on-device crisis check flags (R9) always goes through, even while
+     * the model isn't ready, and is never counted (R10).
      */
     fun submit(
         text: String,
@@ -271,7 +304,7 @@ class ChatSession private constructor(
     ) {
         scope.launch {
             val crisis = controller.isCrisis(text)
-            val decision = licensing.sendGate.admit(crisis)
+            val decision = ChatSubmitPolicy.decide(crisis, readinessNow()) { licensing.sendGate.admit(it) }
             onDecision(decision)
             if (decision == SendGate.Decision.SEND) {
                 lastInputAt = SystemClock.elapsedRealtime()
@@ -324,6 +357,14 @@ class ChatSession private constructor(
         private const val RESTING_CHECK_MS = 30_000L
 
         @Volatile private var instance: ChatSession? = null
+
+        /**
+         * Tests only: replaces `BuildConfig.CHAT_NATIVE` for the next session created (null = the build's flag). Lets
+         * Robolectric tests that drive the Echo flow (e.g. StoreScreenCaptureTest) run the same under verify-native.sh.
+         */
+        @VisibleForTesting
+        @Volatile
+        var nativeOverrideForTests: Boolean? = null
 
         fun get(context: Context): ChatSession =
             instance ?: synchronized(this) { instance ?: ChatSession(context.applicationContext).also { instance = it } }

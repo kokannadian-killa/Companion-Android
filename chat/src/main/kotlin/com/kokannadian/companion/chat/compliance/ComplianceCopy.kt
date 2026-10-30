@@ -16,10 +16,11 @@ object ComplianceCopy {
      * R2/R3 in a build without the native model ([ChatBackendKind.PLACEHOLDER]: Echo answers, not AI). Never shown by a
      * release build, which always has the native bridge (chat/build.gradle.kts) and so shows [AI_NOTICE_BANNER].
      */
-    const val PLACEHOLDER_NOTICE = "Test build: chat replies are a placeholder, not AI."
+    const val PLACEHOLDER_NOTICE = "Test build: you're not chatting with a person, and chat replies are a placeholder, not AI."
 
     /** [PLACEHOLDER_NOTICE] in French. Placeholder copy: native-speaker review in STORE.md OPEN-9. */
-    const val PLACEHOLDER_NOTICE_FR = "Version de test : les réponses du chat sont un espace réservé, pas une IA."
+    const val PLACEHOLDER_NOTICE_FR =
+        "Version de test : tu ne discutes pas avec une personne, et les réponses du chat sont un espace réservé, pas une IA."
 
     /**
      * The R2/R3 banner for [kind]. [deviceLanguage] (e.g. "fr-CA") picks the French placeholder; there is no French
