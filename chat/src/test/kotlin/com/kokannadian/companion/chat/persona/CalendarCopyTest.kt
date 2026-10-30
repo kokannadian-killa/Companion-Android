@@ -171,7 +171,7 @@ class CalendarCopyTest {
                 "\u2764\uFE0F", // red heart + variation selector
             )
         for (e in emojis) {
-            for (pad in 52..60) {
+            for (pad in 52..CalendarText.MAX_PART - 1) {
                 val title = "a".repeat(pad) + e + " party tonight"
                 val summary = CalendarText.summary(title, null, null)
                 val shown = summary.substringAfter("with \"").substringBefore("…\" filled in")
