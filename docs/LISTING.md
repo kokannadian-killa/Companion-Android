@@ -240,6 +240,74 @@ Caption lengths were counted with Python `len()`. Play has no caption field: cap
 
 ---
 
+### 1.8 What's new (release notes) for the first closed test
+
+**Pick the version by build, not by date: any build from `main` uses (B)** (every release task builds the on-device model, §1.0). (A) is only for a build without the model.
+
+Play Console › Closed testing › **Create new release** › "What's new in this release?". Play's rules ([Prepare and roll out a release, PC/9859348](https://support.google.com/googleplay/android-developer/answer/9859348?hl=en), fetched 2026-10-30):
+- "Note: You can enter release notes using up to 500 Unicode characters per language."
+- "Inform users about recent updates made in your release. Do not use release notes for promotional purposes or to solicit user actions." The "To test" and "Feedback" lines are for the closed test only; drop them for production **[our reading: a tester-only list of what changed and where to report is not promotion, UNVERIFIED with Google]**.
+- Each language goes between tags on their own lines, e.g. `<en-US>` … `</en-US>`; the French goes in `<fr-CA>` … `</fr-CA>`. The tags aren't part of the text below.
+
+Two versions, same as [TESTER-INVITE](TESTER-INVITE.md) §2 (Lead's wording, 2026-10-30). Use **(A)** while the test builds are the placeholder (Echo) build; swap in **(B)** only after the first native test build ships. French: [fr/LISTING.md](fr/LISTING.md) "Notes de version".
+
+**Check first which build you upload.** LISTING §1.0: every release task builds the on-device model, so an AAB built from `main` today is the **(B)** build. (A) only matches a build without the model. Pick by the build, not the date.
+
+**(A) Placeholder (Echo) build** (453 / 500 characters)
+
+```
+First closed test. Chat is a placeholder in this version: for ordinary messages, Maya repeats what you said with a fixed note. That's expected.
+To test: reminders, notes, alarms and timers (after you tap Allow), voice (Mic, then Done), Maya on your home screen (off until you turn it on) and the unlock screen with a test purchase after the trial (3 days or 50 messages).
+Feedback: long-press a reply › Report this reply, or Settings › Safety & reports.
+```
+
+**Closed test only:** the "To test" and "Feedback" lines must come out before production. Google: "Do not use release notes for promotional purposes or to solicit user actions." ([answer/9859348](https://support.google.com/googleplay/android-developer/answer/9859348?hl=en))
+
+<!-- (A) sources: chat placeholder "You said: \"…\". (My real brain arrives in M2.)": chat/src/main/kotlin/com/kokannadian/companion/chat/ChatEngine.kt:62,
+     used only when the native model isn't compiled in (app/.../app/chat/ChatSession.kt:138, :144). Reminders, notes,
+     alarms, timers: actions/.../tools/SetReminderTool.kt:120, CreateNoteTool.kt:22, ClockTools.kt:50-51, :132 (Clock app);
+     they work in both builds from fixed phrases (qa/KNOWN-ISSUES.md:19-20). Trial 3 days / 50 messages:
+     licensing/.../TrialConfig.kt:13, :16. Calendar and "open an app" left out to stay under 500 (they work: TESTER-INVITE §1). -->
+
+**(B) First native (on-device model) build. Use only after the first native test APK ships** (445 / 500 characters)
+
+```
+Chat needs a one-time download of Maya's chat model (about 1.1 GB, from Hugging Face), started only when you tap Download. Wi-Fi is recommended. Maya can't reply until the model is downloaded and loaded; then replies are generated on your phone, not by a server.
+To test: chat, reminders, Allow cards, voice, Maya on your home screen, unlock with a test purchase.
+Feedback: long-press a reply › Report this reply, or Settings › Safety & reports.
+```
+
+**Closed test only:** the "To test" and "Feedback" lines must come out before production. Google: "Do not use release notes for promotional purposes or to solicit user actions." ([answer/9859348](https://support.google.com/googleplay/android-developer/answer/9859348?hl=en))
+
+<!-- (B) sources (#126 f599e3f, #144 bca7e89): one-time download offered in chat, starts only from the Download tap:
+     app/src/main/res/values/strings_model.xml:7, :14, :18; app/.../app/chat/ChatViewModel.kt:178-180. About 1.1 GB from
+     Hugging Face: chat/.../llm/ModelCatalog.kt:27, :29 (1_117_320_736 bytes). Wi-Fi recommended (not required):
+     strings_model.xml:16-17. No reply until loaded, message held: strings_model.xml:33, :37;
+     app/.../app/chat/ChatSubmitPolicy.kt:11-13, :21; qa/KNOWN-ISSUES.md K19. Replies generated on the phone: LocalLlmBackend
+     once loaded (ChatSession.kt:177), no network code in the bridge (chat/src/main/cpp/llama_bridge.cpp:6).
+     Left out: reminders before the model loads (#139, pending: K19 holds every typed message until then) and the
+     free-space check (#143, pending). No "fully offline", "never needs internet", "nothing you type is sent". -->
+
+<!-- Sources, main @ bedfd1b (2026-10-30). Allow: app/src/main/res/values/strings.xml:6. Report this reply:
+     strings.xml:19, long-press / ⋮ menu app/src/main/kotlin/com/kokannadian/companion/app/report/BubbleMenu.kt:6.
+     Settings › Safety & reports: strings.xml:61 (its Report a problem entry, strings.xml:66). Mic, then Done (tap, not
+     hold): app/.../app/chat/ChatScreen.kt:352. Home screen: "Show Maya on your home screen", off by default
+     (app/.../app/overlay/OverlayPrefs.kt:6; switch in OverlayToggleCard.kt:31, :36). Unlock screen and test purchase:
+     licensing/src/main/res/values/strings.xml:19 ("Unlock for %1$s"), :22 (Restore purchase); closed testers are licence
+     testers (TESTER-INVITE "Which build testers get"). Wording follows TESTER-INVITE §2/§3 and qa/KNOWN-ISSUES. -->
+
+**Counted** with Python `len()` (Unicode code points, which is what Play's "Unicode characters" means **[our reading]**) on each block as pasted: no trailing newline, each of the 2 newlines counted as 1. UTF-16 code units give the same numbers (no characters outside the BMP). "›" and "é" count as 1 each.
+
+```python
+import re
+for f in ["docs/LISTING.md", "docs/fr/LISTING.md"]:
+    s = open(f, encoding="utf-8").read()
+    s = s[s.index("1.8 What's new") if "1.8 What's new" in s else s.index("## Notes de version"):]
+    for b in re.findall(r"```\n(.*?)\n```", s, re.S)[:2]:
+        print(f, len(b), len(b.encode("utf-16-le")) // 2, b.count("\n"))
+# docs/LISTING.md 453 453 2 / 445 445 2; docs/fr/LISTING.md 470 470 2 / 493 493 2
+```
+
 ## 2. IARC content-rating questionnaire (draft answers)
 
 How it works:

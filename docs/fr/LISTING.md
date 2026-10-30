@@ -126,6 +126,36 @@ Résultat (2026-10-30, après la synchronisation avec `a760f76`) :
 
 Les espaces réservés comptent tels qu'écrits : `{{app_name}}` (12), `{{contact_email}}` (17), `{{privacy_url}}` (15). La longueur finale change de (nom − 12) + (courriel − 17) + (URL − 15).
 
+## Notes de version (« Nouveautés ») du premier test fermé
+
+**Choisissez la version selon la version compilée, pas selon la date : toute version compilée à partir de `main` utilise (B)** (chaque tâche de publication compile le modèle sur le téléphone, LISTING.md §1.0). (A) ne sert qu'à une version sans le modèle.
+
+<!-- Maintainer note (English): mirror of docs/LISTING.md §1.8 (sources, Play's 500-character limit, how counted).
+     Same sources as the English. (B) leaves out #139 and #143 (pending), like the English. Pronoun-free on purpose
+     (no "elle"). Needs native review. -->
+
+Limite : « Note: You can enter release notes using up to 500 Unicode characters per language. » ([PC/9859348](https://support.google.com/googleplay/android-developer/answer/9859348?hl=en), consultée le 2026-10-30). Balise de langue : `<fr-CA>` … `</fr-CA>`, hors du texte. Comptage : comme LISTING.md §1.8 (Python `len()`, 2 sauts de ligne comptés pour 1 chacun).
+
+**(A) Version provisoire (Echo)** (470 / 500 caractères)
+
+```
+Premier test fermé. Le clavardage est provisoire : pour une conversation ordinaire, Maya répète ce que vous avez écrit, avec une note fixe. C'est normal.
+À tester : rappels, notes, alarmes et minuteries (après Allow), voix (Mic, puis Done), Maya sur l'écran d'accueil (à activer vous-même) et écran de déverrouillage avec un achat test après l'essai (3 jours ou 50 messages).
+Commentaires : appui long sur une réponse › Report this reply, ou Settings › Safety & reports.
+```
+
+**Test fermé seulement :** les lignes « À tester » et « Commentaires » doivent être retirées avant la production. Google : "Do not use release notes for promotional purposes or to solicit user actions." ([answer/9859348](https://support.google.com/googleplay/android-developer/answer/9859348?hl=en))
+
+**(B) Première version native (modèle sur le téléphone). À utiliser seulement après la sortie du premier APK de test natif** (493 / 500 caractères)
+
+```
+Le clavardage demande un téléchargement unique du modèle de Maya (environ 1,1 Go, de Hugging Face), uniquement si vous touchez Download. Wi-Fi recommandé. Maya ne répond qu'une fois le modèle téléchargé et chargé ; puis les réponses sont générées sur votre téléphone, pas par un serveur.
+À tester : clavardage, rappels, cartes Allow, voix, Maya sur l'écran d'accueil, déverrouillage par achat test.
+Commentaires : appui long sur une réponse › Report this reply, ou Settings › Safety & reports.
+```
+
+**Test fermé seulement :** les lignes « À tester » et « Commentaires » doivent être retirées avant la production. Google : "Do not use release notes for promotional purposes or to solicit user actions." ([answer/9859348](https://support.google.com/googleplay/android-developer/answer/9859348?hl=en))
+
 ## Points à vérifier
 
 - **Langue de l'application :** l'application n'est pas traduite ; seule la carte de crise existe en français (`app/src/main/res/values-fr/strings_crisis.xml`). Le libellé « Report this reply » reste donc en anglais, avec sa traduction entre parenthèses. Une fiche en français pour une interface en anglais pourrait décevoir des utilisateurs ; à décider par Ko **[UNVERIFIED: aucune règle Play trouvée à ce sujet]**.
