@@ -43,12 +43,18 @@ val chatAbisOverride = (findProperty("companion.chat.abis") as String?)?.split('
 // Pinned so AGP never tries to auto-download its own default NDK. r27d (LTS) via sdkmanager:
 //   sdkmanager "ndk;27.3.13750724" "cmake;3.22.1"
 val chatNdkVersion = (findProperty("companion.chat.ndk") as String?) ?: "27.3.13750724"
+// Release-copy guard (ReleaseCopyCheckTest, docs/IN-APP-COPY-AUDIT.md §10). OFF by default: AI-capability phrases
+// such as "on-device AI" fail the test until Persona's chat-native backend replaces EchoLlmBackend. Turn on with
+// -Pcompanion.allowAiClaims=true in that build. Tests only: production code must not read BuildConfig.ALLOW_AI_CLAIMS.
+val allowAiClaims = (findProperty("companion.allowAiClaims") as String?)?.toBoolean() ?: false
 
 android {
     namespace = "com.kokannadian.companion.chat"
     compileSdk = 36
+    buildFeatures { buildConfig = true }
     defaultConfig {
         minSdk = 26
+        buildConfigField("boolean", "ALLOW_AI_CLAIMS", "$allowAiClaims")
         consumerProguardFiles("consumer-rules.pro")
         // Compile-time "native bridge compiled in" flag (see above). Read without System.loadLibrary.
         buildConfigField("boolean", "CHAT_NATIVE", buildNative.toString())

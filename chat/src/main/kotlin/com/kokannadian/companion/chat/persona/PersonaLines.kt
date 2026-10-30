@@ -1,6 +1,7 @@
 package com.kokannadian.companion.chat.persona
 
 import com.kokannadian.companion.chat.json.MiniJson
+import com.kokannadian.companion.core.text.TimerText
 import com.kokannadian.companion.core.tools.ToolNames
 import com.kokannadian.companion.core.tools.ToolResult
 import java.time.LocalDate
@@ -73,9 +74,10 @@ class PersonaLines(
             }
             ToolOutcome.DONE to ToolNames.START_TIMER -> {
                 // The clock app runs the timer and rings: the companion doesn't count or shout.
-                val d = duration(long(a["seconds"]) ?: 0)
+                val secs = long(a["seconds"]) ?: 0
+                val d = duration(secs)
                 val lbl = str(a["label"])?.let { " for $it" } ?: ""
-                listOf("Timer's running: $d$lbl.", "Started a $d timer$lbl.") to
+                listOf("Timer's running: $d$lbl.", "Started ${TimerText.aTimer(secs)}$lbl.") to
                     listOf(
                         "$d on the clock$lbl. Go on, you've got this.",
                         "Timer started: $d$lbl. Your clock app will ring when it's time.",
@@ -148,7 +150,7 @@ class PersonaLines(
                 "Want me to remind you to ${str(a["text"]) ?: "do that"} ${when2(str(a["at"]))}? Tap Allow."
             ToolNames.START_TIMER -> {
                 val lbl = str(a["label"])?.let { " for $it" } ?: ""
-                "Want me to start a ${duration(long(a["seconds"]) ?: 0)} timer$lbl? Tap Allow."
+                "Want me to start ${TimerText.aTimer(long(a["seconds"]) ?: 0)}$lbl? Tap Allow."
             }
             ToolNames.ADD_CALENDAR_EVENT ->
                 buildString {
@@ -282,7 +284,7 @@ class PersonaLines(
     ) = when (toolName) {
         ToolNames.SET_REMINDER -> "set a reminder to ${str(a["text"])} ${when2(str(a["at"]))}"
         ToolNames.SET_ALARM -> "set an alarm for ${clock(int(a["hour"]), int(a["minute"]))}"
-        ToolNames.START_TIMER -> "start a ${duration(long(a["seconds"]) ?: 0)} timer"
+        ToolNames.START_TIMER -> "start ${TimerText.aTimer(long(a["seconds"]) ?: 0)}"
         ToolNames.CREATE_NOTE -> "save a note"
         ToolNames.OPEN_APP -> "open ${str(a["app_name"])}"
         ToolNames.GET_APP -> "open the Play Store page for ${str(a["app_name"])}"
@@ -328,16 +330,6 @@ class PersonaLines(
         }
     }
 
-    fun duration(secs: Long): String {
-        val h = secs / 3600
-        val m = (secs % 3600) / 60
-        val s = secs % 60
-        val parts =
-            buildList {
-                if (h > 0) add("$h hour" + if (h == 1L) "" else "s")
-                if (m > 0) add("$m minute" + if (m == 1L) "" else "s")
-                if (s > 0) add("$s second" + if (s == 1L) "" else "s")
-            }
-        return parts.joinToString(" ").ifEmpty { "0 seconds" }
-    }
+    /** A timer length as a noun ("10 minutes"); before "timer" use [TimerText.aTimer] ("a 10-minute timer"). */
+    fun duration(secs: Long): String = TimerText.length(secs)
 }

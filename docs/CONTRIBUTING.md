@@ -57,13 +57,23 @@ gate and release-apk.sh use the play debug APK / merged manifest.
 ## Packaging a test APK
 `tools/release-apk.sh` runs `scripts/verify.sh`, copies the debug APK to `dist/companion-<version>-<sha>-debug.apk`
 (gitignored), fails on model files / keystores / `.env` / token patterns or a size of 1 GiB or more, writes the sha256 and
-release notes into `dist/`, and **prints** the `gh release create --prerelease` command. It never publishes:
+release notes (header + `docs/qa/RELEASE-NOTES-NEXT.md` + verify summary) into `dist/` (or `--dist DIR`), and
+also fails on non-arm64 libs, a non-debuggable APK or any signer other than the Android Debug cert. It **prints** the
+`gh release create --prerelease` command. It never publishes:
 only the lead publishes pre-releases. `tools/release-apk.sh --check-only some.apk` runs just the safety checks.
 
 ## PG-13 eval set
 `docs/qa/pg13-prompts.md` (prompts and rubric) and `chat/src/test/.../pg13/` (JVM harness, data in
 `chat/src/test/resources/pg13/cases.tsv`). If you add a case, add it to both; a test checks that the ids match. The real-layer
 tests switch on automatically once `com.kokannadian.companion.chat.safety.KeywordReplySafety` exists.
+
+## Docs: TEST_APK step numbers
+- New steps in `docs/TEST_APK.md` take the **next free number at the end**, or a **part-local insert** with one letter
+  after the step it follows (`38a`, then `38b`). References to them work like any other step reference.
+- **Never reuse a number** that's already in use, and don't add lettered or extra sections with their own numbering.
+- **Renumbering is QA's job:** ask QA. QA updates every reference and adds a row to TEST_APK Appendix B.
+- `scripts/check-test-apk-refs.sh` (in `verify.sh` and CI) fails on duplicate, missing or out-of-order steps, smoke IDs
+  and Parts, and on refs to steps that don't exist. `--self-test` checks the checker itself.
 
 ## Secrets: never commit
 No keystores, signing configs with passwords, API keys, tokens, `.env`, `google-services.json`, or model weights (`*.gguf`).

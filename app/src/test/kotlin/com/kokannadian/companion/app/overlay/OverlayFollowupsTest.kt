@@ -68,9 +68,9 @@ class OverlayFollowupsTest {
 
     @Test fun hiddenNotificationSaysPlainlyMayaIsHiddenButStillRunningWithShowAndStop() {
         val n = OverlayService.buildNotification(app, "Maya", hidden = true)
-        assertEquals("Maya is hidden but still running. Tap Show to bring her back or Stop to end.", text(n))
+        assertEquals("Maya is hidden but still running. Tap Show to bring Maya back or Stop to end.", text(n))
         assertEquals(
-            "Maya is hidden but still running. Tap Show to bring her back or Stop to end.",
+            "Maya is hidden but still running. Tap Show to bring Maya back or Stop to end.",
             n.extras.getCharSequence(android.app.Notification.EXTRA_BIG_TEXT).toString(),
         )
         assertEquals("Maya is hidden", title(n))
@@ -82,12 +82,13 @@ class OverlayFollowupsTest {
 
     @Test fun hiddenNotificationUsesTheSelectedCompanionsName() {
         val n = OverlayService.buildNotification(app, "Juno", hidden = true)
-        assertEquals("Juno is hidden but still running. Tap Show to bring her back or Stop to end.", text(n))
+        assertEquals("Juno is hidden but still running. Tap Show to bring Juno back or Stop to end.", text(n))
     }
 
     @Test fun visibleNotificationHasHideAndStop() {
         val n = OverlayService.buildNotification(app, "Juno", hidden = false)
         assertEquals("Juno is on your home screen", title(n))
+        assertEquals("Tap to chat. Hide or stop any time.", text(n)) // no "her": Kai and Rowan get this notice too
         assertEquals(listOf("Hide", "Stop"), n.actions.map { it.title.toString() })
         n.actions.forEach { assertTrue(it.actionIntent.isImmutable) }
     }
@@ -99,7 +100,7 @@ class OverlayFollowupsTest {
         assertFalse(shadowOf(s).isForegroundStopped)
         val n = shadowOf(s).lastForegroundNotification!!
         val name = ChatSession.get(app).companionName.value
-        assertEquals("$name is hidden but still running. Tap Show to bring her back or Stop to end.", text(n))
+        assertEquals("$name is hidden but still running. Tap Show to bring $name back or Stop to end.", text(n))
         assertEquals(listOf("Show", "Stop"), n.actions.map { it.title.toString() })
         command(s, OverlayService.ACTION_SHOW)
         assertEquals(listOf("Hide", "Stop"), shadowOf(s).lastForegroundNotification!!.actions.map { it.title.toString() })

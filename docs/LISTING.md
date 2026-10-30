@@ -199,22 +199,39 @@ print([w for w in "girlfriend boyfriend nsfw flirt romance romantic dating sexy 
 # []
 ```
 
-### 1.7 Screenshot captions (Art's 5 frames, `design/store/`)
+### 1.7 Screenshot captions (upload set: 01–05, 07, 08)
 
-All 5 are **1080×1920 mock compositions, not device captures**. Each carries a "PLACEHOLDER COPY" tag and shows no app name (`design/store/README.md`). They must be re-rendered from real builds, or at least match real behaviour, before upload. The art was made with an image generator; see `design/ART-LICENSES.md` for the Play AI-label checkbox and the commercial-terms caveat.
+**Updated 2026-10-30 (`main` @ `482f47c`, after Art's #98).** The upload set is `docs/store-assets/screenshots/final/`: `01-chat.png`, `02-reminder.png`, `03-abilities.png`, `04-onboarding.png`, `05-dark.png`, `07-open-app.png` and `08-safety.png`. Each is 1080×1920.
 
-| Frame | What it shows | New caption | Chars | Notes |
-|---|---|---|---|---|
-| `01-chat.png` | Light theme. Maya in her talk pose. Maya: "Hey! How was your day?" → User: "Long, but good. Lots of meetings." → Maya: "Sounds busy! Want me to keep track of anything for tomorrow?" Input box "Say something" and a Send button. | **Your companion, right on your phone** | 35 | Changed 2026-10-30: the old caption "Chat about your day, right on your phone" (40) promised AI chat, which is in §1.4a. The mock's replies are model replies, which `EchoLlmBackend` can't produce, so re-shoot this frame from the real build or leave it out until the model ships. |
-| `02-reminder.png` | Celebrate pose with sparkles. User: "Remind me to call Mom at 6pm" → Maya: "Done! I'll remind you at 6:00 PM." plus a "Reminder set — Call Mom · Today, 6:00 PM" card with a check mark. | **Ask for a reminder in the chat** | 30 | Changed 2026-10-30 from "…in your own words" (36): only phrasings `IntentParser` recognises work (§1.4a). Reaching the tool from the chat is built (`ChatController` → `IntentParser`). Whether Maya's mock line matches the real confirmation text is **[UNVERIFIED]**; capture it from the build. |
-| `03-abilities.png` | Celebrate pose. "Here's what I can help with": Reminders, Alarms, Timers, Calendar events, Notes, Opening your apps. | **Reminders, alarms, timers, notes and more** | 41 | Matches the six M1 tools exactly. |
-| `04-onboarding.png` | Waving pose, "Skip", "Hi there!", "I'm here to chat, keep you company, and help with the little things in your day.", 4 page dots, Next button. | **Choose your companion and say hi** | 32 | Onboarding is built. I dropped the old "in seconds" because the planned first run includes a ~1.1 GB model download (not in today's build, §1.4a). |
-| `05-dark.png` | Dark theme. Thinking pose. User: "Add dentist on Friday at 3pm to my calendar" → Maya: "Sure, I can add that for you!" Then an approval card: "Add calendar event?", Dentist · Fri, 3:00 PM, with Not now / Allow buttons (PR #30). | **A cozy dark theme for late-night chats** | 38 | ✅ Shows adding an event with approval, which matches v1's `add_calendar_event`. |
+- Every in-app pixel is a Robolectric render of the real build (`StoreScreenCaptureTest`). Only the status bar and the frame-01 home screen are drawn.
+- Frame 06 (roster) is parked in `later/` until more companions are approved.
+- Captions are drawn in from [CAPTIONS.md](store-assets/screenshots/CAPTIONS.md); this table must match it word for word.
+- Maya is the only companion in any frame (her art is the only art that ships). See `design/ART-LICENSES.md` for the Play AI-label checkbox.
 
-**Roster changes (STORE.md §6.7):**
-- Frame 04 should become a **"Choose your companion"** picker that shows all four side by side, each labelled with name and age. It needs new art **[art not made yet]**.
-- The other frames can rotate companions (for example 01 Maya, 02 Kai, 03 Juno, 05 Rowan), so the listing shows the whole roster.
-- Every frame must read as clearly adult: adult proportions, adult clothes and settings, and no school, toy or childlike props or poses. No suggestive poses or revealing outfits for any of the four. Today's Maya art (big-eyed anime style, oversized hoodie) is **age-ambiguous**, which is my judgement, not a Play finding. Re-render it with clearly adult styling before upload; see STORE.md §6.7 for Play's rule on "young characters in the graphic assets".
+| Upload order | Frame | What it shows | Caption | Chars | Notes |
+|---|---|---|---|---|---|
+| 1 | `01-chat.png` | Home screen: Maya on the bottom edge (opt-in overlay), with a reminder firing as a heads-up notification | **Your companion, right on your phone** | 35 | True today: overlay + reminders (IN-APP-COPY-AUDIT §5, §6). The old AI-chat frame is in `later/` until chat-native lands. |
+| 2 | `02-reminder.png` | Light chat: a timer, then "Remind me to call Mom tomorrow at 9am" → reminder approval card | **Ask for a reminder in the chat** | 30 | Changed 2026-10-30 from "…in your own words": only phrasings `IntentParser` recognises work (§1.4a; audit §5). |
+| 3 | `03-abilities.png` | Onboarding "Here's what I can do": the six tools | **Reminders, alarms, timers, notes and more** | 41 | Matches the six tools. The page subtitle "Just ask in your own words." is **chat-native** (audit §5); Art should crop it out or re-capture once Android rewords it. |
+| 4 | `04-onboarding.png` | Onboarding "Hi, I'm Maya!" with the AI notice and report hint | **Meet Maya and say hi** | 20 | Per Companion Lead, 2026-10-30. The frame is the Hello page, not the picker. Its body "I'm here to chat, keep you company…" is **chat-native** (audit §3); the AI notice is a required disclosure (keep). |
+| 5 | `05-dark.png` | Dark chat: "add dentist to my calendar tomorrow at 3pm" → calendar approval card | **A cozy dark theme for late-night chats** | 38 | Shows the approval card only. Don't add a frame with the calendar *success* line: "Added/Booked/is on your calendar" is **False** (audit §5, guarded). |
+| 6 | `07-open-app.png` | Light chat: "open Calculator" → Allow → "Here's Calculator.", then the Camera approval card | **Open your apps from the chat** | 28 | **Signed off 2026-10-30 (Store/Policy).** True today: `OpenAppTool` with approval (audit §5, `PersonaLines.kt:78`). Every step asks first, which matches the onboarding privacy page. |
+| 7 (last) | `08-safety.png` | Settings › Safety & reports: Detection, Response, Crisis resources | **Safety rules, right in Settings** | 31 | **Caption signed off; frame needs a re-crop before upload (Art).** See below. |
+
+**Frame 08 (Store/Policy call, 2026-10-30): keep it last and ask Art for a lighter crop.**
+
+- **Why last:** it is the only text-heavy frame, and it isn't a feature people install for. The first frames should show what the app does.
+- **Why re-crop:** the current crop has two problems.
+  - It shows Detection, Response and Crisis resources. Detection includes "companions are designed to refuse", which is **chat-native** (audit §2, `SafetyProtocol.kt:22-23`).
+  - It is dense with crisis hotline numbers (988, 741741, 9-8-8, 116 123). At thumbnail size they can't be read, and they make the listing read like a crisis service, which the app says it isn't.
+- **Suggested crop:** scroll so the frame starts at **Age** (`SafetyProtocol.kt:40-43`, **True**, audit §1): 18+, no birth year kept, nothing sent. **Privacy and referral counts** below it (`:46-50`) is True apart from "never sent to the companion's memory" (`:47`, **Unclear**, audit §4: there is no memory today). So either crop above that sentence, or include it once Android rewords it.
+- **Fallback:** if Art keeps the top of the page, crop below the Detection section. Either way, don't upload the current crop.
+- **Art redo list:** re-capture 08 with that crop and re-run `compose.py 08 --caption`. Optional: re-capture 03 and 04 without their chat-native lines (rows 3–4). No images were changed in this PR.
+
+**Roster (STORE.md §6.7):**
+- Every frame must read as clearly adult: adult proportions, clothes and settings, with no school, toy or childlike props or poses. No suggestive poses or revealing outfits.
+- Today's Maya art (big-eyed anime style, oversized hoodie) is **age-ambiguous**. That is my judgement, not a Play finding. Re-render it with clearly adult styling before upload.
+- Rotating companions across frames, and a picker frame, wait for their art (frame 06, `later/`).
 
 Caption lengths were counted with Python `len()`. Play has no caption field: captions are drawn into the image. So keep them short enough to read at thumbnail size. ~40 characters is my working limit, not a Play rule.
 
@@ -251,7 +268,7 @@ Grounding: `docs/CONTENT_POLICY.md`. Allowed: a warm, playful companion; non-sex
 | Digital purchases | **Yes.** A one-time in-app product unlocks the app after the trial (STORE.md decision 7). No random items. | The billing code is INAPP-only: `licensing-play/.../PlayStoreBillingClient.kt:72` and `:109` use `ProductType.INAPP`. Matches PLAY_SUBMISSION §4 and APP-CONTENT-ANSWERS §1.2. |
 | AI-generated content | If asked: **Yes**. Text replies are generated by an on-device model, filtered to PG-13, and reportable in-app. (On `main` @ `be2f783` the model is still a placeholder echo. The keyword PG-13 filter, the self-harm and "not human" output checks, the AI notices, the age screen, the crisis card and reporting are built, §1.1.) | No dedicated AI question is confirmed **[UNVERIFIED]**. Play's AI-generated content policy is separate: it requires in-app reporting ([answer/13985936](https://support.google.com/googleplay/android-developer/answer/13985936)) and forbids apps "primarily intended to be sexually gratifying" ([answer/14094294](https://support.google.com/googleplay/android-developer/answer/14094294)). |
 
-**Every network use (checked on `main` @ `2f2f448`).** The `INTERNET` permission comes from `chat/src/main/AndroidManifest.xml:5`; its comment (lines 2-3) still says "needed ONLY by ModelDownloader", which is out of date (a code-comment fix, not done here).
+**Every network use (checked on `main` @ `2f2f448`).** The `INTERNET` permission comes from `chat/src/main/AndroidManifest.xml:5`; its comment (lines 2-6) points at this table. (Before PR #101 it said "needed ONLY by ModelDownloader", which was out of date.)
 
 | Use | The app's own connection? | When | Source |
 |---|---|---|---|

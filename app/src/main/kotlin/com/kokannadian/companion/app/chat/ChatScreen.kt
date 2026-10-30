@@ -152,7 +152,13 @@ fun ChatScreen(vm: ChatViewModel) {
                 ?.avatar
                 ?.collectAsState()
                 ?.value ?: state.avatar
-        AvatarView(avatar, Modifier.semantics { contentDescription = "$name avatar" })
+        // TalkBack names the art actually drawn (AvatarSets lookup): Maya's set stands in until a companion's own ships.
+        val profile =
+            vm.active
+                .collectAsState()
+                .value.profile
+        val avatarLabel = avatarDescription(name, profile)
+        AvatarView(avatar, Modifier.semantics { contentDescription = avatarLabel })
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = listState) {
             if (state.messages.isEmpty()) {
                 // The opening line is Maya talking too, so it's reportable like any reply.

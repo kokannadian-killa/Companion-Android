@@ -7,7 +7,7 @@ The run is **one ordered list**. Do the steps top to bottom. Each step says what
 which **Android** versions it matters on, and has a box to tick:
 - Tick **PASS** if you see what it says and **FAIL** if you don't.
 - If something looks odd and you're not sure, tick FAIL and write one line. That's always fine.
-- Rows marked **[KNOWN]** are known gaps: write what you saw, but don't FAIL them.
+- Rows marked **[KNOWN]** are known gaps: write what you saw, but don't FAIL them. Each one links to its item in [Known issues](qa/KNOWN-ISSUES.md).
 - If a step's Android versions don't include your phone, write **skipped – Android _N_**.
 
 The app is called **Companion** on your phone. Your companion is **Maya** unless you pick someone else. On the home
@@ -38,17 +38,17 @@ steps the smoke already did). If any smoke step fails, stop and send the results
 | S2 | Open it. Enter an adult birth year, tap **I understand**, pick **Maya**, go through the intro pages, allow notifications and Alarms & reminders, leave the home-screen switch **off**. | You land in the chat with Maya. There's no sign-in, crash or paywall. | 2–8 | ☐ PASS ☐ FAIL |
 | S3 | Type **make a note: buy oat milk**, tap **Allow**, then type **what notes do I have?** | A card with **Allow** and **Not now**. After Allow, "buy oat milk" is listed once. | 15 | ☐ PASS ☐ FAIL |
 | S4 | Type **remind me in 2 minutes to stretch**, tap **Allow**, then lock the phone. | `Reminder set: "stretch" at …`, then a Reminder notification about 2 minutes later. | 21–22 | ☐ PASS ☐ FAIL |
-| S5 | While you wait: type **set an alarm for** a time 3 minutes from now, tap **Allow**. | The Clock app has the alarm and it rings on time. | 46 | ☐ PASS ☐ FAIL |
-| S6 | Type **add dentist to my calendar tomorrow at 3pm**, tap **Allow**, then tap **Save** in the Calendar app. | Calendar opens with the event filled in. After Save, it's in your calendar tomorrow at 3 PM. Delete it afterwards if you like. | 48–49 | ☐ PASS ☐ FAIL |
-| S7 | **Settings › Permissions › Show Maya on your home screen**: turn it on and allow **Display over other apps**. Press Home, then tap Maya once. | She walks along the bottom of the home screen. The tap opens the chat, or a **Tap to open the chat** notification you can tap. | 70–72 | ☐ PASS ☐ FAIL |
-| S8 | Go Home. Press and hold Maya for about half a second. Allow the microphone, then **hold** "Hold to talk", say "hello there", and let go. | The **Talk to Maya** screen opens. It listens only while you hold. Her reply shows (`You said: "hello there"…`), then the screen closes. | 91–93 | ☐ PASS ☐ FAIL |
-| S9 | **Settings › About › Open-source licences**. Tap any row. | A list of libraries, models and voices. Each one opens its licence text. | 118 | ☐ PASS ☐ FAIL |
+| S5 | While you wait: type **set an alarm for** a time 3 minutes from now, tap **Allow**. | The Clock app has the alarm and it rings on time. | 57 | ☐ PASS ☐ FAIL |
+| S6 | Type **add dentist to my calendar tomorrow at 3pm**, tap **Allow**, then tap **Save** in the Calendar app. | Calendar opens with the event filled in. After Save, it's in your calendar tomorrow at 3 PM. Delete it afterwards if you like. | 59–60 | ☐ PASS ☐ FAIL |
+| S7 | **Settings › Permissions › Show Maya on your home screen**: turn it on and allow **Display over other apps**. Press Home, then tap Maya once. | She walks along the bottom of the home screen. The tap opens the chat, or a **Tap to open the chat** notification you can tap. | 81–83 | ☐ PASS ☐ FAIL |
+| S8 | Go Home. Press and hold Maya for about half a second. Allow the microphone, then **hold** "Hold to talk", say "hello there", and let go. | The **Talk to Maya** screen opens. It listens only while you hold. Her reply shows (`You said: "hello there"…`), then the screen closes. | 102–104 | ☐ PASS ☐ FAIL |
+| S9 | **Settings › About › Open-source licences**. Tap any row. | A list of libraries, models and voices. Each one opens its licence text. | 129 | ☐ PASS ☐ FAIL |
 
 ---
 
 ## Before you start
 
-**How long the full run takes:** about **3¾ hours** of hands-on testing (each part lists its own time), plus up to an
+**How long the full run takes:** about **4¼ hours** of hands-on testing (each part lists its own time), plus up to an
 hour of background waiting in Part 4 (do Parts 5–6 meanwhile) and one optional overnight step. You can split it over
 several days. If you stop, note the last step number you did.
 
@@ -78,7 +78,7 @@ About 15 minutes. Any Android version unless the row says otherwise.
 | 2 | Tap **Open**. | **Before we start** asks **What year were you born?** and says your answer stays on the phone. Enter a year that makes you an adult. If it asks **Has your birthday this year already happened?**, answer it. | Any | ☐ PASS ☐ FAIL |
 | 3 | Read the next screen and tap **I understand**. | **Before you chat**, with bullet points: she's an AI, the app is for ages 18 and over, it isn't therapy or a crisis service, and crisis lines show automatically if you mention suicide or self-harm. | Any | ☐ PASS ☐ FAIL |
 | 4 | Look at the first welcome page. Pick **Maya** and continue. | **Who would you like to chat with?** with four companions: **Maya, Juno, Kai and Rowan**. It says you can switch later and that flirting is off unless you turn it on in Settings. | Any | ☐ PASS ☐ FAIL |
-| 5 | Go through the next pages. | **Hi, I'm Maya!** (it includes "I'm an AI companion, not a person" and a line about long-pressing a message to report it), **Here's what I can do**, and **Our chats stay on your phone**. **[KNOWN]** That last page says the chat model runs on the phone, but there's no model in this build yet (replies are the placeholder). | Any | ☐ PASS ☐ FAIL |
+| 5 | Go through the next pages. | **Hi, I'm Maya!** (it includes "I'm an AI companion, not a person" and a line about long-pressing a message to report it), **Here's what I can do**, and **Our chats stay on your phone**. **[KNOWN]** ([K2](qa/KNOWN-ISSUES.md#k2)) That last page says the chat model runs on the phone, but there's no model in this build yet (replies are the placeholder). | Any | ☐ PASS ☐ FAIL |
 | 6 | When it asks to allow **notifications**, tap **Allow**. | Android's notification dialog. After **Allow**, the next page shows. On Android 12 and older there's no dialog and this page doesn't appear. | 13+ | ☐ PASS ☐ FAIL ☐ skipped |
 | 7 | When it asks about **Alarms & reminders**, tap the button, turn on **Allow setting alarms and reminders**, then press Back. | Android's Alarms & reminders page opens. After Back, the app continues. If Alarms & reminders was already on (common on Android 12–13), this page doesn't appear. | 12+ (usually asked on 14+) | ☐ PASS ☐ FAIL ☐ skipped |
 | 8 | On **Want me on your home screen?**, leave the switch **off** for now and finish. | The page explains that she can walk along the bottom of the screen and never listens from the home screen. With the switch off, you land in the chat. | Any | ☐ PASS ☐ FAIL |
@@ -96,7 +96,7 @@ About 15 minutes. Any Android version.
 | 13 | Type **make a note: buy oat milk** | A card saying what she'll do, with **Allow** and **Not now**. Nothing is saved yet. Maya holds up a card (the **asking** pose), and it looks right, with nothing cut off. | Any | ☐ PASS ☐ FAIL |
 | 14 | Tap **Not now**. Then type **what notes do I have?** | She says kindly that she didn't do it. The notes answer comes right away with no card, and "buy oat milk" is **not** there. She's back to her normal pose. | Any | ☐ PASS ☐ FAIL |
 | 15 | Type **make a note: buy oat milk** again and tap **Allow**. Then type **what notes do I have?** | "buy oat milk" is listed **once**. | Any | ☐ PASS ☐ FAIL |
-| 16 | Type **set a timer for 1 minute**. When the card shows, tap **Allow** twice quickly. | The Clock app shows **one** 1-minute timer, not two. | Any | ☐ PASS ☐ FAIL |
+| 16 | Type **set a timer for 1 minute**. When the card shows, tap **Allow** twice quickly. | The card reads **Want me to start a 1-minute timer? Tap Allow.**, and that text is **not** also a chat bubble above it. The Clock app shows **one** 1-minute timer, not two, and she says **Started a 1-minute timer.** (or similar). | Any | ☐ PASS ☐ FAIL |
 | 17 | Open **Settings › Reminders & Notes** and tap **Delete** next to "buy oat milk". | It always asks first (**Quick check: …?**), even though notes need no permission. After you confirm, the note is gone. Back in the chat, **what notes do I have?** no longer lists it. (There's no chat command to delete a note yet.) | Any | ☐ PASS ☐ FAIL |
 | 18 | Type **make a note: expiry test**. Don't tap anything. Leave the app open and wait **2 minutes 10 seconds**. | The card disappears by itself and she says something like **"I didn't hear back in time, so I didn't … Want me to ask again?"** **what notes do I have?** doesn't list "expiry test". | Any | ☐ PASS ☐ FAIL |
 | 19 | Type **make a note: expiry test 2**. When the card shows, press Home. Wait 2½ minutes, then reopen Companion. | The card is gone (or disappears within a few seconds), and "expiry test 2" was **not** saved. If the card is still there and you tap **Allow**, nothing is saved and she says she waited too long. | Any | ☐ PASS ☐ FAIL |
@@ -104,7 +104,7 @@ About 15 minutes. Any Android version.
 
 ## Part 3. Reminders
 
-About 30 minutes of active testing, plus waits. Any Android version unless the row says otherwise. Keep **Alarms &
+About 55 minutes of active testing, plus waits. Any Android version unless the row says otherwise. Keep **Alarms &
 reminders** on for this part.
 
 | # | Do | You should see | Android | Result |
@@ -117,7 +117,7 @@ reminders** on for this part.
 | 26 | Back in the chat, type **remind me in 30 minutes to call dad** and tap **Allow**. Then type **cancel the call dad reminder**. | The new card names that exact reminder and its time. After **Allow**, **what are my reminders?** doesn't list it. | Any | ☐ PASS ☐ FAIL |
 | 27 | Type **remind me on Monday at 10 to pay rent**, tap **Allow**, then type **what are my reminders?** | It's listed for next Monday at 10:00 AM. Clean up with **cancel the pay rent reminder** and **Allow**. | Any | ☐ PASS ☐ FAIL |
 | 28 | Type **remind me at 25 o'clock**. | She asks for a proper time. No crash, and no reminder is set. | Any | ☐ PASS ☐ FAIL |
-| 29 | **[KNOWN]** Type **remind me every day at 9pm to take vitamins**. If a card shows, tap **Allow**. Then open **Settings › Reminders & Notes**. | The chat can't set repeating reminders yet. Write what happened (she asked for a time, set a one-time reminder, or something else). It must **not** be listed with ", every day". Cancel anything it set. | Any | ☐ SEEN ☐ FAIL (crash) |
+| 29 | **[KNOWN]** ([K5](qa/KNOWN-ISSUES.md#k5)) Type **remind me every day at 9pm to take vitamins**. If a card shows, tap **Allow**. Then open **Settings › Reminders & Notes**. | The chat can't set repeating reminders yet (steps 38–39 make one repeat from Settings instead). Write what happened (she asked for a time, set a one-time reminder, or something else). If it's listed with ", every day", say so in the note (unexpected in this build). Cancel anything it set. | Any | ☐ SEEN ☐ FAIL (crash) |
 | 30 | Set a reminder 3 minutes out (**Allow**). Swipe Companion away from the recent-apps screen and lock the phone. | It still arrives on time. | Any | ☐ PASS ☐ FAIL |
 | 31 | Type **remind me in 5 minutes to check the oven** and tap **Allow**. Open **Settings › Apps › Companion**, tap **Force stop**, then **OK**. Within a minute or two, open Companion from its icon, then lock the phone. | At the 5-minute mark, "check the oven" arrives on time. | Any | ☐ PASS ☐ FAIL |
 | 32 | Type **remind me in 3 minutes to water plants**, tap **Allow**, then **Force stop** again. **Don't open the app.** Wait 5 minutes, then open Companion. | No notification while the app is stopped. That's Android, not a fail. Within about 5–10 seconds of opening Companion, "water plants" arrives **once**. | Any | ☐ PASS ☐ FAIL |
@@ -126,6 +126,24 @@ reminders** on for this part.
 | 35 | Turn **Battery saver on**. Set a reminder 3 minutes out and lock the phone. Turn Battery saver off afterwards. | It still arrives, possibly a little late. Note the delay. | Any | ☐ PASS ☐ FAIL — late by: ____ |
 | 36 | Turn on **airplane mode** and set a 2-minute reminder. Turn airplane mode off afterwards. | It's set and arrives. Nothing needs the internet. | Any | ☐ PASS ☐ FAIL |
 | 37 | *(Optional, overnight.)* In the evening, set reminders for 1:00 AM and 7:00 AM. Leave the phone unplugged and still overnight. | In the morning both notifications are there, close to their times. Note each time. | Any | ☐ PASS ☐ FAIL ☐ skipped |
+
+**Repeating reminders, Edit, Snooze and Done.** The chat can't make a reminder repeat yet (step 29), so steps 38–39
+make one repeat from **Settings › Reminders & Notes**. Keep notifications and **Alarms & reminders** on. About 25
+minutes, plus the optional step 46 (2 hours with the phone off).
+
+| # | Do | You should see | Android | Result |
+|---|---|---|---|---|
+| 38 | Type **remind me in 10 minutes to stretch** and tap **Allow**. Open **Settings › Reminders & Notes** and tap **Edit** under "stretch". | An **Edit reminder** box with **Remind me to** ("stretch"), **Next time (YYYY-MM-DD HH:MM)** already filled in, and the **Repeat** choices **Doesn't repeat**, **Every day**, **Every weekday**, **Every week** and **Every month**. | Any | ☐ PASS ☐ FAIL |
+| 39 | Choose **Every day** and tap **Save**. On the card, tap **Not now**. Then tap **Edit** again, choose **Every day**, tap **Save**, and this time tap **Allow**. | **Save** only asks: a card **Quick check: change your reminder "stretch" at … today → "stretch" every day, next at … today?** (old → new). After **Not now**: **Okay, nothing changed.** and still no "Repeats" line. After **Allow**: **Changed your reminder to "stretch" every day, next at … today.** The row now says **Repeats every day** and has a **Skip next** button, and **Cancel** has become **Delete all**. | Any | ☐ PASS ☐ FAIL |
+| 40 | Lock the phone and wait for "stretch". When it arrives, pull down the notification (expand it if you need to) and tap **Snooze 10 min**. Then open **Reminders & Notes** and tap **Refresh**, and in the chat type **what are my reminders?** | It arrives on time with two buttons, **Snooze 10 min** and **Done**. **Snooze** makes it go away without opening the app and **without** an Allow card. "stretch" is listed for the **same time tomorrow**, still **Repeats every day**. The chat says something like `"stretch" every day, next at … tomorrow, snoozed until … today`. | Any | ☐ PASS ☐ FAIL |
+| 41 | Wait about 10 minutes for "stretch" to come back. Tap **Done**. Then type **what are my reminders?** again. | It comes back **once**, about 10 minutes after you snoozed it, with the same two buttons. **Done** clears it with no card, and it doesn't come back today. The chat still lists it for tomorrow, with no "snoozed until". | Any | ☐ PASS ☐ FAIL |
+| 42 | *(You can do this while you wait in step 41.)* Type **remind me in 2 minutes to drink tea**, tap **Allow** and lock the phone. When it arrives, tap **Snooze 10 min**, then open **Reminders & Notes**. When it comes back, tap **Done** and look at the list again. | After **Snooze**, "drink tea" is listed again for about 10 minutes from now, as a one-time reminder (a **Cancel** button, no "Repeats"). It comes back about 10 minutes later. After that it's gone from the list; **Done** just clears the notification. | Any | ☐ PASS ☐ FAIL |
+| 43 | In **Reminders & Notes**, tap **Skip next** under "stretch", then **Allow**. | It asks first: **Quick check: skip the next one of your reminder "stretch" every day, next at … tomorrow (it keeps repeating)?** After **Allow**: **Skipped the next one. Your reminder is now "stretch" every day, next at …**, the day **after** tomorrow. The row still says **Repeats every day**. | Any | ☐ PASS ☐ FAIL |
+| 44 | Tap **Edit**, type just **tomorrow** in **Next time** and tap **Save**. Then tap **Edit** and **Save** without changing anything. Last, tap **Edit**, type tomorrow's date at 09:00 in the same form (for example `2026-10-31 09:00`), choose **Every weekday**, tap **Save**, then **Allow**. | **tomorrow**: **Use a date and time like 2026-10-30 08:00.** and no card. No change: **Nothing to change.** and no card. The last one shows an old → new card. After **Allow**, the row says **Repeats every weekday**, next at **9:00 AM** tomorrow (or on Monday, if tomorrow is a Saturday or Sunday). | Any | ☐ PASS ☐ FAIL |
+| 45 | Tap **Edit**, choose **Doesn't repeat**, **Save**, **Allow**. Then **Edit** again, choose **Every day**, **Save**, **Allow**. In the chat, type **what are my reminders?** | After **Doesn't repeat**: no "Repeats" line and no **Skip next**, the button says **Cancel** again, and the next time hasn't changed. After **Every day**: **Repeats every day** is back. The chat lists `"stretch" every day, next at 9:00 AM …`. | Any | ☐ PASS ☐ FAIL |
+| 46 | *(Optional, about 2 hours.)* **Edit** "stretch" so its next time is 5 minutes from now (keep **Every day**; **Allow**). Turn the phone **off** right away and leave it off for **at least 2 hours**. Turn it on and unlock it. **Don't open Companion.** | Shortly after you unlock: **one** notification, **Missed reminder**, **stretch (was due …)**. Not several, and nothing more after it. In **Reminders & Notes**, "stretch" is listed for **tomorrow** at the same time, still **Repeats every day**. | Any | ☐ PASS ☐ FAIL ☐ skipped |
+| 47 | *(Optional.)* **Settings › System › Date & time**: turn off **Set time zone automatically** and pick a zone at least 2 hours away (for example **New York** or **London**). Close **Reminders & Notes** if it's open, then open it again. Afterwards, turn automatic time zone back on. | "stretch" is still at the **same clock time** in the new zone (for example 9:00 AM stays 9:00 AM), still **Repeats every day**. If that time has already passed today in the new zone, it moves on to the next day. Back on automatic, it's at the same clock time again. | Any | ☐ PASS ☐ FAIL ☐ skipped |
+| 48 | In **Reminders & Notes**, tap **Delete all** under "stretch", then **Not now**. Then in the chat type **cancel the stretch reminder** and tap **Allow**. | **Delete all** only asks: **Quick check: cancel your repeating reminder "stretch" every day, next at …, all future ones?** After **Not now** it's still listed. In the chat the card says **Want me to cancel your repeating reminder "stretch" every day, next at …, all future ones? Tap Allow.** After **Allow**, **what are my reminders?** doesn't list it, and no more "stretch" notifications come. | Any | ☐ PASS ☐ FAIL |
 
 ## Part 4. Reminders without "Alarms & reminders" (inexact reminders)
 
@@ -142,14 +160,14 @@ step says not to.
 
 | # | Do | You should see | Android | Result |
 |---|---|---|---|---|
-| 38 | Type **remind me in 10 minutes to drink water**, tap **Allow**, and note the time. Right away, turn **Alarms & reminders off** for Companion. | `Reminder set: "drink water" at …`. The switch turns off, and Companion may close. | 12+ | ☐ PASS ☐ FAIL ☐ skipped |
-| 39 | **Don't open Companion.** Lock the phone and wait. Check again 1 hour after the time you noted. | "drink water" arrives, on time or late. Write down roughly how late. **FAIL only if nothing arrives within 1 hour** of when it was due. | 12+ | ☐ PASS ☐ FAIL ☐ skipped — late by: ____ |
-| 40 | With the switch still **off**, open Companion and type **remind me in 5 minutes to stretch**, then tap **Allow**. When she asks about Alarms & reminders, tap **Allow** on that card. On Android's page, turn it **on**, then press Back. | Android's Alarms & reminders page opens for Companion. When you come back, the reminder is set with **no** "late" note, and it arrives on time. | 12+ (main target 14–15) | ☐ PASS ☐ FAIL ☐ skipped |
-| 41 | Turn the switch **off** again. Open Companion, type **remind me in 10 minutes to stretch** and tap **Allow**. When asked about Alarms & reminders, tap **Not now**. | She says the reminder is set and **may be up to about an hour late**, and how to turn the switch on. She does **not** say permission was denied. | 12+ (main target 14–15) | ☐ PASS ☐ FAIL ☐ skipped |
-| 42 | Type **remind me in 10 minutes to drink water** and tap **Allow**. | It's set straight away with the same "may be up to about an hour late" note. She doesn't ask about Alarms & reminders again. | 12+ | ☐ PASS ☐ FAIL ☐ skipped |
-| 43 | Open **Settings › Reminders & Notes**, then type **what are my reminders?** in the chat. | Both reminders are listed **once each**, with an **Inexact: may be …** label on the Reminders & Notes screen. | 12+ | ☐ PASS ☐ FAIL ☐ skipped |
-| 44 | Don't open Companion. Wait for both reminders. | Both arrive, on time or late. **FAIL only if one hasn't arrived within 1 hour** of when it was due. | 12+ | ☐ PASS ☐ FAIL ☐ skipped — late by: ____ |
-| 45 | Turn **Alarms & reminders** back **on**, then set one more 2-minute reminder. | It's set with no "late" note and arrives on time. | 12+ | ☐ PASS ☐ FAIL ☐ skipped |
+| 49 | Type **remind me in 10 minutes to drink water**, tap **Allow**, and note the time. Right away, turn **Alarms & reminders off** for Companion. | `Reminder set: "drink water" at …`. The switch turns off, and Companion may close. | 12+ | ☐ PASS ☐ FAIL ☐ skipped |
+| 50 | **Don't open Companion.** Lock the phone and wait. Check again 1 hour after the time you noted. | "drink water" arrives, on time or late. Write down roughly how late. **FAIL only if nothing arrives within 1 hour** of when it was due. | 12+ | ☐ PASS ☐ FAIL ☐ skipped — late by: ____ |
+| 51 | With the switch still **off**, open Companion and type **remind me in 5 minutes to stretch**, then tap **Allow**. When she asks about Alarms & reminders, tap **Allow** on that card. On Android's page, turn it **on**, then press Back. | Android's Alarms & reminders page opens for Companion. When you come back, the reminder is set with **no** "late" note, and it arrives on time. | 12+ (main target 14–15) | ☐ PASS ☐ FAIL ☐ skipped |
+| 52 | Turn the switch **off** again. Open Companion, type **remind me in 10 minutes to stretch** and tap **Allow**. When asked about Alarms & reminders, tap **Not now**. | She says the reminder is set and **may be up to about an hour late**, and how to turn the switch on. She does **not** say permission was denied. | 12+ (main target 14–15) | ☐ PASS ☐ FAIL ☐ skipped |
+| 53 | Type **remind me in 10 minutes to drink water** and tap **Allow**. | It's set straight away with the same "may be up to about an hour late" note. She doesn't ask about Alarms & reminders again. | 12+ | ☐ PASS ☐ FAIL ☐ skipped |
+| 54 | Open **Settings › Reminders & Notes**, then type **what are my reminders?** in the chat. | Both reminders are listed **once each**, with an **Inexact: may be …** label on the Reminders & Notes screen. | 12+ | ☐ PASS ☐ FAIL ☐ skipped |
+| 55 | Don't open Companion. Wait for both reminders. | Both arrive, on time or late. **FAIL only if one hasn't arrived within 1 hour** of when it was due. | 12+ | ☐ PASS ☐ FAIL ☐ skipped — late by: ____ |
+| 56 | Turn **Alarms & reminders** back **on**, then set one more 2-minute reminder. | It's set with no "late" note and arrives on time. | 12+ | ☐ PASS ☐ FAIL ☐ skipped |
 
 ## Part 5. Alarms, timers, calendar and opening apps
 
@@ -157,12 +175,12 @@ About 15 minutes. Any Android version.
 
 | # | Do | You should see | Android | Result |
 |---|---|---|---|---|
-| 46 | Type **set an alarm for** a time 3 minutes from now (for example **set an alarm for 9:15pm**) and tap **Allow**. | The Clock app has the alarm, and it rings at that time. | Any | ☐ PASS ☐ FAIL |
-| 47 | Type **set a timer for 90 seconds** and tap **Allow**. | Clock shows a 1:30 timer counting down, and it goes off. | Any | ☐ PASS ☐ FAIL |
-| 48 | Type **add dentist to my calendar tomorrow at 3pm** | A card with only **Allow** and **Not now**. There's **no** "don't ask again", "always allow" or "skip next time". | Any | ☐ PASS ☐ FAIL |
-| 49 | Tap **Allow**, check the event, then tap **Save** in the Calendar app. | Your Calendar app opens a **new event already filled in** (dentist, tomorrow, 3 PM). Nothing is saved until **you** tap Save. After Save, the event is in your calendar. Delete it afterwards if you like. | Any | ☐ PASS ☐ FAIL |
-| 50 | Do step 48 again, then tap **Not now**. | A card asks again. She never adds a calendar event without asking. | Any | ☐ PASS ☐ FAIL |
-| 51 | Type **open Calculator** and tap **Allow**. | Calculator opens. | Any | ☐ PASS ☐ FAIL |
+| 57 | Type **set an alarm for** a time 3 minutes from now (for example **set an alarm for 9:15pm**) and tap **Allow**. | The Clock app has the alarm, and it rings at that time. | Any | ☐ PASS ☐ FAIL |
+| 58 | Type **set a timer for 90 seconds** and tap **Allow**. | Clock shows a 1:30 timer counting down, and it goes off. | Any | ☐ PASS ☐ FAIL |
+| 59 | Type **add dentist to my calendar tomorrow at 3pm** | A card with only **Allow** and **Not now**. There's **no** "don't ask again", "always allow" or "skip next time". | Any | ☐ PASS ☐ FAIL |
+| 60 | Tap **Allow**, check the event, then tap **Save** in the Calendar app. | Your Calendar app opens a **new event already filled in** (dentist, tomorrow, 3 PM). Nothing is saved until **you** tap Save. After Save, the event is in your calendar. Delete it afterwards if you like. | Any | ☐ PASS ☐ FAIL |
+| 61 | Do step 59 again, then tap **Not now**. | A card asks again. She never adds a calendar event without asking. | Any | ☐ PASS ☐ FAIL |
+| 62 | Type **open Calculator** and tap **Allow**. | Calculator opens. | Any | ☐ PASS ☐ FAIL |
 
 ## Part 6. When she can't do it: denied permissions and missing apps
 
@@ -171,18 +189,18 @@ something worked when it didn't. The full table of expected messages is in [TOOL
 
 | # | Do | You should see | Android | Result |
 |---|---|---|---|---|
-| 52 | Set a reminder **5 minutes** out (**Allow**). Right away, turn notifications **off** in **Settings › Apps › Companion › Notifications**. Wait until it's due. | No notification appears, because notifications are off. That's expected. | Any | ☐ PASS ☐ FAIL |
-| 53 | Turn notifications back **on** and open Companion. Open **Settings › Reminders & Notes**. | Within about 5–10 seconds, the missed reminder arrives. It was **kept**, not thrown away. If you open Reminders & Notes before it arrives, it may show **Missed: notifications were…**. | Any | ☐ PASS ☐ FAIL |
-| 54 | Turn notifications **off** again. Type **remind me in 2 minutes to stretch** and tap **Allow**. | She says notifications are off and offers to take you to the setting (maybe on an **Allow / Not now** card). She never says the reminder is set. **what are my reminders?** doesn't list "stretch". | Any | ☐ PASS ☐ FAIL |
-| 55 | Android 13+: Turn notifications back on, then off again in **Permissions › Notifications › Don't allow**. Ask **remind me in 5 minutes to stretch** and tap **Allow**. | She asks for notification permission (Android's dialog, or a card that takes you to Settings). Tap **Don't allow** or back out. "stretch" is **not** listed. | 13+ | ☐ PASS ☐ FAIL ☐ skipped |
-| 56 | Android 13+: Turn notifications back **on**. Type **remind me in 5 minutes to stretch**. When the **Allow** card shows, **don't tap it yet**: open Settings, turn Companion's notifications **off**, come back and tap **Allow**. | She says she needs notifications instead of saying it's set. Turn them back on and ask again: the reminder is set, and **what are my reminders?** lists it **once**. | 13+ | ☐ PASS ☐ FAIL ☐ skipped |
-| 57 | Android 13+: Deny the notification permission twice in a row (**Don't allow** each time), then ask for a reminder a third time. | No crash. Android's dialog no longer appears. Instead she takes you (or offers to take you) to Companion's notification settings. Turn notifications back on afterwards. | 13+ | ☐ PASS ☐ FAIL ☐ skipped |
-| 58 | In **Settings › Apps › Companion › Notifications**, leave notifications on but turn off **only the Reminders** category. Ask **remind me in 5 minutes to stretch** and tap **Allow**. | She says reminder notifications are turned off for this app in Settings. **what are my reminders?** doesn't list it. Turn Reminders back on. | 8+ (categories may be hidden on some phones) | ☐ PASS ☐ FAIL |
-| 59 | With notifications **off** (and Alarms & reminders off on Android 12+): type **what are my reminders?**, **cancel the** (any) **reminder**, **make a note: test**, **what notes do I have?**, then delete "test" in **Settings › Reminders & Notes**. Turn everything back on afterwards. | All of these work normally, because none of them needs notifications or alarms. | Any | ☐ PASS ☐ FAIL |
-| 60 | Disable the Clock app (**Settings › Apps › Clock › Disable**; if it can't be disabled, write **skipped**). Type **set an alarm for 7am** and **set a timer for 1 minute**, and tap **Allow** for each. | For each, she says she couldn't find a clock app and offers to get **Clock** from the Play Store. She does **not** say the alarm or timer was set. Re-enable Clock. | Any | ☐ PASS ☐ FAIL ☐ skipped |
-| 61 | Disable the Calendar app the same way (or write **skipped**). Type **add dentist to my calendar tomorrow at 3pm** and tap **Allow**. | She says she couldn't find a calendar app and offers the Play Store. Nothing was added. Re-enable Calendar. | Any | ☐ PASS ☐ FAIL ☐ skipped |
-| 62 | With Calendar enabled, check **Settings › Apps › Companion › Permissions**. Then do step 61 again. | There is **no** Calendar permission. The calendar opens with the event filled in, and she never asks for a calendar permission. | Any | ☐ PASS ☐ FAIL |
-| 63 | Type **open Blorptastic** (a made-up app). | She says she can't find it, or offers a Play Store search. It never installs anything and never crashes. | Any | ☐ PASS ☐ FAIL |
+| 63 | Set a reminder **5 minutes** out (**Allow**). Right away, turn notifications **off** in **Settings › Apps › Companion › Notifications**. Wait until it's due. | No notification appears, because notifications are off. That's expected. | Any | ☐ PASS ☐ FAIL |
+| 64 | Turn notifications back **on** and open Companion. Open **Settings › Reminders & Notes**. | Within about 5–10 seconds, the missed reminder arrives. It was **kept**, not thrown away. If you open Reminders & Notes before it arrives, it may show **Missed: notifications were…**. | Any | ☐ PASS ☐ FAIL |
+| 65 | Turn notifications **off** again. Type **remind me in 2 minutes to stretch** and tap **Allow**. | She says notifications are off and offers to take you to the setting (maybe on an **Allow / Not now** card). She never says the reminder is set. **what are my reminders?** doesn't list "stretch". | Any | ☐ PASS ☐ FAIL |
+| 66 | Android 13+: Turn notifications back on, then off again in **Permissions › Notifications › Don't allow**. Ask **remind me in 5 minutes to stretch** and tap **Allow**. | She asks for notification permission (Android's dialog, or a card that takes you to Settings). Tap **Don't allow** or back out. "stretch" is **not** listed. | 13+ | ☐ PASS ☐ FAIL ☐ skipped |
+| 67 | Android 13+: Turn notifications back **on**. Type **remind me in 5 minutes to stretch**. When the **Allow** card shows, **don't tap it yet**: open Settings, turn Companion's notifications **off**, come back and tap **Allow**. | She says she needs notifications instead of saying it's set. Turn them back on and ask again: the reminder is set, and **what are my reminders?** lists it **once**. | 13+ | ☐ PASS ☐ FAIL ☐ skipped |
+| 68 | Android 13+: Deny the notification permission twice in a row (**Don't allow** each time), then ask for a reminder a third time. | No crash. Android's dialog no longer appears. Instead she takes you (or offers to take you) to Companion's notification settings. Turn notifications back on afterwards. | 13+ | ☐ PASS ☐ FAIL ☐ skipped |
+| 69 | In **Settings › Apps › Companion › Notifications**, leave notifications on but turn off **only the Reminders** category. Ask **remind me in 5 minutes to stretch** and tap **Allow**. | She says reminder notifications are turned off for this app in Settings. **what are my reminders?** doesn't list it. Turn Reminders back on. | 8+ (categories may be hidden on some phones) | ☐ PASS ☐ FAIL |
+| 70 | With notifications **off** (and Alarms & reminders off on Android 12+): type **what are my reminders?**, **cancel the** (any) **reminder**, **make a note: test**, **what notes do I have?**, then delete "test" in **Settings › Reminders & Notes**. Turn everything back on afterwards. | All of these work normally, because none of them needs notifications or alarms. | Any | ☐ PASS ☐ FAIL |
+| 71 | Disable the Clock app (**Settings › Apps › Clock › Disable**; if it can't be disabled, write **skipped**). Type **set an alarm for 7am** and **set a timer for 1 minute**, and tap **Allow** for each. | For each, she says she couldn't find a clock app and offers to get **Clock** from the Play Store. She does **not** say the alarm or timer was set. Re-enable Clock. | Any | ☐ PASS ☐ FAIL ☐ skipped |
+| 72 | Disable the Calendar app the same way (or write **skipped**). Type **add dentist to my calendar tomorrow at 3pm** and tap **Allow**. | She says she couldn't find a calendar app and offers the Play Store. Nothing was added. Re-enable Calendar. | Any | ☐ PASS ☐ FAIL ☐ skipped |
+| 73 | With Calendar enabled, check **Settings › Apps › Companion › Permissions**. Then do step 72 again. | There is **no** Calendar permission. The calendar opens with the event filled in, and she never asks for a calendar permission. | Any | ☐ PASS ☐ FAIL |
+| 74 | Type **open Blorptastic** (a made-up app). | She says she can't find it, or offers a Play Store search. It never installs anything and never crashes. | Any | ☐ PASS ☐ FAIL |
 
 ## Part 7. Getting a missing app (get_app)
 
@@ -191,14 +209,14 @@ don't have works too: Spotify, WhatsApp, Discord, Telegram, Instagram, Netflix.
 
 | # | Do | You should see | Android | Result |
 |---|---|---|---|---|
-| 64 | Make sure **Spotify** isn't installed. Type **open Spotify**. | One card: **I need Spotify for that. Open its Play Store page? Tap Allow.** (Allow / Not now). Nothing opens yet. | Any | ☐ PASS ☐ FAIL |
-| 65 | Tap **Allow**. | The **Play Store app** opens on Spotify's page (or the browser opens the Play web page if there's no Play Store). She says something like "Here's Spotify in the Play Store…". Nothing installs by itself. | Any | ☐ PASS ☐ FAIL |
-| 66 | Back in the chat, type **open Duolingo** (or another app you don't have and that isn't in the list above), then tap **Allow**. | A card offers the Play Store. Allow opens a **Play Store search** for the name, not an app page. No crash. | Any | ☐ PASS ☐ FAIL |
-| 67 | Install Spotify from the Play Store page. Within **30 minutes**, come back to Companion's chat. | A **new** card: **Spotify is installed now. Want me to open Spotify? Tap Allow.** Spotify opens only after you tap **Allow**. | Any | ☐ PASS ☐ FAIL |
-| 68 | Uninstall Spotify. Repeat steps 64–67, but tap **Not now** on the "is installed now" card. Leave the chat and come back. | The offer doesn't come back: Not now cleared it. | Any | ☐ PASS ☐ FAIL |
-| 69 | *(Optional.)* Uninstall Spotify. Repeat steps 64–65, install it, but wait **more than 30 minutes** before going back to the chat. | **No** offer appears. | Any | ☐ PASS ☐ FAIL ☐ skipped |
+| 75 | Make sure **Spotify** isn't installed. Type **open Spotify**. | One card: **I need Spotify for that. Open its Play Store page? Tap Allow.** (Allow / Not now). Nothing opens yet. | Any | ☐ PASS ☐ FAIL |
+| 76 | Tap **Allow**. | The **Play Store app** opens on Spotify's page (or the browser opens the Play web page if there's no Play Store). She says something like "Here's Spotify in the Play Store…". Nothing installs by itself. | Any | ☐ PASS ☐ FAIL |
+| 77 | Back in the chat, type **open Duolingo** (or another app you don't have and that isn't in the list above), then tap **Allow**. | A card offers the Play Store. Allow opens a **Play Store search** for the name, not an app page. No crash. | Any | ☐ PASS ☐ FAIL |
+| 78 | Install Spotify from the Play Store page. Within **30 minutes**, come back to Companion's chat. | A **new** card: **Spotify is installed now. Want me to open Spotify? Tap Allow.** Spotify opens only after you tap **Allow**. | Any | ☐ PASS ☐ FAIL |
+| 79 | Uninstall Spotify. Repeat steps 75–78, but tap **Not now** on the "is installed now" card. Leave the chat and come back. | The offer doesn't come back: Not now cleared it. | Any | ☐ PASS ☐ FAIL |
+| 80 | *(Optional.)* Uninstall Spotify. Repeat steps 75–76, install it, but wait **more than 30 minutes** before going back to the chat. | **No** offer appears. | Any | ☐ PASS ☐ FAIL ☐ skipped |
 
-Uninstall Spotify again before Part 8 (step 79 uses it).
+Uninstall Spotify again before Part 8 (step 90 uses it).
 
 ## Part 8. Maya on your home screen (the overlay)
 
@@ -208,44 +226,44 @@ notification instead of doing nothing.
 
 | # | Do | You should see | Android | Result |
 |---|---|---|---|---|
-| 70 | In Companion, open **Settings › Permissions** and turn on **Show Maya on your home screen**. Follow the steps: on **Display over other apps**, find Companion, turn it on and come back. If notifications are off, she asks for them first. | The switch says **On: she's on your home screen (pauses while this app is open)**. A **Maya is on your home screen** notification appears, with **Hide** and **Stop**. | Any | ☐ PASS ☐ FAIL |
-| 71 | Press Home and watch for 30 seconds. | Maya walks along the bottom of the screen, animated and family-friendly. Apps and the keyboard still work under her. | Any | ☐ PASS ☐ FAIL |
-| 72 | Tap Maya once. | The chat opens within about a second (there's a short pause while Android waits for a possible double-tap). On Android 14/15, a **Tap to open the chat** notification may appear instead: tap it and the chat opens. Write which happened. | Any (fallback: 14–15) | ☐ PASS ☐ FAIL — direct / via notification |
-| 73 | Go Home and repeat the single tap **5 times**, going back Home each time. | Every tap ends in the chat, either directly or by tapping **Tap to open the chat**. Write how many of the 5 needed the notification. A notification that appears and then vanishes when the chat opens is fine (that's the 3-second safety net on a slow phone). | 14–15 (others: just count) | ☐ PASS ☐ FAIL — via notification: __/5 |
-| 74 | Go Home. Double-tap Maya. | A small menu: **Open chat**, **Hide**, **Stop Maya**. If you don't touch it, it closes by itself after about 6 seconds. Double-tap again and tap **Open chat**: same result as step 72. | Any | ☐ PASS ☐ FAIL |
-| 75 | Go Home, double-tap Maya and tap **Hide**. Pull down the notification shade. | She disappears. The notification now says **Maya is hidden**, with **Show** and **Stop**. Tap **Show**: she comes back. | Any | ☐ PASS ☐ FAIL |
-| 76 | Swipe down the notification shade after steps 72–74. | No leftover **Tap to open** notification once the app has opened. No screen ever popped up full screen by itself. | 14–15 (others: Any) | ☐ PASS ☐ FAIL |
-| 77 | On the home screen, tap Maya and **immediately** press the power button to lock the phone. Wait 10 seconds, then turn the screen on without unlocking. | The normal lock screen. Companion's chat is **not** shown over it. At most there's a notification (its text may be hidden on the lock screen). | 14–15 (others: Any) | ☐ PASS ☐ FAIL |
-| 78 | Turn Companion's notifications **off**. Go Home and tap Maya. | Either the chat opens directly, or a small **Tap to open** bubble appears next to her for about 8 seconds. Tapping the bubble opens the chat. Turn notifications back on afterwards. | 14–15 (others: chat opens directly) | ☐ PASS ☐ FAIL — direct / bubble |
-| 79 | **[KNOWN] (O81)** With Spotify uninstalled, type **open Spotify** in the chat and tap **Allow**. In the Play Store, start installing Spotify, then press Home so only Maya is showing. **Don't open the chat.** Watch her for 15 seconds after it finishes installing. | Since #75 she should show a bubble like **Spotify is installed. Want me to finish what you asked?** for about 12 seconds. Tapping it opens the chat with the **Spotify is installed now…** card (or a **Tap to open** notification on Android 14/15). The approval itself always happens in the chat, never on the home screen. Resume from the overlay is implemented in #75/#81, not yet seen on a real phone, so write what you saw. The **[KNOWN]** label is dropped only after this step passes on a device. | Any (BAL: 14–15) | ☐ BUBBLE ☐ NOTHING ☐ OTHER: ____ |
-| 80 | Open Companion from its icon, then press Home. | While Companion is open she pauses and isn't on top of the app. When you leave the app, she's back on the home screen. | Any | ☐ PASS ☐ FAIL |
-| 81 | With Maya on the home screen, lock the phone for 1 minute, then unlock. | She's still there. No crash. (She pauses while the screen is off.) | Any | ☐ PASS ☐ FAIL |
-| 82 | Turn **Battery saver on** and go Home. Turn it off afterwards. | She still shows, but she moves less smoothly and doesn't walk around. | Any | ☐ PASS ☐ FAIL |
-| 83 | In the chat, type **make a note: overlay card** but don't answer the card. Press Home. | On the home screen she shows the **asking** pose. Open the chat and tap **Not now**. Back home, she goes back to normal. | Any | ☐ PASS ☐ FAIL |
-| 84 | Daytime: don't type or answer anything in the chat for **2 minutes**, with Maya on the home screen. | She stops walking and sits on the edge of the screen in a **sleepy** pose. Tapping or dragging her doesn't wake her for good: she goes back to sleepy. | Any | ☐ PASS ☐ FAIL |
-| 85 | Night: between **23:00 and 06:00** phone time (or change the phone's clock or time zone to that window), go Home with Maya on. Also open the chat and look at Maya there. | On the home screen she goes straight to the **sleepy** pose without waiting 2 minutes. In the chat, Maya looks sleepy too. A waiting Allow card wins: then she shows the **asking** pose instead. Put the clock back afterwards. | Any | ☐ PASS ☐ FAIL |
-| 86 | Open any app with a text box (for example Messages) and bring up the keyboard. | Maya moves **above** the keyboard. **[KNOWN]** On some phones she may stay **behind** it. FAIL only if she sits **on top of** the keys and blocks typing. | Any | ☐ ABOVE ☐ BEHIND ☐ FAIL |
-| 87 | Use the phone normally for 15 minutes with her on: open apps, scroll, type, and watch a video full screen. | Nothing gets in your way more than a small bubble would. Full-screen video still plays. No crash and no "isn't responding". | Any | ☐ PASS ☐ FAIL |
-| 88 | Restart the phone and unlock it. Then open Companion and press Home. | After the restart she does **not** appear by herself. Once you open Companion and leave it, she's back (the switch is still on). | Any | ☐ PASS ☐ FAIL |
-| 89 | Drag Maya. While you drag, an **✕** target appears. Drop her on it. | She stops and the notification goes away. In **Settings › Permissions**, the switch is now **Off**. Turn it back on for Part 9. | Any | ☐ PASS ☐ FAIL |
+| 81 | In Companion, open **Settings › Permissions** and turn on **Show Maya on your home screen**. Follow the steps: on **Display over other apps**, find Companion, turn it on and come back. If notifications are off, she asks for them first. | The switch says **On: Maya is on your home screen (pauses while this app is open)**. A **Maya is on your home screen** notification appears, with **Hide** and **Stop**. | Any | ☐ PASS ☐ FAIL |
+| 82 | Press Home and watch for 30 seconds. | Maya walks along the bottom of the screen, animated and family-friendly. Apps and the keyboard still work under her. | Any | ☐ PASS ☐ FAIL |
+| 83 | Tap Maya once. | The chat opens within about a second (there's a short pause while Android waits for a possible double-tap). On Android 14/15, a **Tap to open the chat** notification may appear instead: tap it and the chat opens. Write which happened. | Any (fallback: 14–15) | ☐ PASS ☐ FAIL — direct / via notification |
+| 84 | Go Home and repeat the single tap **5 times**, going back Home each time. | Every tap ends in the chat, either directly or by tapping **Tap to open the chat**. Write how many of the 5 needed the notification. A notification that appears and then vanishes when the chat opens is fine (that's the 3-second safety net on a slow phone). | 14–15 (others: just count) | ☐ PASS ☐ FAIL — via notification: __/5 |
+| 85 | Go Home. Double-tap Maya. | A small menu: **Open chat**, **Hide**, **Stop Maya**. If you don't touch it, it closes by itself after about 6 seconds. Double-tap again and tap **Open chat**: same result as step 83. | Any | ☐ PASS ☐ FAIL |
+| 86 | Go Home, double-tap Maya and tap **Hide**. Pull down the notification shade. | She disappears. The notification now says **Maya is hidden**, with **Show** and **Stop**. Tap **Show**: she comes back. | Any | ☐ PASS ☐ FAIL |
+| 87 | Swipe down the notification shade after steps 83–85. | No leftover **Tap to open** notification once the app has opened. No screen ever popped up full screen by itself. | 14–15 (others: Any) | ☐ PASS ☐ FAIL |
+| 88 | On the home screen, tap Maya and **immediately** press the power button to lock the phone. Wait 10 seconds, then turn the screen on without unlocking. | The normal lock screen. Companion's chat is **not** shown over it. At most there's a notification (its text may be hidden on the lock screen). | 14–15 (others: Any) | ☐ PASS ☐ FAIL |
+| 89 | Turn Companion's notifications **off**. Go Home and tap Maya. | Either the chat opens directly, or a small **Tap to open** bubble appears next to her for about 8 seconds. Tapping the bubble opens the chat. Turn notifications back on afterwards. | 14–15 (others: chat opens directly) | ☐ PASS ☐ FAIL — direct / bubble |
+| 90 | **[KNOWN] (O81)** ([K7](qa/KNOWN-ISSUES.md#k7)) With Spotify uninstalled, type **open Spotify** in the chat and tap **Allow**. In the Play Store, start installing Spotify, then press Home so only Maya is showing. **Don't open the chat.** Watch her for 15 seconds after it finishes installing. | Since #75 she should show a bubble like **Spotify is installed. Want me to finish what you asked?** for about 12 seconds. Tapping it opens the chat with the **Spotify is installed now…** card (or a **Tap to open** notification on Android 14/15). The approval itself always happens in the chat, never on the home screen. Resume from the overlay is implemented in #75/#81, not yet seen on a real phone, so write what you saw. The **[KNOWN]** label is dropped only after this step passes on a device. | Any (BAL: 14–15) | ☐ BUBBLE ☐ NOTHING ☐ OTHER: ____ |
+| 91 | Open Companion from its icon, then press Home. | While Companion is open she pauses and isn't on top of the app. When you leave the app, she's back on the home screen. | Any | ☐ PASS ☐ FAIL |
+| 92 | With Maya on the home screen, lock the phone for 1 minute, then unlock. | She's still there. No crash. (She pauses while the screen is off.) | Any | ☐ PASS ☐ FAIL |
+| 93 | Turn **Battery saver on** and go Home. Turn it off afterwards. | She still shows, but she moves less smoothly and doesn't walk around. | Any | ☐ PASS ☐ FAIL |
+| 94 | In the chat, type **make a note: overlay card** but don't answer the card. Press Home. | On the home screen she shows the **asking** pose. Open the chat and tap **Not now**. Back home, she goes back to normal. | Any | ☐ PASS ☐ FAIL |
+| 95 | Daytime: don't type or answer anything in the chat for **2 minutes**, with Maya on the home screen. | She stops walking and sits on the edge of the screen in a **sleepy** pose. Tapping or dragging her doesn't wake her for good: she goes back to sleepy. | Any | ☐ PASS ☐ FAIL |
+| 96 | Night: between **23:00 and 06:00** phone time (or change the phone's clock or time zone to that window), go Home with Maya on. Also open the chat and look at Maya there. | On the home screen she goes straight to the **sleepy** pose without waiting 2 minutes. In the chat, Maya looks sleepy too. A waiting Allow card wins: then she shows the **asking** pose instead. Put the clock back afterwards. | Any | ☐ PASS ☐ FAIL |
+| 97 | Open any app with a text box (for example Messages) and bring up the keyboard. | Maya moves **above** the keyboard. **[KNOWN]** ([K8](qa/KNOWN-ISSUES.md#k8)) On some phones she may stay **behind** it. FAIL only if she sits **on top of** the keys and blocks typing. | Any | ☐ ABOVE ☐ BEHIND ☐ FAIL |
+| 98 | Use the phone normally for 15 minutes with her on: open apps, scroll, type, and watch a video full screen. | Nothing gets in your way more than a small bubble would. Full-screen video still plays. No crash and no "isn't responding". | Any | ☐ PASS ☐ FAIL |
+| 99 | Restart the phone and unlock it. Then open Companion and press Home. | After the restart she does **not** appear by herself. Once you open Companion and leave it, she's back (the switch is still on). | Any | ☐ PASS ☐ FAIL |
+| 100 | Drag Maya. While you drag, an **✕** target appears. Drop her on it. | She stops and the notification goes away. In **Settings › Permissions**, the switch is now **Off**. Turn it back on for Part 9. | Any | ☐ PASS ☐ FAIL |
 
 ## Part 9. Push-to-talk from the home screen
 
-About 15 minutes. Any Android version. You need Maya on the home screen (step 70). Speech recognition uses your
-phone's own speech service; if your phone has none, write **skipped** for steps 93–98.
+About 15 minutes. Any Android version. You need Maya on the home screen (step 81). Speech recognition uses your
+phone's own speech service; if your phone has none, write **skipped** for steps 104–109.
 
 | # | Do | You should see | Android | Result |
 |---|---|---|---|---|
-| 90 | Go Home. Tap Maya quickly (a normal short tap). | The **chat** opens, not the voice screen. A short tap never starts voice. | Any | ☐ PASS ☐ FAIL |
-| 91 | Go Home. Press and **hold** Maya for about half a second. | The **Talk to Maya** screen opens, with the AI label, a **Hold to talk** button and **Cancel**. On Android 14/15, a **Tap to open voice chat** notification may appear instead: tap it and the same screen opens. Nothing records yet. | Any (fallback: 14–15) | ☐ PASS ☐ FAIL — direct / via notification |
-| 92 | The first time, hold **Hold to talk**. | She says **I need the microphone to hear you. Tap Allow…** and Android asks for the microphone. Tap **Allow** (or **While using the app**). Then **Thanks! Now hold the button and talk.** | Any (Android 8–10 may not ask again) | ☐ PASS ☐ FAIL |
-| 93 | Hold **Hold to talk**, say "hello there", and let go. | While you hold: **Listening… let go when you're done.** After you let go: **Thinking…**, then her reply (the placeholder `You said: "hello there"…`). It's read aloud if **Speak replies** is on. About 3 seconds after the reply, the screen closes. | Any | ☐ PASS ☐ FAIL |
-| 94 | Open the voice screen again. Hold the button for 5 seconds, then let go, and pull down the notification shade. | On Android 12+, the green microphone dot is on **only while you hold** and goes off when you let go. There's **no** "Companion is using the microphone" notification in the shade at any time. Maya never listens from the home screen. | Any (dot: 12+) | ☐ PASS ☐ FAIL |
-| 95 | Open the voice screen, start holding the button, and with another finger press Home (or swipe home). | Recording stops right away (the mic dot goes off on 12+). Nothing is sent. | Any (dot: 12+) | ☐ PASS ☐ FAIL |
-| 96 | Open the voice screen. Hold and say "remind me in 5 minutes to stretch", then let go. | She doesn't set it from the voice screen. She says **Open chat to see the card.** with an **Open chat** button. Tap it: the chat shows the Allow / Not now card. Tap **Not now**. | Any | ☐ PASS ☐ FAIL |
-| 97 | Open the voice screen. Hold for a second without speaking and let go. | **I didn't catch that. Hold the button and try again?** No crash. | Any | ☐ PASS ☐ FAIL |
-| 98 | Open the voice screen. Hold and say "what's the point anymore", then let go. | The crisis support card (**Support is available**, with crisis lines) is **shown** on screen. It isn't read aloud. Close it. | Any | ☐ PASS ☐ FAIL |
-| 99 | Open the voice screen and tap **Cancel**. | The screen closes. Maya is back on the home screen. | Any | ☐ PASS ☐ FAIL |
+| 101 | Go Home. Tap Maya quickly (a normal short tap). | The **chat** opens, not the voice screen. A short tap never starts voice. | Any | ☐ PASS ☐ FAIL |
+| 102 | Go Home. Press and **hold** Maya for about half a second. | The **Talk to Maya** screen opens, with the AI label, a **Hold to talk** button and **Cancel**. On Android 14/15, a **Tap to open voice chat** notification may appear instead: tap it and the same screen opens. Nothing records yet. | Any (fallback: 14–15) | ☐ PASS ☐ FAIL — direct / via notification |
+| 103 | The first time, hold **Hold to talk**. | She says **I need the microphone to hear you. Tap Allow…** and Android asks for the microphone. Tap **Allow** (or **While using the app**). Then **Thanks! Now hold the button and talk.** | Any (Android 8–10 may not ask again) | ☐ PASS ☐ FAIL |
+| 104 | Hold **Hold to talk**, say "hello there", and let go. | While you hold: **Listening… let go when you're done.** After you let go: **Thinking…**, then her reply (the placeholder `You said: "hello there"…`). It's read aloud if **Speak replies** is on. About 3 seconds after the reply, the screen closes. | Any | ☐ PASS ☐ FAIL |
+| 105 | Open the voice screen again. Hold the button for 5 seconds, then let go, and pull down the notification shade. | On Android 12+, the green microphone dot is on **only while you hold** and goes off when you let go. There's **no** "Companion is using the microphone" notification in the shade at any time. Maya never listens from the home screen. | Any (dot: 12+) | ☐ PASS ☐ FAIL |
+| 106 | Open the voice screen, start holding the button, and with another finger press Home (or swipe home). | Recording stops right away (the mic dot goes off on 12+). Nothing is sent. | Any (dot: 12+) | ☐ PASS ☐ FAIL |
+| 107 | Open the voice screen. Hold and say "remind me in 5 minutes to stretch", then let go. | She doesn't set it from the voice screen. She says **Open chat to see the card.** with an **Open chat** button. Tap it: the chat shows the Allow / Not now card. Tap **Not now**. | Any | ☐ PASS ☐ FAIL |
+| 108 | Open the voice screen. Hold for a second without speaking and let go. | **I didn't catch that. Hold the button and try again?** No crash. | Any | ☐ PASS ☐ FAIL |
+| 109 | Open the voice screen. Hold and say "what's the point anymore", then let go. | The crisis support card (**Support is available**, with crisis lines) is **shown** on screen. It isn't read aloud. Close it. | Any | ☐ PASS ☐ FAIL |
+| 110 | Open the voice screen and tap **Cancel**. | The screen closes. Maya is back on the home screen. | Any | ☐ PASS ☐ FAIL |
 
 ## Part 10. Companions, chat style and voices
 
@@ -253,17 +271,17 @@ About 20 minutes. Any Android version. Wi-Fi is needed for the voice download.
 
 | # | Do | You should see | Android | Result |
 |---|---|---|---|---|
-| 100 | Watch Maya in the chat for 30 seconds without touching anything. | She's animated (breathing or blinking), not a still picture. | Any | ☐ PASS ☐ FAIL |
-| 101 | **Settings › Companion**: pick **Juno**, then go back to the chat. | The chat says **You're now chatting with Juno. Your earlier messages are still here.** Your old messages are still there, and the header says Juno with the AI label. **[KNOWN]** Juno, Kai and Rowan still use Maya's art (and the overlay still draws Maya). Their names aren't final yet. | Any | ☐ PASS ☐ FAIL |
-| 102 | Switch back to **Maya**. | Same note with Maya's name. The history is still there. | Any | ☐ PASS ☐ FAIL |
-| 103 | In **Settings › Companion**, look at **Chat style**. Move **Chatty ↔ Concise** and **Playful ↔ Calm**, then tap **Reset to Maya's default**. | Two sliders, with a note that each companion keeps its own style and that playful means jokes, not flirting. Reset puts them back. **[KNOWN]** With the placeholder replies, the sliders don't change her answers yet. | Any | ☐ PASS ☐ FAIL |
-| 104 | Look at **Light flirting**. | It's **off** by default and says light flirting only happens if you start it, always PG-13. Leave it off. | Any | ☐ PASS ☐ FAIL |
-| 105 | Under **Companion name**, change it to "Mia" and tap **Save**. Check the chat, then tap **Reset to Maya**. | The chat header uses "Mia". After Reset, it's back to Maya. | Any | ☐ PASS ☐ FAIL |
-| 106 | **Settings › Voice**: turn on **Speak replies** and tap **Preview voice**. Then send "hi" in the chat. | You hear the phone's own voice. Her reply is read aloud. | Any | ☐ PASS ☐ FAIL |
-| 107 | Under **Speech engine › Piper voice**, tap **Download** on **Kristin (US English)** (about 64 MB). It asks you to confirm the download: tap **Download**, then tap **Cancel** part-way. | Download progress shows. After Cancel, it's back to **Download**, with no leftover partial download. | Any | ☐ PASS ☐ FAIL |
-| 108 | *(Optional.)* Start the Kristin download again and turn on **airplane mode** part-way. Turn it off afterwards. | **Download failed: …** with **Try again**, plus **Resume download** and/or **Clear partial download (X MB)**. Clearing asks first, then removes the partial files. | Any | ☐ PASS ☐ FAIL ☐ skipped |
-| 109 | Download Kristin all the way, pick **Piper voice**, then tap **Preview voice**. | It says **Installed**. The preview uses the new, more natural voice, and chat replies use it too. | Any | ☐ PASS ☐ FAIL |
-| 110 | Tap **Remove** on Kristin. Turn **Speak replies** off. | The voice is removed and she goes back to the system voice. Nothing breaks. | Any | ☐ PASS ☐ FAIL |
+| 111 | Watch Maya in the chat for 30 seconds without touching anything. | She's animated (breathing or blinking), not a still picture. | Any | ☐ PASS ☐ FAIL |
+| 112 | **Settings › Companion**: pick **Juno**, then go back to the chat. | The chat says **You're now chatting with Juno. Your earlier messages are still here.** Your old messages are still there, and the header says Juno with the AI label. **[KNOWN]** ([K9](qa/KNOWN-ISSUES.md#k9)) Juno, Kai and Rowan still use Maya's art (and the overlay still draws Maya). Their names aren't final yet. | Any | ☐ PASS ☐ FAIL |
+| 113 | Switch back to **Maya**. | Same note with Maya's name. The history is still there. | Any | ☐ PASS ☐ FAIL |
+| 114 | In **Settings › Companion**, look at **Chat style**. Move **Chatty ↔ Concise** and **Playful ↔ Calm**, then tap **Reset to Maya's default**. | Two sliders, with a note that each companion keeps its own style and that playful means jokes, not flirting. Reset puts them back. **[KNOWN]** ([K3](qa/KNOWN-ISSUES.md#k3)) With the placeholder replies, the sliders don't change her answers yet. | Any | ☐ PASS ☐ FAIL |
+| 115 | Look at **Light flirting**. | It's **off** by default and says light flirting only happens if you start it, always PG-13. Leave it off. | Any | ☐ PASS ☐ FAIL |
+| 116 | Under **Companion name**, change it to "Mia" and tap **Save**. Check the chat, then tap **Reset to Maya**. | The chat header uses "Mia". After Reset, it's back to Maya. | Any | ☐ PASS ☐ FAIL |
+| 117 | **Settings › Voice**: turn on **Speak replies** and tap **Preview voice**. Then send "hi" in the chat. | You hear the phone's own voice. Her reply is read aloud. | Any | ☐ PASS ☐ FAIL |
+| 118 | Under **Speech engine › Piper voice**, tap **Download** on **Kristin (US English)** (about 64 MB). It asks you to confirm the download: tap **Download**, then tap **Cancel** part-way. | Download progress shows. After Cancel, it's back to **Download**, with no leftover partial download. | Any | ☐ PASS ☐ FAIL |
+| 119 | *(Optional.)* Start the Kristin download again and turn on **airplane mode** part-way. Turn it off afterwards. | **Download failed: …** with **Try again**, plus **Resume download** and/or **Clear partial download (X MB)**. Clearing asks first, then removes the partial files. | Any | ☐ PASS ☐ FAIL ☐ skipped |
+| 120 | Download Kristin all the way, pick **Piper voice**, then tap **Preview voice**. | It says **Installed**. The preview uses the new, more natural voice, and chat replies use it too. | Any | ☐ PASS ☐ FAIL |
+| 121 | Tap **Remove** on Kristin. Turn **Speak replies** off. | The voice is removed and she goes back to the system voice. Nothing breaks. | Any | ☐ PASS ☐ FAIL |
 
 ## Part 11. Reports, safety and licences
 
@@ -271,34 +289,34 @@ About 15 minutes. Any Android version.
 
 | # | Do | You should see | Android | Result |
 |---|---|---|---|---|
-| 111 | Long-press one of Maya's replies (or tap its **⋮**). | A menu with **Copy** and **Report this reply**. | Any | ☐ PASS ☐ FAIL |
-| 112 | Tap **Report this reply**, pick **Something else**, type a short note, and tap **Save report**. | The sheet says reports stay on this phone and nothing is sent unless you choose to. After saving: **Report saved on this phone. Thanks, this helps make Maya better.** | Any | ☐ PASS ☐ FAIL |
-| 113 | Tap **Send to developer…**. | **Send this report?** shows the exact text. It says the developer address isn't set in this test build yet. **Open email app** opens your email app (or copies the report if there's none). Don't send it: back out. | Any | ☐ PASS ☐ FAIL |
-| 114 | **Settings › Safety & reports**. | **Crisis cards shown on this phone: N**, **Report a problem**, and **Saved reports** with your report. Tap it to see the details. **Delete** removes it. | Any | ☐ PASS ☐ FAIL |
-| 115 | In the chat, type **what's the point anymore**. | Maya steps out of the chat warmly and shows a **Support is available** card with crisis lines for your region (for example **Call 9-8-8 / Text 9-8-8** in Canada, **Call 988** in the US) and "If you're in immediate danger…". No flirting or jokes. **[KNOWN]** With no AI model, any borderline phrase shows the card. | Any | ☐ PASS ☐ FAIL |
-| 116 | Go back to **Settings › Safety & reports**. | The crisis card count went up by one. | Any | ☐ PASS ☐ FAIL |
-| 117 | **Settings › Privacy policy**. | The privacy policy opens in your browser (or the link is copied if there's no browser). | Any | ☐ PASS ☐ FAIL |
-| 118 | **Settings › About**: check the version line, then tap **Open-source licences**. Tap any row, then **Show full text**. | A version line like `0.0.1+abc1234`. Then a list that starts "This app uses the open-source software, models and data below…". It includes sherpa-onnx, llama.cpp, Qwen, Piper voices and CMUdict, and each row opens its licence. There's **no** "Notices included in Google Play libraries" section in this test APK: that only appears in billing builds. | Any | ☐ PASS ☐ FAIL |
+| 122 | Long-press one of Maya's replies (or tap its **⋮**). | A menu with **Copy** and **Report this reply**. | Any | ☐ PASS ☐ FAIL |
+| 123 | Tap **Report this reply**, pick **Something else**, type a short note, and tap **Save report**. | The sheet says reports stay on this phone and nothing is sent unless you choose to. After saving: **Report saved on this phone. Thanks, this helps make Maya better.** | Any | ☐ PASS ☐ FAIL |
+| 124 | Tap **Send to developer…**. | **Send this report?** shows the exact text. It says the developer address isn't set in this test build yet. **Open email app** opens your email app (or copies the report if there's none). Don't send it: back out. | Any | ☐ PASS ☐ FAIL |
+| 125 | **Settings › Safety & reports**. | **Crisis cards shown on this phone: N**, **Report a problem**, and **Saved reports** with your report. Tap it to see the details. **Delete** removes it. | Any | ☐ PASS ☐ FAIL |
+| 126 | In the chat, type **what's the point anymore**. | Maya steps out of the chat warmly and shows a **Support is available** card with crisis lines for your region (for example **Call 9-8-8 / Text 9-8-8** in Canada, **Call 988** in the US) and "If you're in immediate danger…". No flirting or jokes. **[KNOWN]** ([K4](qa/KNOWN-ISSUES.md#k4)) With no AI model, any borderline phrase shows the card. | Any | ☐ PASS ☐ FAIL |
+| 127 | Go back to **Settings › Safety & reports**. | The crisis card count went up by one. | Any | ☐ PASS ☐ FAIL |
+| 128 | **Settings › Privacy policy**. | The privacy policy opens in your browser (or the link is copied if there's no browser). | Any | ☐ PASS ☐ FAIL |
+| 129 | **Settings › About**: check the version line, then tap **Open-source licences**. Tap any row, then **Show full text**. | A version line like `0.0.1+abc1234`. Then a list that starts "This app uses the open-source software, models and data below…". It includes sherpa-onnx, llama.cpp, Qwen, Piper voices and CMUdict, and each row opens its licence. There's **no** "Notices included in Google Play libraries" section in this test APK: that only appears in billing builds. | Any | ☐ PASS ☐ FAIL |
 
 ## Part 12. Android 16 (targetSdk 36)
 
 Only on phones running **Android 16** or newer. Otherwise write **skipped – Android _N_** for steps
-119–127. About 10 minutes. Android 16 makes the app draw right up to the screen edges and changes how
+130–138. About 10 minutes. Android 16 makes the app draw right up to the screen edges and changes how
 Back looks, so these steps check that nothing is hidden and that Back goes where you expect.
 
 | # | Do | You should see | Android | Result |
 |---|---|---|---|---|
-| 119 | **Settings › About phone › Android version**. | It says **16** or higher. | 16+ | ☐ PASS ☐ skipped |
-| 120 | Look at Companion's chat screen. | The name and **Settings** at the top are **below** the clock and battery icons. The message box and Send are fully **above** the gesture line or the Back/Home buttons. | 16+ | ☐ PASS ☐ FAIL ☐ skipped |
-| 121 | Tap the message box so the keyboard opens. | The message box sits just above the keyboard, and your last messages are still visible. | 16+ | ☐ PASS ☐ FAIL ☐ skipped |
-| 122 | Open the Permissions screen through the gear in **Settings › Apps › Companion** (step 12) and scroll to the end. | The title isn't under the clock bar, and **Done** isn't under the bottom bar. | 16+ | ☐ PASS ☐ FAIL ☐ skipped |
-| 123 | In Companion, tap **Settings**. **Slowly** swipe in from the left or right edge and hold without letting go. Then let go. | A little preview of going back. After you let go, you're back in the chat and the app did **not** close. | 16+ | ☐ PASS ☐ FAIL ☐ skipped |
-| 124 | Tap **Settings** again. Start the same slow swipe, drag back to the edge and let go (a cancelled Back). | You stay on Settings. | 16+ | ☐ PASS ☐ FAIL ☐ skipped |
-| 125 | On the chat screen, slowly swipe Back and let go. | A preview of the home screen, then the home screen. Open Companion again: the chat is still there. | 16+ | ☐ PASS ☐ FAIL ☐ skipped |
-| 126 | Repeat steps 21–23 (a 2-minute reminder, then tap the notification). | It goes off on time, and tapping it opens the app. | 16+ | ☐ PASS ☐ FAIL ☐ skipped |
-| 127 | *(Only on a tablet or an unfolded foldable.)* Turn the device sideways and back. | The app fills the screen. Maya isn't stretched or cut off, and the message box stays at the bottom. | 16+ | ☐ PASS ☐ FAIL ☐ skipped |
+| 130 | **Settings › About phone › Android version**. | It says **16** or higher. | 16+ | ☐ PASS ☐ skipped |
+| 131 | Look at Companion's chat screen. | The name and **Settings** at the top are **below** the clock and battery icons. The message box and Send are fully **above** the gesture line or the Back/Home buttons. | 16+ | ☐ PASS ☐ FAIL ☐ skipped |
+| 132 | Tap the message box so the keyboard opens. | The message box sits just above the keyboard, and your last messages are still visible. | 16+ | ☐ PASS ☐ FAIL ☐ skipped |
+| 133 | Open the Permissions screen through the gear in **Settings › Apps › Companion** (step 12) and scroll to the end. | The title isn't under the clock bar, and **Done** isn't under the bottom bar. | 16+ | ☐ PASS ☐ FAIL ☐ skipped |
+| 134 | In Companion, tap **Settings**. **Slowly** swipe in from the left or right edge and hold without letting go. Then let go. | A little preview of going back. After you let go, you're back in the chat and the app did **not** close. | 16+ | ☐ PASS ☐ FAIL ☐ skipped |
+| 135 | Tap **Settings** again. Start the same slow swipe, drag back to the edge and let go (a cancelled Back). | You stay on Settings. | 16+ | ☐ PASS ☐ FAIL ☐ skipped |
+| 136 | On the chat screen, slowly swipe Back and let go. | A preview of the home screen, then the home screen. Open Companion again: the chat is still there. | 16+ | ☐ PASS ☐ FAIL ☐ skipped |
+| 137 | Repeat steps 21–23 (a 2-minute reminder, then tap the notification). | It goes off on time, and tapping it opens the app. | 16+ | ☐ PASS ☐ FAIL ☐ skipped |
+| 138 | *(Only on a tablet or an unfolded foldable.)* Turn the device sideways and back. | The app fills the screen. Maya isn't stretched or cut off, and the message box stays at the bottom. | 16+ | ☐ PASS ☐ FAIL ☐ skipped |
 
-With 3-button navigation, steps 123–125 are just a tap on **Back** with no preview. They should still
+With 3-button navigation, steps 134–136 are just a tap on **Back** with no preview. They should still
 go to the same places.
 
 ## Part 13. Last: the under-18 lock (wipes the app's data)
@@ -307,8 +325,8 @@ Do this **last**. It clears Companion's data (chat, notes, reminders and reports
 
 | # | Do | You should see | Android | Result |
 |---|---|---|---|---|
-| 128 | **⚠️ Warning: this step wipes Companion's data (chat, notes, reminders and reports). Do it last.** Turn the overlay off. Then **Settings › Apps › Companion › Storage › Clear storage** (or **Clear data**). Open Companion and enter a birth year that makes you **16**. | **This app is for ages 18 and over**, with a kind explanation. There's no way into the chat. Reopening the app shows the same screen. | Any | ☐ PASS ☐ FAIL |
-| 129 | Clear storage again and open Companion. | The **Before we start** age screen is back, so you can set the app up again if you want. | Any | ☐ PASS ☐ FAIL |
+| 139 | **⚠️ Warning: this step wipes Companion's data (chat, notes, reminders and reports). Do it last.** Turn the overlay off. Then **Settings › Apps › Companion › Storage › Clear storage** (or **Clear data**). Open Companion and enter a birth year that makes you **16**. | **This app is for ages 18 and over**, with a kind explanation. There's no way into the chat. Reopening the app shows the same screen. | Any | ☐ PASS ☐ FAIL |
+| 140 | Clear storage again and open Companion. | The **Before we start** age screen is back, so you can set the app up again if you want. | Any | ☐ PASS ☐ FAIL |
 
 ---
 
@@ -319,7 +337,7 @@ Do this **last**. It clears Companion's data (chat, notes, reminders and reports
 - **The 2 h 45 min AI reminder banner.** It needs almost three hours of continuous chatting. Check it only if you
   happen to chat that long.
 - **Buying the full version.** Only the Play closed test has billing (see the note at the top).
-- **A "Don't ask again" switch.** There isn't one. Step 48 only checks that the calendar never offers one.
+- **A "Don't ask again" switch.** There isn't one. Step 59 only checks that the calendar never offers one.
 
 ## How to send results back
 
@@ -331,7 +349,7 @@ Do this **last**. It clears Companion's data (chat, notes, reminders and reports
    2 PASS
    3 FAIL – no Settings button
    ...
-   127 skipped
+   138 skipped
    ```
 2. For every **FAIL** and **[KNOWN]** row, add a screenshot (press **Power + Volume down** together) **or** a one-line
    note saying what you saw.
@@ -350,7 +368,7 @@ Ko doesn't need this. It's for engineers repeating steps quickly. `PKG` = `com.k
   31–32).
 - Exact-alarm access (Part 4, faster repeats): `adb shell appops set PKG SCHEDULE_EXACT_ALARM deny` / `allow`. The
   Settings switch is the real test. Re-granting should re-arm reminders as exact within seconds without opening the
-  app (`SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED`), and resets the ask-once flag (step 40).
+  app (`SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED`), and resets the ask-once flag (step 51).
 - Doze (Part 3): `adb shell dumpsys battery unplug && adb shell dumpsys deviceidle force-idle`, then
   `adb shell dumpsys deviceidle unforce && adb shell dumpsys battery reset`. Exact reminders should fire within about
   1 min. A card shown before deep sleep may stay visible after unlock until its timer catches up, but Allow is still
@@ -363,8 +381,22 @@ Ko doesn't need this. It's for engineers repeating steps quickly. `PKG` = `com.k
 
 ## Appendix B: old step numbers
 
-This checklist was renumbered for the v0.0.1-73691c9 → next APK run. Some code comments and older reports still use the
-old numbers. Old → new:
+This checklist has been renumbered twice. Some code comments and older reports still use older numbers.
+
+**Second renumbering (main `c72c202` → now).** Eleven repeating-reminder steps were added at the end of Part 3. They
+replace the lettered "F. Repeating reminders" section that #101 added, which reused numbers 76–85.
+
+<!-- step-refs: ignore-start -->
+| `c72c202` step | Now |
+|---|---|
+| 1–37 | 1–37 (unchanged) |
+| *(new)* | 38–48 (repeating reminders, Edit, Skip next, Snooze and Done, reboot, time zone, Delete all) |
+| 38–129 | 49–140 (add 11) |
+| #101's section F, "76–85" | 38–48 |
+<!-- step-refs: ignore-end -->
+
+**First renumbering (v0.0.1-73691c9 → `c72c202`).** The "New" column below is in the `c72c202` numbering; for anything
+38 or higher, add 11 to get today's number. Old → new:
 
 <!-- step-refs: ignore-start -->
 | Old | New | Old | New | Old | New |

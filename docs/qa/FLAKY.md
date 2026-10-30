@@ -1,7 +1,7 @@
 # Flaky unit test audit
 
-**Date:** 2026-10-30 (00:47–01:06, box time UTC-6)
-**Main tested:** `c1bb4d6` (origin/main, which includes #87 `dfd6bd5` and #88)
+**Date:** 2026-10-30 (00:47–01:06, box time UTC-6). **Updated** 2026-10-30 02:30 (UTC-6): `ResumeOverlayTest` failure added under [Seen failing](#seen-failing).
+**Main tested:** `c1bb4d6` (origin/main, which includes #87 `dfd6bd5` and #88) for the 3-run audit. The update is against `main` @ `d24c5b0` (#105).
 **Result:** 3 out of 3 runs passed. Every run had 1962 passed, 0 failed and 1 skipped (1963 total). No test failed, and no test came within 20% of its timeout.
 
 ## How the tests were run
@@ -30,7 +30,7 @@ Each test in the JUnit XML was matched to its source:
 | 60 s | 645 test cases that use `runTest` | kotlinx-coroutines-test 1.9.0 default. No test passes `runTest(timeout = …)`, and nothing sets `kotlinx.coroutines.test.default_timeout`. |
 | 5 s | `PiperVoiceManagerTest.sharedPartialIsKeptWhileAnotherDownloadIsQueued` | Wall-clock waits: a poll loop, `awaitQueued` and `queue.poll(5, SECONDS)`. |
 | 5 s | `PiperSettingsTest` tests that call `waitFor` | 500 × `Thread.sleep(10)`, about 5 s. |
-| 5 s | `ResumeOverlayTest` tests that call `settle`/`waitFor` | 5 s wall per wait. |
+| 10 s virtual (30 s wall hang guard) | `ResumeOverlayTest` tests that call `settle`/`waitFor` | Was 5 s wall per wait (`idleFor(20 ms)` + `Thread.sleep(10)` until a 5 s `System.currentTimeMillis()` deadline). Since `feature/resume-overlay-flake` each wait takes up to 500 × `idleFor(20 ms)` of virtual time with no `Thread.sleep`. ChatSession's resume IO hops run on `Dispatchers.Main.immediate` in this test (`ChatSession.io`), so machine load no longer matters. A 30 s wall cap guards only against a hang. |
 | none | the rest | Plain JUnit 4. No `@Test(timeout)`, no `Timeout` rule, no `withTimeout` in tests. |
 
 - The 5 s limits are per wait, while JUnit reports the whole test's time. So the test duration is an upper bound on any one wait. That bound is conservative: it can over-flag a test but never miss one.
@@ -41,6 +41,47 @@ Each test in the JUnit XML was matched to its source:
 ## Flagged tests
 
 **None in these 3 runs.** The closest any test came to its limit was 37%: `ResumeOverlayTest.hintTimesOutAndIsNotShownAgain` and `tappingMayaAsksForAFreshCardAndOpensTheChat` took 1.87 s of a 5 s per-wait bound. That figure is an upper bound, and it includes 3 s of Robolectric virtual-clock idling.
+
+### Seen failing
+
+| Test | Module | Owner | Runs (debug, release) | Worst | Timeout | Likely cause | Suggested fix |
+|---|---|---|---|---|---|---|---|
+| `ResumeOverlayTest.tappingMayaAsksForAFreshCardAndOpensTheChat` | app | Companion Android Actions | #105 full verify `3599de0`: pass/pass. #105 full verify `8307b0e`: pass/pass. #105 `verify --fast` `e99cfde`: **FAIL**/pass. Rerun of `--fast` on `e99cfde`: pass 1.859 s / pass 1.873 s | FAIL at the 5 s wall-clock wait (suite 20.8 s for 10 tests) | 5 s per wait | See [the analysis below](#resumeoverlaytest-tappingmaya-analysis). | **Fixed (`feature/resume-overlay-flake`):** `ChatSession.io` is injectable, and the test sets `Dispatchers.Main.immediate`. `settle` = up to 500 × `idleFor(20 ms)` with no `Thread.sleep` and a 30 s wall hang guard. All 11 `ResumeOverlayTest` tests use it, including the new `settleUsesVirtualTimeAndStaysUnderTheHintTimeout`. |
+
+#### ResumeOverlayTest tappingMaya analysis
+
+**What failed.** `AssertionError: entry cleared once the card is shown`, from `waitFor` (ResumeOverlayTest.kt:105) called at :167. Before that, the earlier waits for `hint` and `card` had passed, and so had the card assertions.
+- **Variant and time:** playDebug, in the #105 `verify --fast` on `e99cfde`. The JUnit suite timestamp is 2026-10-30 08:12:09 UTC (02:12 UTC-6).
+- **Box load:** 1-minute load average 11.1 and 5-minute 17.5 at 02:13:50, with other worktrees building.
+- **Code:** `e99cfde` is docs-only on top of `8307b0e`, so the code was identical in the two full runs and the rerun, all of which passed.
+
+**The wait.** `waitFor(what, cond)` = `settle(cond)` + `assertTrue`. `settle(until)` loops until `System.currentTimeMillis()` reaches now + **5 000 ms** of wall time. Each pass does `shadowOf(mainLooper).idleFor(20 ms)` (20 ms of virtual time), checks the condition, then `Thread.sleep(10)`. After the deadline it does one `idle()` and returns. The condition here is `pending.get() == null`: the `PrefsPendingResumeStore` entry has been removed.
+
+**What has to happen after the card is visible.**
+1. **Stream the card text on the main looper.** `ChatController.offerResume` → `runTurn("")` sets the card first (`setPending`, which is why `card` passes). It then streams the prompt with one `delay(streamChunkDelayMs = 25)` per word. That runs on `Dispatchers.Main.immediate`, which is the paused Robolectric main looper, so it moves only as fast as `settle` advances virtual time: 20 ms per loop pass.
+2. **Clear the entry on a real thread.** `runTurn` then calls `busy(false)` and returns, and `ResumeCoordinator.card()` calls `clear(offer)`. ChatSession's `clear` is `withContext(Dispatchers.IO) { clearResumeOffer(it) }`: a hop to a **real** `Dispatchers.IO` thread that does `clearIfSame` and a SharedPreferences `remove`. (`ready()` made the same IO hop earlier.)
+
+So the condition needs both enough loop passes, each advancing 20 ms of virtual time, and the OS to schedule a real IO thread, all within 5 s of wall time. Under heavy CPU contention each pass gets slower: Robolectric idling, the 10 ms sleep, and the GC from 2 Gradle workers plus other builds. The IO thread may also wait for a core. *Hypothesis* (not reproduced): the deadline passed before the stream finished or the IO clear ran. It's the same class of flake as Piper below: a real `Dispatchers.IO` hop bounded by wall time.
+
+**Suggested fix** (test seam plus a virtual-time wait; no product behaviour change):
+1. **Make the IO hop deterministic.** Give `ChatSession` an injectable IO dispatcher, e.g. `@VisibleForTesting internal var ioDispatcher: CoroutineDispatcher = Dispatchers.IO`, used by `resume`'s `ready` and `clear`. `ResumeOverlayTest.setUp` sets it to `Dispatchers.Main.immediate` and `tearDown` restores it. The whole get_app resume chain then runs on the paused main looper, which also removes the stuck-`checking` case that `resetForTests()` works around.
+2. **Bound `settle` by virtual time, not wall time.** For example, `repeat(500) { shadowOf(mainLooper).idleFor(Duration.ofMillis(20)); if (until()) return }`, which is 10 s of virtual time and needs no `Thread.sleep`. Keep a generous wall-clock cap (e.g. 30 s) only as a hang guard.
+3. **Don't use `runToEndOfTasks()` / `ShadowLooper.runUiThreadTasksIncludingDelayedTasks()` here.** They would also fire every delayed task on the main looper. That includes the overlay's 12 s `RESUME_HINT_MS` bubble timeout (`showBubble`) and the ToolRegistry's 2-minute approval expiry (a `delay` in the Main-dispatcher session scope, `expiryScope = scope`), so the card would expire before the assertion.
+
+**Stopgap** if the seam has to wait: raise `settle`'s wall cap from 5 s to 30 s. It only guards against a hang.
+
+**Reproduce on your own machine, not the shared box:**
+
+```bash
+stress-ng --cpu "$(nproc)" --timeout 15m &     # CPU contention
+for i in $(seq 1 20); do
+  ./gradlew --no-daemon --max-workers=2 :app:testPlayDebugUnitTest \
+    --tests '*ResumeOverlayTest.tappingMayaAsksForAFreshCardAndOpensTheChat' --rerun-tasks || break
+done
+kill %1
+```
+
+`:app:testPlayDebugUnitTest` is the app's debug unit-test task (flavor `play`, see docs/CONTRIBUTING.md). Use `:app:testPlayReleaseUnitTest` for the release variant. With fix 1 and fix 2 in place, the loop should pass under the same load.
 
 ### Known intermittent (did not reproduce here)
 

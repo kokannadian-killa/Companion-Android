@@ -25,6 +25,11 @@
             android:name=".reminders.ReminderReceiver"
             android:exported="false" />
 
+        <!-- Snooze / Done buttons on our own reminder notification (FLAG_IMMUTABLE PendingIntents, explicit). -->
+        <receiver
+            android:name=".reminders.ReminderActionReceiver"
+            android:exported="false" />
+
         <receiver
             android:name=".reminders.RescheduleReceiver"
             android:exported="false">
