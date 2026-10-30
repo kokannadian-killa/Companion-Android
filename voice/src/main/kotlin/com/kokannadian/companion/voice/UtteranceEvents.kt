@@ -7,7 +7,9 @@ import kotlinx.coroutines.flow.StateFlow
 sealed interface UtteranceEvent {
     val utteranceId: String
 
-    data class Started(override val utteranceId: String) : UtteranceEvent
+    data class Started(
+        override val utteranceId: String,
+    ) : UtteranceEvent
 
     /** [interrupted] is true when stop() or a barge-in cut it short, [failed] when the engine reported an error. */
     data class Done(

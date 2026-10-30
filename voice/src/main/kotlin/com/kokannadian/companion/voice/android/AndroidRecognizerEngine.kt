@@ -24,7 +24,6 @@ class AndroidRecognizerEngine(
     context: Context,
     private val allowSystemFallback: Boolean = true,
 ) : RecognizerEngine {
-
     private val appContext = context.applicationContext
     private val main = Handler(Looper.getMainLooper())
     private var recognizer: SpeechRecognizer? = null
@@ -34,50 +33,56 @@ class AndroidRecognizerEngine(
     /** True when the current recognizer is the on-device one. */
     val isOnDevice: Boolean get() = usingOnDevice
 
-    override fun start(callback: RecognizerEngine.Callback) = onMain {
-        val id = ++session
-        val r = recognizer ?: createRecognizer() ?: return@onMain callback.onFailure(RecognitionFailure.ENGINE_ERROR)
-        r.setRecognitionListener(Listener(id, callback))
-        r.startListening(intent())
-    }
+    override fun start(callback: RecognizerEngine.Callback) =
+        onMain {
+            val id = ++session
+            val r = recognizer ?: createRecognizer() ?: return@onMain callback.onFailure(RecognitionFailure.ENGINE_ERROR)
+            r.setRecognitionListener(Listener(id, callback))
+            r.startListening(intent())
+        }
 
     override fun stopListening() = onMain { recognizer?.stopListening() }
 
-    override fun cancel() = onMain {
-        session++ // drop late callbacks from the cancelled session
-        recognizer?.cancel()
-    }
+    override fun cancel() =
+        onMain {
+            session++ // drop late callbacks from the cancelled session
+            recognizer?.cancel()
+        }
 
-    override fun destroy() = onMain {
-        session++
-        recognizer?.destroy()
-        recognizer = null
-    }
+    override fun destroy() =
+        onMain {
+            session++
+            recognizer?.destroy()
+            recognizer = null
+        }
 
     private fun createRecognizer(preferOnDevice: Boolean = true): SpeechRecognizer? {
-        val r = when {
-            preferOnDevice && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-                SpeechRecognizer.isOnDeviceRecognitionAvailable(appContext) -> {
-                usingOnDevice = true
-                SpeechRecognizer.createOnDeviceSpeechRecognizer(appContext)
+        val r =
+            when {
+                preferOnDevice &&
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                    SpeechRecognizer.isOnDeviceRecognitionAvailable(appContext) -> {
+                    usingOnDevice = true
+                    SpeechRecognizer.createOnDeviceSpeechRecognizer(appContext)
+                }
+                allowSystemFallback && SpeechRecognizer.isRecognitionAvailable(appContext) -> {
+                    usingOnDevice = false
+                    SpeechRecognizer.createSpeechRecognizer(appContext)
+                }
+                else -> null
             }
-            allowSystemFallback && SpeechRecognizer.isRecognitionAvailable(appContext) -> {
-                usingOnDevice = false
-                SpeechRecognizer.createSpeechRecognizer(appContext)
-            }
-            else -> null
-        }
         recognizer = r
         return r
     }
 
-    private fun intent() = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-        putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-        putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
-        putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
-        putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, appContext.packageName)
-    }
+    private fun intent() =
+        Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+            putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, appContext.packageName)
+        }
 
     private inner class Listener(
         private val id: Int,
@@ -85,12 +90,22 @@ class AndroidRecognizerEngine(
     ) : RecognitionListener {
         private val live get() = id == session
 
-        override fun onReadyForSpeech(params: Bundle?) { if (live) callback.onReady() }
+        override fun onReadyForSpeech(params: Bundle?) {
+            if (live) callback.onReady()
+        }
+
         override fun onBeginningOfSpeech() = Unit
+
         override fun onRmsChanged(rmsdB: Float) = Unit
+
         override fun onBufferReceived(buffer: ByteArray?) = Unit
+
         override fun onEndOfSpeech() = Unit
-        override fun onEvent(eventType: Int, params: Bundle?) = Unit
+
+        override fun onEvent(
+            eventType: Int,
+            params: Bundle?,
+        ) = Unit
 
         override fun onPartialResults(partialResults: Bundle?) {
             if (live) best(partialResults)?.let(callback::onPartial)
@@ -116,8 +131,7 @@ class AndroidRecognizerEngine(
             callback.onFailure(failureFor(error))
         }
 
-        private fun best(b: Bundle?): String? =
-            b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+        private fun best(b: Bundle?): String? = b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
     }
 
     private inline fun onMain(crossinline block: () -> Unit) {
@@ -128,13 +142,15 @@ class AndroidRecognizerEngine(
         // SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED / ERROR_LANGUAGE_UNAVAILABLE (API 31).
         private val LANGUAGE_ERRORS = setOf(12, 13)
 
-        fun isAvailable(context: Context): Boolean = SpeechRecognizer.isRecognitionAvailable(context) ||
-            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && SpeechRecognizer.isOnDeviceRecognitionAvailable(context))
+        fun isAvailable(context: Context): Boolean =
+            SpeechRecognizer.isRecognitionAvailable(context) ||
+                (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && SpeechRecognizer.isOnDeviceRecognitionAvailable(context))
 
-        internal fun failureFor(error: Int): RecognitionFailure = when (error) {
-            SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> RecognitionFailure.NOTHING_HEARD
-            SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> RecognitionFailure.NO_PERMISSION
-            else -> RecognitionFailure.ENGINE_ERROR
-        }
+        internal fun failureFor(error: Int): RecognitionFailure =
+            when (error) {
+                SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> RecognitionFailure.NOTHING_HEARD
+                SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> RecognitionFailure.NO_PERMISSION
+                else -> RecognitionFailure.ENGINE_ERROR
+            }
     }
 }

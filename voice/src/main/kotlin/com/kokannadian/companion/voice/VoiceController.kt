@@ -20,10 +20,13 @@ import kotlinx.coroutines.launch
 enum class MicState {
     /** Ready; tapping starts listening. */
     IDLE,
+
     /** Listening; tapping again ends the utterance (push-to-talk release). */
     LISTENING,
+
     /** RECORD_AUDIO is missing; the screen should request it and call [VoiceController.onMicPermissionResult]. */
     NEEDS_PERMISSION,
+
     /** No speech recognizer on this device; hide or disable the mic button. */
     UNAVAILABLE,
 }
@@ -49,11 +52,11 @@ class VoiceController(
     val canSpeak: Boolean = synthesizer !is NoopSpeechSynthesizer,
     private val hasMicPermission: () -> Boolean = { true },
 ) : AutoCloseable {
-
     private val _micState = MutableStateFlow(initialMicState())
     val micState: StateFlow<MicState> = _micState.asStateFlow()
 
     private val _transcripts = MutableSharedFlow<String>(extraBufferCapacity = 8)
+
     /** One finished, non-blank transcript per listening session. */
     val transcripts: SharedFlow<String> = _transcripts.asSharedFlow()
 
@@ -69,9 +72,10 @@ class VoiceController(
         (recognizer as? PushToTalkRecognizer)?.partialTranscript ?: MutableStateFlow("")
 
     /** LISTENING while the mic is open, TALKING while she speaks, otherwise null (the screen decides). */
-    val avatarOverride: StateFlow<AvatarState?> = combine(micState, isSpeaking) { mic, speaking ->
-        avatarStateFor(mic, speaking)
-    }.stateIn(scope, SharingStarted.Eagerly, avatarStateFor(_micState.value, isSpeaking.value))
+    val avatarOverride: StateFlow<AvatarState?> =
+        combine(micState, isSpeaking) { mic, speaking ->
+            avatarStateFor(mic, speaking)
+        }.stateIn(scope, SharingStarted.Eagerly, avatarStateFor(_micState.value, isSpeaking.value))
 
     private var listenJob: Job? = null
 
@@ -106,15 +110,21 @@ class VoiceController(
         synthesizer.stop() // barge-in: don't record her own voice
         listenJob?.cancel()
         _micState.value = MicState.LISTENING
-        listenJob = scope.launch {
-            val next = try {
-                recognizer.listenOnce()?.trim()?.takeIf(String::isNotEmpty)?.let(_transcripts::tryEmit)
-                MicState.IDLE
-            } catch (e: RecognitionException) {
-                if (e.failure == RecognitionFailure.NO_PERMISSION) MicState.NEEDS_PERMISSION else MicState.IDLE
+        listenJob =
+            scope.launch {
+                val next =
+                    try {
+                        recognizer
+                            .listenOnce()
+                            ?.trim()
+                            ?.takeIf(String::isNotEmpty)
+                            ?.let(_transcripts::tryEmit)
+                        MicState.IDLE
+                    } catch (e: RecognitionException) {
+                        if (e.failure == RecognitionFailure.NO_PERMISSION) MicState.NEEDS_PERMISSION else MicState.IDLE
+                    }
+                _micState.value = next
             }
-            _micState.value = next
-        }
     }
 
     private fun finishListening() {
@@ -136,11 +146,12 @@ class VoiceController(
         (synthesizer as? AutoCloseable)?.close()
     }
 
-    private fun initialMicState() = when {
-        !canListen -> MicState.UNAVAILABLE
-        !hasMicPermission() -> MicState.NEEDS_PERMISSION
-        else -> MicState.IDLE
-    }
+    private fun initialMicState() =
+        when {
+            !canListen -> MicState.UNAVAILABLE
+            !hasMicPermission() -> MicState.NEEDS_PERMISSION
+            else -> MicState.IDLE
+        }
 
     companion object {
         /** A controller that does nothing: both halves are the no-op fallback. */
@@ -148,8 +159,12 @@ class VoiceController(
     }
 }
 
-internal fun avatarStateFor(mic: MicState, speaking: Boolean): AvatarState? = when {
-    mic == MicState.LISTENING -> AvatarState.LISTENING
-    speaking -> AvatarState.TALKING
-    else -> null
-}
+internal fun avatarStateFor(
+    mic: MicState,
+    speaking: Boolean,
+): AvatarState? =
+    when {
+        mic == MicState.LISTENING -> AvatarState.LISTENING
+        speaking -> AvatarState.TALKING
+        else -> null
+    }

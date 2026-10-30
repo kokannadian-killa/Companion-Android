@@ -6,8 +6,13 @@ package com.kokannadian.companion.voice
  */
 interface TtsEngine {
     /** Queues [text]; returns false if the engine refused it. */
-    fun speak(text: String, utteranceId: String): Boolean
+    fun speak(
+        text: String,
+        utteranceId: String,
+    ): Boolean
+
     fun stop()
+
     fun shutdown()
 
     /** Longest text the engine accepts in one call. */
@@ -17,8 +22,11 @@ interface TtsEngine {
 
     interface Listener {
         fun onStart(utteranceId: String)
+
         fun onDone(utteranceId: String)
+
         fun onError(utteranceId: String)
+
         fun onStopped(utteranceId: String)
     }
 

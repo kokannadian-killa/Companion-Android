@@ -1,8 +1,8 @@
 package com.kokannadian.companion.voice
 
 import com.kokannadian.companion.core.voice.SpeechRecognizer
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -21,13 +21,15 @@ interface PushToTalkRecognizer : SpeechRecognizer {
  * It throws [RecognitionException] for missing permission or engine errors.
  * Only one session runs at a time; a new listenOnce() cancels the previous one.
  */
-class EventedSpeechRecognizer(private val engine: RecognizerEngine) : PushToTalkRecognizer, AutoCloseable {
-
+class EventedSpeechRecognizer(
+    private val engine: RecognizerEngine,
+) : PushToTalkRecognizer,
+    AutoCloseable {
     private var session: CompletableDeferred<String?>? = null
     private val lock = Any()
 
-    private val _partial = MutableStateFlow("")
-    override val partialTranscript: StateFlow<String> = _partial.asStateFlow()
+    private val _partialTranscript = MutableStateFlow("")
+    override val partialTranscript: StateFlow<String> = _partialTranscript.asStateFlow()
 
     override suspend fun listenOnce(): String? {
         val mine = CompletableDeferred<String?>()
@@ -36,21 +38,28 @@ class EventedSpeechRecognizer(private val engine: RecognizerEngine) : PushToTalk
             engine.cancel()
             previous.complete(null)
         }
-        _partial.value = ""
-        engine.start(object : RecognizerEngine.Callback {
-            override fun onPartial(text: String) {
-                if (isCurrent(mine)) _partial.value = text
-            }
-            override fun onResult(text: String?) {
-                end(mine) { it.complete(text?.trim()?.takeIf(String::isNotEmpty)) }
-            }
-            override fun onFailure(failure: RecognitionFailure) {
-                end(mine) {
-                    if (failure == RecognitionFailure.NOTHING_HEARD) it.complete(null)
-                    else it.completeExceptionally(RecognitionException(failure))
+        _partialTranscript.value = ""
+        engine.start(
+            object : RecognizerEngine.Callback {
+                override fun onPartial(text: String) {
+                    if (isCurrent(mine)) _partialTranscript.value = text
                 }
-            }
-        })
+
+                override fun onResult(text: String?) {
+                    end(mine) { it.complete(text?.trim()?.takeIf(String::isNotEmpty)) }
+                }
+
+                override fun onFailure(failure: RecognitionFailure) {
+                    end(mine) {
+                        if (failure == RecognitionFailure.NOTHING_HEARD) {
+                            it.complete(null)
+                        } else {
+                            it.completeExceptionally(RecognitionException(failure))
+                        }
+                    }
+                }
+            },
+        )
         return try {
             mine.await()
         } catch (c: CancellationException) {
@@ -66,7 +75,7 @@ class EventedSpeechRecognizer(private val engine: RecognizerEngine) : PushToTalk
     override fun cancel() {
         val current = synchronized(lock) { session.also { session = null } } ?: return
         engine.cancel()
-        _partial.value = ""
+        _partialTranscript.value = ""
         current.complete(null)
     }
 
@@ -78,10 +87,13 @@ class EventedSpeechRecognizer(private val engine: RecognizerEngine) : PushToTalk
     private fun isCurrent(d: CompletableDeferred<String?>) = synchronized(lock) { session === d }
 
     /** Ends [d] if it is still the current session; returns whether it was. */
-    private inline fun end(d: CompletableDeferred<String?>, block: (CompletableDeferred<String?>) -> Unit): Boolean {
+    private inline fun end(
+        d: CompletableDeferred<String?>,
+        block: (CompletableDeferred<String?>) -> Unit,
+    ): Boolean {
         val current = synchronized(lock) { (session === d).also { if (it) session = null } }
         if (current) {
-            _partial.value = ""
+            _partialTranscript.value = ""
             block(d)
         }
         return current

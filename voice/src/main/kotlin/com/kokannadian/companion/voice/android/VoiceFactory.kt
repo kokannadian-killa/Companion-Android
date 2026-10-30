@@ -22,14 +22,19 @@ import kotlinx.coroutines.CoroutineScope
  * `voice.close()` in onDestroy.
  */
 object VoiceFactory {
-
-    suspend fun create(context: Context, scope: CoroutineScope): VoiceController {
+    suspend fun create(
+        context: Context,
+        scope: CoroutineScope,
+    ): VoiceController {
         val app = context.applicationContext
         val synthesizer: SpeechSynthesizer =
             AndroidTtsEngine.create(app)?.let(::EventedSpeechSynthesizer) ?: NoopSpeechSynthesizer()
         val recognizer: SpeechRecognizer =
-            if (AndroidRecognizerEngine.isAvailable(app)) EventedSpeechRecognizer(AndroidRecognizerEngine(app))
-            else NoopSpeechRecognizer()
+            if (AndroidRecognizerEngine.isAvailable(app)) {
+                EventedSpeechRecognizer(AndroidRecognizerEngine(app))
+            } else {
+                NoopSpeechRecognizer()
+            }
         return VoiceController(
             synthesizer = synthesizer,
             recognizer = recognizer,

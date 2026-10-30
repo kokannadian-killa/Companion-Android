@@ -4,8 +4,10 @@ package com.kokannadian.companion.voice
 enum class RecognitionFailure {
     /** Nothing (understandable) was said: no match or speech timeout. Not an error for the user. */
     NOTHING_HEARD,
+
     /** RECORD_AUDIO was not granted. */
     NO_PERMISSION,
+
     /** The recognizer is busy, the language is unavailable, audio failed, etc. */
     ENGINE_ERROR,
 }
@@ -25,10 +27,15 @@ interface RecognizerEngine {
 
     interface Callback {
         fun onReady() {}
+
         fun onPartial(text: String) {}
+
         fun onResult(text: String?)
+
         fun onFailure(failure: RecognitionFailure)
     }
 }
 
-class RecognitionException(val failure: RecognitionFailure) : Exception("speech recognition failed: $failure")
+class RecognitionException(
+    val failure: RecognitionFailure,
+) : Exception("speech recognition failed: $failure")
