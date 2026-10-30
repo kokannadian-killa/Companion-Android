@@ -311,6 +311,9 @@ private fun GettingReadyStatus(
     }
 }
 
+/** The hold-to-talk button's test tag (PushToTalkPanelUiTest). */
+internal const val HOLD_TO_TALK_TAG = "ptt-hold"
+
 /** Press = listen, release = send, drag off the button = cancel. TalkBack: a tap toggles listening. */
 @Composable
 private fun HoldToTalkButton(
@@ -323,7 +326,10 @@ private fun HoldToTalkButton(
             .size(180.dp)
             .clip(CircleShape)
             .background(color)
-            .semantics {
+            .testTag(HOLD_TO_TALK_TAG)
+            // One TalkBack stop that reads the button's own text ("Hold to talk" / "Listening…") with its role and tap
+            // action; without merging, the label sat on a separate text node and the button itself had none.
+            .semantics(mergeDescendants = true) {
                 role = Role.Button
                 onClick(label = PushToTalkSession.HOLD_TO_TALK) {
                     if (listening) session.release() else session.press()
