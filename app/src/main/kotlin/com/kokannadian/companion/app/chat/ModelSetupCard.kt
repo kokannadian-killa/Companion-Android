@@ -29,7 +29,8 @@ import com.kokannadian.companion.chat.llm.ModelState
  * [ChatReadiness.NOT_READY] (native build, model not loaded), and then always, in every model state: it names the
  * companion, gives the status ([GettingReady]: checking, the size / Wi-Fi prompt, download progress, loading, a failure
  * with its retry, or "can't run on this phone") and says the message waits in the box (crisis sends still go through).
- * Nothing downloads before "Download". "Not now" only collapses the details: the title, status and a Set up button stay.
+ * Nothing downloads before "Download"; while it downloads, "Cancel" stops it and removes the partial file.
+ * "Not now" only collapses the details: the title, status and a Set up button stay.
  * Nothing at all with no native model (ECHO: the placeholder banner covers it) or once the model answers.
  */
 @Composable
@@ -40,6 +41,7 @@ fun ModelSetupCard(
     companionName: String,
     prompt: () -> ModelDownloadPrompt?,
     onDownload: (ModelDownloadPrompt) -> Unit,
+    onCancelDownload: () -> Unit,
     onRetryLoad: () -> Unit,
     onNotNow: () -> Unit,
     onSetUp: () -> Unit,
@@ -55,6 +57,12 @@ fun ModelSetupCard(
             LinearProgressIndicator(progress = { pct / 100f }, modifier = Modifier.fillMaxWidth())
         }
         GettingReadyCopy.retrying(state)?.let { Text(it.resolve(context)) }
+        // K21: the download can be stopped; the partial file is removed and the card asks again.
+        if (state is ModelState.Downloading) {
+            OutlinedButton(onClick = onCancelDownload, modifier = Modifier.testTag("model-download-cancel")) {
+                Text(stringResource(R.string.model_download_cancel))
+            }
+        }
         GettingReadyCopy.held(step, companionName)?.let { Text(it.resolve(context), style = MaterialTheme.typography.bodySmall) }
         val needsAction = step == GettingReady.NEEDS_DOWNLOAD || step.retry != null
         when {

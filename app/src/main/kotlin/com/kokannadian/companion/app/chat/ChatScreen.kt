@@ -203,6 +203,7 @@ fun ChatScreen(vm: ChatViewModel) {
             name,
             vm::modelPrompt,
             vm::downloadModel,
+            vm::cancelModelDownload,
             vm::retryModelLoad,
             vm::dismissModelPrompt,
             vm::showModelPrompt,

@@ -17,6 +17,8 @@
     <string name="model_prompt_wifi">Wi-Fi recommended.</string>
     <string name="model_prompt_download">Download</string>
     <string name="model_prompt_not_now">Not now</string>
+    <!-- K21: stops the model download and removes the partial file; the card then asks again. -->
+    <string name="model_download_cancel">Cancel</string>
     <!-- %1$d = percent, %2$s = downloaded, %3$s = total -->
     <string name="model_downloading">Downloading the chat model: %1$d%% (%2$s of %3$s)</string>
     <!-- %1$d = attempt, %2$d = max attempts -->

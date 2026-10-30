@@ -1,9 +1,15 @@
 package com.kokannadian.companion.chat.llm
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -222,6 +228,79 @@ class ModelSetupGuardsTest {
             s.start()
             assertEquals(ModelState.Reason.LOAD, (s.state.value as ModelState.Failed).reason)
             assertEquals(0, LoadMarker(dir).unfinished)
+        }
+
+    /** Serves [bytes] 100 at a time; after the first 1,000 it signals [started] and slows down (20 ms a read). */
+    private inner class SlowStream(
+        val started: CompletableDeferred<Unit>,
+    ) : InputStream() {
+        var sent = 0
+
+        override fun read(): Int = throw UnsupportedOperationException()
+
+        override fun read(
+            b: ByteArray,
+            off: Int,
+            len: Int,
+        ): Int {
+            if (sent >= bytes.size) return -1
+            if (sent >= 1_000) {
+                started.complete(Unit)
+                Thread.sleep(20)
+            }
+            val n = minOf(100, len, bytes.size - sent)
+            System.arraycopy(bytes, sent, b, off, n)
+            sent += n
+            return n
+        }
+    }
+
+    @Test fun `Cancel stops the download, removes the partial file and asks again (K21)`() =
+        runBlocking {
+            val started = CompletableDeferred<Unit>()
+            val h = H(open = { _, _ -> SlowStream(started) to 0L })
+            val job = launch(Dispatchers.Default) { h.setup.download(h.setup.prompt(metered = false)!!.approve()) }
+            withTimeout(5_000) { started.await() }
+            val part = File(h.dir, spec.fileName + ".part")
+            assertTrue(h.setup.state.value is ModelState.Downloading)
+            assertTrue(part.length() > 0)
+
+            withTimeout(5_000) { h.setup.cancelDownload() }
+            assertTrue(job.isCancelled)
+            assertFalse(part.exists())
+            assertFalse(h.setup.file.exists())
+            assertEquals(ModelState.NeedsDownload, h.setup.state.value)
+            assertNotNull(h.setup.prompt(metered = false)) // the card asks again
+            assertEquals(0, h.engine.loads)
+            assertEquals(1, h.opens) // not retried on its own
+        }
+
+    @Test fun `Cancel when nothing is downloading changes nothing and keeps a resumable partial file`() =
+        runTest {
+            val h = H()
+            val part = File(h.dir, spec.fileName + ".part").apply { writeBytes(bytes.copyOf(500)) }
+            h.setup.cancelDownload()
+            assertEquals(500L, part.length())
+            assertEquals(ModelState.NeedsDownload, h.setup.state.value)
+        }
+
+    @Test fun `after Cancel a new Download starts again from 0 and finishes`() =
+        runBlocking {
+            val started = CompletableDeferred<Unit>()
+            val froms = mutableListOf<Long>()
+            val h =
+                H(open = { _, from ->
+                    froms += from
+                    (if (froms.size == 1) SlowStream(started) else ByteArrayInputStream(bytes)) to 0L
+                })
+            val job = launch(Dispatchers.Default) { h.setup.download(h.setup.prompt(metered = false)!!.approve()) }
+            withTimeout(5_000) { started.await() }
+            withTimeout(5_000) { h.setup.cancelDownload() }
+            job.join()
+            h.setup.download(h.setup.prompt(metered = false)!!.approve())
+            assertEquals(listOf(0L, 0L), froms)
+            assertTrue(h.setup.isInstalled)
+            assertEquals(ModelState.Ready, h.setup.state.value)
         }
 
     private fun sha(b: ByteArray) = MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) }

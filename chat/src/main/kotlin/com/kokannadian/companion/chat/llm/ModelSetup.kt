@@ -1,6 +1,9 @@
 package com.kokannadian.companion.chat.llm
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -108,6 +111,9 @@ class ModelSetup(
 
     private val marker = LoadMarker(dir, appVersionCode)
 
+    /** The coroutine running [download] while it is fetching (not while it loads), for [cancelDownload]. */
+    @Volatile private var downloadJob: Job? = null
+
     /** Present and complete. The hash was checked before the file was moved into place, so it isn't re-hashed here. */
     val isInstalled: Boolean get() = file.isFile && file.length() == spec.sizeBytes
 
@@ -182,39 +188,64 @@ class ModelSetup(
             if (cantRun()) return
             if (!isInstalled) {
                 dir.mkdirs()
-                var attempt = 1
-                while (true) {
-                    // Checked before every attempt and after every failure: a full disk is never retried on its own.
-                    val short = storageShort()
-                    if (short > 0) {
-                        _state.value = ModelState.Failed(ModelState.Reason.STORAGE, "need $short more bytes free", short)
-                        return
-                    }
-                    try {
-                        _state.value = ModelState.Downloading(partBytes(), spec.sizeBytes, attempt)
-                        downloader.download(spec, dir) { have, total -> _state.value = ModelState.Downloading(have, total, attempt) }
-                        break
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: ModelChecksumException) {
-                        _state.value = ModelState.Failed(ModelState.Reason.CHECKSUM, e.message.orEmpty())
-                        return
-                    } catch (e: Exception) {
-                        val short = storageShort()
-                        if (short > 0) {
-                            _state.value = ModelState.Failed(ModelState.Reason.STORAGE, "need $short more bytes free", short)
-                            return
-                        }
-                        if (attempt >= attempts) {
-                            _state.value = ModelState.Failed(ModelState.Reason.DOWNLOAD, e.message ?: e.javaClass.simpleName)
-                            return
-                        }
-                        delay(backoffMs(attempt))
-                        attempt++
-                    }
+                downloadJob = currentCoroutineContext()[Job]
+                try {
+                    if (!fetchLocked()) return
+                } finally {
+                    downloadJob = null
                 }
             }
             loadLocked()
+        }
+    }
+
+    /**
+     * The user's Cancel on the download card (K21): stops the download and removes the partial file, so nothing of it
+     * stays on the phone, and goes back to [ModelState.NeedsDownload] (the card asks again; a new Download starts from
+     * 0). Only the app's own `.part` file in [dir] is removed. Does nothing unless a download is fetching right now.
+     */
+    suspend fun cancelDownload() {
+        val job = downloadJob ?: return
+        job.cancelAndJoin()
+        lock.withLock {
+            if (downloadJob != null) return // a new download started after this one ended
+            runCatching { partFile().delete() }
+            if (!isInstalled && engineAvailable()) _state.value = ModelState.NeedsDownload
+        }
+    }
+
+    /** The fetch loop of [download], under [lock]: true when the file is in place, false when it stopped with a state. */
+    private suspend fun fetchLocked(): Boolean {
+        var attempt = 1
+        while (true) {
+            // Checked before every attempt and after every failure: a full disk is never retried on its own.
+            val short = storageShort()
+            if (short > 0) {
+                _state.value = ModelState.Failed(ModelState.Reason.STORAGE, "need $short more bytes free", short)
+                return false
+            }
+            try {
+                _state.value = ModelState.Downloading(partBytes(), spec.sizeBytes, attempt)
+                downloader.download(spec, dir) { have, total -> _state.value = ModelState.Downloading(have, total, attempt) }
+                return true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: ModelChecksumException) {
+                _state.value = ModelState.Failed(ModelState.Reason.CHECKSUM, e.message.orEmpty())
+                return false
+            } catch (e: Exception) {
+                val shortNow = storageShort()
+                if (shortNow > 0) {
+                    _state.value = ModelState.Failed(ModelState.Reason.STORAGE, "need $shortNow more bytes free", shortNow)
+                    return false
+                }
+                if (attempt >= attempts) {
+                    _state.value = ModelState.Failed(ModelState.Reason.DOWNLOAD, e.message ?: e.javaClass.simpleName)
+                    return false
+                }
+                delay(backoffMs(attempt))
+                attempt++
+            }
         }
     }
 
@@ -250,5 +281,7 @@ class ModelSetup(
         }
     }
 
-    private fun partBytes(): Long = File(dir, spec.fileName + ".part").let { if (it.isFile) it.length() else 0L }
+    private fun partFile(): File = File(dir, spec.fileName + ".part")
+
+    private fun partBytes(): Long = partFile().let { if (it.isFile) it.length() else 0L }
 }

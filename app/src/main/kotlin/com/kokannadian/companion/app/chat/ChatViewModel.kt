@@ -180,6 +180,11 @@ class ChatViewModel(
         session.downloadModel(prompt.approve())
     }
 
+    /** Only from the user's Cancel tap on the download progress. */
+    fun cancelModelDownload() {
+        session.cancelModelDownload()
+    }
+
     fun retryModelLoad() {
         session.retryModelLoad()
     }
