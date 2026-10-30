@@ -9,6 +9,7 @@
 #   tools/release-apk.sh --check-only APK    # only run the safety checks on an existing APK
 #
 #   --out FILE   passed through to scripts/verify.sh (verify summary also lands in dist/)
+#   --dist DIR   where the APK, .sha256, notes and summary go (default <repo>/dist; or RELEASE_APK_DIST)
 #   RELEASE_APK_MAX_BYTES / RELEASE_APK_WARN_BYTES override the size limits (for tests).
 #
 # Checks (any failure = exit 1, nothing printed to publish):
@@ -25,12 +26,13 @@ WARN_BYTES="${RELEASE_APK_WARN_BYTES:-$((900 * 1000 * 1000))}"   # 900 MB warnin
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT" || exit 2
 
-OUT=""; CHECK_ONLY=""
+OUT=""; CHECK_ONLY=""; DIST="${RELEASE_APK_DIST:-$ROOT/dist}"
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --out)        OUT="${2:?--out needs a file}"; shift 2 ;;
+    --dist)       DIST="${2:?--dist needs a directory}"; shift 2 ;;
     --check-only) CHECK_ONLY="${2:?--check-only needs an APK}"; shift 2 ;;
-    -h|--help)    sed -n '2,19p' "$0"; exit 0 ;;
+    -h|--help)    sed -n '2,20p' "$0"; exit 0 ;;
     *) echo "release-apk: unknown arg $1" >&2; exit 2 ;;
   esac
 done
@@ -87,7 +89,7 @@ fi
 if declare -F companion_disk_ok >/dev/null; then companion_disk_ok || exit 2; fi
 
 # 1) Verify (assembleDebug + unit tests, own build dir, 2 workers).
-DIST="$ROOT/dist"; mkdir -p "$DIST"
+mkdir -p "$DIST" && DIST="$(cd "$DIST" && pwd)" || exit 2
 SUMMARY_FILE="${OUT:-$DIST/verify-summary.md}"
 echo "release-apk: running scripts/verify.sh --out $SUMMARY_FILE"
 if ! "$ROOT/scripts/verify.sh" --out "$SUMMARY_FILE"; then
@@ -142,4 +144,4 @@ echo "sha256: $SHA256  $NAME"
 echo "notes:  ${NOTES#"$ROOT"/}"
 echo
 echo "To publish (NOT run by this script; Companion Lead only):"
-echo "  gh release create $TAG dist/$NAME --repo $REPO --prerelease --title 'Companion $TAG (debug test APK)' --notes-file ${NOTES#"$ROOT"/}"
+echo "  gh release create $TAG ${APK#"$ROOT"/} --repo $REPO --prerelease --title 'Companion $TAG (debug test APK)' --notes-file ${NOTES#"$ROOT"/}"
