@@ -40,6 +40,13 @@ val buildTime: String =
     gitOutput("log", "-1", "--format=%cd", "--date=format-local:%Y-%m-%dT%H:%M:%SZ")
         ?: "1970-01-01T00:00:00Z"
 
+// ---- Licensing flags (docs/PLAY_SUBMISSION.md §6) ----
+// Release enforces the trial/paywall by default; debug never does. Overrides (Gradle properties):
+//   -PforceUnlocked=true    release build that is always unlocked (closed-test APKs for testers)
+//   -PenforceLicensing=true debug build with the trial + paywall on (exercises FakeBillingGateway)
+val forceUnlocked: Boolean = providers.gradleProperty("forceUnlocked").orNull.toBoolean()
+val enforceLicensingInDebug: Boolean = providers.gradleProperty("enforceLicensing").orNull.toBoolean()
+
 android {
     // Robolectric tests (permissions requester) read the merged manifest and resources.
     testOptions.unitTests.isIncludeAndroidResources = true
@@ -60,7 +67,13 @@ android {
     }
 
     buildTypes {
+        debug {
+            buildConfigField("boolean", "LICENSING_ENFORCED", "$enforceLicensingInDebug")
+            buildConfigField("boolean", "FORCE_UNLOCKED", "false")
+        }
         release {
+            buildConfigField("boolean", "LICENSING_ENFORCED", "${!forceUnlocked}")
+            buildConfigField("boolean", "FORCE_UNLOCKED", "$forceUnlocked")
             isMinifyEnabled = false
             // No signingConfig here on purpose: release keystores are NEVER committed.
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

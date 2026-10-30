@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.kokannadian.companion.app.CompanionRoot
+import com.kokannadian.companion.app.licensing.Licensing
 import com.kokannadian.companion.app.onboarding.StubPermissionRequester
 import com.kokannadian.companion.core.permissions.PermissionRequester
 
@@ -21,6 +22,7 @@ class ChatActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         ChatSession.get(this).permissions.attach(permissionRequester)
+        lifecycle.addObserver(Licensing.get(this).resumeObserver) // ON_RESUME: trial checkpoint + purchase restore
         setContent { CompanionRoot(permissionRequester) }
     }
 
