@@ -43,6 +43,12 @@ jobs:
       - name: FR copy has no banned phrases (docs/fr and values-fr*/strings*.xml)
         run: scripts/check-fr-copy.sh
 
+      - name: EN copy checker self-test (each banned phrase, parse drift and markers in temp fixtures)
+        run: scripts/check-en-copy.sh --self-test
+
+      - name: EN docs have no banned phrases (ReleaseCopyCheckTest list + LISTING §1.6 in the public EN docs)
+        run: scripts/check-en-copy.sh
+
       - name: verify.sh env guard self-test (COMPANION_BUILD_DIR must not reach Gradle)
         run: scripts/verify.sh --self-test
 
