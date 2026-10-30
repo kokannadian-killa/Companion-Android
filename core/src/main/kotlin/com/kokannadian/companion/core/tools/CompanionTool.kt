@@ -94,6 +94,10 @@ object ToolNames {
     const val LIST_NOTES = "list_notes"
     const val LIST_REMINDERS = "list_reminders"
     const val CANCEL_REMINDER = "cancel_reminder"
+    const val DELETE_NOTE = "delete_note"
+
+    /** Offers the Play Store page of an app a request needs but the phone doesn't have (see [GetApp]). */
+    const val GET_APP = "get_app"
 
     // Planned (overlay PR); reserved here so the auto-approve deny-list covers them from day one.
     const val OPEN_SETTINGS = "open_settings"
@@ -111,8 +115,43 @@ object ToolNames {
             LIST_NOTES,
             LIST_REMINDERS,
             CANCEL_REMINDER,
+            DELETE_NOTE,
+            GET_APP,
         )
 
-    /** "Don't ask again" can never be enabled for these (downloads, calls, calendar writes). Lead decision 2. */
-    val NEVER_AUTO_APPROVE = setOf(ADD_CALENDAR_EVENT, DIAL, DOWNLOAD_FILE)
+    /**
+     * "Don't ask again" can never be enabled for these (downloads, calls, calendar writes, and get_app: sending the user
+     * to the Play Store to get an app always asks). Lead decision 2.
+     */
+    val NEVER_AUTO_APPROVE = setOf(ADD_CALENDAR_EVENT, DIAL, DOWNLOAD_FILE, GET_APP)
+}
+
+/**
+ * The "this needs an app you don't have" contract between the tools (:actions) and the chat (:chat).
+ *
+ * A tool whose request needs a missing app (open_app for an app that isn't installed, set_alarm / start_timer with no
+ * clock app, add_calendar_event with no calendar app: the intent resolves to no handler) returns ok=false with
+ * `data.error` = [ERROR_NOT_INSTALLED] and `data.get_app` = the args object for [ToolNames.GET_APP]. The chat then
+ * dispatches get_app with those args, which always shows an approval card (never auto-approved). Nothing is installed
+ * by the app: get_app only opens the Play Store page; the user installs it there.
+ */
+object GetApp {
+    /** `data.error` of a tool result that needs a missing app. */
+    const val ERROR_NOT_INSTALLED = "not_installed"
+
+    /** Key in the failed tool's `data` holding the get_app args object. */
+    const val OFFER_KEY = "get_app"
+
+    const val ARG_APP_NAME = "app_name"
+    const val ARG_PACKAGE = "package"
+
+    /** The original request to finish once the app is installed (tool name + its exact args JSON string). */
+    const val ARG_FOR_TOOL = "for_tool"
+    const val ARG_FOR_ARGS = "for_args"
+
+    /** Tools whose request may be resumed after the app is installed (each still needs a fresh Allow). */
+    val RESUMABLE = setOf(ToolNames.OPEN_APP, ToolNames.SET_ALARM, ToolNames.START_TIMER, ToolNames.ADD_CALENDAR_EVENT)
+
+    /** A remembered request older than this is dropped, never offered. */
+    const val RESUME_TTL_MILLIS: Long = 30 * 60 * 1000L
 }

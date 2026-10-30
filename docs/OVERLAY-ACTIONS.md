@@ -51,7 +51,8 @@ The name used below is **Maya** (the avatar). The app's working name is still `A
 ### 1.1 What the user sees
 Maya, about 96 dp tall, walks slowly along the bottom of the screen above the navigation bar, stops, stands, sits
 and idles. She can be dragged. Tapping her opens the chat. Double-tapping her opens a small menu: **Hide**, **Stop Maya**,
-**Open chat**. Long-pressing her (450 ms) is push-to-talk only, owned by Companion Voice (`OverlayHooks.voice`), and
+**Open chat**. Long-pressing her (450 ms) is push-to-talk only: it opens the app's push-to-talk activity
+(`OverlayHooks.ACTION_PUSH_TO_TALK`, owned by Companion Voice; `OverlayHooks.voice` gets start/end/cancel for mood), and
 does nothing while an approval card is pending. Dragging her onto a "×" target that appears at the bottom centre while dragging also stops her
 (the familiar chat-head gesture). A low-importance ongoing notification "Maya is on your screen" carries
 **Hide/Show** and **Stop** actions.
@@ -188,6 +189,11 @@ As built: `OverlayGestureClassifier` (pure Kotlin, GestureDetector semantics) fe
   `onLongPressEnd()` on release, or `onCancel()` if she is dragged, the touch is cancelled, or she is hidden, stopped,
   removed or the screen turns off while held. It never opens the menu. While an approval card is pending (ASKING) a
   long-press calls nothing at all, so speech can never approve a card.
+- Every long-press, the moment it fires at 450 ms (and only while no card is pending), also starts the app's own
+  push-to-talk activity, `Intent(OverlayHooks.ACTION_PUSH_TO_TALK)` with `setPackage(own package)` and
+  `FLAG_ACTIVITY_NEW_TASK`, hook or not; that screen (owned by Companion Voice, a non-exported intent-filter) is where
+  recording happens. If no activity resolves yet she shows the bubble "Voice chat isn't ready yet". The overlay service never records: its FGS is `specialUse` only, and
+  `scripts/check-permissions.sh` fails if it gains another type or the app declares `FOREGROUND_SERVICE_MICROPHONE`.
 - `ACTION_CANCEL` → treat as release.
 - The view is `importantForAccessibility = yes` with `contentDescription = "Maya. Tap to chat, double-tap for options, drag to move."`
   and custom accessibility actions for Hide/Stop, so TalkBack users can dismiss her too.
@@ -330,7 +336,7 @@ launch uses `FLAG_ACTIVITY_NEW_TASK` so it works from the overlay path too.
 | `start_timer` (M1) | `seconds`, `label?` | `AlarmClock.ACTION_SET_TIMER` | same | start a 10-minute timer |
 | `add_calendar_event` (M1) | `title`, `start`, `end?`, `location?` | `Intent.ACTION_INSERT` `CalendarContract.Events.CONTENT_URI` (calendar app shows its own Save) | none for the intent path | add "Dentist" to your calendar, Tue 3:00–4:00 PM |
 | `create_note` (M1) | `title?`, `body` | app-private store | none | save a note: "Buy milk" |
-| `open_app` | `app_name` | `queryIntentActivities(ACTION_MAIN + CATEGORY_LAUNCHER)`, fuzzy label match, `getLaunchIntentForPackage`. Not found + known package → Play Store (§3.3) | **`<queries>` for MAIN/LAUNCHER, never `QUERY_ALL_PACKAGES`** (STORE.md §1.1) | open Spotify |
+| `open_app` | `app_name` | `queryIntentActivities(ACTION_MAIN + CATEGORY_LAUNCHER)`, fuzzy label match, `getLaunchIntentForPackage`. Not found → `get_app` card (§3.3) | **`<queries>` for MAIN/LAUNCHER, never `QUERY_ALL_PACKAGES`** (STORE.md §1.1) | open Spotify |
 | `open_url` | `url` (https/http only) | `ACTION_VIEW` + `Intent.createChooser` only if no default; `CATEGORY_BROWSABLE` | none (`<queries>` for `VIEW https`) | open example.com in your browser (shows **host**, full URL under it) |
 | `share_text` | `text`, `subject?` | `ACTION_SEND` `text/plain` wrapped in `Intent.createChooser` (user picks the app and presses send there) | none | share this text: "…" (first 120 chars) |
 | `navigate` | `destination` (address/place), `mode?` (`drive`\|`walk`\|`bike`\|`transit`) | `google.navigation:q=<enc>&mode=d\|w\|b` with `setPackage("com.google.android.apps.maps")` if Maps is installed; else `geo:0,0?q=<enc>` to any maps app; else Maps Play page | none (we never read location) | start directions to "Union Station" (driving) |
@@ -359,13 +365,21 @@ clear of it in general). Maya says "Here's the Wi-Fi switch" and the user flips 
   lines must say "I've opened…" not "I've called…".
 - No result ever contains contents of other apps; we don't read anything back.
 
-### 3.3 Missing app → Play Store, never install
-When `open_app` / `navigate` / `play_music` needs an app that isn't installed and we know its package (small built-in
-map of common apps: Maps, Spotify, YouTube Music, WhatsApp, …, or the LLM supplies a package id):
-1. `Intent(ACTION_VIEW, Uri.parse("market://details?id=$pkg")).setPackage("com.android.vending")`
-2. if that doesn't resolve: `Intent(ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$pkg"))`
-3. the user installs it themselves. Approval text: "open the Play Store page for Spotify so you can install it".
-**No `REQUEST_INSTALL_PACKAGES`, no silent installs, no APK downloads** (STORE.md §1.1, §1.4.3).
+### 3.3 Missing app → Play Store, never install (`get_app`, implemented)
+When a request needs an app that isn't installed (`open_app` finds no match, or `set_alarm` / `start_timer` /
+`add_calendar_event` find no handler), the tool returns a `get_app` offer and the chat shows get_app's card:
+"I need Spotify for that. Open its Play Store page? Tap Allow." (Allow / Not now, ASKING pose, never auto-approved).
+1. Package from the curated `KnownApps` map (Spotify, WhatsApp, Google Maps, Gmail, YouTube, Clock, Calendar, Keep,
+   Chrome, Discord, Telegram, Instagram, Netflix; case-insensitive aliases), else a valid package id the LLM supplied.
+2. On Allow: `Intent(ACTION_VIEW, "market://details?id=$pkg")` + `FLAG_ACTIVITY_NEW_TASK`; if that doesn't resolve,
+   `https://play.google.com/store/apps/details?id=$pkg`. No package → `market://search?q=<name>&c=apps`, then
+   `https://play.google.com/store/search?q=<name>&c=apps`.
+3. The user installs it themselves. The original request (tool, args, package) is kept for 30 minutes; when the app
+   comes back to the foreground and the package is installed, Maya offers to finish it with a **new** approval card.
+   It is never run without that fresh Allow and is cleared on deny, once offered, or on expiry. See actions-spec.md.
+**No `REQUEST_INSTALL_PACKAGES`, no `QUERY_ALL_PACKAGES`, no silent installs, no APK downloads** (STORE.md §1.1,
+§1.4.3); `<queries>` stays MAIN/LAUNCHER only, because the store intents are fired with `startActivity` and
+`ActivityNotFoundException` is the fallback signal. A unit test checks the manifests for both permissions.
 
 ### 3.4 `<queries>` (Android 11+ package visibility)
 ```xml
@@ -423,7 +437,7 @@ deterministic recipes rather than open-ended LLM control. **Ping the lead before
 | Permission | Kind | Why | Module |
 |---|---|---|---|
 | `INTERNET` | normal | model download (existing); `download_file` | `:chat` (existing) |
-| `RECORD_AUDIO` | runtime | push-to-talk (existing). The overlay only listens while the user is holding a long-press (push-to-talk, owned by Companion Voice), never while an approval card is pending; the overlay itself records nothing. No `microphone` FGS type | `:voice` (existing) |
+| `RECORD_AUDIO` | runtime | push-to-talk (existing), only in the app's push-to-talk activity that a long-press opens (owned by Companion Voice), never while an approval card is pending; the overlay itself never listens or records. No `microphone` FGS type | `:voice` (existing) |
 | `POST_NOTIFICATIONS` | runtime (33+) | reminders; overlay notification | `:actions` / `:app` |
 | `SCHEDULE_EXACT_ALARM` | special, user-granted | exact reminders, **inexact fallback if denied** | `:actions` (M1 PR) |
 | `RECEIVE_BOOT_COMPLETED` | normal | reschedule reminders (not used to start the overlay) | `:actions` (M1 PR) |

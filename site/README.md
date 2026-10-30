@@ -33,7 +33,6 @@ email, and the app's `report_email` string resource must be set to the same valu
 Internal notes in the sources (`> ` blockquotes such as the age **CONFLICT** note in Privacy §7, and markers like
 `[KO: …]`, `[OPEN for Ko: …]`, `[FUTURE – …]`) are shown in a yellow "Draft note" style and counted in a banner at the
 top of the page. They are not removed automatically: each must be resolved in the docs before publishing.
-Also still in the text: `{companion}` (the in-app name placeholder) in Privacy §1 and §5.
 
 For a publish build, write **outside** `site/` and fail while anything is left:
 

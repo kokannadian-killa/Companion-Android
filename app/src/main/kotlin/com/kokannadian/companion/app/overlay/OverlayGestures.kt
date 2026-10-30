@@ -203,13 +203,20 @@ interface OverlayGestureActions {
 
     /** Maya's window on screen right now, for the voice UI to anchor to. */
     fun anchor(): OverlayAnchor
+
+    /**
+     * The long-press fired (450 ms) and no approval card is pending: open the app's push-to-talk screen
+     * ([com.kokannadian.companion.core.overlay.OverlayHooks.ACTION_PUSH_TO_TALK]), which does the recording.
+     */
+    fun onPushToTalk()
 }
 
 /**
- * Routes gestures. Long-press is ONLY push-to-talk through [voice] (it never opens the menu), and only when no approval
- * card is pending: while [approvalPending] a long-press calls nothing at all, so speech can never approve a card.
- * A long-press that started the hook ends with exactly one of onLongPressEnd (release) or onCancel (drag, cancel,
- * [abort]).
+ * Routes gestures. Long-press is ONLY push-to-talk (it never opens the menu), and only when no approval card is
+ * pending: while [approvalPending] a long-press calls nothing at all, so speech can never approve a card. When it
+ * fires (450 ms) it ALWAYS calls [OverlayGestureActions.onPushToTalk] (the app's push-to-talk screen, which records)
+ * and, if a [voice] hook is set, its onLongPressStart for mood and UI. A press that started the hook ends with exactly
+ * one of onLongPressEnd (release) or onCancel (drag, cancel, [abortVoice]).
  */
 class OverlayGestureRouter(
     private val actions: OverlayGestureActions,
@@ -231,11 +238,16 @@ class OverlayGestureRouter(
             is OverlayGesture.DragEnd -> actions.onDragEnd(g.x, g.y, g.cancelled)
             OverlayGesture.LongPressStart -> {
                 if (approvalPending()) return
-                val hook = voice() ?: return
+                val hook = voice()
                 activeVoice = hook
-                hook.onLongPressStart(actions.anchor())
+                hook?.onLongPressStart(actions.anchor())
+                actions.onPushToTalk()
             }
-            OverlayGesture.LongPressEnd -> activeVoice?.onLongPressEnd().also { activeVoice = null }
+            OverlayGesture.LongPressEnd -> {
+                val hook = activeVoice
+                activeVoice = null
+                hook?.onLongPressEnd()
+            }
             OverlayGesture.LongPressCancel -> abortVoice()
         }
     }

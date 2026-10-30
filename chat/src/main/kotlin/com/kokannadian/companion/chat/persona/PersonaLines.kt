@@ -77,6 +77,12 @@ class PersonaLines(
                     val app = str(a["app_name"]) ?: "it"
                     listOf("Opening $app.", "Here's $app.") to listOf("Opening $app. Have fun.", "$app, coming right up.")
                 }
+                ToolNames.GET_APP -> {
+                    val app = str(a["app_name"]) ?: "that app"
+                    val later = if (str(a["for_tool"]) != null) " Once it's installed, I'll offer to finish what you asked." else ""
+                    listOf("Here's $app in the Play Store.$later", "I opened the Play Store page for $app.$later") to
+                        listOf("Here's $app in the Play Store.$later", "There's $app's Play Store page.$later")
+                }
                 else -> listOf("Done.") to listOf("Done. Easy.")
             }
         return pick(if (flirty) pool.second else pool.first, variant)
@@ -118,9 +124,28 @@ class PersonaLines(
                 "Want me to save $what as a note? Tap Allow."
             }
             ToolNames.OPEN_APP -> "Want me to open ${str(a["app_name"]) ?: "that app"}? Tap Allow."
+            ToolNames.GET_APP -> {
+                val app = str(a["app_name"]) ?: "an app"
+                if (str(a["for_tool"]) != null) {
+                    "I need $app for that. Open its Play Store page? Tap Allow."
+                } else {
+                    "Want me to open the Play Store page for $app? Tap Allow."
+                }
+            }
             else -> "Want me to ${summary ?: "go ahead and " + describe(toolName, a)}? Tap Allow."
         }
     }
+
+    /**
+     * get_app's resume card: the app is installed now, so Maya offers to finish the original request. Always a fresh
+     * question (a new card); nothing has run.
+     */
+    fun resumePrompt(
+        appName: String,
+        toolName: String,
+        argsJson: String,
+        summary: String? = null,
+    ): String = "$appName is installed now. " + confirmPrompt(toolName, argsJson, summary)
 
     /** After Deny: light, no guilt, and clear that nothing changed. */
     fun cancelled(variant: Int = 0) =
@@ -163,6 +188,7 @@ class PersonaLines(
                 ToolNames.ADD_CALENDAR_EVENT -> "add that to your calendar"
                 ToolNames.CREATE_NOTE -> "save that note"
                 ToolNames.OPEN_APP -> "open that app"
+                ToolNames.GET_APP -> "open the Play Store"
                 else -> "do that"
             }
         val why = message?.takeIf { it.isNotBlank() && it.length < 140 }?.let { " (${it.trimEnd('.')})" } ?: ""
@@ -219,6 +245,7 @@ class PersonaLines(
         ToolNames.START_TIMER -> "start a ${duration(long(a["seconds"]) ?: 0)} timer"
         ToolNames.CREATE_NOTE -> "save a note"
         ToolNames.OPEN_APP -> "open ${str(a["app_name"])}"
+        ToolNames.GET_APP -> "open the Play Store page for ${str(a["app_name"])}"
         else -> "run ${toolName.replace('_', ' ')}"
     }
 

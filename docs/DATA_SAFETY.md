@@ -4,6 +4,8 @@ Status: **DRAFT**, 2026-10-29. First based on `main` @ `e75ca0b`; audio row upda
 
 **Re-checked at `13d319c` (after the overlay PR #56):** §5c (overlay permissions, no microphone FGS type, Lead's push-to-talk decision) and the Financial info row (trial and paywall wired; only Play Billing missing).
 
+**Re-checked at `32a8ca3` (after #64, #66, #68 and #71):** no new permission and no new collected or shared data type. #64 deleted the unused mic service code (§5d); #71 `get_app` adds an on-device remembered request and Play Store hand-offs (§3a, §5f); the merged `playRelease` manifest has the same permissions as before.
+
 **Re-checked at `be2f783` (PR #59, safety features):** §5e and the new Personal info › Other info row. Nothing new leaves the device.
 
 Sources:
@@ -61,7 +63,7 @@ Form A is straightforward. The app transmits no user data. **Update (`b75c47b`):
 | **Device or other IDs** | **No** | No | No IMEI, Android ID, advertising ID or install ID is read or sent. Downloads send a generic User-Agent, `CompanionApp/<versionName>` (PR #37), with no device model or Android version. |
 | **App info and performance › Crash logs** | **No** | No | No crash reporter SDK. |
 | **App activity › App interactions / In-app search history** | **No** | No | No analytics. |
-| **App activity › Installed apps** | **No** | No | **Changed reasoning (PR #21):** `open_app` now reads the list of launcher apps (`<queries>` MAIN/LAUNCHER, not `QUERY_ALL_PACKAGES`) to match a name. It's used in memory on the device and never sent, so under "only processed locally … does not need to be disclosed" it isn't collected. |
+| **App activity › Installed apps** | **No** | No | **Changed reasoning (PR #21):** `open_app` now reads the list of launcher apps (`<queries>` MAIN/LAUNCHER, not `QUERY_ALL_PACKAGES`) to match a name. It's used in memory on the device and never sent, so under "only processed locally … does not need to be disclosed" it isn't collected. **#71 (`get_app`, checked at `32a8ca3`):** also checks whether one named package has a launcher entry (`getLaunchIntentForPackage`, through the same `<queries>`); no new permission, nothing stored about installed apps. |
 | **App activity › Other user-generated content** (reminder text, notes) | **No** | No | **New (PR #21).** Stored only in app-private files (`companion_reminders.json`, `companion_notes.json`) and never transmitted. On-device only → not collected. (The "Yes" row above is only for notes inside **emailed reports**.) |
 | **Personal info › Name, User IDs, Phone, Address, etc.** | **No** | No | No account. |
 | **Personal info › Other info** (age answer, PR #59) | **No** | No | **New (`be2f783`).** The birth year is used once on the device and never stored. Only an "adult confirmed" flag + date, or an under-18 lock, is kept in app-private `SharedPreferences("safety")`, excluded from backup. Nothing is transmitted (§5e). |
@@ -103,7 +105,8 @@ DS help counts *"On-device transfer to another app"* as sharing, but exempts tra
 |---|---|---|
 | `set_alarm` / `start_timer` → clock app (`AlarmClock` intents) | Time or duration, optional label | **Not sharing** (user-initiated, expected) |
 | `add_calendar_event` → calendar app (`ACTION_INSERT`) | Title, times, optional details | **Not sharing** (user-initiated, expected; the user saves it there) |
-| `open_app` → the named app, or a Play Store search if it isn't installed | The app's package (launch), or the search term | **Not sharing** (user-initiated, expected) **[UNVERIFIED: the browser fallback sends the term to play.google.com; it's the user's own search, run by Google]** |
+| `open_app` → the named app | The app's package (launch) | **Not sharing** (user-initiated, expected) |
+| `get_app` (#71) → Play Store, after **Allow** on a card (also offered when `open_app`, the clock or the calendar app is missing) | The app's package (`market://details?id=…`), or its name as a search term when the package isn't known; `play.google.com` in the browser if there's no Play Store app | **Not sharing** (user-initiated, expected) **[UNVERIFIED: the browser fallback sends the package or term to play.google.com; it's the user's own request, run by Google]** |
 
 Reminder notifications are posted by the app itself through Android's notification system. That's not a transfer to another app.
 
@@ -155,11 +158,13 @@ The floating home-screen overlay is **opt-in and off by default** (docs/OVERLAY-
 - `FOREGROUND_SERVICE`: keeps `OverlayService` running while she is on the home screen, with a visible low-importance notification (Hide/Show, Stop).
 - `FOREGROUND_SERVICE_SPECIAL_USE`: the Android 14+ type for that service (`foregroundServiceType="specialUse"`, `PROPERTY_SPECIAL_USE_FGS_SUBTYPE = floating_companion_overlay`). Play Console justification: *"A user-enabled floating companion avatar drawn over other apps. The user turns it on in the app, can hide or stop it from its notification or by dropping it on a stop target, and it never starts at boot. No other foreground service type covers a user-visible overlay companion."*
 
-No microphone or camera FGS type (confirmed in the merged `playRelease` manifest at `13d319c`). The overlay records nothing: on `main` a long-press calls `OverlayHooks.voice`, which no production code sets, so it does nothing. Lead's decision (from Lead, not Ko) is that a long-press will open the app's own push-to-talk screen, so the microphone is only used from a foreground activity, through the existing in-app path (RECORD_AUDIO, §5a); that isn't built yet. So **no Data safety change**; the Play permissions declaration needs the special-use justification above (full text in PLAY_SUBMISSION.md §1.3). The `play` and `direct` flavors declare the same permissions (PRIVACY.md A.8).
+No microphone or camera FGS type (confirmed in the merged `playRelease` manifest at `13d319c`). The overlay records nothing. A long-press (450 ms, no approval card pending) always starts the app's own push-to-talk activity (`OverlayHooks.ACTION_PUSH_TO_TALK` = `com.kokannadian.companion.action.PUSH_TO_TALK`, this package only, `FLAG_ACTIVITY_NEW_TASK`; the screen is Companion Voice's `PushToTalkActivity`, PR #55), which records only while visible and held; `OverlayHooks.voice`, if set, only gets start/end/cancel for mood and UI. If nothing resolves she says "Voice chat isn't ready yet". The service itself never records, so the microphone is only used from a foreground activity, through the existing in-app path (RECORD_AUDIO, §5a). `scripts/check-permissions.sh` fails if the overlay service's FGS type is anything but `specialUse` or `FOREGROUND_SERVICE_MICROPHONE` is declared. So **no Data safety change**; the Play permissions declaration needs the special-use justification above (full text in PLAY_SUBMISSION.md §1.3). The `play` and `direct` flavors declare the same permissions (PRIVACY.md A.8).
 
-**Gap:** the overlay switch's explanation says she "only listens while you hold her down to talk" (`OverlayCopy.EXPLAIN`). That doesn't match the code or Lead's decision; fix the copy (PRIVACY.md Part C item 12).
+**Resolved (`feature/overlay-followups`):** the overlay switch's explanation now says "She never listens from the home screen. Long-press her to open voice chat in the app." (`OverlayCopy.EXPLAIN_LISTENING`; PRIVACY.md Part C item 12).
 
 ## 5d. Overlay push-to-talk (feature/overlay-voice): no new permissions
+
+**At `32a8ca3`:** the long-press opens this screen since #62; #66 added the age/notice gate, unspoken crisis cards and the R1 label there; #64 deleted the never-declared `PushToTalkService`, `MicForeground` and `MicPermissionActivity` ("Deletions approved by Ko"). The merged `playRelease` manifest still has no `FOREGROUND_SERVICE_MICROPHONE`. No change to these answers.
 
 A long-press on the overlay opens the app's push-to-talk screen (`PushToTalkActivity`, not exported, reached only by
 the app's own package-scoped `ACTION_PUSH_TO_TALK`). The mic is used
@@ -182,6 +187,12 @@ in-app push-to-talk). The transcript becomes a normal chat message on the device
 - **Crisis-card buttons** open the dialer (`ACTION_DIAL`), messages app (`SENDTO`) or browser (`VIEW`) with a crisis line's number or URL. Nothing about the user is passed, and it only happens when the user taps, so it's **not sharing** under the §3a reading.
 - **No new permissions:** `TelephonyManager.getSimCountryIso()` needs none; `ACTION_DIAL` needs no `CALL_PHONE`, and `SENDTO` needs no `SEND_SMS`. No new SDK.
 - **Would change the form:** sending the crisis-card count anywhere (CA/WA/OR reporting, STORE.md OPEN-2), or adding Play Age Signals (R8).
+
+## 5f. Get-app offers (PR #71, merged as `32a8ca3`): no new permissions
+
+- **Permissions:** none added. No `QUERY_ALL_PACKAGES`, no `REQUEST_INSTALL_PACKAGES`, no new `<queries>`: it reuses the MAIN/LAUNCHER `<queries>` from PR #21 (`actions/src/main/AndroidManifest.xml`, unchanged). `NoInstallPermissionsTest` checks the merged manifest and every module manifest for both permissions. The app never installs anything; the user does that in the Play Store.
+- **Hand-off:** see §3a. Not sharing.
+- **Stored on the device:** when the offer came from another request (`open_app`, `set_alarm`, `start_timer`, `add_calendar_event`), that request's tool name and arguments (for example an alarm label or a calendar event's title and details), the app's name and package, and the time are kept in `SharedPreferences("companion_get_app")`, key `pending_resume` (`actions/.../apps/PendingResume.kt`), so Maya can offer to finish it, on a **new** approval card, when the user comes back and the app is installed. It's dropped once offered, or when found older than 30 minutes (`GetApp.RESUME_TTL_MILLIS`; checked when a chat screen opens). App-private and excluded from backup and device transfer (all domains are excluded). It never leaves the phone, so under "only processed locally" it isn't collected.
 
 ## 6. Things that would change these answers
 

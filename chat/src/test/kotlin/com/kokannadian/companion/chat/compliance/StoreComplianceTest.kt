@@ -355,7 +355,7 @@ class StoreComplianceTest {
 
     @Test fun `R11 crisis resources by region with oregon 988 link`() {
         val us = CrisisResources.select("US", null)
-        assertTrue(us.contacts.contains(CrisisContact.Call("Call 988", "988")))
+        assertTrue(us.contacts.contains(CrisisContact.Call("Call 988", "988", key = "us_call")))
         assertTrue(us.contacts.any { it is CrisisContact.Text && it.number == "741741" && it.body == "HOME" })
         assertTrue(us.contacts.any { it is CrisisContact.Link && it.url.startsWith("https://988lifeline.org") })
         val ca = CrisisResources.select("CA", null)

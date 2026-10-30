@@ -18,7 +18,7 @@ The arg names match what `:chat`'s `IntentParser` emits and docs/TOOLS.md. `Acti
 
 Approval (see docs/TOOLS.md): **every state-changing tool needs Allow** (`requiresConfirmation = true`); the registry
 refuses to run it without a matching, unexpired, single-use `Approval`. "Auto" = the user may turn on "don't ask
-again" for that tool (`allowsAutoApprove`, off by default, revocable). Calendar writes can never be auto-approved.
+again" for that tool (`allowsAutoApprove`, off by default, revocable). Calendar writes and `get_app` can never be auto-approved.
 
 | Tool | Args (required **bold**) | Android API | Permission | Allow | Auto |
 |---|---|---|---|---|---|
@@ -31,6 +31,8 @@ again" for that tool (`allowsAutoApprove`, off by default, revocable). Calendar 
 | `list_notes` | `query` (≤100, case-insensitive substring of title/body), `limit` 1–50 (default 10) | reads `companion_notes.json` | none | no (read-only) | n/a |
 | `list_reminders` | none | reads `companion_reminders.json` | none | no (read-only) | n/a |
 | `cancel_reminder` | `id` *or* `text` and/or `at` (ISO, matched to the minute) | `AlarmManager.cancel` + remove from store | none | **yes** | no |
+| `delete_note` | **id** (from `list_notes`) | remove from `companion_notes.json` | none | **yes** | never |
+| `get_app` | **app_name**, `package` | `ACTION_VIEW` `market://details?id=` → `https://play.google.com/store/apps/details?id=` (or `market://search?q=…&c=apps` → https search), `FLAG_ACTIVITY_NEW_TASK` | none | **yes** | never |
 
 ### set_reminder
 
@@ -71,6 +73,8 @@ and cut to 60 chars. Unparseable args fall back to a generic line (never throws)
 | `create_note` | `save a note "Groceries"` (or the body when there is no title) |
 | `open_app` | `open "Spotify"` |
 | `cancel_reminder` | `cancel your reminder "call mom" at 6:00 PM today` (resolved from the store when the card is built) |
+| `delete_note` | `delete your note "groceries"` (the title, else the body's first line; resolved when the card is built) |
+| `get_app` | `open the Play Store page for "Spotify"` |
 
 ### list_notes / list_reminders
 
@@ -86,6 +90,26 @@ scheduled alarm and removes the stored reminder (`ReminderEngine.cancel`), retur
 `"cancelled":true`. Text/time matching runs again at invoke time, so the card names what will actually be cancelled
 only if the store didn't change in between; an `id` is stable.
 
+### delete_note
+
+Deletes one note by `id` (as returned by `list_notes`; no text matching). `requiresConfirmation = true` and
+`allowsAutoApprove = false`, so it always shows a card and "Don't ask again" can never skip it. `bindForApproval`
+looks the note up before the card is shown: unknown id → `not_found` with no card; missing/blank id → `invalid_args`.
+The approval is bound to that id, so an Allow can't be redeemed for another note (`approval_mismatch`). If the note
+is gone by the time Allow is tapped (deleted from chat or the screen meanwhile), it answers `not_found` and deletes
+nothing. On success it returns the note JSON plus `"deleted":true`; other notes (and unreadable entries) are kept.
+
+## Reminders & Notes screen
+
+Settings → **Reminders & Notes** (`RemindersNotesActivity`, not exported). Lists upcoming reminders (text, when,
+an Exact / Inexact badge from the current exact-alarm access, and "Missed" if the last notification couldn't be
+shown) and notes (title + one-line preview), each with an empty state. It refreshes when it comes to the front and
+on **Refresh**. **Cancel** / **Delete** dispatch `cancel_reminder` / `delete_note` (`{"id":…}`) through the app's one
+`ToolRegistry` (`ChatSession.tools`), the same approval path as chat: the registry's `ApprovalRequest` is shown as an
+Allow / Not now card on the screen; nothing changes without Allow. The screen runs no timer: it observes the
+registry's `pendingRequests` / `expired`, and an unanswered card turns into "expired, nothing changed". Leaving the
+screen with a card up denies it. No edit screen yet.
+
 ### add_calendar_event
 
 This tool opens the calendar app's new-event screen pre-filled, so it needs no calendar permission. The user still has to tap **Save**, which is why the success data says `{"opened_editor":true,"saved":false}` and the message says "Tap Save to keep it." Like every state-changing tool it needs Allow, and it can never be auto-approved.
@@ -96,7 +120,36 @@ This tool opens the calendar app's new-event screen pre-filled, so it needs no c
   - "the", "my" and "app" are ignored.
   - A few spoken aliases are mapped (browser→Chrome, texts→Messages, email→Gmail, …).
 - **Ties** → `ambiguous`, with `data.candidates` listing the matches.
-- **No match** → `not_installed`. The tool opens a **Play Store search** (`market://search?q=…&c=apps`, falling back to the https store URL) so the user can install the app themselves. If neither opens → `not_found`.
+- **No match** → `not_installed`, checked when the card is built (`bindForApproval`), so the user gets one card: get_app's
+  "I need Spotify for that. Open its Play Store page?" instead of "Want me to open Spotify?". A curated app
+  (`KnownApps`) that is installed but has an unusual launcher label is still opened by its package. Nothing is opened
+  without get_app's own Allow.
+
+### get_app
+
+Offers the Play Store page for an app a request needs. It never installs anything.
+
+- **When:** a tool result carries `data.get_app` (the offer args). `open_app` sets it for a missing app (`not_installed`);
+  `set_alarm` / `start_timer` (no clock app → Clock) and `add_calendar_event` (no calendar app → Google Calendar) set it
+  when the intent has no handler (`unavailable`). `ChatController` then shows the get_app card itself, so it doesn't
+  depend on the model calling the tool. Any future intent tool reuses `GetAppTool.missingApp` / `GetAppArgs.noHandler`.
+- **Approval:** `requiresConfirmation`, in `NEVER_AUTO_APPROVE`, avatar ASKING while the card is up (as for every
+  pending card). Copy: "I need {App} for that. Open its Play Store page? Tap Allow." with Allow / Not now.
+- **Packages:** `KnownApps` maps Spotify, WhatsApp, Google Maps, Gmail, YouTube, Clock, Google Calendar, Google Keep,
+  Chrome, Discord, Telegram, Instagram and Netflix, with case-insensitive aliases ("maps", "yt", "insta", "calendar",
+  "alarm clock", …). The curated package wins over a passed `package`; a passed one must look like a package id.
+  Anything else → Play Store search for the name.
+- **On Allow:** `market://details?id=<pkg>`, falling back to `https://play.google.com/store/apps/details?id=<pkg>`; with
+  no package, `market://search?q=<name>&c=apps` → `https://play.google.com/store/search?q=<name>&c=apps`. All with
+  `FLAG_ACTIVITY_NEW_TASK`. Nothing resolves → `unavailable`. Success data: `app_name`, `package`, `url`, `will_offer_resume`.
+- **Resume:** when the offer came from another request, the Allowed get_app remembers it (`for_tool`, `for_args`, app,
+  package) in `PrefsPendingResumeStore` (`companion_get_app` prefs, one entry, newest wins, not backed up). Only
+  `open_app`, `set_alarm`, `start_timer` and `add_calendar_event` can be resumed. When `MainActivity` or `ChatActivity`
+  resumes and the package is installed (`getLaunchIntentForPackage`; for a search, an installed launcher app matching
+  the name), Maya says "{App} is installed now. …" with a **new** card for the original request
+  (`ToolRegistry.requestApproval`, which asks even if "don't ask again" is on). The entry is cleared when that card is
+  shown, on Not now / no install within **30 minutes** (expiry), and it is never run without that fresh Allow. It is
+  not offered while another card is up or a reply is streaming (kept for the next resume).
 
 ## Play policy (docs/STORE.md §1)
 
@@ -108,9 +161,9 @@ The merged `:actions` manifest declares only:
 - `com.android.alarm.permission.SET_ALARM`
 - `<queries>`: `ACTION_MAIN` + `CATEGORY_LAUNCHER` only
 
-It never declares `USE_EXACT_ALARM`, `QUERY_ALL_PACKAGES`, `REQUEST_INSTALL_PACKAGES` or an AccessibilityService. The clock, calendar and Play Store intents need no `<queries>` because they are fired with `startActivity`, and `ActivityNotFoundException` is handled as `unavailable`. Both receivers are `exported="false"`.
+It never declares `USE_EXACT_ALARM`, `QUERY_ALL_PACKAGES`, `REQUEST_INSTALL_PACKAGES` or an AccessibilityService. `get_app` only opens the Play Store page; the user installs from there. The clock, calendar and Play Store intents need no `<queries>` because they are fired with `startActivity`, and `ActivityNotFoundException` is handled as `unavailable`. Both receivers are `exported="false"`.
 
 ## Not in M1 / follow-ups
 
 - An onboarding permission screen (`PermissionRequester`). For now permissions are requested on demand through `PendingAction.Permission`.
-- Notes and reminders can be listed by voice/chat (`list_notes`, `list_reminders`) but there is no dedicated screen yet.
+- Reminders & Notes has no edit screen and no paging (first 50 notes, then "and N more").
