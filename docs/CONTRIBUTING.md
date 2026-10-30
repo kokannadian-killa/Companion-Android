@@ -30,6 +30,15 @@ source /workspace/companion/env.sh && companion_disk_ok && scripts/verify.sh --m
   `COMPANION_MIN_MEM_MIB` changes the 4096 threshold. `tools/release-apk.sh` checks both before it starts and shows
   them in `--dry-run`. `scripts/verify.sh --self-test` covers the memory guard on fake meminfo files (below, at and
   above 4096 MiB, and with the field missing).
+- **Helper scripts take the lock themselves:** `scripts/check-native-release-default.sh`,
+  `scripts/check-bundled-notices.sh` and `scripts/model-safety-host.sh` source `scripts/lib/lock-guard.sh`, so run them
+  bare (no `flock` around them): standalone they run the same disk and memory guards, take
+  `/workspace/companion/.verify.lock`, and check again after the wait (exit 3 on a stop). Under `scripts/verify.sh`
+  they don't flock again (that would deadlock on verify.sh's own lock): verify.sh exports `COMPANION_LOCK_HELD=<its PID>`
+  once it holds the lock, and a helper trusts it only while that PID is alive, is the helper's ancestor and has the
+  lock file open; any other value is ignored with a warning and the helper takes the lock. A new helper that runs
+  Gradle should do the same (`lock_guard_enter`, then Gradle through `lock_guard_run "$LG_GRADLEW" ...`).
+  `bash scripts/lib/lock-guard.sh --self-test` checks it with a stub gradlew and a temp lock (no real Gradle).
 - Always use **your own build dir** (`COMPANION_BUILD_DIR`) and **`--max-workers=2`** (and `-j 2` / `NINJA_JOBS=2` for anything native).
 - `scripts/verify.sh` ignores `COMPANION_BUILD_DIR` (it warns once and runs Gradle under `env -u COMPANION_BUILD_DIR`):
   set `VERIFY_BUILD_ROOT` for its build dir instead. `scripts/verify.sh --self-test` checks that guard without Gradle.
@@ -199,3 +208,17 @@ git diff <module>/lint-baseline.xml   # must only REMOVE entries
 The baseline must only shrink. Adding entries to hide a new finding defeats the gate: fix it, or use a targeted
 `@SuppressLint("Id")`/`tools:ignore` with a comment explaining why, and call it out in the PR. A PR that grows a baseline needs
 the Lead's explicit OK.
+
+## Troubleshooting
+
+- **`Unresolved reference` after a killed build.** If a Gradle run died mid-compile (out of memory, or killed), the next
+  run can fail with Kotlin `e: ... Unresolved reference ...` on code that is fine: the Kotlin incremental cache is stale.
+  `scripts/verify.sh` spots this (failed run plus `Unresolved reference` in its log) and prints a hint, on stderr and in
+  the summary/`--out` file. Re-run once with incremental compilation off; extra args after the options go to Gradle:
+
+  ```bash
+  scripts/verify.sh --no-build-cache -Pkotlin.incremental=false
+  ```
+
+  It isn't on by default because it recompiles every module from scratch (slower, more memory). If the error is still
+  there with `-Pkotlin.incremental=false`, the hint says so: it's a real compile error.
