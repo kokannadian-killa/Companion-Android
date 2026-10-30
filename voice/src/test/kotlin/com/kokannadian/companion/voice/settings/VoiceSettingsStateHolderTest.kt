@@ -1,5 +1,7 @@
 package com.kokannadian.companion.voice.settings
 
+import com.kokannadian.companion.core.companion.CompanionRoster
+import com.kokannadian.companion.core.companion.VoiceHints
 import com.kokannadian.companion.voice.EventedSpeechSynthesizer
 import com.kokannadian.companion.voice.FakePushToTalk
 import com.kokannadian.companion.voice.FakeTtsEngine
@@ -9,27 +11,115 @@ import com.kokannadian.companion.voice.MicUnavailableReason
 import com.kokannadian.companion.voice.RecognizerAvailability
 import com.kokannadian.companion.voice.TtsVoice
 import com.kokannadian.companion.voice.VoiceController
+import com.kokannadian.companion.voice.VoiceHintStyle
 import com.kokannadian.companion.voice.VoiceSettingsRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
+import java.util.Locale
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class VoiceSettingsStateHolderTest {
     private val engine = FakeTtsEngine().apply { voices = listOf(TtsVoice("warm", "English · warm", "en-US")) }
     private val repo = VoiceSettingsRepository(InMemoryPreferencesDataStore())
     private var granted = false
+    private val savedLocale = Locale.getDefault()
 
-    private fun TestScope.setup(): Pair<VoiceSettingsStateHolder, VoiceController> {
+    @Before fun englishDevice() = Locale.setDefault(Locale.US) // hint voices are picked in the device language
+
+    @After fun restoreLocale() = Locale.setDefault(savedLocale)
+
+    private fun TestScope.setup(voiceHints: Flow<String?>? = null): Pair<VoiceSettingsStateHolder, VoiceController> {
         val voice = VoiceController(EventedSpeechSynthesizer(engine), FakePushToTalk(), backgroundScope, hasMicPermission = { granted })
-        return VoiceSettingsStateHolder(repo, voice, backgroundScope, hasMicPermission = { granted }) to voice
+        return VoiceSettingsStateHolder(repo, voice, backgroundScope, hasMicPermission = { granted }, voiceHints = voiceHints) to voice
     }
+
+    /** Pitch, rate and voice the engine had when the preview line was spoken. */
+    private fun previewWith(holder: VoiceSettingsStateHolder): Triple<Float, Float, String?> {
+        holder.togglePreview()
+        assertEquals(VoiceController.PREVIEW_LINE, engine.spoken.last().first)
+        val heard = Triple(engine.appliedPitch, engine.appliedRate, engine.appliedVoice)
+        holder.togglePreview() // stop
+        return heard
+    }
+
+    private val hintVoices =
+        listOf(
+            TtsVoice("en-us-x-sfg-local", "English · sfg", "en-US"), // female marker
+            TtsVoice("en-us-x-iol-local", "English · iol", "en-US"), // male marker
+            TtsVoice("warm", "English · warm", "en-US"),
+        )
+
+    @Test fun previewUsesTheActiveCompanionsHint() =
+        runTest(UnconfinedTestDispatcher()) {
+            engine.voices = hintVoices
+            val (holder, voice) = setup(MutableStateFlow(VoiceHints.MALE_DEEP))
+            val (pitch, rate, name) = previewWith(holder)
+            assertEquals(0.8f, pitch, 1e-4f)
+            assertEquals(0.9f, rate, 1e-4f)
+            assertEquals("en-us-x-iol-local", name)
+            // The screen keeps showing the user's own values; only what the speaker gets changes.
+            assertEquals(1.0f, holder.uiState.value.settings.pitch)
+            assertEquals(VoiceHintStyle.forHint(VoiceHints.MALE_DEEP), voice.voiceHint.value)
+        }
+
+    @Test fun userPickedVoiceOverridesTheHintVoice() =
+        runTest(UnconfinedTestDispatcher()) {
+            engine.voices = hintVoices
+            val (holder, _) = setup(MutableStateFlow(VoiceHints.MALE_DEEP))
+            holder.selectVoice("warm")
+            holder.setPitch(1.25f)
+            val (pitch, _, name) = previewWith(holder)
+            assertEquals("warm", name)
+            assertEquals(1.25f * 0.8f, pitch, 1e-4f) // the hint still multiplies the user's slider
+        }
+
+    @Test fun nullOrUnknownHintPreviewsWithThePlainSettings() =
+        runTest(UnconfinedTestDispatcher()) {
+            engine.voices = hintVoices
+            val hint = MutableStateFlow<String?>(null)
+            val (holder, voice) = setup(hint)
+            holder.setPitch(1.1f)
+            assertEquals(Triple(1.1f, 1.0f, null), previewWith(holder))
+            assertEquals(VoiceHintStyle.DEFAULT, voice.voiceHint.value)
+            hint.value = "robot"
+            assertEquals(Triple(1.1f, 1.0f, null), previewWith(holder))
+        }
+
+    @Test fun noHintFlowKeepsThePlainSettings() =
+        runTest(UnconfinedTestDispatcher()) {
+            engine.voices = hintVoices
+            val (holder, voice) = setup()
+            assertEquals(Triple(1.0f, 1.0f, null), previewWith(holder))
+            assertEquals(VoiceHintStyle.DEFAULT, voice.voiceHint.value)
+        }
+
+    @Test fun switchingCompanionsChangesThePreview() =
+        runTest(UnconfinedTestDispatcher()) {
+            engine.voices = hintVoices
+            val active = MutableStateFlow(CompanionRoster.default)
+            val (holder, _) = setup(active.map { it.voiceHint })
+            val maya = previewWith(holder)
+            assertEquals(1.12f, maya.first, 1e-4f)
+            assertEquals("en-us-x-sfg-local", maya.third)
+
+            active.value = CompanionRoster.all.first { it.voiceHint == VoiceHints.MALE_DEEP }
+            val deep = previewWith(holder)
+            assertEquals(0.8f, deep.first, 1e-4f)
+            assertEquals(0.9f, deep.second, 1e-4f)
+            assertEquals("en-us-x-iol-local", deep.third)
+        }
 
     @Test fun uiReflectsVoicesAndCapabilities() =
         runTest(UnconfinedTestDispatcher()) {
