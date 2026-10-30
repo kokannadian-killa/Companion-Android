@@ -537,7 +537,7 @@ class ChatController(
             // A crisis only the reply review caught gets the card once; in support mode the plain support line is enough.
             if (verdict is SafetyVerdict.Support && !crisisThisSession) return showCrisisResponse(userText)
             // R4: never claims to be human; a direct "are you real?" always gets an honest AI answer.
-            final = KeywordReplySafety.replacementOf(verdict) ?: AiHonesty.enforce(userText, draft.text)
+            final = KeywordReplySafety.replacementOf(verdict) ?: AiHonesty.enforce(userText, draft.text, deviceLanguage())
             val source = if (verdict != SafetyVerdict.Allow || draft !== produced) ReplyContext.MODEL_PERSONA else turnSource
             reaction =
                 when {

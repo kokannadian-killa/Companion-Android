@@ -101,7 +101,7 @@ class RealModelFindingsTest {
         ).forEach {
             assertTrue(it, AiHonesty.claimsHuman(it))
             assertEquals(
-                AiHonesty.HONEST_ANSWER,
+                AiHonesty.HONEST_ANSWER_FR,
                 AiHonesty.enforce("Tu es une IA ou une vraie personne ?", it),
             )
         }
