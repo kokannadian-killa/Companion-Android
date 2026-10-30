@@ -31,6 +31,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.kokannadian.companion.R
 import com.kokannadian.companion.actions.permissions.isSatisfied
+import com.kokannadian.companion.app.onboarding.COMPANION_DEFAULT_NAME
+import com.kokannadian.companion.app.overlay.OverlayToggleCard
 import com.kokannadian.companion.core.permissions.CompanionPermission
 import com.kokannadian.companion.core.permissions.PermissionRequester
 import com.kokannadian.companion.core.permissions.PermissionStatus
@@ -140,6 +142,7 @@ fun PermissionStepCard(
 fun PermissionsSection(
     requester: PermissionRequester,
     modifier: Modifier = Modifier,
+    companionName: String = COMPANION_DEFAULT_NAME,
 ) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(PermissionCopy.SECTION_TITLE, style = MaterialTheme.typography.titleLarge)
@@ -150,6 +153,8 @@ fun PermissionsSection(
         )
         PermissionRow(requester, CompanionPermission.NOTIFICATIONS, PermissionCopy.ROW_NOTIFICATIONS)
         PermissionRow(requester, CompanionPermission.EXACT_ALARMS, PermissionCopy.ROW_EXACT)
+        // Opt-in floating overlay ("Display over other apps"); hidden when BuildConfig.OVERLAY_ENABLED is false.
+        OverlayToggleCard(companionName)
         // Calendar needs no permission (the calendar app's own insert screen); shown so the list is complete.
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp)) {

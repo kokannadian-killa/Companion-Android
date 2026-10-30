@@ -72,10 +72,10 @@ card is shown) calls `approve(request.id)` and re-dispatches with the returned `
 - After 2 minutes the request counts as denied: `approval_expired`, and the message is a line Maya can say.
   - The 2 minutes run on a **monotonic** clock (`MonotonicClock` on the JVM, `SystemClock.elapsedRealtime` in the app,
     passed to both `ToolRegistry` and `ChatController`), so changing the phone's time can't stretch or cut it.
-  - **An expiry timer is required.** The registry only notices expiry when someone calls it, so an unanswered card
-    would sit there forever. `ChatController(expiryScope = …)` starts a timer for each card that calls
-    `expirePendingIfStale()` at `expiresAtMillis`: the card disappears and Maya says it expired, with no tap needed.
-    Any other host of the registry must do the same.
+  - **The registry owns expiry.** `ToolRegistry(expiryScope = …)` runs the timer for each pending request on its
+    monotonic clock and drops it from `pendingRequests` at `expiresAtMillis`; hosts don't run timers. Hosts only
+    observe: `ChatController` collects `pendingRequests` so the card disappears and Maya says it expired with no tap,
+    and the home-screen overlay collects it to show ASKING.
 - "No" / dismissing the card → `deny(request.id)`.
 - If an approved call returns `needsPermission`, the same request is re-armed **once** so the UI can retry after the
   permission grant without asking again. The retry needs the **identical** args and must happen inside the **original**

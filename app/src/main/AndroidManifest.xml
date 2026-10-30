@@ -2,6 +2,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Floating home-screen overlay (opt-in, off by default; docs/OVERLAY-ACTIONS.md, docs/DATA_SAFETY.md §5c).
+         SYSTEM_ALERT_WINDOW: "Display over other apps", granted by the user in Settings.
+         FOREGROUND_SERVICE + _SPECIAL_USE: OverlayService keeps her window alive with a visible notification. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+
     <application
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -47,6 +54,16 @@
             android:launchMode="singleTop"
             android:theme="@style/Theme.Companion"
             android:windowSoftInputMode="adjustResize" />
+
+        <!-- Floating Maya (OverlayService). Not exported; started only from the app (never at boot), START_NOT_STICKY. -->
+        <service
+            android:name=".app.overlay.OverlayService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="floating_companion_overlay" />
+        </service>
 
         <!-- Overlay push-to-talk needs RECORD_AUDIO and a service can't prompt, so the overlay opens this.
              Not exported: only this app can open it. -->
