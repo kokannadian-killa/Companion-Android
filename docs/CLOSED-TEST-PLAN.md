@@ -66,17 +66,17 @@ Both work for the closed test **and** for licence testing (PC/9845334, PC/606277
 - **Every tester is a licence tester** (Lead's rule). They then see test cards and aren't charged (Android Developers, billing test).
 - **Trial and paywall are live.** The trial is 3 days or 50 messages, whichever comes first ([PRICING §3](PRICING.md#3-trial-options)). So testers reach the paywall within the first days and should test a purchase.
 - **Adults only, for now.** The age gate locks out under-18s (`ComplianceCopy.UNDER_AGE_TITLE` "This app is for ages 18 and over", PR #59). Ko chose 13+ for Play, and that CONFLICT is still open ([STORE §6.7a](STORE.md#67a-what-still-depends-on-18-after-kos-13-answer-2026-10-29), KO-DECISIONS C1). Until it's settled, **only recruit adults (18+)**. Tell them up front that it's an AI companion app for adults with optional light flirting (PG-13, per STORE §1), and not therapy.
-- **Chat model.** On `main`, chat still uses `EchoLlmBackend` (`app/.../chat/ChatSession.kt`; [PLAY_SUBMISSION §0](PLAY_SUBMISSION.md#0-what-the-build-does-today-read-first)). Google asks whether testers *"used all available app features"* (§9). Starting before the real model works would waste the 14 days. **Wire the model first** (code item, §8).
+- **Chat model.** ~~On `main`, chat still uses `EchoLlmBackend`.~~ **Updated at `8009c0d`:** the release build has the on-device model since #126 (`app/.../chat/ChatSession.kt:175-178`); debug builds use `EchoLlmBackend` (`ChatSession.kt:144`; [PLAY_SUBMISSION §0](PLAY_SUBMISSION.md#0-what-the-build-does-today-read-first)). Google asks whether testers *"used all available app features"* (§9). Starting before the real model works would waste the 14 days. ~~**Wire the model first** (code item, §8).~~ Wired in the release build (#126), but not yet checked on a device for an uploaded AAB (LISTING.md §1.1, **[UNVERIFIED on a device]**).
 
 ## 5. Tester instructions (draft, plain language)
 
-**Superseded by [TESTER-INVITE.md](TESTER-INVITE.md) (2026-10-30)** for the invite itself. ~~Parts of the draft below claim more than `main` does today … Chat is still `EchoLlmBackend` (`ChatSession.kt:113`).~~ **Updated at `bca7e89`:** the release build has the model and its download since #126 (`ChatSession.kt:175-178`; download only after the **Download** tap, `ChatViewModel.kt:165-168`). Debug builds still use `EchoLlmBackend` (`ChatSession.kt:144`).
+**Superseded by [TESTER-INVITE.md](TESTER-INVITE.md) (2026-10-30)** for the invite itself. ~~Parts of the draft below claim more than `main` does today … Chat is still `EchoLlmBackend` (`ChatSession.kt:113`).~~ **Updated at `bca7e89`:** the release build has the model and its download since #126 (`ChatSession.kt:175-178`; download only after the **Download** tap, `ChatViewModel.kt:178-181`). Debug builds still use `EchoLlmBackend` (`ChatSession.kt:144`).
 
 > **Thanks for testing {{app_name}}!**
 >
 > {{app_name}} is an AI companion app for adults (18+). You chat with Maya, an AI character who can set reminders, talk by voice, and sit on your home screen. Her replies are made by software **on your phone**. The app has no accounts and no ads, and your chats stay on your phone.
 >
-> **What you need:** an Android phone, the Google account you use for Play, about 2 GB free space and Wi-Fi. On first run the app downloads its AI model, about 1.1 GB. [Updated at `bca7e89`: true of the release build since #126; the download starts only when the tester taps **Download** (`ChatViewModel.kt:165-168`). Debug builds have no model.]
+> **What you need:** an Android phone, the Google account you use for Play, about 2 GB free space and Wi-Fi. On first run the app downloads its AI model, about 1.1 GB. [Updated at `bca7e89`: true of the release build since #126; the download starts only when the tester taps **Download** (`ChatViewModel.kt:178-181`). Debug builds have no model.]
 >
 > **Please stay signed up for at least 14 days in a row.** Google counts only testers who stay in for 14 days without a break. If you leave and rejoin, your count starts again. Keep the app installed and don't tap **Leave the program** on the test page.
 >
@@ -208,34 +208,34 @@ These resolve the items PR #79 left **[UNVERIFIED]**.
 
 - **The window is 3 minutes.** *"For purchases from license testers, a purchase will be refunded after 3 minutes if your app does not acknowledge the purchase and you will receive an email about the cancellation."* You can also check the Console's Orders tab ([Android Developers, billing test](https://developer.android.com/google/play/billing/test), "Test one-time products"). The normal window is *"within three days so that the purchase isn't automatically refunded"* ([Integrate the library](https://developer.android.com/google/play/billing/integrate), "Notify Google the purchase was processed"). (The "Purchase acknowledgement 5 minutes" test period on the billing test page is for subscriptions.)
 - **Yes, our code acknowledges, client-side, before it unlocks:**
-  - `licensing/src/main/kotlin/com/kokannadian/companion/licensing/billing/UnlockCoordinator.kt:19–20` treats a purchase as done only after `grant()` succeeds. Line 41: `if (!purchase.acknowledged && billing.acknowledge(purchase) !is AcknowledgeResult.Acknowledged) return false`.
-  - `licensing/.../billing/PlayBillingGateway.kt:78–88` `acknowledge()` skips already-acknowledged purchases and retries transient errors after 1 s and 3 s (`retryDelaysMs`, line 24).
-  - `licensing-play/src/main/kotlin/com/kokannadian/companion/licensing/play/PlayStoreBillingClient.kt:110–113` calls `BillingClient.acknowledgePurchase(AcknowledgePurchaseParams…setPurchaseToken(token))`.
-  - **Retries:** `app/src/main/kotlin/com/kokannadian/companion/app/licensing/Licensing.kt:41` re-runs `restore()` (which acknowledges) when purchases change, and line 45 does it on every resume.
-- **Gap (docs only, no code change here):** the code comments say the retry is *"well inside Play's three-day window"* (`UnlockCoordinator.kt:10–11`). For licence testers the window is 3 minutes. If the first acknowledgement fails (e.g. the phone goes offline right after paying) and the app isn't reopened within 3 minutes, Play refunds the purchase. The next `restore()` then sees it not owned and re-locks (`UnlockCoordinator.kt:32–33`). This is expected test behaviour, not a production risk at 3 days. The day-4 check in §6 covers it.
+  - `licensing/src/main/kotlin/com/kokannadian/companion/licensing/billing/UnlockCoordinator.kt:44`, `:55` treat a purchase as done only after `grant()` succeeds. Lines 81–84: `if (!purchase.acknowledged && billing.acknowledge(purchase) !is AcknowledgeResult.Acknowledged) {` … `return false`.
+  - `licensing/.../billing/PlayBillingGateway.kt:87–97` `acknowledge()` skips already-acknowledged purchases and retries transient errors after 1 s and 3 s (`retryDelaysMs`, line 26).
+  - `licensing-play/src/main/kotlin/com/kokannadian/companion/licensing/play/PlayStoreBillingClient.kt:115–119` calls `BillingClient.acknowledgePurchase(AcknowledgePurchaseParams…setPurchaseToken(token))`.
+  - **Retries:** `app/src/main/kotlin/com/kokannadian/companion/app/licensing/Licensing.kt:43` re-runs `restore()` (which acknowledges) when purchases change, and lines 47–49 do it on every resume (via `ResumeSync.run`, `:79–80`).
+- **[OUT OF DATE at `8009c0d`; not re-checked in this sweep]** The comment quoted below is gone: `UnlockCoordinator.kt:11–16` now names the 3-minute licence-tester window (commit `4d84969`). **Gap (docs only, no code change here):** the code comments say the retry is *"well inside Play's three-day window"* (`UnlockCoordinator.kt:10–11`). For licence testers the window is 3 minutes. If the first acknowledgement fails (e.g. the phone goes offline right after paying) and the app isn't reopened within 3 minutes, Play refunds the purchase. The next `restore()` then sees it not owned and re-locks (`UnlockCoordinator.kt:32–33`). This is expected test behaviour, not a production risk at 3 days. The day-4 check in §6 covers it.
 
 ### 10.4 Is voice in the billing test build?
 
 **Yes.** `-PplayBilling=true` changes only billing, not voice:
 
 - **Gradle:**
-  - `app/build.gradle.kts:441` `implementation(project(":voice"))` is unconditional, for every flavour and build type.
-  - `-PplayBilling=true` only adds `:licensing-play` (line 445) and swaps the `BillingGateways` source dir for `playRelease` (line 182).
+  - `app/build.gradle.kts:447` `implementation(project(":voice"))` is unconditional, for every flavour and build type.
+  - `-PplayBilling=true` only adds `:licensing-play` (lines 453–456) and swaps the `BillingGateways` source dir for `playRelease` (line 182).
   - The `play` flavour adds only `OVERLAY_ENABLED`, `PLAY_BILLING` and `UNLOCK_PRODUCT_ID`, and no voice switch (lines 166–171).
 - **Manifest:**
   - `voice/src/main/AndroidManifest.xml:5` `RECORD_AUDIO`, plus `queries` for the system recognizer and TTS.
-  - `app/src/main/AndroidManifest.xml:77` registers `.app.overlay.voice.PushToTalkActivity` in `main`.
+  - `app/src/main/AndroidManifest.xml:79-80` registers `.app.overlay.voice.PushToTalkActivity` in `main`.
 - **UI (all `main`, so all variants):**
-  - the chat **Mic** button (`app/.../chat/ChatScreen.kt:295–314`; labels in `ChatVoiceBridge.kt:100–106`);
-  - Settings › voice (`SettingsScreen.kt:195–211`);
-  - overlay push-to-talk (`PushToTalkActivity.kt:90–98`).
+  - the chat **Mic** button (`app/.../chat/ChatScreen.kt:336–357`; labels in `ChatVoiceBridge.kt:135–141`);
+  - Settings › voice (`SettingsScreen.kt:189–206`);
+  - overlay push-to-talk (`PushToTalkActivity.kt:90–93`).
 - **Engines:**
   - `voice/.../android/VoiceFactory.kt:31–46`: the system TTS plus optional Piper. Speech-to-text uses Android's recognizer, on-device unless the user allows online.
-  - If the phone has none, the mic shows "Microphone unavailable. Typing works." (`AndroidRecognizerEngine.kt:154–162`, `ChatVoiceBridge.kt:105`).
+  - If the phone has none, the mic shows "Microphone unavailable. Typing works." (`AndroidRecognizerEngine.kt:154–162`, `ChatVoiceBridge.kt:140`).
 - **Piper:**
   - The sherpa-onnx native libraries ship inside the APK, arm64-v8a by default (`voice/build.gradle.kts:38–41, 71`).
   - Voice **data** isn't bundled (there's no `voice/src/main/assets`). It downloads only after the user taps **Download** in Settings (`voice/.../piper/PiperVoiceCatalog.kt:75, 88`; [VOICE.md](VOICE.md#piper-voices-voice-piper--androidpiperttsengine)).
   - Piper voices outside the US are still an open question (KO-DECISIONS P8).
-- **"Voice chat isn't ready yet"** shows only if the push-to-talk screen doesn't resolve (`OverlayService.kt:506–514`). It's registered in the main manifest, so that's a fallback, not the expected state.
+- **"Voice chat isn't ready yet"** shows only if the push-to-talk screen doesn't resolve (`OverlayService.kt:547–552`). It's registered in the main manifest, so that's a fallback, not the expected state.
 - **[UNVERIFIED]** This is a read of source and Gradle config only. Under this task's no-builds rule, nobody built or inspected a `-PplayBilling=true` AAB.
 
