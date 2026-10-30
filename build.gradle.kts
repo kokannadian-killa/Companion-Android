@@ -30,6 +30,9 @@ fun com.android.build.api.dsl.Lint.companionDefaults(project: Project) {
     warningsAsErrors = false
     checkReleaseBuilds = true
     baseline = project.file("lint-baseline.xml")
+    // Library modules have no targetSdk, so lint would assume minSdk (26) and silently skip the Android 12+/13+
+    // checks (ScheduleExactAlarm, NotificationPermission, ...). Lint them against the app's targetSdk.
+    targetSdk = 35
     error += companionLintErrors
     // "Newer version available" checks query the network, so results change from day to day and churn the baseline.
     // Dependency bumps are the lead's call and get their own PRs.

@@ -134,7 +134,7 @@ MD
 
 if [[ $RC -ne 0 ]]; then
   SUMMARY+=$'\n\n<details><summary>Gradle errors</summary>\n\n```\n'
-  SUMMARY+="$(grep -E '^(e: |FAILURE|\* What went wrong|> |.*FAILED$|.*: Error: .*\[[A-Za-z]+\]$)' "$LOG" | head -40)"
+  SUMMARY+="$(grep -E '^(e: |FAILURE|\* What went wrong|> |.*FAILED$|.*: Error: .*\[[A-Za-z]+\]$)' "$LOG" | grep -vE '^> Task ' | sed -E 's#'"$ROOT"'/##' | awk '!seen[$0]++' | head -40)"
   SUMMARY+=$'\n```\n</details>'
 fi
 if [[ $FAILED -gt 0 ]]; then
