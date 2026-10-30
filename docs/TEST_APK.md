@@ -1,7 +1,7 @@
 # Test APK: phone checklist
 
 This checklist is for trying the next Companion test app on your own phone. It covers everything merged since the
-pre-release **v0.0.1-73691c9**: PRs #37, #40, #46–#53 (merged just after that tag) and #54–#96. You don't need a computer.
+pre-release **v0.0.1-73691c9**: PRs #37, #40, #46–#53 (merged just after that tag) and #54–#96, plus the roster gate (#110). You don't need a computer.
 
 The run is **one ordered list**. Do the steps top to bottom. Each step says what to **Do**, what **You should see**,
 which **Android** versions it matters on, and has a box to tick:
@@ -10,7 +10,8 @@ which **Android** versions it matters on, and has a box to tick:
 - Rows marked **[KNOWN]** are known gaps: write what you saw, but don't FAIL them. Each one links to its item in [Known issues](qa/KNOWN-ISSUES.md).
 - If a step's Android versions don't include your phone, write **skipped – Android _N_**.
 
-The app is called **Companion** on your phone. Your companion is **Maya** unless you pick someone else. On the home
+The app is called **Companion** on your phone. Your companion is **Maya**, and in this build she's the only one you can pick
+(#110: Juno, Kai and Rowan come back once their own art ships). On the home
 screen she is "the overlay". Its deeper test plan, in the same style, is [qa/overlay-test-plan.md](qa/overlay-test-plan.md)
 (steps O1, O2, …).
 
@@ -35,7 +36,7 @@ steps the smoke already did). If any smoke step fails, stop and send the results
 | Smoke | Do | You should see | Full-run step | Result |
 |---|---|---|---|---|
 | S1 | Install the APK. | It installs and a **Companion** icon appears. | 1 | ☐ PASS ☐ FAIL |
-| S2 | Open it. Enter an adult birth year, tap **I understand**, pick **Maya**, go through the intro pages, allow notifications and Alarms & reminders, leave the home-screen switch **off**. | You land in the chat with Maya. There's no sign-in, crash or paywall. | 2–8 | ☐ PASS ☐ FAIL |
+| S2 | Open it. Enter an adult birth year, tap **I understand**, go through the intro pages, allow notifications and Alarms & reminders, leave the home-screen switch **off**. | The first intro page is **Hi, I'm Maya!** (there's no page to pick a companion). You land in the chat with Maya. There's no sign-in, crash or paywall. | 2–8 | ☐ PASS ☐ FAIL |
 | S3 | Type **make a note: buy oat milk**, tap **Allow**, then type **what notes do I have?** | A card with **Allow** and **Not now**. After Allow, "buy oat milk" is listed once. | 15 | ☐ PASS ☐ FAIL |
 | S4 | Type **remind me in 2 minutes to stretch**, tap **Allow**, then lock the phone. | `Reminder set: "stretch" at …`, then a Reminder notification about 2 minutes later. | 21–22 | ☐ PASS ☐ FAIL |
 | S5 | While you wait: type **set an alarm for** a time 3 minutes from now, tap **Allow**. | The Clock app has the alarm and it rings on time. | 57 | ☐ PASS ☐ FAIL |
@@ -72,18 +73,26 @@ several days. If you stop, note the last step number you did.
 
 About 15 minutes. Any Android version unless the row says otherwise.
 
+**The intro pages, in order** (after the age and **Before you chat** screens): **Hi, I'm Maya!**, **Here's what I
+can do**, **Our chats stay on your phone**, notifications (Android 13+, only if not already allowed), **Alarms &
+reminders** (Android 12+, only if not already on) and **Want me on your home screen?**. That's 6 pages at most (6 dots
+on Android 13+ with nothing allowed yet). Since #110 there's no **Who would you like to chat with?** page: Maya is the
+only companion you can pick, so the picker page is left out.
+
 | # | Do | You should see | Android | Result |
 |---|---|---|---|---|
 | 1 | If an older Companion test app is installed, uninstall it (press and hold its icon, **Uninstall**, **OK**). Open the release link on the phone, download the `.apk`, and open it (tap the download notification or **Files › Downloads**). If Android says your browser or Files app "isn't allowed to install unknown apps", tap **Settings**, turn on **Allow from this source** and go back. Tap **Install**. If Play Protect warns you, tap **More details › Install anyway**. | It installs. A **Companion** icon appears with a bigger, clearer face than before (#46). If it says "App not installed" or "not compatible", write that down: the test APK is 64-bit only. | Any | ☐ PASS ☐ FAIL |
 | 2 | Tap **Open**. | **Before we start** asks **What year were you born?** and says your answer stays on the phone. Enter a year that makes you an adult. If it asks **Has your birthday this year already happened?**, answer it. | Any | ☐ PASS ☐ FAIL |
 | 3 | Read the next screen and tap **I understand**. | **Before you chat**, with bullet points: she's an AI, the app is for ages 18 and over, it isn't therapy or a crisis service, and crisis lines show automatically if you mention suicide or self-harm. | Any | ☐ PASS ☐ FAIL |
-| 4 | Look at the first welcome page. Pick **Maya** and continue. | **Who would you like to chat with?** with four companions: **Maya, Juno, Kai and Rowan**. It says you can switch later and that flirting is off unless you turn it on in Settings. | Any | ☐ PASS ☐ FAIL |
-| 5 | Go through the next pages. | **Hi, I'm Maya!** (it includes "I'm an AI companion, not a person" and a line about long-pressing a message to report it), **Here's what I can do**, and **Our chats stay on your phone**. **[KNOWN]** ([K2](qa/KNOWN-ISSUES.md#k2)) That last page says the chat model runs on the phone, but there's no model in this build yet (replies are the placeholder). | Any | ☐ PASS ☐ FAIL |
+| 4 | Look at the first welcome page. | **Hi, I'm Maya!** with Maya waving. There's **no** **Who would you like to chat with?** page and no Juno, Kai or Rowan anywhere in setup (#110). The page says "I'm an AI companion, not a person" and has a line about long-pressing a message to report it. | Any | ☐ PASS ☐ FAIL |
+| 4a | On the same page, read the line under the main text. | Exactly: **Flirting is off unless you turn it on in Settings.** | Any | ☐ PASS ☐ FAIL |
+| 5 | Go through the next pages. | **Here's what I can do**, then **Our chats stay on your phone**. **[KNOWN]** ([K2](qa/KNOWN-ISSUES.md#k2)) That last page says the chat model runs on the phone, but there's no model in this build yet (replies are the placeholder). | Any | ☐ PASS ☐ FAIL |
 | 6 | When it asks to allow **notifications**, tap **Allow**. | Android's notification dialog. After **Allow**, the next page shows. On Android 12 and older there's no dialog and this page doesn't appear. | 13+ | ☐ PASS ☐ FAIL ☐ skipped |
 | 7 | When it asks about **Alarms & reminders**, tap the button, turn on **Allow setting alarms and reminders**, then press Back. | Android's Alarms & reminders page opens. After Back, the app continues. If Alarms & reminders was already on (common on Android 12–13), this page doesn't appear. | 12+ (usually asked on 14+) | ☐ PASS ☐ FAIL ☐ skipped |
 | 8 | On **Want me on your home screen?**, leave the switch **off** for now and finish. | The page explains that she can walk along the bottom of the screen and never listens from the home screen. With the switch off, you land in the chat. | Any | ☐ PASS ☐ FAIL |
 | 9 | Look at the top of the chat. | Maya's name, with **AI companion · not a human** under it, and a **Settings** button. Near the start of the chat there's one banner: **You're chatting with an AI, not a person…**. There's **no** "free trial" counter or "messages left". | Any | ☐ PASS ☐ FAIL |
-| 10 | Tap **Settings** and find the unlock line. | It says **Unlocked. Thank you! Tap to restore a purchase.** You're never asked to pay. Go back to the chat. | Any | ☐ PASS ☐ FAIL |
+| 10 | Tap **Settings** and find the unlock line. | It says **Unlocked. Thank you! Tap to restore a purchase.** You're never asked to pay. Stay in Settings for step 10a. | Any | ☐ PASS ☐ FAIL |
+| 10a | Still in **Settings**, find **Companion › Light flirting**. Don't touch it. (This is a fresh install from step 1, so nothing has changed it yet.) | The **Light flirting** switch is **off**, with **Off by default. When on, light flirting only if you start it, always PG-13.** under it. That matches the line from step 4a. Go back to the chat. | Any | ☐ PASS ☐ FAIL |
 | 11 | Send 15 or more short messages in a row (anything, like "hi"). | She answers every one with the placeholder reply. No paywall, "trial ended" or "buy" screen ever appears. | Any | ☐ PASS ☐ FAIL |
 | 12 | Open the phone's **Settings › Apps › Companion**. Look for a gear icon or **Additional settings in the app** and tap it. | A Companion **Permissions** screen shows the status of Notifications and Alarms & reminders, with buttons to turn them on. | Any (gear shows on most phones) | ☐ PASS ☐ FAIL |
 
@@ -272,10 +281,11 @@ About 20 minutes. Any Android version. Wi-Fi is needed for the voice download.
 | # | Do | You should see | Android | Result |
 |---|---|---|---|---|
 | 111 | Watch Maya in the chat for 30 seconds without touching anything. | She's animated (breathing or blinking), not a still picture. | Any | ☐ PASS ☐ FAIL |
-| 112 | **Settings › Companion**: pick **Juno**, then go back to the chat. | The chat says **You're now chatting with Juno. Your earlier messages are still here.** Your old messages are still there, and the header says Juno with the AI label. **[KNOWN]** ([K9](qa/KNOWN-ISSUES.md#k9)) Juno, Kai and Rowan still use Maya's art (and the overlay still draws Maya). Their names aren't final yet. | Any | ☐ PASS ☐ FAIL |
-| 113 | Switch back to **Maya**. | Same note with Maya's name. The history is still there. | Any | ☐ PASS ☐ FAIL |
-| 114 | In **Settings › Companion**, look at **Chat style**. Move **Chatty ↔ Concise** and **Playful ↔ Calm**, then tap **Reset to Maya's default**. | Two sliders, with a note that each companion keeps its own style and that playful means jokes, not flirting. Reset puts them back. **[KNOWN]** ([K3](qa/KNOWN-ISSUES.md#k3)) With the placeholder replies, the sliders don't change her answers yet. | Any | ☐ PASS ☐ FAIL |
-| 115 | Look at **Light flirting**. | It's **off** by default and says light flirting only happens if you start it, always PG-13. Leave it off. | Any | ☐ PASS ☐ FAIL |
+| 112 | **Settings › Companion**: look at the companion list. | Only **Maya** is listed (name and "Bright and playful. Teases you, then cheers you on."), with **no** radio button. There's no Juno, Kai or Rowan to pick (#110). **[KNOWN]** ([K9](qa/KNOWN-ISSUES.md#k9)) The other companions are hidden until their own art ships. | Any | ☐ PASS ☐ FAIL |
+| 113 | Tap Maya's card, then go back to the chat. | Nothing changes: no **You're now chatting with…** note, the header still says Maya with the AI label, and the history is still there. | Any | ☐ PASS ☐ FAIL |
+| 113a | In **Settings › Companion**, read the line under **Chat style**. | Exactly: **How Maya chats with you.** It does **not** say "Each companion keeps its own style" (that only shows when there's more than one companion to pick). | Any | ☐ PASS ☐ FAIL |
+| 114 | In **Settings › Companion**, look at **Chat style**. Move **Chatty ↔ Concise** and **Playful ↔ Calm**, then tap **Reset to Maya's default**. | Two sliders, with a note that playful means jokes, not flirting. Reset puts them back. **[KNOWN]** ([K3](qa/KNOWN-ISSUES.md#k3)) With the placeholder replies, the sliders don't change her answers yet. | Any | ☐ PASS ☐ FAIL |
+| 115 | Look at **Light flirting**. | It's still **off** (as in step 10a) and says light flirting only happens if you start it, always PG-13. Leave it off. | Any | ☐ PASS ☐ FAIL |
 | 116 | Under **Companion name**, change it to "Mia" and tap **Save**. Check the chat, then tap **Reset to Maya**. | The chat header uses "Mia". After Reset, it's back to Maya. | Any | ☐ PASS ☐ FAIL |
 | 117 | **Settings › Voice**: turn on **Speak replies** and tap **Preview voice**. Then send "hi" in the chat. | You hear the phone's own voice. Her reply is read aloud. | Any | ☐ PASS ☐ FAIL |
 | 118 | Under **Speech engine › Piper voice**, tap **Download** on **Kristin (US English)** (about 64 MB). It asks you to confirm the download: tap **Download**, then tap **Cancel** part-way. | Download progress shows. After Cancel, it's back to **Download**, with no leftover partial download. | Any | ☐ PASS ☐ FAIL |
@@ -338,6 +348,10 @@ Do this **last**. It clears Companion's data (chat, notes, reminders and reports
   happen to chat that long.
 - **Buying the full version.** Only the Play closed test has billing (see the note at the top).
 - **A "Don't ask again" switch.** There isn't one. Step 59 only checks that the calendar never offers one.
+- **Store screenshots.** Play screenshots **02** (reminder) and **05** (dark, calendar card) need a **retake**: they
+  were captured before #101's fix and show the approval ask twice (as a chat bubble and on the card). Step 16 checks
+  the fixed behaviour on the phone. The frames are listed in
+  [store-assets/screenshots/README.md](store-assets/screenshots/README.md).
 
 ## How to send results back
 
@@ -382,6 +396,9 @@ Ko doesn't need this. It's for engineers repeating steps quickly. `PKG` = `com.k
 ## Appendix B: old step numbers
 
 This checklist has been renumbered twice. Some code comments and older reports still use older numbers.
+
+**Roster gate (#110, main `7cf2468`): no renumbering.** Steps 4a, 10a and 113a were inserted as lettered steps, so
+every other number is unchanged. Steps 4, 5, 112, 113 and 114 keep their numbers but now check the Maya-only roster.
 
 **Second renumbering (main `c72c202` → now).** Eleven repeating-reminder steps were added at the end of Part 3. They
 replace the lettered "F. Repeating reminders" section that #101 added, which reused numbers 76–85.

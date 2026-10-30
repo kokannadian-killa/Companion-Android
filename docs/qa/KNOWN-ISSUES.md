@@ -1,6 +1,7 @@
 # Known issues for testers
 
-**Date:** 2026-10-30 (UTC-6). **Checked against `main` @ `c72c202`** (with #101 recurring reminders and #108 companion copy merged). Owner of this page: QA & Release.
+**Date:** 2026-10-30 (UTC-6). **Checked against `main` @ `c72c202`** (with #101 recurring reminders and #108 companion copy merged); K9 rechecked
+on `7cf2468` (#110 roster gate merged). Owner of this page: QA & Release.
 
 Before you report something, look for it here. If it's listed, do what the **What to do** line says. Anything that
 isn't listed: report it, even if you're not sure. That's always fine.
@@ -25,7 +26,7 @@ don't tick FAIL unless the item below says when to.
 | [K6](#k6) | You can't delete a note by typing in the chat | Workaround: delete it in Settings › Reminders & Notes | 17 | Persona & Chat |
 | [K7](#k7) | After an app installs, Maya's "is installed" bubble on the home screen is untested | Write what you saw, don't FAIL | 90 | Actions |
 | [K8](#k8) | Maya can end up behind the keyboard | Expected; FAIL only if she covers the keys | 97 | Actions |
-| [K9](#k9) | Juno, Kai and Rowan all look like Maya; their names may change | Expected, don't report | 112 | Art & Branding; names: Ko |
+| [K9](#k9) | Maya is the only companion you can pick; Juno, Kai and Rowan are hidden | Expected, don't report | 4, 112 | Art & Branding; names: Ko |
 | [K10](#k10) | Maya can float over banking apps and password screens | Write what you saw, don't FAIL | 98 | Actions; decision: Ko |
 | [K11](#k11) | If you refuse notifications, Maya can stay on screen with no notification | Expected; stop her by double-tap › Stop or dragging her to ✕ | 81, 89 | Actions; decision: Ko |
 | [K12](#k12) | "Send to developer…" opens email with no address filled in | Expected; don't send the email | 124 | Ko |
@@ -40,7 +41,7 @@ don't tick FAIL unless the item below says when to.
 ### K1
 
 **Chat replies are stand-in text.** You type something and get a stand-in reply, not a real answer. All four
-companions answer the same way; only the name, the voice and the picker text differ.
+companions answer the same way (and only Maya can be picked in this build, see K9).
 - **What to do:** expected, don't report. Do report a crash, a frozen screen, or a message that never gets a reply.
 - **Where:** TEST_APK step 11, and every step where you chat.
 - **Owner:** Persona & Chat. **Status:** waits for the real on-device AI model. No fix branch yet.
@@ -111,14 +112,19 @@ opens the chat.
 
 ### K9
 
-**The other companions look like Maya.** Juno, Kai and Rowan use Maya's picture in the chat and on the home screen. Their
-names aren't final either.
-- **What to do:** expected, don't report. Do report a missing or broken picture.
-- **Where:** TEST_APK step 112.
-- **Owner:** Art & Branding (pictures); Ko (names, KO-DECISIONS P3). **Status:** no art fix on `main` yet. PR
-  [#108](https://github.com/kokannadian-killa/Companion-Android/pull/108) is merged (`f819e79`) but only fixes the
-  wording (names instead of "she", and the screen-reader label "… shown with Maya's picture for now"), not the
-  pictures.
+**Maya is the only companion you can pick.** Setup has no **Who would you like to chat with?** page (it starts at
+**Hi, I'm Maya!**), and **Settings › Companion** shows only Maya's card, with no radio button. Juno, Kai and Rowan are
+still defined in the app, but they're hidden until their own art ships, so nobody sees them drawn with Maya's picture.
+If you picked one of them in an older test build, the app now treats you as chatting with Maya. Their names aren't
+final either.
+- **What to do:** expected, don't report. Do report it if Juno, Kai or Rowan shows up anywhere, or if Maya's picture
+  is missing or broken.
+- **Where:** TEST_APK steps 4 and 112 (also 113, 113a).
+- **Owner:** Art & Branding (each companion's own art); Ko (names, KO-DECISIONS P3). **Status:** gated on `main` by
+  PR [#110](https://github.com/kokannadian-killa/Companion-Android/pull/110) (roster gate, merged as `7cf2468`):
+  `CompanionRoster.selectable` lists only companions with `hasOwnArt = true`, which today is Maya alone. Art turns a
+  companion on by flipping its `hasOwnArt` flag once its art is approved. Earlier, PR
+  [#108](https://github.com/kokannadian-killa/Companion-Android/pull/108) (`f819e79`) fixed only the wording.
 
 ### K10
 
