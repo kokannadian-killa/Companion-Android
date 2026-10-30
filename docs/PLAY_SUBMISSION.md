@@ -8,6 +8,7 @@ How to read this:
 - **[UNVERIFIED]**: we couldn't confirm it from a public source. **[CONSOLE?]**: Console wording or menu paths we couldn't see, because Console screens aren't public. Read the real screen before you answer.
 - **[KO]**: Ko must do this himself (payment, ID, sign-in, legal acceptance). **[DECISION]**: a choice is needed first.
 - Other docs are linked instead of copied: [STORE.md](STORE.md) (policy and decisions), [LISTING.md](LISTING.md) (listing copy and IARC), [REPORTING.md](REPORTING.md) (report button), [PRIVACY.md](PRIVACY.md), [DATA_SAFETY.md](DATA_SAFETY.md).
+- In-app copy: [IN-APP-COPY-AUDIT.md](IN-APP-COPY-AUDIT.md) checks every capability claim inside the app against `main` @ `a6ea916`. Fix its **False** strings before the closed test.
 - `PC/<id>` means `https://support.google.com/googleplay/android-developer/answer/<id>?hl=en` (Play Console Help).
 
 ## Status at a glance
