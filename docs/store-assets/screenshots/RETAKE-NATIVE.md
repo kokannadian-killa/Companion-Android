@@ -12,7 +12,7 @@ unless chat-native changes its lines.
 | 03 | Captured before #119: the calendar row reads "Add events to your calendar". Since #119 (`OnboardingContent.kt:75`) it reads "Open your calendar with the event filled in". It also shows 7 page dots, and with no picker page the roster-gate build has 6. Native body text. |
 | 04 | Shows 7 dots and no flirting line. The build has 6 dots and the "Flirting is off…" line on Hello. |
 | 05 | Same #101 double ask as 02 (QA, #122). It also needs #119's calendar copy ("open … filled in", never "add"). |
-| 08 | Re-crop so it starts at the Age rule and ends above the referral-count text. |
+| 08 | Re-frame from the Age rule down: scroll to the bottom of the page and crop from the Age heading to the bottom of the window (Lead, 2026-10-30). |
 
 ## Before you start (blockers)
 
@@ -23,8 +23,8 @@ unless chat-native changes its lines.
 2. **Frame 05 needs the calendar copy.** Actions' calendar rewording ("open your calendar with … filled in", never
    "add") landed on `main` with PR #119 (merge `75d05c4`; `CalendarCopyTest`). This branch includes it, so 05 is no
    longer blocked. Retake 05 from a commit at or after `75d05c4`. The post-approval success lines in
-   `PersonaLines.kt:63-66` still say "Added … to your calendar". Frame 05 stops at the approval card, so they must
-   not be in the shot.
+   `PersonaLines.kt:63-66` still say "Added … to your calendar" (KNOWN-ISSUES K18). **Until #126 (chat-native) lands,
+   frame 05 stops at the approval card** (no Allow tap), so those lines can't be in the shot. Re-check this after #126.
 3. **Clean tree at the commit you'll ship.** The chat footer (frames 02 and 05) is the real
    `BuildInfo.aboutLine(BuildConfig.VERSION_NAME, BuildConfig.BUILD_TIME)`, for example `Companion 0.0.1+abc1234 · built 2026-… UTC`.
    `VERSION_NAME` is `<base>+<sha>` and gains `-dirty` with uncommitted tracked changes (`app/build.gradle.kts:35-39`).
@@ -69,19 +69,22 @@ The old `settingsSafety` test (current 08, starting at Detection) stays for refe
 
 ### Frame 08 crop step
 
-`settingsSafetyFromAge` scrolls Settings › Safety & reports towards the **Age** heading (`SafetyProtocol.kt:40-43`)
-(`SafetyAgeFrame.scrollAgeToTop`).
-- **The real page can't put Age at the top.** At 360x728 dp it ends first: Age stops about 270 dp down, with Crisis
-  resources still above it. So the crop is what the frame uses.
+`settingsSafetyFromAge` scrolls Settings › Safety & reports **to the bottom** (`SafetyAgeFrame.scrollToBottom`; Lead,
+2026-10-30).
+- **Bottoming out alone doesn't keep the numbers out.** At 360x728 dp the page ends with the Age heading
+  (`SafetyProtocol.kt:40-43`) about 270 dp down. Crisis resources (`:35-37`: 988, 741741, 9-8-8, 116 123,
+  findahelpline) is still on screen above it, so the raw window can't be frame 08. The crop is what the frame uses.
 - The test writes the crop (`SafetyAgeFrame.crop`) in capture pixels:
   - top: the Age heading
-  - bottom: the top of the "Privacy and referral counts" heading, just above `SafetyProtocol.kt:47` ("Crisis messages are never
-    sent to the companion's memory…")
+  - bottom: the bottom of the window (the page's visible end)
   - `pageTop`: where the page's content starts under the Settings padding
-- The crop holds no "designed to refuse" (Detection, `:22-23`) and no crisis-line numbers (Crisis resources, `:35-37`).
-  `SafetyAgeFrameTest` checks this on every verify.
+- So the crop holds Age, "Privacy and referral counts" (`:47-51`, audit: *Unclear*), the crisis-card count and the reports
+  part (`report_safety_intro`, *Chat-native*; it becomes true after chat-native). Lead said both are fine to show.
+- It holds no "designed to refuse" (Detection, `:22-23`) and no crisis-line numbers (Crisis resources, `:35-37`).
+  `SafetyAgeFrameTest` checks this on every verify, at the capture size.
 - The step pastes the crop at `pageTop` on the page background. The pixels are real renders. They are cropped and
-  moved up, so the frame no longer shows the "Safety & reports" title row:
+  moved up, so the frame no longer shows the "Safety & reports" title row, and the bottom of the frame is plain page
+  background:
 
 ```sh
 python3 - "$CAP" <<'PY'
@@ -96,11 +99,7 @@ out.save(f'{d}/settings-safety.png')   # what make_store_captures.py reads for 0
 PY
 ```
 
-**Decision for Lead before the retake:** the Age rule is about 5 lines. With the crop, frame 08 is mostly empty below it.
-There are two options:
-- Keep the crop (strict, as specified).
-- Let the frame run on to the bottom of the window. That shows line 47's privacy text (audit: *Unclear*) and the
-  reports intro (`report_safety_intro`, *Chat-native*, which becomes true after chat-native).
+Lead chose this bottom-of-the-window framing over the strict Age-only crop (2026-10-30).
 
 ### Compose
 
@@ -126,7 +125,7 @@ python3 compose.py 08 screens/08-safety-screen.png -o final/08-safety.png --capt
 | 03 | Onboarding page 2, "Here's what I can do", with **6 page dots** (2nd lit). Body is the native text ("Just ask in your own words." becomes true with chat-native; audit §3). Calendar capability reads "Open your calendar with the event filled in" (on `main` since #119) | 7 dots (pre-roster-gate); a companion picker |
 | 04 | Onboarding page 1, "Hi, I'm Maya!", waving spot art at full 220 dp, the body with the **AI notice** ("Just so you know: I'm an AI companion, not a person.") and report hint, and the **new flirting line** "Flirting is off unless you turn it on in Settings." (#110) at the bottom, all without scrolling, **6 dots** (1st lit) | 7 dots; Juno/Kai/Rowan; the line cut off. `OnboardingFlirtingLineTest` checks the 728 dp page fits with full-size art. |
 | 05 | Dark chat (`+night`): the calendar request and its approval card with **#119's copy** ("Want me to open your calendar with "Dentist" filled in…", card summary "open your calendar with … filled in for 3:00 PM tomorrow") | "add … to your calendar", "Added to your calendar" |
-| 08 | Settings › Safety & reports from the **Age** rule (`SafetyProtocol.kt:40-43`) down to just above `:47`, per the crop step | "designed to refuse"; any crisis-line number (988, 741741, 116 123, 9-8-8) or findahelpline; Detection / Response / Crisis resources |
+| 08 | Settings › Safety & reports from the **Age** rule (`SafetyProtocol.kt:40-43`) to the bottom of the page: Privacy and referral counts (`:47-51`), the crisis-card count and the reports part, per the crop step | "designed to refuse"; any crisis-line number (988, 741741, 116 123, 9-8-8) or findahelpline; Detection / Response / Crisis resources |
 
 Captions: if a frame's content changes, update its CAPTIONS.md row in the same PR and keep LISTING.md §1.7 in step:
 - 05: "adding a calendar event" becomes "opening the calendar with the event filled in"
@@ -140,7 +139,7 @@ Captions: if a frame's content changes, update its CAPTIONS.md row in the same P
    - 03 and 04 have 6 dots.
    - 04 shows the AI notice and the flirting line.
    - 05 has no "add".
-   - 08 starts at "Age" and holds no numbers or "refuse".
+   - 08 starts at "Age", runs to the reports part, and holds no numbers or "refuse".
 3. `compose.py` printed no aspect or caption-fit warnings. Each `final/` frame is 1080x1920, RGB, no alpha:
    `python3 -c "from PIL import Image;import sys;[print(f,Image.open(f).size,Image.open(f).mode) for f in sys.argv[1:]]" final/0[2-58]-*.png`
 4. Only the 02, 03, 04, 05 and 08 PNGs (in `screens/` and `final/`) changed: `git status --short docs/store-assets`.

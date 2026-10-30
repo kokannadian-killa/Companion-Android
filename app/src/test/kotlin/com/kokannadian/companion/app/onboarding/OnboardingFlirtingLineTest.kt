@@ -43,14 +43,6 @@ class OnboardingFlirtingLineTest {
     @Test fun theLineMatchesTheOffByDefaultSetting() =
         assertEquals("Flirting is off unless you turn it on in Settings.", app.getString(R.string.onboarding_flirting_opt_in))
 
-    @Config(qualifiers = "fr")
-    @Test
-    fun theFrenchLineSaysTheSame() =
-        assertEquals(
-            "Le flirt est désactivé, sauf si tu l'actives dans Settings (Paramètres).",
-            app.getString(R.string.onboarding_flirting_opt_in),
-        )
-
     private fun showHello() {
         val a = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
         a.setContent { CompanionTheme(darkTheme = false) { Surface { OnboardingScreen(StubPermissionRequester(), sdkInt = 34) {} } } }
@@ -100,10 +92,4 @@ class OnboardingFlirtingLineTest {
         assertTrue("art $art dp", art in 96f..220f)
     }
 
-    @Config(qualifiers = "fr-w360dp-h640dp")
-    @Test
-    fun onA640dpScreenTheFrenchLineIsAboveTheFoldToo() {
-        showHello()
-        assertHelloFitsWithoutScroll()
-    }
 }

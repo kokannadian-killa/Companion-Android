@@ -33,8 +33,9 @@ import kotlin.math.abs
 
 /**
  * The frame-08 retake hook (SafetyAgeFrame) on the real Settings › Safety & reports page at the capture size: the
- * page scrolls as far towards the Age heading as it can (to the top, or to the end of the page), and the crop holds
- * only the Age rule: no "designed to refuse", no crisis-line numbers, nothing from SafetyProtocol.kt:47 on.
+ * page is scrolled to the bottom, and the crop (Age heading to the bottom of the window) holds the Age rule, the
+ * referral-count text and the reports part. It must not hold "designed to refuse" (Detection) or any crisis-line number
+ * (Crisis resources), both of which are above Age.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w360dp-h728dp-xxhdpi")
@@ -47,7 +48,7 @@ class SafetyAgeFrameTest {
 
     @After fun tearDown() = scope.cancel()
 
-    @Test fun ageRuleAtTheTopAndTheCropHoldsOnlyTheAgeRule() {
+    @Test fun scrolledToTheBottomTheCropStartsAtAgeWithNoRefuseOrNumbers() {
         val reports = ReportsRepository(ReportStore(tmp.newFolder()), "0.0.1", scope)
         val a = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
         a.setContent {
@@ -59,22 +60,22 @@ class SafetyAgeFrameTest {
         compose.onNodeWithText("Safety & reports").performScrollTo().performClick()
         compose.waitForIdle()
 
-        SafetyAgeFrame.scrollAgeToTop(compose)
+        SafetyAgeFrame.scrollToBottom(compose)
         val r = SafetyAgeFrame.crop(compose)
         val pageTop = SafetyAgeFrame.pageTop(compose)
         val range = compose.safetyScroller().fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
-        val atTop = abs(r.top - pageTop) <= 2f
-        val atEnd = abs(range.value() - range.maxValue()) <= 1f
-        assertTrue("Age at ${r.top}, page top $pageTop, scroll ${range.value()}/${range.maxValue()}", atTop || atEnd)
-        assertTrue("Age heading on screen", r.top >= pageTop - 2f)
+        assertTrue("scroll ${range.value()}/${range.maxValue()}", abs(range.value() - range.maxValue()) <= 1f)
+        assertTrue("Age heading on screen: Age at ${r.top}, page top $pageTop", r.top >= pageTop - 2f)
         assertTrue("crop has height: $r", r.height > 100f)
 
         val texts = SafetyAgeFrame.textsIn(r, compose.onRoot(useUnmergedTree = true).fetchSemanticsNode())
         val age = SafetyProtocol.sections.first { it.title == "Age" }
+        val next = SafetyProtocol.sections.first { it.title == SafetyAgeFrame.NEXT }
         assertTrue(texts.toString(), age.title in texts && age.body in texts)
+        assertTrue(texts.toString(), next.title in texts)
         val joined = texts.joinToString("\n")
+        assertTrue(joined, joined.contains("checks every reply before you see it")) // report_safety_intro
         assertFalse(joined, joined.contains("designed to", ignoreCase = true) || joined.contains("refuse", ignoreCase = true))
         assertFalse(joined, Regex("""988|741741|116 123|9-8-8|findahelpline""").containsMatchIn(joined))
-        assertFalse(joined, joined.contains("never sent to the companion's memory"))
     }
 }

@@ -1,9 +1,0 @@
-<resources>
-    <!-- French (fr-CA, "tu", as in strings_crisis.xml and docs/fr/LISTING.md: « clavarder »). Only these two app strings are
-         translated so far (roster gate); the rest of the app UI is English, so Settings keeps its English name with the
-         French in brackets, as docs/fr/SUPPORT-FAQ.md does. Pending native-speaker review. -->
-    <!-- Settings › Companion with one selectable companion (values/strings.xml companion_style_for_single). -->
-    <string name="companion_style_for_single">Comment %1$s clavarde avec toi.</string>
-    <!-- Onboarding Hello: matches the real default (CompanionSettings.flirting is false until turned on). -->
-    <string name="onboarding_flirting_opt_in">Le flirt est désactivé, sauf si tu l\'actives dans Settings (Paramètres).</string>
-</resources>

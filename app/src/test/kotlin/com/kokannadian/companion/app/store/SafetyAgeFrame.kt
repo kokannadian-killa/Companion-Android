@@ -18,12 +18,12 @@ import com.kokannadian.companion.chat.compliance.SafetyProtocol
 /**
  * Test-only hook for the native retake of frame 08 (docs/store-assets/screenshots/RETAKE-NATIVE.md). Opt-in: only
  * StoreScreenCaptureTest.settingsSafetyFromAge (skipped without STORE_CAPTURES_OUT) and SafetyAgeFrameTest use it;
- * the current frames and the app don't. On Settings › Safety & reports it scrolls towards the "Age" heading
- * (SafetyProtocol.kt:40-43): to the top of the page, or as far as the page goes (at 360x728 dp the page ends before
- * Age can reach the top, so Crisis resources stay above it on screen). The crop is therefore what the frame uses:
- * from the Age heading down to the top of the "Privacy and referral counts" heading, i.e. above SafetyProtocol.kt:47
- * ("Crisis messages are never sent to the companion's memory…"), so it has no "designed to refuse" and no crisis-line
- * numbers. The retake pastes the crop at the page's top edge (RETAKE-NATIVE.md, "Frame 08 crop step").
+ * the current frames and the app don't. On Settings › Safety & reports it scrolls to the bottom of the page (Lead,
+ * 2026-10-30). At the capture size the page ends with the Age heading (SafetyProtocol.kt:40-43) partway down, and
+ * Detection's "designed to refuse" or Crisis resources' numbers still on screen above it. So the frame uses the crop:
+ * from the Age heading to the bottom of the window, i.e. Age, "Privacy and referral counts" (:47-51) and the reports
+ * part (report_safety_intro). That leaves out everything above Age. The retake pastes the crop at the page's top edge
+ * (RETAKE-NATIVE.md, "Frame 08 crop step").
  */
 object SafetyAgeFrame {
     val AGE: String = SafetyProtocol.sections.first { it.title == "Age" }.title
@@ -37,19 +37,16 @@ object SafetyAgeFrame {
             hasScrollAction() and hasAnyDescendant(hasText(AGE) and isHeading()),
         )
 
-    /** Scrolls so the Age heading sits at the top edge of the page's scrolling area, or as near as the page allows. */
-    fun scrollAgeToTop(compose: ComposeTestRule) {
+    /** Scrolls the Safety page to its end (scroll value = max). */
+    fun scrollToBottom(compose: ComposeTestRule) {
         val scroller = compose.safetyScroller()
-        val dy =
-            compose
-                .heading(AGE)
-                .fetchSemanticsNode()
-                .boundsInRoot.top - scroller.fetchSemanticsNode().boundsInRoot.top
-        scroller.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, dy) }
+        val range = scroller.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
+        val dy = range.maxValue() - range.value()
+        if (dy > 0f) scroller.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, dy) }
         compose.waitForIdle()
     }
 
-    /** The crop, in window pixels: left/right = the window, top = Age heading top, bottom = next heading's top. */
+    /** The crop, in window pixels: left/right = the window, top = Age heading top, bottom = the page's visible bottom. */
     fun crop(compose: ComposeTestRule): Rect {
         val root = compose.onRoot().fetchSemanticsNode().boundsInRoot
         val top =
@@ -57,11 +54,7 @@ object SafetyAgeFrame {
                 .heading(AGE)
                 .fetchSemanticsNode()
                 .boundsInRoot.top
-        val bottom =
-            compose
-                .heading(NEXT)
-                .fetchSemanticsNode()
-                .boundsInRoot.top
+        val bottom = minOf(root.bottom, compose.safetyScroller().fetchSemanticsNode().boundsInRoot.bottom)
         return Rect(root.left, top, root.right, bottom)
     }
 

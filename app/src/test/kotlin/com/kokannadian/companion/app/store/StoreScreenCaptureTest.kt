@@ -263,7 +263,7 @@ class StoreScreenCaptureTest {
 
     /**
      * Native retake of frame 08 (RETAKE-NATIVE.md; not one of the current frames): Settings › Safety & reports scrolled
-     * towards the Age rule, plus settings-safety-age.json with the crop (Age heading to the next heading).
+     * to the bottom, plus settings-safety-age.json with the crop (Age heading to the bottom of the window).
      */
     @Test fun settingsSafetyFromAge() {
         val c = Robolectric.buildActivity(ChatActivity::class.java).setup()
@@ -272,7 +272,7 @@ class StoreScreenCaptureTest {
         compose.onNodeWithText("Settings").performClick()
         compose.onNodeWithText("Safety & reports").performScrollTo().performClick()
         compose.waitForIdle()
-        SafetyAgeFrame.scrollAgeToTop(compose)
+        SafetyAgeFrame.scrollToBottom(compose)
         val crop = SafetyAgeFrame.crop(compose)
         val pageTop = SafetyAgeFrame.pageTop(compose)
         compose.mainClock.autoAdvance = false
