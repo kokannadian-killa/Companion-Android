@@ -45,12 +45,16 @@ class FakePermissions(
     var postNotifications: Boolean = true,
     var enabled: Boolean = true,
     var exact: Boolean = true,
+    /** The "Reminders" notification channel isn't blocked. */
+    var channel: Boolean = true,
 ) : DevicePermissions {
     override fun canPostNotifications() = postNotifications
 
     override fun notificationsEnabled() = enabled
 
     override fun canScheduleExactAlarms() = exact
+
+    override fun reminderChannelEnabled() = channel
 }
 
 class FakePromptMemory(
@@ -87,11 +91,14 @@ class FakeCatalog(
 ) : AppCatalog {
     val launched = mutableListOf<String>()
 
+    /** What [launch] reports (only LAUNCHED records the package in [launched]). */
+    var outcome: LaunchOutcome = LaunchOutcome.LAUNCHED
+
     override fun launchableApps() = apps
 
     override fun launch(packageName: String): LaunchOutcome {
-        launched += packageName
-        return LaunchOutcome.LAUNCHED
+        if (outcome == LaunchOutcome.LAUNCHED) launched += packageName
+        return outcome
     }
 
     companion object {
@@ -112,6 +119,9 @@ class FakeCatalog(
 class InMemoryReminderStore : ReminderStore {
     val map = LinkedHashMap<String, Reminder>()
 
+    /** Non-null: [remove] throws this (disk full / write error). */
+    var failRemove: RuntimeException? = null
+
     override fun all() = map.values.toList()
 
     override fun get(id: String) = map[id]
@@ -120,7 +130,10 @@ class InMemoryReminderStore : ReminderStore {
         map[reminder.id] = reminder
     }
 
-    override fun remove(id: String) = map.remove(id) != null
+    override fun remove(id: String): Boolean {
+        failRemove?.let { throw it }
+        return map.remove(id) != null
+    }
 }
 
 class FakeScheduler(
@@ -128,15 +141,23 @@ class FakeScheduler(
 ) : ReminderScheduler {
     val scheduled = LinkedHashMap<String, Long>()
 
+    /** Non-null: [schedule] throws this (AlarmManager refused, e.g. the 500-alarm limit or a SecurityException). */
+    var failSchedule: ((Reminder) -> RuntimeException?)? = null
+
+    /** Non-null: [cancel] throws this. */
+    var failCancel: RuntimeException? = null
+
     override fun schedule(
         reminder: Reminder,
         atMillis: Long,
     ): Boolean {
+        failSchedule?.invoke(reminder)?.let { throw it }
         scheduled[reminder.id] = atMillis
         return exact
     }
 
     override fun cancel(id: String) {
+        failCancel?.let { throw it }
         scheduled.remove(id)
     }
 }

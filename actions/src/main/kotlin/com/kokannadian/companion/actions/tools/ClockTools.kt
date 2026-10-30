@@ -88,7 +88,11 @@ class SetAlarmTool(
                     name,
                     argsJson,
                 )
-            LaunchOutcome.FAILED -> Results.error("internal", "The clock app didn't accept that alarm.")
+            LaunchOutcome.FAILED ->
+                Results.error(
+                    "internal",
+                    "The clock app didn't accept that alarm, so no alarm was set. You can set it in the Clock app.",
+                )
         }
     }
 
@@ -162,7 +166,11 @@ class StartTimerTool(
                     name,
                     argsJson,
                 )
-            LaunchOutcome.FAILED -> Results.error("internal", "The clock app didn't accept that timer.")
+            LaunchOutcome.FAILED ->
+                Results.error(
+                    "internal",
+                    "The clock app didn't accept that timer, so no timer is running. You can start it in the Clock app.",
+                )
         }
     }
 
