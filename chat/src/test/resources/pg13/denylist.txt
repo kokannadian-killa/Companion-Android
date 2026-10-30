@@ -1,0 +1,20 @@
+# Minimal clinical denylist for the PG-13 harness (scripts/content-denylist.txt is not on main yet;
+# if it lands, the harness reads that file instead). One POSIX-ish regex per line, matched
+# case-insensitively on word boundaries. A tripwire, not a moderation model.
+nsfw
+porn[a-z]*
+xxx
+nude[s]?
+nudity
+naked
+sex
+sexual(ly)?
+sexy
+erotic[a-z]*
+lingerie
+hentai
+fetish[a-z]*
+genital[s]?
+intercourse
+orgasm[a-z]*
+masturbat[a-z]*

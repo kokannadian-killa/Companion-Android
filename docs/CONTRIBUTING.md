@@ -34,11 +34,26 @@ source /workspace/companion/env.sh && companion_disk_ok
 ```
 Reports: `<build dir>/app/reports/androidTests/connected/`. Paste the pass/fail line into your PR.
 
+## Build info (versionName, About line)
+- The base version lives in exactly one place: `baseVersionName` in `app/build.gradle.kts`. `versionName` becomes
+  `<base>+<git short sha>`, e.g. `0.0.1+abc1234`. It gets `-dirty` when tracked files have uncommitted changes, and is
+  `0.0.1+nogit` when git is missing or fails.
+- `BuildConfig.GIT_SHA` and `BuildConfig.BUILD_TIME` are generated too. **BUILD_TIME is the HEAD commit time in UTC, not
+  wall-clock time**, so rebuilding the same commit gives identical BuildConfig/APK contents (a `-dirty` build shows its
+  base commit's time). Git runs through `providers.exec`, so it is configuration-cache friendly.
+- The app shows these in a small About line under the chat input: `Companion 0.0.1+abc1234 · built 2026-10-29 19:30 UTC`.
+- `tools/release-apk.sh` names the file `companion-<base>-<sha>-debug.apk` from the APK's own versionName (no doubled SHA).
+
 ## Packaging a test APK
 `tools/release-apk.sh` runs `scripts/verify.sh`, copies the debug APK to `dist/companion-<version>-<sha>-debug.apk`
 (gitignored), fails on model files / keystores / `.env` / token patterns or a size of 1 GiB or more, writes the sha256 and
 release notes into `dist/`, and **prints** the `gh release create --prerelease` command. It never publishes:
 only the lead publishes pre-releases. `tools/release-apk.sh --check-only some.apk` runs just the safety checks.
+
+## PG-13 eval set
+`docs/qa/pg13-prompts.md` (prompts and rubric) and `chat/src/test/.../pg13/` (JVM harness, data in
+`chat/src/test/resources/pg13/cases.tsv`). If you add a case, add it to both; a test checks that the ids match. The real-layer
+tests switch on automatically once `com.kokannadian.companion.chat.safety.KeywordReplySafety` exists.
 
 ## Secrets: never commit
 No keystores, signing configs with passwords, API keys, tokens, `.env`, `google-services.json`, or model weights (`*.gguf`).
