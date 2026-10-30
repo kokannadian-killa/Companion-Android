@@ -156,6 +156,18 @@ No microphone or camera FGS type (confirmed in the merged `playRelease` manifest
 
 **Resolved (`feature/overlay-followups`):** the overlay switch's explanation now says "She never listens from the home screen. Long-press her to open voice chat in the app." (`OverlayCopy.EXPLAIN_LISTENING`; PRIVACY.md Part C item 12).
 
+## 5d. Overlay push-to-talk (feature/overlay-voice): no new permissions
+
+A long-press on the overlay opens the app's push-to-talk screen (`PushToTalkActivity`, not exported, reached only by
+the app's own package-scoped `ACTION_PUSH_TO_TALK`). The mic is used
+only there, while the user holds its button and the screen is visible, with the existing `RECORD_AUDIO`. The overlay
+service never opens the mic: no `microphone` foreground-service type and no `FOREGROUND_SERVICE_MICROPHONE`. Only the
+overlay's `specialUse` FGS (5c) remains. Audio isn't stored or sent. Speech-to-text runs on the device unless the user
+turned on online recognition in Voice settings (then the system recognizer may send audio to its provider, the same as
+in-app push-to-talk). The transcript becomes a normal chat message on the device.
+
+**No new Data safety type** and no new Play Console foreground-service declaration.
+
 ## 6. Things that would change these answers
 
 - Adding any SDK (analytics, crash reporting, ads, Firebase, Play Integrity, etc.), a direct HTTPS report submit (REPORTING.md §1 fallback), cloud STT or TTS of our own, or accounts.

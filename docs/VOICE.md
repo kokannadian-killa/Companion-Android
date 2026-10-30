@@ -145,6 +145,73 @@ Call it from the main thread. Speaking replies still goes through `VoiceControll
 - **Avatar:** LISTENING while the mic is open, TALKING while a reply is spoken, otherwise the chat's own pose.
 - Settings already embeds `VoiceSettingsSection` (Persona & Chat's `SettingsScreen.VoiceSection`); unchanged here.
 
+## Overlay push-to-talk (`:app` `app.overlay.voice`)
+
+Long-press Maya on the home screen: the app's push-to-talk screen (`PushToTalkActivity`) opens. Hold its big button,
+talk, let go. Maya's reply shows on that screen, and is spoken if "Speak replies" is on.
+
+**The overlay never opens the mic.** The overlay service keeps its single `specialUse` foreground service. There is no
+`microphone` foreground-service type and no `FOREGROUND_SERVICE_MICROPHONE` in any manifest (`OverlayVoiceManifestTest`).
+The mic opens only inside `PushToTalkActivity`, while the user holds the button and the screen is visible. `onStop`
+cancels listening and stops speech.
+
+Actions owns the overlay service, window, touch code, bubble and pose. Voice doesn't touch their gesture or drawing
+code and **sets no `OverlayHooks.voice` hook**.
+
+**How the screen opens** (Actions' feature/overlay-followups, not merged yet): after the 450 ms long-press ends
+normally (no drag or cancel, no approval card pending) and while no voice hook is set, the overlay starts an activity
+with `OverlayHooks.ACTION_PUSH_TO_TALK` = `"com.kokannadian.companion.action.PUSH_TO_TALK"`, package-scoped
+(`setPackage`), with `FLAG_ACTIVITY_NEW_TASK`. `PushToTalkActivity` handles it with an intent-filter (action +
+DEFAULT category) and `exported="false"`, so only this app can start it. If nothing handles the action, the overlay
+shows its own fallback bubble (Actions' string, not ours). Until their PR merges, a long-press on main does nothing.
+TODO: reference `OverlayHooks.ACTION_PUSH_TO_TALK` instead of the literal once it is on main.
+
+Voice installs no hook, because a hook would stop the overlay's launch. The overlay's mood and bubble are left alone.
+This is the simplest option: the reply is shown on the push-to-talk screen, which the user is looking at anyway.
+`OverlayVoiceSession` (a no-op hook) and `OverlayVoiceInstaller` stay in the tree, unused.
+
+**Push-to-talk screen** (`PushToTalkActivity` + `PushToTalkSession`; not exported, excluded from recents, `singleTop`
+(a second long-press reuses it), its own task affinity so it doesn't bring the chat task forward):
+
+- **Hold to talk** (big round button): finger down = listen, finger up = send, drag off the button = cancel. With
+  TalkBack, a tap starts listening and a second tap sends. The live partial transcript shows while listening.
+- It closes itself 3 s after a reply finishes, unless Open chat is offered or the user presses again.
+- **Cancel** cancels and closes the screen. Nothing unsent is sent, and a reply that arrives later isn't shown or spoken
+  there (it's still in the chat).
+- **Open chat** appears when a card is waiting or the free messages are used up.
+- **Open App info** appears after "Don't ask again".
+
+States (`PushToTalkState`):
+
+```
+IDLE --press--> LISTENING --release--> THINKING --transcript, gate SEND--> THINKING --reply--> REPLYING --> IDLE
+LISTENING --cancel / drag off / onStop--> IDLE (no transcript)
+THINKING --nothing heard (400 ms grace)--> IDLE, "I didn't catch that…"
+permission missing / recognizer unavailable / PAYWALL / card pending --> IDLE with a notice
+```
+
+**Gesture only.** A press on the button is the only way to open the mic. There is no hotword, no always-listening and
+no auto-restart after a reply or a permission grant.
+
+**Permission.** The screen asks for `RECORD_AUDIO` itself (a normal foreground activity, so the system prompt works).
+A press without it never listens. It asks, and granting doesn't start listening: the user holds the button again.
+`MicPermissionActivity` is folded in and no longer declared.
+
+**Privacy.** Speech-to-text stays on the device unless the user turned on online recognition in Voice settings
+(`VoiceController` picks the route). With it off and no on-device recognizer, the press shows Maya's
+`MicUnavailableReason` line. Audio is never stored. The transcript becomes a normal message in the shared chat.
+
+**Gating (no bypass).** The transcript goes through `ChatSession.submit`, the same call as typed and in-app speech, so
+`SendGate` decides and counts it once. On PAYWALL nothing is sent and the screen says so. Tools still need the
+approval card, and approvals are tap-only in chat. A transcript that arrives while a card is pending is dropped, never
+sent. If a reply creates a card, the screen adds "Open chat to see the card." and shows Open chat.
+
+**Speech out.** Replies are read with system TTS via `VoiceController.sayReply` (which respects "Speak replies").
+A new press stops her (barge-in).
+
+**Unused, not declared (candidates to delete, waiting for Ko's yes):** `MicForeground.kt`, `android/PushToTalkService.kt`
+(with `PushToTalkForeground`), `res/drawable/ic_voice_listening.xml`, `MicPermissionActivity.kt`, `OverlayVoiceSession.kt`, `OverlayVoiceInstaller.kt`, `PushToTalkServiceTest.kt`.
+
 ## Piper voices (`:voice`, `piper/` + `android/PiperTtsEngine`)
 
 **Engine choice.** Voice settings show *System voice* / *Piper voice* when the catalog has voices. Piper uses
@@ -159,9 +226,15 @@ checks its pinned SHA-256 and unpacks only those ABIs. Devices without a package
 dialog. The dialog shows the voice name, size, source URLs and licences. `PiperVoiceManager.requestDownload` only builds a
 `DownloadRequest`. Only `DownloadRequest.approve()`, which is called from the dialog, yields the single-use
 `ApprovedDownload` that `download()` accepts. Each file is pinned (immutable HF revision / git commit, size, SHA-256).
-It downloads to `.part`, resumes with `Range`, can be cancelled (the partial is kept), and is verified before it's moved
+It downloads to `.part`, resumes with `Range` after a failure, and is verified before it's moved
 into place. A mismatch deletes it. **Remove** asks first, then deletes only `noBackupFilesDir/piper/<voice>` (and the
-shared lexicon when no voice is left). The downloader is a copy of `:chat`'s `ModelDownloader` pattern, and `:chat`
+shared lexicon when no voice is left).
+**Partial downloads.** The user's **Cancel** stops the download and deletes that voice's partial and temp files right
+away. After a failure (network, checksum of a later file) the finished part is kept so **Try again** resumes. Whenever a
+voice that isn't installed has files on disk, its card shows **Clear partial download (X MB)**. It asks first
+(**Clear** / **Keep**) and then deletes only regular files directly in `piper/<voice>/` (no links followed, no
+sub-folders). It never touches `shared/`, another voice or an installed voice, and it refuses ids that could resolve
+outside `piper/`. The downloader is a copy of `:chat`'s `ModelDownloader` pattern, and `:chat`
 is unchanged.
 
 **Offered voices** (all public domain; see LICENSE-NOTES.md): `en_US-kristin-medium` (63.5 MB), `en_US-ljspeech-high`
