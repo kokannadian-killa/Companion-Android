@@ -19,22 +19,31 @@ import androidx.compose.ui.unit.dp
 enum class BubbleSender { COMPANION, USER }
 
 /** Colors for a bubble, read from the current scheme so light and dark both work. */
-data class BubbleColors(val container: Color, val content: Color)
+data class BubbleColors(
+    val container: Color,
+    val content: Color,
+)
 
 @Composable
-fun bubbleColors(sender: BubbleSender): BubbleColors = when (sender) {
-    BubbleSender.COMPANION -> BubbleColors(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
-    BubbleSender.USER -> BubbleColors(MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer)
-}
+fun bubbleColors(sender: BubbleSender): BubbleColors =
+    when (sender) {
+        BubbleSender.COMPANION -> BubbleColors(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
+        BubbleSender.USER -> BubbleColors(MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer)
+    }
 
 /** Her bubbles sit left in lavender; the user's sit right in mint. The small corner points at the speaker. */
-fun bubbleShape(sender: BubbleSender) = when (sender) {
-    BubbleSender.COMPANION -> RoundedCornerShape(topStart = 6.dp, topEnd = 20.dp, bottomEnd = 20.dp, bottomStart = 20.dp)
-    BubbleSender.USER -> RoundedCornerShape(topStart = 20.dp, topEnd = 6.dp, bottomEnd = 20.dp, bottomStart = 20.dp)
-}
+fun bubbleShape(sender: BubbleSender) =
+    when (sender) {
+        BubbleSender.COMPANION -> RoundedCornerShape(topStart = 6.dp, topEnd = 20.dp, bottomEnd = 20.dp, bottomStart = 20.dp)
+        BubbleSender.USER -> RoundedCornerShape(topStart = 20.dp, topEnd = 6.dp, bottomEnd = 20.dp, bottomStart = 20.dp)
+    }
 
 @Composable
-fun ChatBubble(text: String, sender: BubbleSender, modifier: Modifier = Modifier) {
+fun ChatBubble(
+    text: String,
+    sender: BubbleSender,
+    modifier: Modifier = Modifier,
+) {
     val colors = bubbleColors(sender)
     Box(
         modifier.fillMaxWidth().padding(vertical = 4.dp),
@@ -53,18 +62,24 @@ fun ChatBubble(text: String, sender: BubbleSender, modifier: Modifier = Modifier
 
 @Preview(name = "Bubbles light")
 @Composable
-private fun BubblesLightPreview() = CompanionTheme(darkTheme = false) {
-    Surface { Column(Modifier.padding(12.dp)) {
-        ChatBubble("Hi! Want me to set a reminder?", BubbleSender.COMPANION)
-        ChatBubble("Yes, 7pm please", BubbleSender.USER)
-    } }
-}
+private fun BubblesLightPreview() =
+    CompanionTheme(darkTheme = false) {
+        Surface {
+            Column(Modifier.padding(12.dp)) {
+                ChatBubble("Hi! Want me to set a reminder?", BubbleSender.COMPANION)
+                ChatBubble("Yes, 7pm please", BubbleSender.USER)
+            }
+        }
+    }
 
 @Preview(name = "Bubbles dark")
 @Composable
-private fun BubblesDarkPreview() = CompanionTheme(darkTheme = true) {
-    Surface { Column(Modifier.padding(12.dp)) {
-        ChatBubble("Hi! Want me to set a reminder?", BubbleSender.COMPANION)
-        ChatBubble("Yes, 7pm please", BubbleSender.USER)
-    } }
-}
+private fun BubblesDarkPreview() =
+    CompanionTheme(darkTheme = true) {
+        Surface {
+            Column(Modifier.padding(12.dp)) {
+                ChatBubble("Hi! Want me to set a reminder?", BubbleSender.COMPANION)
+                ChatBubble("Yes, 7pm please", BubbleSender.USER)
+            }
+        }
+    }

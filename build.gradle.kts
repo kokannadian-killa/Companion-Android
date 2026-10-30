@@ -10,19 +10,20 @@ plugins {
 // ---- Android Lint: one shared policy for every Android module (app + libraries) ----
 // Each module keeps its own <module>/lint-baseline.xml. The baseline may only SHRINK (see docs/CONTRIBUTING.md).
 // Promoted to error: the checks the reminder/alarm/calendar/open_app work is most likely to trip.
-val companionLintErrors = listOf(
-    "MissingPermission",
-    "ScheduleExactAlarm",
-    "ExactAlarm",
-    "NotificationPermission",
-    "UnspecifiedRegisterReceiverFlag",
-    "ExportedReceiver",
-    "ExportedService",
-    "UnsafeImplicitIntentLaunch",
-    "QueryAllPackagesPermission",
-    "InlinedApi",
-    "NewApi",
-)
+val companionLintErrors =
+    listOf(
+        "MissingPermission",
+        "ScheduleExactAlarm",
+        "ExactAlarm",
+        "NotificationPermission",
+        "UnspecifiedRegisterReceiverFlag",
+        "ExportedReceiver",
+        "ExportedService",
+        "UnsafeImplicitIntentLaunch",
+        "QueryAllPackagesPermission",
+        "InlinedApi",
+        "NewApi",
+    )
 
 fun com.android.build.api.dsl.Lint.companionDefaults(project: Project) {
     abortOnError = true
