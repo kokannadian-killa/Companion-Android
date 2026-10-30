@@ -53,7 +53,8 @@ class ListRemindersTool(
             if (all.isEmpty()) {
                 "You don't have any reminders set."
             } else {
-                "You have ${all.size} reminder" + (if (all.size == 1) "" else "s") + ": " + all.joinToString("; ") { engine.describe(it) } + "."
+                "You have ${all.size} reminder" + (if (all.size == 1) "" else "s") + ": " + all.joinToString("; ") { engine.describe(it) } +
+                    "."
             }
         return Results.success(msg, JSONObject().put("reminders", JSONArray(all.map { it.toJson(engine.clock.zone) })))
     }

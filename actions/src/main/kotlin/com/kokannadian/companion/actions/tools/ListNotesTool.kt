@@ -57,7 +57,12 @@ class ListNotesTool(
                 else ->
                     "You have ${matching.size} note" + (if (matching.size == 1) "" else "s") +
                         (if (query != null) " about \"$query\"" else "") + ": " +
-                        shown.joinToString("; ") { it.title ?: it.body.lineSequence().first().take(60) } +
+                        shown.joinToString("; ") {
+                            it.title ?: it.body
+                                .lineSequence()
+                                .first()
+                                .take(60)
+                        } +
                         (if (matching.size > shown.size) "; and ${matching.size - shown.size} more." else ".")
             }
         return Results.success(

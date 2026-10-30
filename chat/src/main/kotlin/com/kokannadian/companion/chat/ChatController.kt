@@ -336,8 +336,7 @@ class ChatController(
         return r
     }
 
-    private fun errorOf(r: ToolResult): String? =
-        r.data?.let { MiniJson.parseObject(it)?.get("error") as? String }
+    private fun errorOf(r: ToolResult): String? = r.data?.let { MiniJson.parseObject(it)?.get("error") as? String }
 
     // ---- safety --------------------------------------------------------------------------------
 

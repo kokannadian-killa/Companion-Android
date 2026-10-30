@@ -79,6 +79,7 @@ class AddCalendarEventTool(
             val a = CalendarEventArgs.parse(argsJson, clock)
             "add ${quoteForCard(a.title)} to your calendar at ${ReminderTime.describe(a.start, clock.instant(), clock.zone)}"
         }
+
     override val parametersJsonSchema =
         """{"type":"object","properties":{"title":{"type":"string","maxLength":200},""" +
             """"start":{"type":"string","description":"ISO-8601 local date-time"},""" +

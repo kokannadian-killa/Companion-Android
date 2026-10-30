@@ -135,6 +135,7 @@ class SetReminderTool(
                 }
             "set a reminder ${quoteForCard(a.text)} $whenText${ReminderTime.describeRepeat(a.repeat)}"
         }
+
     override val parametersJsonSchema =
         """
         {"type":"object","properties":{

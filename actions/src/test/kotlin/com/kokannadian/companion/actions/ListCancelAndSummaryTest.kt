@@ -100,11 +100,21 @@ class ListCancelAndSummaryTest {
             g.notes.add(Note("3", null, "call the plumber", 2))
             val all = t.invoke("{}")
             assertTrue(all.ok)
-            val ids = all.data!!.json().getJSONArray("notes").let { a -> (0 until a.length()).map { a.getJSONObject(it).getString("id") } }
+            val ids =
+                all.data!!
+                    .json()
+                    .getJSONArray("notes")
+                    .let { a -> (0 until a.length()).map { a.getJSONObject(it).getString("id") } }
             assertEquals(listOf("2", "3", "1"), ids)
             assertEquals(3, all.data!!.json().getInt("total"))
             val milk = t.invoke("""{"query":"MILK"}""")
-            assertEquals(1, milk.data!!.json().getJSONArray("notes").length())
+            assertEquals(
+                1,
+                milk.data!!
+                    .json()
+                    .getJSONArray("notes")
+                    .length(),
+            )
             assertTrue(milk.message, milk.message.contains("buy oat milk"))
             val one = t.invoke("""{"limit":1}""")
             assertTrue(one.message, one.message.contains("and 2 more"))
