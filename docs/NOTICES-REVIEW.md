@@ -84,6 +84,8 @@
 
 **Answer:** no. None of the copyleft components named in F3–F5 (J2ObjC's GPL/APSL/CPL parts, trove4j LGPL, Rhino NPL/GPL, EPL, STL GPL) is on the `playRelease -PplayBilling=true` runtime classpath. None of the Google libraries adds a native library. **[UNVERIFIED]** in one respect: no release APK exists to inspect directly (see the first limit below). What this means legally is **[NOT LEGAL ADVICE]**.
 
+> **Update 2026-10-30 (QA, G4):** a real `playRelease -PplayBilling=true` APK was built from `main` @ `c8d50f5` and inspected. It **confirms** this answer, and the **[UNVERIFIED]** caveat above no longer applies. Details and two small corrections are in [§3a](#3a-release-apk-check-g4-2026-10-30).
+
 **Evidence** (temp copy: `/tmp/copyleft-check/`):
 1. **Release APK/AAB:** none exists on the box. We searched all build directories for `*play*release*.apk`, `*.aab` and `dex/playRelease`. The only AABs found are `release` bundles from builds without Billing (`build-privvoice`, `build-voice`, `/tmp/app-release-default.aab`). The earlier `build-store/oss-notices` release APK was deleted on 2026-10-29 to free disk space. No new build was run.
 2. **Runtime classpath:** we ran `./gradlew --offline :app:dependencies --configuration playReleaseRuntimeClasspath -PplayBilling=true`, which resolves dependencies only. It compiled nothing and created no build directory. It resolves 119 Maven modules plus our 7 project modules. 33 of the 119 are metadata-only (Kotlin Multiplatform roots and BOMs), so 86 have AAR/JAR files.
@@ -110,6 +112,43 @@
 - To confirm, build `playRelease -PplayBilling=true` and run `dexdump` and `unzip -l` on the APK for the same packages and `lib/` (not done: no-build task).
 - Google's own compiled-in code under `com/google/android/gms/internal/…` is renamed, so these package searches can't identify it. The string scan found no copyleft licence text in it.
 
+## 3a. Release APK check (G4, 2026-10-30)
+
+**Result: Store's §3 answer is confirmed.** No GPL, LGPL, EPL, NPL, APSL or CPL code (and no GPL-with-Classpath-exception code) is in the `playRelease -PplayBilling=true` APK. Google's libraries add no native library. Two details in §3 are out of date (see "Corrections" below); neither changes the answer. What this means legally is still **[NOT LEGAL ADVICE]**.
+
+**What was built**
+- `main` @ `c8d50f5`, branch `feature/g4-license-scan`. Command: `./gradlew --no-daemon --max-workers=2 -PplayBilling=true :app:assemblePlayRelease :app:dependencies --configuration playReleaseRuntimeClasspath`, run under `/workspace/companion/.verify.lock` (same flock as `scripts/verify.sh`).
+- Product ID: the placeholder `TODO_KO_full_unlock` (allowed for `assemble*`; only `bundle*Release` refuses it). The product ID is only a `BuildConfig` string (`app/build.gradle.kts:170`), so the real ID (**C11**) gives the same classes and libraries.
+- Output: `app-play-release-unsigned.apk`, 36,656,428 bytes, `versionName 0.0.1+c8d50f5`. Unsigned on purpose (no release signing config; no keystore used). Release has `isMinifyEnabled = false`, so there is no R8: the dex holds the whole runtime classpath, and nothing is hidden by shrinking.
+- Scan outputs are outside git, in `/workspace/companion/qa/g4-scan/` (`unzip-l.txt`, `dex-packages.txt`, `dex-classes.txt`, `deps-tree.txt`, `artifacts.json`, `package-map.json`, `sherpa-strings.txt`). The APK was not uploaded anywhere.
+
+**Evidence**
+1. **Dex:** 2 dex files, 17,602 classes (`apkanalyzer dex packages --defined-only`). Classes found in these packages: **none** in `com/google/j2objc`, `gnu/trove`, `org/mozilla`, `org/jetbrains/kotlin/…`, `org/objectweb`, `org/eclipse`, `com/google/protobuf`, `com/google/common/{base,collect}`, `com/ibm/icu`, `org/checkerframework`, `com/google/errorprone`, `javax/annotation`, `org/codehaus/mojo`. The only Guava class is `com.google.common.util.concurrent.ListenableFuture` (`listenablefuture:1.0`).
+2. **Licence text in the dex:** 0 hits for "General Public License", "GNU Lesser", "Lesser General Public", "LGPL", "GPL-", "Apple Public Source", "Common Public License", "Eclipse Public License", "Netscape Public", "Mozilla Public", "Classpath exception", "libstdc", "trove4j", "j2objc", "espeak".
+3. **Annotation references only (as Store said):** the dex contains these type descriptors but not the classes: `Lcom/google/errorprone/annotations/{DoNotMock,RestrictedInheritance,ResultIgnorabilityUnspecified};`, `Lorg/checkerframework/checker/{initialization/qual/NotOnlyInitialized,nullness/compatqual/NullableDecl};`, `Ljavax/annotation/{Nullable,meta/TypeQualifierDefault};`, `Lorg/codehaus/mojo/animal_sniffer/IgnoreJRERequirement;`. No `Lcom/google/j2objc` reference at all.
+4. **Every dex package maps to a known source.** All 435 packages map to a resolved Maven module (by matching the classes in each module's AAR/JAR in the Gradle cache), with three exceptions: our own `com.kokannadian.companion.*` modules; `com.k2fsa.sherpa.onnx` (124 classes, the `:voice` sherpa-onnx AAR, Apache-2.0); and 24 one-package `R` classes that AGP generates per library namespace (e.g. `androidx.core.R`, `com.google.android.gms.base.R`).
+5. **POM licences of all 130 resolved Maven modules** (read from each POM in `GRADLE_USER_HOME`, or its parent POM where the module's own POM has none; only `listenablefuture` needed the parent `guava-parent:26.0-android`):
+   - Apache-2.0: 124 (AndroidX, Compose, Kotlin stdlib/parcelize/android-extensions, kotlinx-coroutines, kotlinx-serialization, okio, javax.inject, JetBrains annotations, JSpecify, Firebase encoders, datatransport, listenablefuture).
+   - "Android Software Development Kit License" (Google proprietary, see F1): 6 — `com.android.billingclient:billing:9.1.0`, `play-services-base:18.5.0`, `-basement:18.9.0`, `-location:19.0.0`, `-places-placereport:17.0.0`, `-tasks:18.2.0`.
+   - Copyleft (GPL, LGPL, EPL, NPL, APSL, CPL, MPL, CDDL): **0**.
+6. **Play Billing 9.1.0 and its transitive deps** (from `deps-tree.txt`): Billing pulls in `play-services-base`/`-basement`/`-tasks`/`-location`/`-places-placereport`, `datatransport` (`transport-api`, `-backend-cct`, `-runtime`), `firebase-encoders`(`-json`, `-proto`), `javax.inject:1`, `jspecify:1.0.0` and AndroidX modules. Their licences are listed in item 5: Google SDK License or Apache-2.0, no copyleft. Billing's `com/google/android/gms/internal/play_billing` has 338 classes and still contains the protobuf-lite strings Store found (BSD-3, not copyleft).
+7. **Google proprietary / Terms of Service parts (not copyleft, listed separately):** the 6 Android SDK License modules above (F1). `com.google.android.gms.dynamite` (23 classes, in `play-services-basement`) can load Google code from the Play services app on the phone at run time; that code is under Google's terms and is not in our APK. Billing also needs Google Play's own terms (Console side). **[NOT LEGAL ADVICE]**
+8. **Native libraries:** `lib/arm64-v8a/` only, with exactly Store's three: `libandroidx.graphics.path.so` (10,096 B), `libdatastore_shared_counter.so` (7,112 B), `libsherpa-onnx-jni.so` (24,177,488 B). No other ABI. None comes from a Google Play library.
+   - `libsherpa-onnx-jni.so` is byte-identical (SHA-256 `491b1b6e…4156193`) to `jni/arm64-v8a/` in the pinned sherpa-onnx 2.0.1 AAR (AAR SHA-256 `07e042d9…75`, as in `voice/build.gradle.kts`). It needs only system libraries (`libandroid`, `liblog`, `libm`, `libdl`, `libc`).
+   - **espeak-ng (GPL-3.0) is not in the APK.** The `.so` has no espeak/espeak-ng API symbols or `espeak-ng-data` path. Its only mention is sherpa-onnx's own message "espeak-ng is no longer used" (≥ v2.0.0), plus two config field names (`use_espeak`, `has_espeak`). The APK has no `espeak-ng-data/` and no `.onnx` model. Voice models and CMUdict are downloaded at run time after the user agrees (see [LICENSE-NOTES](../LICENSE-NOTES.md)); they are data, not code. No "GPL", "General Public" or "Free Software Foundation" text appears in any of the three `.so` files. (A case-insensitive "gpl" search hits only `BilinearSamplingPlans` in ONNX Runtime.)
+   - The one weak-copyleft part is **MPL-2.0 Eigen** inside `libsherpa-onnx-jni.so` (already in LICENSE-NOTES and §5 item 2). Its full MPL text ships in `assets/licences/` (`eigen*`, `MPL-2.0`). It's file-level copyleft, not GPL, and is used unmodified.
+9. **Other bundled files:** 324 entries. Besides dex, `lib/`, resources and our assets, there are 58 `META-INF/*.version` files (AndroidX/Compose/coroutines versions), AndroidX `LICENSE.txt` files, coroutines `META-INF/services`, 8 `kotlin/*.kotlin_builtins`, and the Google `*.properties` version files (billing, play-services-*, transport-*, firebase-encoders*). No licence file in the APK names a GPL-family licence for shipped code. The GPL/LGPL/APSL wording only appears inside the Google notice texts we show in the app (`assets/licences/bundled/`), as described in F3–F5.
+
+**Corrections to §3** (none changes the answer)
+- F4 (§2) says the runtime is "`kotlin-stdlib` 2.0.21". At `c8d50f5` it is **2.2.10** (commit `0d7c1a0`, "Kotlin 2.2.10"). Still Apache-2.0 per its POM.
+- §3 item 2 says the classpath "resolves 119 Maven modules". At `c8d50f5` it is **130** (81 with classes). The new modules are all Apache-2.0 or the 6 Google SDK License modules above.
+- §3 item 6 expected "the same `lib/` in `playRelease` **[UNVERIFIED]**". Now **verified**: same three files, arm64-v8a only.
+- Small difference, not a correction: LICENSE-NOTES row "sherpa-onnx 2.0.1" says the `.so` for "arm64-v8a + armeabi-v7a ship inside the APK". By default only arm64-v8a ships; `armeabi-v7a` and `x86_64` come only with `-PallAbis=true` (`voice/build.gradle.kts:9–14`).
+
+**Limits**
+- This checks `c8d50f5`. Redo it after any dependency or version change (same rule as §5 item 7). The real signed AAB for upload still needs **C11** and step 8; it should give the same result because only the product-ID string differs.
+- Google's renamed internal code (`com/google/android/gms/internal/…`) can't be identified by package name. The string scan found no copyleft licence text in it.
+
 ## 4. What we already do (facts from the merged code)
 
 - All 142 notices ship byte for byte in Billing builds. `scripts/check-bundled-notices.sh` fails the build if one is missing. Builds without Billing ship none.
@@ -121,7 +160,7 @@
 2. **Copyleft (F3–F5, §3).** The classpath check found no GPL, LGPL (trove4j), NPL/MPL (Rhino), APSL, CPL or EPL code, and no Google `.so`. Questions:
    - Can we rely on that (plus one check of a release APK before submission) and treat those parts of the J2ObjC, Kotlin and STL notices as covering build tools only, as Google's page describes?
    - Is shipping those notices anyway (we ship all 142) harmless or useful? **[NOT LEGAL ADVICE]**
-   - The APSL §2.3 "prominent notice" question only arises if APSL code ships, and we found none **[UNVERIFIED]** until a release APK is checked.
+   - The APSL §2.3 "prominent notice" question only arises if APSL code ships. None ships: the release APK check in [§3a](#3a-release-apk-check-g4-2026-10-30) confirmed this on 2026-10-30.
    - Separately, `libsherpa-onnx-jni.so` contains MPL-2.0 Eigen (LICENSE-NOTES), which isn't part of the Google notices.
 3. **Apache §4(d) (F2).** Do any compiled-in Apache projects have NOTICE files whose text we need to show? **[UNVERIFIED]**
 4. **Where notices must appear (F7).** Is the in-app licences screen enough, or do the store listing or website also need the texts? **[NOT LEGAL ADVICE]**

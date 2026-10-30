@@ -17,7 +17,7 @@ How to read this:
 - **One row per §5 step**, plus one row per condition of the §7 item 0 hard gate (G1–G4; the same gate appears in §5 step 24 and §6). Step 7 has five code items, so it gets five rows (7a–7e).
 - **Statuses:** **Done** = merged (PR and merge commit given). **Blocked** = waits on a named KO-DECISIONS item or another team's work. **To do** = nothing blocks it except its owner. **Unclear** = the repo and GitHub don't settle it (the row says why).
 - **Owner** is who acts next. A Console step can't happen before the app exists in Play Console (step 9), which isn't repeated in every row.
-- Totals: **Done 2, Blocked 27, To do 4, Unclear 1** (34 rows).
+- Totals: **Done 3, Blocked 26, To do 4, Unclear 1** (34 rows). G4 changed to Done on 2026-10-30 (QA, `feature/g4-license-scan`); the other rows are as of `71a0d7f`.
 
 | Step or gate | Status | Evidence | Owner |
 |---|---|---|---|
@@ -54,7 +54,7 @@ How to read this:
 | G1. Real Play Billing gateway in the uploaded AAB | Blocked | Code is in `main` (PR #69, #82). A default build still uses `UnavailableBillingGateway` (§6 table). Needs `-PplayBilling=true` with the real ID (**C11**) | Ko (C11), Android |
 | G2. Licence-tester purchase, restore and refund on a real phone | Blocked | Needs the Console product (step 23: **C10**, **C11**) and the billing AAB on Play | Ko, QA |
 | G3. `scripts/check-bundled-notices.sh` passes | Unclear | The last recorded pass is in PR #74's description (at `f58ce19`: 142 notices, 0 missing). Since then, CI hasn't run this step (`.github/workflows/android.yml:43`). Every Android CI run on `main`, up to `71a0d7f`, ended "failure" before starting; GitHub's annotation says *"The job was not started because recent account payments have failed or your spending limit needs to be increased"*. It wasn't re-run here (no Gradle in a docs task) | QA re-runs it; Ko fixes GitHub Actions billing |
-| G4. Copyleft check of the real `playRelease` billing build | Blocked | Needs the real billing AAB (**C11**, step 8); [NOTICES-REVIEW §3](NOTICES-REVIEW.md#3-does-any-copyleft-code-ship-checked-2026-10-29); **P12** | **QA**, after QA's flaky-test audit (per Companion Lead, 2026-10-30) |
+| G4. Copyleft check of the real `playRelease` billing build | Done | QA built `playRelease -PplayBilling=true` from `main` @ `c8d50f5` (placeholder product ID; only that `BuildConfig` string differs from the real **C11** build) and inspected the APK: no GPL, LGPL, EPL, NPL, APSL or CPL code, no Google `.so`, no espeak-ng. Store's §3 answer is confirmed; the only weak copyleft is MPL-2.0 Eigen in sherpa-onnx (already noticed). See [NOTICES-REVIEW §3a](NOTICES-REVIEW.md#3a-release-apk-check-g4-2026-10-30). PR: `feature/g4-license-scan`. Redo after any dependency change. **P12** (Ko or a lawyer) is still open | QA (redo only if dependencies change) |
 
 ---
 
