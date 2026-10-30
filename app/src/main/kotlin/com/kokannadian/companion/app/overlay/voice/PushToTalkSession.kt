@@ -1,9 +1,11 @@
 package com.kokannadian.companion.app.overlay.voice
 
+import com.kokannadian.companion.app.chat.GettingReady
 import com.kokannadian.companion.app.licensing.SendGate
 import com.kokannadian.companion.chat.ChatUiState
 import com.kokannadian.companion.chat.SystemCard
 import com.kokannadian.companion.chat.UiMessage
+import com.kokannadian.companion.chat.llm.ChatReadiness
 import com.kokannadian.companion.voice.MicState
 import com.kokannadian.companion.voice.VoiceController
 import kotlinx.coroutines.CoroutineScope
@@ -12,6 +14,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** Where push-to-talk on [PushToTalkActivity] is (docs/VOICE.md, "Overlay push-to-talk"). */
@@ -39,8 +42,14 @@ enum class PushToTalkState {
  * - No mic permission: the mic doesn't open and [requestMicPermission] asks (the activity's system prompt).
  * - Recognizer unavailable (e.g. no on-device recognizer and online recognition off): nothing listens; [notice] explains.
  * - Every transcript goes through [submit] (`ChatSession.submit`), so the send gate counts it and PAYWALL sends nothing.
- *   MODEL_NOT_READY (native build, on-device model not loaded) sends nothing either and [notice] says so; a crisis
- *   transcript is never held, so its card still shows.
+ * - Model not loaded (native build, #126): listening stays on and the transcript still goes to [submit], exactly like
+ *   typed text, so the same policy decides: a crisis transcript is never held (its card shows), a tool command the
+ *   offline path handles (K19, #139) routes at once without the model. Anything else comes back MODEL_NOT_READY and is
+ *   **held, like typed text**: nothing is sent or spoken, [onHeld] moves it into the chat's input box, and
+ *   [gettingReady] gives the chat card's own status (checking, download progress, loading, a failure and its retry)
+ *   until the model is ready. It is never sent later on its own (the text box doesn't send itself either).
+ * - Only the companion's finished words are spoken: never a partial stream, "Thinking…", a status line or the
+ *   not-ready reply ([ChatReadiness.NOT_READY_REPLY], shown as text only).
  * - A transcript is never sent while an approval card is pending; cards stay tap-only in chat.
  * - [cancel] sends nothing that wasn't sent yet, and a later reply isn't shown or spoken here.
  * - STORE.md §6.3 R5/R6: nothing listens or sends unless [gatePassed] (the main chat's age + AI-notice gate, plus
@@ -60,6 +69,10 @@ class PushToTalkSession(
     /** Not passed: the activity opens onboarding and closes. */
     private val onGateRequired: () -> Unit,
     private val noTranscriptGraceMillis: Long = NO_TRANSCRIPT_GRACE_MILLIS,
+    /** The chat card's step ([GettingReady.of] of the chat's readiness and model state); null once the model answers. */
+    private val modelStatus: StateFlow<GettingReady?> = MutableStateFlow(null),
+    /** A held transcript: the activity puts it in the chat's input box (ChatSession.heldSpoken) and opens the card. */
+    private val onHeld: (String) -> Unit = {},
 ) : AutoCloseable {
     private val _state = MutableStateFlow(PushToTalkState.IDLE)
     val state: StateFlow<PushToTalkState> = _state.asStateFlow()
@@ -94,6 +107,14 @@ class PushToTalkSession(
 
     val partialTranscript: StateFlow<String> get() = voice.partialTranscript
 
+    private val _gettingReady = MutableStateFlow<GettingReady?>(null)
+
+    /**
+     * After a held turn: the chat card's current step, shown with its own copy (GettingReadyCopy) and, for a failed
+     * load, its Try again. Follows the model live (download progress) and clears once the model is ready.
+     */
+    val gettingReady: StateFlow<GettingReady?> = _gettingReady.asStateFlow()
+
     private var heardTranscript = false
 
     /** The newest chat message id when this turn was sent; replies and cards come after it. */
@@ -106,6 +127,7 @@ class PushToTalkSession(
         jobs += scope.launch { voice.transcripts.collect(::onTranscript) }
         jobs += scope.launch { voice.micState.collect(::onMicState) }
         jobs += scope.launch { chat.collect(::onChat) }
+        jobs += scope.launch { modelStatus.collect { step -> _gettingReady.update { held -> if (held == null) null else step } } }
     }
 
     /** Finger down on the button. */
@@ -121,6 +143,7 @@ class PushToTalkSession(
         }
         _notice.value = null
         _reply.value = null
+        _gettingReady.value = null
         _openChatSuggested.value = false
         voice.refreshSpeechInput()
         voice.micUnavailableReason.value?.let { reason ->
@@ -242,12 +265,8 @@ class PushToTalkSession(
                     _notice.value = PAYWALL
                     _openChatSuggested.value = true
                 }
-                // Native build, model not loaded: nothing was sent (Echo never answers); say so and point to the chat's card.
-                SendGate.Decision.MODEL_NOT_READY -> {
-                    toIdle()
-                    _notice.value = MODEL_NOT_READY
-                    _openChatSuggested.value = true
-                }
+                // Native build, model not loaded: nothing was sent (Echo never answers). Held like typed text.
+                SendGate.Decision.MODEL_NOT_READY -> hold(text)
             }
         }
     }
@@ -267,6 +286,12 @@ class PushToTalkSession(
         }
         // An approval / permission prompt has no bubble (it is shown only on the chat's card): use the card's prompt.
         val bubble = turn.lastOrNull { it.isCompanionReply() }
+        if (bubble?.text == ChatReadiness.NOT_READY_REPLY) {
+            // The model unloaded between the check and the reply: show the card's status, never speak the not-ready line.
+            sentAfterId = bubble.id
+            showGettingReady()
+            return
+        }
         val text = bubble?.text ?: state.pending?.prompt ?: return
         bubble?.let { sentAfterId = it.id }
         _state.value = PushToTalkState.REPLYING
@@ -277,6 +302,20 @@ class PushToTalkSession(
                 voice.sayReply(text) // respects "Speak replies"
                 if (_state.value == PushToTalkState.REPLYING) toIdle()
             }
+    }
+
+    private fun hold(text: String) {
+        onHeld(text)
+        showGettingReady()
+    }
+
+    private fun showGettingReady() {
+        toIdle()
+        val step = modelStatus.value
+        _gettingReady.value = step
+        // No step (shouldn't happen: NOT_READY always has one): the plain line, so it never sits silent.
+        _notice.value = if (step == null) MODEL_NOT_READY else null
+        _openChatSuggested.value = true
     }
 
     private fun stopReply() {

@@ -283,6 +283,43 @@ sent. If a reply creates a card, the screen adds "Open chat to see the card." an
 **Speech out.** Replies are read with system TTS via `VoiceController.sayReply` (which respects "Speak replies").
 A new press stops her (barge-in).
 
+## Voice while the chat model gets ready (#126)
+
+While the on-device chat model is checking, downloading, loading or has failed (`ChatReadiness.NOT_READY`), voice
+does exactly what typed text does. **Choice: hold, not queue and not disable.** The text UI doesn't send during
+loading: the message stays in the box and the "getting ready" card shows. Voice keeps listening, for two reasons:
+crisis messages still go through (Send shows crisis lines), and tool commands still work (K19, below). So:
+
+- **Same policy.** Every transcript goes through `ChatSession.submit` (`ChatSubmitPolicy`), like typed text. An
+  ordinary turn gets `MODEL_NOT_READY`: not sent, not counted, nothing spoken.
+- **Chat mic.** The words go into the input box (`ChatViewModel.submitSpoken`) and the card shows. Nothing is
+  sent on its own once the model is ready; the user taps Send.
+- **Push-to-talk.** The words go into the chat's box too (`ChatSession.heldSpoken`), and the screen shows the card's
+  own lines (`GettingReadyCopy`, shared with `ModelSetupCard`): the title, the status, live download progress and
+  the "Retrying" line, the held line, and Open chat. A failed load shows the card's **Try again**
+  (`ChatSession.retryModelLoad`). A failed download or checksum points to Open chat, where the card asks about size
+  and Wi-Fi again, just like text. The status clears once the model is ready.
+- **Never spoken:** status or loading lines, `ChatReadiness.NOT_READY_REPLY` (the bubble from a send that raced an
+  unload), partial streams, or a "Thinking" bubble. The bridge and the push-to-talk screen only speak finished
+  companion bubbles.
+- **K19 (#139).** A spoken tool command ("set a timer for ten minutes") uses the same `submit` as typing. Once
+  #139's `ChatSubmitPolicy` lets tool intents through while the model isn't ready, the command routes right away and
+  the model never gets it. `VoiceWhileModelLoadingTest` models that policy.
+- **No new strings.** Every line comes from `strings_model.xml`, the card's own copy.
+
+| State | `GettingReady` | Shown (card and push-to-talk) | Retry | Spoken |
+|---|---|---|---|---|
+| Checking | `CHECKING` | `model_ready_checking` | none | nothing |
+| Needs download | `NEEDS_DOWNLOAD` | `model_ready_needs_download` | Open chat (card's prompt) | nothing |
+| Downloading | `DOWNLOADING` | `model_downloading` + progress bar, `model_retrying` | none | nothing |
+| Loading | `LOADING` | `model_loading` | none | nothing |
+| Failed download / checksum | `FAILED_DOWNLOAD` / `FAILED_CHECKSUM` | `model_failed_download` / `model_failed_checksum` | Open chat (card's prompt) | nothing |
+| Failed load | `FAILED_LOAD` | `model_failed_load` | `model_try_again` | nothing |
+| Unavailable | `UNAVAILABLE` | `model_ready_unavailable` | none | nothing |
+| Ready | null | no status | none | the reply, as usual |
+
+All rows also show `model_ready_title` and `model_ready_held`.
+
 ## Piper voices (`:voice`, `piper/` + `android/PiperTtsEngine`)
 
 **Engine choice.** Voice settings show *System voice* / *Piper voice* when the catalog has voices. Piper uses
