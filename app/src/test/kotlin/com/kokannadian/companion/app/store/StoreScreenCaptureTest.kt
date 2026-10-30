@@ -191,7 +191,9 @@ class StoreScreenCaptureTest {
     /** Capture-only: every AI banner in a chat frame is the release wording (none from the no-native session). */
     private fun checkReleaseBanner() {
         if (!CAPTURE_USES_RELEASE_BANNER) return
-        val banners = session.controller.state.value.messages.filter { it.system == SystemCard.AI_NOTICE }
+        val banners =
+            session.controller.state.value.messages
+                .filter { it.system == SystemCard.AI_NOTICE }
         check(banners.isNotEmpty() && banners.all { it.text == ComplianceCopy.AI_NOTICE_BANNER }) { "banners: $banners" }
     }
 
