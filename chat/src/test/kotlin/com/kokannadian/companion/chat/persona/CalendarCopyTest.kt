@@ -2,9 +2,11 @@ package com.kokannadian.companion.chat.persona
 
 import com.kokannadian.companion.core.text.CalendarText
 import com.kokannadian.companion.core.tools.ToolNames
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -20,7 +22,13 @@ class CalendarCopyTest {
     private val today = LocalDate.of(2026, 10, 29)
     private val lines = PersonaLines({ today }, Locale.US)
     private val add = Regex("""\badd(ed)?\b""", RegexOption.IGNORE_CASE)
-    private val tomorrow3pm = CalendarText.describeWhen(LocalDateTime.of(2026, 10, 30, 15, 0), today)
+    private val tomorrow3pm = CalendarText.describeWhen(LocalDateTime.of(2026, 10, 30, 15, 0), today, Locale.US)
+    private val saved = Locale.getDefault()
+
+    // The three surfaces read the phone's locale (CalendarText.currentLocale()); pin it so these strings don't depend on the host.
+    @Before fun pinLocale() = Locale.setDefault(Locale.US)
+
+    @After fun restoreLocale() = Locale.setDefault(saved)
 
     private fun prompt(args: String) = lines.confirmPrompt(ToolNames.ADD_CALENDAR_EVENT, args)
 
@@ -125,9 +133,82 @@ class CalendarCopyTest {
 
     @Test fun longTitlesAndLocationsAreSingleLineAndCapped() {
         val long = "Quarterly planning\n  with the whole team and also the people from the other office downtown"
+        val capped = "Quarterly planning with the whole team and also the people…"
+        val details = "your calendar with \"$capped\" filled in for 3:00 PM tomorrow at $capped"
         val s = CalendarText.summary(long, tomorrow3pm, long)
         assertFalse(s, '\n' in s)
-        assertTrue(s, s.startsWith("open your calendar with \"Quarterly planning with the whole team and also the people…\" filled in"))
-        assertTrue(s, s.endsWith(" at Quarterly planning with the whole team and also the people…"))
+        assertEquals("open $details", s)
+        val raw = "Quarterly planning\\n  with the whole team and also the people from the other office downtown"
+        val json = """{"title":"$raw","start":"2026-10-30T15:00","location":"$raw"}"""
+        assertEquals("Want me to open $details? Tap Allow, then tap Save there to keep it.", prompt(json))
+        assertEquals("Opened $details. Tap Save to keep it.", CalendarText.result(long, tomorrow3pm, long))
+        listOf(s, prompt(json), CalendarText.result(long, tomorrow3pm, long)).forEach { assertFalse(it, '\n' in it) }
+    }
+
+    /** Lead decision (F1): all three surfaces format the time in the phone's locale, the same one, so French phones match. */
+    @Test fun allThreeSurfacesUseThePhonesLocaleEnUsAndFrCa() {
+        val args = """{"title":"dentist","start":"2026-10-30T15:00"}"""
+        for ((tag, time) in listOf("en-US" to "3:00 PM", "fr-CA" to "15 h 00")) {
+            Locale.setDefault(Locale.forLanguageTag(tag))
+            assertEquals(tag, Locale.forLanguageTag(tag), CalendarText.currentLocale())
+            val whenText = CalendarText.describeWhen(LocalDateTime.of(2026, 10, 30, 15, 0), today)
+            assertEquals(tag, "$time tomorrow", whenText)
+            val details = "your calendar with \"dentist\" filled in for $time tomorrow"
+            assertEquals(tag, "open $details", CalendarText.summary("dentist", whenText, null))
+            // Maya's prompt is built from the raw args and the same locale source, even with PersonaLines given another locale.
+            assertEquals(tag, "Want me to open $details? Tap Allow, then tap Save there to keep it.", prompt(args))
+            assertEquals(tag, "Opened $details. Tap Save to keep it.", CalendarText.result("dentist", whenText, null))
+        }
+    }
+
+    @Test fun cappingNeverSplitsAnEmoji() {
+        val emojis =
+            listOf(
+                "\uD83D\uDE00", // grinning face (surrogate pair)
+                "\uD83C\uDDE8\uD83C\uDDE6", // flag: Canada (two regional indicators)
+                "\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67", // family (ZWJ sequence)
+                "\uD83D\uDC4D\uD83C\uDFFD", // thumbs up, medium skin tone
+                "\u2764\uFE0F", // red heart + variation selector
+            )
+        for (e in emojis) {
+            for (pad in 52..CalendarText.MAX_PART - 1) {
+                val title = "a".repeat(pad) + e + " party tonight"
+                val summary = CalendarText.summary(title, null, null)
+                val shown = summary.substringAfter("with \"").substringBefore("…\" filled in")
+                assertTrue(summary, summary.contains("…\" filled in"))
+                assertTrue("$pad: $shown", shown.length <= CalendarText.MAX_PART - 1)
+                // Either the whole emoji made it in, or none of it did.
+                val rest = shown.removePrefix("a".repeat(pad))
+                assertTrue("$pad: ${rest.map { it.code.toString(16) }}", rest.isEmpty() || rest.startsWith(e))
+                assertFalse(summary, shown.isNotEmpty() && Character.isHighSurrogate(shown.last()))
+                assertFalse(summary, shown.endsWith("\u200D"))
+            }
+        }
+    }
+
+    @Test fun anAlreadyQuotedTitleIsNotQuotedTwice() {
+        val want = "open your calendar with \"Dentist\" filled in for 3:00 PM tomorrow"
+        for (t in listOf("\"Dentist\"", "\u201CDentist\u201D", "\u00AB Dentist \u00BB", "'Dentist'", " \"\"Dentist\"\" ")) {
+            assertEquals(t, want, CalendarText.summary(t, tomorrow3pm, null))
+        }
+        assertEquals(
+            "open your calendar with \"Ana's 'big' party\" filled in",
+            CalendarText.summary("Ana's \"big\" party", null, null),
+        )
+        assertEquals(
+            "Want me to open your calendar with \"Dentist\" filled in for 3:00 PM tomorrow? Tap Allow, then tap Save there to keep it.",
+            prompt("""{"title":"\"Dentist\"","start":"2026-10-30T15:00"}"""),
+        )
+        listOf(CalendarText.summary("\"Dentist\"", null, null), CalendarText.result("\u201CDentist\u201D", null, null)).forEach {
+            assertFalse(it, it.contains("\"\"") || it.contains("\"\u201C") || it.contains("\u201D\""))
+        }
+    }
+
+    @Test fun unreadableArgsPromptMatchesTheToolFallbackSummary() {
+        val fallback = CalendarText.summary(null, null, null)
+        assertEquals("open your calendar with a new event filled in", fallback)
+        for (args in listOf("{}", """{"start":"tomorrow-ish"}""", """{"title":"","start":"nope"}""", "not json")) {
+            assertEquals(args, "Want me to $fallback? Tap Allow, then tap Save there to keep it.", prompt(args))
+        }
     }
 }

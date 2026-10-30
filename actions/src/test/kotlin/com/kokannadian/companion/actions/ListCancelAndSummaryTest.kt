@@ -268,7 +268,8 @@ class ListCancelAndSummaryTest {
         val tool = AddCalendarEventTool(g.launcher, g.clock)
         val good = tool.approvalSummary("""{"title":"Dentist","start":"2026-10-30T15:00"}""")
         val bad = tool.approvalSummary("""{"title":""}""")
-        assertEquals("open your calendar with the event filled in", bad)
+        // F4: the same words as Maya's prompt for args it can't read (CalendarText.summary(null, null, null)).
+        assertEquals("open your calendar with a new event filled in", bad)
         listOf(good, bad).forEach {
             assertTrue(it, it.startsWith("open your calendar with "))
             assertTrue(it, "filled in" in it)
