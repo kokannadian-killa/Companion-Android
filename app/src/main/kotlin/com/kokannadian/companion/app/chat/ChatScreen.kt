@@ -43,6 +43,8 @@ import com.kokannadian.companion.app.ui.theme.BubbleSender
 import com.kokannadian.companion.app.ui.theme.ChatBubble
 import com.kokannadian.companion.avatar.AvatarView
 import com.kokannadian.companion.chat.PendingAction
+import com.kokannadian.companion.voice.MicState
+import com.kokannadian.companion.voice.android.VoiceFactory
 
 @Composable
 fun ChatScreen(vm: ChatViewModel) {
@@ -51,6 +53,7 @@ fun ChatScreen(vm: ChatViewModel) {
     var input by remember { mutableStateOf("") }
     var showSettings by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
+    val chatVoice by vm.voice.collectAsState()
 
     // An unanswered approval card expires after 2 minutes. The ToolRegistry owns that timer; this screen just renders
     // the state (the card disappears and Maya's "didn't hear back" line appears). No per-screen timer.
@@ -83,7 +86,14 @@ fun ChatScreen(vm: ChatViewModel) {
             Text(name, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
             TextButton(onClick = { showSettings = true }) { Text("Settings") }
         }
-        AvatarView(state.avatar, Modifier.semantics { contentDescription = "$name avatar" })
+        // LISTENING while the mic is open, TALKING while she reads a reply aloud, otherwise the chat's pose.
+        val avatar =
+            chatVoice
+                ?.bridge
+                ?.avatar
+                ?.collectAsState()
+                ?.value ?: state.avatar
+        AvatarView(avatar, Modifier.semantics { contentDescription = "$name avatar" })
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = listState) {
             if (state.messages.isEmpty()) {
                 item { ChatBubble("Hi! I'm $name. What's on your mind?", BubbleSender.COMPANION) }
@@ -93,8 +103,10 @@ fun ChatScreen(vm: ChatViewModel) {
             }
         }
         state.pending?.let { PendingCard(it, vm) }
+        chatVoice?.let { MicNotice(it) }
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(input, { input = it }, Modifier.weight(1f), placeholder = { Text("Say something") })
+            chatVoice?.let { MicButton(it, Modifier.padding(start = 8.dp)) }
             Button(
                 onClick = {
                     val text = input.trim()
@@ -155,5 +167,47 @@ private fun PendingCard(
                 }
             }
         }
+    }
+}
+
+/** Tap to talk, tap again to finish; the transcript is sent as a chat message (see [ChatVoiceBridge]). */
+@Composable
+private fun MicButton(
+    voice: ChatVoice,
+    modifier: Modifier = Modifier,
+) {
+    val controller = voice.controller
+    val mic by controller.micState.collectAsState()
+    val permission =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            controller.onMicPermissionResult(granted) // granting starts listening right away
+        }
+    val label = micButtonLabel(mic)
+    OutlinedButton(
+        onClick = {
+            if (mic == MicState.NEEDS_PERMISSION) {
+                permission.launch(VoiceFactory.MIC_PERMISSION)
+            } else {
+                controller.toggleMic() // UNAVAILABLE: re-checks, then Maya explains on micNotices
+            }
+        },
+        modifier = modifier.semantics { contentDescription = label },
+    ) { Text(if (mic == MicState.LISTENING) "Done" else "Mic") }
+}
+
+/** Maya's "typing works" line when the mic can't listen, plus the live transcript while listening. */
+@Composable
+private fun MicNotice(voice: ChatVoice) {
+    val mic by voice.controller.micState.collectAsState()
+    val notice by voice.bridge.notice.collectAsState()
+    val partial by voice.controller.partialTranscript.collectAsState()
+    val text =
+        when {
+            mic == MicState.LISTENING -> partial.ifBlank { "Listening…" }
+            else -> notice
+        } ?: return
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (mic != MicState.LISTENING) TextButton(onClick = voice.bridge::dismissNotice) { Text("OK") }
     }
 }

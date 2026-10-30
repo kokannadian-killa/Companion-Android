@@ -4,7 +4,12 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.kokannadian.companion.chat.ChatUiState
+import com.kokannadian.companion.voice.VoiceController
+import com.kokannadian.companion.voice.android.VoiceFactory
+import com.kokannadian.companion.voice.android.voiceSettingsRepository
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /**
@@ -19,8 +24,23 @@ class ChatViewModel(
     val state: StateFlow<ChatUiState> = session.controller.state
     val companionName: StateFlow<String> = session.companionName
 
+    private val _voice = MutableStateFlow<ChatVoice?>(null)
+
+    /** Mic + spoken replies for this screen; null until the TTS engine has started (or forever on failure). */
+    val voice: StateFlow<ChatVoice?> = _voice.asStateFlow()
+
     init {
         session.greet() // WAVE on open, then resting
+        viewModelScope.launch {
+            val controller = VoiceFactory.create(app, viewModelScope)
+            controller.bindSettings(app.voiceSettingsRepository().settings) // speak replies, rate, voice, online opt-in
+            _voice.value = ChatVoice(controller, ChatVoiceBridge(controller, state, ::send, viewModelScope))
+        }
+    }
+
+    override fun onCleared() {
+        _voice.value?.controller?.close()
+        super.onCleared()
     }
 
     fun send(text: String) = session.send(text)
@@ -46,3 +66,9 @@ class ChatViewModel(
         viewModelScope.launch { session.settings.resetCompanionName() }
     }
 }
+
+/** The screen's voice pieces: [controller] for the mic button, [bridge] for speech, avatar and notices. */
+class ChatVoice(
+    val controller: VoiceController,
+    val bridge: ChatVoiceBridge,
+)

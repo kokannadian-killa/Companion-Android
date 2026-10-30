@@ -1,0 +1,153 @@
+package com.kokannadian.companion.app.chat
+
+import com.kokannadian.companion.chat.ChatUiState
+import com.kokannadian.companion.chat.UiMessage
+import com.kokannadian.companion.core.avatar.AvatarState
+import com.kokannadian.companion.core.voice.SpeechRecognizer
+import com.kokannadian.companion.core.voice.SpeechSynthesizer
+import com.kokannadian.companion.voice.MicState
+import com.kokannadian.companion.voice.MicUnavailableReason
+import com.kokannadian.companion.voice.RecognizerAvailability
+import com.kokannadian.companion.voice.VoiceController
+import com.kokannadian.companion.voice.VoiceSettings
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class ChatVoiceBridgeTest {
+    /** Speaks until stopped, so tests can observe TALKING and barge-in. */
+    private class FakeSpeaker : SpeechSynthesizer {
+        val spoken = mutableListOf<String>()
+        var stops = 0
+        private var current: CompletableDeferred<Unit>? = null
+
+        override suspend fun speak(text: String) {
+            spoken += text
+            val done = CompletableDeferred<Unit>().also { current = it }
+            done.await()
+        }
+
+        fun finish() = current?.complete(Unit)
+
+        override fun stop() {
+            stops++
+            current?.complete(Unit)
+        }
+    }
+
+    private class FakeMic : SpeechRecognizer {
+        var next = CompletableDeferred<String?>()
+
+        override suspend fun listenOnce(): String? = next.await()
+
+        override fun cancel() {
+            next.complete(null)
+        }
+    }
+
+    private val speaker = FakeSpeaker()
+    private val mic = FakeMic()
+    private val chat = MutableStateFlow(ChatUiState(messages = listOf(UiMessage(1, false, "Earlier reply"))))
+    private val sent = mutableListOf<String>()
+
+    private fun TestScope.bridge(
+        speakReplies: Boolean = true,
+        speechInput: RecognizerAvailability = RecognizerAvailability.ON_DEVICE_ONLY,
+    ): Pair<VoiceController, ChatVoiceBridge> {
+        val voice = VoiceController(speaker, mic, backgroundScope, speechInput = { speechInput })
+        voice.applySettings(VoiceSettings(speakReplies = speakReplies))
+        return voice to ChatVoiceBridge(voice, chat, { sent += it }, backgroundScope)
+    }
+
+    private fun reply(
+        id: Long,
+        text: String,
+        streaming: Boolean = false,
+    ) = chat.update { s -> s.copy(messages = s.messages.filterNot { it.id == id } + UiMessage(id, false, text, streaming)) }
+
+    @Test fun transcriptIsSentToChat() =
+        runTest(UnconfinedTestDispatcher()) {
+            val (voice, _) = bridge()
+            voice.toggleMic()
+            assertEquals(MicState.LISTENING, voice.micState.value)
+            mic.next.complete("  remind me at five  ")
+            assertEquals(listOf("remind me at five"), sent)
+            assertEquals(MicState.IDLE, voice.micState.value)
+        }
+
+    @Test fun speaksNewFinishedRepliesOnlyOnce() =
+        runTest(UnconfinedTestDispatcher()) {
+            bridge()
+            reply(2, "Hel", streaming = true)
+            assertTrue(speaker.spoken.isEmpty()) // still streaming
+            reply(2, "Hello there!")
+            chat.update { it.copy(avatar = AvatarState.HAPPY) } // unrelated update: no repeat
+            assertEquals(listOf("Hello there!"), speaker.spoken) // "Earlier reply" was never read
+        }
+
+    @Test fun speakRepliesOffStaysSilent() =
+        runTest(UnconfinedTestDispatcher()) {
+            bridge(speakReplies = false)
+            reply(2, "Hello there!")
+            assertTrue(speaker.spoken.isEmpty())
+        }
+
+    @Test fun userMessagesAreNotSpoken() =
+        runTest(UnconfinedTestDispatcher()) {
+            bridge()
+            chat.update { it.copy(messages = it.messages + UiMessage(2, true, "hi")) }
+            assertTrue(speaker.spoken.isEmpty())
+        }
+
+    @Test fun openingTheMicStopsSpeech() =
+        runTest(UnconfinedTestDispatcher()) {
+            val (voice, _) = bridge()
+            reply(2, "A long answer")
+            val stopsBefore = speaker.stops
+            voice.toggleMic()
+            assertTrue(speaker.stops > stopsBefore)
+            assertEquals(MicState.LISTENING, voice.micState.value)
+        }
+
+    @Test fun avatarFollowsListeningThenChat() =
+        runTest(UnconfinedTestDispatcher()) {
+            val (voice, b) = bridge()
+            chat.update { it.copy(avatar = AvatarState.CELEBRATE) }
+            assertEquals(AvatarState.CELEBRATE, b.avatar.value)
+            voice.toggleMic()
+            assertEquals(AvatarState.LISTENING, b.avatar.value)
+            mic.next.complete(null)
+            assertEquals(AvatarState.CELEBRATE, b.avatar.value)
+        }
+
+    @Test fun unavailableMicShowsTypingWorksLine() =
+        runTest(UnconfinedTestDispatcher()) {
+            val (voice, b) = bridge(speechInput = RecognizerAvailability.NONE)
+            assertEquals(MicState.UNAVAILABLE, voice.micState.value)
+            voice.toggleMic()
+            val line = b.notice.value!!
+            assertTrue(line, line.contains("Typing works", ignoreCase = true))
+            b.dismissNotice()
+            assertNull(b.notice.value)
+            assertTrue(sent.isEmpty())
+        }
+
+    @Test fun avatarMapping() {
+        assertEquals(
+            AvatarState.TALKING,
+            ChatVoiceBridge.avatarFor(AvatarState.IDLE, com.kokannadian.companion.voice.AvatarVoiceState.TALKING),
+        )
+        assertEquals(AvatarState.WAVE, ChatVoiceBridge.avatarFor(AvatarState.WAVE, com.kokannadian.companion.voice.AvatarVoiceState.IDLE))
+        assertEquals("Microphone unavailable. Typing works.", micButtonLabel(MicState.UNAVAILABLE))
+        MicUnavailableReason.entries.forEach { assertTrue(it.userMessage.isNotBlank()) }
+    }
+}
