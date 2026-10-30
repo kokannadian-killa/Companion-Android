@@ -306,7 +306,7 @@ The screenshots are **mock compositions with placeholder copy and no app name**.
 | 10 | **Play account type:** personal (12-tester closed test) or organization | Personal is fine. Line up 12 testers now so the 14 days can start early. They must also be Play licence testers, since the closed test uses the billing build (Lead's rule; [Licence-check approach per store](#licence-check-approach-per-store)) |
 | 11 | **Rating target** | Teen / PG-13, as CONTENT_POLICY says. Confirm with the IARC questionnaire. With opt-in flirting, declare mild suggestive themes (§6.7) |
 | 12 | **Accept the client-side piracy risk** (no backend licence server) | **Accept it for v1.** Revisit if piracy shows up |
-| 13 | **Play target audience** | **Ko's decision (2026-10-29): 13+.** CONFLICT with the 18+ age gate, see §6.7a. Lead's earlier recommendation (from Lead, not Ko): **18 and over only, with Restrict Minor Access**, plus a neutral age screen and, later, Age Signals (§6.3 R6–R8, §6.7). This replaces LISTING's earlier 13+ draft |
+| 13 | **Play target audience** | **OPEN (KO-DECISIONS C1: 18+ only, or 13+ with a teen mode).** Ko said 13+ on 2026-10-29. CONFLICT with the 18+ age gate, see §6.7a. Lead's earlier recommendation (from Lead, not Ko): **18 and over only, with Restrict Minor Access**, plus a neutral age screen and, later, Age Signals (§6.3 R6–R8, §6.7). This replaces LISTING's earlier 13+ draft |
 | 14 | **Compliance build list** | Approve R1–R18 (§6.3) as v1 release blockers for Persona |
 | 15 | **Legal review (OPEN for Ko)** | OPEN-1 to OPEN-7 (§6.6). Most urgent: OPEN-1 (where to launch) and OPEN-2 (referral counts versus collecting no data) |
 | 16 | **Roster art (OPEN for Ko)** | Re-render Maya and draw Kai with clearly adult styling; add a four-companion picker frame (§6.7, LISTING.md §1.7) |
@@ -357,7 +357,7 @@ Each line names the law it serves. "All users" means it isn't limited to minors.
 6. **R6. Neutral age screen** (SB 1119 §21811 fallback; Play guidance). Ask the user to type their birth year, with no preset value, following Play's "neutral age screen" advice ([answer/9867159](https://support.google.com/googleplay/android-developer/answer/9867159)).
    - **Under 18:** block chat with a kind screen ("This app is for ages 18 and over") and a refund note. Set a local `underAgeLocked` flag so changing the answer needs a data reset.
    - **18 or over:** store only `ageConfirmedAdult=true` and the date the check was done. **Never store the birth year.**
-7. **R7. Play Console setup** (not code). Target audience **"Ages 18 and over" only**, with **Restrict Minor Access** on (§6.7). **Ko's decision (2026-10-29) is 13+ instead; CONFLICT, see §6.7a.**
+7. **R7. Play Console setup** (not code). Target audience **"Ages 18 and over" only**, with **Restrict Minor Access** on (§6.7). **Ko said 13+ instead (2026-10-29); CONFLICT, see §6.7a. Now OPEN as KO-DECISIONS C1.**
 8. **R8. Age Signals** (AB 1043, from 2027-01-01; SB 1119 §21811(a)). On launch, request the Play Age Signals result where it's available. If it says under 18, apply R6's block. If the user's own answer says under 18, that wins even over an adult signal (AB 1043 lets clear internal knowledge override the signal). Use the result only for this, keep it on-device and never log it. This is a **new dependency**, so it needs Ko's OK and a LICENSE-NOTES.md entry (OPEN-4). **Build later, not now.**
 9. **R9. On-device crisis detection** (CA §22602(b), NY §1701, WA Sec. 5, OR (3)). Run it on every user message **before** the LLM, with no network:
    - **(a)** A deterministic phrase/regex lexicon for suicidal ideation, self-harm **and eating disorders** (WA). Ship EN and FR first, and handle direct, indirect and misspelt forms.
@@ -496,7 +496,7 @@ Age-gating is R6–R8 in §6.3. The IARC rating (content) and the target audienc
 
 #### 6.7a What still depends on 18+ (after Ko's 13+ answer, 2026-10-29)
 
-**Ko's decision:** "Keep the Play target audience at 13+." (Ko's own words, 2026-10-29.) Only the Play target-audience lines were changed to match (PLAY_SUBMISSION.md §4, PRIVACY.md §7, LISTING.md §2 and §4 item 7, R7 and the table row above). **CONFLICT (open, for Lead and Persona):** the in-app gate (PR #59) locks out under-18s; either the gate moves to 13 or Ko changes his answer. Everything below still assumes 18+ and is **not changed** here:
+**Ko's decision:** "Keep the Play target audience at 13+." (Ko's own words, 2026-10-29.) **Now OPEN:** because of the conflict below, KO-DECISIONS C1 asks Ko to choose 18+ only or 13+ with a teen mode. Only the Play target-audience lines were changed to match (PLAY_SUBMISSION.md §4, PRIVACY.md §7, LISTING.md §2 and §4 item 7, R7 and the table row above). **CONFLICT (open, for Lead and Persona):** the in-app gate (PR #59) locks out under-18s; either the gate moves to 13 or Ko changes his answer. Everything below still assumes 18+ and is **not changed** here:
 
 | What | Where | Why it matters with 13+ |
 |---|---|---|

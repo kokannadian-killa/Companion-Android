@@ -276,6 +276,8 @@ No location, contacts, SMS, call log, accessibility, `QUERY_ALL_PACKAGES`, `AD_I
 
 ## 15. Contradictions found (flagged; other docs not edited beyond links)
 
+**Status (2026-10-30, `feature/doc-consistency`):** items 1-5 are fixed in PLAY_SUBMISSION §3.2, §4 and step 14, LISTING §2, KO-DECISIONS C14 and the docs that repeated them. C1 stays **OPEN** with its CONFLICT notes. Item 6 needs no change.
+
 1. **Sign-in details.** PLAY_SUBMISSION §3.2 recommends "no special access", but the helper text puts one-time products under **Yes** (§4). Recommend Yes (C14).
 2. **Families.** PLAY_SUBMISSION §4 says Families "doesn't apply" with no under-13 group. Help says 13-15 and 16-17 "may be considered to include children in some locales" (§5.2). This matters only under C1 variant B.
 3. **C1 wording.** PLAY_SUBMISSION §4 and step 14 still say "13+ only" as Ko's decision, while KO-DECISIONS C1 is now an open A/B choice. The CONFLICT stands until Ko answers.

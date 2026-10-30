@@ -41,7 +41,7 @@ Labels:
 | When | Only if an internal or closed test track ships the current `main` (`5ded447`) as-is | Production submission |
 | Collects or shares required data types? | **No** | **Yes**: one optional type, for emailed reports only (§3) |
 
-Form A is straightforward. The app transmits no user data. **Update (`b75c47b`):** its only network calls are the user-approved Piper voice downloads (§5b, no user data), and `RECORD_AUDIO` is now requested when the user taps Mic (PR #34), with speech-to-text on the device by default (audio row below). Re-checked at `5ded447`: PR #21 adds no network code; its only reachable piece is the after-boot re-arm of an empty reminder file and two on-device preference flags. Answer **"No"** to the first question; the encryption and deletion questions are then skipped. The rest of this file is **Form B**.
+Form A is straightforward. The app transmits no user data. **Update (`b75c47b`):** its only network calls of its own are the user-approved Piper voice downloads (§5b, no user data); Play Billing goes through the Play Store app, store and web links open other apps, and opt-in online speech recognition is a system service (§7 item 4). Full list with sources: [LISTING.md §2](LISTING.md), "Every network use", and `RECORD_AUDIO` is now requested when the user taps Mic (PR #34), with speech-to-text on the device by default (audio row below). Re-checked at `5ded447`: PR #21 adds no network code; its only reachable piece is the after-boot re-arm of an empty reminder file and two on-device preference flags. Answer **"No"** to the first question; the encryption and deletion questions are then skipped. The rest of this file is **Form B**.
 
 ## 2. Form B: "Data collection and security"
 
