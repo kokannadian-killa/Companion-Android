@@ -106,8 +106,9 @@ source /workspace/companion/env.sh
 export VERIFY_BUILD_ROOT=$PWD/.verify-build
 scripts/verify.sh --tests-only --rerun-tasks          # waits for the machine-wide lock
 # JUnit XML: $VERIFY_BUILD_ROOT/<module>/test-results/test*UnitTest/TEST-*.xml
-# One test, repeated:
-./gradlew --no-daemon --max-workers=2 --init-script "$VERIFY_BUILD_ROOT/verify-init.gradle" \
+# One test, repeated (holds the lock too; start only when companion_disk_ok passes and MemAvailable >= 4 GB):
+companion_disk_ok && flock /workspace/companion/.verify.lock \
+  ./gradlew --no-daemon --max-workers=2 --init-script "$VERIFY_BUILD_ROOT/verify-init.gradle" \
   :app:testPlayDebugUnitTest --tests '*ResumeOverlayTest' --rerun-tasks
 ```
 
