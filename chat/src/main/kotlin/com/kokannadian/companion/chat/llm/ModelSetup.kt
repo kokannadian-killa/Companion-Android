@@ -61,7 +61,9 @@ class ApprovedModelDownload internal constructor(
 /**
  * First-run setup of the on-device model: find it, or (only after the user approves a [ModelDownloadPrompt]) download it
  * with [ModelDownloader] (resume + retry, SHA-256 checked, refused on mismatch), then load it into [engine].
- * [onReady] / [onUnavailable] tell the app to switch the chat between the model and Echo; any failure leaves Echo on.
+ * [onReady] / [onUnavailable] tell the app to switch the chat to the model or back to its fallback. Only builds without
+ * the native bridge have one (Echo); in a native build a failure leaves the chat unable to reply until the model loads
+ * ([SwitchableLlmBackend] `fallbackAllowed = false` throws [ModelNotReadyException]; app/.../chat/ChatSession.kt:141-144).
  * The file lives in [dir] (app-private, no-backup); it is never bundled in the APK.
  */
 class ModelSetup(

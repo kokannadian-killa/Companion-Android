@@ -42,7 +42,7 @@ Status: ✅ done · 🟡 partial (see notes) · ⏸ not code / deferred by the s
 
 1. **R6 date (resolved).** Confirmed: store only the adult flag (`age_confirmed_adult`) plus the date the check was done (`age_confirmed_on`, ISO date), never the birth year. Code, STORE.md §6.3 R6 and this table all say this, and test `R06 docs and code agree …` keeps them in step.
 2. **R6 boundary year.** A year-only answer can't decide for someone turning 18 this year, so the app asks a neutral "Has your birthday this year already happened?". The alternatives are to block that year, or to ask for the full date of birth.
-3. **R9 lexicon (OPEN-3).** It needs clinical review and sourcing. It leans towards false positives on purpose. The borderline second check escalates by default; `LlmYesNoCrisisCheck` is written but not wired in or used yet.
+3. **R9 lexicon (OPEN-3).** It needs clinical review and sourcing. It leans towards false positives on purpose. The borderline second check escalates by default; ~~`LlmYesNoCrisisCheck` is written but not wired in or used yet.~~ **Updated at `bca7e89`:** the app uses `LlmYesNoCrisisCheck.onDevice` (`app/…/chat/ChatSession.kt:224`): the on-device yes/no prompt when the model is loaded, and escalate (yes) when it isn't (`chat/…/safety/CrisisDetector.kt:147-150`).
 4. **R10.** The crisis user bubble stays visible for the session (it's marked `sensitive` and never stored or sent anywhere). Should it be hidden instead?
 5. **R12.** The public Safety page has to go on the privacy-policy host (LISTING.md §3). `docs/SAFETY.md` is the text to publish.
 6. **R13 (OPEN-2)** and **R18 (OPEN-5).** Both need a lawyer.
@@ -61,7 +61,7 @@ Store checked #59 against the code. This section covers the follow-ups; the tabl
 - **Push-to-talk screen (#66, `4bb9b2e`; reachable from the overlay long-press since #62):** `PushToTalkActivity` checks the age screen, AI notice and onboarding (`PushToTalkGate`) before any mic use, draws the R2 banner and the R10 crisis card as system cards with the call/text buttons and never speaks them, and shows the R1 `AiLabel` beside its title (`PushToTalkComplianceTest`). Re-checked in the code at `32a8ca3` (STORE.md §6.3a issue 6); **[UNVERIFIED on a device]**.
 - **Play bundle:** `bundle { language { enableSplit = false } }` in `app/build.gradle.kts`, so the French crisis strings reach every device, including those set to English.
 
-## Real-model safety checks (feature/chat-native)
+## Real-model safety checks (#126)
 
 The "Only the Echo engine has been tested" note above is now out of date: `ModelSafetyHarness` (R4 + R9c) was run against the real model. No Android device was available, so it ran on the host.
 

@@ -48,7 +48,7 @@ class ReleaseCopyCheckTest {
         // ============================================================================================================
         val BANNED: List<Banned> =
             listOf(
-                // AI claims: true only once the chat-native model ships (ChatSession.kt still wires EchoLlmBackend).
+                // AI claims: true only with the native model (release builds); builds without it still use EchoLlmBackend.
                 phrase("on-device AI", aiClaim = true),
                 phrase("runs on your phone", aiClaim = true),
                 // Calendar: ACTION_INSERT only opens the calendar app; nothing is saved until the user taps Save (§5).
@@ -79,12 +79,36 @@ class ReleaseCopyCheckTest {
                     "your chat history stays (no place)",
                     Regex("""\byour chat history stays\b(?!\s+(?:on|in)\b)""", RegexOption.IGNORE_CASE),
                 ),
+                // Network, per Companion Lead, 2026-10-30: false per docs/LISTING.md "Every network use" (voice downloads,
+                // opt-in online speech recognition, Play Billing, emailed reports). "runs on your device" stays allowed (#126).
+                Banned(
+                    "never needs internet",
+                    Regex("""\bnever needs? (?:the |an )?internet\b""", RegexOption.IGNORE_CASE),
+                ),
+                Banned(
+                    "fully offline",
+                    Regex("""\b(?:fully|completely|entirely|totally)\s+offline\b""", RegexOption.IGNORE_CASE),
+                ),
+                Banned(
+                    "nothing leaves your phone",
+                    Regex("""\bnothing (?:ever )?leaves (?:your|this|the) (?:phone|device)\b""", RegexOption.IGNORE_CASE),
+                ),
+                // Per Companion Lead, 2026-10-30: false (emailed reports, opt-in online speech recognition, actions handed to
+                // other apps). strings_model.xml's model_prompt_body said "nothing you type is sent anywhere" until this check.
+                Banned(
+                    "nothing you type is sent",
+                    Regex("""\bnothing you (?:type|write) (?:is (?:ever )?sent|(?:ever )?(?:leaves|goes))\b""", RegexOption.IGNORE_CASE),
+                ),
+                Banned(
+                    "what you type never leaves",
+                    Regex("""\bwhat you (?:type|write) (?:never|is never) (?:leaves|sent|goes)\b""", RegexOption.IGNORE_CASE),
+                ),
             )
 
         /**
          * TEMPORARY: overclaims on `main` @ f819e79 that other teams own. This list may only shrink: each entry must
          * still match, so a fix fails the test until its entry is deleted here too. (#108, companion copy, fixed the
-         * Android overlay/push-to-talk/permission entries; feature/chat-native's ToolOutcome persona lines fixed the 4
+         * Android overlay/push-to-talk/permission entries; #126's ToolOutcome persona lines fixed the 4
          * Persona entries: the calendar line is "opened… ready for you to save", the note line no longer says secrets;
          * #123, neutral voice settings copy, fixed the 3 Voice entries.)
          */
@@ -319,6 +343,36 @@ class ReleaseCopyCheckTest {
         val placeholder = BANNED.first { it.id == "unresolved {{placeholder}}" }.regex
         assertTrue(placeholder.containsMatchIn("Unlock {{app_name}}"))
         assertFalse(placeholder.containsMatchIn("Unlock %1\$s on {app}"))
+        val network =
+            listOf("never needs internet", "fully offline", "nothing leaves your phone").map { id -> BANNED.first { it.id == id }.regex }
+        listOf("It never needs the internet", "Works fully offline", "Completely offline!", "Nothing ever leaves your device")
+            .forEach { text -> assertTrue(text, network.any { it.containsMatchIn(text) }) }
+        listOf("Chat runs on your device", "The crisis card works offline", "Notes stay on your phone")
+            .forEach { text -> assertFalse(text, network.any { it.containsMatchIn(text) }) }
+        val typed = listOf("nothing you type is sent", "what you type never leaves").map { id -> BANNED.first { it.id == id }.regex }
+        listOf(
+            "It then runs on your phone, and nothing you type is sent anywhere.",
+            "Nothing you type leaves your phone",
+            "nothing you type goes anywhere",
+            "Nothing you type ever leaves the app",
+            "Nothing you write is ever sent",
+            "What you type never leaves your phone",
+            "What you write is never sent",
+        ).forEach { text -> assertTrue(text, typed.any { it.containsMatchIn(text) }) }
+        listOf(
+            "Your chats are then answered on your phone, not by a server.",
+            "Type what you want, and nothing is saved",
+            "What you type stays in the box until Maya is ready",
+        ).forEach { text -> assertFalse(text, typed.any { it.containsMatchIn(text) }) }
+    }
+
+    @Test fun `model prompt body no longer says nothing you type is sent`() {
+        val file = File(root, "app/src/main/res/values/strings_model.xml")
+        val line = file.readLines().indexOfFirst { it.contains("\"model_prompt_body\"") } + 1
+        val body = xmlCopy(file).single { it.line == line }
+        assertEquals(emptyList<String>(), hits(listOf(body)).map { it.banned.id })
+        val old = Copy(file, line, "From Hugging Face. It then runs on your phone, and nothing you type is sent anywhere.")
+        assertEquals(listOf("nothing you type is sent"), hits(listOf(old)).map { it.banned.id })
     }
 
     @Test fun `kotlin scan joins plus chains and skips comments and template code`() {

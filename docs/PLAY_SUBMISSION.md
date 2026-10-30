@@ -16,9 +16,9 @@ How to read this:
 **As of `main` @ `71a0d7f` (PR #86 merge), 2026-10-30.** Update this table whenever a PR merges or a KO-DECISIONS item is settled. It's only right at the commit above. Sources: `git log`, `gh pr list`, the files cited, and [KO-DECISIONS.md](KO-DECISIONS.md) (C = before the closed test, P = before production).
 
 - **One row per §5 step**, plus one row per condition of the §7 item 0 hard gate (G1–G4; the same gate appears in §5 step 24 and §6). Step 7 has five code items, so it gets five rows (7a–7e).
-- **Statuses:** **Done** = merged (PR and merge commit given). **Blocked** = waits on a named KO-DECISIONS item or another team's work. **To do** = nothing blocks it except its owner. **Unclear** = the repo and GitHub don't settle it (the row says why).
+- **Statuses:** **Done** = merged (PR and merge commit given). **Done in code** = merged, but not yet run on a real arm64 phone. **Blocked** = waits on a named KO-DECISIONS item or another team's work. **To do** = nothing blocks it except its owner. **Unclear** = the repo and GitHub don't settle it (the row says why).
 - **Owner** is who acts next. A Console step can't happen before the app exists in Play Console (step 9), which isn't repeated in every row.
-- Totals: **Done 3, Blocked 26, To do 4, Unclear 1** (34 rows). G4 changed to Done on 2026-10-30 (QA, `feature/g4-license-scan`); the other rows are as of `71a0d7f`.
+- Totals: **Done 3, Done in code 1, Blocked 25, To do 4, Unclear 1** (34 rows). G4 changed to Done on 2026-10-30 (QA, `feature/g4-license-scan`); 7c changed to Done in code at `bca7e89`, and the model part of steps 12, 18 and 24 was updated at `ea894d2` (they stay Blocked on their other items); the other rows are as of `71a0d7f`.
 
 | Step or gate | Status | Evidence | Owner |
 |---|---|---|---|
@@ -30,26 +30,26 @@ How to read this:
 | 6. Final name and `applicationId` | Blocked | **C2**; `app/build.gradle.kts:123` still has `applicationId = "com.kokannadian.companion" // PLACEHOLDER` | Ko decides; Android sets it |
 | 7a. Target API 36 | Done | PR #47 (`071faa1`) | Android |
 | 7b. Report flow | Done | PR #40 (`c81c9b4`). Re-test it on the release candidate (§7 item 2) | QA (re-test) |
-| 7c. Wire the real model | Blocked | Persona's chat-native work: `app/.../chat/ChatSession.kt:113` `backend = EchoLlmBackend()`, and line 55 says "until the model download / native engine UI lands". `ModelDownloader` has no caller. [CLOSED-TEST-PLAN §4](CLOSED-TEST-PLAN.md#4-which-build-and-who-can-test): "Wire the model first" | Persona |
+| 7c. Wire the real model | Done in code (#126, `f599e3f`; #139 pending); arm64 phone run pending | **Updated at `bca7e89`:** every release build has the native model (`chat/build.gradle.kts:10-14`, `:30-38`); the user's **Download** tap starts `ModelDownloader` (`app/.../chat/ChatViewModel.kt:165-168` → `ChatSession.kt:198` → `chat/.../llm/ModelSetup.kt:115`), and replies then come from `LocalLlmBackend` (`ChatSession.kt:175-178`). ~~`ChatSession.kt:113` `backend = EchoLlmBackend()`; `ModelDownloader` has no caller.~~ [CLOSED-TEST-PLAN §4](CLOSED-TEST-PLAN.md#4-which-build-and-who-can-test): "Wire the model first". Items that wait on 7c below still need Lead to re-check them | Persona |
 | 7d. Real Play Billing gateway with the product | Blocked | Code is merged: PR #69 (`b7672ee`) and the ack retry in PR #82 (`f2a3ded`). Still needs **C11** (the build refuses `TODO_KO_full_unlock`, §6), the Console product (step 23) and G2 | Ko (C11), then Android/QA |
 | 7e. Privacy-policy link in the app | Blocked | Link built in PR #44 (`73691c9`), hidden until `-PprivacyPolicyUrl` is set. The URL waits on **C7** (hosting) and **C5** (developer name, effective date) | Ko |
 | 8. Upload key and signed AAB | Blocked | Ko makes the key off the repo (`app/build.gradle.kts:154`: no `signingConfig` on purpose). The AAB needs the final ID (**C2**); the billing AAB also needs **C11** | Ko |
 | 9. Create the app in Play Console | Blocked | Needs the account (**C3**) and the name (**C2**) | Ko |
 | 10. Privacy policy URL | Blocked | **C7** hosting; **C5** (`{{developer_name}}` and `{{effective_date}}` are still placeholders in `site/privacy.html`); **C8** retention is marked OPEN. Pages are generated: PR #65 (`8bf47b4`) | Ko |
 | 11. Ads: No | To do | Answer ready: no ads SDK ([PRIVACY.md](PRIVACY.md) Part A) | Ko |
-| 12. Sign-in details / app access | Blocked | **C14**; §3.2 is [FUTURE until the model ships] (7c, Persona) | Ko; Store updates §3.2 |
+| 12. Sign-in details / app access | Blocked | **C14**. ~~§3.2 is [FUTURE until the model ships] (7c, Persona)~~ For §3.2, the model: done in code (#126, #139 pending); arm64 phone run pending (7c) | Ko; Store updates §3.2 |
 | 13. Content rating | Blocked | **C16** (rating target). Draft answers: [LISTING.md §2](LISTING.md) | Ko |
 | 14. Target audience | Blocked | **C1** CONFLICT: Ko chose 13+, but the app's age gate (PR #59, `be2f783`) locks out under-18s | Ko, Lead |
 | 15. Data safety | Blocked | **C9** (emailed reports) and **C8** (retention); [DATA_SAFETY.md](DATA_SAFETY.md); deletion questions answered in DATA_SAFETY §8 (no account-deletion URL needed) | Ko |
 | 16. Advertising ID: No | To do | Answer ready: no `AD_ID` in the merged manifest (§0) | Ko |
 | 17. Remaining declarations | To do | Answers in step 17 and §3.1; Console wording **[CONSOLE?]** | Ko |
-| 18. Foreground-service declaration | Blocked | **C13** (ship the overlay). Then close or accept the §1 GAPs and record the §1.6 video (§7 item 5) | Ko (C13). Video: **QA**, recorded from a real phone run once Persona's chat-native work lands (7c), with **Art** supplying the title card (per Companion Lead, 2026-10-30) |
+| 18. Foreground-service declaration | Blocked | **C13** (ship the overlay). Then close or accept the §1 GAPs and record the §1.6 video (§7 item 5) | Ko (C13). Video: **QA**, recorded from a real phone run (7c: the model: done in code (#126, #139 pending); arm64 phone run pending), with **Art** supplying the title card (per Companion Lead, 2026-10-30) |
 | 19. Listing copy | Blocked | Copy now claims only built features: PR #86 (`71a0d7f`). Still has placeholders: **C2** (`{{app_name}}`), **C4** (`{{contact_email}}`), **C7** (`{{privacy_url}}`). A French listing is optional (**P16**) | Ko; Store updates the copy |
 | 20. Graphics and AI label | Blocked | Art's screenshot recapture: [LISTING §1.7](LISTING.md) says to re-shoot frame 01 from the real build, and the committed PNGs still have the old captions ([CAPTIONS.md](store-assets/screenshots/CAPTIONS.md)). Also **C15** (re-render Maya), **P2** (art for the other three companions), **P1** (rights to the art), and the AI label (§3.3, §7 item 7) | Art; Ko (C15, P1, AI label) |
 | 21. Category and contact email | Blocked | **C4** (must match `REPORT_EMAIL`) | Ko |
 | 22. Internal test | Blocked | Needs a signed AAB (step 8, **C2**) and the app (step 9) | Ko |
 | 23. In-app product | Blocked | **C10** price, **C11** product ID, **C12** trial; a billing AAB must be uploaded first | Ko |
-| 24. Closed test | Blocked | The real model (7c, Persona; [CLOSED-TEST-PLAN §8](CLOSED-TEST-PLAN.md#8-before-day-0-checklist)); the billing build (**C11**) with licence testers; app setup complete (**C5–C9**); adults only until **C1** | Ko; Persona (7c) |
+| 24. Closed test | Blocked | ~~The real model (7c, Persona)~~ 7c, the model: done in code (#126, #139 pending); arm64 phone run pending ([CLOSED-TEST-PLAN §8](CLOSED-TEST-PLAN.md#8-before-day-0-checklist)); the billing build (**C11**) with licence testers; app setup complete (**C5–C9**); adults only until **C1** | Ko; QA (7c arm64 phone run) |
 | 25. Apply for production | Blocked | 14 continuous days of closed testing (step 24) and gates G1–G4 | Ko |
 | 26. Production release | Blocked | Production approval (step 25) | Ko |
 | G1. Real Play Billing gateway in the uploaded AAB | Blocked | Code is in `main` (PR #69, #82). A default build still uses `UnavailableBillingGateway` (§6 table). Needs `-PplayBilling=true` with the real ID (**C11**) | Ko (C11), Android |
@@ -252,7 +252,7 @@ Before filing: run QA's steps on a device (once PR #54 merges) as the evidence f
 
 | Requirement | Our answer | Status |
 |---|---|---|
-| Prevent restricted content | PG-13 [CONTENT_POLICY.md](CONTENT_POLICY.md), persona deflections, the `:chat` safety filter (`KeywordReplySafety`) and the PG-13 test suites (`chat/src/test/.../pg13/`) | Partly built (re-checked at `be2f783`): `KeywordReplySafety`, plus PR #59's `SelfHarmOutputFilter` and `AiHonesty`, review every reply in `ChatController.runTurn`, and none can be switched off. They're keyword-based, and the real model isn't wired yet (§0; [LISTING.md §1.1](LISTING.md)). Crisis handling, the AI notices and the age screen: STORE.md §6.3a |
+| Prevent restricted content | PG-13 [CONTENT_POLICY.md](CONTENT_POLICY.md), persona deflections, the `:chat` safety filter (`KeywordReplySafety`) and the PG-13 test suites (`chat/src/test/.../pg13/`) | Partly built (re-checked at `be2f783`): `KeywordReplySafety`, plus PR #59's `SelfHarmOutputFilter` and `AiHonesty`, review every reply in `ChatController.runTurn`, and none can be switched off. They're keyword-based, and ~~the real model isn't wired yet~~ the real model runs in release builds since #126 (7c; [LISTING.md §1.0](LISTING.md#10-release-gate-read-first)). Crisis handling, the AI notices and the age screen: STORE.md §6.3a |
 | In-app report, without leaving the app | Long-press or ⋮ on any AI reply, then **Report this reply**; also Settings › Safety & reports ([REPORTING.md §4–5](REPORTING.md)) | **Built** (PR #40, `c81c9b4`; §0). Re-check it on the release candidate before filing |
 | Use reports to inform filtering | The triage loop in [REPORTING.md §7](REPORTING.md) | Process only |
 | Whether "report to developers" can be a user-sent email | [REPORTING.md §1 and §10](REPORTING.md) | **[UNVERIFIED reading]** |
@@ -361,7 +361,7 @@ Draft answers for steps 11–18, with live Help quotes, the two C1 variants and 
 
 19. **Copy:** use [LISTING.md §1](LISTING.md), and respect its **release gate**: no claims for unbuilt features.
 20. **Graphics:** upload the icon, feature graphic and screenshots ([STORE.md §4](STORE.md)). Tick the **AI label** on each (§3.3) **[KO]**.
-21. **Category and contact email:** **[DECISION]** the store category and tags are **C19** ([KO-DECISIONS](KO-DECISIONS.md#1-before-the-closed-test-19-items); suggestion Productivity, [RUNBOOK §3.1](PLAY-CONSOLE-RUNBOOK.md#31-store-settings-category-tags-contact-details); [PC/9859673](https://support.google.com/googleplay/android-developer/answer/9859673?hl=en)). The contact email (C4) must match `REPORT_EMAIL` ([REPORTING.md §11](REPORTING.md), decision 1).
+21. **Category and contact email:** **[DECISION]** the store category and tags are **C19** ([KO-DECISIONS](KO-DECISIONS.md#1-before-the-closed-test-20-items); suggestion Productivity, [RUNBOOK §3.1](PLAY-CONSOLE-RUNBOOK.md#31-store-settings-category-tags-contact-details); [PC/9859673](https://support.google.com/googleplay/android-developer/answer/9859673?hl=en)). The contact email (C4) must match `REPORT_EMAIL` ([REPORTING.md §11](REPORTING.md), decision 1).
 
 ### F. Releases
 

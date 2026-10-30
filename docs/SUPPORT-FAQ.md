@@ -23,6 +23,21 @@ It needs a 64-bit phone: the app is built for 64-bit phones only.
      chat/build.gradle.kts llama.cpp 64-bit only (docs/BUILD-ABIS.md). Onboarding pages:
      app/.../onboarding/OnboardingContent.kt, OnboardingScreen.kt; age question: docs/SAFETY.md "Age". -->
 
+### Why does my companion need a download before it can chat?
+
+Your companion's replies come from an AI chat model that runs on your device, so your chats aren't sent to a server to get a reply. The model is a one-time download of about 1.1 GB from Hugging Face. It starts only when you tap **Download** on the card in the chat, and Wi-Fi is recommended (on mobile data, the card warns you first). Until it's done, your companion can't reply to messages. If the download stops, it picks up where it left off. After that, chatting works without an internet connection.
+
+If your copy shows a "Test build" notice, it has no AI model: its replies are a placeholder.
+
+<!-- Sources (re-checked at a760f76): release builds always have the on-device model (chat/build.gradle.kts:10-14,
+     :30-38). Card: app/.../chat/ModelSetupCard.kt:97-122, app/src/main/res/values/strings_model.xml:7-14 (size,
+     "from Hugging Face", Wi-Fi recommended, mobile-data warning); download only from the tap
+     (app/.../chat/ChatViewModel.kt:166-168; chat/.../llm/ModelSetup.kt:24, :90-99); size chat/.../llm/ModelCatalog.kt:29;
+     resume ModelDownloader.kt:33-43, ModelSetup.kt:76-77, strings_model.xml:18-20; held until loaded
+     chat/.../llm/ChatReadiness.kt:21-22, app/.../chat/ChatSubmitPolicy.kt:16-21 (crisis messages still get the crisis card); replies on
+     the phone: ChatSession.kt:175-178, chat/src/main/cpp/llama_bridge.cpp:6 (docs/DATA_SAFETY.md §5). "Test build":
+     ComplianceCopy.kt:19 PLACEHOLDER_NOTICE (debug builds without the native model, docs/TEST_APK.md). -->
+
 ## Permissions
 
 ### Which permissions does the app ask for, and why?
@@ -36,7 +51,7 @@ It needs a 64-bit phone: the app is built for 64-bit phones only.
 | Microphone | Only to hear you when you talk instead of typing. | The first time you tap **Mic** in the chat (or press the talk button after long-pressing your companion on the home screen), or tap **Allow microphone** in **Settings › Voice**. |
 | Run at startup | After your phone restarts, the app re-sets the reminders saved on your phone, because Android clears them on restart. | Nothing to approve. |
 | Set alarms | Lets the app ask your clock app to set an alarm or timer for you. | Nothing to approve; you still approve each alarm or timer in the app. |
-| Internet | Only to download optional voices when you ask. The app never sends your chats over the internet. Buying the full version goes through Google Play, and links you tap open in the Play Store or your browser. If you turn on online speech recognition (off by default), your phone's speech service may send what you say to its provider. | Nothing to approve. |
+| Internet | Only to download the chat model and optional voices when you ask. The app never sends your chats over the internet. Buying the full version goes through Google Play, and links you tap open in the Play Store or your browser. If you turn on online speech recognition (off by default), your phone's speech service may send what you say to its provider. | Nothing to approve. |
 
 You can change any of these later in Android **Settings › Apps › {{app_name}}**, or in the app under **Settings › Permissions**. If you say no, typing and chatting still work.
 
@@ -46,8 +61,8 @@ You can change any of these later in Android **Settings › Apps › {{app_name}
      RECEIVE_BOOT_COMPLETED, com.android.alarm.permission.SET_ALARM; USE_EXACT_ALARM deliberately not declared);
      voice/src/main/AndroidManifest.xml (RECORD_AUDIO); chat/src/main/AndroidManifest.xml (INTERNET, "needed ONLY by
      ModelDownloader"; the Piper voice downloads also use it, docs/PRIVACY.md Part B §2 and §5).
-     Internet: the AI model download is not wired in the current build (PRIVACY.md §2 [FUTURE]), so only voices are
-     mentioned. Billing, links and online recognition aren't the app's own connections: docs/LISTING.md §2 "Every network use".
+     Internet: the chat model download (release builds, only after the user taps Download; docs/DATA_SAFETY.md §5,
+     re-checked at a760f76) and voices. The INTERNET comment was updated at bca7e89 to say so. Billing, links and online recognition aren't the app's own connections: docs/LISTING.md §2 "Every network use".
      Notification/exact-alarm copy: app/.../permissions/PermissionCopy.kt; ask-once on first reminder:
      actions/.../tools/SetReminderTool.kt:182. Mic: ChatScreen.kt MicButton (NEEDS_PERMISSION -> permission request,
      granting starts listening), VoiceController.kt:186-197, PushToTalkSession/PushToTalkActivity,
@@ -58,19 +73,19 @@ You can change any of these later in Android **Settings › Apps › {{app_name}
 
 ### What is the home-screen companion?
 
-If you turn it on, your companion walks along the bottom of your screen while you use your phone. Tap her to chat, double-tap for options, or drag her anywhere. It's off unless you turn it on (**Settings › Permissions** or during setup). She never listens from the home screen: long-press her to open voice chat in the app.
+If you turn it on, your companion walks along the bottom of your screen while you use your phone. Tap your companion to chat, double-tap for options, or drag it anywhere. It's off unless you turn it on (**Settings › Permissions** or during setup). Your companion never listens from the home screen: long-press it to open voice chat in the app.
 
-### Why is there a notification while she's on my home screen?
+### Why is there a notification while my companion is on the home screen?
 
 Android requires a visible notification while an app keeps something on screen over other apps. It reads "… is on your home screen" with **Hide** and **Stop** buttons. It's a quiet, low-priority notification.
 
-### How do I hide or stop her?
+### How do I hide or stop the home-screen companion?
 
-- **Hide for now:** tap **Hide** in the notification, or double-tap her and choose **Hide**. Tap **Show** in the notification to bring her back.
-- **Stop:** tap **Stop** in the notification, double-tap her and choose **Stop**, or drag her onto the **×** that appears at the bottom of the screen. She stays off until you turn her back on.
+- **Hide for now:** tap **Hide** in the notification, or double-tap your companion and choose **Hide**. Tap **Show** in the notification to bring your companion back.
+- **Stop:** tap **Stop** in the notification, double-tap your companion and choose **Stop**, or drag it onto the **×** that appears at the bottom of the screen. It stays off until you turn it back on.
 - **Turn it off for good:** switch off **Show … on your home screen** in **Settings › Permissions**, or turn off **Display over other apps** for {{app_name}} in Android settings.
 
-She pauses while the app itself is open. After your phone restarts she stays off the home screen until you open {{app_name}} again.
+Your companion pauses while the app itself is open. After your phone restarts it stays off the home screen until you open {{app_name}} again.
 
 <!-- Sources: app/.../overlay/OverlayCopy.kt (PAGE_BODY, EXPLAIN_LISTENING, STATE_ON "pauses while this app is open",
      NOTE_REBOOT, TOGGLE_LABEL); app/src/main/res/values/strings_overlay.xml (overlay_notification_title,
@@ -120,19 +135,19 @@ On Android 12 and newer, an app needs your OK to set alarms that go off at an ex
 
 ### How do I talk instead of typing?
 
-In the chat, tap **Mic**, talk, then tap **Done** to send. The first time, Android asks for the microphone. From the home screen, long-press your companion to open the talk screen, then hold the button while you talk. The microphone is only on while you're talking to her.
+In the chat, tap **Mic**, talk, then tap **Done** to send. The first time, Android asks for the microphone. From the home screen, long-press your companion to open the talk screen, then hold the button while you talk. The microphone is only on while you're talking to your companion.
 
-### Can she speak her replies?
+### Can my companion read replies aloud?
 
-Yes. **Speak replies** in **Settings › Voice** is on by default. She uses your phone's own text-to-speech voice, with nothing to download. If your phone has no text-to-speech engine, she replies in text only.
+Yes. **Speak replies** in **Settings › Voice** is on by default. It uses your phone's own text-to-speech voice, with nothing to download. If your phone has no text-to-speech engine, your companion replies in text only.
 
 ### What are the downloadable voices?
 
 In **Settings › Voice** you can download extra, more natural voices (Piper voices; for example "Kristin (US English)", "LJ (US English)" and "Cori (UK English)"). Each is about 64–115 MB, plus a small pronunciation dictionary (about 3.6 MB) the first time. Nothing downloads until you tap **Download** and confirm. Every file is checked before use and deleted if it doesn't match. You can **Remove** a voice at any time.
 
-### She says she can't hear me. Why?
+### My companion says it can't hear me. Why?
 
-Speech is turned into text on your phone. If your phone has no on-device speech recognizer, she'll tell you, and typing works just as well. You can choose to turn on **Allow online speech recognition** in **Settings › Voice**. It's off by default, and when it's on, your audio may be sent to your phone's speech provider (for example Google) to turn it into text. If your phone has no speech recognizer at all, voice input isn't available, but typing is.
+Speech is turned into text on your phone. If your phone has no on-device speech recognizer, the app tells you, and typing works just as well. You can choose to turn on **Allow online speech recognition** in **Settings › Voice**. It's off by default, and when it's on, your audio may be sent to your phone's speech provider (for example Google) to turn it into text. If your phone has no speech recognizer at all, voice input isn't available, but typing is.
 
 <!-- Sources: app/.../chat/ChatScreen.kt:293-313 (MicButton "Mic"/"Done", NEEDS_PERMISSION -> request),
      ChatVoiceBridge.kt (transcript sent as a message; replies read with sayReply); overlay: OverlayCopy
@@ -140,7 +155,8 @@ Speech is turned into text on your phone. If your phone has no on-device speech 
      voice/.../VoiceSettings.kt:6 speakReplies = true, :17 allowOnlineRecognition = false;
      voice/.../settings/VoiceSettingsSection.kt ("Speak replies", "Allow online speech recognition", disclosure "Audio may
      be sent to your phone's speech provider (e.g. Google) to turn it into text.", "System voice: Your phone's
-     text-to-speech. Nothing to download.", "This phone has no text-to-speech engine, so she can only reply in text.");
+     text-to-speech. Nothing to download."; NO_TTS at :186, shown at :126:
+     "This phone has no text-to-speech engine, so replies are shown as text only.");
      voice/.../piper/PiperVoiceCatalog.kt:99,121,143 (names), sizes 63_531_507 / 114_199_139 / 114_219_480, dictionary
      3_618_488; SHA-256 check text in the download dialog; voice/.../SpeechInputPolicy.kt:32-37 (ONLINE_RECOGNITION_OFF,
      NO_RECOGNIZER messages). -->
@@ -195,7 +211,8 @@ On your phone only. Your messages aren't sent to us or to any AI server. In this
   - **Reminders and notes:** **Settings › Reminders & Notes**, then **Cancel** a reminder or **Delete** a note (you confirm each one).
   - **Saved reports:** **Settings › Safety & reports**, then **Delete** or **Delete all reports**. Saved reports are also deleted automatically after 90 days.
   - **Downloaded voices:** **Settings › Voice › Remove**.
-- **Everything at once:** Android **Settings › Apps › {{app_name}} › Storage › Clear storage**. This deletes all the app's data, including settings, reminders, notes, reports, downloaded voices and your age answer.
+  - **The chat model:** there's no separate remove button yet; use **Clear storage** or uninstall (below).
+- **Everything at once:** Android **Settings › Apps › {{app_name}} › Storage › Clear storage**. This deletes all the app's data, including settings, reminders, notes, reports, downloaded voices, the chat model and your age answer.
 - **Uninstall** the app. Android deletes all of its data. The app is left out of cloud backups and device-to-device transfers, so nothing comes back if you reinstall.
 
 Alarms and timers you set, and calendar events you filled in and saved, live in your clock and calendar apps; delete them there. Reports you emailed to us: write to {{contact_email}} to have them deleted. Your purchase stays with your Google account.

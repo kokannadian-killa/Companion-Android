@@ -13,10 +13,17 @@ storage and verifies size + SHA-256 before use. `*.gguf` is git-ignored.
 | File | `qwen2.5-1.5b-instruct-q4_k_m.gguf` |
 | Size | 1,117,320,736 bytes (~1.1 GB) |
 | SHA-256 | `6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e` |
-| Licence | Apache-2.0: OK for the paid app with attribution |
+| Licence | Apache-2.0 (model card `license: apache-2.0`; `LICENSE` "Copyright 2024 Alibaba Cloud", no `NOTICE`; re-checked 2026-10-30 at rev `91cad51`): OK for the paid app with attribution. The app doesn't redistribute the weights (Hugging Face serves them), but the in-app licences list credits it anyway (`qwen` row) |
 | Prompt format | ChatML (`ChatTemplate.CHATML`), tools via Qwen's `<tools>` block / `<tool_call>{...}</tool_call>` |
 
 Source: https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF
+
+## Licences and data flow at a glance (re-checked at `a760f76`)
+
+- **What ships in the APK** (native release build): `libcompanion_llama.so` (our bridge + llama.cpp `b11887`, MIT) and the NDK runtimes it needs, `libc++_shared.so` and (arm64) `libomp.so` (Apache-2.0 WITH LLVM-exception). All three are in the in-app licences list; see [LICENSE-NOTES](../LICENSE-NOTES.md) and [NOTICES-REVIEW §3b](NOTICES-REVIEW.md).
+- **What's downloaded:** only the GGUF above, from the pinned Hugging Face URL, after the user taps Download. The request carries a generic User-Agent and `Range`, nothing else; Hugging Face sees the IP ([DATA_SAFETY §5](DATA_SAFETY.md), KO-DECISIONS C20).
+- **What never leaves the phone:** the chat. Inference is `LocalLlmBackend` → JNI → llama.cpp, with no network code (`chat/src/main/cpp/llama_bridge.cpp:6`).
+- **Removing it:** no in-app control yet; Clear storage or uninstall (KO-DECISIONS L9).
 
 ## Is Qwen2.5-3B-Instruct Apache-2.0? **No.**
 
@@ -59,7 +66,7 @@ calling Echo, and `ChatController` answers "I can't reply yet: my chat model isn
 that again once I'm ready." Push-to-talk tells the user nothing was sent; a spoken message in the chat moves into
 the input box. `scripts/verify-native.sh` runs the whole verify gate with the bridge built.
 
-## First-run download and wiring (feature/chat-native)
+## First-run download and wiring (#126)
 
 - `ChatSession` owns one `ModelSetup` (chat `llm/ModelSetup.kt`) with `LlamaCppEngine` and
   `ModelDownloader(userAgent = ModelDownloader.userAgent(BuildConfig.VERSION_NAME))`.

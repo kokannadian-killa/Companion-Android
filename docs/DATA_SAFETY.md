@@ -10,6 +10,8 @@ Status: **DRAFT**, 2026-10-29. First based on `main` @ `e75ca0b`; audio row upda
 
 **Deletion questions checked live at `c1bb4d6` (2026-10-30):** §8. No answer changes. No account-deletion URL is needed.
 
+**Model download re-checked at `a760f76` (2026-10-30, after #126 and the release-native default):** §1, §3 (Location and Device IDs rows), §5 (rewritten from the code, a live request and the Play and Hugging Face pages read today), §6, §7 item 5 and §8. **No answer changes**: the download sends no user data, so it is still "not collected, not shared". The one open reading (IP seen by the file host) is now [KO-DECISIONS](KO-DECISIONS.md) **C20**.
+
 Sources:
 - [Provide information for Google Play's Data safety section (answer/10787469)](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en) ("DS help" below)
 - [User Data policy (answer/10144311)](https://support.google.com/googleplay/android-developer/answer/10144311?hl=en)
@@ -38,7 +40,7 @@ Labels:
 
 | | **Form A: current build** (echo chat, no download, no voice, no reports) | **Form B: v1 release** (model download, push-to-talk, emailed reports) |
 |---|---|---|
-| When | Only if an internal or closed test track ships the current `main` (`5ded447`) as-is | Production submission |
+| When | Only if an internal or closed test track ships the current `main` (`5ded447`) as-is. **Update (`a760f76`): no Play build is Form A any more.** Every release task builds the on-device model (`chat/build.gradle.kts:10-14`, `:38`; `-Pcompanion.chat.native=false` fails a release build, `:30-37`), and reports and push-to-talk are merged. Only debug "placeholder" builds (sideloaded test APKs, docs/TEST_APK.md) still have no model download, and they aren't uploaded | Production submission, **and any closed or internal test track** (the release build) |
 | Collects or shares required data types? | **No** | **Yes**: one optional type, for emailed reports only (§3) |
 
 Form A is straightforward. The app transmits no user data. **Update (`b75c47b`):** its only network calls of its own are the user-approved Piper voice downloads (§5b, no user data); Play Billing goes through the Play Store app, store and web links open other apps, and opt-in online speech recognition is a system service (§7 item 4). Full list with sources: [LISTING.md §2](LISTING.md), "Every network use", and `RECORD_AUDIO` is now requested when the user taps Mic (PR #34), with speech-to-text on the device by default (audio row below). Re-checked at `5ded447`: PR #21 adds no network code; its only reachable piece is the after-boot re-arm of an empty reminder file and two on-device preference flags. Answer **"No"** to the first question; the encryption and deletion questions are then skipped. The rest of this file is **Form B**.
@@ -62,8 +64,8 @@ Form A is straightforward. The app transmits no user data. **Update (`b75c47b`):
 | **App info and performance › Diagnostics / Other app performance data** | **Yes**, *only via emailed reports* (if the report includes app and model version) | No | REPORTING.md §3 includes app version, model id and safety outcome. If only version strings are sent, this could be argued as not user data **[UNVERIFIED]**. Cautious: Yes, optional. |
 | **Audio › Voice or sound recordings** | **No** | No | **Updated for PR #26 (`a40f76c`).** By default, push-to-talk audio goes **only** to the on-device recognizer and never leaves the device. Only if the user turns on **"Allow online speech recognition"** (`VoiceSettings.allowOnlineRecognition`, DataStore key `allow_online_recognition`, **off by default**) can the system speech service be used, and then only when there's no on-device recognizer or it lacks the language. In that case audio may leave the device, but it's sent by the system speech service (not our app or an SDK in our app) under that provider's terms, after an on-screen disclosure. Our code never receives or sends raw audio. **[UNVERIFIED]** whether Play would treat the opt-in route as collection; the default build sends nothing. **Re-checked at `b75c47b` (PR #34 wired the mic into chat):** tap **Mic** to start and **Done** to finish (or the recognizer's own end-of-speech); `RECORD_AUDIO` is requested on the first Mic tap or from Settings › Voice. The routing and defaults are unchanged, so the answer stays **No**. |
 | **Messages › Other in-app messages** (normal chatting) | **No** | No | On-device inference only. Not transmitted. |
-| **Location › Approximate** (via IP at the download host) | **No** **[UNVERIFIED]** | No | Our app doesn't collect or use the IP. The download host sees it as part of any HTTPS connection, and we never infer location. See §5. |
-| **Device or other IDs** | **No** | No | No IMEI, Android ID, advertising ID or install ID is read or sent. Downloads send a generic User-Agent, `CompanionApp/<versionName>` (PR #37), with no device model or Android version. |
+| **Location › Approximate** (via IP at the download host) | **No** **[UNVERIFIED]**, Ko decides (**C20**) | No | Our app doesn't collect or use the IP. The download host (Hugging Face and its CDN, for the model and voices; GitHub for CMUdict) sees it as part of any HTTPS connection, and we never infer location. See §5. |
+| **Device or other IDs** | **No** | No | No IMEI, Android ID, advertising ID or install ID is read or sent. Downloads send a generic User-Agent, `CompanionApp/<versionName>` (PR #37), with no device model or Android version. The model download passes the app's version (`ChatSession.kt:174`; `versionName` is `<base>+<git sha>`, `app/build.gradle.kts:127`), which is the same for every install of a build, so it identifies the build, not the user (§5). |
 | **App info and performance › Crash logs** | **No** | No | No crash reporter SDK. |
 | **App activity › App interactions / In-app search history** | **No** | No | No analytics. |
 | **App activity › Installed apps** | **No** | No | **Changed reasoning (PR #21):** `open_app` now reads the list of launcher apps (`<queries>` MAIN/LAUNCHER, not `QUERY_ALL_PACKAGES`) to match a name. It's used in memory on the device and never sent, so under "only processed locally … does not need to be disclosed" it isn't collected. **#71 (`get_app`, checked at `32a8ca3`):** also checks whether one named package has a launcher entry (`getLaunchIntentForPackage`, through the same `<queries>`); no new permission, nothing stored about installed apps. |
@@ -124,12 +126,38 @@ Reminder notifications are posted by the app itself through Android's notificati
 
 ## 5. Model download requests (how they're treated)
 
-- The download is a user-started HTTPS GET to Hugging Face (huggingface.co, redirected to its CDN, e.g. `us.aws.cdn.hf.co`).
-- The app sends no user data in it. The host sees the IP and a generic User-Agent (`CompanionApp/<version>`; `ModelDownloader` isn't called yet at `b75c47b`. **feature/chat-native** calls it, only after the user taps Download on the size / Wi-Fi prompt, with the same User-Agent and `Range` when resuming, and nothing else), which are inherent to any HTTP request.
-- **Answer: not declared.** DS help defines collection as data your app transmits off the device; here the app transmits nothing beyond the request itself. Sharing means transferring user data *your app collected* to a third party, and we collect none.
-- **[UNVERIFIED]**: Play has no FAQ that explicitly covers "IP address seen by a third-party file host for a static download". The closest note says IP-*inferred* location must be disclosed, which we don't do.
-- If a reviewer disagrees, the fallback is to declare **Location › Approximate location: Shared, optional, App functionality, ephemeral**.
-- Hosting the model ourselves wouldn't change this.
+Re-checked at `a760f76` (2026-10-30). Code paths are under `chat/src/main/kotlin/com/kokannadian/companion/chat/llm/` unless another path is given.
+
+**What the code does**
+
+| Fact | Code |
+|---|---|
+| Only release (on-device model) builds can download it. Debug "placeholder" builds report `Unavailable` and never show the prompt | `chat/build.gradle.kts:10-14`, `:38`, `:60` (`BuildConfig.CHAT_NATIVE`); `app/.../chat/ChatSession.kt:173` (`engineAvailable = nativeCompiledIn && …`); `ModelSetup.kt:94`, `:117-119` |
+| Opt-in: nothing downloads on its own. App start only loads a file that's already there | `ModelSetup.kt:24`, `:90-99`; `ChatSession.kt:247` ("never downloads by itself") |
+| The download starts only from the user's **Download** tap on the chat card, which shows size, model name, licence and "Hugging Face" (`strings_model.xml:9`). The approval is single-use | `app/.../chat/ModelSetupCard.kt:97`, `:119` (Download), `:122` (Not now); `app/.../chat/ChatViewModel.kt:166-168`; `ModelSetup.kt:54-59`, `:113-115` |
+| Wi-Fi is **recommended, not required**. On a metered network (or when unknown) the card warns about mobile data | `app/.../chat/ChatViewModel.kt:163`, `:183-189`; `ModelSetupCard.kt:98-106`; `app/src/main/res/values/strings_model.xml:11-12` |
+| One URL, pinned to a commit: `https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/91cad51170dc346986eccefdc2dd33a9da36ead9/qwen2.5-1.5b-instruct-q4_k_m.gguf`, 1,117,320,736 bytes, SHA-256 `6a1a2eb6…407e` | `ModelCatalog.kt:23`, `:27-30` |
+| HTTPS only. Redirects are followed. `targetSdk` 36 with no `networkSecurityConfig` or `usesCleartextTraffic` anywhere, so Android blocks cleartext HTTP by default | `ModelDownloader.kt:93-94`; `app/build.gradle.kts:125`; `rg networkSecurityConfig\|usesCleartextTraffic` finds nothing outside docs |
+| Request headers set by the app: `User-Agent: CompanionApp/<versionName>` (letters, digits and `.+-_` only, at most 40 chars, else `unknown`) and, when resuming, `Range: bytes=<n>-`. Nothing else: no cookies (no `CookieHandler` is installed), no query parameters, no body, no IDs. Android's `HttpURLConnection` adds only its standard transport headers (Host, Connection, Accept-Encoding) **[UNVERIFIED: not captured on a device]** | `ModelDownloader.kt:82-86`, `:95`, `:98`; `ChatSession.kt:174` (passes `BuildConfig.VERSION_NAME`) |
+| Timeouts 15 s connect, 30 s read; any non-2xx status fails | `ModelDownloader.kt:96-97`, `:100` |
+| Resume: writes `<file>.part`; a short read keeps it; the next attempt sends `Range`; if the server ignores `Range` (200 instead of 206) it starts over | `ModelDownloader.kt:33-43`, `:57-58`, `:101` |
+| 3 attempts with backoff (2 s × n²). A checksum failure isn't retried | `ModelSetup.kt:76-77`, `:122-141` |
+| Checksum: size and SHA-256 must match, else the `.part` is deleted and the file is never loaded; only then is it renamed into place. An existing complete file is re-verified before reuse | `ModelDownloader.kt:32`, `:59-64` |
+| Storage: app-private `noBackupFilesDir/models/` (not in cloud backup or device transfer) | `app/.../chat/ChatSession.kt:170`; `ModelSetup.kt:61-65` |
+| Removal: no in-app control. `unload()` frees memory but keeps the file; Clear storage or uninstall deletes it (§8, **L9**) | `ModelSetup.kt:147-153` |
+| **Chat content never leaves the phone for a reply.** Once loaded, replies come from `LocalLlmBackend` → `LlamaNative` (JNI) → `llama_bridge.cpp`, which says "No network I/O anywhere" and includes only `jni.h`, `android/log.h`, the C++ standard library and `llama.h`. llama.cpp is built without `common`, server, tools or OpenSSL. The only network code in `:chat` is `ModelDownloader`, and it sends only the request above | `ChatSession.kt:175-178`; `LocalLlmBackend.kt:13-34`; `LlamaNative.kt:9-16`; `chat/src/main/cpp/llama_bridge.cpp:6-15`; `chat/src/main/cpp/CMakeLists.txt:16-28`; `ModelDownloader.kt:14`. Also: `nm -D --undefined-only` on `libcompanion_llama.so` (arm64, from a native debug build with the same `CMakeLists.txt`) lists no `socket`, `connect`, `getaddrinfo`, `send`/`recv`, curl or SSL symbol |
+
+**What the host sees (live check, 2026-10-30 07:31 UTC-6)**
+- `curl -sI` of the pinned URL: `HTTP/2 302` to `https://us.aws.cdn.hf.co/xet-bridge-us/…?…user_id=public&X-Xet-Cas-Uid=public&xip=…` (a signed CDN link generated by Hugging Face; the app adds none of these parameters). Headers include `x-repo-commit: 91cad51170dc346986eccefdc2dd33a9da36ead9`, `x-linked-size: 1117320736`, `x-linked-etag` (the SHA-256) and `accept-ranges: bytes`; a `Range` request to the CDN returned `206`. What `xip` holds is **[UNVERIFIED]** (it may encode the client IP); the CDN host may vary by region **[UNVERIFIED]**.
+- So Hugging Face (huggingface.co) and its CDN receive the phone's **IP address**, the file requested, the time, the TLS handshake and the generic User-Agent. No account or cookie: the app never signs in to Hugging Face.
+- Hugging Face's privacy policy ([huggingface.co/privacy](https://huggingface.co/privacy), "Effective Date: March 28, 2023", read 2026-10-30): *"The Company automatically records information from your use of the Services such as: information about your Use of the Services, your session (date, location), your IP address, information from cookies, especially your login information, your preferences, information about your device: type, model, version, operating system, browser"*; *"The Company and its servers are located in the United States."*; kept *"as long as necessary to deliver the Services…"*. We don't receive these logs.
+
+**How Play's definitions apply** (DS help, [answer/10787469](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en), re-read 2026-10-30)
+- *"'Collect' means transmitting data from your app off a user's device."* The app transmits only the request (URL, User-Agent, `Range`). None of it is user data: the URL and User-Agent are the same for every user of a build. We, the first party, receive nothing.
+- *"User data accessed by your app that is only processed locally on the user's device and not sent off device does not need to be disclosed."* That covers the chat: typed text and replies are processed only by the on-device model (table above).
+- *"'Sharing' refers to transferring user data collected from your app to a third party."* We collect nothing here, so there's nothing to share. The download also happens only on *"a specific user-initiated action"* (the Download tap, which names Hugging Face), one of the listed sharing exemptions.
+- The IP address: DS help says *"Approximate location that is inferred, such as via IP address or Access Point Name, must be disclosed here."* We never infer location. But Hugging Face's policy says it records the IP and "session (date, location)". Play's libraries note says SDK data counts *"irrespective of whether data is transmitted to you or a third-party server"*, but the downloader is our own code, not an SDK, and no FAQ covers "IP seen by a third-party static-file host" **[UNVERIFIED]**.
+- **Answer: not declared (recommended), Ko decides: [KO-DECISIONS](KO-DECISIONS.md) C20.** Fallback if Ko or a reviewer reads it the other way: **Location › Approximate location: Shared, optional, App functionality, ephemeral** (the same answer then covers the Piper voice and CMUdict downloads, §5b). Hosting the model ourselves wouldn't change the reading: our host would see the IP too.
 
 ## 5b. Piper voice downloads (PR #37, merged as `f81fc0f`)
 
@@ -201,7 +229,7 @@ in-app push-to-talk). The transcript becomes a normal chat message on the device
 
 - Adding any SDK (analytics, crash reporting, ads, Firebase, Play Integrity, etc.), a direct HTTPS report submit (REPORTING.md §1 fallback), cloud STT or TTS of our own, or accounts.
 - Changing the "Allow online speech recognition" default (`allow_online_recognition`) to on, or removing the setting: no form change under our reading, but it does change privacy policy §1.
-- Making voice or model downloads automatic, or sending anything with them beyond the file request (e.g. an install ID, usage stats or a custom header with user info). A cloud TTS voice would also change the answers.
+- Making voice or model downloads automatic, or sending anything with them beyond the file request (e.g. an install ID, usage stats or a custom header with user info). A cloud TTS voice would also change the answers. Same for a cloud or "hybrid" chat model, or a model host that needs a sign-in or token.
 - Changing report contents (REPORTING.md §3). Keep §3 of this file in sync.
 - Syncing or backing up reminders or notes to any server (including adding cloud backup), sending the installed-apps list to a server, or using a cloud model that receives reminder or note text.
 
@@ -211,7 +239,7 @@ in-app push-to-talk). The transcript becomes a normal chat message on the device
 2. **Encryption-in-transit badge** for email: depends on the mail providers. Recommend **No** unless confirmed.
 3. **Email address** and **app-version diagnostics** inside reports: declared cautiously.
 4. **Opt-in online speech recognition audio** ("Allow online speech recognition", off by default): not declared, because it's sent by a system service rather than our app or its SDKs, and only after the user opts in.
-5. **IP and generic User-Agent at the download hosts** (Hugging Face for the model and voices, GitHub for CMUdict, PR #37): not declared (§5, §5b).
+5. **IP and generic User-Agent at the download hosts** (Hugging Face for the model and voices, GitHub for CMUdict, PR #37): not declared (§5, §5b). Re-checked for the model download at `a760f76`; Ko decides (**C20**).
 6. `RECORD_AUDIO` and `INTERNET` were declared but unused when this list was written. **Update (`b75c47b`):** `INTERNET` is now used by the optional Piper voice downloads (PR #37). `RECORD_AUDIO` is used too: PR #34 wired the chat Mic button, which requests it on first tap (PRIVACY.md A.3). Both permissions are now used, so the permissions-policy concern is resolved.
 7. **On-device hand-offs** (clock, calendar, Play Store): treated as user-initiated, not sharing (§3a).
 8. **Resolved (PR #43, `b8eefea`):** `POST_NOTIFICATIONS` and `SCHEDULE_EXACT_ALARM` used to be declared but never requested. `ActivityPermissionRequester` now requests both (PRIVACY.md A.6, Part C item 4).
@@ -231,6 +259,7 @@ Read on 2026-10-30 from the three Play Console Help pages under "Sources" (the F
 - reminders and notes: **Settings › Reminders & Notes** (Cancel / Delete; `RemindersNotesScreen.kt`, `delete_note`, PR #62);
 - saved reports: **Settings › Safety & reports** (Delete / Delete all reports; `ReportStore.deleteAll`), plus the 90-day auto-delete;
 - Piper voices: **Settings › Voice** (Remove, Clear partial download; `PiperVoiceManager.remove` / `clearPartial`);
+- the downloaded chat model (about 1.1 GB, release builds): **no in-app control** (`ModelSetup.kt:147-153` keeps the file); only Clear storage or uninstall (**L9**). It's public model data, not user data;
 - everything: Clear storage or uninstall.
 
 Chats are held only in memory. Alarms, timers and calendar events live in the clock and calendar apps (§3a).

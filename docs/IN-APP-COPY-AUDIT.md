@@ -13,7 +13,7 @@ Checked against `main` @ `a6ea916` on 2026-10-30. Docs only: no `.kt` or `.xml` 
 - **Verdicts:**
   - **True**: the build on `main` does it today.
   - **False**: the build doesn't do it, and the chat-native model alone won't fix it. **Must be fixed before the closed test.**
-  - **Chat-native**: true only after Persona's chat-native work replaces `EchoLlmBackend` (`app/…/chat/ChatSession.kt:113`, `backend = EchoLlmBackend()`). Today the echo backend replies `You said: "…". (My real brain arrives in M2.)` (`chat/…/ChatEngine.kt:57`), and `ModelDownloader` has no caller.
+  - **Chat-native**: true only in builds with the on-device model. **Updated at `bca7e89`:** that is every release build since #126 (`f599e3f`; `chat/build.gradle.kts:10-14`, `:30-38`), once the user has tapped **Download** and the model has loaded (`app/…/chat/ChatViewModel.kt:165-168` → `ChatSession.kt:198` → `chat/…/llm/ModelSetup.kt:115`; replies from `LocalLlmBackend`, `ChatSession.kt:175-178`). Builds without the native bridge (debug placeholder builds) still use `EchoLlmBackend` (`ChatSession.kt:141-144`), which replies `You said: "…". (My real brain arrives in M2.)` (`chat/…/ChatEngine.kt:57`). ~~`ChatSession.kt:113` `backend = EchoLlmBackend()`; `ModelDownloader` has no caller.~~
   - **Unclear**: can't be settled from the code, or true only in part. The reason is given.
 - **Owners:** there is no `CODEOWNERS` (checked the repo root, `.github/` and `docs/`). Owners follow the module: `app` = Android, `chat` = Persona, `voice` = Voice, `licensing` = Store, avatar art = Art, `actions` = Android (Actions; "Android Actions" in [PLAN.md](PLAN.md) M1). `core` = Android, except the roster's persona text, which is Persona. Compliance strings belong to the module they live in: `chat/…/compliance` → Persona, `app/…/safety` → Android. Who actually staffs each team is **[UNVERIFIED]**.
 - **🛡 guard:** the row's phrase is checked by `ReleaseCopyCheckTest` (§10).
@@ -25,8 +25,8 @@ Checked against `main` @ `a6ea916` on 2026-10-30. Docs only: no `.kt` or `.xml` 
 
 | file:line | ID / location | Text (shortened) | Claim | Verdict | Evidence | Owner |
 |---|---|---|---|---|---|---|
-| `app/…/onboarding/OnboardingContent.kt:82` | `Privacy` title | "Our chats stay on your phone" | Chat isn't uploaded | **True** | No network code in chat; replies come from `EchoLlmBackend` (`ChatSession.kt:113`) | Android |
-| `app/…/onboarding/OnboardingContent.kt:83` | `Privacy` body | "The chat model runs right here on this device, so your conversations aren't sent to a server…" | A local chat model exists | **Chat-native** | No model is loaded today (`ChatSession.kt:113`); the "not sent to a server" half is true | Android |
+| `app/…/onboarding/OnboardingContent.kt:82` | `Privacy` title | "Our chats stay on your phone" | Chat isn't uploaded | **True** | No network code in chat: replies come from `LocalLlmBackend` (release, `ChatSession.kt:175-178`; `chat/src/main/cpp/llama_bridge.cpp:6` "No network I/O anywhere") or `EchoLlmBackend` (placeholder builds, `ChatSession.kt:144`) | Android |
+| `app/…/onboarding/OnboardingContent.kt:83` | `Privacy` body | "The chat model runs right here on this device, so your conversations aren't sent to a server…" | A local chat model exists | **Chat-native** | True in the release build once the model is loaded (`ChatSession.kt:175-178`); no model in placeholder builds (`ChatSession.kt:144`). The "not sent to a server" half is true in both | Android |
 | `app/…/onboarding/OnboardingContent.kt:84` | `Privacy` body | "And I always ask first before I change anything on your phone." | Every action needs approval | **True** | Tools set `requiresConfirmation` (e.g. `actions/…/tools/AddCalendarEventTool.kt:74`); "don't ask again" has no UI caller (`core/…/tools/ToolRegistry.kt:155` is never called outside tests) | Android |
 | `app/src/main/res/values/strings.xml:24` | `report_sheet_subtitle` | "Reports are saved on this phone only. Nothing is sent unless you choose to send it." | Reports stay local | **True** | `chat/…/report/ReportStore.kt:19` (local files, no network); `android:allowBackup="false"` (`app/src/main/AndroidManifest.xml:13`) | Android |
 | `app/src/main/res/values/strings.xml:79` | `report_storage_note` | "…deleted automatically after 90 days…" | 90-day purge | **True** | `ReportStore.kt:94` `RETENTION_DAYS = 90`; `chat/…/report/ReportsRepository.kt:36` | Android |
@@ -47,7 +47,7 @@ Checked against `main` @ `a6ea916` on 2026-10-30. Docs only: no `.kt` or `.xml` 
 
 | file:line | ID / location | Text (shortened) | Claim | Verdict | Evidence | Owner |
 |---|---|---|---|---|---|---|
-| `chat/…/compliance/ComplianceCopy.kt:9` | `AI_LABEL` | "AI companion · not a human" | Replies come from an AI | **Chat-native** | Echo backend today (`ChatSession.kt:113`). "Not a human" is true. Required disclosure: keep it | Persona |
+| `chat/…/compliance/ComplianceCopy.kt:9` | `AI_LABEL` | "AI companion · not a human" | Replies come from an AI | **Chat-native** | AI in the release build (`ChatSession.kt:175-178`); Echo in placeholder builds (`ChatSession.kt:144`). "Not a human" is true. Required disclosure: keep it | Persona |
 | `chat/…/compliance/ComplianceCopy.kt:12-13` | `AI_NOTICE_BANNER` (shown via `ChatController.kt:290`) | "You're chatting with an AI, not a person. Replies are generated by software running on your phone." | AI replies, on-device | **Chat-native** | "Software on your phone" is true; "an AI" needs the model | Persona |
 | `chat/…/compliance/ComplianceCopy.kt:21` | `ONBOARDING_NOTICE_LINES[0]` (`SafetyScreens.kt:125`) | "Your companion is an AI, not a person. Everything they say is generated by software on your phone." | Same | **Chat-native** | Same | Persona |
 | `chat/…/compliance/ComplianceCopy.kt:76` | `AI_GENERATED_PREFIX` (copy at `app/…/chat/BubbleMenu.kt:15`) | "AI-generated: " | Copied reply is AI output | **Chat-native** | Echo output today | Persona |
@@ -55,8 +55,8 @@ Checked against `main` @ `a6ea916` on 2026-10-30. Docs only: no `.kt` or `.xml` 
 | `app/src/main/res/values/strings.xml:87-89` | `companion_ai_notice`, `companion_ai_label`, `…_description` | "%1$s is an AI companion, not a person." | Same | **Chat-native** | Same | Android |
 | `app/…/onboarding/OnboardingContent.kt:124` | `AI_NOTICE` | "Just so you know: I'm an AI companion, not a person." | Same | **Chat-native** | Same | Android |
 | `chat/…/ChatEngine.kt:57` | echo reply | "You said: \"…\". (My real brain arrives in M2.)" | No model yet | **True** | It is the reply today | Persona |
-| `app/src/main/assets/licences/index.tsv:27` | Licences screen row (`app/…/settings/LicencesScreen.kt:46`) | "Qwen2.5 1.5B Instruct (GGUF) … Chat model, downloaded on first use" | Model is downloaded | **Chat-native** | `ModelDownloader` has no caller; nothing is downloaded today | Android |
-| `app/src/main/res/values/strings.xml:62` | `report_safety_intro` | "%1$s checks every reply before you see it and keeps things friendly and PG-13…" | Reply filter keeps replies PG-13 | **Chat-native** | True only after chat-native: Persona's chat-native work gates it (Lead, 2026-10-30). The keyword filter already runs on every reply, echo included (`chat/…/safety/KeywordReplySafety.kt`, `ChatController.kt:805`), but it is only a floor; "keeps things friendly and PG-13" describes model replies, and there are none yet (`ChatSession.kt:113`) | Android |
+| `app/src/main/assets/licences/index.tsv:27` | Licences screen row (`app/…/settings/LicencesScreen.kt:46`) | "Qwen2.5 1.5B Instruct (GGUF) … Chat model, downloaded on first use" | Model is downloaded | **Chat-native** | ~~`ModelDownloader` has no caller~~ **Updated at `bca7e89`:** downloaded in release builds after the user taps **Download** (`ChatViewModel.kt:165-168` → `ModelSetup.kt:115`); placeholder builds download nothing | Android |
+| `app/src/main/res/values/strings.xml:62` | `report_safety_intro` | "%1$s checks every reply before you see it and keeps things friendly and PG-13…" | Reply filter keeps replies PG-13 | **Chat-native** | True only after chat-native: Persona's chat-native work gates it (Lead, 2026-10-30). The keyword filter already runs on every reply, echo included (`chat/…/safety/KeywordReplySafety.kt`, `ChatController.kt:805`), but it is only a floor; "keeps things friendly and PG-13" describes model replies, and there are model replies only in the release build (`ChatSession.kt:175-178`) | Android |
 | `chat/…/compliance/SafetyProtocol.kt:22-23` | "Detection" (tail) | "…companions are designed to refuse and replies are filtered…" | Model refuses | **Chat-native** | "Filtered" is true (`ChatController.kt:805`); "designed to refuse" is the persona prompt, which no model reads today | Persona |
 | `chat/…/compliance/SafetyProtocol.kt:27-30` | "Response" | "…Flirting is turned off for the rest of the session… never blocked by the free trial or the paywall…" | Support mode; crisis bypasses gate | **True** | `ChatController.kt:751` (`flirty() = … && !crisisThisSession`); `ChatSession.kt:205,213` (`sendGate.admit(crisis)`) | Persona |
 
@@ -179,6 +179,15 @@ Only `app/src/main/res/values-fr/strings_crisis.xml` and `ComplianceCopy.CRISIS_
 
 No fr string claims a capability the EN one doesn't.
 
+#### For the full-fr pass
+
+These are drafts and are **not shipped**. Lead decided on 2026-10-30 to keep `values-fr` crisis-only until a full French pass. They follow the crisis card's "tu" and fr-CA "clavarder" (`docs/fr/LISTING.md`). Settings stays in English with the French in brackets, because the app screens are English-only.
+
+| Key (EN row above) | Draft fr | Status |
+|---|---|---|
+| `companion_style_for_single` | "Comment %1$s clavarde avec toi." | **[NEEDS NATIVE REVIEW]** |
+| `onboarding_flirting_opt_in` | "Le flirt est désactivé, sauf si tu l'actives dans Settings (Paramètres)." | **[NEEDS NATIVE REVIEW]** |
+
 ## 9. Not changed here
 
 No `.kt` or `.xml` was edited. `CONTENT_POLICY.md` is unchanged. CONFLICT C1 stays OPEN. The fixes above are for each owner's own PR.
@@ -219,7 +228,7 @@ The other Unclear rows are unchanged. They are `SafetyProtocol.kt:47` "memory", 
 - **Flag:** `BuildConfig.ALLOW_AI_CLAIMS` in `:chat`, default `false`. It is set with `-Pcompanion.allowAiClaims=true` in `chat/build.gradle.kts`.
   - It allows only the AI-claim phrases, for the chat-native build. No production code reads it.
   - It is separate from the existing `-Pcompanion.chat.native` property, which builds the llama.cpp JNI bridge.
-- **`KNOWN_PENDING`:** temporary. It lists the 1 phrase-and-file pair still open (Android 1: "your chat history stays" in `OnboardingContent.kt`), tied to its row here and an owner. It started with 16 at `a51e80b`; #108 (companion copy) fixed the 8 Android overlay, push-to-talk and permission pairs, feature/chat-native's ToolOutcome persona lines fixed the 4 Persona pairs, and #123 (neutral voice settings copy) fixed the 3 Voice pairs; their entries were deleted. A pair that is fixed fails the test until its entry is deleted, so the list can only shrink.
+- **`KNOWN_PENDING`:** temporary. It lists the 1 phrase-and-file pair still open (Android 1: "your chat history stays" in `OnboardingContent.kt`), tied to its row here and an owner. It started with 16 at `a51e80b`; #108 (companion copy) fixed the 8 Android overlay, push-to-talk and permission pairs, #126's ToolOutcome persona lines fixed the 4 Persona pairs, and #123 (neutral voice settings copy) fixed the 3 Voice pairs; their entries were deleted. A pair that is fixed fails the test until its entry is deleted, so the list can only shrink.
 - **`{{` placeholders (Settings showed "Unlock {{app_name}}"):** fixed in this change, so there are no `{{` entries in `KNOWN_PENDING`. On `main` @ `482f47c` the only `{{` in any `strings*.xml` value were in `licensing/src/main/res/values/strings.xml`, which Android owns:
   - `paywall_title` "Unlock {{app_name}}" is now "Unlock %1$s". `paywallTitle()` (`licensing/…/paywall/PaywallTitle.kt`) fills it with the installed launcher label, which is `:app`'s `@string/app_name` "Companion". That is the same source as `ActionsGraph.appLabel`. `PaywallScreen` and Settings › Unlock both use it, and `app/…/licensing/PaywallTitleTest.kt` covers it.
   - `paywall_price_placeholder` "{{price}}" (shown while Play loads the price) is now "…".
