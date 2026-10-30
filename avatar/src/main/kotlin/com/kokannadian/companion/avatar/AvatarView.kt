@@ -35,13 +35,19 @@ internal val IDLE_STRIP = SpriteStrip("sprites/avatar_idle.png", frames = 12, fp
 internal val TALK_STRIP = SpriteStrip("sprites/avatar_talk.png", frames = 8, fps = 10)
 internal val THINK_STRIP = SpriteStrip("sprites/avatar_think.png", frames = 12, fps = 6)
 internal val CELEBRATE_STRIP = SpriteStrip("sprites/avatar_celebrate.png", frames = 10, fps = 12)
+internal val CONCERNED_STRIP = SpriteStrip("sprites/avatar_concerned.png", frames = 10, fps = 8)
+internal val SLEEPY_STRIP = SpriteStrip("sprites/avatar_sleepy.png", frames = 16, fps = 6)
+internal val WAVE_STRIP = SpriteStrip("sprites/avatar_wave.png", frames = 12, fps = 10)
 
 /** Picks the loop for a state. States without their own art yet fall back to idle. */
 internal fun stripFor(state: AvatarState): SpriteStrip = when (state) {
     AvatarState.TALKING -> TALK_STRIP
     AvatarState.THINKING -> THINK_STRIP
     AvatarState.CELEBRATE, AvatarState.HAPPY -> CELEBRATE_STRIP
-    AvatarState.IDLE, AvatarState.LISTENING, AvatarState.CONFUSED -> IDLE_STRIP
+    AvatarState.CONCERNED, AvatarState.CONFUSED -> CONCERNED_STRIP
+    AvatarState.SLEEPY -> SLEEPY_STRIP
+    AvatarState.WAVE -> WAVE_STRIP
+    AvatarState.IDLE, AvatarState.LISTENING -> IDLE_STRIP
 }
 
 private fun loadStrip(context: Context, strip: SpriteStrip): ImageBitmap? =
@@ -50,7 +56,7 @@ private fun loadStrip(context: Context, strip: SpriteStrip): ImageBitmap? =
     }.getOrNull()
 
 /**
- * Animated SFW companion avatar. Loops the strip for [state]: idle, talk, think or celebrate.
+ * Animated SFW companion avatar. Loops the strip for [state]: idle, talk, think, celebrate, concerned, sleepy or wave.
  * Art is original (see design/ART-LICENSES.md).
  */
 @Composable
@@ -99,3 +105,15 @@ private fun AvatarThinkingPreview() = AvatarView(AvatarState.THINKING, size = 24
 @Preview
 @Composable
 private fun AvatarCelebratePreview() = AvatarView(AvatarState.CELEBRATE, size = 240.dp)
+
+@Preview
+@Composable
+private fun AvatarConcernedPreview() = AvatarView(AvatarState.CONCERNED, size = 240.dp)
+
+@Preview
+@Composable
+private fun AvatarSleepyPreview() = AvatarView(AvatarState.SLEEPY, size = 240.dp)
+
+@Preview
+@Composable
+private fun AvatarWavePreview() = AvatarView(AvatarState.WAVE, size = 240.dp)
