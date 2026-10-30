@@ -10,6 +10,9 @@
     <string name="overlay_notification_text_hidden">%1$s is hidden but still running. Tap Show to bring her back or Stop to end.</string>
     <!-- Long-press when no app screen handles OverlayHooks.ACTION_PUSH_TO_TALK yet (Companion Voice ships it). -->
     <string name="overlay_voice_not_ready">Voice chat isn\'t ready yet</string>
+    <!-- get_app resume on the overlay (no card yet; tapping asks for a fresh Allow card in the chat). %1$s = the app. -->
+    <string name="overlay_resume_hint">%1$s is installed. Want me to finish what you asked?</string>
+    <string name="overlay_resume_hint_description">%1$s is installed. Tap to see the request and choose Allow or Not now.</string>
     <string name="overlay_action_hide">Hide</string>
     <string name="overlay_action_show">Show</string>
     <string name="overlay_action_stop">Stop</string>
