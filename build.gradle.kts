@@ -76,6 +76,23 @@ spotless {
         target("**/*.kt")
         targetExclude(spotlessExcludes)
         ktlint(libs.versions.ktlint.get())
+        // Long literals that ktlint cannot wrap and that must not be split by hand (safety regexes, a pinned model
+        // URL, a regex alternation const, user-facing copy, test fixtures). Only max-line-length is relaxed, only
+        // for these files; every other rule still applies. Owners can wrap them later and drop the entry.
+        listOf(
+            "app/src/main/kotlin/com/kokannadian/companion/app/onboarding/OnboardingContent.kt",
+            "chat/src/main/kotlin/com/kokannadian/companion/chat/intent/TimeExpressions.kt",
+            "chat/src/main/kotlin/com/kokannadian/companion/chat/llm/ModelCatalog.kt",
+            "chat/src/main/kotlin/com/kokannadian/companion/chat/safety/KeywordReplySafety.kt",
+            "chat/src/test/kotlin/com/kokannadian/companion/chat/ChatControllerTest.kt",
+            "chat/src/test/kotlin/com/kokannadian/companion/chat/persona/PersonaLinesSafetyTest.kt",
+        ).forEach { file ->
+            suppressLintsFor {
+                step = "ktlint"
+                shortCode = "standard:max-line-length"
+                path = file
+            }
+        }
     }
     kotlinGradle {
         target("**/*.gradle.kts")
