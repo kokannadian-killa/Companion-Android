@@ -50,8 +50,11 @@ import java.time.LocalTime
  * Backend is still [EchoLlmBackend] until the model download / native engine UI lands.
  */
 class ChatSession private constructor(
-    private val app: Context,
+    app: Context,
 ) {
+    // get_app's remembered request (no Context field: this is a process singleton).
+    private val readyResumeOffer = { ActionTools.readyResumeOffer(app) }
+    private val clearResumeOffer = { ActionTools.clearResumeOffer(app) }
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val settings = CompanionSettings(app)
 
@@ -214,9 +217,9 @@ class ChatSession private constructor(
      */
     fun offerPendingResume() =
         scope.launch {
-            val offer = withContext(Dispatchers.IO) { ActionTools.readyResumeOffer(app) } ?: return@launch
+            val offer = withContext(Dispatchers.IO) { readyResumeOffer() } ?: return@launch
             if (controller.offerResume(offer.tool, offer.argsJson, offer.appName)) {
-                withContext(Dispatchers.IO) { ActionTools.clearResumeOffer(app) }
+                withContext(Dispatchers.IO) { clearResumeOffer() }
             }
         }
 
