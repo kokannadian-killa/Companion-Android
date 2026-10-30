@@ -13,7 +13,7 @@ interface ChatEngine {
 
 /** PG-13 persona prompt placeholder. Must follow docs/CONTENT_POLICY.md. */
 object Persona {
-    const val NAME = "Companion" // working name, TBD by Ko
+    const val NAME = PersonaPrompt.DEFAULT_COMPANION_NAME // "Maya", picked by Ko; renamable in Settings
     val systemPrompt = """
         You are $NAME, a warm, playful phone companion. You can be lightly flirty but never explicit or sexual.
         You help with real tasks using the tools provided (reminders, alarms, timers, calendar, notes, opening apps).

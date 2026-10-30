@@ -5,6 +5,10 @@ import com.kokannadian.companion.chat.persona.PersonaLines
 import com.kokannadian.companion.chat.safety.KeywordReplySafety
 import com.kokannadian.companion.core.avatar.AvatarState
 import com.kokannadian.companion.core.avatar.AvatarState.CELEBRATE
+import com.kokannadian.companion.core.avatar.AvatarState.CONCERNED
+import com.kokannadian.companion.core.avatar.AvatarState.SLEEPY
+import com.kokannadian.companion.core.avatar.AvatarState.WAVE
+import com.kokannadian.companion.core.avatar.restingState
 import com.kokannadian.companion.core.avatar.AvatarState.IDLE
 import com.kokannadian.companion.core.avatar.AvatarState.TALKING
 import com.kokannadian.companion.core.avatar.AvatarState.THINKING
@@ -61,13 +65,14 @@ class ChatControllerTest {
     private val backend = FakeBackend()
     private val avatar = mutableListOf<AvatarState>()
 
-    private fun controller() = ChatController(
+    private fun controller(resting: () -> AvatarState = { IDLE }) = ChatController(
         tools = ToolRegistry(listOf(reminder, calendar, timer, note, alarm)),
         backend = backend,
         safety = KeywordReplySafety(),
         parser = IntentParser { LocalDateTime.of(2026, 10, 29, 14, 0) },
         lines = PersonaLines({ LocalDate.of(2026, 10, 29) }, Locale.US),
         systemPrompt = "test persona",
+        restingState = resting,
         onAvatarChange = { avatar += it },
     )
 
@@ -103,11 +108,36 @@ class ChatControllerTest {
         assertTrue(c.history.any { it.role == ChatMessage.Role.TOOL && it.toolName == ToolNames.START_TIMER })
     }
 
-    @Test fun failureIdlesWithoutCelebrating() = runTest {
+    @Test fun failureIsConcernedThenRests() = runTest {
         val c = controller()
         c.send("take a note: buy oat milk")
         assertEquals(1, note.calls.size)
-        assertEquals(listOf(THINKING, TALKING, IDLE), avatar)
+        assertEquals(listOf(THINKING, TALKING, CONCERNED, IDLE), avatar)
+    }
+
+    @Test fun greetWavesThenRests() = runTest {
+        val c = controller()
+        c.greet()
+        assertEquals(listOf(WAVE, IDLE), avatar)
+    }
+
+    @Test fun restsInWhateverRestingStateSays() = runTest {
+        var resting = SLEEPY
+        val c = controller(resting = { resting })
+        c.send("how was your day?")
+        assertEquals(listOf(THINKING, TALKING, SLEEPY), avatar)
+        resting = IDLE
+        c.refreshResting()
+        assertEquals(IDLE, c.state.value.avatar)
+        // core's real rule: night or 2+ minutes without input -> SLEEPY
+        assertEquals(SLEEPY, restingState(msSinceLastInput = 0, hourOfDay = 23))
+        assertEquals(IDLE, restingState(msSinceLastInput = 1_000, hourOfDay = 14))
+    }
+
+    @Test fun renameSwapsSystemPrompt() = runTest {
+        val c = controller()
+        c.updateSystemPrompt("You are Ava")
+        assertEquals("You are Ava", c.history.first().content)
     }
 
     @Test fun confirmationRequiredBeforeCalendar() = runTest {
@@ -132,9 +162,109 @@ class ChatControllerTest {
         val r = c.send("no")
         assertTrue(calendar.calls.isEmpty())
         assertNull(c.state.value.pending)
-        assertTrue(c.history.any { it.role == ChatMessage.Role.TOOL && it.content.contains("User cancelled") })
-        assertEquals(listOf(THINKING, TALKING, IDLE), avatar)
+        assertTrue(c.history.any { it.role == ChatMessage.Role.TOOL && it.content.contains("User declined") })
+        assertEquals(listOf(THINKING, TALKING, CONCERNED, IDLE), avatar)
         assertTrue(r.isNotBlank())
+    }
+
+    // ---- approval gate: never claim an action before an ok ToolResult -----------------------
+
+    private val approvalAlarm = FakeTool(ToolNames.SET_ALARM, requiresConfirmation = true)
+
+    private fun gatedController(vararg extra: FakeTool) = ChatController(
+        tools = ToolRegistry(listOf(approvalAlarm, *extra)),
+        backend = backend,
+        parser = IntentParser { LocalDateTime.of(2026, 10, 29, 14, 0) },
+        lines = PersonaLines({ LocalDate.of(2026, 10, 29) }, Locale.US),
+        systemPrompt = "test persona",
+        streamChunkDelayMs = 0,
+        onAvatarChange = { avatar += it },
+    )
+
+    @Test fun approvalPromptAsksInMayasVoiceAndClaimsNothing() = runTest {
+        val c = gatedController()
+        val ask = c.send("set an alarm for 6am")
+        assertTrue(approvalAlarm.calls.isEmpty())
+        assertTrue(ask, ask.startsWith("Want me to set an alarm for 6:00 AM?") && ask.contains("Tap Allow"))
+        assertFalse(ask, ActionClaims.claimsDone(ask))
+        assertEquals(ask, (c.state.value.pending as PendingAction.Confirm).prompt)
+        assertEquals(listOf(THINKING, TALKING, IDLE), avatar) // no CELEBRATE before anything ran
+    }
+
+    @Test fun allowThenOkIsTheOnlyPathToADoneLine() = runTest {
+        val c = gatedController()
+        c.send("set an alarm for 6am")
+        val done = c.respondToConfirmation(accept = true)
+        assertEquals(1, approvalAlarm.calls.size)
+        assertTrue(done, ActionClaims.claimsDone(done))
+        assertTrue(done, done.contains("6:00 AM"))
+    }
+
+    @Test fun allowThenFailureNeverSaysItHappened() = runTest {
+        val broken = FakeTool(ToolNames.SET_ALARM, requiresConfirmation = true, results = ArrayDeque(listOf(ToolResult.failure("clock app missing"))))
+        val c = ChatController(
+            tools = ToolRegistry(listOf(broken)), backend = backend,
+            parser = IntentParser { LocalDateTime.of(2026, 10, 29, 14, 0) },
+            lines = PersonaLines({ LocalDate.of(2026, 10, 29) }, Locale.US),
+            systemPrompt = "p", streamChunkDelayMs = 0, onAvatarChange = { avatar += it },
+        )
+        c.send("set an alarm for 6am")
+        avatar.clear()
+        val r = c.respondToConfirmation(accept = true)
+        assertEquals(1, broken.calls.size)
+        assertFalse(r, ActionClaims.claimsDone(r))
+        assertTrue(r, r.contains("couldn't") || r.contains("wasn't able"))
+        assertEquals(listOf(THINKING, TALKING, CONCERNED, IDLE), avatar)
+    }
+
+    @Test fun denyIsGentleAndRunsNothing() = runTest {
+        val c = gatedController()
+        c.send("set an alarm for 6am")
+        avatar.clear()
+        val r = c.respondToConfirmation(accept = false)
+        assertTrue(approvalAlarm.calls.isEmpty())
+        assertFalse(r, ActionClaims.claimsDone(r))
+        listOf("sad", "hurt", "disappoint", "sure?", "really", "upset", "miss").forEach { assertFalse("$r has $it", r.contains(it, ignoreCase = true)) }
+        assertEquals(listOf(THINKING, TALKING, CONCERNED, IDLE), avatar)
+        assertTrue(c.history.any { it.role == ChatMessage.Role.TOOL && it.content.contains("User declined") })
+    }
+
+    @Test fun typedAllowAndDenyAnswerTheCard() = runTest {
+        val c = gatedController()
+        c.send("set an alarm for 6am")
+        c.send("deny")
+        assertTrue(approvalAlarm.calls.isEmpty())
+        c.send("set an alarm for 6am")
+        c.send("Allow")
+        assertEquals(1, approvalAlarm.calls.size)
+    }
+
+    @Test fun llmClaimWithoutToolResultIsReplaced() = runTest {
+        backend.reply = LlmReply("Done! I've set your alarm for 6 AM.")
+        val c = gatedController()
+        val r = c.send("can you sort out my morning")
+        assertTrue(approvalAlarm.calls.isEmpty())
+        assertFalse(r, ActionClaims.claimsDone(r))
+        assertTrue(r, r.contains("haven't") || r.contains("Nothing's been changed"))
+        assertEquals(listOf(THINKING, TALKING, IDLE), avatar)
+        assertFalse(c.history.last().content.contains("I've set"))
+    }
+
+    @Test fun llmToolCallStillNeedsApprovalBeforeAnyClaim() = runTest {
+        backend.reply = LlmReply("Alarm set!", listOf(ToolCall(ToolNames.SET_ALARM, """{"hour":6,"minute":0}""")))
+        val c = gatedController()
+        val r = c.send("wake me early tomorrow")
+        assertTrue(approvalAlarm.calls.isEmpty())
+        assertTrue(c.state.value.pending is PendingAction.Confirm)
+        assertFalse(r, ActionClaims.claimsDone(r))
+    }
+
+    @Test fun permissionPromptAndDenialClaimNothing() = runTest {
+        val c = controller()
+        val ask = c.send("set an alarm for 7am")
+        assertFalse(ask, ActionClaims.claimsDone(ask))
+        val no = c.onPermissionResult(granted = false)
+        assertFalse(no, ActionClaims.claimsDone(no))
     }
 
     @Test fun permissionPromptThenRetryOnce() = runTest {
@@ -152,9 +282,11 @@ class ChatControllerTest {
     @Test fun permissionDeniedDoesNotRetry() = runTest {
         val c = controller()
         c.send("set an alarm for 7am")
+        avatar.clear()
         c.onPermissionResult(granted = false)
         assertEquals(1, alarm.calls.size)
         assertNull(c.state.value.pending)
+        assertEquals(listOf(THINKING, TALKING, CONCERNED, IDLE), avatar)
     }
 
     @Test fun explicitLlmDraftIsReplacedAndNeverCelebrates() = runTest {
