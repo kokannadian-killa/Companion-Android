@@ -35,6 +35,7 @@ import com.kokannadian.companion.chat.llm.ChatReadiness
 import com.kokannadian.companion.chat.llm.DeviceMemory
 import com.kokannadian.companion.chat.llm.LlamaCppEngine
 import com.kokannadian.companion.chat.llm.LlmEngine
+import com.kokannadian.companion.chat.llm.LlmTimingLog
 import com.kokannadian.companion.chat.llm.LocalLlmBackend
 import com.kokannadian.companion.chat.llm.ModelDownloader
 import com.kokannadian.companion.chat.llm.ModelSetup
@@ -147,6 +148,9 @@ class ChatSession private constructor(
      */
     private val backend = SwitchableLlmBackend(EchoLlmBackend(), fallbackAllowed = !nativeCompiledIn)
 
+    /** Per-reply timings for TEST_APK 10g ([LlmTimingLog]: numbers only, app-private). */
+    private val timings = LlmTimingLog(File(app.filesDir, LlmTimingLog.FILE_NAME))
+
     /** The llama.cpp bridge. Its library is loaded only off the main thread ([model]'s start / download). */
     private val llama = LlamaCppEngine()
 
@@ -178,7 +182,8 @@ class ChatSession private constructor(
                 downloader = ModelDownloader(userAgent = ModelDownloader.userAgent(BuildConfig.VERSION_NAME)),
                 onReady = { e, spec ->
                     localEngine = e
-                    backend.useLocal(spec.id, LocalLlmBackend(e, spec.template))
+                    // Timing only (TEST_APK 10g): numbers in an app-private file, no logcat (R14), never sent anywhere.
+                    backend.useLocal(spec.id, LocalLlmBackend(e, spec.template, log = timings::append))
                 },
                 onUnavailable = {
                     backend.useFallback()
@@ -345,11 +350,17 @@ class ChatSession private constructor(
      */
     fun submit(
         text: String,
+        holdWhileBusy: Boolean = false,
         onDecision: (SendGate.Decision) -> Unit,
     ) {
         scope.launch {
             val crisis = controller.isCrisis(text)
-            val decision = ChatSubmitPolicy.decide(crisis, readinessNow()) { licensing.sendGate.admit(it) }
+            // Send stays enabled during a reply so a crisis message can interrupt it (ChatController.send cancels the
+            // generation). Any other typed message waits in the input box until the reply is done ([onDecision] not called).
+            if (holdWhileBusy && !crisis && controller.state.value.busy) return@launch
+            // K19: reminders, alarms, timers, notes and calendar typed in chat work without the model.
+            val toolIntent = controller.handlesWithoutModel(text)
+            val decision = ChatSubmitPolicy.decide(crisis, readinessNow(), toolIntent) { licensing.sendGate.admit(it) }
             onDecision(decision)
             if (decision == SendGate.Decision.SEND) {
                 lastInputAt = SystemClock.elapsedRealtime()

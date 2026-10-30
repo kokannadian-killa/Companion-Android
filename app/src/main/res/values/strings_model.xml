@@ -41,7 +41,8 @@
     <string name="model_ready_needs_download">%1$s can\'t reply until the chat model is downloaded to your phone.</string>
     <!-- %1$s = companion name -->
     <string name="model_ready_unavailable">The chat model can\'t run on this phone, so %1$s can\'t reply here.</string>
-    <!-- %1$s = companion name. Ordinary messages are held (not sent, not counted); crisis messages still go through. -->
-    <string name="model_ready_held">Your message stays in the box until %1$s is ready. If you need support right now, Send still shows crisis lines.</string>
+    <!-- %1$s = companion name. Ordinary chat is held (not sent, not counted); commands the offline parser knows (K19)
+         and crisis messages still go through. -->
+    <string name="model_ready_held">Reminders, alarms, timers and notes you type here still work. Other messages stay in the box until %1$s is ready. If you need support right now, Send still shows crisis lines.</string>
     <string name="model_ready_set_up">Set up</string>
 </resources>
