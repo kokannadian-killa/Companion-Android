@@ -66,7 +66,7 @@ Il se met en pause pendant que l'application elle-même est ouverte. Après un r
 
 ### L'application peut-elle modifier mon cellulaire sans me demander?
 
-Non. Avant de régler un rappel, une alarme ou une minuterie, d'ajouter un événement d'agenda, d'ouvrir ou de chercher une application, ou d'enregistrer, de modifier, d'annuler ou de supprimer un rappel ou une note, elle affiche une carte qui dit exactement ce qu'elle va faire, avec **Allow** (autoriser) et **Not now** (pas maintenant). Rien ne se passe tant que vous ne touchez pas **Allow**. (Les boutons **Snooze 10 min** (répéter dans 10 min) et **Done** (terminé) d'une notification de rappel agissent tout de suite : c'est votre propre geste, et ils ne font que reporter ou fermer ce rappel.)
+Non. Avant de régler un rappel, une alarme ou une minuterie, d'ouvrir votre agenda avec l'événement déjà rempli, d'ouvrir ou de chercher une application, ou d'enregistrer, de modifier, d'annuler ou de supprimer un rappel ou une note, elle affiche une carte qui dit exactement ce qu'elle va faire, avec **Allow** (autoriser) et **Not now** (pas maintenant). Rien ne se passe tant que vous ne touchez pas **Allow**. (Les boutons **Snooze 10 min** (répéter dans 10 min) et **Done** (terminé) d'une notification de rappel agissent tout de suite : c'est votre propre geste, et ils ne font que reporter ou fermer ce rappel.)
 
 Afficher vos rappels ou vos notes ne change rien; l'application ne demande donc pas.
 
@@ -152,7 +152,7 @@ Sur votre cellulaire seulement. Vos messages ne sont envoyés ni à nous ni à a
 - **Tout d'un coup :** dans Android, **Paramètres › Applications › {{app_name}} › Stockage › Effacer le stockage**. Cela supprime toutes les données de l'application, y compris les paramètres, rappels, notes, signalements, voix téléchargées et votre réponse sur l'âge.
 - **Désinstallez** l'application. Android supprime toutes ses données. L'application est exclue des sauvegardes infonuagiques et des transferts d'appareil à appareil : rien ne revient si vous la réinstallez.
 
-Les alarmes, minuteries et événements d'agenda que vous avez ajoutés se trouvent dans vos applications d'horloge et d'agenda; supprimez-les là. Pour les signalements que vous nous avez envoyés par courriel, écrivez à {{contact_email}} pour les faire supprimer. Votre achat reste lié à votre compte Google.
+Les alarmes et minuteries que vous avez réglées, et les événements d'agenda déjà remplis que vous avez enregistrés, se trouvent dans vos applications d'horloge et d'agenda; supprimez-les là. Pour les signalements que vous nous avez envoyés par courriel, écrivez à {{contact_email}} pour les faire supprimer. Votre achat reste lié à votre compte Google.
 
 ## Lignes de crise
 
