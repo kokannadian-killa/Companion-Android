@@ -144,3 +144,59 @@ Call it from the main thread. Speaking replies still goes through `VoiceControll
   "Speak replies". Bubbles already on screen when the chat opens are not read. Opening the mic stops speech.
 - **Avatar:** LISTENING while the mic is open, TALKING while a reply is spoken, otherwise the chat's own pose.
 - Settings already embeds `VoiceSettingsSection` (Persona & Chat's `SettingsScreen.VoiceSection`); unchanged here.
+
+## Overlay push-to-talk (spec; `:app` `OverlayVoiceSession`, `:voice` `PushToTalkService`)
+
+Long-press Maya on the home screen, talk, let go. She answers in a small bubble, and aloud if "Speak replies" is on.
+Actions owns the overlay service, window and touch code. Voice provides one adapter, `OverlayVoiceSession`, which
+their touch handler calls. It does not touch their gesture code or drawing.
+
+**Hook for Actions** (main thread):
+
+| Overlay event | Call |
+|---|---|
+| Long-press recognised on Maya (window visible) | `session.onLongPressStart()` |
+| Finger lifted after that long-press | `session.onLongPressEnd()` |
+| `ACTION_CANCEL`, drag started, or finger slid off | `session.onLongPressCancel()` |
+| Window hidden / removed, screen off, service stopping | `session.onOverlayHidden()`, then `session.close()` on destroy |
+| Render | `session.avatarOverride` (LISTENING / TALKING or null = your own pose) and `session.bubble` (text + what a tap on it opens) |
+
+**States** (`OverlayVoiceState`):
+
+```
+IDLE --long-press--> STARTING (LISTENING pose; FGS starting) --FGS up--> LISTENING (mic open)
+STARTING --release/cancel--> IDLE (FGS stopped, mic never opened)
+LISTENING --release--> THINKING (mic closed, FGS stopped) --transcript--> gate --SEND--> THINKING --reply--> REPLYING --> IDLE
+LISTENING --cancel--> IDLE (no transcript)
+THINKING --no transcript--> IDLE ("I didn't catch that")
+gate PAYWALL / card pending / mic missing / recognizer unavailable / FGS refused --> IDLE with a NOTICE bubble
+```
+
+**Microphone foreground service.** `PushToTalkService` (`:voice`, `exported=false`, `foregroundServiceType="microphone"`,
+`FOREGROUND_SERVICE` + `FOREGROUND_SERVICE_MICROPHONE`) runs only from the long-press until the mic closes (release,
+cancel, overlay hidden, an error, or the "Stop" action on its notification). The notification reads "Maya is listening"
+and has a Stop action. The mic opens only after the service reports it is in the foreground. If Android refuses the
+start (`ForegroundServiceStartNotAllowedException`, or `SecurityException` for the while-in-use mic on Android 14+),
+nothing listens and the bubble says "Open the app to talk to me", and tapping it opens the chat. It is stopped as soon
+as `micState` leaves LISTENING, before the reply is generated or spoken.
+
+**Gesture only.** `onLongPressStart` is the only way to open the mic from the overlay. It does nothing unless the
+overlay reports itself visible. There is no hotword, no always-listening and no auto-restart after a reply or a grant.
+
+**Permission missing.** A service can't show the RECORD_AUDIO prompt, so the press neither starts the service nor
+opens the mic. It opens `MicPermissionActivity` (`:app`, not exported), a small screen with "Allow microphone" and
+"Not now". Granting does not start listening; the user long-presses again.
+
+**Privacy.** Speech-to-text stays on-device unless the user turned on "Allow online speech recognition" (the existing
+setting; `VoiceController` picks the route). With online off and no on-device recognizer, the press shows Maya's
+`MicUnavailableReason` line and taps open Voice settings. Audio is never stored. The transcript becomes a normal chat
+message in the shared conversation.
+
+**Gating (no bypass).** The transcript goes through `ChatSession.submit`, the same call typed and in-app spoken
+messages use, so `SendGate` decides and counts it once. On PAYWALL nothing is sent and the bubble says to open the app.
+Tools still return an approval card, which is tap-only from the overlay (lead decision 2). The overlay never answers a
+card by voice: while a card is pending, a press doesn't listen, and the bubble says "Tap me to see the card". If a
+reply creates a card, the bubble says the same, and tapping opens the chat where Allow / Not now is shown.
+
+**Speech out.** The reply bubble is read with system TTS through `VoiceController.sayReply`, which respects "Speak
+replies". A new long-press stops it (barge-in).
