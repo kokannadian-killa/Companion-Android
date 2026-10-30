@@ -81,7 +81,7 @@ What the guidelines expect for this kind of app (points (36)–(40)): a clear no
 | Persistent badge | R1 "AI companion · not a human", cannot be turned off; also on push-to-talk | `ComplianceCopy.kt:9`; `app/src/main/kotlin/com/kokannadian/companion/app/companion/AiDisclosure.kt:30`, `:55`; `PushToTalkActivity.kt:242` | Meets the example |
 | Periodic reminder | R2 at session start, R3 every 2 h 45 min | `ComplianceCopy.kt:12-13`, `:29`; `chat/src/main/kotlin/com/kokannadian/companion/chat/compliance/AiNoticeSchedule.kt:23-24`; `app/src/main/kotlin/com/kokannadian/companion/app/chat/ChatSession.kt:296`, `:299`; card `app/src/main/kotlin/com/kokannadian/companion/app/safety/SafetyCards.kt:48` | Meets the example. Whether 2 h 45 min is often enough is a judgement call (Q7) |
 | Honest answer when asked | R4 filter replaces a denial with `HONEST_ANSWER` (English and French) | `chat/src/main/kotlin/com/kokannadian/companion/chat/compliance/AiHonesty.kt:10-14`; `ChatController.kt:615` | Meets the example |
-| Language | **Gap:** no French `AI_NOTICE_BANNER`; the banner is English on every device | `ComplianceCopy.kt:26-29` | Fix before an EU launch with French copy (needs the native-speaker review of STORE OPEN-9) |
+| Language | **Gap:** no French `AI_NOTICE_BANNER`; the banner is English on every device | `ComplianceCopy.kt:26-29` | Fix before an EU launch with French copy (needs the native-speaker review of STORE OPEN-9). Draft for that review: [fr/AI-BANNER-DRAFT.md](fr/AI-BANNER-DRAFT.md) |
 | Voice use | **Gap:** no spoken disclosure; voice users who are not looking at the screen only see the visual label | `ChatVoiceBridge.kt:103` speaks replies only | Add a short spoken line at the first spoken reply of a session (option D2 below), or confirm with the lawyer that the visual label is enough |
 | Accessibility (50(5)) | R1 has a content description | `AiDisclosure.kt:60` | Banner and label screen-reader behaviour not tested in this pass **[UNVERIFIED]** |
 
@@ -113,7 +113,7 @@ Guidelines (69)–(70) and (75)–(77) require a way to detect marked output, no
 
 My suggestion, not legal advice. Order matters: cheap fixes first, the costly watermark only after the lawyer answers.
 
-1. **Now (before any EU launch, all S):** C1 (prefix report text), D1 (no saved audio, with a test), French `AI_NOTICE_BANNER` after native review, and the public detection note in [§5](#5-detection-means). Update STORE R18 to point here.
+1. **Now (before any EU launch, all S):** C1 (prefix report text), D1 (no saved audio, with a test), French `AI_NOTICE_BANNER` after native review (draft: [fr/AI-BANNER-DRAFT.md](fr/AI-BANNER-DRAFT.md)), and the public detection note in [§5](#5-detection-means). Update STORE R18 to point here.
 2. **Next (S–M):** D2 spoken disclosure for voice use, E1 origin flag for notes and reminders.
 3. **After the lawyer (Q1, Q3):** choose between A2 (reply cap), A3 (text watermark) or signing the Code and following it fully. If audio is ever saved, apply D4.
 4. **Launch rule:** no EU listing until steps 1 and 3 are settled, because a new app gets no 50(2) grace.
