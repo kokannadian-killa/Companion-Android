@@ -18,7 +18,13 @@ import com.kokannadian.companion.chat.ChatController
 import com.kokannadian.companion.chat.EchoLlmBackend
 import com.kokannadian.companion.chat.PersonaPrompt
 import com.kokannadian.companion.chat.compliance.AiNoticeSchedule
+import com.kokannadian.companion.chat.llm.ApprovedModelDownload
+import com.kokannadian.companion.chat.llm.LlamaCppEngine
 import com.kokannadian.companion.chat.llm.LlmEngine
+import com.kokannadian.companion.chat.llm.LocalLlmBackend
+import com.kokannadian.companion.chat.llm.ModelDownloader
+import com.kokannadian.companion.chat.llm.ModelSetup
+import com.kokannadian.companion.chat.llm.SwitchableLlmBackend
 import com.kokannadian.companion.chat.report.ReportStore
 import com.kokannadian.companion.chat.report.ReportsRepository
 import com.kokannadian.companion.chat.safety.LlmYesNoCrisisCheck
@@ -30,6 +36,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -46,7 +53,8 @@ import java.time.LocalTime
  * going if the chat screen closes.
  *
  * Tools: the real Actions tools via `ToolRegistry(ActionTools.all(app))`; the registry owns approvals.
- * Backend is still [EchoLlmBackend] until the model download / native engine UI lands.
+ * Backend: the on-device model (llama.cpp, [model]) once the user has downloaded it and it has loaded, else
+ * [EchoLlmBackend]. The crisis check runs in the controller before either is asked.
  */
 class ChatSession private constructor(
     app: Context,
@@ -88,10 +96,45 @@ class ChatSession private constructor(
         }
 
     /**
-     * The loaded on-device engine (llama.cpp), once native inference is wired in; null until then. Used only for the
-     * crisis second check, which treats null or not-loaded as "show the card".
+     * The loaded on-device engine (llama.cpp); null until [model] has loaded it (and again if it fails or is unloaded).
+     * Used by the crisis second check, which treats null or not-loaded as "show the card".
      */
     @Volatile var localEngine: LlmEngine? = null
+
+    /** Echo until the model is ready, then [LocalLlmBackend]; back to Echo if it is unloaded or fails to load. */
+    private val backend = SwitchableLlmBackend(EchoLlmBackend())
+
+    /**
+     * First-run model setup: nothing is downloaded until the user approves the size / Wi-Fi prompt in the chat. The
+     * GGUF goes to app-private `noBackupFilesDir/models` (never bundled, never backed up). Builds without the native
+     * bridge report [com.kokannadian.companion.chat.llm.ModelState.Unavailable] and keep Echo.
+     */
+    val model: ModelSetup =
+        LlamaCppEngine().let { engine ->
+            ModelSetup(
+                dir = File(app.noBackupFilesDir, "models"),
+                engine = engine,
+                engineAvailable = { engine.isAvailable },
+                downloader = ModelDownloader(userAgent = ModelDownloader.userAgent(BuildConfig.VERSION_NAME)),
+                onReady = { e, spec ->
+                    localEngine = e
+                    backend.useLocal(spec.id, LocalLlmBackend(e, spec.template))
+                },
+                onUnavailable = {
+                    backend.useFallback()
+                    localEngine = null
+                },
+            )
+        }
+
+    /** "Not now" on the model prompt: hidden until the app process restarts (it is asked again next time). */
+    val modelPromptDismissed = MutableStateFlow(false)
+
+    /** The user tapped Download on the size / Wi-Fi prompt. Runs in the session scope so it survives the screen. */
+    fun downloadModel(approved: ApprovedModelDownload) = scope.launch(Dispatchers.IO) { model.download(approved) }
+
+    /** "Try again" after a load failure (the file is already here). */
+    fun retryModelLoad() = scope.launch(Dispatchers.IO) { model.start() }
 
     /** Mirrors the opt-in flirting toggle for [ChatController]'s scripted lines (off until settings load). */
     @Volatile private var flirtingOn = false
@@ -101,7 +144,7 @@ class ChatSession private constructor(
             // One monotonic clock for approval expiry in both (changing the phone's time can't stretch the 2 minutes).
             // The registry owns approval expiry: its timers run in the session scope on elapsedRealtime.
             tools = tools,
-            backend = EchoLlmBackend(),
+            backend = backend,
             systemPrompt = PersonaPrompt.load(app, CompanionRoster.default),
             flirting = { flirtingOn },
             // ASKING while an approval is pending comes from the registry inside the controller. While the home-screen
@@ -137,6 +180,7 @@ class ChatSession private constructor(
         settings.companionName.stateIn(scope, SharingStarted.Eagerly, PersonaPrompt.DEFAULT_COMPANION_NAME)
 
     init {
+        scope.launch(Dispatchers.IO) { model.start() } // loads an already-downloaded model; never downloads by itself
         scope.launch {
             settings.migrateLegacyName()
             settings.migrateLegacyStyle()

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <!-- On-device chat model setup card (ModelSetupCard). English only for now, like the rest of the app. -->
+    <!-- %1$s = companion name -->
+    <string name="model_prompt_title">Give %1$s her on-device brain?</string>
+    <!-- %1$s = size (e.g. 1.1 GB), %2$s = model name, %3$s = licence -->
+    <string name="model_prompt_body">One-time download of %1$s from Hugging Face: %2$s (%3$s licence). It then runs on your phone, and nothing you type is sent anywhere. Until then she answers with simple built-in replies.</string>
+    <!-- %1$s = size -->
+    <string name="model_prompt_metered">You\'re on mobile data. Wi-Fi is recommended: this download uses about %1$s of your data.</string>
+    <string name="model_prompt_wifi">Wi-Fi recommended. You can keep chatting while it downloads.</string>
+    <string name="model_prompt_download">Download</string>
+    <string name="model_prompt_not_now">Not now</string>
+    <!-- %1$d = percent, %2$s = downloaded, %3$s = total -->
+    <string name="model_downloading">Downloading the chat model: %1$d%% (%2$s of %3$s)</string>
+    <!-- %1$d = attempt, %2$d = max attempts -->
+    <string name="model_retrying">Connection dropped, resuming (try %1$d of %2$d)</string>
+    <string name="model_loading">Loading the chat model…</string>
+    <string name="model_failed_download">The download stopped. Check your connection and try again; what\'s downloaded so far is kept.</string>
+    <string name="model_failed_checksum">The downloaded file didn\'t match the expected checksum, so it was deleted and won\'t be used.</string>
+    <string name="model_failed_load">The chat model couldn\'t be loaded on this phone, so simple built-in replies stay on.</string>
+    <string name="model_try_again">Try again</string>
+</resources>

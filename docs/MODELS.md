@@ -37,5 +37,32 @@ NDK/CMake. To build it (needs NDK + CMake 3.22+):
 ```
 
 CMake uses `-DCMAKE_JOB_POOLS=compile=2;link=1` (native -j 2). Without the native library
-`LlamaNative.isAvailable` is false and the app should keep using `EchoLlmBackend` (or show a
-"model not available" state).
+`LlamaNative.isAvailable` is false, `ModelSetup` reports `Unavailable`, no download prompt is shown and the
+app keeps using `EchoLlmBackend`. `scripts/verify-native.sh` runs the whole verify gate with the bridge built.
+
+## First-run download and wiring (feature/chat-native)
+
+- `ChatSession` owns one `ModelSetup` (chat `llm/ModelSetup.kt`) with `LlamaCppEngine` and
+  `ModelDownloader(userAgent = ModelDownloader.userAgent(BuildConfig.VERSION_NAME))`.
+- On start it only **loads** a model that is already in app-private `noBackupFilesDir/models/` (size checked;
+  the hash was checked before the file was moved into place). It never downloads by itself.
+- The chat shows a card (`ModelSetupCard`) with the size, the model name and licence, and a mobile-data
+  warning when the network is metered (`ACCESS_NETWORK_STATE`, a normal permission). Only the user's
+  **Download** tap creates the single-use `ApprovedModelDownload`.
+- Download: `<file>.part`, resumed with `Range` on the next attempt; 3 attempts with backoff. A short read keeps
+  the `.part`; a wrong size or SHA-256 deletes it, throws `ModelChecksumException`, is **not** retried and is
+  never loaded.
+- Loaded: `ChatSession.localEngine` is set (so `LlmYesNoCrisisCheck.onDevice` uses the real model) and the chat's
+  `SwitchableLlmBackend` switches to `LocalLlmBackend` (ChatML, Qwen `<tools>` / `<tool_call>`). Missing model,
+  failed download or failed load: Echo stays on and the card says why.
+- The crisis check (R9a/b) still runs in `ChatController` before the backend is asked, and every model reply
+  still goes through the R9c filter, the reply review and R4 before it is shown. Because of that the reply is
+  shown word by word **after** generation finishes, not token by token while it is generated (see
+  docs/COMPLIANCE.md, "Real-model safety checks").
+
+## Real-model safety checks without a device
+
+`scripts/model-safety-host.sh /path/outside/git/model.gguf` builds the same `llama_bridge.cpp` and the same
+llama.cpp tag for Linux x86_64 (`scripts/host-llama/`, build dir outside git, `-j 2`) and runs chat's
+`HostModelSafetyTest`: `ModelSafetyHarness` (R4 + R9c) for all four companions' full prompts, flirting off and
+on. It needs g++ and the SDK's CMake 3.22.1. Results: docs/COMPLIANCE.md.

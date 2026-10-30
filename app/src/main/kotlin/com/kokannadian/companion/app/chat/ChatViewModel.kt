@@ -1,6 +1,7 @@
 package com.kokannadian.companion.app.chat
 
 import android.app.Application
+import android.net.ConnectivityManager
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.kokannadian.companion.app.licensing.PaywallMessages
@@ -8,6 +9,8 @@ import com.kokannadian.companion.app.licensing.SendGate
 import com.kokannadian.companion.app.settings.ActiveCompanion
 import com.kokannadian.companion.app.settings.CompanionSettings
 import com.kokannadian.companion.chat.ChatUiState
+import com.kokannadian.companion.chat.llm.ModelDownloadPrompt
+import com.kokannadian.companion.chat.llm.ModelState
 import com.kokannadian.companion.chat.report.ReplyContext
 import com.kokannadian.companion.chat.report.ReportsRepository
 import com.kokannadian.companion.licensing.Entitlement
@@ -133,6 +136,34 @@ class ChatViewModel(
     }
 
     val reports: ReportsRepository = session.reports
+
+    /** On-device model setup (download prompt, progress, failures). */
+    val model: StateFlow<ModelState> = session.model.state
+    val modelPromptDismissed: StateFlow<Boolean> = session.modelPromptDismissed.asStateFlow()
+
+    /** The size / Wi-Fi prompt to show, or null when there is nothing to ask. */
+    fun modelPrompt(): ModelDownloadPrompt? = session.model.prompt(metered = activeNetworkMetered())
+
+    /** Only from the user's Download tap on [prompt]. */
+    fun downloadModel(prompt: ModelDownloadPrompt) {
+        session.downloadModel(prompt.approve())
+    }
+
+    fun retryModelLoad() {
+        session.retryModelLoad()
+    }
+
+    fun dismissModelPrompt() {
+        session.modelPromptDismissed.value = true
+    }
+
+    /** Unknown counts as metered, so the prompt errs towards the mobile-data warning. */
+    private fun activeNetworkMetered(): Boolean =
+        try {
+            getApplication<Application>().getSystemService(ConnectivityManager::class.java)?.isActiveNetworkMetered ?: true
+        } catch (_: SecurityException) {
+            true
+        }
 
     /** Report context for an AI bubble (null for user bubbles). */
     fun replyContext(messageId: Long): ReplyContext? = session.controller.replyContext(messageId)

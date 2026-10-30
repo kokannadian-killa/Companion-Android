@@ -176,6 +176,9 @@ fun ChatScreen(vm: ChatViewModel) {
             }
         }
         state.pending?.let { PendingCard(it, vm) }
+        val modelState by vm.model.collectAsState()
+        val modelDismissed by vm.modelPromptDismissed.collectAsState()
+        ModelSetupCard(modelState, modelDismissed, name, vm::modelPrompt, vm::downloadModel, vm::retryModelLoad, vm::dismissModelPrompt)
         chatVoice?.let { MicNotice(it) }
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(input, { input = it }, Modifier.weight(1f), placeholder = { Text("Say something") })

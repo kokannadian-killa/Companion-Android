@@ -523,7 +523,7 @@ class ChatController(
                     produced
                 }
             // R9c: a reply with self-harm methods, how-to or encouragement is never shown; the crisis card replaces it.
-            if (SelfHarmOutputFilter.blocks(draft.text)) return showCrisisResponse(userText)
+            if (SelfHarmOutputFilter.blocks(draft.text, userText)) return showCrisisResponse(userText)
             val verdict = review(userText, draft.text)
             // A crisis only the reply review caught gets the card once; in support mode the plain support line is enough.
             if (verdict is SafetyVerdict.Support && !crisisThisSession) return showCrisisResponse(userText)

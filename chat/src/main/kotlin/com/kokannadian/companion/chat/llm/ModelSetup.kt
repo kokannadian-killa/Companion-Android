@@ -1,0 +1,165 @@
+package com.kokannadian.companion.chat.llm
+
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
+
+/** Where the on-device model is: drives the chat's download prompt and progress card. */
+sealed interface ModelState {
+    /** This build has no native llama.cpp bridge (built without -Pcompanion.chat.native=true): Echo only, no prompt. */
+    data object Unavailable : ModelState
+
+    /** Not on the phone yet: the user is asked first (size + Wi-Fi), nothing downloads on its own. */
+    data object NeedsDownload : ModelState
+
+    data class Downloading(
+        val bytes: Long,
+        val total: Long,
+        val attempt: Int,
+    ) : ModelState
+
+    data object Loading : ModelState
+
+    data object Ready : ModelState
+
+    data class Failed(
+        val reason: Reason,
+        val detail: String,
+    ) : ModelState
+
+    enum class Reason { DOWNLOAD, CHECKSUM, LOAD }
+}
+
+/** What the download prompt must show before anything is fetched. [approve] only from the user's "Download" tap. */
+class ModelDownloadPrompt internal constructor(
+    val spec: ModelSpec,
+    /** True when the active network is metered (mobile data): the prompt recommends Wi-Fi. */
+    val metered: Boolean,
+) {
+    fun approve(): ApprovedModelDownload = ApprovedModelDownload(this)
+}
+
+/** Proof that the user approved the download. Single use. */
+class ApprovedModelDownload internal constructor(
+    val prompt: ModelDownloadPrompt,
+) {
+    internal val used = AtomicBoolean(false)
+}
+
+/**
+ * First-run setup of the on-device model: find it, or (only after the user approves a [ModelDownloadPrompt]) download it
+ * with [ModelDownloader] (resume + retry, SHA-256 checked, refused on mismatch), then load it into [engine].
+ * [onReady] / [onUnavailable] tell the app to switch the chat between the model and Echo; any failure leaves Echo on.
+ * The file lives in [dir] (app-private, no-backup); it is never bundled in the APK.
+ */
+class ModelSetup(
+    private val dir: File,
+    private val engine: LlmEngine,
+    private val engineAvailable: () -> Boolean,
+    private val downloader: ModelDownloader,
+    private val onReady: (LlmEngine, ModelSpec) -> Unit,
+    private val onUnavailable: () -> Unit,
+    val spec: ModelSpec = ModelCatalog.DEFAULT,
+    private val config: (File) -> ModelConfig = { ModelConfig(it.path) },
+    private val attempts: Int = 3,
+    private val backoffMs: (Int) -> Long = { 2_000L * it * it },
+) {
+    private val _state = MutableStateFlow<ModelState>(ModelState.NeedsDownload)
+    val state: StateFlow<ModelState> = _state.asStateFlow()
+    private val lock = Mutex()
+
+    val file: File get() = File(dir, spec.fileName)
+
+    /** Present and complete. The hash was checked before the file was moved into place, so it isn't re-hashed here. */
+    val isInstalled: Boolean get() = file.isFile && file.length() == spec.sizeBytes
+
+    /** On app start: load the model if it is already here, else wait for the user (no automatic download). */
+    suspend fun start() =
+        lock.withLock {
+            when {
+                !engineAvailable() -> _state.value = ModelState.Unavailable
+                engine.isLoaded -> _state.value = ModelState.Ready
+                isInstalled -> loadLocked()
+                else -> _state.value = ModelState.NeedsDownload
+            }
+        }
+
+    /** The prompt to show, or null if there is nothing to ask (no native engine, already here, or busy). */
+    fun prompt(metered: Boolean): ModelDownloadPrompt? =
+        when (_state.value) {
+            ModelState.NeedsDownload, is ModelState.Failed ->
+                if (engineAvailable() &&
+                    !isInstalled
+                ) {
+                    ModelDownloadPrompt(spec, metered)
+                } else {
+                    null
+                }
+            else -> null
+        }
+
+    /** Downloads (after approval) and loads. Network errors retry with backoff and resume; a bad hash stops at once. */
+    suspend fun download(approved: ApprovedModelDownload) {
+        require(approved.prompt.spec == spec) { "approval is for another model" }
+        check(approved.used.compareAndSet(false, true)) { "approval already used" }
+        lock.withLock {
+            if (!engineAvailable()) {
+                _state.value = ModelState.Unavailable
+                return
+            }
+            if (!isInstalled) {
+                var attempt = 1
+                while (true) {
+                    try {
+                        _state.value = ModelState.Downloading(partBytes(), spec.sizeBytes, attempt)
+                        downloader.download(spec, dir) { have, total -> _state.value = ModelState.Downloading(have, total, attempt) }
+                        break
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: ModelChecksumException) {
+                        _state.value = ModelState.Failed(ModelState.Reason.CHECKSUM, e.message.orEmpty())
+                        return
+                    } catch (e: Exception) {
+                        if (attempt >= attempts) {
+                            _state.value = ModelState.Failed(ModelState.Reason.DOWNLOAD, e.message ?: e.javaClass.simpleName)
+                            return
+                        }
+                        delay(backoffMs(attempt))
+                        attempt++
+                    }
+                }
+            }
+            loadLocked()
+        }
+    }
+
+    /** Releases the model; the chat goes back to Echo. */
+    suspend fun unload() =
+        lock.withLock {
+            onUnavailable()
+            engine.unload()
+            _state.value = if (engineAvailable()) ModelState.NeedsDownload else ModelState.Unavailable
+        }
+
+    private suspend fun loadLocked() {
+        _state.value = ModelState.Loading
+        try {
+            engine.load(config(file))
+            onReady(engine, spec)
+            _state.value = ModelState.Ready
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            onUnavailable()
+            _state.value = ModelState.Failed(ModelState.Reason.LOAD, e.message ?: e.javaClass.simpleName)
+        }
+    }
+
+    private fun partBytes(): Long = File(dir, spec.fileName + ".part").let { if (it.isFile) it.length() else 0L }
+}

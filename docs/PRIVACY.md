@@ -47,7 +47,8 @@ Source manifests:
 | `queries` for MAIN/LAUNCHER intents | `:actions` (PR #21) | Lets `open_app` see apps that have a home-screen icon. **Not** `QUERY_ALL_PACKAGES` |
 | `receiver .reminders.ReminderReceiver` (`exported=false`) and `receiver .reminders.RescheduleReceiver` (`exported=false`; BOOT_COMPLETED, MY_PACKAGE_REPLACED, SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED) | `:actions` (PR #21) | Fire reminders; re-arm them after reboot, app update or an exact-alarm access change |
 | `provider .ActionsStartup` (`exported=false`) | `:actions` | Re-arms saved reminders and re-checks exact-alarm access on each process start (`ActionsGraph.ensureStarted`). Serves no data |
-| `uses-permission INTERNET` | `:chat` | Used by the optional Piper voice downloads (PR #37, A.7). `ModelDownloader` is still not called (A.2) |
+| `uses-permission INTERNET` | `:chat` | Used by the optional Piper voice downloads (PR #37, A.7). **feature/chat-native:** `ModelDownloader` is now called, but only in builds with the native bridge and only after the user taps Download on the chat model prompt (docs/MODELS.md) |
+| `uses-permission ACCESS_NETWORK_STATE` | `:app` (feature/chat-native) | Normal (install-time) permission. Only to tell whether the network is metered, so the model download prompt can recommend Wi-Fi. Reads nothing about the user |
 | `uses-permission RECORD_AUDIO` | `:voice` | Requested on the first Mic tap or from Settings › Voice (PR #34, A.3) |
 | `uses-permission SYSTEM_ALERT_WINDOW` | `:app` (PR #56) | "Display over other apps". Special access the user grants on Android's own page, only after turning on the overlay switch (A.8) |
 | `uses-permission FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` | `:app` (PR #56) | For the overlay service only (A.8) |

@@ -60,6 +60,20 @@ android {
     }
 }
 
+// Real-model safety checks on the host (scripts/model-safety-host.sh): passes the GGUF path and the host-built
+// libcompanion_llama.so directory to HostModelSafetyTest, which is skipped without them.
+tasks.withType<Test>().configureEach {
+    val model = findProperty("companion.model.path") as String?
+    val libDir = findProperty("companion.native.libdir") as String?
+    if (model != null && libDir != null) {
+        systemProperty("companion.model.path", model)
+        systemProperty("java.library.path", libDir)
+        (findProperty("companion.safety.report") as String?)?.let { systemProperty("companion.safety.report", it) }
+        (findProperty("companion.model.threads") as String?)?.let { systemProperty("companion.model.threads", it) }
+        outputs.upToDateWhen { false }
+    }
+}
+
 kotlin { jvmToolchain(17) }
 
 dependencies {
