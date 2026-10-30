@@ -4,10 +4,10 @@ Draft by QA for the next sideloaded test APK after pre-release **v0.0.1-73691c9*
 item links the merged PR it comes from. Where the code on `main` says something different from a PR description, the
 code wins, and the note says so. How to test all of it: [TEST_APK.md](../TEST_APK.md) (smoke test plus the full run).
 
-Range: `git log v0.0.1-73691c9..origin/main` (main at `3ad4b5e`). That's PRs [#37], [#40] and [#46]–[#53], which merged
-just after the tag, plus every merged PR from [#54] to [#164] ([#139], [#141], [#142], [#143], [#151], [#154] and [#163] are
-still open). [#126] merged as `f599e3f`, [#152] as `aa10c61`, [#153] as `a720c79`, [#155] as `430ac25`, [#156] as
-`9fd61e2`, [#157] as `8fcbd4e`, [#158] as `7a8ba12`, [#159] as `a8a815c`, [#160] as `a8fcdb4`, [#161] as `83f9046`, [#162] as `bedfd1b` and [#164] as `3ad4b5e`. [#119] (`75d05c4`) and [#121] are both in main from
+Range: `git log v0.0.1-73691c9..origin/main` (main at `5ea5880`). That's PRs [#37], [#40] and [#46]–[#53], which merged
+just after the tag, plus every merged PR from [#54] to [#168] ([#139], [#141] and [#143] are still
+open). [#126] merged as `f599e3f`, [#152] as `aa10c61`, [#153] as `a720c79`, [#155] as `430ac25`, [#156] as
+`9fd61e2`, [#157] as `8fcbd4e`, [#158] as `7a8ba12`, [#159] as `a8a815c`, [#160] as `a8fcdb4`, [#161] as `83f9046`, [#162] as `bedfd1b`, [#164] as `3ad4b5e`, [#151] as `d386b53`, [#154] as `0110cef`, [#163] as `1c0378b`, [#165] as `cc5c809`, [#166] as `3f930e1`, [#167] as `8009c0d`, [#168] as `31d1769` and [#142] as `5ea5880`. [#119] (`75d05c4`) and [#121] are both in main from
 `3678880` on. Docs-only, test-only and build-only PRs are listed at the end.
 
 ## What's new since v0.0.1-73691c9
@@ -71,11 +71,16 @@ still open). [#126] merged as `f599e3f`, [#152] as `aa10c61`, [#153] as `a720c79
   ([#101])
 - **Calendar wording:** the calendar only opens your calendar app's new-event screen with the details filled in, and
   nothing is saved until you tap Save there. The card, the expiry and failure lines, the onboarding list and the
-  Permissions row now say "open your calendar with … filled in" instead of "add". (The line after you tap Allow still
-  says "Added …" or "is on your calendar"; see Known gaps 8.) ([#119])
+  Permissions row now say "open your calendar with … filled in" instead of "add". ([#119]) The line after you tap
+  Allow no longer says "Added …" or "is on your calendar": it says she opened your calendar and the event is ready
+  for you to save ([#126], Known issues [K18](KNOWN-ISSUES.md#k18)).
   The card summary, Maya's card question and the calendar tool's result line now use one phrasing, which also keeps
   the location: `open your calendar with "Dentist" filled in for 3:00 PM tomorrow at Riverside Clinic`. The card
   question no longer repeats the end time; the calendar app shows it. ([#157])
+  The time in all three now follows the phone's language and region, for example `3:00 PM` in English (United
+  States) and `15 h 00` in French (Canada); the rest of the sentence stays in English. A long title is cut without
+  splitting an emoji, a title that's already in quotes isn't quoted twice, and when the details can't be read the
+  card says "open your calendar with a new event filled in". ([#168])
 - **Timer wording:** "a 10-minute timer", not "a timer for 10 minutes" or "10 minutes timer". ([#101])
 - **Notifications permission text:** now says timers and alarms ring in your clock app, not through Companion.
   ([#108])
@@ -188,6 +193,11 @@ still open). [#126] merged as `f599e3f`, [#152] as `aa10c61`, [#153] as `a720c79
   does my companion need a download…" question, EN and FR) and the listing drafts now describe the model download:
   it starts only when you tap **Download**, Wi-Fi is recommended, and there's no in-app way to delete it yet
   ([#144]).
+- The support FAQ (EN and FR, and the public support page) has a new **The chat model** section: download size and
+  free space, Wi-Fi, low-memory phones, why the first reply is slow, what works while the model gets ready, removing
+  the model (Clear storage also deletes reminders and notes) and download failures ([#151]). Its permissions table
+  now lists **Network status**, after a re-check of the Play Data safety, content-rating and permissions answers
+  that changed no form answer ([#167]).
 
 ## Known gaps
 
@@ -264,7 +274,12 @@ These are in the range but change nothing in the app a tester can see:
   answers to #158: K21 Cancel decided, K23, M1–M3 testers, step 11e opt-in fill file; this draft's range to `7a8ba12`),
   [#160] (PRICING: indicative per-locale prices for US$9.99, no price set), [#161] (K18 success lines in
   IN-APP-COPY-AUDIT and RETAKE-NATIVE; this draft's range to `a8a815c`) and [#162] (PRICING §2.2: whether Play's fee
-  is taken before or after tax, still open, sources listed).
+  is taken before or after tax, still open, sources listed), [#154] (IN-APP-COPY-AUDIT row for the
+  notifications-off card; TOOL-DENIALS shows the card's prompt), [#163] (Play "What's new" text for the first closed
+  test, EN and FR, placeholder and model-build versions; not entered in the Console), [#165] (French drafts of the
+  model setup card strings for review, STORE.md OPEN-9; not in the app) and [#166] (K20 fixed by #164, TEST_APK
+  step 69 a normal row; this draft's range to `3ad4b5e`). [#167] is mostly docs too (Play declarations re-check);
+  its visible FAQ change is above.
   [#135], [#144] and [#145] are mostly docs too (the screenshot retake plan, the model-download compliance audit with
   Data safety, licence and KO-DECISIONS updates, and docs that still said the model wasn't wired); their visible
   changes are above.
@@ -281,8 +296,10 @@ These are in the range but change nothing in the app a tester can see:
   emphasis), [#138] (`tools/release-apk.sh --native` for a test APK with the model, `--dry-run`, `--self-test`, always
   `--no-build-cache`; more test inputs), [#140] (verify.sh stops before Gradle when memory is under 4 GB or disk is
   low), [#155] (`scripts/check-release-notes.sh`: every PR merged since this draft's Range sha needs a link ref here;
-  report-only in verify.sh) and [#156] (its `--full`, `--both`, `--since` and `--skip` modes and the `notes-skip`
-  marker).
+  report-only in verify.sh), [#156] (its `--full`, `--both`, `--since` and `--skip` modes and the `notes-skip`
+  marker) and [#142] (`scripts/lib/lock-guard.sh`: the Gradle helper scripts take the shared verify lock and the
+  disk and memory guards, or run under verify.sh's `COMPANION_LOCK_HELD` marker; `STORE_CAPTURES_OUT` is a declared
+  test input).
 
 [#37]: https://github.com/kokannadian-killa/Companion-Android/pull/37
 [#40]: https://github.com/kokannadian-killa/Companion-Android/pull/40
@@ -405,3 +422,7 @@ These are in the range but change nothing in the app a tester can see:
 [#162]: https://github.com/kokannadian-killa/Companion-Android/pull/162
 [#163]: https://github.com/kokannadian-killa/Companion-Android/pull/163
 [#164]: https://github.com/kokannadian-killa/Companion-Android/pull/164
+[#165]: https://github.com/kokannadian-killa/Companion-Android/pull/165
+[#166]: https://github.com/kokannadian-killa/Companion-Android/pull/166
+[#167]: https://github.com/kokannadian-killa/Companion-Android/pull/167
+[#168]: https://github.com/kokannadian-killa/Companion-Android/pull/168
