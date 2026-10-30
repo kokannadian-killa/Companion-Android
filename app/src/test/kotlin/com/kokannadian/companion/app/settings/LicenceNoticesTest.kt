@@ -1,9 +1,11 @@
 package com.kokannadian.companion.app.settings
 
+import com.kokannadian.companion.BuildConfig
 import com.kokannadian.companion.chat.llm.ModelCatalog
 import com.kokannadian.companion.voice.piper.PiperVoiceCatalog
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.io.File
 
@@ -19,6 +21,30 @@ class LicenceNoticesTest {
         val modules = File(path).readLines().filter(String::isNotBlank)
         assertTrue("runtime classpath looks empty: $path", modules.size > 20)
         assertEquals("Add rows to assets/licences/index.tsv for:", emptyList<String>(), missing(modules))
+    }
+
+    /** Release unit tests only: the notices generated from Google's third_party_licenses files (see build.gradle.kts). */
+    @Test fun googleLibraryNoticesAreGeneratedForBillingBuildsOnly() {
+        val path = System.getProperty("companion.bundledNotices")
+        assumeTrue("generated for play release builds only", path != null)
+        val root = File(path!!)
+        val index = File(root, LicenceNotices.BUNDLED_INDEX_ASSET)
+        val bundled = if (index.isFile) index.reader().use(LicenceNotices::parse) else emptyList()
+        if (!BuildConfig.PLAY_BILLING) {
+            assertEquals("no Google library carries notices without -PplayBilling=true", emptyList<LicenceNotice>(), bundled)
+            return
+        }
+        val shipped = File(System.getProperty("companion.runtimeArtifacts")!!).readLines().toSet()
+        listOf("com.android.billingclient:billing", "com.google.android.gms:play-services-basement").forEach { lib ->
+            assertTrue("$lib notices", bundled.any { it.covers(lib) })
+        }
+        bundled.forEach { n ->
+            assertTrue("${n.id}: not a shipped library", n.covers.single() in shipped)
+            assertTrue(n.id, n.sourceUrl.startsWith("https://maven.google.com/") && n.texts.isNotEmpty())
+            n.texts.forEach { assertTrue("${n.id}: $it", File(root, "${LicenceNotices.BUNDLED_TEXTS_DIR}/$it").length() > 20) }
+        }
+        val billing = bundled.single { it.covers("com.android.billingclient:billing") }
+        assertTrue("Billing carries 65 notices in 9.1.0; fewer means extraction broke", billing.texts.size >= 60)
     }
 
     @Test fun everyNonTestCatalogLibraryHasANotice() {

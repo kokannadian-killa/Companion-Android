@@ -377,6 +377,13 @@ When a request needs an app that isn't installed (`open_app` finds no match, or 
 3. The user installs it themselves. The original request (tool, args, package) is kept for 30 minutes; when the app
    comes back to the foreground and the package is installed, Maya offers to finish it with a **new** approval card.
    It is never run without that fresh Allow and is cleared on deny, once offered, or on expiry. See actions-spec.md.
+4. **Back on the home screen** (implemented, `ResumeCoordinator`): `ProcessLifecycleOwner` `ON_START`
+   (`androidx.lifecycle:lifecycle-process`), the overlay becoming visible again, or `ACTION_PACKAGE_ADDED` while she's
+   up also check the entry. With no chat screen in front, Maya goes **ASKING** and says "Spotify is installed. Want me to
+   finish what you asked?" in a tappable bubble (12 s). A tap on her or the bubble asks the registry for a **fresh**
+   card (`requestApproval`) and opens the chat with it showing; there is no approval UI in the overlay itself. Never
+   over a pending card or a streaming reply, hinted at most once per entry, and the chat and overlay share one
+   coordinator so the offer isn't shown twice.
 **No `REQUEST_INSTALL_PACKAGES`, no `QUERY_ALL_PACKAGES`, no silent installs, no APK downloads** (STORE.md §1.1,
 §1.4.3); `<queries>` stays MAIN/LAUNCHER only, because the store intents are fired with `startActivity` and
 `ActivityNotFoundException` is the fallback signal. A unit test checks the manifests for both permissions.
