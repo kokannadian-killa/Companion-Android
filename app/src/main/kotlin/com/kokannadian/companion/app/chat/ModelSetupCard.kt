@@ -23,6 +23,8 @@ import com.kokannadian.companion.R
 import com.kokannadian.companion.chat.llm.ChatReadiness
 import com.kokannadian.companion.chat.llm.ModelDownloadPrompt
 import com.kokannadian.companion.chat.llm.ModelState
+import com.kokannadian.companion.chat.llm.StorageCheck
+import java.util.Locale
 
 /**
  * The "getting ready" card above the input (Companion Lead, 2026-10-30). Shown only while [readiness] is
@@ -63,9 +65,19 @@ fun ModelSetupCard(
             GettingReady.FAILED_DOWNLOAD -> Text(stringResource(R.string.model_failed_download))
             GettingReady.FAILED_CHECKSUM -> Text(stringResource(R.string.model_failed_checksum))
             GettingReady.FAILED_LOAD -> Text(stringResource(R.string.model_failed_load))
+            GettingReady.FAILED_STORAGE -> {
+                val gb = StorageCheck.freeUpGbText((state as ModelState.Failed).shortBytes, Locale.getDefault())
+                Text(stringResource(R.string.model_failed_storage, gb))
+            }
+            GettingReady.CANT_RUN_RAM -> Text(stringResource(R.string.model_cant_run_ram, companionName))
+            GettingReady.CANT_RUN_MEMORY_NOW -> Text(stringResource(R.string.model_cant_run_memory_now))
+            GettingReady.CANT_RUN_CRASHED -> Text(stringResource(R.string.model_cant_run_crashed, companionName))
             GettingReady.UNAVAILABLE -> Text(stringResource(R.string.model_ready_unavailable, companionName))
         }
-        Text(stringResource(R.string.model_ready_held, companionName), style = MaterialTheme.typography.bodySmall)
+        // "Stays in the box until ready" would be untrue when the model can't run here.
+        if (!step.cantRun || step == GettingReady.CANT_RUN_MEMORY_NOW) {
+            Text(stringResource(R.string.model_ready_held, companionName), style = MaterialTheme.typography.bodySmall)
+        }
         val needsAction = step == GettingReady.NEEDS_DOWNLOAD || step.retry != null
         when {
             !needsAction -> Unit

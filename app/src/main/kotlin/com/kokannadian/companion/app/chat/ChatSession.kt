@@ -1,6 +1,8 @@
 package com.kokannadian.companion.app.chat
 
+import android.app.ActivityManager
 import android.content.Context
+import android.os.StatFs
 import android.os.SystemClock
 import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.Lifecycle
@@ -29,6 +31,7 @@ import com.kokannadian.companion.chat.compliance.ChatBackendKind
 import com.kokannadian.companion.chat.compliance.ComplianceCopy
 import com.kokannadian.companion.chat.llm.ApprovedModelDownload
 import com.kokannadian.companion.chat.llm.ChatReadiness
+import com.kokannadian.companion.chat.llm.DeviceMemory
 import com.kokannadian.companion.chat.llm.LlamaCppEngine
 import com.kokannadian.companion.chat.llm.LlmEngine
 import com.kokannadian.companion.chat.llm.LocalLlmBackend
@@ -181,6 +184,10 @@ class ChatSession private constructor(
                     localEngine = null
                 },
                 initialState = ModelState.Checking,
+                // StorageCheck: what's left to download + about 200 MB must be free in the model folder.
+                freeBytes = { dir -> StatFs(dir.path).availableBytes },
+                // RamPolicy: can't-run before any download prompt, and the context length at load.
+                memory = { deviceMemory(app) },
             )
         }
 
@@ -198,7 +205,13 @@ class ChatSession private constructor(
     fun downloadModel(approved: ApprovedModelDownload) = scope.launch(Dispatchers.IO) { model.download(approved) }
 
     /** "Try again" after a load failure (the file is already here). */
-    fun retryModelLoad() = scope.launch(Dispatchers.IO) { model.start() }
+    fun retryModelLoad() = scope.launch(Dispatchers.IO) { model.retryLoad() }
+
+    private fun deviceMemory(app: Context): DeviceMemory? {
+        val am = app.getSystemService(ActivityManager::class.java) ?: return null
+        val info = ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
+        return DeviceMemory(info.totalMem, info.availMem, am.isLowRamDevice, info.lowMemory)
+    }
 
     /** Mirrors the opt-in flirting toggle for [ChatController]'s scripted lines (off until settings load). */
     @Volatile private var flirtingOn = false
