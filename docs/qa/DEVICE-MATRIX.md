@@ -196,7 +196,8 @@ details are placeholders until Ko confirms them. Don't write a serial number any
 **2. Install**
 
 The candidate APK is named by `tools/release-apk.sh` as `companion-<base>-<sha>-debug.apk`, for example
-`companion-0.0.1-<sha>-debug.apk`. It sits next to a `.sha256` file. `<sha>` is the 7-character commit baked into the
+`companion-0.0.1-<sha>-debug.apk` (the on-device model build from `tools/release-apk.sh --native` ends in
+`-native-debug.apk`). It sits next to a `.sha256` file. `<sha>` is the 7-character commit baked into the
 APK's versionName (`<base>+<sha>`).
 ```sh
 APK=companion-0.0.1-<sha>-debug.apk

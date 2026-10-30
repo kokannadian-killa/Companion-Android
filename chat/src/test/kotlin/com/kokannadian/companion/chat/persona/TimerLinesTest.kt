@@ -13,7 +13,7 @@ class TimerLinesTest {
     private val lines = PersonaLines({ LocalDate.of(2026, 10, 29) }, Locale.US)
     private val bad = Regex("\\d+ (seconds?|minutes?|hours?) timer")
 
-    /** success() takes the tool's ok result (persona lines are keyed to its ToolOutcome, feature/chat-native). */
+    /** success() takes the tool's ok result (persona lines are keyed to its ToolOutcome, #126). */
     private val started = ToolResultSamples.ok(ToolNames.START_TIMER)
 
     @Test fun confirmPromptUsesTheAdjectiveForm() {
