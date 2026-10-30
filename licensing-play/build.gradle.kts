@@ -1,5 +1,5 @@
 // The only module with the Google Play Billing Library. :app adds it to play release builds only, and only with
-// -PplayBilling=true (app/build.gradle.kts), so the direct flavor and default builds never contain it.
+// -PplayBilling=true (app/build.gradle.kts), so default and debug builds never contain it (and directRelease is disabled).
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.android)

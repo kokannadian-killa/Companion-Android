@@ -49,7 +49,8 @@ val enforceLicensingInDebug: Boolean = providers.gradleProperty("enforceLicensin
 
 // ---- Play Billing (docs/PLAY_SUBMISSION.md §6) ----
 // Off by default: every release build keeps UnavailableBillingGateway and doesn't contain the Play Billing Library.
-//   -PplayBilling=true        play release builds use PlayBillingGateway (:licensing-play); direct never does
+//   -PplayBilling=true        playRelease (the only release variant; directRelease is disabled below) uses
+//                             PlayBillingGateway (:licensing-play). Debug builds keep FakeBillingGateway.
 //   -PunlockProductId=<id>    the Play Console product ID of the one-time unlock (Ko creates it; docs/STORE.md 7–8)
 // The default ID is a deliberate placeholder (uppercase, so Play would never accept it as a real product ID).
 val playBilling: Boolean = providers.gradleProperty("playBilling").orNull.toBoolean()
@@ -166,14 +167,12 @@ android {
         create("direct") {
             dimension = "distribution"
             buildConfigField("boolean", "OVERLAY_ENABLED", "true")
-            buildConfigField("boolean", "PLAY_BILLING", "false")
-            buildConfigField("String", "UNLOCK_PRODUCT_ID", "\"\"")
         }
     }
     // Release billing gateway (BillingGateways.create): billingOff = UnavailableBillingGateway; billingPlay =
-    // PlayBillingGateway. Debug builds always use FakeBillingGateway (src/debug).
+    // PlayBillingGateway. Debug builds always use FakeBillingGateway (src/debug). Only playRelease is wired: directRelease
+    // is disabled (androidComponents below); if it's re-enabled, give it src/billingOff/kotlin too or it won't compile.
     sourceSets {
-        maybeCreate("directRelease").java.srcDir("src/billingOff/kotlin")
         maybeCreate("playRelease").java.srcDir(if (playBilling) "src/billingPlay/kotlin" else "src/billingOff/kotlin")
     }
     compileOptions {
