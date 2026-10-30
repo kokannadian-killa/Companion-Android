@@ -10,6 +10,54 @@ How to read this:
 - Other docs are linked instead of copied: [STORE.md](STORE.md) (policy and decisions), [LISTING.md](LISTING.md) (listing copy and IARC), [REPORTING.md](REPORTING.md) (report button), [PRIVACY.md](PRIVACY.md), [DATA_SAFETY.md](DATA_SAFETY.md).
 - `PC/<id>` means `https://support.google.com/googleplay/android-developer/answer/<id>?hl=en` (Play Console Help).
 
+## Status at a glance
+
+**As of `main` @ `71a0d7f` (PR #86 merge), 2026-10-30.** Update this table whenever a PR merges or a KO-DECISIONS item is settled. It's only right at the commit above. Sources: `git log`, `gh pr list`, the files cited, and [KO-DECISIONS.md](KO-DECISIONS.md) (C = before the closed test, P = before production).
+
+- **One row per §5 step**, plus one row per condition of the §7 item 0 hard gate (G1–G4; the same gate appears in §5 step 24 and §6). Step 7 has five code items, so it gets five rows (7a–7e).
+- **Statuses:** **Done** = merged (PR and merge commit given). **Blocked** = waits on a named KO-DECISIONS item or another team's work. **To do** = nothing blocks it except its owner. **Unclear** = the repo and GitHub don't settle it (the row says why).
+- **Owner** is who acts next. A Console step can't happen before the app exists in Play Console (step 9), which isn't repeated in every row.
+- Totals: **Done 2, Blocked 27, To do 4, Unclear 1** (34 rows).
+
+| Step or gate | Status | Evidence | Owner |
+|---|---|---|---|
+| 1. Choose the account type | Blocked | KO-DECISIONS **C3** is open | Ko |
+| 2. Register ($25) | Blocked | Needs step 1 (**C3**). The repo has no record of a Play developer account | Ko |
+| 3. Verify contact details and identity | Blocked | Needs the account (step 2, **C3**) and the contact email (**C4**) | Ko |
+| 4. Testing rule; recruit 12+ testers | To do | The rule and plan were written in PR #79 (`9528d39`) and #80 (`0a12e42`). "Recruiting … Ko" is still unchecked in [CLOSED-TEST-PLAN §8](CLOSED-TEST-PLAN.md#8-before-day-0-checklist). Recruit adults only until **C1** is settled (§4 there) | Ko |
+| 5. Payments profile | Blocked | Needs the account (step 2, **C3**) | Ko |
+| 6. Final name and `applicationId` | Blocked | **C2**; `app/build.gradle.kts:123` still has `applicationId = "com.kokannadian.companion" // PLACEHOLDER` | Ko decides; Android sets it |
+| 7a. Target API 36 | Done | PR #47 (`071faa1`) | Android |
+| 7b. Report flow | Done | PR #40 (`c81c9b4`). Re-test it on the release candidate (§7 item 2) | QA (re-test) |
+| 7c. Wire the real model | Blocked | Persona's chat-native work: `app/.../chat/ChatSession.kt:113` `backend = EchoLlmBackend()`, and line 55 says "until the model download / native engine UI lands". `ModelDownloader` has no caller. [CLOSED-TEST-PLAN §4](CLOSED-TEST-PLAN.md#4-which-build-and-who-can-test): "Wire the model first" | Persona |
+| 7d. Real Play Billing gateway with the product | Blocked | Code is merged: PR #69 (`b7672ee`) and the ack retry in PR #82 (`f2a3ded`). Still needs **C11** (the build refuses `TODO_KO_full_unlock`, §6), the Console product (step 23) and G2 | Ko (C11), then Android/QA |
+| 7e. Privacy-policy link in the app | Blocked | Link built in PR #44 (`73691c9`), hidden until `-PprivacyPolicyUrl` is set. The URL waits on **C7** (hosting) and **C5** (developer name, effective date) | Ko |
+| 8. Upload key and signed AAB | Blocked | Ko makes the key off the repo (`app/build.gradle.kts:154`: no `signingConfig` on purpose). The AAB needs the final ID (**C2**); the billing AAB also needs **C11** | Ko |
+| 9. Create the app in Play Console | Blocked | Needs the account (**C3**) and the name (**C2**) | Ko |
+| 10. Privacy policy URL | Blocked | **C7** hosting; **C5** (`{{developer_name}}` and `{{effective_date}}` are still placeholders in `site/privacy.html`); **C8** retention is marked OPEN. Pages are generated: PR #65 (`8bf47b4`) | Ko |
+| 11. Ads: No | To do | Answer ready: no ads SDK ([PRIVACY.md](PRIVACY.md) Part A) | Ko |
+| 12. Sign-in details / app access | Blocked | **C14**; §3.2 is [FUTURE until the model ships] (7c, Persona) | Ko; Store updates §3.2 |
+| 13. Content rating | Blocked | **C16** (rating target). Draft answers: [LISTING.md §2](LISTING.md) | Ko |
+| 14. Target audience | Blocked | **C1** CONFLICT: Ko chose 13+, but the app's age gate (PR #59, `be2f783`) locks out under-18s | Ko, Lead |
+| 15. Data safety | Blocked | **C9** (emailed reports) and **C8** (retention); [DATA_SAFETY.md](DATA_SAFETY.md); deletion questions answered in DATA_SAFETY §8 (no account-deletion URL needed) | Ko |
+| 16. Advertising ID: No | To do | Answer ready: no `AD_ID` in the merged manifest (§0) | Ko |
+| 17. Remaining declarations | To do | Answers in step 17 and §3.1; Console wording **[CONSOLE?]** | Ko |
+| 18. Foreground-service declaration | Blocked | **C13** (ship the overlay). Then close or accept the §1 GAPs and record the §1.6 video (§7 item 5) | Ko (C13). Video: **QA**, recorded from a real phone run once Persona's chat-native work lands (7c), with **Art** supplying the title card (per Companion Lead, 2026-10-30) |
+| 19. Listing copy | Blocked | Copy now claims only built features: PR #86 (`71a0d7f`). Still has placeholders: **C2** (`{{app_name}}`), **C4** (`{{contact_email}}`), **C7** (`{{privacy_url}}`). A French listing is optional (**P16**) | Ko; Store updates the copy |
+| 20. Graphics and AI label | Blocked | Art's screenshot recapture: [LISTING §1.7](LISTING.md) says to re-shoot frame 01 from the real build, and the committed PNGs still have the old captions ([CAPTIONS.md](store-assets/screenshots/CAPTIONS.md)). Also **C15** (re-render Maya), **P2** (art for the other three companions), **P1** (rights to the art), and the AI label (§3.3, §7 item 7) | Art; Ko (C15, P1, AI label) |
+| 21. Category and contact email | Blocked | **C4** (must match `REPORT_EMAIL`) | Ko |
+| 22. Internal test | Blocked | Needs a signed AAB (step 8, **C2**) and the app (step 9) | Ko |
+| 23. In-app product | Blocked | **C10** price, **C11** product ID, **C12** trial; a billing AAB must be uploaded first | Ko |
+| 24. Closed test | Blocked | The real model (7c, Persona; [CLOSED-TEST-PLAN §8](CLOSED-TEST-PLAN.md#8-before-day-0-checklist)); the billing build (**C11**) with licence testers; app setup complete (**C5–C9**); adults only until **C1** | Ko; Persona (7c) |
+| 25. Apply for production | Blocked | 14 continuous days of closed testing (step 24) and gates G1–G4 | Ko |
+| 26. Production release | Blocked | Production approval (step 25) | Ko |
+| G1. Real Play Billing gateway in the uploaded AAB | Blocked | Code is in `main` (PR #69, #82). A default build still uses `UnavailableBillingGateway` (§6 table). Needs `-PplayBilling=true` with the real ID (**C11**) | Ko (C11), Android |
+| G2. Licence-tester purchase, restore and refund on a real phone | Blocked | Needs the Console product (step 23: **C10**, **C11**) and the billing AAB on Play | Ko, QA |
+| G3. `scripts/check-bundled-notices.sh` passes | Unclear | The last recorded pass is in PR #74's description (at `f58ce19`: 142 notices, 0 missing). Since then, CI hasn't run this step (`.github/workflows/android.yml:43`). Every Android CI run on `main`, up to `71a0d7f`, ended "failure" before starting; GitHub's annotation says *"The job was not started because recent account payments have failed or your spending limit needs to be increased"*. It wasn't re-run here (no Gradle in a docs task) | QA re-runs it; Ko fixes GitHub Actions billing |
+| G4. Copyleft check of the real `playRelease` billing build | Blocked | Needs the real billing AAB (**C11**, step 8); [NOTICES-REVIEW §3](NOTICES-REVIEW.md#3-does-any-copyleft-code-ship-checked-2026-10-29); **P12** | **QA**, after QA's flaky-test audit (per Companion Lead, 2026-10-30) |
+
+---
+
 ## 0. What the build does today (read first)
 
 I built the **merged release manifest** (`./gradlew :app:processReleaseMainManifest`, `main` @ `63a0020`) and searched it. The source manifests are `app/`, `actions/`, `chat/` and `voice/src/main/AndroidManifest.xml`.
@@ -293,7 +341,7 @@ The full draft answers and reasoning are in [LISTING.md §2](LISTING.md). In sho
 12. **Sign-in details / App access:** §3.2.
 13. **Content rating:** §4 and [LISTING.md §2](LISTING.md).
 14. **Target audience and content:** 13+ only ([LISTING.md §2](LISTING.md)).
-15. **Data safety:** [DATA_SAFETY.md](DATA_SAFETY.md). **[DECISION]** the emailed-reports entry ([REPORTING.md §10.3](REPORTING.md)).
+15. **Data safety:** [DATA_SAFETY.md](DATA_SAFETY.md). **[DECISION]** the emailed-reports entry ([REPORTING.md §10.3](REPORTING.md)). **Deletion questions** ([DATA_SAFETY.md §8](DATA_SAFETY.md#8-data-deletion-and-account-deletion-checked-live-2026-10-30), checked live 2026-10-30): no account-deletion URL is needed, because the app has no accounts; answer **No** to account creation. *"Do you provide a way for users to request that their data is deleted?"* only appears if the first question is **Yes** (Form B, C9). Then answer **Yes**: email `{{contact_email}}`, with the 90-day mailbox deletion (C8). No separate deletion web page is needed. Privacy policy §6 already lists every way to delete data. **[NOT LEGAL ADVICE]**
 16. **Advertising ID:** No. The merged manifest has no `AD_ID` permission ([PC/6048248](https://support.google.com/googleplay/android-developer/answer/6048248?hl=en)) **[CONSOLE?]**.
 17. **Remaining declarations:** answer the government, financial features, health and news questions as "No" or "Not applicable" **[CONSOLE?]**. Answer any AI question per §3.1.
 18. **Foreground service declaration:** only once the overlay ships (§1) **[FUTURE]**.

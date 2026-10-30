@@ -125,7 +125,11 @@ class AddCalendarEventTool(
                     name,
                     argsJson,
                 )
-            LaunchOutcome.FAILED -> Results.error("internal", "The calendar app didn't open.")
+            LaunchOutcome.FAILED ->
+                Results.error(
+                    "internal",
+                    "The calendar app didn't open, so nothing was added. You can add the event in your calendar app.",
+                )
         }
     }
 
