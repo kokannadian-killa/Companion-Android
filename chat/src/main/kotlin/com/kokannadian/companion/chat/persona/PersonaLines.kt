@@ -177,8 +177,8 @@ class PersonaLines(
                 val lbl = str(a["label"])?.let { " for $it" } ?: ""
                 "Want me to start ${TimerText.aTimer(long(a["seconds"]) ?: 0)}$lbl? Tap Allow."
             }
-            // Same words and locale (CalendarText.currentLocale()) as the card summary and the tool's result line; the calendar app
-            // shows the end time.
+            // Same words, copy locale (CalendarText.copyLocale()) and 24-hour setting as the card summary and the tool's
+            // result line; the calendar app shows the end time.
             ToolNames.ADD_CALENDAR_EVENT -> {
                 val start = str(a["start"])?.let { runCatching { LocalDateTime.parse(it) }.getOrNull() }
                 CalendarText.prompt(str(a["title"]), start?.let { CalendarText.describeWhen(it, today()) }, str(a["location"]))
