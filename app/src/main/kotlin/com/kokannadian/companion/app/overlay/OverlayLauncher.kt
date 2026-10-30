@@ -11,7 +11,6 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
-import android.util.Log
 import androidx.annotation.StringRes
 import androidx.annotation.VisibleForTesting
 import androidx.core.app.NotificationCompat
@@ -33,7 +32,7 @@ import com.kokannadian.companion.actions.R as ActionsR
  *   (Android only logs "Background activity launch blocked") is caught by a watchdog: if no activity of this app
  *   reaches STARTED ([ProcessLifecycleOwner]) within [WATCHDOG_MS], it falls back.
  * - **Fallback.** A "Tap to open" notification on [CHANNEL_ID] whose tap opens the same screen (a notification tap
- *   is a user action, so it is always allowed). Immutable PendingIntent; on Android 15+ the creator opts in to BAL
+ *   is a user action, so it is always allowed). Immutable PendingIntent; on Android 14+ the creator opts in to BAL
  *   for it. **Never a full-screen intent** (Android 14 limits USE_FULL_SCREEN_INTENT to calls and alarms). It is
  *   cancelled as soon as the app comes to the foreground. With notifications off, a tappable bubble by Maya
  *   ([bubble]) retries the start from that new tap.
@@ -75,8 +74,10 @@ internal class OverlayLauncher(
     private var watchdog: Runnable? = null
     private var observer: LifecycleEventObserver? = null
 
-    /** What the last fallback was for, for tests and logs. */
+    /** The last fallback and why it happened (tests; the app sources don't log). */
     @VisibleForTesting internal var lastFallback: Outcome? = null
+
+    @VisibleForTesting internal var lastFallbackReason: String? = null
 
     /** Start [intent] (an activity of this app, NEW_TASK) for [target]; [overlayVisible] = Maya is on screen now. */
     fun launch(
@@ -145,13 +146,13 @@ internal class OverlayLauncher(
         target: Target,
         why: String,
     ): Outcome {
-        Log.i(TAG, "couldn't open ${target.name.lowercase()} from the overlay: $why")
+        lastFallbackReason = why
         val nm = NotificationManagerCompat.from(context)
         val outcome =
             if (notificationsAllowed(nm)) {
                 createChannel(context)
                 try {
-                    nm.notify(target.notificationId, buildNotification(context, intent, target, sdk))
+                    nm.notify(target.notificationId, buildNotification(context, intent, target))
                     watchForStart(lifecycle())
                     Outcome.NOTIFICATION
                 } catch (e: SecurityException) {
@@ -186,7 +187,6 @@ internal class OverlayLauncher(
     }
 
     companion object {
-        private const val TAG = "OverlayLauncher"
         const val CHANNEL_ID = "maya_open"
 
         /** How long an activity of this app gets to reach STARTED before the start counts as blocked. */
@@ -208,10 +208,13 @@ internal class OverlayLauncher(
             context.getSystemService(NotificationManager::class.java).createNotificationChannel(ch)
         }
 
-        /** Android 15+: the creator (this app) opts in to the tap's activity start; null below. */
+        /**
+         * Android 14+: the creator (this app) explicitly opts in to the tap's activity start (14 added the call; from
+         * 15 a creator that doesn't opt in no longer lends its privileges). Null below 14.
+         */
         @Suppress("DEPRECATION") // MODE_BACKGROUND_ACTIVITY_START_ALLOWED: on 36 it means "allowed while visible"
-        internal fun creatorOptions(sdk: Int): Bundle? =
-            if (sdk >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+        internal fun creatorOptions(): Bundle? =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 ActivityOptions
                     .makeBasic()
                     .setPendingIntentCreatorBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
@@ -224,27 +227,25 @@ internal class OverlayLauncher(
             context: Context,
             intent: Intent,
             target: Target,
-            sdk: Int = Build.VERSION.SDK_INT,
         ): PendingIntent =
             PendingIntent.getActivity(
                 context,
                 target.notificationId,
                 intent,
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-                creatorOptions(sdk),
+                creatorOptions(),
             )
 
         internal fun buildNotification(
             context: Context,
             intent: Intent,
             target: Target,
-            sdk: Int = Build.VERSION.SDK_INT,
         ) = NotificationCompat
             .Builder(context, CHANNEL_ID)
             .setSmallIcon(ActionsR.drawable.ic_stat_companion)
             .setContentTitle(context.getString(target.title))
             .setContentText(context.getString(R.string.overlay_open_text))
-            .setContentIntent(contentIntent(context, intent, target, sdk))
+            .setContentIntent(contentIntent(context, intent, target))
             .setAutoCancel(true)
             .setOnlyAlertOnce(true)
             .setTimeoutAfter(NOTIFICATION_TIMEOUT_MS)

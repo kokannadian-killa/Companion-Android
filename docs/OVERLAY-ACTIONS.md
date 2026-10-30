@@ -207,7 +207,7 @@ get_app resume hint, which opens the chat with its fresh card) and the push-to-t
   of this app reaches STARTED (`ProcessLifecycleOwner`) by then, it falls back. Already in front → no watchdog.
 - **Fallback.** A "Tap to open the chat" / "Tap to open voice chat" notification on channel `maya_open` ("Tap to open",
   IMPORTANCE_HIGH so it shows as a heads-up), auto-cancel, gone after 60 s, cancelled as soon as any app screen starts.
-  Its tap is an immutable `PendingIntent.getActivity` for the same intent; on Android 15+ the creator opts in with
+  Its tap is an immutable `PendingIntent.getActivity` for the same intent; on Android 14+ the creator opts in (15 requires it) with
   `setPendingIntentCreatorBackgroundActivityStartMode(MODE_BACKGROUND_ACTIVITY_START_ALLOWED)`. **No full-screen
   intent** (Android 14 limits `USE_FULL_SCREEN_INTENT` to calls and alarms; the app doesn't declare it). With
   notifications off (or the channel blocked), a tappable "Tap to open" bubble by Maya for 8 s instead; tapping it is a

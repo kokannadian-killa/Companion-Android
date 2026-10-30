@@ -201,10 +201,9 @@ class OverlayLauncherTest {
         assertEquals(OverlayLauncher.NOTIFICATION_TIMEOUT_MS, n.timeoutAfter)
     }
 
-    @Test fun creatorOptInOnlyOn15AndUp() {
-        val opts = OverlayLauncher.creatorOptions(sdk)
-        if (sdk >= 35) assertNotNull(opts) else assertNull(opts)
-        assertNull(OverlayLauncher.creatorOptions(34))
+    @Test fun creatorOptsInOn14AndUp() {
+        val opts = OverlayLauncher.creatorOptions()
+        if (sdk >= 34) assertNotNull(opts) else assertNull(opts)
     }
 
     private fun assertTapOpens(
