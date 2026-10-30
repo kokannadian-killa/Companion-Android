@@ -427,8 +427,7 @@ class PersonaLines(
     private fun localTime(iso: String?): LocalDateTime? = iso?.let { IsoTime.parseLocal(it, zone) }
 
     /** add_calendar_event's start in [CalendarText.describeWhen] words ("3:00 PM tomorrow"), or null. */
-    private fun calendarWhen(a: Map<String, Any?>): String? =
-        localTime(str(a["start"]))?.let { CalendarText.describeWhen(it, today()) }
+    private fun calendarWhen(a: Map<String, Any?>): String? = localTime(str(a["start"]))?.let { CalendarText.describeWhen(it, today()) }
 
     /** `your calendar with "Dentist" filled in for 3:00 PM tomorrow at Main St` ([CalendarText.details]). */
     private fun calendarDetails(a: Map<String, Any?>): String = CalendarText.details(str(a["title"]), calendarWhen(a), str(a["location"]))
