@@ -157,3 +157,88 @@ g[0].save(f'{D}/previews/avatar-states.gif',save_all=True,append_images=g[1:],du
 dbg=Image.new('RGBA',(FW*4,FH),(255,0,255,255))
 for i,f in enumerate([think[1],think[8],cel[0],cel[2]]): dbg.alpha_composite(f,(i*FW,0))
 dbg.save('/tmp/dbg2.png')
+
+# ---------------- M3 states: CONCERNED, SLEEPY, WAVE ----------------
+from PIL import ImageFont
+SKIN_M=(255,222,197)
+def worried_mouth(img):
+    img=img.copy(); d=ImageDraw.Draw(img)
+    d.ellipse((396,440,480,472),fill=SKIN_M)
+    d.arc((414,452,462,482),205,335,fill=(110,50,50),width=5)
+    return img
+def eyes_aside(img,dx=-7,dy=5):
+    img=img.copy()
+    for (x0,y0,x1,y1) in eyes:
+        reg=img.crop((x0,y0,x1,y1)); sh=reg.copy(); sh.paste(reg,(dx,dy))
+        m=Image.new('L',reg.size,0); ImageDraw.Draw(m).ellipse((6,10,reg.width-6,reg.height-4),fill=255)
+        img.paste(sh,(x0,y0),m)
+    return img
+def sweat(t):
+    def f(im):
+        d=ImageDraw.Draw(im); x,y=655,235+int(8*t)
+        d.polygon([(x,y-48),(x-24,y+3),(x+24,y+3)],fill=(170,215,255,255))
+        d.ellipse((x-25,y-20,x+25,y+30),fill=(170,215,255,255),outline=(90,140,210,255),width=4)
+        d.line((x-9,y+2,x-9,y+14),fill=(255,255,255,255),width=4)
+    return f
+con=[]; KN=10
+ce=eyes_aside(worried_mouth(base))
+for i in range(KN):
+    t=i/KN
+    img=blink(worried_mouth(base)) if i==6 else ce
+    con.append(frame2(img,1.0*math.sin(2*math.pi*t),-2.5+1.2*math.sin(2*math.pi*t),sweat((i%5)/5)))
+ZF=ImageFont.truetype('/usr/share/fonts/truetype/sand-box/google/Poppins/Poppins-Bold.ttf',80)
+def zzz(t):
+    def f(im):
+        d=ImageDraw.Draw(im)
+        for k,(sz) in enumerate((64,88,116)):
+            ph=(t+k/3)%1.0
+            x=630+k*60+int(20*ph); y=280-k*85-int(60*ph)
+            a=int(255*min(1,2*(1-ph)))
+            fnt=ImageFont.truetype('/usr/share/fonts/truetype/sand-box/google/Poppins/Poppins-Bold.ttf',sz)
+            d.text((x,y),'z',font=fnt,fill=(150,120,220,a),stroke_width=5,stroke_fill=(255,255,255,a))
+    return f
+slp=[]; SN=16
+closed=blink(base)
+for i in range(SN):
+    t=i/SN
+    slp.append(frame2(closed,4.0*math.sin(2*math.pi*t),-3.5,zzz(t)))
+# wave: separate generated forearm, matted and swung from the elbow, composited in front of the base
+arm=Image.open(f'{D}/raw/wave-arm-raw.jpg').convert('RGB')
+aw,ah=arm.size; apx=arm.load()
+am=np.asarray(arm).min(axis=2)>=236
+lab2,_=ndimage.label(am)
+edge=set(np.unique(np.concatenate([lab2[0],lab2[-1],lab2[:,0],lab2[:,-1]])))-{0}
+bgA=np.isin(lab2,list(edge))
+aalpha=Image.fromarray(((~bgA)*255).astype('uint8')).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(1.0))
+armA=arm.copy(); armA.putalpha(aalpha)
+ys,xs=np.where(~bgA); armA=armA.crop((xs.min(),ys.min(),xs.max()+1,ys.max()+1))
+sc=520/armA.height; armA=armA.resize((int(armA.width*sc),520),Image.LANCZOS)
+armA.save(f'{D}/raw/wave-arm-matte.png')
+ELBOW=(150,1000)  # where the bottom of the sleeve sits in base coordinates
+def wave_overlay(ang):
+    def f(im):
+        pad=Image.new('RGBA',(armA.width*3,armA.height*2),(0,0,0,0))
+        px0=pad.width//2-armA.width//2; pad.paste(armA,(px0,0),armA)
+        r=pad.rotate(ang,resample=Image.BICUBIC,center=(pad.width//2,armA.height))
+        im.alpha_composite(r,(ELBOW[0]-pad.width//2,ELBOW[1]-armA.height))
+    return f
+wav=[]; WN=12
+hb=mouth(base,12)
+for i in range(WN):
+    t=i/WN
+    ang=14*math.sin(2*math.pi*t*2)  # two swings per loop
+    wav.append(frame2(hb if i%6<3 else base,2.0*math.sin(2*math.pi*t),1.5*math.sin(2*math.pi*t),wave_overlay(ang+4)))
+for fr,name in ((con,'concerned'),(slp,'sleepy'),(wav,'wave')):
+    strip(fr,f'{out}/avatar_{name}.png')
+meta=json.load(open(f'{out}/avatar_sprites.json'))
+meta['concerned']={'file':'avatar_concerned.png','frames':KN,'fps':8}
+meta['sleepy']={'file':'avatar_sleepy.png','frames':SN,'fps':6}
+meta['wave']={'file':'avatar_wave.png','frames':WN,'fps':10}
+json.dump(meta,open(f'{out}/avatar_sprites.json','w'),indent=2)
+g=[]
+for f in wav*2+con*2+slp*1:
+    b=Image.new('RGBA',f.size,(246,240,255,255)); b.alpha_composite(f); g.append(b.convert('RGB').resize((FW//2,FH//2)).convert('P',palette=Image.ADAPTIVE,colors=64))
+g[0].save(f'{D}/previews/avatar-states-2.gif',save_all=True,append_images=g[1:],duration=[100]*(WN*2)+[125]*(KN*2)+[166]*SN,loop=0,optimize=True)
+dbg=Image.new('RGBA',(FW*4,FH),(255,0,255,255))
+for i,f in enumerate([con[0],slp[3],wav[1],wav[4]]): dbg.alpha_composite(f,(i*FW,0))
+dbg.save('/tmp/dbg3.png')

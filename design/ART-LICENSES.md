@@ -12,9 +12,14 @@ Everything here is **original art made for this app**. Nothing is copied, croppe
 | avatar/src/main/assets/sprites/avatar_talk.png (8 frames, 384x512, 10 fps) | Same base; mouth shapes drawn with Pillow by `make_sprites.py`. | 2026-10-29 |
 | avatar/src/main/assets/sprites/avatar_think.png (12 frames, 384x512, 6 fps) | Same base; eyes nudged up-right, small head tilt and three thought dots drawn with Pillow by `make_sprites.py`. | 2026-10-29 |
 | avatar/src/main/assets/sprites/avatar_celebrate.png (10 frames, 384x512, 12 fps) | Same base; closed happy eyes, open smile, hop and sparkles drawn with Pillow by `make_sprites.py`. | 2026-10-29 |
+| avatar/src/main/assets/sprites/avatar_concerned.png (10 frames, 384x512, 8 fps) | Same base; eyes glance down-left, small worried mouth, head tilt and sweat drop drawn with Pillow by `make_sprites.py`. | 2026-10-29 |
+| avatar/src/main/assets/sprites/avatar_sleepy.png (16 frames, 384x512, 6 fps) | Same base; closed eyes, slow breathing bob, drifting z's (Poppins Bold, OFL) by `make_sprites.py`. | 2026-10-29 |
+| avatar/src/main/assets/sprites/avatar_wave.png (12 frames, 384x512, 10 fps) | Same base plus a separately generated waving forearm (`design/raw/wave-arm-raw.jpg`), matted and swung from the elbow by `make_sprites.py`. | 2026-10-29 |
+| design/raw/wave-arm-raw.jpg | Original, AI-generated with GenerateImage using the base image as a style reference. Commercial-use terms unconfirmed (same as the base). | 2026-10-29 |
 | app/src/main/res/drawable-nodpi/ic_launcher_face_fg.png / _bg.png, design/ic_launcher_play_512.png, design/adaptive-preview.png | Face crop of the matted base image plus a lavender-to-mint gradient, by `design/scripts/make_icon.py`. | 2026-10-29 |
 | design/previews/avatar.gif | Preview of the two sprite loops (`make_sprites.py`). | 2026-10-29 |
 | design/previews/avatar-states.gif | Preview of the think and celebrate loops (`make_sprites.py`). | 2026-10-29 |
+| design/previews/avatar-states-2.gif | Preview of the wave, concerned and sleepy loops (`make_sprites.py`). | 2026-10-29 |
 | design/play_feature_graphic_1024x500.png | Play feature graphic: avatar matte over a lavender-to-mint gradient with stars and thought dots, by `design/scripts/make_feature_graphic.py`. No text (name not final). | 2026-10-29 |
 | design/previews/theme-preview.png | Review mock of splash and chat bubbles, light and dark (`make_theme_preview.py`, Poppins font, OFL). Not shipped. | 2026-10-29 |
 | app/src/main/res/drawable/splash_face.xml | Splash icon; reuses `ic_launcher_face_fg.png`. | 2026-10-29 |
