@@ -17,6 +17,10 @@
 #     local.properties, .env / .env.*
 #   - secret-looking strings in any entry: ghp_, gho_, github_pat_, AKIA..., BEGIN ... PRIVATE KEY
 #   - size >= 1 GiB fails; > 900 MB warns (box uploads die around 1.1 GB)
+#   - native libs: lib/ may hold arm64-v8a only (docs/BUILD-ABIS.md)
+#   - debug test APK: must be debuggable and signed only with the Android Debug cert (never a real keystore);
+#     needs aapt2/apksigner from $ANDROID_HOME/build-tools (skipped with a WARN if they are missing)
+# Release notes = header + docs/qa/RELEASE-NOTES-NEXT.md (relative links pinned to the commit) + verify summary.
 set -uo pipefail
 
 REPO="kokannadian-killa/Companion-Android"
@@ -32,10 +36,14 @@ while [[ $# -gt 0 ]]; do
     --out)        OUT="${2:?--out needs a file}"; shift 2 ;;
     --dist)       DIST="${2:?--dist needs a directory}"; shift 2 ;;
     --check-only) CHECK_ONLY="${2:?--check-only needs an APK}"; shift 2 ;;
-    -h|--help)    sed -n '2,20p' "$0"; exit 0 ;;
+    -h|--help)    sed -n '2,24p' "$0"; exit 0 ;;
     *) echo "release-apk: unknown arg $1" >&2; exit 2 ;;
   esac
 done
+
+# Newest build-tools (aapt2, apksigner); ANDROID_HOME comes from env.sh, with the shared box SDK as fallback.
+BT="$(ls -d "${ANDROID_HOME:-/workspace/companion/toolchain/android-sdk}"/build-tools/*/ 2>/dev/null | sort -V | tail -1)"
+BT="${BT%/}"
 
 # check_apk APK: prints findings, returns 0 if safe to publish, 1 otherwise.
 check_apk() {
@@ -72,6 +80,27 @@ check_apk() {
   else
     echo "OK: size $bytes bytes ($(du -h "$apk" | cut -f1))"
   fi
+
+  # 4) ABIs: arm64-v8a only.
+  bad="$(unzip -Z1 "$apk" | sed -nE 's#^lib/([^/]+)/.*#\1#p' | sort -u | grep -vx 'arm64-v8a' || true)"
+  if [[ -n "$bad" ]]; then echo "FAIL: native libs for other ABIs: $(echo $bad)"; fail=1
+  else echo "OK: native libs are arm64-v8a only"; fi
+
+  # 5) Debug test APK: debuggable, signed only with the Android Debug cert.
+  if [[ -x "$BT/aapt2" ]]; then
+    if grep -qx 'application-debuggable' <<< "$("$BT/aapt2" dump badging "$apk" 2>/dev/null)"; then echo "OK: debuggable (debug test APK)"
+    else echo "FAIL: not debuggable: this is not the debug test APK"; fail=1; fi
+  else echo "WARN: aapt2 not found; debuggable flag not checked"; fi
+  if [[ -x "$BT/apksigner" ]] && command -v java >/dev/null 2>&1; then
+    local certs dns
+    if certs="$("$BT/apksigner" verify --print-certs "$apk" 2>&1)"; then
+      dns="$(sed -nE 's/^Signer #[0-9]+ certificate DN: //p' <<< "$certs")"
+      if [[ -n "$dns" && "$(grep -cvx 'C=US, O=Android, CN=Android Debug' <<< "$dns")" -eq 0 ]]; then
+        echo "OK: signed with the Android Debug cert only"
+      else echo "FAIL: signer is not (only) the Android Debug cert: $(echo $dns)"; fail=1; fi
+    else echo "FAIL: apksigner verify failed (unsigned or broken signature)"; fail=1; fi
+  else echo "WARN: apksigner or java not found; signature not checked"; fi
+
   [[ $fail -eq 0 ]] && echo "OK: no forbidden files or secret-like strings"
   return $fail
 }
@@ -86,7 +115,11 @@ if [[ -f /workspace/companion/env.sh && -z "${JAVA_HOME:-}" ]]; then
   # shellcheck disable=SC1091
   source /workspace/companion/env.sh
 fi
-if declare -F companion_disk_ok >/dev/null; then companion_disk_ok || exit 2; fi
+if declare -F companion_disk_ok >/dev/null; then companion_disk_ok || exit 2
+else  # same rule as env.sh's companion_disk_ok, for runs that set JAVA_HOME without sourcing env.sh
+  FREE_G="$(df --output=avail -B1G / | tail -1 | tr -d ' ')"
+  [[ "$FREE_G" -ge 8 ]] || { echo "LOW DISK ${FREE_G}G (<8G) - stop" >&2; exit 2; }
+fi
 
 # 1) Verify (assembleDebug + unit tests, own build dir, 2 workers).
 mkdir -p "$DIST" && DIST="$(cd "$DIST" && pwd)" || exit 2
@@ -104,8 +137,8 @@ SRC_APK="$(find "$BUILD_ROOT/app/outputs/apk/play/debug" "$BUILD_ROOT/app/output
 
 # 2) Version: aapt2 badging first, app/build.gradle.kts as fallback.
 VERSION=""; VSRC="app/build.gradle.kts"
-AAPT2="$(ls -d "${ANDROID_HOME:-/nonexistent}"/build-tools/*/aapt2 2>/dev/null | sort -V | tail -1)"
-if [[ -n "$AAPT2" ]]; then
+AAPT2="$BT/aapt2"
+if [[ -x "$AAPT2" ]]; then
   VERSION="$("$AAPT2" dump badging "$SRC_APK" 2>/dev/null | sed -nE "s/^package: .* versionName='([^']*)'.*/\1/p" | head -1)"
   [[ -n "$VERSION" ]] && VSRC="aapt2 dump badging"
 fi
@@ -130,18 +163,26 @@ SHA256="$(sha256sum "$APK" | cut -d' ' -f1)"
 echo "$SHA256  $NAME" > "$APK.sha256"
 TAG="v${BASE_VERSION}-${SHA}"
 NOTES="$DIST/release-notes-$TAG.md"
+NEXT="$ROOT/docs/qa/RELEASE-NOTES-NEXT.md"
+[[ -f "$NEXT" ]] || { echo "release-apk: $NEXT missing; can't write release notes" >&2; exit 1; }
+COMMIT="$(git rev-parse HEAD)"; BLOB="https://github.com/$REPO/blob/$COMMIT/docs"
 {
   echo "# Companion test APK $TAG (debug, pre-release)"
   echo
   echo "- APK: \`$NAME\` ($(stat -c %s "$APK") bytes)"
   echo "- sha256: \`$SHA256\`"
-  echo "- Commit: \`$(git rev-parse HEAD)\`"
+  echo "- Commit: \`$COMMIT\`"
   echo "- Manual checklist: docs/TEST_APK.md"
+  echo
+  # The draft's own H1 is replaced by ours; links relative to docs/qa/ are pinned to this commit on GitHub.
+  sed -E -e '1{/^# /d}' -e "s#\]\(\.\./#](${BLOB}/#g" -e "s#\]\(([A-Za-z0-9_.-]+\.md)#](${BLOB}/qa/\1#g" "$NEXT"
+  echo
+  echo "## Build check"
   echo
   cat "$DIST/verify-summary.md"
 } > "$NOTES"
 echo "sha256: $SHA256  $NAME"
-echo "notes:  ${NOTES#"$ROOT"/}"
+echo "notes:  ${NOTES#"$ROOT"/} (from docs/qa/RELEASE-NOTES-NEXT.md)"
 echo
 echo "To publish (NOT run by this script; Companion Lead only):"
 echo "  gh release create $TAG ${APK#"$ROOT"/} --repo $REPO --prerelease --title 'Companion $TAG (debug test APK)' --notes-file ${NOTES#"$ROOT"/}"
