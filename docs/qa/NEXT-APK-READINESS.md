@@ -1,7 +1,7 @@
 # Next test APK: readiness
 
-QA note, 2026-10-30, refreshed at `ff98ad1`. The last test-APK candidate was built at `b7fcf19` (#131) and is now stale. This note covers what
-changed since then on `main` (`ff98ad1`), which [TEST_APK](../TEST_APK.md) steps cover each change, and what has to
+QA note, 2026-10-30, refreshed at `cfa3128`. The last test-APK candidate was built at `b7fcf19` (#131) and is now stale. This note covers what
+changed since then on `main` (`cfa3128`), which [TEST_APK](../TEST_APK.md) steps cover each change, and what has to
 merge before a new candidate is worth building for Ko's phone (D6). Nothing was built for this note and nothing was
 published. The full change list is in [RELEASE-NOTES-NEXT](RELEASE-NOTES-NEXT.md).
 
@@ -20,6 +20,7 @@ published. The full change list is in [RELEASE-NOTES-NEXT](RELEASE-NOTES-NEXT.md
 | **A voice for each companion**: Maya speaks a little higher, and System default tries a female-sounding voice | #134 | none (see section 2) |
 | **TalkBack on the push-to-talk button**: one button that reads its own text; "Stop and send" while listening; status lines announced | #170, #177 | 110a |
 | **Tools work before the model is ready** (K19): reminders, alarms, timers and notes, and a typed yes/no on the card, while the model is missing or loading; a command missing a detail asks for the whole command in one message. **A crisis message stops a reply being generated**, and the card shows at once. **Time limits on slow replies**: 60 s to the first words, then 45 s; with nothing usable she says **Sorry, that was taking too long on this phone…**. The notifications-off card now ends **If you do it in the next couple of minutes, I'll finish up then; after that, just ask me again.** | #139 (`c4b829e`) | 10b, 10c, 10g, 65 and 11h (from #139 itself); 11a, 11j and 11k come from the #139 TEST_APK delta PR #191 (`feature/test-apk-139`). #191 merged as `d8d8f30` |
+| **A crisis message stops her words at once** (model build; K25 fixed): once her words have started to appear, a crisis message stops them straight away. The words already shown stay, ending with **… (stopped)**, and the **Support is available** card follows at once. Any other message sent during a reply is held and sends by itself when she's done (only the newest one; a crisis message replaces it), with **Sends when Maya is done. A message about suicide or self-harm still sends right away, with crisis lines.** under the box (the active companion's name) | #198 (`bf32c97`) | 11k (rewritten by #198 itself; no [KNOWN] mark) |
 | **Cancel the model download** (model build only): stops it, deletes only the partial file, back to **Download**; the next try starts from 0% (K21 fixed) | #174 (`ff98ad1`) | 11d |
 | **Phone checks before the model downloads and loads** (model build only): a free-space check ("Free up about X GB…"), "not enough memory" on phones with less than 3 GB, "close a few apps" when free memory is low, a smaller context on tighter phones, and a crash-safe load (two loads that never finish stop further tries until Clear storage, a successful load or an app update). K22 is fixed | #143 (`f7933b7`) | 11e, 11l, 11m (no longer pending since #191) |
 | **Fewer false PG-13 swaps** (model build only): a health answer listing "age, sex, and overall health" and questions like **What sex is my cat?** are no longer replaced by a fixed PG-13 line; replies agreeing to go further are caught on their own | #141 (`6565e1f`) | 127c, 127d (K23: the model may still refuse) |
@@ -29,9 +30,10 @@ published. The full change list is in [RELEASE-NOTES-NEXT](RELEASE-NOTES-NEXT.md
 
 Outside the app (public pages, checked by `scripts/check-site.sh`, no phone step): #129, #136, #144, #151, #167. Store
 listing: #187 (`fc982eb`) labels chat screenshots 02 and 05 "Example conversation." in LISTING (EN and FR) and
-CAPTIONS. That's a store change with no phone step; the retake of 02 and 05 is still open (TEST_APK "Not covered").
-Docs, CI and tooling only: #132, #133, #137, #138 (native APK build path), #140, #142, #147, #148, #152–#156,
-#158–#163, #165, #166, #169, #172, #175, #176, #179, #180, #182–#185, #188–#193, #195. Tests only: #178.
+CAPTIONS. That's a store change with no phone step; #186 (`5ae7e69`) retook 02–05 and 08, and only 07 is still open
+(TEST_APK "Not covered"). Docs, CI and tooling only: #132, #133, #137, #138 (native APK build path), #140, #142, #147,
+#148, #152–#156, #158–#163, #165, #166, #169, #172, #175, #176, #179, #180, #182–#185, #188–#193, #195, #197,
+#199–#202. Tests only: #178, #186 (screenshot capture tests and frames), #194 (TTS-never-stored guard, with VOICE.md).
 
 ## 2. Changes with no step
 
@@ -41,11 +43,10 @@ Docs, CI and tooling only: #132, #133, #137, #138 (native APK build path), #140,
 - **#149, the push-to-talk side**: the voice screen's status while the model downloads or loads (progress, **Try
   again**, **Open chat**, status never spoken) has no step; 11g checks only typed text. Loading is short, so the step
   needs a reliable way to catch it (for example during the download in 11c). Suggested owner: **QA**, next pass.
-- **#139, a crisis message during the word reveal**: a crisis message only stops a reply while it's being generated
-  (the typing bubble). Once her words start to appear, the card waits until the last word, a few seconds. Persona
-  confirmed this is **not intended**. The fix comes on Persona's `feature/crisis-reveal-preempt`, after #143 and
-  #141, and also adds a "Sends when Maya's done" hint for text typed during a reply. Owner: **Persona & Chat**.
-  Until then, step 11k says to send during the typing bubble.
+- **#198 on the placeholder build**: the reveal stop and the **Sends when Maya is done.** hint can only be checked
+  by hand on the model build (11k). Placeholder replies are a few words shown in well under a second, too fast to
+  send a second message during one. #198's unit tests cover both (`CrisisPreemptionTest`, `HeldSendTest`,
+  `ChatInputHintTest`). (#139's crisis-during-the-reveal gap, K25, is fixed by #198, `bf32c97`.)
 - **#181, the voice preview**: whether **Preview voice** sounds like her spoken replies is by ear, like #134.
   Suggested owner: **Voice**, in the same step as #134.
 - **#146, reading stops on a new message** (and Piper's shorter pieces): 117a checks only what is read. Suggested
@@ -53,28 +54,32 @@ Docs, CI and tooling only: #132, #133, #137, #138 (native APK build path), #140,
 
 ## 3. What has to merge first
 
-**Nothing.** States from `gh` on 2026-10-30 at about 15:45 (UTC−6, Edmonton), `main` @ `ff98ad1`. CI still fails in
+**Nothing.** States from `gh` on 2026-10-30 at about 16:55 (UTC−6, Edmonton), `main` @ `cfa3128`. CI still fails in
 about 2 seconds on every branch, `main` included, so "UNSTABLE" isn't a code signal (owner: **Lead**).
 
-**Landed since the last note:** #174 merged as `ff98ad1`, the last blocker. **Cancel** on the download card: it
-stops the download, deletes only the partial file and goes back to **Download**. Step 11d now checks it, and K21 is
-fixed. It didn't change 11l or 11m (#143's memory steps, live since #191). Before it: #141 as `6565e1f` (127d live,
-native HOLD lifted), #191 as `d8d8f30`, #193 as `3a3ab4b`, #195 as `c04b0d8`. No TEST_APK step is PENDING.
+**Landed since the last note:** #198 merged as `bf32c97`: a crisis message now stops her words at once
+(**… (stopped)**), and other text sent during a reply waits with **Sends when Maya is done. …** and sends by itself. Step
+11k checks both; K25 is fixed. Also #186 (`5ae7e69`, store screenshots retaken except 07), #194 (`2506457`, spoken
+replies never saved; optional step 120a), #199, #200, #201 (`cfa3128`) and #202 (`52a0f1f`, pending marks removed in
+the Play, FAQ, site and French docs). Before them: #174 merged as `ff98ad1`. **Cancel** on the download card: it stops
+the download, deletes only the partial file and goes back to **Download**. Step 11d now checks it, and K21 is fixed.
+It didn't change 11l or 11m (#143's memory steps, live since #191). Before it: #141 as `6565e1f` (127d live, native
+HOLD lifted), #191 as `d8d8f30`, #193 as `3a3ab4b`, #195 as `c04b0d8`. No TEST_APK step is PENDING.
 
 Still open, **not blocking a test APK** (needed before a public release):
 
 | Work | Owner | State | Head | Conflicts with `main` | What it changes for users | Steps it unblocks |
 |---|---|---|---|---|---|---|
-| [#186](https://github.com/kokannadian-killa/Companion-Android/pull/186) Store screenshots, native retake | Store screenshots (`wt-retake`) | open; re-rendered 02 and 05 with the #187 captions (`ba99d82`); no re-verify posted yet | `ba99d82` | none at `c04b0d8` | Play screenshots 02–05 and 08 retaken on the native build | No phone step; closes TEST_APK "Not covered › Store screenshots" |
-| `feature/ai-written-label` (EU-AI-OUTPUT-MARKING-SPEC E1) | Actions, with Persona's EN copy | pushed (`76be55a`), no PR yet | `76be55a` | none at `c04b0d8` | Model-written reminders and notes get an AI-written label in **Settings › Reminders & Notes** and on their notification | None is PENDING; QA adds steps next to 24 and 54 when it lands |
+| [#196](https://github.com/kokannadian-killa/Companion-Android/pull/196) `feature/ai-written-label` (EU-AI-OUTPUT-MARKING-SPEC E1) | Actions, with Persona's EN copy | open | `527698f` | none at `cfa3128` (`git merge-tree`) | Model-written reminders and notes get an AI-written label in **Settings › Reminders & Notes** and on their notification | None is PENDING; QA adds steps next to 24 and 54 when it lands |
 
 ## 4. Building the candidate
 
-The candidate is being built from `main` @ `ff98ad1` (Lead, 2026-10-30): first a post-merge verify under the lock,
+The candidate is being built from `main` @ `cfa3128` (Lead, 2026-10-30; re-pinned from `2506457` so it includes #198): first a post-merge verify under the lock,
 then the placeholder candidate (`tools/release-apk.sh`, as for `0cb5b22` and `b7fcf19`). Then, now that #141 has
 lifted the HOLD, the model candidate (`tools/release-apk.sh --native`), only if there are at least 12 GB free. Both
 are signed with the Android Debug certificate (no keystore) and neither is published. Free disk was near 7.5–11 GB
-this afternoon, so the native build may wait for Ko's cleanup.
+earlier this afternoon and about 19 GB at 16:55 (UTC−6), above the 12 GB the native build needs, if it
+stays there.
 
 - Free disk at least **12 GB** (`companion_disk_ok` alone allows 8 GB) and MemAvailable at least **4 GB**
   (`scripts/verify.sh --mem-check`).
@@ -84,9 +89,8 @@ this afternoon, so the native build may wait for Ko's cleanup.
 - **Nothing is published without Ko's yes**: no `gh release`, tag or upload. Only Companion Lead publishes, after Ko
   agrees.
 - Move the release-notes range to the build's sha and list the merged PRs.
-- Still marked **[FUTURE – PENDING #139]** or **[FUTURE – PENDING #143]** although both merged, in files QA doesn't
-  own: `docs/SUPPORT-FAQ.md`, `site/support.html` and `docs/fr/MODEL-SETUP-STRINGS.md` (owners: support/site and FR
-  copy).
+- The #139, #143 and #194 pending marks in the support FAQ (EN, FR), `site/support.html`, the French model-setup
+  drafts and the Play declaration docs were removed by #202 (`52a0f1f`). No QA-owned doc has a PENDING mark left.
 
 ## 5. Open questions for Ko
 
