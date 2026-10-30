@@ -1,6 +1,6 @@
 # Review of the notices bundled in Google Play libraries
 
-**[NOT LEGAL ADVICE]** This page reports what the notice texts say. Anything about what a text *means* for us is marked **[NOT LEGAL ADVICE]** or **[UNVERIFIED]**. Nothing here is a legal conclusion. Section 4 lists the questions for Ko or a lawyer.
+**[NOT LEGAL ADVICE]** This page reports what the notice texts say. Anything about what a text *means* for us is marked **[NOT LEGAL ADVICE]** or **[UNVERIFIED]**. Nothing here is a legal conclusion. Section 3 answers whether copyleft code ships. Section 5 lists the questions for Ko or a lawyer.
 
 - **Scope:** all **142 notices** (**80 different texts**) that ship in `playRelease` builds made with `-PplayBilling=true` (see [PRICING §6](PRICING.md#6-third-party-notice-for-the-play-billing-library)). Per library: Billing 9.1.0 65, `play-services-basement` 18.9.0 17, `-base` 18.5.0 16, `-tasks` 18.2.0 16, `-location` 19.0.0 16, `-places-placereport` 17.0.0 11, `transport-runtime` 3.1.8 1. The indexes in `transport-api`, `transport-backend-cct` and `firebase-encoders-json` are empty.
 - **Source:** `third_party_licenses.json/.txt` read directly from those AARs in the Gradle cache. No build was run. The texts are the same ones `:app:playReleaseBundledNotices` copies into the app. Reviewed 2026-10-29.
@@ -44,7 +44,8 @@
   - §12.1(c): the licence ends if "You … commence an action for patent infringement against Apple".
 - **Common Public License 1.0:** "If Recipient institutes patent litigation against a Contributor … any patent licenses granted by that Contributor … shall terminate".
 - **IPADIC/ICOT dictionary terms:** distribution must "neither violate or otherwise contravene any of the laws and regulations of the countries having jurisdiction".
-- Why it matters: these are copyleft or notice-display duties. The text doesn't say whether any GPL, APSL or CPL code is in the AARs **[UNVERIFIED]**.
+- Why it matters: these are copyleft or notice-display duties.
+- **Copyleft check (§3):** no `com/google/j2objc` class or reference is on the release runtime classpath. `j2objc-annotations` isn't a dependency at all, so not even annotations ship. No APSL, CPL or GPL code was found.
 
 **F4. Kotlin: LGPL, NPL/MPL 1.1/GPL, EPL 1.0, CC0.** There are three different texts named "Kotlin". All three contain Apache-2.0 (for "Files: kotlinc/*"), MIT, BSD (ASM), Boost 1.0 and EPL-1.0. The EPL text includes the clause "If Recipient institutes patent litigation … rights granted under Section 2(b) shall terminate". Each copy adds more:
 - **Billing's copy:** only the licences above.
@@ -52,9 +53,10 @@
   - "Files: kotlinc/lib/trove4j.jar" under **LGPL-2.1**.
   - "The version of Rhino used in GWT is licensed under a dual license, Netscape Public License 1.1 / GNU General Public License". The NPL is MPL 1.1 plus amendments. MPL §8.2 has a patent-litigation clause.
 - **basement's copy also adds:** **CC0 1.0**.
-- Why it matters: LGPL and GPL are copyleft. The file paths named (`kotlinc/…`) are Kotlin compiler files. Whether any of that code is in the app is **[UNVERIFIED]**.
+- Why it matters: LGPL and GPL are copyleft. The file paths named (`kotlinc/…`) are Kotlin compiler files.
+- **Copyleft check (§3):** what ships is the Kotlin runtime (`kotlin-stdlib` 2.0.21, `kotlinx-coroutines` 1.9.0, `kotlin-parcelize-runtime` 1.9.22; packages `kotlin/…`, `kotlinx/…`), which the dependency POMs list as Apache-2.0. No compiler (`org/jetbrains/kotlin/…`), trove4j (`gnu/trove`), Rhino (`org/mozilla`), ASM (`org/objectweb`) or Eclipse (`org/eclipse`) classes are on the runtime classpath.
 
-**F5. STL (GPL with exception).** placereport, notice "STL": "licensed under the GPL, with the following exception: … this file does not by itself cause the resulting executable to be covered by the GNU General Public License. This exception does not however invalidate any other reasons why the executable file might be covered". Why it matters: this is the GPL family. The exception is the key term **[NOT LEGAL ADVICE]**.
+**F5. STL (GPL with exception).** placereport, notice "STL": "licensed under the GPL, with the following exception: … this file does not by itself cause the resulting executable to be covered by the GNU General Public License. This exception does not however invalidate any other reasons why the executable file might be covered". Why it matters: this is the GPL family. The exception is the key term **[NOT LEGAL ADVICE]**. **Copyleft check (§3):** placereport ships no native code, so no libstdc++/STL code reaches the APK from it.
 
 **F6. ICU4C / Unicode: modification notice and name use.** placereport, notice "ICU4C"; J2ObjC (F3) contains the same terms. It requires "clear notice in each modified Data File or in the Software … that the data or software has been modified". It also says "the name of a copyright holder shall not be used in advertising or otherwise to promote the sale". That is a ban on using names to endorse, not the old BSD advertising clause. The text also contains the ICOT condition from F3.
 
@@ -65,7 +67,12 @@
 - zlib: "This notice may not be removed or altered from any source distribution"; an acknowledgment "would be appreciated but is not required".
 - We show all 142 texts in Settings › About › Open-source licences (#74). Whether an in-app screen counts as "documentation and/or other materials" is **[UNVERIFIED] [NOT LEGAL ADVICE]**.
 
-**F8. placereport's notices don't match its contents.** `play-services-places-placereport` 17.0.0 lists 11 notices, including the native libraries ICU4C, PCRE, RE2, STL, zlib and UTF. But its AAR has a 2-class `classes.jar` and no `jni/` or `.so` files. The notices don't say which code they cover. We ship them all anyway.
+**F8. placereport's notices don't match its contents.**
+- **What we found:** `play-services-places-placereport` 17.0.0 lists 11 notices, including the native libraries ICU4C, PCRE, RE2, STL, zlib and UTF. But its AAR has a 2-class `classes.jar` (`PlaceReport`, `zza`), no `jni/` or `.so` files, and no `loadLibrary` call. The same is true of all seven Google AARs that carry notices: none has a `.so` or a `loadLibrary` call.
+- **Why (Google's own explanation):** Google's "Include open source notices" page says: "The list of licenses also includes the full license text of any library that is depended upon by the transitive closure of Google Play services libraries used by the app. This means that the list includes any open source libraries that are used to create the Google Play services libraries that are compiled into your app" ([developers.google.com/android/guides/opensource](https://developers.google.com/android/guides/opensource), read 2026-10-29). So Google's notice files cover libraries "used to create" an SDK, not only code inside the AAR.
+- **Interpretation:** that ICU4C, PCRE, RE2, STL, zlib and UTF were only build-time or tool dependencies of placereport is our reading **[UNVERIFIED] [NOT LEGAL ADVICE]**.
+- **Same pattern elsewhere:** the Kotlin notice names `kotlinc/*` compiler files (F4). [A Stack Overflow report](https://stackoverflow.com/questions/73782471) traced the same STL notice to `play-services-oss-licenses`, another Google AAR.
+- We still ship all 11 notices.
 
 **Searched for and not found:**
 - The BSD-4 advertising clause ("All advertising materials mentioning", 0 hits).
@@ -73,15 +80,49 @@
 - Any non-commercial licence: "noncommercial" appears only in GPL-2.0 §3(c) inside the J2ObjC and Kotlin texts ("allowed only for noncommercial distribution"), which is one of GPL's source-offer options.
 - Export terms other than F1.
 
-## 3. What we already do (facts from the merged code)
+## 3. Does any copyleft code ship? (checked 2026-10-29)
+
+**Answer:** no. None of the copyleft components named in F3–F5 (J2ObjC's GPL/APSL/CPL parts, trove4j LGPL, Rhino NPL/GPL, EPL, STL GPL) is on the `playRelease -PplayBilling=true` runtime classpath. None of the Google libraries adds a native library. **[UNVERIFIED]** in one respect: no release APK exists to inspect directly (see the first limit below). What this means legally is **[NOT LEGAL ADVICE]**.
+
+**Evidence** (temp copy: `/tmp/copyleft-check/`):
+1. **Release APK/AAB:** none exists on the box. We searched all build directories for `*play*release*.apk`, `*.aab` and `dex/playRelease`. The only AABs found are `release` bundles from builds without Billing (`build-privvoice`, `build-voice`, `/tmp/app-release-default.aab`). The earlier `build-store/oss-notices` release APK was deleted on 2026-10-29 to free disk space. No new build was run.
+2. **Runtime classpath:** we ran `./gradlew --offline :app:dependencies --configuration playReleaseRuntimeClasspath -PplayBilling=true`, which resolves dependencies only. It compiled nothing and created no build directory. It resolves 119 Maven modules plus our 7 project modules. 33 of the 119 are metadata-only (Kotlin Multiplatform roots and BOMs), so 86 have AAR/JAR files.
+   - No J2ObjC, trove4j, Rhino, Kotlin-compiler, ASM, Eclipse, Checker, Error Prone, JSR 305 or full-Guava module appears.
+   - The only Guava piece is `com.google.guava:listenablefuture:1.0` (1 class, `com/google/common/util/concurrent`).
+3. **What the dexer would package:** we scanned every `classes.jar`/`libs/*.jar` inside the AARs, and every JAR, of those 86 modules. `lint.jar` and `inspector.jar` were left out because they are not packaged.
+   - **Packages with no classes:** `com/google/j2objc`, `gnu/trove`, `org/mozilla`, `org/jetbrains/kotlin/…`, `org/objectweb/asm`, `org/eclipse`, `com/google/protobuf`, `com/google/common/{base,collect}`, ICU.
+   - **Strings with no matches:** "General Public License", "Apple Public", "Classpath exception", "libstdc", "trove4j", "j2objc".
+4. **Annotation references only:**
+   - The only third-party, non-Apache names in class files are annotation type descriptors: `Lcom/google/errorprone/annotations/…` (Error Prone, Apache-2.0; 47 in base), `Lorg/checkerframework/…` (MIT; base 7, location 5), `Ljavax/annotation/Nullable;` / `meta/TypeQualifierDefault` (JSR 305, BSD; base, basement, tasks) and `Lorg/codehaus/mojo/animal_sniffer/IgnoreJRERequirement;` (MIT; kotlinx-coroutines).
+   - The annotation classes themselves are not on the runtime classpath.
+   - J2ObjC has **zero** references, not even annotations.
+   - Without a release build we can't show what R8 strips **[UNVERIFIED]**. Nothing copyleft is there to strip.
+5. **Code Google compiled in under its own names:** Billing's `com/google/android/gms/internal/play_billing` (337 classes) contains protobuf-lite strings ("Protocol message had invalid UTF-8.", "com.google.protobuf.UnsafeUtil"). That matches the BSD-3 "Protocol Buffers" notices, which are not copyleft.
+6. **Native libraries:**
+   - None of the 7 Google AARs with notices has a `.so`.
+   - The `.so` files on the classpath are `libandroidx.graphics.path.so` (`androidx.graphics:graphics-path` 1.0.1), `libdatastore_shared_counter.so` (`androidx.datastore:datastore-core-android` 1.1.1) and `libsherpa-onnx-jni.so` (our `:voice` file dependency, see [LICENSE-NOTES](../LICENSE-NOTES.md): Apache-2.0, with Eigen as its only weak-copyleft part).
+   - The only APK on disk, `build-store/play-billing-verify/.../app-play-debug.apk` (playDebug, `0.0.1+8d97d6e`, no Billing), has exactly those three in `lib/arm64-v8a/`.
+   - `dexdump` of its 23 dex files lists 15,599 classes. None is in `com/google/j2objc`, `gnu/trove`, `org/mozilla`, `org/jetbrains/kotlin/`, `org/eclipse` or `org/objectweb`.
+   - Billing adds no `.so`, so we expect the same `lib/` in `playRelease` **[UNVERIFIED]** until a release APK is inspected.
+
+**Limits:**
+- This is classpath evidence, not a scan of a release APK.
+- To confirm, build `playRelease -PplayBilling=true` and run `dexdump` and `unzip -l` on the APK for the same packages and `lib/` (not done: no-build task).
+- Google's own compiled-in code under `com/google/android/gms/internal/…` is renamed, so these package searches can't identify it. The string scan found no copyleft licence text in it.
+
+## 4. What we already do (facts from the merged code)
 
 - All 142 notices ship byte for byte in Billing builds. `scripts/check-bundled-notices.sh` fails the build if one is missing. Builds without Billing ship none.
 - Nothing in this review changes code, versions or the in-app list.
 
-## 4. Needs Ko / a lawyer
+## 5. Needs Ko / a lawyer
 
 1. **Android SDK License (F1).** Is shipping Billing and Play services in a paid closed-source app fine under §3.1/§3.3? What do §14.5 export and §14.7 governing law mean for the countries we sell in? Does anyone need to formally accept the SDK terms? **[UNVERIFIED]**
-2. **Copyleft (F3–F5).** Confirm whether any GPL, LGPL (trove4j), NPL/MPL (Rhino), APSL, CPL or EPL code actually ends up in our APK. If APSL code does, §2.3 requires a "prominent notice … in the code itself" that source is available. **[UNVERIFIED]**
+2. **Copyleft (F3–F5, §3).** The classpath check found no GPL, LGPL (trove4j), NPL/MPL (Rhino), APSL, CPL or EPL code, and no Google `.so`. Questions:
+   - Can we rely on that (plus one check of a release APK before submission) and treat those parts of the J2ObjC, Kotlin and STL notices as covering build tools only, as Google's page describes?
+   - Is shipping those notices anyway (we ship all 142) harmless or useful? **[NOT LEGAL ADVICE]**
+   - The APSL §2.3 "prominent notice" question only arises if APSL code ships, and we found none **[UNVERIFIED]** until a release APK is checked.
+   - Separately, `libsherpa-onnx-jni.so` contains MPL-2.0 Eigen (LICENSE-NOTES), which isn't part of the Google notices.
 3. **Apache §4(d) (F2).** Do any compiled-in Apache projects have NOTICE files whose text we need to show? **[UNVERIFIED]**
 4. **Where notices must appear (F7).** Is the in-app licences screen enough, or do the store listing or website also need the texts? **[NOT LEGAL ADVICE]**
 5. **Patent clauses (F2–F4).** Apache §3, CPL, EPL, APSL §12.1(c) and MPL §8.2 end rights if *we* start patent litigation. Ko should know this before any patent dispute. **[NOT LEGAL ADVICE]**

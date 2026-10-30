@@ -43,6 +43,7 @@ and uploads the debug APK as an artifact.
 ## Docs
 
 - [docs/PLAN.md](docs/PLAN.md): milestones and owners
+- [docs/KO-DECISIONS.md](docs/KO-DECISIONS.md): every open decision waiting for Ko, on one page
 - [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md): branches, PRs, build etiquette
 - [docs/TOOLS.md](docs/TOOLS.md): the chat → action tool contract
 - [docs/CONTENT_POLICY.md](docs/CONTENT_POLICY.md): PG-13 persona rules

@@ -320,6 +320,7 @@ The full draft answers and reasoning are in [LISTING.md §2](LISTING.md). In sho
     - Testers must stay opted in **continuously for 14 days**. Someone who opts out and back in restarts the count ([PC/14151465](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en)).
     - Keep a record of feedback; the production application asks for a summary.
     - ⛔ **HARD GATE before steps 25–26:** no production release until the **real Play Billing gateway** has landed in `main`. A build wired to `UnavailableBillingGateway` must never ship to production (§6).
+    - ⛔ **Pre-submission check: the real `playRelease` billing build must be checked for copyleft.** Check the actual AAB/APK that goes to production, not the classpath. List its dex classes by package (`dexdump` or `apkanalyzer`) and confirm there is nothing under `com/google/j2objc`, `gnu/trove`, `org/mozilla`, `org/jetbrains/kotlin/`, `org/objectweb` or `org/eclipse`. Then list its `lib/` folder and confirm it holds only `libandroidx.graphics.path.so`, `libdatastore_shared_counter.so` and `libsherpa-onnx-jni.so`. See [NOTICES-REVIEW.md §3](NOTICES-REVIEW.md#3-does-any-copyleft-code-ship-checked-2026-10-29); the 2026-10-29 check was classpath-only, because no release build existed.
 25. **[KO] Apply for production** from the Dashboard. The form asks about the closed test, the app and production readiness. *"Review usually takes seven days or less"* ([PC/14151465](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en)).
 26. **Production release.** After approval, the Production page unlocks. Roll out and send for review ([PC/14151465](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en)).
 
@@ -352,7 +353,7 @@ The full draft answers and reasoning are in [LISTING.md §2](LISTING.md). In sho
 
 ## 7. Open items for Ko / Lead
 
-0. ⛔ **HARD GATE (code):** no production release until the real Play Billing gateway replaces `UnavailableBillingGateway` in the uploaded AAB (`-PplayBilling=true` with the real product ID) and a licence-tester purchase works, and the bundled-notices check passes (`scripts/check-bundled-notices.sh`) (§6, §5 before step 25).
+0. ⛔ **HARD GATE (code):** no production release until the real Play Billing gateway replaces `UnavailableBillingGateway` in the uploaded AAB (`-PplayBilling=true` with the real product ID) and a licence-tester purchase works, and the bundled-notices check passes (`scripts/check-bundled-notices.sh`), and the real `playRelease` billing build has passed the copyleft check (dex packages and `lib/` folder; §5 step 24, [NOTICES-REVIEW.md §3](NOTICES-REVIEW.md#3-does-any-copyleft-code-ship-checked-2026-10-29)) (§6, §5 before step 25).
 1. ~~**Code:** target API 36 before any upload (§0).~~ ✅ Done in PR #47 (`071faa1`).
 2. ~~**Code:** build the report flow; it blocks release (§3).~~ ✅ Done in PR #40 (`c81c9b4`); re-test it on the release candidate.
 3. **[DECISION]** Final name and `applicationId` before the first upload (§5.6).

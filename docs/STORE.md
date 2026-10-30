@@ -1,6 +1,6 @@
 # STORE.md: store, price and name decision brief
 
-Status: **draft for Ko to decide.** Nothing has been signed up for, paid or published.
+Status: **draft for Ko to decide.** Nothing has been signed up for, paid or published. Every open decision for Ko, across all docs, is collected on one page: [KO-DECISIONS.md](KO-DECISIONS.md).
 Research date: 2026-10-29. Every fee, price and policy line has a source link. **[UNVERIFIED]** marks anything we couldn't confirm from a primary source.
 None of this is legal advice. Run a proper trademark clearance before you commit to a name.
 
