@@ -33,6 +33,14 @@ class StripForTest {
 
     @Test fun heldUsesHeldStrip() = assertEquals(HELD_STRIP, stripFor(AvatarState.HELD))
 
+    @Test fun askingUsesAskingStrip() = assertEquals(ASKING_STRIP, stripFor(AvatarState.ASKING))
+
+    @Test fun sleepyOverlayUsesSleepyOverlayStrip() = assertEquals(SLEEPY_OVERLAY_STRIP, stripFor(AvatarState.SLEEPY_OVERLAY))
+
+    @Test fun sleepyOverlayIsNotTheChatSleepyStrip() = assertEquals(false, stripFor(AvatarState.SLEEPY_OVERLAY) == SLEEPY_STRIP)
+
+    @Test fun sleepyOverlaySharesTheSitSeatLine() = assertEquals(SIT_SEAT_Y, SLEEPY_OVERLAY_SEAT_Y)
+
     @Test fun tapAndTurnShipButAreStateless() {
         assertEquals(true, TAP_STRIP in ALL_STRIPS && TURN_STRIP in ALL_STRIPS)
         assertEquals(false, AvatarState.entries.any { stripFor(it) == TAP_STRIP || stripFor(it) == TURN_STRIP })
@@ -43,6 +51,9 @@ class StripForTest {
         assertEquals(6, TAP_STRIP.frames)
         assertEquals(true, HELD_STRIP.frames in 6..8)
         assertEquals(12, SIT_STRIP.frames)
+        assertEquals(8, ASKING_STRIP.frames)
+        assertEquals(true, SLEEPY_OVERLAY_STRIP.frames in 10..12)
+        assertEquals(true, SLEEPY_OVERLAY_STRIP.fps <= 6)
     }
 
     @Test fun grabPointIsInsideTheHeldFrame() {
@@ -50,7 +61,17 @@ class StripForTest {
     }
 
     @Test fun overlayStripsUseBodyFrames() =
-        listOf(WALK_LEFT_STRIP, WALK_RIGHT_STRIP, STAND_STRIP, SIT_STRIP, TURN_STRIP, TAP_STRIP, HELD_STRIP).forEach {
+        listOf(
+            WALK_LEFT_STRIP,
+            WALK_RIGHT_STRIP,
+            STAND_STRIP,
+            SIT_STRIP,
+            TURN_STRIP,
+            TAP_STRIP,
+            HELD_STRIP,
+            ASKING_STRIP,
+            SLEEPY_OVERLAY_STRIP,
+        ).forEach {
             assertEquals(BODY_FRAME_W to BODY_FRAME_H, it.frameW to it.frameH)
         }
 
@@ -99,7 +120,7 @@ class StripForTest {
         }
     }
 
-    /** The json anchors match the code constants (seatY for sit, grabX/grabY for held). */
+    /** The json anchors match the code constants (seatY for sit and sleepy_overlay, grabX/grabY for held). */
     @Test fun spriteJsonAnchorsMatchConstants() {
         val json = File("src/main/assets/sprites/avatar_sprites.json").readText()
 
@@ -116,5 +137,24 @@ class StripForTest {
         assertEquals(SIT_SEAT_Y, field(entry("avatar_sit.png"), "seatY"))
         assertEquals(HELD_GRAB_X, field(entry("avatar_held.png"), "grabX"))
         assertEquals(HELD_GRAB_Y, field(entry("avatar_held.png"), "grabY"))
+        assertEquals(SLEEPY_OVERLAY_SEAT_Y, field(entry("avatar_sleepy_overlay.png"), "seatY"))
+    }
+
+    /** The whole overlay set stays small (budget ~400 KB). */
+    @Test fun overlaySetStaysUnderBudget() {
+        val overlay =
+            listOf(
+                WALK_LEFT_STRIP,
+                WALK_RIGHT_STRIP,
+                TURN_STRIP,
+                STAND_STRIP,
+                SIT_STRIP,
+                TAP_STRIP,
+                HELD_STRIP,
+                ASKING_STRIP,
+                SLEEPY_OVERLAY_STRIP,
+            )
+        val bytes = overlay.sumOf { File("src/main/assets/${it.asset}").length() }
+        assertEquals("overlay set is $bytes bytes", true, bytes < 400L * 1024)
     }
 }
