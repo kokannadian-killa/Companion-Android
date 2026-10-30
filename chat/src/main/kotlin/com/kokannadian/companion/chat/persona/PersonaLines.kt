@@ -32,6 +32,11 @@ class PersonaLines(
         const val NOTIFICATIONS_OFF_PROMPT =
             "Notifications are switched off for this app, so your reminder couldn't pop up and I haven't saved it. " +
                 "Tap Open settings and turn them on, and I'll finish up once they're on."
+
+        /** The card when only the Reminders channel is switched off (the app's notifications are on). Placeholder wording. */
+        const val REMINDERS_CHANNEL_OFF =
+            "Reminder notifications are switched off, so I can't ping you. " +
+                "Tap Open settings, turn on Reminders, then ask me again."
     }
 
     // ---- success ------------------------------------------------------------------------------
@@ -164,10 +169,11 @@ class PersonaLines(
                 val lbl = str(a["label"])?.let { " for $it" } ?: ""
                 "Want me to start ${TimerText.aTimer(long(a["seconds"]) ?: 0)}$lbl? Tap Allow."
             }
-            // Same words as the card summary and the tool's result line (CalendarText); the calendar app shows the end time.
+            // Same words and locale (CalendarText.currentLocale()) as the card summary and the tool's result line; the calendar app
+            // shows the end time.
             ToolNames.ADD_CALENDAR_EVENT -> {
                 val start = str(a["start"])?.let { runCatching { LocalDateTime.parse(it) }.getOrNull() }
-                CalendarText.prompt(str(a["title"]), start?.let { CalendarText.describeWhen(it, today(), locale) }, str(a["location"]))
+                CalendarText.prompt(str(a["title"]), start?.let { CalendarText.describeWhen(it, today()) }, str(a["location"]))
             }
             ToolNames.CREATE_NOTE -> {
                 val what = str(a["title"])?.let { "\"$it\"" } ?: "that"
@@ -253,6 +259,7 @@ class PersonaLines(
 
     fun permissionPrompt(permission: String): String {
         if (permission == CompanionPermission.NOTIFICATION_SETTINGS) return NOTIFICATIONS_OFF_PROMPT
+        if (permission == CompanionPermission.CHANNEL_NOTIFICATION_SETTINGS) return REMINDERS_CHANNEL_OFF
         val reason =
             when {
                 permission.endsWith("POST_NOTIFICATIONS") -> "send you notifications, so I can actually remind you"
