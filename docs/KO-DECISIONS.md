@@ -15,6 +15,7 @@ One page with every open choice that needs **Ko**, in plain language. Each row s
   2. before production (the public, paid launch);
   3. later.
 - **Positioning draft:** [POSITIONING.md](POSITIONING.md) has the draft positioning line, value props and taglines. Its lines marked [KO DECISION] wait on C1, C2, C10, C11 and C12 below.
+- **App content answers:** [APP-CONTENT-ANSWERS.md](APP-CONTENT-ANSWERS.md) has draft answers for every Play Console App content declaration. Its [KO DECISION] items wait on C1, C13, C14 and C16 below; §5 shows both C1 variants.
 
 ## 1. Before the closed test (16 items)
 
