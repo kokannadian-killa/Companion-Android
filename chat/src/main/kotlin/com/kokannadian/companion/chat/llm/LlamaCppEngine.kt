@@ -21,6 +21,7 @@ class LlamaCppEngine : LlmEngine {
 
     val isAvailable: Boolean get() = LlamaNative.isAvailable
     override val isLoaded: Boolean get() = handle != 0L
+    override val isBusy: Boolean get() = busy.get()
 
     override suspend fun load(config: ModelConfig) =
         withContext(Dispatchers.IO) {

@@ -4,10 +4,11 @@ Draft by QA for the next sideloaded test APK after pre-release **v0.0.1-73691c9*
 item links the merged PR it comes from. Where the code on `main` says something different from a PR description, the
 code wins, and the note says so. How to test all of it: [TEST_APK.md](../TEST_APK.md) (smoke test plus the full run).
 
-Range: `git log v0.0.1-73691c9..origin/main` (main at `1323e3c`). That's PRs [#37], [#40] and [#46]–[#53], which merged
-just after the tag, plus every merged PR from [#54] to [#177] ([#139], [#141], [#143] and [#174] are still
-open). [#126] merged as `f599e3f`, [#152] as `aa10c61`, [#153] as `a720c79`, [#155] as `430ac25`, [#156] as
-`9fd61e2`, [#157] as `8fcbd4e`, [#158] as `7a8ba12`, [#159] as `a8a815c`, [#160] as `a8fcdb4`, [#161] as `83f9046`, [#162] as `bedfd1b`, [#164] as `3ad4b5e`, [#151] as `d386b53`, [#154] as `0110cef`, [#163] as `1c0378b`, [#165] as `cc5c809`, [#166] as `3f930e1`, [#167] as `8009c0d`, [#168] as `31d1769`, [#142] as `5ea5880`, [#171] as `925b3ff`, [#169] as `06833b2`, [#172] as `e2a414f`, [#173] as `fbb1faa`, [#176] as `f171ffb`, [#170] as `c2c3da5`, [#177] as `69696bb` and [#175] as `1323e3c`. [#119] (`75d05c4`) and [#121] are both in main from
+Range: `git log v0.0.1-73691c9..origin/main` (main at `ef53d4c`). That's PRs [#37], [#40] and [#46]–[#53], which merged
+just after the tag, plus every merged PR from [#54] to [#188] ([#139], [#141], [#143], [#174], [#178], [#181], [#185], [#186] and [#187]
+are still open). [#126] merged as `f599e3f`, [#152] as `aa10c61`, [#153] as `a720c79`, [#155] as `430ac25`, [#156] as
+`9fd61e2`, [#157] as `8fcbd4e`, [#158] as `7a8ba12`, [#159] as `a8a815c`, [#160] as `a8fcdb4`, [#161] as `83f9046`, [#162] as `bedfd1b`, [#164] as `3ad4b5e`, [#151] as `d386b53`, [#154] as `0110cef`, [#163] as `1c0378b`, [#165] as `cc5c809`, [#166] as `3f930e1`, [#167] as `8009c0d`, [#168] as `31d1769`, [#142] as `5ea5880`, [#171] as `925b3ff`, [#169] as `06833b2`, [#172] as `e2a414f`, [#173] as `fbb1faa`, [#176] as `f171ffb`, [#170] as `c2c3da5`, [#177] as `69696bb`, [#175] as `1323e3c`, [#180] as `c64cabe`, [#182] as `7188cbe`, [#183] as `7cda8e4`,
+[#179] as `be8a0ca`, [#184] as `7654683` and [#188] as `ef53d4c`. [#119] (`75d05c4`) and [#121] are both in main from
 `3678880` on. Docs-only, test-only and build-only PRs are listed at the end.
 
 ## What's new since v0.0.1-73691c9
@@ -232,9 +233,9 @@ Honest list for testers and reviewers. Items marked **[KNOWN]** in TEST_APK.md a
    - **The model hasn't run on a phone yet.** The safety runs in COMPLIANCE "Real-model safety checks" used an x86_64
      computer; the arm64 phone run (`scripts/model-safety-device.sh`) is still to do. The PG-13 prompt set
      ([pg13-prompts](pg13-prompts.md)) hasn't been run against the model.
-   - Until the model is downloaded and loaded, the model build can't reply, not even to "remind me …"
-     ([K19](KNOWN-ISSUES.md#k19)). Spoken messages are held the same way ([#149]). Letting fixed phrases through
-     while the model loads is in [#139], which is still open.
+   - Until the model is downloaded and loaded, the model build can't chat ([K19](KNOWN-ISSUES.md#k19)). Since [#139]
+     the fixed phrases for reminders, alarms, timers and notes (and the approval card's typed yes/no) work before it
+     loads; other messages, typed or spoken ([#149]), are held until Maya is ready.
 2. **Resume from the overlay (O81) is implemented in [#75]/[#81], not yet seen on a real phone.** When the app is
    installed while only the overlay is showing, Maya shows a 12-second "<App> is installed…" bubble. O81 stays
    [KNOWN] until TEST_APK step 90 passes on a device; only then is the label dropped. The approval card itself only
@@ -297,7 +298,12 @@ These are in the range but change nothing in the app a tester can see:
   step 69 a normal row; this draft's range to `3ad4b5e`), [#172] (KO-DECISIONS open items refreshed at `06833b2`;
   Ko's 13+ Play target audience recorded as decided in KO-DECISIONS and STORE.md, the 13–17 in-app gate question
   still open), [#176] (TEEN-MODE-IMPACT.md, a read-only map of what a teen setup would touch), [#175] (this draft's range to
-  `c2c3da5`; TEST_APK S6, 59 and 60 for #173's English time format and 24-hour clock; K24 narrowed; K20 follow-ups) and [#169] (stale file:line refs and chat-backend
+  `c2c3da5`; TEST_APK S6, 59 and 60 for #173's English time format and 24-hour clock; K24 narrowed; K20 follow-ups), [#179] (this draft's range to `1323e3c`, TEST_APK step 110a, FLAKY's one-test
+  repro under the lock), [#180] (TEEN-MODE-IMPACT refs re-checked at `1323e3c`), [#182] (NAME-TRADEMARK-PRESCREEN:
+  C2 trademark knockout pre-screen for Rascalette, Glintkin and Fizzimp; KO-DECISIONS link) and [#183] (STORE §2.2
+  owner attributions for the Canadian GLINT and FIZZ marks) and [#184] (COUNTRY-LAUNCH-BRIEF.md, the country launch
+  brief for the lawyer: P7/OPEN-1, P8, OPEN-5), [#188] (EU-AI-OUTPUT-MARKING-SPEC.md, the EU AI Act Art. 50
+  output marking and disclosure spec; COUNTRY-LAUNCH-BRIEF §4.5, §5 and §7) and [#169] (stale file:line refs and chat-backend
   wording in LISTING, POSITIONING, CLOSED-TEST-PLAN, IN-APP-COPY-AUDIT, PRIVACY Part A and DATA_SAFETY; site
   unchanged). [#167] is mostly docs too (Play declarations re-check);
   its visible FAQ change is above.
@@ -458,3 +464,14 @@ These are in the range but change nothing in the app a tester can see:
 [#175]: https://github.com/kokannadian-killa/Companion-Android/pull/175
 [#176]: https://github.com/kokannadian-killa/Companion-Android/pull/176
 [#177]: https://github.com/kokannadian-killa/Companion-Android/pull/177
+[#178]: https://github.com/kokannadian-killa/Companion-Android/pull/178
+[#179]: https://github.com/kokannadian-killa/Companion-Android/pull/179
+[#180]: https://github.com/kokannadian-killa/Companion-Android/pull/180
+[#181]: https://github.com/kokannadian-killa/Companion-Android/pull/181
+[#182]: https://github.com/kokannadian-killa/Companion-Android/pull/182
+[#183]: https://github.com/kokannadian-killa/Companion-Android/pull/183
+[#184]: https://github.com/kokannadian-killa/Companion-Android/pull/184
+[#185]: https://github.com/kokannadian-killa/Companion-Android/pull/185
+[#186]: https://github.com/kokannadian-killa/Companion-Android/pull/186
+[#187]: https://github.com/kokannadian-killa/Companion-Android/pull/187
+[#188]: https://github.com/kokannadian-killa/Companion-Android/pull/188

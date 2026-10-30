@@ -44,7 +44,7 @@ don't tick FAIL unless the item below says when to.
 | [K16](#k16) | Some phones' own Clock, Calendar or notification settings act differently | Report with your phone model; that's useful | 57, 58, 60, 69 | Actions |
 | [K17](#k17) | The app is for 18+ only for now | Expected; don't report the age screen | 2, 139 | Ko |
 | [K18](#k18) | ~~After you tap Allow for a calendar event, Maya may say it was added or booked, but it isn't saved until you tap Save in your calendar app~~ **Fixed** by #126 (`f599e3f`) | Nothing to do: step 60 and S6 now check the new "ready for you to save" line | 60 (smoke S6) | Persona & Chat |
-| [K19](#k19) | On-device model build: she can't reply, and typed messages stay in the box, until the chat model is downloaded and loaded (about 1.1 GB) | Expected; FAIL only if the "getting ready" card doesn't say why, or a crisis message doesn't show the support card | 10b–10g | Persona & Chat |
+| [K19](#k19) | On-device model build: she can't chat, and ordinary messages stay in the box, until the chat model is downloaded and loaded (about 1.1 GB); tool phrases still work | Expected; FAIL only if the "getting ready" card doesn't say why, or a crisis message doesn't show the support card | 10b–10g | Persona & Chat |
 | [K20](#k20) | ~~With only the **Reminders** notification category off, the reminder card still says "Notifications are switched off for this app" and **Open settings** opens the main notification page, not Reminders~~ **Fixed** by #164 (`3ad4b5e`) | Nothing to do: step 69 now checks the Reminders card, the Reminders settings page and one "stretch" reminder | 69 | Actions + Persona & Chat |
 | [K21](#k21) | On-device model build: there's no **Cancel** for the model download once it has started | Expected for now; to stop it use Force stop (it resumes later). FAIL only if it restarts from 0%. A **Cancel** is decided (follow-up PR after #143) | 11d | Persona & Chat |
 | [K22](#k22) | On-device model build: with too little free space, the download stops with "Check your connection" instead of saying the phone is full | Expected until #143 merges; free up space and tap **Try again** | 11e | Persona & Chat |
@@ -240,15 +240,17 @@ calendar with … filled in" (#119).
 
 **On-device model build: no replies until the model is ready.** The chat model isn't in the app. On first launch the
 chat shows a **Maya is getting ready** card that asks to download it (about 1.1 GB from Hugging Face; Wi-Fi recommended,
-with a warning on mobile data). Until it's downloaded and loaded, ordinary messages aren't sent: they stay in the box,
-and that includes fixed phrases like **remind me in 10 minutes to …**. A message about a crisis still goes through
-and shows the support card.
+with a warning on mobile data). Until it's downloaded and loaded, ordinary messages aren't sent: they stay in the box. Since feature/chat-tool-routing,
+fixed phrases the offline parser knows (**remind me in 10 minutes to …**, alarms, timers, notes, calendar) are sent and
+get the usual Allow / Not now card, and a command missing a detail asks for it all in one message. A message about a
+crisis still goes through and shows the support card.
 - **What to do:** expected. FAIL if the card doesn't say why she can't reply, if a download restarts from 0%, if the
-  model doesn't load (write your phone's RAM), if the app closes while loading, or if a crisis message is held.
+  model doesn't load (write your phone's RAM), if the app closes while loading, if a crisis message is held, or if
+  **set a timer for 1 minute** is held (TEST_APK 10c).
 - **Where:** TEST_APK steps 10b–10g.
 - **Cause:** `ChatReadiness.NOT_READY` and `ChatSubmitPolicy` (Lead's decision, 2026-10-30: the placeholder never
   answers in a build with the model). See [MODELS.md](../MODELS.md).
-- **Owner:** Persona & Chat. **Status:** by design since #126 (`f599e3f`). Not yet run on a phone.
+- **Owner:** Persona & Chat. **Status:** by design since #126 (`f599e3f`); tool phrases unblocked by feature/chat-tool-routing. Not yet run on a phone.
 
 ### K20
 
