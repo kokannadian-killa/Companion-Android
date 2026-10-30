@@ -4,11 +4,11 @@ Draft by QA for the next sideloaded test APK after pre-release **v0.0.1-73691c9*
 item links the merged PR it comes from. Where the code on `main` says something different from a PR description, the
 code wins, and the note says so. How to test all of it: [TEST_APK.md](../TEST_APK.md) (smoke test plus the full run).
 
-Range: `git log v0.0.1-73691c9..origin/main` (main at `ef53d4c`). That's PRs [#37], [#40] and [#46]–[#53], which merged
-just after the tag, plus every merged PR from [#54] to [#188] ([#139], [#141], [#143], [#174], [#178], [#181], [#185], [#186] and [#187]
+Range: `git log v0.0.1-73691c9..origin/main` (main at `fc982eb`). That's PRs [#37], [#40] and [#46]–[#53], which merged
+just after the tag, plus every merged PR from [#54] to [#189] ([#141], [#143], [#174], [#178], [#181] and [#186]
 are still open). [#126] merged as `f599e3f`, [#152] as `aa10c61`, [#153] as `a720c79`, [#155] as `430ac25`, [#156] as
 `9fd61e2`, [#157] as `8fcbd4e`, [#158] as `7a8ba12`, [#159] as `a8a815c`, [#160] as `a8fcdb4`, [#161] as `83f9046`, [#162] as `bedfd1b`, [#164] as `3ad4b5e`, [#151] as `d386b53`, [#154] as `0110cef`, [#163] as `1c0378b`, [#165] as `cc5c809`, [#166] as `3f930e1`, [#167] as `8009c0d`, [#168] as `31d1769`, [#142] as `5ea5880`, [#171] as `925b3ff`, [#169] as `06833b2`, [#172] as `e2a414f`, [#173] as `fbb1faa`, [#176] as `f171ffb`, [#170] as `c2c3da5`, [#177] as `69696bb`, [#175] as `1323e3c`, [#180] as `c64cabe`, [#182] as `7188cbe`, [#183] as `7cda8e4`,
-[#179] as `be8a0ca`, [#184] as `7654683` and [#188] as `ef53d4c`. [#119] (`75d05c4`) and [#121] are both in main from
+[#179] as `be8a0ca`, [#184] as `7654683`, [#188] as `ef53d4c`, [#185] as `36a84f6`, [#189] as `18782dd`, [#139] as `c4b829e` and [#187] as `fc982eb`. [#119] (`75d05c4`) and [#121] are both in main from
 `3678880` on. Docs-only, test-only and build-only PRs are listed at the end.
 
 ## What's new since v0.0.1-73691c9
@@ -32,6 +32,16 @@ are still open). [#126] merged as `f599e3f`, [#152] as `aa10c61`, [#153] as `a72
   by a server, and that a chat is shared only if you choose to send a report, and your voice only if you turn on
   online speech recognition. The old line promised more than that, because it left out reports and online speech
   recognition. Only builds with the model show this card.
+- **Reminders and timers work before the model is ready** ([#139]): in the model build, typed reminders, alarms,
+  timers, notes and calendar requests are sent and get the usual **Allow** / **Not now** card even while the model is
+  downloading, loading, or not on the phone. A request missing a detail asks for it, plus the whole command in one
+  message (for example **remind me at 5 pm to call mum**). Other messages still wait in the box
+  ([K19](KNOWN-ISSUES.md#k19)). TEST_APK 11a and 11h.
+- **A time limit on slow replies** ([#139]): if her first words don't come within 60 seconds, or the rest takes more
+  than 45 seconds, she stops on a full sentence or says **Sorry, that was taking too long on this phone, so I
+  stopped. Could you send it again, maybe a bit shorter?** Both limits are first guesses until the phone runs. Each
+  reply's timing (seconds and why it stopped, no chat text) goes to a private file on the phone, read with adb.
+  Success lines also can't claim something was done unless the action really succeeded. TEST_APK 10g and 11j.
 - **Meet Maya:** the app defines four adult companions (Maya, Juno, Kai and Rowan) ([#51]), but in this build only
   **Maya** can be picked: a companion appears only once its own art ships. Setup starts at **Hi, I'm Maya!** (no
   picker page), and Settings › Companion shows Maya's card only. ([#110])
@@ -59,6 +69,12 @@ are still open). [#126] merged as `f599e3f`, [#152] as `aa10c61`, [#153] as `a72
 - **Crisis support card:** if you mention suicide or self-harm, Maya steps out of the chat and shows crisis lines for
   your region (988 in the US, 9-8-8 in Canada, Samaritans in the UK and Ireland, or findahelpline.com). Flirting turns
   off for the rest of the session. There's a French version of the card. ([#59], [#68])
+- **A crisis message no longer waits for a slow reply** ([#139]): **Send** stays on while she's working on a reply,
+  and a crisis message stops a reply that's still being generated, so the support card shows at once. Other text
+  stays in the box until the reply is done. The crisis check's second opinion gives up at once when the model is busy
+  or not loaded (and after 5 seconds otherwise) and shows the card. Not yet covered: once her words have started to
+  appear, a crisis message waits until the last word ([K25](KNOWN-ISSUES.md#k25); fix coming from Persona & Chat).
+  TEST_APK 11i and 11k.
 - **Settings › Safety & reports** shows the published safety protocol and how many crisis cards were shown on this
   phone (a count only). ([#59])
 
@@ -302,7 +318,9 @@ These are in the range but change nothing in the app a tester can see:
   repro under the lock), [#180] (TEEN-MODE-IMPACT refs re-checked at `1323e3c`), [#182] (NAME-TRADEMARK-PRESCREEN:
   C2 trademark knockout pre-screen for Rascalette, Glintkin and Fizzimp; KO-DECISIONS link) and [#183] (STORE §2.2
   owner attributions for the Canadian GLINT and FIZZ marks) and [#184] (COUNTRY-LAUNCH-BRIEF.md, the country launch
-  brief for the lawyer: P7/OPEN-1, P8, OPEN-5), [#188] (EU-AI-OUTPUT-MARKING-SPEC.md, the EU AI Act Art. 50
+  brief for the lawyer: P7/OPEN-1, P8, OPEN-5), [#185] (this draft's range to `7654683`, #179–#184), [#187] (store screenshot captions 02 and 05 labelled
+  **Example conversation.** in CAPTIONS and LISTING, with the French form noted in fr/LISTING), [#189] (README,
+  REPORTING, NOTICES-REVIEW and PLAY_SUBMISSION: Gradle commands take the shared build lock or use verify.sh), [#188] (EU-AI-OUTPUT-MARKING-SPEC.md, the EU AI Act Art. 50
   output marking and disclosure spec; COUNTRY-LAUNCH-BRIEF §4.5, §5 and §7) and [#169] (stale file:line refs and chat-backend
   wording in LISTING, POSITIONING, CLOSED-TEST-PLAN, IN-APP-COPY-AUDIT, PRIVACY Part A and DATA_SAFETY; site
   unchanged). [#167] is mostly docs too (Play declarations re-check);
@@ -475,3 +493,4 @@ These are in the range but change nothing in the app a tester can see:
 [#186]: https://github.com/kokannadian-killa/Companion-Android/pull/186
 [#187]: https://github.com/kokannadian-killa/Companion-Android/pull/187
 [#188]: https://github.com/kokannadian-killa/Companion-Android/pull/188
+[#189]: https://github.com/kokannadian-killa/Companion-Android/pull/189
