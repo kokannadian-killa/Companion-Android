@@ -8,9 +8,13 @@ plugins {
 // Without it the APK still chats via the deterministic intent parser + fallback backend, and
 // LlamaCppEngine reports isAvailable=false.
 val buildNative = (findProperty("companion.chat.native") as String?)?.toBoolean() ?: false
-// ABIs for the native build. Default arm64 only (real phones); add x86_64 for the emulator:
-//   -Pcompanion.chat.abis=arm64-v8a,x86_64
-val chatAbis = ((findProperty("companion.chat.abis") as String?) ?: "arm64-v8a").split(',').map { it.trim() }
+// ABIs for the native build: arm64-v8a (phones) + x86_64 (ChromeOS, emulators). x86_64 measured
+// cheap on the shared box: ~70 s extra at -j 2, ~6 MB .so. Phones-only build:
+//   -Pcompanion.chat.abis=arm64-v8a
+val chatAbis = ((findProperty("companion.chat.abis") as String?) ?: "arm64-v8a,x86_64").split(',').map { it.trim() }
+// Pinned so AGP never tries to auto-download its own default NDK. r27d (LTS) via sdkmanager:
+//   sdkmanager "ndk;27.3.13750724" "cmake;3.22.1"
+val chatNdkVersion = (findProperty("companion.chat.ndk") as String?) ?: "27.3.13750724"
 
 android {
     namespace = "com.kokannadian.companion.chat"
@@ -37,8 +41,14 @@ android {
         }
     }
     if (buildNative) {
+        ndkVersion = chatNdkVersion
         externalNativeBuild {
-            cmake { path = file("src/main/cpp/CMakeLists.txt") }
+            cmake {
+                path = file("src/main/cpp/CMakeLists.txt")
+                version = "3.22.1"
+                // Keep CMake/ninja intermediates next to the (possibly redirected) build dir, not in chat/.cxx.
+                buildStagingDirectory = layout.buildDirectory.dir("../chat-cxx").get().asFile
+            }
         }
     }
     compileOptions {

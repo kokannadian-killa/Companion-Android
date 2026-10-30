@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Same gate as scripts/verify.sh, but with the llama.cpp JNI bridge enabled
+# (-Pcompanion.chat.native=true). Native stays OFF in verify.sh.
+#
+# Needs NDK r27 (ndk;27.3.13750724) + cmake;3.22.1 in $ANDROID_HOME
+# (/workspace/companion/toolchain/android-sdk on the shared box) and network
+# access on first run (CMake FetchContent pulls the pinned llama.cpp tarball).
+# Compiles with -j 2 (CMake job pool) and --max-workers=2.
+#
+# Usage: scripts/verify-native.sh [--out FILE] [extra gradle args...]
+#   VERIFY_NATIVE_BUILD_ROOT  build outputs (default: <repo>/.verify-native-build)
+#   ABIs: -Pcompanion.chat.abis=arm64-v8a (default) or arm64-v8a,x86_64
+set -uo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT" || exit 2
+
+OUT_ARGS=()
+if [[ "${1:-}" == "--out" ]]; then OUT_ARGS=(--out "${2:?--out needs a file}"); shift 2; fi
+
+if [[ -f /workspace/companion/env.sh && -z "${JAVA_HOME:-}" ]]; then
+  # shellcheck disable=SC1091
+  source /workspace/companion/env.sh
+fi
+
+NDK_VERSION="27.3.13750724"
+if [[ ! -d "${ANDROID_HOME:-/nonexistent}/ndk/$NDK_VERSION" ]]; then
+  echo "verify-native: NDK $NDK_VERSION not found in \$ANDROID_HOME (${ANDROID_HOME:-unset})." >&2
+  echo "Install it with sdkmanager \"ndk;$NDK_VERSION\" \"cmake;3.22.1\"." >&2
+  exit 2
+fi
+
+export VERIFY_BUILD_ROOT="${VERIFY_NATIVE_BUILD_ROOT:-$ROOT/.verify-native-build}"
+bash "$ROOT/scripts/verify.sh" "${OUT_ARGS[@]}" -Pcompanion.chat.native=true "$@"
+RC=$?
+
+# The bridge must actually be packaged, otherwise the native flag silently did nothing.
+APK="$(find "$VERIFY_BUILD_ROOT" -path '*outputs/apk/debug/*.apk' 2>/dev/null | head -1)"
+SO_LINES=""
+if [[ -n "$APK" ]]; then
+  SO_LINES="$(unzip -l "$APK" 2>/dev/null | awk '/libcompanion_llama\.so$/{printf "%s (%d KB)\n", $4, $1/1024}')"
+fi
+echo
+if [[ -n "$SO_LINES" ]]; then
+  echo "| Native bridge | NDK $NDK_VERSION; in APK: $(echo "$SO_LINES" | paste -sd ';' | sed 's/;/, /g') |"
+else
+  echo "| Native bridge | ❌ libcompanion_llama.so not found in the debug APK |"
+  [[ $RC -eq 0 ]] && RC=1
+fi
+exit $RC
