@@ -123,13 +123,6 @@ class VoiceSettingsCopyTest {
                     "|\\b(elle|il) (ne peut (que )?répondre|répond seulement)",
             )
 
-        /**
-         * Old no-TTS wording still in Store-owned docs, skipped by [noTtsCopyIsPronounFreeEverywhere]. Not ours to edit:
-         * docs/SUPPORT-FAQ.md's Sources comment (voice section) still quotes the pre-#100 in-app line.
-         */
-        val KNOWN_LEFTOVERS =
-            mapOf(
-                "docs/SUPPORT-FAQ.md" to listOf("This phone has no text-to-speech engine, so she can only reply in text."),
-            )
+        val KNOWN_LEFTOVERS: Map<String, List<String>> = emptyMap()
     }
 }
