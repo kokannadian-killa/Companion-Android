@@ -21,6 +21,25 @@ COMPANION_BUILD_DIR=/workspace/companion/build-<team> ./gradlew --max-workers=2 
 - Only kill processes you started. Stop if free disk drops below 8 GB (`companion_disk_ok` in env.sh).
 - Never write under `/workspace/lillith` or `/workspace/lifecraft` (the JDK there is used read-only).
 
+## Instrumentation tests (androidTest)
+`:app` has an on-device smoke test, `app/src/androidTest/.../MainActivitySmokeTest.kt`, which launches
+`MainActivity` with `ActivityScenario` and asserts it reaches `RESUMED`. Add new device tests next to it
+(runner: `androidx.test.runner.AndroidJUnitRunner`; deps live in `gradle/libs.versions.toml`).
+```bash
+source /workspace/companion/env.sh && companion_disk_ok
+# Compile only (works on the build box, which has no device and no usable /dev/kvm; never start an emulator there):
+./gradlew --max-workers=2 assembleDebugAndroidTest
+# Run, with a USB-debugging phone or an emulator attached (`adb devices` shows it):
+./gradlew --max-workers=2 :app:connectedDebugAndroidTest
+```
+Reports: `<build dir>/app/reports/androidTests/connected/`. Paste the pass/fail line into your PR.
+
+## Packaging a test APK
+`tools/release-apk.sh` runs `scripts/verify.sh`, copies the debug APK to `dist/companion-<version>-<sha>-debug.apk`
+(gitignored), fails on model files / keystores / `.env` / token patterns or a size of 1 GiB or more, writes the sha256 and
+release notes into `dist/`, and **prints** the `gh release create --prerelease` command. It never publishes:
+only the lead publishes pre-releases. `tools/release-apk.sh --check-only some.apk` runs just the safety checks.
+
 ## Secrets: never commit
 No keystores, signing configs with passwords, API keys, tokens, `.env`, `google-services.json`, or model weights (`*.gguf`).
 They are in `.gitignore`; if you add a new kind of secret file, add it there too. Release signing uses CI secrets only.

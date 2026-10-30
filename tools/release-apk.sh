@@ -1,0 +1,141 @@
+#!/usr/bin/env bash
+# release-apk.sh: build a debug test APK through scripts/verify.sh, run release-safety
+# checks, copy it to dist/ with a versioned name, write release notes, and PRINT the
+# `gh release create --prerelease` command. It NEVER uploads or publishes anything:
+# only Companion Lead publishes pre-releases.
+#
+# Usage:
+#   tools/release-apk.sh [--out FILE]        # full run: verify.sh -> dist/ -> checks -> print gh cmd
+#   tools/release-apk.sh --check-only APK    # only run the safety checks on an existing APK
+#
+#   --out FILE   passed through to scripts/verify.sh (verify summary also lands in dist/)
+#   RELEASE_APK_MAX_BYTES / RELEASE_APK_WARN_BYTES override the size limits (for tests).
+#
+# Checks (any failure = exit 1, nothing printed to publish):
+#   - entries named *.gguf, *.jks, *.keystore, *.p12, keystore.properties,
+#     local.properties, .env / .env.*
+#   - secret-looking strings in any entry: ghp_, gho_, github_pat_, AKIA..., BEGIN ... PRIVATE KEY
+#   - size >= 1 GiB fails; > 900 MB warns (box uploads die around 1.1 GB)
+set -uo pipefail
+
+REPO="kokannadian-killa/Companion-Android"
+MAX_BYTES="${RELEASE_APK_MAX_BYTES:-$((1024 * 1024 * 1024))}"   # 1 GiB hard fail
+WARN_BYTES="${RELEASE_APK_WARN_BYTES:-$((900 * 1000 * 1000))}"   # 900 MB warning
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT" || exit 2
+
+OUT=""; CHECK_ONLY=""
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --out)        OUT="${2:?--out needs a file}"; shift 2 ;;
+    --check-only) CHECK_ONLY="${2:?--check-only needs an APK}"; shift 2 ;;
+    -h|--help)    sed -n '2,19p' "$0"; exit 0 ;;
+    *) echo "release-apk: unknown arg $1" >&2; exit 2 ;;
+  esac
+done
+
+# check_apk APK: prints findings, returns 0 if safe to publish, 1 otherwise.
+check_apk() {
+  local apk="$1" fail=0 bad entry hits h bytes mb
+  [[ -f "$apk" ]] || { echo "FAIL: APK not found: $apk"; return 1; }
+  unzip -tqq "$apk" >/dev/null 2>&1 || { echo "FAIL: $apk is not a valid zip/APK"; return 1; }
+
+  # 1) Forbidden files by name (unzip -l listing, last column is the path).
+  bad="$(unzip -l "$apk" | awk 'NR>3 && $4!="" {print $4}' |
+         grep -iE '(\.gguf|\.jks|\.keystore|\.p12)$|(^|/)(keystore\.properties|local\.properties)$|(^|/)\.env(\..*)?$' || true)"
+  if [[ -n "$bad" ]]; then
+    echo "FAIL: forbidden files inside APK:"; printf '  %s\n' $bad
+    fail=1
+  fi
+
+  # 2) Token / key patterns inside any entry (reported redacted).
+  local secret_re='(ghp_[A-Za-z0-9]{20,}|gho_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|BEGIN ([A-Z]+ )?PRIVATE KEY)'
+  while IFS= read -r entry; do
+    [[ -z "$entry" || "$entry" == */ ]] && continue
+    hits="$(unzip -p "$apk" "$entry" 2>/dev/null | grep -aoE "$secret_re" | cut -c1-6 | sort -u)"
+    if [[ -n "$hits" ]]; then
+      while IFS= read -r h; do echo "FAIL: secret-like string '${h}...' in $entry"; done <<< "$hits"
+      fail=1
+    fi
+  done < <(unzip -Z1 "$apk")
+
+  # 3) Size budget.
+  bytes="$(stat -c %s "$apk")"; mb=$(( bytes / 1000000 ))
+  if (( bytes >= MAX_BYTES )); then
+    echo "FAIL: APK is ${mb} MB (>= 1 GiB). Ship the model as a separate download."
+    fail=1
+  elif (( bytes > WARN_BYTES )); then
+    echo "WARN: APK is ${mb} MB (> 900 MB); box uploads die around 1.1 GB."
+  else
+    echo "OK: size $bytes bytes ($(du -h "$apk" | cut -f1))"
+  fi
+  [[ $fail -eq 0 ]] && echo "OK: no forbidden files or secret-like strings"
+  return $fail
+}
+
+if [[ -n "$CHECK_ONLY" ]]; then
+  echo "release-apk: checking $CHECK_ONLY"
+  if check_apk "$CHECK_ONLY"; then echo "release-apk: check PASSED"; exit 0; fi
+  echo "release-apk: check FAILED: do not publish this APK." >&2; exit 1
+fi
+
+if [[ -f /workspace/companion/env.sh && -z "${JAVA_HOME:-}" ]]; then
+  # shellcheck disable=SC1091
+  source /workspace/companion/env.sh
+fi
+if declare -F companion_disk_ok >/dev/null; then companion_disk_ok || exit 2; fi
+
+# 1) Verify (assembleDebug + unit tests, own build dir, 2 workers).
+DIST="$ROOT/dist"; mkdir -p "$DIST"
+SUMMARY_FILE="${OUT:-$DIST/verify-summary.md}"
+echo "release-apk: running scripts/verify.sh --out $SUMMARY_FILE"
+if ! "$ROOT/scripts/verify.sh" --out "$SUMMARY_FILE"; then
+  echo "release-apk: verify.sh FAILED; not packaging." >&2; exit 1
+fi
+[[ "$SUMMARY_FILE" == "$DIST/verify-summary.md" ]] || cp "$SUMMARY_FILE" "$DIST/verify-summary.md"
+
+BUILD_ROOT="${VERIFY_BUILD_ROOT:-$ROOT/.verify-build}"
+SRC_APK="$(find "$BUILD_ROOT/app/outputs/apk/debug" -maxdepth 1 -name '*.apk' -type f 2>/dev/null | head -1)"
+[[ -n "$SRC_APK" ]] || { echo "release-apk: no APK in $BUILD_ROOT/app/outputs/apk/debug/" >&2; exit 1; }
+
+# 2) Version: aapt2 badging first, app/build.gradle.kts as fallback.
+VERSION=""; VSRC="app/build.gradle.kts"
+AAPT2="$(ls -d "${ANDROID_HOME:-/nonexistent}"/build-tools/*/aapt2 2>/dev/null | sort -V | tail -1)"
+if [[ -n "$AAPT2" ]]; then
+  VERSION="$("$AAPT2" dump badging "$SRC_APK" 2>/dev/null | sed -nE "s/^package: .* versionName='([^']*)'.*/\1/p" | head -1)"
+  [[ -n "$VERSION" ]] && VSRC="aapt2 dump badging"
+fi
+[[ -n "$VERSION" ]] || VERSION="$(sed -nE 's/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' app/build.gradle.kts | head -1)"
+[[ -n "$VERSION" ]] || { echo "release-apk: could not read versionName" >&2; exit 1; }
+SHA="$(git rev-parse --short HEAD)"
+NAME="companion-${VERSION}-${SHA}-debug.apk"
+APK="$DIST/$NAME"
+cp -f "$SRC_APK" "$APK"     # copy, never move: verify.sh output stays intact
+echo "release-apk: $NAME (versionName $VERSION from $VSRC)"
+
+# 3) Safety checks.
+if ! check_apk "$APK"; then
+  echo "release-apk: FAILED: do not publish $NAME." >&2; exit 1
+fi
+
+# 4) sha256 + release notes.
+SHA256="$(sha256sum "$APK" | cut -d' ' -f1)"
+echo "$SHA256  $NAME" > "$APK.sha256"
+TAG="v${VERSION}-${SHA}"
+NOTES="$DIST/release-notes-$TAG.md"
+{
+  echo "# Companion test APK $TAG (debug, pre-release)"
+  echo
+  echo "- APK: \`$NAME\` ($(stat -c %s "$APK") bytes)"
+  echo "- sha256: \`$SHA256\`"
+  echo "- Commit: \`$(git rev-parse HEAD)\`"
+  echo "- Manual checklist: docs/TEST_APK.md"
+  echo
+  cat "$DIST/verify-summary.md"
+} > "$NOTES"
+echo "sha256: $SHA256  $NAME"
+echo "notes:  ${NOTES#"$ROOT"/}"
+echo
+echo "To publish (NOT run by this script; Companion Lead only):"
+echo "  gh release create $TAG dist/$NAME --repo $REPO --prerelease --title 'Companion $TAG (debug test APK)' --notes-file ${NOTES#"$ROOT"/}"
