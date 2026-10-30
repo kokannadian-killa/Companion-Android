@@ -24,8 +24,9 @@ import org.robolectric.annotation.Config
  * EU-AI-OUTPUT-MARKING-SPEC E1 in the Reminders & Notes list: "Written by <active companion>" under a reminder or note
  * only when the model wrote it, and a screen reader hears "Written by <name>, your AI companion".
  */
+// A tall screen so the LazyColumn composes the notes under the reminders (the default screen stops after the reminders).
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [34], qualifiers = "w411dp-h2400dp")
 class RemindersNotesAiLabelUiTest {
     @get:Rule val compose = createEmptyComposeRule()
     private var activity: ActivityController<ComponentActivity>? = null

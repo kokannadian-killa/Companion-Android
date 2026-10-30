@@ -1,5 +1,6 @@
 package com.kokannadian.companion.actions
 
+import com.kokannadian.companion.core.tools.CallOrigin
 import com.kokannadian.companion.actions.internal.InvalidArgsException
 import com.kokannadian.companion.actions.platform.AndroidPermissionNames
 import com.kokannadian.companion.actions.reminders.Repeat
@@ -74,7 +75,7 @@ class SetReminderToolTest {
     @Test fun schedulesExactAndReturnsData() =
         runBlocking {
             val g = TestGraph()
-            val r = tool(g).invoke("""{"text":"stretch","in_minutes":2}""")
+            val r = tool(g).invoke("""{"text":"stretch","in_minutes":2}""", CallOrigin.MODEL)
             assertTrue(r.message, r.ok)
             assertNull(r.needsPermission)
             assertEquals("Reminder set: \"stretch\" at 2:02 PM today.", r.message)
@@ -89,7 +90,7 @@ class SetReminderToolTest {
     @Test fun api33WithoutNotificationPermissionAsksForIt() =
         runBlocking {
             val g = TestGraph(permissions = FakePermissions(sdkInt = 33, postNotifications = false))
-            val r = tool(g).invoke("""{"text":"x","in_minutes":2}""")
+            val r = tool(g).invoke("""{"text":"x","in_minutes":2}""", CallOrigin.MODEL)
             assertFalse(r.ok)
             assertEquals(AndroidPermissionNames.POST_NOTIFICATIONS, r.needsPermission)
             assertEquals("needs_permission", r.data!!.json().getString("error"))
@@ -101,7 +102,7 @@ class SetReminderToolTest {
             // API 26 / 30: no runtime permission (canPostNotifications is true), app switch off, channel still on.
             for (sdk in listOf(26, 30, 33, 35)) {
                 val g = TestGraph(permissions = FakePermissions(sdkInt = sdk, enabled = false, channel = true))
-                val r = tool(g).invoke("""{"text":"x","in_minutes":2}""")
+                val r = tool(g).invoke("""{"text":"x","in_minutes":2}""", CallOrigin.MODEL)
                 assertFalse("API $sdk", r.ok)
                 assertEquals("API $sdk", AndroidPermissionNames.APP_NOTIFICATION_SETTINGS, r.needsPermission)
                 assertEquals("notifications_disabled", r.data!!.json().getString("error"))
@@ -114,7 +115,7 @@ class SetReminderToolTest {
         runBlocking {
             for (sdk in listOf(26, 30, 33, 35)) {
                 val g = TestGraph(permissions = FakePermissions(sdkInt = sdk, enabled = true, channel = false))
-                val r = tool(g).invoke("""{"text":"x","in_minutes":2}""")
+                val r = tool(g).invoke("""{"text":"x","in_minutes":2}""", CallOrigin.MODEL)
                 assertFalse("API $sdk", r.ok)
                 assertEquals("API $sdk", AndroidPermissionNames.CHANNEL_NOTIFICATION_SETTINGS, r.needsPermission)
                 assertEquals("android.settings.CHANNEL_NOTIFICATION_SETTINGS", r.needsPermission)
@@ -127,13 +128,13 @@ class SetReminderToolTest {
     @Test fun exactAlarmAskedOnceThenInexactFallback() =
         runBlocking {
             val g = TestGraph(permissions = FakePermissions(sdkInt = 31, exact = false), scheduler = FakeScheduler(exact = false))
-            val first = tool(g).invoke("""{"text":"x","in_minutes":2}""")
+            val first = tool(g).invoke("""{"text":"x","in_minutes":2}""", CallOrigin.MODEL)
             assertFalse(first.ok)
             assertEquals(AndroidPermissionNames.SCHEDULE_EXACT_ALARM, first.needsPermission)
             assertTrue(g.prompt.asked)
             assertTrue(g.scheduler.scheduled.isEmpty())
 
-            val second = tool(g).invoke("""{"text":"x","in_minutes":2}""")
+            val second = tool(g).invoke("""{"text":"x","in_minutes":2}""", CallOrigin.MODEL)
             assertTrue(second.ok)
             assertNull(second.needsPermission)
             assertFalse(second.data!!.json().getBoolean("exact"))
@@ -145,7 +146,7 @@ class SetReminderToolTest {
             val g = TestGraph(permissions = FakePermissions(sdkInt = 34, exact = false), scheduler = FakeScheduler(exact = false))
             g.prompt.asked = true
             val t = SetReminderTool(g.engine, g.permissions, g.prompt, Dispatchers.Unconfined, appName = { "Zed" })
-            val r = t.invoke("""{"text":"x","in_minutes":2}""")
+            val r = t.invoke("""{"text":"x","in_minutes":2}""", CallOrigin.MODEL)
             assertTrue(r.ok)
             assertTrue(r.message, r.message.contains("turn it on for Zed in Settings"))
             assertFalse(r.message, r.message.contains("Companion"))
@@ -154,9 +155,9 @@ class SetReminderToolTest {
     @Test fun exactGrantedAfterPromptIsExact() =
         runBlocking {
             val g = TestGraph(permissions = FakePermissions(sdkInt = 34, exact = false))
-            tool(g).invoke("""{"text":"x","in_minutes":2}""")
+            tool(g).invoke("""{"text":"x","in_minutes":2}""", CallOrigin.MODEL)
             g.permissions.exact = true
-            val r = tool(g).invoke("""{"text":"x","in_minutes":2}""")
+            val r = tool(g).invoke("""{"text":"x","in_minutes":2}""", CallOrigin.MODEL)
             assertTrue(r.ok)
             assertTrue(r.data!!.json().getBoolean("exact"))
         }
@@ -165,14 +166,14 @@ class SetReminderToolTest {
         runBlocking {
             // Below 31 DevicePermissions reports exact=true and notifications granted; sdk gate must not ask anyway.
             val g = TestGraph(permissions = FakePermissions(sdkInt = 30, exact = false))
-            val r = tool(g).invoke("""{"text":"x","in_minutes":2}""")
+            val r = tool(g).invoke("""{"text":"x","in_minutes":2}""", CallOrigin.MODEL)
             assertTrue(r.ok)
             assertFalse(g.prompt.asked)
         }
 
     @Test fun invalidArgsAreReportedNotThrown() =
         runBlocking {
-            val r = tool(TestGraph()).invoke("""{"text":"x"}""")
+            val r = tool(TestGraph()).invoke("""{"text":"x"}""", CallOrigin.MODEL)
             assertFalse(r.ok)
             assertEquals("When should I remind you?", r.message)
             assertEquals("invalid_args", r.data!!.json().getString("error"))

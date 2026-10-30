@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="actions_reminder_channel_name">Reminders</string>
-    <string name="actions_reminder_channel_description">Reminders you asked for in chat</string>
-    <string name="actions_reminder_title">Reminder</string>
-    <string name="actions_reminder_missed_title">Missed reminder</string>
-    <string name="actions_reminder_missed_text">%1$s (was due %2$s)</string>
-    <string name="actions_reminder_snooze">Snooze 10 min</string>
-    <string name="actions_reminder_done">Done</string>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Only the E1 "Written by" strings below have French (values-fr, pending native review); the reminder strings
+         are English for now, so each carries tools:ignore="MissingTranslation". The six E1 strings keep the check. -->
+    <string name="actions_reminder_channel_name" tools:ignore="MissingTranslation">Reminders</string>
+    <string name="actions_reminder_channel_description" tools:ignore="MissingTranslation">Reminders you asked for in chat</string>
+    <string name="actions_reminder_title" tools:ignore="MissingTranslation">Reminder</string>
+    <string name="actions_reminder_missed_title" tools:ignore="MissingTranslation">Missed reminder</string>
+    <string name="actions_reminder_missed_text" tools:ignore="MissingTranslation">%1$s (was due %2$s)</string>
+    <string name="actions_reminder_snooze" tools:ignore="MissingTranslation">Snooze 10 min</string>
+    <string name="actions_reminder_done" tools:ignore="MissingTranslation">Done</string>
     <!--
         Label on reminders and notes the model wrote: docs/EU-AI-OUTPUT-MARKING-SPEC.md option E1. Persona's final
         English copy. French (values-fr) is Store's draft from docs/fr/AI-BANNER-DRAFT.md §3.3 (#195), pending native review.

@@ -1,5 +1,6 @@
 package com.kokannadian.companion.actions
 
+import com.kokannadian.companion.core.tools.CallOrigin
 import com.kokannadian.companion.actions.platform.AndroidPermissionNames
 import com.kokannadian.companion.actions.platform.LaunchOutcome
 import com.kokannadian.companion.actions.reminders.Reminder
@@ -29,7 +30,7 @@ class ToolDenialsTest {
     private fun run(
         name: String,
         args: String,
-    ): ToolResult = runBlocking { tool(name).invoke(args) }
+    ): ToolResult = runBlocking { tool(name).invoke(args, CallOrigin.MODEL) }
 
     private fun ToolResult.error(): String? = data?.let { JSONObject(it).optString("error", null) }
 
