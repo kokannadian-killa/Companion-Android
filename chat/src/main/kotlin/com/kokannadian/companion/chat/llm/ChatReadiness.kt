@@ -8,9 +8,10 @@ package com.kokannadian.companion.chat.llm
  *   [com.kokannadian.companion.chat.EchoLlmBackend] is the only backend and the copy says it's a placeholder.
  * - [LOCAL_MODEL]: native build and the on-device model is loaded ([SwitchableLlmBackend.isLocal]).
  * - [NOT_READY]: native build and the model isn't loaded yet: before the download, while downloading or loading, after
- *   a failed download or load, or when the library can't load on this phone. Ordinary messages are held (not sent,
+ *   a failed download or load, or when the library can't load on this phone. Ordinary chat is held (not sent,
  *   not counted, the text stays in the box) and the chat shows a "getting ready" card. A message the crisis check
- *   flags still goes through, because the crisis card needs no model.
+ *   flags still goes through, because the crisis card needs no model, and so does a command the offline IntentParser
+ *   recognises (K19): it goes to the tool flow with its normal approval card, with no model call.
  */
 enum class ChatReadiness {
     ECHO,
@@ -18,8 +19,15 @@ enum class ChatReadiness {
     NOT_READY,
     ;
 
-    /** Whether a message may go to the controller: always for a crisis message (R9/R10), else unless [NOT_READY]. */
-    fun admits(crisis: Boolean): Boolean = crisis || this != NOT_READY
+    /**
+     * Whether a message may go to the controller: always for a crisis message (R9/R10) and for one the offline tool
+     * path handles without the model ([toolIntent], K19: reminders, alarms, timers, notes, calendar...), else unless
+     * [NOT_READY].
+     */
+    fun admits(
+        crisis: Boolean,
+        toolIntent: Boolean = false,
+    ): Boolean = crisis || toolIntent || this != NOT_READY
 
     companion object {
         /**

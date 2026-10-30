@@ -24,29 +24,6 @@ class PersonaLines(
     private val today: () -> LocalDate = { LocalDate.now() },
     private val locale: Locale = Locale.getDefault(),
 ) {
-    companion object {
-        /**
-         * The card when notifications (or the Reminders channel) are switched off in Settings, at any API level. Its
-         * button reads "Open settings" and opens this app's notification settings; nothing was saved.
-         */
-        const val NOTIFICATIONS_OFF_PROMPT =
-            "Notifications are switched off for this app, so your reminder couldn't pop up and I haven't saved it. " +
-                "Tap Open settings and turn them on, and I'll finish up once they're on."
-
-        /**
-         * The card when only the Reminders channel is switched off (the app's notifications are on). Persona's wording;
-         * SetReminderTool's message says the same. "A couple of minutes" is the approval window the retry runs in.
-         */
-        const val REMINDERS_CHANNEL_OFF =
-            "Reminder notifications are switched off, so I can't ping you. Tap Open settings and turn on Reminders. " +
-                "If you do it in the next couple of minutes, I'll set it then; after that, just ask me again."
-
-        /** No Settings screen opened at all (error `settings_unavailable`): nothing was set and nothing will retry. Persona's wording. */
-        const val SETTINGS_COULDNT_OPEN =
-            "I couldn't open Settings on this phone, so I haven't set it. " +
-                "You can turn on Reminders for Companion in your phone's Settings, then ask me again."
-    }
-
     // ---- success ------------------------------------------------------------------------------
 
     /**
@@ -65,10 +42,72 @@ class PersonaLines(
     ): String {
         if (!result.ok) return failure(toolName, result.message, variant) // callers only pass ok results; never "done" for a failure
         val outcome = ToolOutcome.of(toolName, result)
-        val pool = pool(toolName, outcome, MiniJson.parseObject(argsJson).orEmpty()) ?: return result.message
+        val args = MiniJson.parseObject(argsJson).orEmpty()
+        val pool = pool(toolName, outcome, args) ?: return result.message
         val line = pick(if (flirty) pool.second else pool.first, variant) + caveat(toolName, result)
-        val overclaims = outcome != ToolOutcome.DONE && ToolOutcome.claimsCompletion(line) && !ToolOutcome.claimsCompletion(result.message)
-        return if (overclaims) result.message else line
+        return if (overclaims(outcome, line, result.message, args)) result.message else line
+    }
+
+    companion object {
+        /**
+         * The card when notifications (or the Reminders channel) are switched off in Settings, at any API level. Its
+         * button reads "Open settings" and opens this app's notification settings; nothing was saved. The card retries once
+         * when the user comes back, but only inside the 2-minute approval window, so the line never promises to finish
+         * later on its own (PersonaOverclaimTest).
+         */
+        const val NOTIFICATIONS_OFF_PROMPT =
+            "Notifications are switched off for this app, so your reminder couldn't pop up and I haven't saved it. " +
+                "Tap Open settings and turn them on. If you do it in the next couple of minutes, I'll finish up then; " +
+                "after that, just ask me again."
+
+        /**
+         * The card when only the Reminders channel is switched off (the app's notifications are on). Persona's wording;
+         * SetReminderTool's message says the same. "A couple of minutes" is the approval window the retry runs in.
+         */
+        const val REMINDERS_CHANNEL_OFF =
+            "Reminder notifications are switched off, so I can't ping you. Tap Open settings and turn on Reminders. " +
+                "If you do it in the next couple of minutes, I'll set it then; after that, just ask me again."
+
+        /** No Settings screen opened at all (error `settings_unavailable`): nothing was set and nothing will retry. Persona's wording. */
+        const val SETTINGS_COULDNT_OPEN =
+            "I couldn't open Settings on this phone, so I haven't set it. " +
+                "You can turn on Reminders for Companion in your phone's Settings, then ask me again."
+
+        /**
+         * The persona [line] claims more than the tool's own [resultMessage] does (QA follow-up 6 to #126). Only a
+         * [ToolOutcome.DONE] result may back completion wording; for any other outcome every completion claim in the
+         * line ("added", "booked", "set", "is on your calendar"…) must also be claimed by the result message itself.
+         * The user's own words (string [args], e.g. an event titled "Booked flight") are removed from both texts first,
+         * so a title can't make a claim or excuse one. Before this, any claim word in the message excused every claim
+         * in the line.
+         */
+        internal fun overclaims(
+            outcome: ToolOutcome,
+            line: String,
+            resultMessage: String,
+            args: Map<String, Any?> = emptyMap(),
+        ): Boolean {
+            if (outcome == ToolOutcome.DONE) return false
+            val userWords =
+                args.values
+                    .filterIsInstance<String>()
+                    .filter { it.isNotBlank() }
+                    .sortedByDescending { it.length }
+            val extra = claims(withoutUserWords(line, userWords)) - claims(withoutUserWords(resultMessage, userWords))
+            return extra.isNotEmpty()
+        }
+
+        private fun withoutUserWords(
+            text: String,
+            userWords: List<String>,
+        ): String = userWords.fold(text) { t, w -> t.replace(w, " ", ignoreCase = true) }
+
+        /** The completion claims in [text], normalised ("it's on your calendar" = "is on your calendar"). */
+        private fun claims(text: String): Set<String> =
+            ToolOutcome.COMPLETION_CLAIM
+                .findAll(text.replace('’', '\''))
+                .map { it.value.lowercase().replace(Regex("^(?:is|it's) "), "") }
+                .toSet()
     }
 
     /** (plain, flirty) lines written for exactly this [outcome]; null = no persona pool, show the tool's message. */
@@ -177,8 +216,8 @@ class PersonaLines(
                 val lbl = str(a["label"])?.let { " for $it" } ?: ""
                 "Want me to start ${TimerText.aTimer(long(a["seconds"]) ?: 0)}$lbl? Tap Allow."
             }
-            // Same words and locale (CalendarText.currentLocale()) as the card summary and the tool's result line; the calendar app
-            // shows the end time.
+            // Same words, copy locale (CalendarText.copyLocale()) and 24-hour setting as the card summary and the tool's
+            // result line; the calendar app shows the end time.
             ToolNames.ADD_CALENDAR_EVENT -> {
                 val start = str(a["start"])?.let { runCatching { LocalDateTime.parse(it) }.getOrNull() }
                 CalendarText.prompt(str(a["title"]), start?.let { CalendarText.describeWhen(it, today()) }, str(a["location"]))
@@ -299,6 +338,33 @@ class PersonaLines(
             ToolNames.CANCEL_REMINDER to "text" -> "Sure. Which reminder should I cancel?"
             else -> "Tell me a bit more and I'll sort it out."
         }
+
+    /**
+     * [askFor] when no chat model can understand a follow-up (K19: the model isn't ready, can't run here, or a build
+     * without one): the same question, plus asking for the whole command in one message, with an example the offline
+     * parser understands.
+     */
+    fun askForWhole(
+        toolName: String,
+        missing: String,
+    ): String {
+        val example = WHOLE_COMMAND_EXAMPLES[toolName]
+        val how = example?.let { " Please send it all in one message, like \"$it\"." } ?: " Please send it all in one message."
+        return askFor(toolName, missing) + how
+    }
+
+    /** The one-message examples [askForWhole] suggests, by tool (each must parse as a complete command; tested). */
+    fun wholeCommandExamples(): Map<String, String> = WHOLE_COMMAND_EXAMPLES
+
+    private val WHOLE_COMMAND_EXAMPLES =
+        mapOf(
+            ToolNames.SET_REMINDER to "remind me at 5 pm to call mum",
+            ToolNames.SET_ALARM to "set an alarm for 7 am",
+            ToolNames.START_TIMER to "set a timer for 10 minutes",
+            ToolNames.ADD_CALENDAR_EVENT to "add dentist to my calendar tomorrow at 3 pm",
+            ToolNames.CREATE_NOTE to "take a note: buy milk",
+            ToolNames.CANCEL_REMINDER to "cancel the dentist reminder",
+        )
 
     // ---- formatting helpers ---------------------------------------------------------------------
 

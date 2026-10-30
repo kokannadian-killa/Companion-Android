@@ -102,7 +102,7 @@ Retiré de la fiche le 2026-10-30, comme en anglais (LISTING.md §1.4a, avec les
 - « Votre compagnon se souvient de la conversation » et « L'historique… vous pouvez l'effacer en tout temps » : aucun historique n'est enregistré.
 - « Demandez simplement, dans vos propres mots » : seules les formulations reconnues par `IntentParser` fonctionnent.
 - « deux femmes et deux hommes… Chacun a de petites cornes… » et « Chaque personnage animé » : seule Maya a ses dessins.
-- « Le contenu reste de niveau PG-13 » : aucun contenu n'est encore généré.
+- « Le contenu reste de niveau PG-13 » : ~~aucun contenu n'est encore généré.~~ **Mis à jour à `925b3ff` :** la version de publication génère des réponses depuis #126, mais la série de cas PG-13 n'a pas été testée sur un appareil avec le modèle **[NON VÉRIFIÉ sur un appareil]** (LISTING.md §2) ; le filtre par mots-clés n'est qu'un plancher.
 - **Corrigé (c'était faux) :** « Maintenez le bouton de parole enfoncé… » ; dans la conversation, c'est **Mic** puis **Done**. Le maintien du bouton existe seulement sur l'écran de parole ouvert depuis l'écran d'accueil.
 
 ## Comptage
@@ -162,6 +162,6 @@ Commentaires : appui long sur une réponse › Report this reply, ou Settings �
 - **Tutoiement :** cette fiche vouvoie, et la carte de crise de l'application tutoie (« Si tu es en danger immédiat… »), selon la note de ton en haut de page. L'exemple « rappelle-moi… » est ce que la personne dit à son compagnon, donc au « tu ».
 - **Fidèle à l'anglais :** la fiche suit la version anglaise de `main` @ `0cb5b22`, plus les lignes du modèle de `a760f76` (LISTING.md §1.4, tableau des sources). « Mic », « Done » et « Allow » restent en anglais parce que l'application est en anglais.
 - **Quatre compagnons (barrière de la liste, 2026-10-30) :** comme en anglais, la description courte et la première phrase parlent de quatre compagnons et du changement de compagnon. Le tableau des sources de LISTING.md §1.4 marque cette ligne **« Not claimable today »** : seule Maya peut être choisie tant que Juno, Kai et Rowan n'ont pas leurs propres dessins (`CompanionRoster.selectable`). Le texte français reste identique à l'anglais ; à corriger dans les deux langues en même temps, quand l'anglais sera réécrit ou quand les dessins seront livrés.
-- **Légendes des captures d'écran (LISTING.md §1.7) :** elles sont dessinées en anglais dans les images ; il n'en existe pas de version française. À traduire seulement si Ko publie la fiche en français (P16 ci-dessous).
+- **Légendes des captures d'écran (LISTING.md §1.7) :** elles sont dessinées en anglais dans les images ; il n'en existe pas de version française. À traduire seulement si Ko publie la fiche en français (P16 ci-dessous). Les deux cadres de discussion, 02 et 05, se terminent par « Example conversation. » ; en français, ce serait « Exemple de conversation. ».
 - **Publier en français ?** Voir [KO-DECISIONS.md](../KO-DECISIONS.md) P16 (C17 est maintenant le recrutement des testeurs).
 - **Âge :** « Pour les 18 ans et plus » suit l'anglais et la barrière d'âge actuelle ; Ko a choisi 13+ pour Play. [KO DECISION: audience 13+ or 18+, C1] (CONFLICT, STORE.md §6.7a).
