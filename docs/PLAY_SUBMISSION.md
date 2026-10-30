@@ -8,6 +8,7 @@ How to read this:
 - **[UNVERIFIED]**: we couldn't confirm it from a public source. **[CONSOLE?]**: Console wording or menu paths we couldn't see, because Console screens aren't public. Read the real screen before you answer.
 - **[KO]**: Ko must do this himself (payment, ID, sign-in, legal acceptance). **[DECISION]**: a choice is needed first.
 - Other docs are linked instead of copied: [STORE.md](STORE.md) (policy and decisions), [LISTING.md](LISTING.md) (listing copy and IARC), [REPORTING.md](REPORTING.md) (report button), [PRIVACY.md](PRIVACY.md), [DATA_SAFETY.md](DATA_SAFETY.md).
+- In-app copy: [IN-APP-COPY-AUDIT.md](IN-APP-COPY-AUDIT.md) checks every capability claim inside the app against `main` @ `a6ea916`. Fix its **False** strings before the closed test.
 - `PC/<id>` means `https://support.google.com/googleplay/android-developer/answer/<id>?hl=en` (Play Console Help).
 
 ## Status at a glance
@@ -17,7 +18,7 @@ How to read this:
 - **One row per §5 step**, plus one row per condition of the §7 item 0 hard gate (G1–G4; the same gate appears in §5 step 24 and §6). Step 7 has five code items, so it gets five rows (7a–7e).
 - **Statuses:** **Done** = merged (PR and merge commit given). **Blocked** = waits on a named KO-DECISIONS item or another team's work. **To do** = nothing blocks it except its owner. **Unclear** = the repo and GitHub don't settle it (the row says why).
 - **Owner** is who acts next. A Console step can't happen before the app exists in Play Console (step 9), which isn't repeated in every row.
-- Totals: **Done 2, Blocked 27, To do 4, Unclear 1** (34 rows).
+- Totals: **Done 3, Blocked 26, To do 4, Unclear 1** (34 rows). G4 changed to Done on 2026-10-30 (QA, `feature/g4-license-scan`); the other rows are as of `71a0d7f`.
 
 | Step or gate | Status | Evidence | Owner |
 |---|---|---|---|
@@ -54,7 +55,7 @@ How to read this:
 | G1. Real Play Billing gateway in the uploaded AAB | Blocked | Code is in `main` (PR #69, #82). A default build still uses `UnavailableBillingGateway` (§6 table). Needs `-PplayBilling=true` with the real ID (**C11**) | Ko (C11), Android |
 | G2. Licence-tester purchase, restore and refund on a real phone | Blocked | Needs the Console product (step 23: **C10**, **C11**) and the billing AAB on Play | Ko, QA |
 | G3. `scripts/check-bundled-notices.sh` passes | Unclear | The last recorded pass is in PR #74's description (at `f58ce19`: 142 notices, 0 missing). Since then, CI hasn't run this step (`.github/workflows/android.yml:43`). Every Android CI run on `main`, up to `71a0d7f`, ended "failure" before starting; GitHub's annotation says *"The job was not started because recent account payments have failed or your spending limit needs to be increased"*. It wasn't re-run here (no Gradle in a docs task) | QA re-runs it; Ko fixes GitHub Actions billing |
-| G4. Copyleft check of the real `playRelease` billing build | Blocked | Needs the real billing AAB (**C11**, step 8); [NOTICES-REVIEW §3](NOTICES-REVIEW.md#3-does-any-copyleft-code-ship-checked-2026-10-29); **P12** | **QA**, after QA's flaky-test audit (per Companion Lead, 2026-10-30) |
+| G4. Copyleft check of the real `playRelease` billing build | Done | QA built `playRelease -PplayBilling=true` from `main` @ `c8d50f5` (placeholder product ID; only that `BuildConfig` string differs from the real **C11** build) and inspected the APK: no GPL, LGPL, EPL, NPL, APSL or CPL code, no Google `.so`, no espeak-ng. Store's §3 answer is confirmed; the only weak copyleft is MPL-2.0 Eigen in sherpa-onnx (already noticed). See [NOTICES-REVIEW §3a](NOTICES-REVIEW.md#3a-release-apk-check-g4-2026-10-30). PR: `feature/g4-license-scan`. Redo after any dependency change. **P12** (Ko or a lawyer) is still open | QA (redo only if dependencies change) |
 
 ---
 
@@ -262,17 +263,13 @@ Before filing: run QA's steps on a device (once PR #54 merges) as the evidence f
 
 - **Section name.** The Help page now calls this section **"Sign-in details"** (*Policy and programs › App content*). The older name was "App access" **[CONSOLE?]**.
 - **What it's for.** It's for restricted parts of the app: *"If your entire app or parts of your app are restricted based on login credentials, sign in details, memberships, location, or other forms of authentication, you must provide all required details"* ([PC/9859455](https://support.google.com/googleplay/android-developer/answer/9859455)).
-- **What we answer.** The app has no login. Even so, use the **"Any other instructions"** field for the report path, the model download and the trial **[DECISION: see note]**.
+- **What we answer: Yes** (*"Is any part of the app restricted?"*). The app has no login, but after the trial chat is behind a **one-time product** (`licensing-play/.../PlayStoreBillingClient.kt:72` `ProductType.INAPP`; trial `licensing/.../TrialConfig.kt`). Play's helper text puts that under Yes: *"Yes: If the app includes any of the following: … payments, such as one-time products, memberships, subscriptions, and / or access tiers …"* ([policy declarations, Sign-in details](https://developers.google.com/android-publisher/app-store-review/policy-declarations)). This matches [APP-CONTENT-ANSWERS §4](APP-CONTENT-ANSWERS.md#4-sign-in-details-formerly-app-access). Use the instructions below, plus how the reviewer continues past the trial **[KO DECISION] C14**.
 
 > No account or login. On first launch, enter a birth year at least 18 years ago on the age screen, tap "I understand" on the notice screen, then complete the short onboarding (Next … "Let's chat", or Skip). An under-18 answer locks the app until its storage is cleared (Android Settings › Apps › Storage › Clear storage). The app then downloads its on-device language model once (about 1.1 GB, Wi-Fi recommended). After that, chat works offline.
 > To report AI content: in the chat, long-press any reply from Maya (or tap the ⋮ icon on the reply) and choose "Report this reply". Pick a reason and tap "Save report". Saved reports are under Settings (top of the chat screen) › Safety & reports, where they can also be sent to us by email.
 > All features are available during the free trial (3 days or 50 messages); after that, a one-time purchase unlocks the app.
 
-**Note [DECISION].** A reviewer who passes 50 messages hits the paywall.
-- **Option A:** answer "All functionality is available without special access", relying on the trial, and say so in the instructions.
-- **Option B:** give Google a way to keep testing past the trial. Play's account-based options (for example licence testers) aren't covered here **[UNVERIFIED]**.
-
-**Recommend A**, and make sure the report flow is reachable in the first few messages.
+**Note [KO DECISION] C14.** A reviewer who passes 50 messages hits the paywall, so the answer is **Yes**, not "All functionality is available without special access" (that wording is for apps where *"no content requires payment"*, same page). What stays open is **how** the reviewer gets past the trial: Play's account-based options (for example licence testers) aren't confirmed for reviewers **[UNVERIFIED]**. Either way, make sure the report flow is reachable in the first few messages. (This replaces the earlier "Recommend A: no special access" draft, which APP-CONTENT-ANSWERS §15 item 1 flagged.)
 
 ### 3.3 AI label on store images
 
@@ -296,7 +293,9 @@ The full draft answers and reasoning are in [LISTING.md §2](LISTING.md). In sho
 - **Digital purchases:** **Yes** with the one-time unlock ([STORE.md](STORE.md), decision 7).
 - **AI:** disclose AI-generated text if asked.
 - **Expected result:** roughly Teen / PEGI 12 **[UNVERIFIED; IARC calculates it]**.
-- **Target audience** is a separate form. **Ko's decision (2026-10-29): 13+**, i.e. tick "Ages 13-15", "Ages 16-17" and "Ages 18 and over" ([Target audience, answer/9867159](https://support.google.com/googleplay/android-developer/answer/9867159)). No under-13 group, so Play's Families policy doesn't apply; **Restrict Minor Access** is only offered when 18+ is the only group, so it isn't available with this answer **[CONSOLE?]**. **[KO]**
+- **Target audience** is a separate form. **OPEN ([KO DECISION] C1).** Ko said 13+ on 2026-10-29 (tick "Ages 13-15", "Ages 16-17" and "Ages 18 and over"; [Target audience, answer/9867159](https://support.google.com/googleplay/android-developer/answer/9867159)), but that conflicts with the merged under-18 age gate, so C1 now asks Ko to choose **18+ only** or **13+ with a teen mode** ([KO-DECISIONS.md](KO-DECISIONS.md) C1; both variants in [APP-CONTENT-ANSWERS §5](APP-CONTENT-ANSWERS.md#5-target-audience-and-content-two-c1-variants)). Don't fill this form until Ko answers. **[KO]**
+  - **Families policy:** with 18+ only, no child group is selected. With 13+, the Families policy **may apply in some locales**: Help says of both "Ages 13-15" and "Ages 16-17" that the group *"may be considered to include children in some locales"*, and *"Any apps that include children in their target audience must comply with Google Play's Families Policy Requirements"* ([PC/9867159](https://support.google.com/googleplay/android-developer/answer/9867159); [Families, PC/9893335](https://support.google.com/googleplay/android-developer/answer/9893335)). Which locales is **[UNVERIFIED]** **[NOT LEGAL ADVICE]**.
+  - **Restrict Minor Access** is only offered when 18+ is the only group, so it isn't available with 13+ **[CONSOLE?]**.
   - **CONFLICT (open, for Lead and Persona):** Ko's answer is **13+** (his own words, 2026-10-29: "Keep the Play target audience at 13+."). The app's age gate from PR #59 (`chat/.../compliance/AgeGate.kt`, `app/.../safety/SafetyScreens.kt` `UnderAgeScreen`, `ComplianceCopy.UNDER_AGE_TITLE` "This app is for ages 18 and over") **locks out everyone under 18**, so Play's target audience and the in-app gate disagree: a 13–17-year-old could install from Play and then be locked out. Lead and Persona need to decide whether the gate moves to 13 (a code change) or Ko changes his answer. Lead's earlier advice was 18+ (STORE.md §6.7); that was Lead's, not Ko's, and Lead is confirming with Ko. Until that's settled, the docs that still say 18+ are listed in STORE.md §6.7a.
 - **Answer for the worst plausible AI output** ([REPORTING.md §10.2](REPORTING.md), step 2).
 
@@ -336,15 +335,17 @@ The full draft answers and reasoning are in [LISTING.md §2](LISTING.md). In sho
 
 ### D. App content declarations ([PC/9859455](https://support.google.com/googleplay/android-developer/answer/9859455))
 
+Draft answers for steps 11–18, with live Help quotes, the two C1 variants and the contradictions found: [APP-CONTENT-ANSWERS.md](APP-CONTENT-ANSWERS.md) (DRAFT for Ko, not submitted).
+
 10. **Privacy policy URL.** Host it first ([LISTING.md §3](LISTING.md); **[DECISION]** A, B or C; **[KO]** to publish). Use the same URL in the release build (`-PprivacyPolicyUrl=…`) so the in-app link matches.
-11. **Ads:** No.
-12. **Sign-in details / App access:** §3.2.
-13. **Content rating:** §4 and [LISTING.md §2](LISTING.md).
-14. **Target audience and content:** 13+ only ([LISTING.md §2](LISTING.md)).
-15. **Data safety:** [DATA_SAFETY.md](DATA_SAFETY.md). **[DECISION]** the emailed-reports entry ([REPORTING.md §10.3](REPORTING.md)). **Deletion questions** ([DATA_SAFETY.md §8](DATA_SAFETY.md#8-data-deletion-and-account-deletion-checked-live-2026-10-30), checked live 2026-10-30): no account-deletion URL is needed, because the app has no accounts; answer **No** to account creation. *"Do you provide a way for users to request that their data is deleted?"* only appears if the first question is **Yes** (Form B, C9). Then answer **Yes**: email `{{contact_email}}`, with the 90-day mailbox deletion (C8). No separate deletion web page is needed. Privacy policy §6 already lists every way to delete data. **[NOT LEGAL ADVICE]**
-16. **Advertising ID:** No. The merged manifest has no `AD_ID` permission ([PC/6048248](https://support.google.com/googleplay/android-developer/answer/6048248?hl=en)) **[CONSOLE?]**.
-17. **Remaining declarations:** answer the government, financial features, health and news questions as "No" or "Not applicable" **[CONSOLE?]**. Answer any AI question per §3.1.
-18. **Foreground service declaration:** only once the overlay ships (§1) **[FUTURE]**.
+11. **Ads:** No. See [APP-CONTENT-ANSWERS §2](APP-CONTENT-ANSWERS.md).
+12. **Sign-in details / App access:** **Yes** (one-time product), §3.2; how the reviewer gets past the trial is **C14**. See [APP-CONTENT-ANSWERS §4](APP-CONTENT-ANSWERS.md).
+13. **Content rating:** §4 and [LISTING.md §2](LISTING.md). See [APP-CONTENT-ANSWERS §1](APP-CONTENT-ANSWERS.md).
+14. **Target audience and content:** **OPEN (C1)**: 18+ only, or 13+ with a teen mode. Ko said 13+ on 2026-10-29, which conflicts with the under-18 age gate (§4, [LISTING.md §2](LISTING.md)). See [APP-CONTENT-ANSWERS §5](APP-CONTENT-ANSWERS.md) for both variants.
+15. **Data safety:** [DATA_SAFETY.md](DATA_SAFETY.md). **[DECISION]** the emailed-reports entry ([REPORTING.md §10.3](REPORTING.md)). **Deletion questions** ([DATA_SAFETY.md §8](DATA_SAFETY.md#8-data-deletion-and-account-deletion-checked-live-2026-10-30), checked live 2026-10-30): no account-deletion URL is needed, because the app has no accounts; answer **No** to account creation. *"Do you provide a way for users to request that their data is deleted?"* only appears if the first question is **Yes** (Form B, C9). Then answer **Yes**: email `{{contact_email}}`, with the 90-day mailbox deletion (C8). No separate deletion web page is needed. Privacy policy §6 already lists every way to delete data. **[NOT LEGAL ADVICE]** See [APP-CONTENT-ANSWERS §10](APP-CONTENT-ANSWERS.md).
+16. **Advertising ID:** No. The merged manifest has no `AD_ID` permission ([PC/6048248](https://support.google.com/googleplay/android-developer/answer/6048248?hl=en)) **[CONSOLE?]**. See [APP-CONTENT-ANSWERS §3](APP-CONTENT-ANSWERS.md).
+17. **Remaining declarations:** answer the government, financial features, health and news questions as "No" or "Not applicable" **[CONSOLE?]**. Answer any AI question per §3.1. See [APP-CONTENT-ANSWERS §6–§9, §14](APP-CONTENT-ANSWERS.md).
+18. **Foreground service declaration:** only once the overlay ships (§1) **[FUTURE]**. See [APP-CONTENT-ANSWERS §11](APP-CONTENT-ANSWERS.md).
 
 ### E. Store listing
 

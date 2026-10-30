@@ -109,7 +109,7 @@ Day 1 is the first day **everyone** in the minimum group has opted in. Late join
 | 7 | **Checkpoint 1** | Count testers still opted in, and chase anyone missing. Triage feedback. Ship a fix build if needed. |
 | 8 | Safety features | Report a reply and send one; the crisis card (mention feeling low, not real crisis words, unless the tester is comfortable); Maya stepping out of role-play; Settings › Safety & reports |
 | 9 | Stability | Use the app with others open, rotate, use split screen, low battery, flight mode after the download |
-| 10 | Reminders after restarts | Reboot, Force stop then reopen, take "Alarms & reminders" away (like TEST_APK A3–A4) |
+| 10 | Reminders after restarts | Reboot, Force stop then reopen, take "Alarms & reminders" away (like TEST_APK steps 31–34 and Part 4) |
 | 11 | Free choice | Whatever they haven't tried, or what felt broken |
 | 12 | Re-test fixes | Anything fixed since checkpoint 1 |
 | 13 | Stability (long use) | A normal day of use; note crashes, heat and battery |
