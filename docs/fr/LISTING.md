@@ -128,11 +128,13 @@ Les espaces réservés comptent tels qu'écrits : `{{app_name}}` (12), `{{contac
 
 ## Notes de version (« Nouveautés ») du premier test fermé
 
+**Choisissez la version selon la version compilée, pas selon la date : toute version compilée à partir de `main` utilise (B)** (chaque tâche de publication compile le modèle sur le téléphone, LISTING.md §1.0). (A) ne sert qu'à une version sans le modèle.
+
 <!-- Maintainer note (English): mirror of docs/LISTING.md §1.8 (sources, Play's 500-character limit, how counted).
      Same sources as the English. (B) leaves out #139 and #143 (pending), like the English. Pronoun-free on purpose
      (no "elle"). Needs native review. -->
 
-Limite : « Note: You can enter release notes using up to 500 Unicode characters per language. » ([PC/9859348](https://support.google.com/googleplay/android-developer/answer/9859348?hl=en), consultée le 2026-10-30). Balise de langue : `<fr-CA>` … `</fr-CA>`, hors du texte. Comptage : comme LISTING.md §1.8 (Python `len()`, 2 sauts de ligne comptés pour 1 chacun). Les deux dernières lignes servent au test fermé seulement (LISTING.md §1.8).
+Limite : « Note: You can enter release notes using up to 500 Unicode characters per language. » ([PC/9859348](https://support.google.com/googleplay/android-developer/answer/9859348?hl=en), consultée le 2026-10-30). Balise de langue : `<fr-CA>` … `</fr-CA>`, hors du texte. Comptage : comme LISTING.md §1.8 (Python `len()`, 2 sauts de ligne comptés pour 1 chacun).
 
 **(A) Version provisoire (Echo)** (470 / 500 caractères)
 
@@ -142,6 +144,8 @@ Premier test fermé. Le clavardage est provisoire : pour une conversation ordina
 Commentaires : appui long sur une réponse › Report this reply, ou Settings › Safety & reports.
 ```
 
+**Test fermé seulement :** les lignes « À tester » et « Commentaires » doivent être retirées avant la production. Google : "Do not use release notes for promotional purposes or to solicit user actions." ([answer/9859348](https://support.google.com/googleplay/android-developer/answer/9859348?hl=en))
+
 **(B) Première version native (modèle sur le téléphone). À utiliser seulement après la sortie du premier APK de test natif** (493 / 500 caractères)
 
 ```
@@ -149,6 +153,8 @@ Le clavardage demande un téléchargement unique du modèle de Maya (environ 1,1
 À tester : clavardage, rappels, cartes Allow, voix, Maya sur l'écran d'accueil, déverrouillage par achat test.
 Commentaires : appui long sur une réponse › Report this reply, ou Settings › Safety & reports.
 ```
+
+**Test fermé seulement :** les lignes « À tester » et « Commentaires » doivent être retirées avant la production. Google : "Do not use release notes for promotional purposes or to solicit user actions." ([answer/9859348](https://support.google.com/googleplay/android-developer/answer/9859348?hl=en))
 
 ## Points à vérifier
 

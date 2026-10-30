@@ -242,6 +242,8 @@ Caption lengths were counted with Python `len()`. Play has no caption field: cap
 
 ### 1.8 What's new (release notes) for the first closed test
 
+**Pick the version by build, not by date: any build from `main` uses (B)** (every release task builds the on-device model, §1.0). (A) is only for a build without the model.
+
 Play Console › Closed testing › **Create new release** › "What's new in this release?". Play's rules ([Prepare and roll out a release, PC/9859348](https://support.google.com/googleplay/android-developer/answer/9859348?hl=en), fetched 2026-10-30):
 - "Note: You can enter release notes using up to 500 Unicode characters per language."
 - "Inform users about recent updates made in your release. Do not use release notes for promotional purposes or to solicit user actions." The "To test" and "Feedback" lines are for the closed test only; drop them for production **[our reading: a tester-only list of what changed and where to report is not promotion, UNVERIFIED with Google]**.
@@ -259,6 +261,8 @@ To test: reminders, notes, alarms and timers (after you tap Allow), voice (Mic, 
 Feedback: long-press a reply › Report this reply, or Settings › Safety & reports.
 ```
 
+**Closed test only:** the "To test" and "Feedback" lines must come out before production. Google: "Do not use release notes for promotional purposes or to solicit user actions." ([answer/9859348](https://support.google.com/googleplay/android-developer/answer/9859348?hl=en))
+
 <!-- (A) sources: chat placeholder "You said: \"…\". (My real brain arrives in M2.)": chat/src/main/kotlin/com/kokannadian/companion/chat/ChatEngine.kt:62,
      used only when the native model isn't compiled in (app/.../app/chat/ChatSession.kt:138, :144). Reminders, notes,
      alarms, timers: actions/.../tools/SetReminderTool.kt:120, CreateNoteTool.kt:22, ClockTools.kt:50-51, :132 (Clock app);
@@ -272,6 +276,8 @@ Chat needs a one-time download of Maya's chat model (about 1.1 GB, from Hugging 
 To test: chat, reminders, Allow cards, voice, Maya on your home screen, unlock with a test purchase.
 Feedback: long-press a reply › Report this reply, or Settings › Safety & reports.
 ```
+
+**Closed test only:** the "To test" and "Feedback" lines must come out before production. Google: "Do not use release notes for promotional purposes or to solicit user actions." ([answer/9859348](https://support.google.com/googleplay/android-developer/answer/9859348?hl=en))
 
 <!-- (B) sources (#126 f599e3f, #144 bca7e89): one-time download offered in chat, starts only from the Download tap:
      app/src/main/res/values/strings_model.xml:7, :14, :18; app/.../app/chat/ChatViewModel.kt:178-180. About 1.1 GB from
