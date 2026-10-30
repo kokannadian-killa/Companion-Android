@@ -38,6 +38,14 @@ secrets.properties
 *.safetensors
 *.onnx
 *.bin
+# Piper / sherpa-onnx voice data (downloaded on the phone after the user approves; never committed)
+*.onnx.json
+tokens.txt
+lexicon*.txt
+cmudict.dict
+espeak-ng-data/
+vits-piper-*/
+*.aar
 
 # Logs
 *.log
