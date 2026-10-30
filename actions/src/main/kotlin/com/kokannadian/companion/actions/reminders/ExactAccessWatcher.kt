@@ -17,15 +17,18 @@ class ExactAccessWatcher(
     private val memory: ExactAlarmPromptMemory,
     private val engine: ReminderEngine,
 ) {
-    /** @return true if reminders were rescheduled because access changed since we last looked. */
-    fun check(): Boolean {
+    /**
+     * @param reschedule re-arm on a change (false when the caller is about to rescheduleAll() anyway, e.g. start-up).
+     * @return true if access changed since we last looked.
+     */
+    fun check(reschedule: Boolean = true): Boolean {
         if (permissions.sdkInt < AndroidPermissionNames.API_S) return false
         val exact = permissions.canScheduleExactAlarms()
         val last = memory.lastKnownExact()
         memory.setLastKnownExact(exact)
         if (exact) memory.reset()
         if (last == null || last == exact) return false
-        engine.rescheduleAll()
+        if (reschedule) engine.rescheduleAll()
         return true
     }
 

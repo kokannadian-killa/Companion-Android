@@ -131,8 +131,6 @@ class ChatViewModel(
 
     fun allowPermission() = session.allowPermission()
 
-    fun expireStaleApproval() = session.expireStaleApproval()
-
     /** Rename the companion; [onResult] gets false if the name was rejected. */
     fun rename(
         raw: String,

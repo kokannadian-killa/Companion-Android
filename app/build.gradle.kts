@@ -47,7 +47,40 @@ val buildTime: String =
 val forceUnlocked: Boolean = providers.gradleProperty("forceUnlocked").orNull.toBoolean()
 val enforceLicensingInDebug: Boolean = providers.gradleProperty("enforceLicensing").orNull.toBoolean()
 
+// ---- Privacy policy link (docs/PRIVACY.md Part B) ----
+// Empty by default, so Settings hides the "Privacy policy" row. Set it with -PprivacyPolicyUrl=https://…
+// The app only opens https URLs (PrivacyLink.validUrl); anything else is ignored at runtime.
+val privacyPolicyUrl: String =
+    providers
+        .gradleProperty("privacyPolicyUrl")
+        .orNull
+        ?.trim()
+        .orEmpty()
+val privacyPolicyUrlLiteral: String = "\"" + privacyPolicyUrl.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+
+// Guard: an always-unlocked build must never become a Play upload. App bundles (bundle*Release) refuse
+// -PforceUnlocked=true; tester APKs (assembleRelease) stay allowed. Checked twice: the requested task names at
+// configuration time (fails fast, before any work), and a doFirst on every bundle*Release task (catches abbreviations
+// and dependent tasks). Both only capture local values, so they stay configuration-cache friendly.
+if (forceUnlocked) {
+    val bundleRelease = Regex("bundle.*Release")
+    val refusal =
+        "Refusing to build an app bundle with -PforceUnlocked=true: it would be an always-unlocked build. " +
+            "App bundles are for Play uploads, so build them without the flag. " +
+            "For tester APKs use assembleRelease -PforceUnlocked=true (docs/PLAY_SUBMISSION.md §6)."
+    gradle.startParameter.taskNames
+        .map { it.substringAfterLast(':') }
+        .firstOrNull { bundleRelease.matches(it) }
+        ?.let { throw GradleException("$it: $refusal") }
+    tasks.matching { bundleRelease.matches(it.name) }.configureEach {
+        doFirst { throw GradleException(refusal) }
+    }
+}
+
 android {
+    // Robolectric tests (permissions requester) read the merged manifest and resources.
+    testOptions.unitTests.isIncludeAndroidResources = true
+
     // PLACEHOLDER package id / namespace: final applicationId is TBD by Ko before store submission.
     namespace = "com.kokannadian.companion"
     compileSdk = 35
@@ -60,6 +93,7 @@ android {
         versionName = "$baseVersionName+$gitSha"
         buildConfigField("String", "GIT_SHA", "\"$gitSha\"")
         buildConfigField("String", "BUILD_TIME", "\"$buildTime\"")
+        buildConfigField("String", "PRIVACY_POLICY_URL", privacyPolicyUrlLiteral)
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -111,6 +145,8 @@ dependencies {
     debugImplementation(libs.compose.ui.tooling)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
 
     // Instrumentation tests (run on a device/emulator: ./gradlew connectedDebugAndroidTest)
     androidTestImplementation(libs.androidx.test.ext.junit)

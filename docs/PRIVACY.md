@@ -1,6 +1,8 @@
 # Privacy policy (draft for Google Play) + build audit
 
-Status: **DRAFT**, not legal advice. First written 2026-10-29 against `main` @ `e75ca0b`. **Re-audited 2026-10-29 against `main` @ `5ded447`, then updated for `a40f76c` (PR #26, voice: on-device-only STT by default; §A.3 and §1)**. `5ded447` adds PR #21 (`:actions`: reminders, alarms, timers, calendar, notes, open app). The merged release manifest was rebuilt for this re-audit; see A.6 for the delta. PR #25 (avatar art) and PR #26 (voice) change no manifest, Gradle file or dependency (`git diff 5ded447 a40f76c -- '*AndroidManifest.xml' '*.gradle.kts' gradle/` is empty), so the merged manifest is unchanged at `a40f76c`.
+Status: **DRAFT**, not legal advice. First written 2026-10-29 against `main` @ `e75ca0b`. **Re-audited 2026-10-29 against `main` @ `5ded447`, then updated for `a40f76c` (PR #26, voice: on-device-only STT by default; §A.3 and §1)**. `5ded447` adds PR #21 (`:actions`: reminders, alarms, timers, calendar, notes, open app). The merged release manifest was rebuilt for this re-audit; see A.6 for the delta. PR #25 (avatar art) and PR #26 (voice) change no manifest, Gradle file or dependency (`git diff 5ded447 a40f76c -- '*AndroidManifest.xml' '*.gradle.kts' gradle/` is empty), so the merged manifest is unchanged at `a40f76c`. **2026-10-29 addendum (base `a83473e`):** A.7 and Part B §1, §2, §5, §6, §8 now cover PR #37's optional Piper voice downloads, read from its branch @ `747042a`; the rest of Part A was not re-audited for this change.
+
+**2026-10-29 addendum (branch `feature/privacy-link`, merged with `main` @ `393f423`):** A.5 now reflects the backup and data-extraction rules in `main` (commit `8c9134c`), and the in-app privacy-policy link exists (Settings › Privacy policy, shown once a real URL is set).
 
 Placeholders to fill before publishing:
 
@@ -14,6 +16,7 @@ Placeholders to fill before publishing:
 Labels:
 - **[FUTURE – not in current build]** marks anything the code on `main` doesn't do yet. Before publishing, remove each label once the feature ships, or remove the paragraph if it doesn't.
 - **[UNVERIFIED]** marks anything we couldn't confirm from code or a primary source.
+- **[PENDING #37]** marks anything that depends on PR #37 (Piper voices), which isn't in `main` yet (A.7).
 
 ---
 
@@ -44,7 +47,7 @@ Source manifests:
 | `permission` + `uses-permission` `…DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (signature) | androidx.core | Internal, signature-level. Not a user-facing permission |
 | `provider androidx.startup.InitializationProvider` (emoji2, lifecycle-process, profileinstaller initializers), `exported=false` | androidx | No network code of its own |
 | `receiver androidx.profileinstaller.ProfileInstallReceiver`, guarded by `android.permission.DUMP` | androidx.profileinstaller | Only adb or the system can trigger it (DUMP). It handles ART profiles, not user data |
-| `application allowBackup="false"`, `extractNativeLibs="false"` | `:app` / AGP | **No `dataExtractionRules`** (see A.5) |
+| `application allowBackup="false"`, `dataExtractionRules="@xml/data_extraction_rules"`, `fullBackupContent="@xml/backup_rules"`, `extractNativeLibs="false"` | `:app` / AGP | Every data domain is excluded from cloud backup and device transfer (A.5; added in `8c9134c`, after this table was first written) |
 
 The `releaseRuntimeClasspath` dependency tree has only AndroidX, Compose, Kotlin/kotlinx, okio (used by DataStore) and Guava `listenablefuture`. There are **no analytics, crash-reporting, ads, attribution, Firebase or Play Services SDKs.** Re-checked at `5ded447`: still the same groups. PR #21 added only `org.json:json` as a **test-only** dependency (`testImplementation`), plus a `consumer-rules.pro` with no rules.
 
@@ -56,8 +59,8 @@ The `releaseRuntimeClasspath` dependency tree has only AndroidX, Compose, Kotlin
 - **Nothing calls `ModelDownloader` in the current build.** `MainActivity` wires `SimpleChatEngine(EchoLlmBackend(), …)`, a placeholder that echoes the user's text. So today the app **makes no network requests of its own**, even though `INTERNET` is declared.
 - What a host sees on a download: the device's IP address, the request URL, a `User-Agent` and the TLS handshake. On Android, `HttpURLConnection`'s default User-Agent is the system `http.agent` string, usually like `Dalvik/2.1.0 (Linux; U; Android <version>; <device model> Build/<id>)`, so it reveals the Android version and device model **[UNVERIFIED on a device; check with a test request]**. No cookies, account, chat text or identifiers are sent.
 - Hugging Face's own policy: [huggingface.co/privacy](https://huggingface.co/privacy) (effective 2023-03-28) lists an IP address as personal information it may process.
-- **Note:** the host is **Hugging Face, not GitHub.** No GitHub download exists in the code.
-- **Voice downloads:** none in code. Piper/Kokoro voices via sherpa-onnx are only proposals in `docs/VOICE.md` → **[FUTURE – not in current build]**, and the host isn't decided.
+- **Note:** on `main` the only runtime host is **Hugging Face**. No GitHub download exists in `main`'s code.
+- **Voice downloads:** none in `main`. **PR #37 (`feature/voice-piper`, not yet merged)** adds optional Piper voice downloads from **Hugging Face** and **raw.githubusercontent.com** (GitHub), only after the user approves. See **A.7**. **[PENDING #37]**
 
 ### A.3 Speech-to-text and text-to-speech
 
@@ -92,12 +95,27 @@ The `releaseRuntimeClasspath` dependency tree has only AndroidX, Compose, Kotlin
 | Exact-alarm bookkeeping | `SharedPreferences("companion_actions")`: two booleans (`exact_alarm_prompted`, `exact_alarm_last_known`) | **Yes** on Android 12+: `MainActivity` builds `ActionTools.all(this)`, which runs `ExactAccessWatcher.check()` at start-up and records the access state |
 | Alarms and timers (`set_alarm`, `start_timer`) | Not stored by us. Handed to the phone's clock app (`AlarmClock.ACTION_SET_ALARM` / `ACTION_SET_TIMER`), which keeps them | Not reachable from the UI |
 | Calendar events (`add_calendar_event`) | Not stored by us. Opens the calendar app's "new event" screen pre-filled (`ACTION_INSERT`); the user saves it there. No calendar permission is declared | Not reachable from the UI |
+| Piper voice data (optional) | `noBackupFilesDir/piper/<voiceId>/{model.onnx, tokens.txt, .installed}` and `noBackupFilesDir/piper/shared/lexicon.txt` (app-private). Voice data only; no user content (A.7) | **[PENDING #37]**: not in `main` |
 
 ### A.5 Backup
 
-- `allowBackup="false"` turns off cloud backup.
-- With `targetSdk 35`, Android 12+ **ignores `allowBackup` for device-to-device (D2D) transfer**. Some manufacturers' devices may still copy app data to a new phone ([Android 12 behaviour changes](https://developer.android.com/about/versions/12/behavior-changes-12); [`<application>` docs](https://developer.android.com/guide/topics/manifest/application-element)).
-- **Recommended follow-up (code, not in this PR):** add `android:dataExtractionRules` that excludes every domain under both `<cloud-backup>` and `<device-transfer>` ([backup security guidance](https://developer.android.com/privacy-and-security/risks/backup-best-practices)). Until that lands, the policy says "no cloud backup" rather than "never leaves the device". **This matters more since PR #21**: the reminder and note files are user-written content that a manufacturer's D2D transfer could copy to a new phone.
+Checked against `main` @ `393f423` (`app/src/main/AndroidManifest.xml`, `app/src/main/res/xml/data_extraction_rules.xml`, `app/src/main/res/xml/backup_rules.xml`; added in `8c9134c`). Three layers, all saying "nothing":
+
+| Setting | Applies to | What it excludes |
+|---|---|---|
+| `android:allowBackup="false"` | All versions | Turns off Auto Backup to Google Drive. On Android 11 and lower it also turns off device-to-device (D2D) transfer |
+| `android:dataExtractionRules="@xml/data_extraction_rules"` | Android 12+ (API 31+) | **`<cloud-backup>` and `<device-transfer>` both exclude every domain** with `path="."`: `root`, `file`, `database`, `sharedpref`, `external`, and the device-protected `device_root`, `device_file`, `device_database`, `device_sharedpref` |
+| `android:fullBackupContent="@xml/backup_rules"` | Android 11 and lower (minSdk 26–30) | The same nine domains, all excluded |
+
+Why D2D needs the second layer: for apps targeting Android 12+, "on devices from some device manufacturers, specifying `android:allowBackup="false"` does disable backups to Google Drive, but doesn't disable D2D transfers", and "To specify rules for D2D transfers, you must use the new configuration" (`<device-transfer>` in `dataExtractionRules`) ([Android 12 behaviour changes › Backup and restore](https://developer.android.com/about/versions/12/behavior-changes-12)). When `dataExtractionRules` is set, `fullBackupContent` is ignored on Android 12+ (same page).
+
+So **nothing the app stores is included in cloud backup or in a system D2D transfer**. That covers chats (when persisted), settings DataStores, onboarding and alarm SharedPreferences, reminder and note files, saved reports (`filesDir/reports`, PR #40) and downloaded model or voice files. `noBackupFilesDir` and the cache are never backed up anyway.
+
+Caveats:
+- **[UNVERIFIED]** whether every manufacturer's own transfer tool (one that doesn't use Android's backup framework, e.g. a root or adb-level copy) honours these rules. That's outside what an app can control.
+- `adb backup`: for apps targeting Android 12+, app data is already excluded unless the app is debuggable (same page, "ADB backup restriction"). Debug builds are debuggable, so a developer can still pull debug-build data over adb.
+
+The privacy policy can therefore say both "no cloud backup" and "not copied to a new phone by Android's transfer".
 
 ### A.6 Re-audit: what PR #21 added (`e75ca0b` → `5ded447`)
 
@@ -108,7 +126,7 @@ The `releaseRuntimeClasspath` dependency tree has only AndroidX, Compose, Kotlin
 | Permission | What it's for | When it's asked | Reachable now? |
 |---|---|---|---|
 | `POST_NOTIFICATIONS` | Show the reminder as a notification when it's due. Nothing else posts notifications | Android 13+: runtime prompt. `SetReminderTool` returns `needsPermission` and schedules nothing until it's granted | No. Also, **nothing requests it yet**: `MainActivity` uses `StubPermissionRequester` |
-| `SCHEDULE_EXACT_ALARM` | Make a reminder go off on the minute. Without it, reminders use an inexact alarm (`setAndAllowWhileIdle`) and "may be a few minutes late" | Android 12+: special access ("Alarms & reminders"), asked **once**; after that the reminder is set anyway, exact if allowed. On Android 14+ it's **denied by default** for new installs ([Android 14 change](https://developer.android.com/about/versions/14/changes/schedule-exact-alarms)) | No. **Nothing opens the `ACTION_REQUEST_SCHEDULE_EXACT_ALARM` settings screen yet** (no use of it in the source) |
+| `SCHEDULE_EXACT_ALARM` | Make a reminder go off on the minute. Without it, reminders use an inexact alarm (`setAndAllowWhileIdle`) and may be up to about an hour late | Android 12+: special access ("Alarms & reminders"), asked **once**; after that the reminder is set anyway, exact if allowed. On Android 14+ it's **denied by default** for new installs ([Android 14 change](https://developer.android.com/about/versions/14/changes/schedule-exact-alarms)) | No. **Nothing opens the `ACTION_REQUEST_SCHEDULE_EXACT_ALARM` settings screen yet** (no use of it in the source) |
 | `RECEIVE_BOOT_COMPLETED` | Android forgets alarms on reboot, so the app re-arms saved reminders from the local file after a restart (and after an app update) | Normal permission, granted at install | **Yes**: `RescheduleReceiver` runs after each boot. It reads the (empty) reminder file and does nothing else. No network |
 | `com.android.alarm.permission.SET_ALARM` | Required to ask the phone's clock app to set an alarm or start a timer | Normal permission, granted at install | No |
 
@@ -123,13 +141,60 @@ The `releaseRuntimeClasspath` dependency tree has only AndroidX, Compose, Kotlin
 **Deleting reminders and notes:**
 - There's **no in-app way yet** to list, cancel or delete reminders or notes. `ReminderEngine.cancel()` exists but no tool or screen calls it, and `NoteStore` has no delete. **[FUTURE – not in current build]**
 - Today they're removed by **Settings › Apps › {{app_name}} › Storage › Clear storage**, or by uninstalling.
-- **Uninstall removes them.** They're in app-specific internal storage: "When the user uninstalls your app, the files saved in app-specific storage are removed." ([App-specific storage](https://developer.android.com/training/data-storage/app-specific)). Cloud backup is off (`allowBackup="false"`), so they don't come back on reinstall from a Google backup. A manufacturer D2D transfer is the remaining caveat (A.5).
+- **Uninstall removes them.** They're in app-specific internal storage: "When the user uninstalls your app, the files saved in app-specific storage are removed." ([App-specific storage](https://developer.android.com/training/data-storage/app-specific)). Cloud backup is off and every domain is excluded from cloud backup and D2D transfer (A.5), so they don't come back on reinstall or move to a new phone through Android's backup or transfer.
+
+### A.7 Piper voice downloads (PR #37, **not yet in `main`**)
+
+Everything in this section is read from PR #37's branch `origin/feature/voice-piper` @ `747042a` (2026-10-29) and is **[PENDING #37]**. Re-check it against `main` after #37 merges; if the URLs, pins, dialog text or storage paths change in review, update this section and Part B §1, §2, §6, §8.
+
+**Hosts and URLs** (`voice/.../piper/PiperVoiceCatalog.kt`). Only voices whose licence is clear and commercial-use OK are offered (`offered()` filters out non-commercial and unclear ones). All files are pinned to a commit and a size and SHA-256:
+
+| File | URL (pinned) | Size | SHA-256 |
+|---|---|---|---|
+| Kristin (US) `model.onnx` | `https://huggingface.co/csukuangfj/vits-piper-en_US-kristin-medium/resolve/6fdc68249ba2b1b41c1c42ec74341d1599e2c96e/en_US-kristin-medium.onnx` | 63,531,507 B | `f9a5c375…` |
+| LJSpeech (US) `model.onnx` | `https://huggingface.co/csukuangfj/vits-piper-en_US-ljspeech-high/resolve/6356d891ee71f4bed94a2b44ec29c010c39c0733/en_US-ljspeech-high.onnx` | 114,199,139 B | `fea8faae…` |
+| Cori (GB) `model.onnx` | `https://huggingface.co/csukuangfj/vits-piper-en_GB-cori-high/resolve/37f6efb503f5dc22de01bad04c9a118a99111096/en_GB-cori-high.onnx` | 114,219,480 B | `006bb4db…` |
+| `tokens.txt` (each voice, same repo and revision) | `https://huggingface.co/csukuangfj/vits-piper-<voice>/resolve/<revision>/tokens.txt` | 940 B | `ef3a7e4a…` |
+| CMUdict (shared, once) | `https://raw.githubusercontent.com/cmusphinx/cmudict/74790861f652b15e4ac49015a90074ad62a27690/cmudict.dict` | 3,618,488 B | `81917843c7f44ce2b094ac63873c2c7a4cf802040792c455ba3ca406891c3d22` |
+
+Redirects, checked with `curl -sI` on 2026-10-29:
+- The `.onnx` URLs return **302 to `us.aws.cdn.hf.co`** (Hugging Face's CDN, `xet-bridge-us/…`). The CDN host may vary by region **[UNVERIFIED]**.
+- `tokens.txt` returns **307 to `huggingface.co/api/resolve-cache/…`** (still Hugging Face).
+- `raw.githubusercontent.com` returns **200** directly (GitHub).
+
+So the hosts a phone talks to are **huggingface.co, Hugging Face's CDN (`*.hf.co`), and raw.githubusercontent.com**.
+
+**What is sent** (`VoiceDataDownloader`): a plain `HttpURLConnection` GET with `instanceFollowRedirects = true`. The only header it adds is `Range` when resuming. It sets **no User-Agent**, so Android's default `http.agent` is sent (`Dalvik/2.1.0 (Linux; U; Android <version>; <device model> Build/<id>)`), which reveals the Android version and device model **[UNVERIFIED on a device]**. No cookies, account, chat text, settings or identifiers are sent. Each host also sees the IP address, the URL, the time and the TLS handshake.
+- Hugging Face's policy ([huggingface.co/privacy](https://huggingface.co/privacy)) says it records "your IP address" and "information about your device: type, model, version, operating system, browser".
+- GitHub's [General Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) lists "Service Usage Information", including "IP address, device information", the "date and time of requests", "device type … operating system and application version", and says GitHub may infer a general location from the IP.
+
+**What the user sees first** (Settings › Voice › "Piper voice": "The same natural voice on every phone, run on your phone. Needs a one-time download."):
+- Each voice card has a **Download** (or **Resume download**) button. Nothing downloads until it's tapped.
+- Tapping it opens a dialog, **"Download <name>?"**, showing the voice, the size, **"Source:"** (the Hugging Face repo page, plus `github.com/cmusphinx/cmudict` when the dictionary is still needed), **"License:"**, and: "Only voice data is downloaded. Each file is checked against a fixed fingerprint (SHA-256) and deleted if it doesn't match." Buttons: **Download** / **Not now**.
+- The approval is enforced in code, not just in the UI: the downloader only accepts a single-use `ApprovedDownload` created by the dialog's Download button.
+
+**Integrity:** each file is written to `<name>.part`, then its size and SHA-256 are checked against the pin. On a mismatch the file is deleted. A file without a pin is refused.
+
+**Storage:** `noBackupFilesDir/piper/<voiceId>/` (`model.onnx`, `tokens.txt`, `.installed` marker) and `noBackupFilesDir/piper/shared/lexicon.txt`. `cmudict.dict` is converted to `lexicon.txt` and then deleted. `noBackupFilesDir` is app-private and excluded from Auto Backup ([`Context.getNoBackupFilesDir`](https://developer.android.com/reference/android/content/Context#getNoBackupFilesDir())); whether a manufacturer D2D transfer copies it is **[UNVERIFIED]** (A.5). It's voice data only, with no user content.
+
+**Deleting:** each installed voice has **Remove**. It asks first ("This deletes the downloaded voice (X MB) from your phone…", **Remove** / **Keep**), then deletes `piper/<voiceId>/`. The shared `piper/shared/` folder is deleted when no voice is left. **Clear storage** and **uninstall** also remove everything (app-specific storage).
+
+**Not runtime downloads:** the sherpa-onnx AAR is fetched from GitHub at **build** time and ships inside the APK. `:voice` declares no `INTERNET` permission of its own; the app already has it from `:chat`.
+
+**Licences** (checked upstream 2026-10-29):
+- **Voices: public domain.** The model cards at the pinned csukuangfj revisions and the upstream [rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices) cards say "License: public domain" under "## Dataset". The trainer's page, [brycebeattie.com/files/tts](https://brycebeattie.com/files/tts/), lists "License: public domain" for Kristin, Cori and LJSpeech high. Kristin and Cori are trained from scratch on LibriVox recordings; LJSpeech on the LJ Speech dataset.
+  - [LJ Speech](https://keithito.com/LJ-Speech-Dataset/): "public domain in the US (and most likely other countries as well). There are no restrictions on its use."
+  - [LibriVox](https://librivox.org/pages/public-domain/): "all our recordings are public domain in the USA, but not necessarily in other countries". Public-domain status **outside the US is [UNVERIFIED]**.
+  - The csukuangfj repos carry no HF licence tag; `rhasspy/piper-voices` is tagged MIT, which covers the repo, not the dataset statement.
+  - Minor: the ljspeech-high card says "1000 epochs on medium quality settings" (the csukuangfj card even says "Quality: medium"), while Bryce's page says high was 2000 epochs on high settings. Licence unaffected.
+- **CMUdict: BSD-style (2-clause).** [`LICENSE` at the pinned commit](https://github.com/cmusphinx/cmudict/blob/74790861f652b15e4ac49015a90074ad62a27690/LICENSE): "Copyright (C) 1993-2015 Carnegie Mellon University". Redistribution in binary form must reproduce the copyright notice, conditions and disclaimer in the documentation or other materials. The app downloads it, converts it and keeps it, so **show the notice in an in-app licences screen** (Part C item 8).
+- `LICENSE-NOTES.md` on `main` has no Piper or CMUdict rows yet; PR #37 adds them (sherpa-onnx, ONNX Runtime, Eigen, CMUdict, the three voices, tokens, and the not-offered voices). This PR doesn't duplicate them.
 
 ---
 
 ## Part B: Privacy policy (publishable text)
 
-> Host this at a public, non-geofenced HTML URL (no PDF). Link it in Play Console and in the app (Settings › Privacy policy, **[FUTURE – not in current build]**).
+> Host this at a public, non-geofenced HTML URL (no PDF). Link it in Play Console and in the app. **The in-app link is built** (Settings › Privacy policy, `feature/privacy-link`): the row appears once a real https URL is set with `-PprivacyPolicyUrl=…` (BuildConfig `PRIVACY_POLICY_URL`, empty by default, so the row is hidden). **Pending: the real URL** (LISTING.md §3).
 
 # {{app_name}} Privacy Policy
 
@@ -166,16 +231,22 @@ This Privacy Policy explains how {{app_name}} (the "App"), published on Google P
 - We don't receive, store or transmit your voice recordings. The App keeps only the resulting text, as part of your chat.
 
 **Spoken replies.** [FUTURE – not in current build] Replies are read aloud by your phone's built-in text-to-speech engine. The App offers only voices that the engine reports as working without a network connection.
+- **Optional downloadable voices ("Piper voice").** [FUTURE – not in current build] You can choose to download a natural-sounding voice that runs **on your phone**. Your replies are turned into speech on the device; no text or audio is sent anywhere. The download is described in §2.
 
-## 2. Downloads (model files)
+## 2. Downloads (model and voice files)
 
 [FUTURE – not in current build]
 - To work offline, the App downloads its AI model file once, **when you start the download** during setup.
-- The file comes from **Hugging Face** (huggingface.co and its content delivery network).
-- Like any web server, the host receives standard connection information: your **IP address**, the requested file, the time, and your device's standard **user-agent** string (Android version and device model). Hugging Face handles this under its own privacy policy: https://huggingface.co/privacy.
-- The App sends **no** chat content, account, advertising ID or other personal information with the download.
+- **Optional voices** are downloaded **only if you tap Download and then confirm** in a dialog that shows the voice, its size, where it comes from and its licence. Each voice is about 60–115 MB, plus a pronunciation dictionary (about 3.5 MB) the first time.
+- **Where files come from:**
+  - The AI model and the voices come from **Hugging Face** (huggingface.co and its content delivery network). Privacy policy: https://huggingface.co/privacy.
+  - The pronunciation dictionary (CMUdict) comes from **GitHub** (raw.githubusercontent.com). Privacy policy: https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement.
+- Like any web server, these hosts receive standard connection information: your **IP address** (from which a general location can be inferred), the requested file, the time, and your device's standard **user-agent** string (Android version and device model). They handle it under their own privacy policies above.
+- The App sends **no** chat content, account, advertising ID or other personal information with a download. Only files are fetched; nothing about you is uploaded.
 - We don't receive these server logs.
-- If optional voice packs are added, they'll be downloaded the same way, and this policy will name the host.
+- **Integrity check:** every file is checked against a fixed SHA-256 fingerprint before use. A file that doesn't match is deleted.
+- **Storage:** downloaded files are kept in the App's private storage on your device and are not included in cloud backups.
+- **Deleting:** remove a voice at any time in **Settings › Voice** (**Remove**). Clear storage or uninstalling the App also deletes all downloaded files (§6).
 
 ## 3. Reporting a reply (optional, user-initiated)
 
@@ -197,9 +268,9 @@ This Privacy Policy explains how {{app_name}} (the "App"), published on Google P
 
 | Permission | Why |
 |---|---|
-| Internet | Only to download model files when you ask (§2). The App itself never sends your chats over the internet. A report you choose to email is sent by your email app (§3). |
+| Internet | Only to download model and optional voice files when you ask (§2). The App itself never sends your chats over the internet. A report you choose to email is sent by your email app (§3). |
 | Notifications | Only to show reminders you asked for. On Android 13+ you're asked first; if you say no, the App won't set reminders. [FUTURE – not in current build: declared, but not yet requested.] |
-| Alarms & reminders (exact alarms) | So reminders go off on time. If you don't allow it, reminders still work but may be a few minutes late. You can change it in Android Settings › Apps › Special app access › Alarms & reminders. [FUTURE – not in current build: declared, but not yet requested.] |
+| Alarms & reminders (exact alarms) | So reminders go off on time. If you don't allow it, reminders still work but may be up to about an hour late. You can change it in Android Settings › Apps › Special app access › Alarms & reminders. [FUTURE – not in current build: declared, but not yet requested.] |
 | Run at startup | After your phone restarts, the App quietly re-sets the reminders saved on your device, because Android clears them on restart. It does nothing else at startup and uses no network. |
 | Set alarms | Lets the App ask your clock app to set an alarm or a timer for you. |
 | Microphone | Only for push-to-talk, while you hold the button (§1). You can deny or revoke it in Android Settings; typing still works. [FUTURE – not in current build: declared, but not yet requested.] |
@@ -215,7 +286,8 @@ This Privacy Policy explains how {{app_name}} (the "App"), published on Google P
   - Or use **Clear storage** (above), which deletes all of them and cancels pending reminders.
   - **Uninstalling the App deletes them.** They're kept in the App's private storage, which Android removes on uninstall, and they aren't in cloud backups, so they don't come back if you reinstall.
   - Alarms, timers and calendar events you created live in your clock and calendar apps. Delete them there.
-- **Cloud backup is turned off** for the App, so your chats aren't copied to Google Drive backups.
+- **Downloaded model and voice files:** remove a voice in **Settings › Voice › Remove** [FUTURE – not in current build]. Clear storage or uninstalling deletes all downloaded files.
+- **Cloud backup is turned off** for the App, so your chats aren't copied to Google Drive backups. The App also tells Android to leave all of its data out when you move to a new phone with Android's device-to-device transfer.
 - **Reports you emailed to us:** they're deleted automatically within 90 days. Email {{contact_email}} to ask us to delete one sooner.
 
 ## 7. Children
@@ -227,7 +299,7 @@ This Privacy Policy explains how {{app_name}} (the "App"), published on Google P
 ## 8. Security
 
 - Data stored by the App lives in its private app storage, which other apps can't read on a normal (non-rooted) Android device.
-- Model downloads use **HTTPS**, and each file's integrity is checked with a SHA-256 fingerprint before use.
+- Model and voice downloads use **HTTPS**, and each file's integrity is checked with a SHA-256 fingerprint before use.
 - Emailed reports are protected by your email provider's and our email provider's security. Email isn't end-to-end encrypted.
 
 ## 9. Changes to this policy
@@ -250,22 +322,26 @@ Source: [User Data policy, Play Console Help (answer/10144311)](https://support.
 | Requirement (quoted or closely paraphrased from the policy) | How it's met | Status |
 |---|---|---|
 | "Developer information and a privacy point of contact or a mechanism to submit inquiries" | Header and §10: `{{developer_name}}`, `{{contact_email}}` | Fill placeholders |
-| "Disclosing the types of personal and sensitive user data your app accesses, collects, uses, and shares; and any parties with which any personal or sensitive user data is shared" | §1 (chats, settings, reminders and notes, hand-offs to the clock/calendar/Play Store apps, microphone/STT incl. the opt-in "Allow online speech recognition" setting), §2 (IP and user-agent seen by Hugging Face), §3 (emailed reports), §4 (none shared) | OK |
+| "Disclosing the types of personal and sensitive user data your app accesses, collects, uses, and shares; and any parties with which any personal or sensitive user data is shared" | §1 (chats, settings, reminders and notes, hand-offs to the clock/calendar/Play Store apps, microphone/STT incl. the opt-in "Allow online speech recognition" setting), §2 (IP and user-agent seen by Hugging Face and, for the voice dictionary, GitHub), §3 (emailed reports), §4 (none shared) | OK |
 | "Secure data handling procedures for personal and sensitive user data" | §8 | OK |
 | "The developer's data retention and deletion policy" | §3 (90-day report retention), §6 | OK; Ko to confirm 90 days (REPORTING.md decision 2) |
 | "Clear labeling as a privacy policy (for example, listed as "privacy policy" in title)" | Title "{{app_name}} Privacy Policy" | OK |
 | "The entity … named in the app's Google Play store listing must appear in the privacy policy or the app must be named in the privacy policy" | Both `{{developer_name}}` and `{{app_name}}` appear | Fill placeholders |
 | "Apps that do not access any personal and sensitive user data must still submit a privacy policy" | Applies regardless | OK |
 | "available on an active, publicly accessible and non-geofenced URL (no PDFs) and is non-editable" | Host as static HTML (e.g. GitHub Pages or the developer site) | **TODO (Ko): hosting** |
-| "a privacy policy link or text within the app itself" | Settings › Privacy policy link | **[FUTURE – not in current build]** |
+| "a privacy policy link or text within the app itself" | Settings › Privacy policy (opens `PRIVACY_POLICY_URL` with `ACTION_VIEW`; https only; hidden while empty) | **Done (code); pending a real URL** |
 | Data safety must be "consistent with the disclosures made in the app's privacy policy" | Matches docs/DATA_SAFETY.md | OK |
 | Prominent disclosure and consent where use "may not be within the reasonable expectation of the user" | Mic use is foreground push-to-talk, online speech recognition is an off-by-default opt-in with an on-screen disclosure (`ONLINE_RECOGNITION_DISCLOSURE`), and the report send is explicit. Neither is unexpected, so no separate consent screen should be needed beyond the runtime permission **[UNVERIFIED reading]** | OK |
 | Account deletion requirement | No accounts, so not applicable | N/A |
 
 **Things to fix before publishing (not doc text):**
-1. Add `dataExtractionRules` so the D2D transfer matches "no backup" (A.5).
+1. **Done (`8c9134c`):** `dataExtractionRules` and `fullBackupContent` exclude every domain from cloud backup and D2D transfer (A.5). Remaining: the manufacturer-tool caveat in A.5 **[UNVERIFIED]**.
+1a. **Done (code, `feature/privacy-link`):** in-app Settings › Privacy policy link. **Pending:** host the policy (LISTING.md §3) and build release with `-PprivacyPolicyUrl=https://…`.
 2. Either wire push-to-talk or remove `RECORD_AUDIO` from the shipped build. Play asks for permissions to be used, and the policy describes the mic. Also remove each [FUTURE] label as features land.
 3. **Resolved by PR #26:** online speech recognition is now the opt-in setting "Allow online speech recognition" (`VoiceSettings.allowOnlineRecognition`, DataStore key `allow_online_recognition`), off by default. §1 describes it. Remaining: voice still isn't wired into `MainActivity`, so the setting isn't reachable yet. If Ko later removes the setting, delete the "Optional" bullet in §1.
 4. **(PR #21)** Wire a real `PermissionRequester`: nothing requests `POST_NOTIFICATIONS` or opens the `ACTION_REQUEST_SCHEDULE_EXACT_ALARM` screen yet, so reminders can't work end to end (A.6).
 5. **(PR #21)** Add a way to list and cancel reminders and delete notes in the App, or remove the [FUTURE] bullets in §1 and §6 before publishing (A.6).
 6. **(PR #21)** Decide whether reminder notifications should use `VISIBILITY_PRIVATE` with a public version ("Reminder") so the text stays off the lock screen. If not, keep the lock-screen sentence in §1.
+7. **(PR #37, Voice team)** Set a fixed, generic `User-Agent` (e.g. `{{app_name}}/<version>`) on `VoiceDataDownloader` and `ModelDownloader`, so hosts don't receive the device model and Android build from the default `Dalvik/…` string. If not changed, keep the user-agent sentence in §2 (A.2, A.7).
+8. **(PR #37)** Add an in-app "Open-source licences" screen before shipping Piper voices: CMUdict's BSD-style licence requires its copyright notice and disclaimer in the documentation or other materials (A.7). (The Settings › Privacy policy link is now built and waits only for a real URL; see fix 1a.)
+9. **(PR #37)** After #37 merges, remove the [PENDING #37] labels in A.2, A.4 and A.7 and re-check the URLs, pins and dialog text against `main`.

@@ -21,7 +21,7 @@ Open question **[UNVERIFIED]**: the policy says reports go "to developers". We r
 - Reports are stored **only on the device**, in app-private storage. The report feature makes **no network calls**: no SDKs, no analytics, no crash-report attachment.
 - Play Data safety: "User data accessed by your app that is only processed locally on the user's device and not sent off device does not need to be disclosed" ([Data safety help](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en)). Saved reports alone don't change our Data safety form.
 - **Sending is opt-in, every time.** The user sees an exact preview, then the app opens *their* email app with the text filled in, and they press Send themselves. Nothing leaves the phone unless they do.
-- If someone emails a report, the developer receives that text. Whether Data safety then needs an optional "Messages / Other in-app content" entry is **[UNVERIFIED]**. Decide when filling in the form (see §10.3), and say it in the privacy policy (§8).
+- If someone emails a report, the developer receives that text. **Recommendation (§10.3):** declare it in Data safety as optional collection. Say the same in the privacy policy (§8).
 - Reports never reach cloud backup. The manifest already sets `android:allowBackup="false"`; keep it that way. If backup is ever turned on, exclude `reports/` with data extraction rules ([Auto Backup](https://developer.android.com/guide/topics/data/autobackup)).
 
 ## 3. What's captured (minimal)
@@ -46,6 +46,7 @@ Open question **[UNVERIFIED]**: the policy says reports go "to developers". We r
 Storage: one JSON file per report in `filesDir/reports/` (or a tiny Room table if chat history moves to Room; either is fine).
 - Cap: **200 reports**. On the 201st, show "You have 200 saved reports. Delete some to save more." Never delete silently.
 - Not backed up (`allowBackup="false"` today; see §2).
+- **No auto-delete on the phone.** PR #40 keeps saved reports until the user deletes them (or clears storage or uninstalls). The 90 days in §7, §8 and §11 is for **emailed copies in our mailbox**. Whether to also auto-delete saved reports on the phone after 90 days is open (§11, decision 2). **[PENDING #40]**
 
 Plumbing changes:
 - `UiMessage` gains `reportable: Boolean` (true for `!fromUser && !streaming`).
@@ -132,6 +133,12 @@ Our response time **must not** be promised.
 - Cap the body at 8,000 chars. Each text field is truncated with "…(cut)" and the cap is shown in the preview. [The exact mailto length limits vary by email app; UNVERIFIED.]
 - After `startActivity` returns, set `sentAtMillis`.
 - `REPORT_EMAIL` comes from `BuildConfig`/resources and **must match the Play listing's developer contact email**. **Ko to decide the address; it's not in the repo yet.**
+- **As built in PR #40 [PENDING #40]:**
+  - The address is the string resource `report_email`, currently **empty** and marked `PLACEHOLDER`. While it's empty, `EXTRA_EMAIL` is left out, so the email app opens with no recipient, and the preview says so.
+  - The share-chooser fallback carries the same subject, text and (if set) address.
+  - The copy fallback puts the subject plus the body on the clipboard.
+  - `sentAtMillis` ("Opened in email") is set when the email app or the share chooser was launched, not after a clipboard copy.
+  - No network code on the report path (`ReportingSourceRulesTest` enforces it).
 
 ## 7. What we do with reports (feedback loop)
 
@@ -197,15 +204,19 @@ What [Data safety help](https://support.google.com/googleplay/android-developer/
 - *"User data accessed by your app that is only processed locally on the user's device and not sent off device does not need to be disclosed."*
 - "Sharing" includes *"On-device transfer to another app"*. It doesn't count as sharing when it's *"Transferring user data to a third party based on a specific user-initiated action, where the user reasonably expects the data to be shared."*
 
-Our reading **[UNVERIFIED]**:
+- *"'First party' means the primary organization responsible for processing data collected by the app…"*; *"'Third party' means any organization other than the first party or its service providers."*
+- Closest FAQ: no collection if the user uploads *"to their own external drive or cloud storage account"* under that provider's terms *"and your app never collects or accesses the data in question."*
+
+Our reading (**a reading, not legal advice**; full version in DATA_SAFETY.md §3b):
 - A report that's saved and never sent is on-device only: **no entry**.
 - Handing the report to the user's email app (`ACTION_SENDTO`) happens only when the user taps Send and sees the full preview. That fits the user-initiated exemption, so it's **not "sharing"**.
-- But the email arrives at **us** (the first party), and that exemption is written for *sharing with third parties*, not for the developer receiving data. The conservative answer is to declare **Collected: "Messages > Other in-app messages"** (or "App activity > Other user-generated content"). Pick whichever label the Console shows for chat text. Mark it **optional** (the user chooses to send), for **App functionality** (moderation and safety), **not shared**, and **not processed ephemerally** (we keep it for up to 90 days, decision 2).
-- **Recommendation:** declare the conservative entry. It costs a line on the listing and avoids a Data safety mismatch strike. The alternative, "No data collected", depends on a reading that Google hasn't confirmed publicly. Ko decides (§11, decision 4).
+- **Strict reading:** our app never transmits anything; the user's email app does. So it's "not collected", like a Contact-us link.
+- **Cautious reading:** the email arrives at **us** (the first party). The user-initiated exemption is for transfers *to a third party*, and the Drive/Dropbox FAQ needs the data to go to the user's own account with the app never accessing it. Our app composes the report and addresses it to us, and we keep it.
+- **Recommendation (firm): declare it.** Declare **Messages › Other in-app messages**, **App activity › Other user-generated content**, **Personal info › Email address** and (cautiously) **App info and performance › Other app performance data**. All are collected, **optional**, **not shared**, **not ephemeral**, for **App functionality**. Under-declaring risks enforcement; over-declaring costs one listing line. Ko decides (§11, decision 4). **[PENDING #40]**
 
 ## 11. Decisions for Ko
 
 1. **Report email address**, which must match the Play contact email. *No default.*
-2. **Retention of emailed reports:** proposed at most 90 days.
+2. **Retention:** (a) **emailed reports in our mailbox**: proposed at most 90 days (this backs the Data safety deletion badge). (b) **Saved reports on the phone**: PR #40 has the 200 cap only and no auto-delete. Decide whether to add a 90-day auto-delete on the phone too. Not needed for Data safety, since saved reports aren't collected.
 3. **Email-only send (v1)** vs. an optional direct HTTPS submit later. *Recommend email-only.* It keeps the app network-free apart from the model download.
-4. **Data safety answer for emailed reports** (§10.3): the conservative *Collected, optional: Other in-app messages / user-generated content, App functionality, not shared* vs. *No data collected*. *Recommend the conservative entry.*
+4. **Data safety answer for emailed reports** (§10.3; DATA_SAFETY.md §3b): *Collected, optional, not shared, App functionality*, for in-app messages, user-generated content, email address and (cautiously) app performance data, vs. *No data collected*. **Recommend declaring it** (a reading, not legal advice).
