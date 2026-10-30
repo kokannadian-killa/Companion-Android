@@ -4,6 +4,12 @@ This checklist is for trying the next Companion test app on your own phone. It c
 pre-release **v0.0.1-73691c9**: PRs #37, #40, #46–#53 (merged just after that tag) and #54–#96, plus the roster gate (#110) and the
 on-device chat model (#126). You don't need a computer.
 
+**Current test APK:** the pre-release
+[v0.0.1-5465eeb](https://github.com/kokannadian-killa/Companion-Android/releases/tag/v0.0.1-5465eeb), file
+`companion-0.0.1-5465eeb-debug.apk` (version `0.0.1+5465eeb`, a placeholder build), sha256
+`58632f7e922f6e3a4256919550c8290fd6d69233e0c5d84506eb70cdd7b88d51`. Which steps to run on it:
+[qa/PHONE-CHECKLIST-5465eeb.md](qa/PHONE-CHECKLIST-5465eeb.md).
+
 The run is **one ordered list**. Do the steps top to bottom. Each step says what to **Do**, what **You should see**,
 which **Android** versions it matters on, and has a box to tick:
 - Tick **PASS** if you see what it says and **FAIL** if you don't.
