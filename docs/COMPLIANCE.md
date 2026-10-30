@@ -110,5 +110,6 @@ The "Only the Echo engine has been tested" note above is now out of date: `Model
 ## Play declarations re-check (`c04b0d8`, 2026-10-30)
 
 - **Data safety and content rating: no answer changes.** #143 (merged as `f7933b7`) adds `StorageCheck`, `RamPolicy` and `LoadMarker` (`chat/.../llm/DeviceGuards.kt:12-36`, `:79-107`, `:110-155`). The guards read the device and keep a loading-crash count in an app-private, no-backup file (`app/.../chat/ChatSession.kt:178`); nothing leaves the device and no permission is added. Table: [APP-CONTENT-ANSWERS §17](APP-CONTENT-ANSWERS.md), [DATA_SAFETY §5g](DATA_SAFETY.md).
-- **Pending, not live:** **[PENDING #194]** (a test guard that TTS audio is never stored; `main` already only plays it, `voice/.../android/PiperTtsEngine.kt:186`) and **[PENDING #196]** (the AI-written label on reminders and notes).
+- **Merged (#194, `2506457`):** a test guard that TTS audio is never stored. `main` only plays it (`voice/.../android/PiperTtsEngine.kt:186`), and `voice/src/test/.../TtsNeverStoredTest.kt:44` and `app/src/test/.../chat/TtsNeverStoredRuntimeTest.kt:93`, `:111` fail if audio is ever written to storage. Tests and `docs/VOICE.md:328-356` only; no answer changes.
+- **Pending, not live:** **[PENDING #196]** (the AI-written label on reminders and notes).
 - **R6 and R7 unchanged.** C1 stays open; nothing about teen access is decided here.
