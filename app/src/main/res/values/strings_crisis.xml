@@ -1,4 +1,5 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="TypographyDashes">
+    <!-- "9-8-8" is the official way the Canadian number is written, and "24/7" is not a range. -->
     <!-- STORE.md §6.3 R10/R11 crisis card. The card follows the language of the message that triggered it (values-fr),
          else the device language. Only words change by language; the numbers and links are chosen by region
          (chat.safety.CrisisResources) and never translated. Keys map from CrisisContact.key in app.safety.SafetyCards. -->

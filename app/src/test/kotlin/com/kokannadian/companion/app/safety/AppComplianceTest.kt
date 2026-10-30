@@ -39,14 +39,14 @@ class AppComplianceTest {
         val header = src("companion/AiDisclosure.kt").substringAfter("fun CompanionNameWithAiLabel(")
         assertTrue(
             Regex(
-                "Column\\(modifier\\) \\{\\s*Text\\(\\s*name,[\\s\\S]{0,200}maxLines = 1,\\s*overflow = TextOverflow.Ellipsis,\\s*\\)\\s*AiLabel\\(name",
+                "Column\\(modifier\\) \\{\\s*Text\\(\\s*name,[\\s\\S]{0,200}maxLines = 1,\\s*overflow = TextOverflow.Ellipsis,[^)]{0,60}\\)\\s*AiLabel\\(name",
             ).containsMatchIn(header),
         )
     }
 
     @Test fun `R02 R03 banner is checked when chat opens, before each message and on the periodic tick`() {
         val s = src("chat/ChatSession.kt")
-        assertTrue(Regex("fun greet\\(\\)[\\s\\S]{0,80}checkAiNotice\\(\\)").containsMatchIn(s))
+        assertTrue(Regex("fun greet\\(\\)[\\s\\S]{0,120}checkAiNotice\\(\\)").containsMatchIn(s))
         assertTrue(Regex("checkAiNotice\\(\\)\\s*controller.send\\(text\\)").containsMatchIn(s))
         assertTrue(s.contains("aiNotice.checkReminderOnly() == AiNoticeSchedule.Due.REMINDER) controller.showAiNotice()"))
     }

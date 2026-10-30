@@ -26,6 +26,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.time.ZoneId
 import java.util.concurrent.TimeUnit
@@ -33,6 +34,7 @@ import java.util.concurrent.TimeUnit
 /** Store's #59 follow-ups, app side: items 1 (wiring), 2 (card language), 3 (R1 label layout), 4 (banner gating). */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
+@GraphicsMode(GraphicsMode.Mode.NATIVE) // real text measurement for the R1 layout tests
 class SafetyFollowupsAppTest {
     private val app: Application = ApplicationProvider.getApplicationContext()
     private val main = File("src/main/kotlin/com/kokannadian/companion/app")

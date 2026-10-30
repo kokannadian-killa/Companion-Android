@@ -110,6 +110,9 @@ android {
     // downloads only its own ABI's libraries, so -PallAbis costs Play users nothing extra.
     bundle {
         abi { enableSplit = true }
+        // The crisis card follows the language of the message that triggered it (values-fr), whatever the device
+        // language, so every language's strings must ship to every device (STORE.md §6.3 R10/R11).
+        language { enableSplit = false }
     }
 
     buildTypes {
