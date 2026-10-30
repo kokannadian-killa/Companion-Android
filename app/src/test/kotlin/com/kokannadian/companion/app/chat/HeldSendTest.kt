@@ -20,7 +20,7 @@ class HeldSendTest {
             val t = held.ticket()
             val result = async { held.awaitReplyDone(t) }
             runCurrent()
-            assertFalse("still waiting while she replies", result.isCompleted)
+            assertFalse("still waiting while the companion replies", result.isCompleted)
             busy.value = false
             runCurrent()
             assertTrue(result.await())

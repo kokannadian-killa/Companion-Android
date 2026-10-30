@@ -6,7 +6,7 @@ import java.util.concurrent.atomic.AtomicLong
 
 /**
  * QA item 2 (2026-10-30): a non-crisis Send tapped while a reply is in progress is held, and it sends by itself once
- * the reply is done ("Sends when Maya's done"). Only the newest Send counts: every Send takes a [ticket], in tap order,
+ * the reply is done ("Sends when Maya is done", with the active companion's name). Only the newest Send counts: every Send takes a [ticket], in tap order,
  * before anything suspends, so a later Send (a crisis message included) replaces one still waiting. A crisis message is
  * never held (ChatSession.submit checks that first), so it always goes through and stops the reply.
  */

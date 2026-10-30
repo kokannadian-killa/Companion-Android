@@ -20,13 +20,16 @@ class ChatInputHintTest {
         assertFalse(ChatInputHint.showHeld(busy = false, input = "how was your day"))
     }
 
-    @Test fun `the hint reads exactly and says Send still works for support`() {
+    @Test fun `the hint reads exactly and promises right away only for what the crisis check matches`() {
         val xml = File("src/main/res/values/strings.xml").readText()
         val line = Regex("<string name=\"chat_held_while_replying\">(.*?)</string>").find(xml)!!.groupValues[1]
         assertEquals(
-            "Sends when %1\$s\\'s done. If you need support right now, Send still shows crisis lines straight away.",
+            "Sends when %1\$s is done. A message about suicide or self-harm still sends right away, with crisis lines.",
             line,
         )
+        // Only isCrisis matches skip the hold (ChatSession.submit), so no wider "support right now" promise.
+        assertFalse(line.contains("support right now"))
+        assertFalse("works for any companion's name", line.contains("'s done"))
     }
 
     @Test fun `the chat screen shows the hint and never disables Send`() {
