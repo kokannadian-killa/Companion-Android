@@ -30,7 +30,7 @@ Each test in the JUnit XML was matched to its source:
 | 60 s | 645 test cases that use `runTest` | kotlinx-coroutines-test 1.9.0 default. No test passes `runTest(timeout = …)`, and nothing sets `kotlinx.coroutines.test.default_timeout`. |
 | 5 s | `PiperVoiceManagerTest.sharedPartialIsKeptWhileAnotherDownloadIsQueued` | Wall-clock waits: a poll loop, `awaitQueued` and `queue.poll(5, SECONDS)`. |
 | 5 s | `PiperSettingsTest` tests that call `waitFor` | 500 × `Thread.sleep(10)`, about 5 s. |
-| 5 s | `ResumeOverlayTest` tests that call `settle`/`waitFor` | 5 s wall per wait. |
+| 10 s virtual (30 s wall hang guard) | `ResumeOverlayTest` tests that call `settle`/`waitFor` | Was 5 s wall per wait. Since `feature/companion-copy` each wait takes up to 500 × `idleFor(20 ms)` of virtual time with no `Thread.sleep`. ChatSession's resume IO hops run on `Dispatchers.Main.immediate` in this test (`ChatSession.io`), so machine load no longer matters. A 30 s wall cap guards only against a hang. |
 | none | the rest | Plain JUnit 4. No `@Test(timeout)`, no `Timeout` rule, no `withTimeout` in tests. |
 
 - The 5 s limits are per wait, while JUnit reports the whole test's time. So the test duration is an upper bound on any one wait. That bound is conservative: it can over-flag a test but never miss one.

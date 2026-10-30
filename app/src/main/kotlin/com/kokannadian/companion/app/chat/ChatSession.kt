@@ -2,6 +2,7 @@ package com.kokannadian.companion.app.chat
 
 import android.content.Context
 import android.os.SystemClock
+import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ProcessLifecycleOwner
@@ -32,6 +33,7 @@ import com.kokannadian.companion.core.avatar.restingState
 import com.kokannadian.companion.core.companion.CompanionRoster
 import com.kokannadian.companion.core.overlay.OverlayHooks
 import com.kokannadian.companion.core.tools.ToolRegistry
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -56,7 +58,17 @@ import java.io.File
  */
 class ChatSession private constructor(
     app: Context,
+    ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
+    /**
+     * Where the get_app resume's file reads and writes run (default [Dispatchers.IO]). A var only so a Robolectric test
+     * can keep the hops on the main looper (e.g. `Dispatchers.Main.immediate`) and drive them with virtual time; the
+     * session is a process singleton, so it can't be passed per test.
+     */
+    @VisibleForTesting
+    @Volatile
+    internal var io: CoroutineDispatcher = ioDispatcher
+
     // get_app's remembered request (no Context field: this is a process singleton).
     private val readyResumeOffer = { ActionTools.readyResumeOffer(app) }
     private val clearResumeOffer = { offer: ResumeOffer -> ActionTools.clearResumeOffer(app, offer) }
@@ -226,8 +238,8 @@ class ChatSession private constructor(
      */
     val resume =
         ResumeCoordinator(
-            ready = { withContext(Dispatchers.IO) { readyResumeOffer() } },
-            clear = { withContext(Dispatchers.IO) { clearResumeOffer(it) } },
+            ready = { withContext(io) { readyResumeOffer() } },
+            clear = { withContext(io) { clearResumeOffer(it) } },
             showCard = { controller.offerResume(it.tool, it.argsJson, it.appName) },
             busy = {
                 val st = controller.state.value
