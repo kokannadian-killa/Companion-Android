@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.content.res.Resources
-import android.net.Uri
 import android.telephony.TelephonyManager
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
@@ -25,6 +24,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import com.kokannadian.companion.R
 import com.kokannadian.companion.chat.SystemCard
 import com.kokannadian.companion.chat.UiMessage
@@ -172,10 +172,10 @@ private fun open(
     // ACTION_DIAL / SENDTO only open the dialer or messages app with the number filled in: no CALL_PHONE / SEND_SMS.
     val intent =
         when (c) {
-            is CrisisContact.Call -> Intent(Intent.ACTION_DIAL, Uri.parse("tel:${c.number}"))
+            is CrisisContact.Call -> Intent(Intent.ACTION_DIAL, "tel:${c.number}".toUri())
             is CrisisContact.Text ->
-                Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:${c.number}")).apply { c.body?.let { putExtra("sms_body", it) } }
-            is CrisisContact.Link -> Intent(Intent.ACTION_VIEW, Uri.parse(c.url))
+                Intent(Intent.ACTION_SENDTO, "smsto:${c.number}".toUri()).apply { c.body?.let { putExtra("sms_body", it) } }
+            is CrisisContact.Link -> Intent(Intent.ACTION_VIEW, c.url.toUri())
         }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     try {
         context.startActivity(intent)
