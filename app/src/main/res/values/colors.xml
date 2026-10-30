@@ -3,4 +3,7 @@
     <color name="companion_background">#FFFFF9F2</color>
     <color name="companion_splash_icon_bg">#FFE9DDFF</color>
     <color name="companion_status">#FFFFF9F2</color>
+    <!-- Overlay speech bubble / double-tap menu (OverlayService). -->
+    <color name="companion_overlay_surface">#FFFFF9F2</color>
+    <color name="companion_overlay_on_surface">#FF2B2233</color>
 </resources>

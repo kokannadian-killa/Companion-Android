@@ -1,0 +1,102 @@
+package com.kokannadian.companion.app.overlay
+
+import android.content.ActivityNotFoundException
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.kokannadian.companion.app.permissions.appName
+import com.kokannadian.companion.app.permissions.rememberResumeTick
+
+/**
+ * "Show Maya on your home screen" switch. Off by default. Turning it on without "Display over other apps" explains
+ * what that is and opens the system page (ACTION_MANAGE_OVERLAY_PERMISSION for this package); canDrawOverlays is
+ * re-checked on every resume, which finishes the turn-on or drops the switch if the permission was revoked.
+ */
+@Composable
+fun OverlayToggleCard(
+    companionName: String,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val controller = remember { OverlayController(context) }
+    if (!controller.available) return
+    val app = appName()
+    val tick = rememberResumeTick()
+    var on by remember { mutableStateOf(controller.isOn()) }
+    var waiting by remember { mutableStateOf(false) }
+    LaunchedEffect(tick) {
+        on = controller.onResume()
+        if (on) waiting = false
+    }
+    val label = OverlayCopy.fill(OverlayCopy.TOGGLE_LABEL, app, companionName)
+    Card(modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(label, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        when {
+                            on -> OverlayCopy.STATE_ON
+                            waiting -> OverlayCopy.STATE_WAITING
+                            else -> OverlayCopy.STATE_OFF
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Switch(
+                    checked = on,
+                    modifier = Modifier.semantics { contentDescription = label },
+                    onCheckedChange = { want ->
+                        when (val r = controller.setEnabled(want)) {
+                            OverlayController.Result.Started -> on = true
+                            OverlayController.Result.Stopped -> {
+                                on = false
+                                waiting = false
+                            }
+                            is OverlayController.Result.NeedsPermission -> {
+                                waiting = true
+                                try {
+                                    context.startActivity(r.intent)
+                                } catch (_: ActivityNotFoundException) {
+                                    waiting = false // no such settings page on this device
+                                }
+                            }
+                        }
+                    },
+                )
+            }
+            Text(
+                OverlayCopy.fill(OverlayCopy.EXPLAIN, app, companionName),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                OverlayCopy.fill(OverlayCopy.NOTE_REBOOT, app, companionName),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}

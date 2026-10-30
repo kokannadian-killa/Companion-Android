@@ -55,7 +55,7 @@ No store reviews these permissions, but Android itself still adds friction:
 
 1. **Maya overlay:** opt-in, **off by default**. The user enables it from an in-app screen that explains why, then the system "display over other apps" setting.
    - Maya is small, draggable and easy to dismiss (long-press to tuck away), and she never covers system dialogs or the keyboard.
-   - She runs in a `specialUse` FGS with a persistent notification and a **Stop** action. The service stops whenever the user hides Maya.
+   - She runs in a `specialUse` FGS with a persistent notification and a **Stop** action. The service stops whenever the user hides Maya. *(Drafts disagree on whether Hide stops the service or only Stop does; see [PLAY_SUBMISSION.md §1.7](PLAY_SUBMISSION.md). No overlay code is on `main` yet.)*
    - File the FGS declaration and video. As a fallback if Play rejects `specialUse`, Maya lives in the app and sends notifications, with no permanent overlay.
 2. **Actions are intents, not accessibility:**
    - `set_alarm`/`start_timer` → `AlarmClock`
@@ -63,6 +63,7 @@ No store reviews these permissions, but Android itself still adds friction:
    - `open_app` → launcher intent through `<queries>`
    - `set_reminder` → `SCHEDULE_EXACT_ALARM`, with an inexact fallback if the user declines
    - Every action shows a confirmation card before it runs (this is already in PLAN M1). **No AccessibilityService in the Play build.**
+   - **On `main` (`dd752be`):** built this way. Typed chat requests reach the tools through `IntentParser`, and each state-changing tool waits for **Allow** on a card (the read-only `list_reminders` and `list_notes` don't). Since PR #43, notifications and `SCHEDULE_EXACT_ALARM` are asked on skippable onboarding pages, from the chat card and from `PermissionsActivity`. The merged release manifest declares `SCHEDULE_EXACT_ALARM` and not `USE_EXACT_ALARM` ([PRIVACY.md](PRIVACY.md) A.1, A.6).
 3. **Downloads are data only:** model weights and voice/art packs only, over HTTPS with SHA-256 checks (as `ModelDownloader` does now). Native code ships in the AAB. If a task needs another app, Maya opens that app's **Play Store page** (`market://details?id=…`) and the user installs it. No `REQUEST_INSTALL_PACKAGES`.
 4. **In-app "Report this reply"** to meet the AI-Generated Content policy. It can open a pre-filled email so it works offline and sends nothing automatically.
 
