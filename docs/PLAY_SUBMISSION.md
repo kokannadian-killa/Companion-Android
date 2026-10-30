@@ -303,6 +303,8 @@ The full draft answers and reasoning are in [LISTING.md §2](LISTING.md). In sho
 
 ## 5. Play Console checklist (in order)
 
+**Click-by-click version:** [PLAY-CONSOLE-RUNBOOK.md](PLAY-CONSOLE-RUNBOOK.md), re-checked against live Help on 2026-10-30. Its [§9](PLAY-CONSOLE-RUNBOOK.md#9-contradictions-and-gaps-found) listed where this checklist was out of date. Those items were fixed here on 2026-10-30 (steps 3, 5, 6, 9, 21, 23 and the paths in D and E).
+
 ### A. Developer account
 
 1. **[DECISION] [KO] Choose the account type.**
@@ -314,12 +316,16 @@ The full draft answers and reasoning are in [LISTING.md §2](LISTING.md). In sho
    - The contact email, phone and developer email are verified by one-time password ([PC/13628312](https://support.google.com/googleplay/android-developer/answer/13628312?hl=en)).
    - If the linked Google Payments profile isn't verified, upload an *"Official government identity document"* ([PC/10841920](https://support.google.com/googleplay/android-developer/answer/10841920?hl=en)).
    - This verification also covers Android developer verification. Play package names are auto-registered when the app is created ([Android developer verification on Play Console](https://developer.android.com/developer-verification/guides/google-play-console)).
+   - **[KO] Device verification (personal accounts).** Personal account owners *"must verify access to an Android device using the Play Console mobile app before publishing apps"* ([PC/6112435](https://support.google.com/googleplay/android-developer/answer/6112435?hl=en), Step 6). In the web Console go to **Home**, find *"Verify that you have access to an Android mobile device"*, click **View details**, scan the QR code to open the **Play Console mobile app**, sign in as the account owner, select the account and tap **Verify**. The phone must be a *"non-rooted physical Android mobile device that runs at least the Android 10 operating system"* ([PC/14316361](https://support.google.com/googleplay/android-developer/answer/14316361?hl=en)). Do it early: phone-number verification for individual accounts can't proceed until device verification is done ([PC/10841920](https://support.google.com/googleplay/android-developer/answer/10841920?hl=en)). Click order: [RUNBOOK §1.4](PLAY-CONSOLE-RUNBOOK.md#14-device-verification-personal-accounts-pc14316361).
 4. **Know the testing rule for new personal accounts.** It applies to personal accounts created after Nov 13, 2023: *"must run a closed test for their app with a minimum of 12 testers who have been opted in continuously for at least 14 days"* before applying for production ([PC/14151465](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en)). **[KO] Start recruiting 12+ testers now** (Google accounts on Android).
-5. **[KO] Create a payments profile** to sell the unlock: *Manage account › Play apps settings › Monetization settings › Payments profile* ([PC/7161426](https://support.google.com/googleplay/android-developer/answer/7161426?hl=en)) **[CONSOLE?]**. It includes tax and bank details.
+5. **[KO] Create a payments profile** to sell the unlock, then add and verify the bank account. Two current Help pages give different paths to the same page **[unverified which one today's Console shows]**:
+   - *Manage account › Play apps settings › Monetization settings › Payments profile* → **Create payments profile** → **Submit** ([PC/7161426](https://support.google.com/googleplay/android-developer/answer/7161426?hl=en));
+   - *Settings* → under *"Monetization"* select **Payments profile** → *"How you get paid"* → **Add payment method**, then **Verify** (deposit challenge or bank documents) ([PC/13628312](https://support.google.com/googleplay/android-developer/answer/13628312?hl=en)).
+   - Where Play asks for tax details isn't stated on either page **[unverified]**. Click order: [RUNBOOK §5.1](PLAY-CONSOLE-RUNBOOK.md#51-first-payments-profile-and-bank-account).
 
 ### B. Before the first upload (code, not Console)
 
-6. **[DECISION]** Ko picks the final name, then sets the **final `applicationId`**, which is permanent ([PC/9859152](https://support.google.com/googleplay/android-developer/answer/9859152?hl=en)).
+6. **[DECISION] (C2)** Ko picks the final name and the **final package name / `applicationId`** **before step 9 (Create app)**, not just before the first upload: the Create app form itself asks you to *"Enter a package name"*, and *"Package names for app files are unique and permanent … can't be deleted or re-used"* ([PC/9859152](https://support.google.com/googleplay/android-developer/answer/9859152?hl=en)). Set the same ID in `app/build.gradle.kts` before building the first AAB.
 7. **Code:**
    - ~~Target **API 36**~~ ✅ **Done (code):** PR #47 (`071faa1`), §0.
    - Wire the real model and real Play Billing for the paywall (§6). ~~The report flow~~ ✅ **Done (code):** PR #40 (`c81c9b4`), §0.
@@ -329,11 +335,13 @@ The full draft answers and reasoning are in [LISTING.md §2](LISTING.md). In sho
 
 ### C. Create the app
 
-9. **[KO] Create the app:** *Create app*, then enter the name, default language, app or game, **free or paid**, and the contact email. Accept the *"Developer Program Policies"*, *"US export laws"* and *"Play App Signing Terms of Service"* ([PC/9859152](https://support.google.com/googleplay/android-developer/answer/9859152?hl=en)).
+9. **[KO] Create the app:** *Create app*, then enter the name, the **package name** (the C2 `applicationId` from step 6; permanent), default language, app or game, **free or paid**, and the contact email. Accept the *"Developer Program Policies"*, *"US export laws"* and *"Play App Signing Terms of Service"* ([PC/9859152](https://support.google.com/googleplay/android-developer/answer/9859152?hl=en)).
    - **[DECISION] Choose "Free".** The planned model is a free download plus an in-app unlock.
    - Note: *"Once your app has been offered for free, the app can't be changed to paid"* ([PC/6334373](https://support.google.com/googleplay/android-developer/answer/6334373?hl=en)).
 
 ### D. App content declarations ([PC/9859455](https://support.google.com/googleplay/android-developer/answer/9859455))
+
+**Where:** current Help pages disagree on the menu path to the App content page: *Monitor and improve › Policy and programs › App content* ([PC/9859455](https://support.google.com/googleplay/android-developer/answer/9859455?hl=en)), *Policy and programs › App content* (same page, sign-in details section) and *Policy › App content* ([PC/9859655](https://support.google.com/googleplay/android-developer/answer/9859655?hl=en)) **[unverified which one today's Console shows]**.
 
 Draft answers for steps 11–18, with live Help quotes, the two C1 variants and the contradictions found: [APP-CONTENT-ANSWERS.md](APP-CONTENT-ANSWERS.md) (DRAFT for Ko, not submitted).
 
@@ -349,9 +357,11 @@ Draft answers for steps 11–18, with live Help quotes, the two C1 variants and 
 
 ### E. Store listing
 
+**Where:** Help names the listing page two ways: **Main store listing** (*Grow users › Store presence › Main store listing*, [PC/9866151](https://support.google.com/googleplay/android-developer/answer/9866151?hl=en)) and **Store listings** (*Grow users › Store presence › Store listings*, [PC/9859152](https://support.google.com/googleplay/android-developer/answer/9859152?hl=en)) **[unverified which one today's Console shows]**. Category and tags are on **Store settings** (*Grow users › Store presence › Store settings*, [PC/9859673](https://support.google.com/googleplay/android-developer/answer/9859673?hl=en)).
+
 19. **Copy:** use [LISTING.md §1](LISTING.md), and respect its **release gate**: no claims for unbuilt features.
 20. **Graphics:** upload the icon, feature graphic and screenshots ([STORE.md §4](STORE.md)). Tick the **AI label** on each (§3.3) **[KO]**.
-21. **Category and contact email:** the contact email must match `REPORT_EMAIL` ([REPORTING.md §11](REPORTING.md), decision 1) **[DECISION]**.
+21. **Category and contact email:** **[DECISION]** the store category and tags are **C19** ([KO-DECISIONS](KO-DECISIONS.md#1-before-the-closed-test-19-items); suggestion Productivity, [RUNBOOK §3.1](PLAY-CONSOLE-RUNBOOK.md#31-store-settings-category-tags-contact-details); [PC/9859673](https://support.google.com/googleplay/android-developer/answer/9859673?hl=en)). The contact email (C4) must match `REPORT_EMAIL` ([REPORTING.md §11](REPORTING.md), decision 1).
 
 ### F. Releases
 
@@ -361,7 +371,10 @@ Draft answers for steps 11–18, with live Help quotes, the two C1 variants and 
     - Upload the AAB; this is where Play App Signing is set up on the first upload ([PC/9842756](https://support.google.com/googleplay/android-developer/answer/9842756?hl=en)).
     - Answer any Permissions Declaration Form that appears ([PC/9214102](https://support.google.com/googleplay/android-developer/answer/9214102?hl=en)).
     - Watch out: a tester opted into internal testing *"is no longer eligible to receive an open or closed test"* until they opt out ([PC/9845334](https://support.google.com/googleplay/android-developer/answer/9845334?hl=en)). Keep the 12 closed testers out of internal testing, or have them opt out first.
-23. **Create the in-app product** `full_unlock` at US$9.99 once a billing-enabled AAB has been uploaded **[KO] [DECISION]** for price and trial ([STORE.md](STORE.md), decisions 7–8) **[UNVERIFIED Console order]**.
+23. **Create the one-time product** (C11 ID, suggested `full_unlock`; price C10, suggested US$9.99) once a billing-enabled AAB has been uploaded **[KO] [DECISION]** for price and trial ([STORE.md](STORE.md), decisions 7–8).
+    - Path: *Monetize with Play › Products › One-time products* → **Create one-time product** → Product ID, Name, Description → tax and compliance → **Next** → a **Purchase Option ID** with purchase type **Buy** → regional availability and pricing → **Activate** ([PC/16430488](https://support.google.com/googleplay/android-developer/answer/16430488?hl=en)). The older page still calls it *In-app products* ([PC/1153481](https://support.google.com/googleplay/android-developer/answer/1153481?hl=en)).
+    - Product IDs *"must start with a number or lowercase letter"* and *"can't be changed or reused"*; the app needs the `com.android.vending.BILLING` permission (PC/1153481). Whether the Console blocks creation until that AAB is uploaded: **[UNVERIFIED Console order]**.
+    - Keep **one** purchase option: the code reads a single `oneTimePurchaseOfferDetails` (`PlayStoreBillingClient.kt:81`). Click order: [RUNBOOK §5.4](PLAY-CONSOLE-RUNBOOK.md#54-create-the-one-time-product-pc16430488).
 24. **Closed test:** plan, tester instructions, 14-day schedule and production-access answers in [CLOSED-TEST-PLAN.md](CLOSED-TEST-PLAN.md).
     - Upload the **billing build** (`bundlePlayRelease -PplayBilling=true -PunlockProductId=<real ID>`, never `forceUnlocked`) and add every tester as a **licence tester** too (Lead's rule, §6) **[KO]**.
     - Add 12+ testers by email list or Google Group, plus a feedback email or URL ([PC/9845334](https://support.google.com/googleplay/android-developer/answer/9845334?hl=en)).
