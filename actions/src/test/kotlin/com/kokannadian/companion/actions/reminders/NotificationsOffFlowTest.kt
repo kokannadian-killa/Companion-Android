@@ -99,16 +99,19 @@ class NotificationsOffFlowTest {
     private fun assertBlockedCard(
         c: ChatController,
         reply: String,
+        settings: String = CompanionPermission.NOTIFICATION_SETTINGS,
+        prompt: String = PersonaLines.NOTIFICATIONS_OFF_PROMPT,
+        error: String = "notifications_disabled",
     ) {
         val card = c.state.value.pending as PendingAction.Permission
-        assertEquals("API $sdk", CompanionPermission.NOTIFICATION_SETTINGS, card.permission)
-        assertEquals(PersonaLines.NOTIFICATIONS_OFF_PROMPT, card.prompt)
+        assertEquals("API $sdk", settings, card.permission)
+        assertEquals(prompt, card.prompt)
         assertFalse("API $sdk never claims it's set: $reply", ActionClaims.claimsDone(reply))
         assertTrue("API $sdk: nothing saved", stored().isEmpty())
         assertTrue("API $sdk: nothing armed", shadowOf(am).scheduledAlarms.isEmpty())
         c.toolTexts().forEach {
             assertTrue(it, it.contains("\"ok\":false"))
-            assertTrue(it, it.contains("notifications_disabled"))
+            assertTrue(it, it.contains(error))
             assertFalse(it, Regex("""(?i)reminder set|\bis set\b""").containsMatchIn(it))
         }
     }
@@ -144,13 +147,33 @@ class NotificationsOffFlowTest {
             assertTrue(shadowOf(am).scheduledAlarms.isEmpty())
         }
 
-    @Test fun remindersChannelBlockedWithTheAppOnShowsTheSameCard() =
+    @Test fun remindersChannelBlockedWithTheAppOnShowsTheChannelCard() =
         runBlocking {
             nm.createNotificationChannel(
                 NotificationChannel(AndroidReminderNotifier.CHANNEL_ID, "Reminders", NotificationManager.IMPORTANCE_NONE),
             )
             val c = chat()
-            assertBlockedCard(c, c.remind())
+            assertBlockedCard(
+                c,
+                c.remind(),
+                settings = CompanionPermission.CHANNEL_NOTIFICATION_SETTINGS,
+                prompt = PersonaLines.REMINDERS_CHANNEL_OFF,
+                error = "reminders_channel_disabled",
+            )
+        }
+
+    @Test fun channelBlockedToolResultNamesTheChannelSettingsPage() =
+        runBlocking {
+            nm.createNotificationChannel(
+                NotificationChannel(AndroidReminderNotifier.CHANNEL_ID, "Reminders", NotificationManager.IMPORTANCE_NONE),
+            )
+            val r = tool(ToolNames.SET_REMINDER).invoke("""{"text":"call mom","in_minutes":10}""")
+            assertFalse(r.ok)
+            assertEquals(AndroidPermissionNames.CHANNEL_NOTIFICATION_SETTINGS, r.needsPermission)
+            assertEquals("reminders_channel_disabled", r.error())
+            assertTrue(r.message, r.message.contains("Nothing was saved"))
+            assertTrue(stored().isEmpty())
+            assertTrue(shadowOf(am).scheduledAlarms.isEmpty())
         }
 
     @Test fun toolResultNamesTheSettingsPageAndKeepsItsErrorCode() =

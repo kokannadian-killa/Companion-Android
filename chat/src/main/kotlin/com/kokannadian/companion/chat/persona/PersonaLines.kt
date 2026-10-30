@@ -59,6 +59,11 @@ class PersonaLines(
             "Notifications are switched off for this app, so your reminder couldn't pop up and I haven't saved it. " +
                 "Tap Open settings and turn them on, then come back within a couple of minutes, or just ask me again."
 
+        /** The card when only the Reminders channel is switched off (the app's notifications are on). Placeholder wording. */
+        const val REMINDERS_CHANNEL_OFF =
+            "Reminder notifications are switched off, so I can't ping you. " +
+                "Tap Open settings, turn on Reminders, then ask me again."
+
         /**
          * The persona [line] claims more than the tool's own [resultMessage] does (QA follow-up 6 to #126). Only a
          * [ToolOutcome.DONE] result may back completion wording; for any other outcome every completion claim in the
@@ -291,6 +296,7 @@ class PersonaLines(
 
     fun permissionPrompt(permission: String): String {
         if (permission == CompanionPermission.NOTIFICATION_SETTINGS) return NOTIFICATIONS_OFF_PROMPT
+        if (permission == CompanionPermission.CHANNEL_NOTIFICATION_SETTINGS) return REMINDERS_CHANNEL_OFF
         val reason =
             when {
                 permission.endsWith("POST_NOTIFICATIONS") -> "send you notifications, so I can actually remind you"
