@@ -150,7 +150,7 @@ class IntentToolsTest {
             assertTrue(r.ok)
             assertEquals("Saved your note \"Gift ideas\".", r.message)
             assertEquals(
-                listOf(Note("n1", "Gift ideas", "scarf, book", TEST_NOW.toEpochMilli())),
+                listOf(Note("n1", "Gift ideas", "scarf, book", TEST_NOW.toEpochMilli(), aiWritten = true)), // the model wrote it (E1)
                 JsonFileNoteStore(File(tmp.root, JsonFileNoteStore.FILE_NAME)).all(),
             )
             assertEquals("invalid_args", error(t.invoke("""{"title":"empty"}""", CallOrigin.MODEL)))
