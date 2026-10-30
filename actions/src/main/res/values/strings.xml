@@ -9,7 +9,7 @@
     <string name="actions_reminder_done">Done</string>
     <!--
         Label on reminders and notes the model wrote: docs/EU-AI-OUTPUT-MARKING-SPEC.md option E1. Persona's final
-        English copy; French is pending through Store (docs/fr/AI-BANNER-DRAFT.md), so there is no values-fr version yet.
+        English copy. French (values-fr) is Store's draft from docs/fr/AI-BANNER-DRAFT.md §3.3 (#195), pending native review.
         %1$s = the active companion's display name: passed as a format argument, follows renames, never translated.
         The *_no_name strings are used when that name is blank. Keep "AI" in capitals. Read through AiWrittenCopy.
     -->
