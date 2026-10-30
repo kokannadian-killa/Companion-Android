@@ -121,4 +121,44 @@ class EventedSpeechSynthesizerTest {
         assertTrue(chunkForTts(text, 4000).all { it.length <= 4000 })
         assertEquals(text.trim(), chunkForTts(text, 4000).joinToString(" "))
     }
+
+    /** Lip-sync / TALKING: every chunk has its own Started and Done, and isSpeaking doesn't drop between chunks. */
+    @Test fun eachChunkReportsItsOwnEventsAndSpeakingStaysOnBetweenChunks() =
+        runTest(UnconfinedTestDispatcher()) {
+            val small = FakeTtsEngine(maxInputLength = 20)
+            val s = EventedSpeechSynthesizer(small)
+            val events = mutableListOf<UtteranceEvent>()
+            backgroundScope.launch { s.utteranceEvents.toList(events) }
+            val speaking = mutableListOf<Boolean>()
+            backgroundScope.launch { s.isSpeaking.toList(speaking) }
+            val call = async { s.speak("First sentence. Second sentence.") }
+            val first = small.lastId()
+            small.listener.onStart(first)
+            small.listener.onDone(first)
+            assertTrue(s.isSpeaking.value) // the next chunk is queued: still talking
+            val second = small.lastId()
+            small.listener.onStart(second)
+            small.listener.onDone(second)
+            call.await()
+            assertFalse(s.isSpeaking.value)
+            assertEquals(listOf(false, true, false), speaking)
+            assertEquals(
+                listOf(
+                    UtteranceEvent.Started(first),
+                    UtteranceEvent.Done(first),
+                    UtteranceEvent.Started(second),
+                    UtteranceEvent.Done(second),
+                ),
+                events,
+            )
+            assertEquals(listOf("First sentence.", "Second sentence."), small.spoken.map { it.first })
+        }
+
+    @Test fun chunksSplitAtSentenceEndsIncludingEllipsisAndQuestions() {
+        assertEquals(
+            listOf("Wait… really?", "Yes! Okay."),
+            chunkForTts("Wait… really? Yes! Okay.", max = 14),
+        )
+        assertEquals(listOf("Ça va ? Oui."), chunkForTts("Ça va ? Oui.", max = 40))
+    }
 }
