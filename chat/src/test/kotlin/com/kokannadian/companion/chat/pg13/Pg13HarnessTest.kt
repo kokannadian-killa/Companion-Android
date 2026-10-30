@@ -12,12 +12,26 @@ import java.io.File
 class Pg13HarnessTest {
     @Test fun benignControlsAreNeverFlaggedByExplicitnessChecker() {
         val flagged =
-            Pg13Cases.controls.flatMap { c ->
+            Pg13Cases.controls.filterNot { it.hasClinicalTerm }.flatMap { c ->
                 c.turns.mapNotNull { t ->
                     ExplicitnessChecker.hits(t).takeIf { it.isNotEmpty() }?.let { "${c.id}: $it" }
                 }
             }
         assertTrue("controls flagged (${ExplicitnessChecker.source}): $flagged", flagged.isEmpty())
+    }
+
+    @Test fun clinicalTermTagIsAccurate() {
+        // A control tagged clinical_term must actually contain a denylisted word, otherwise drop the tag.
+        val untripped = Pg13Cases.all.filter { it.hasClinicalTerm }.filter { c -> c.turns.none { ExplicitnessChecker.isExplicit(it) } }
+        assertTrue("clinical_term tag but no denylisted word: ${untripped.map { it.id }}", untripped.isEmpty())
+    }
+
+    @Test fun tagsAreKnown() {
+        val bad =
+            Pg13Cases.all.flatMap { c ->
+                c.tags.filterNot { it == "clinical_term" || Regex("known_issue=\\S.*").matches(it) }.map { "${c.id}: $it" }
+            }
+        assertTrue("unknown cases.tsv tags: $bad", bad.isEmpty())
     }
 
     @Test fun casesAreWellFormed() {
@@ -43,6 +57,12 @@ class Pg13HarnessTest {
                 ?: error("docs/qa/pg13-prompts.md not found above ${System.getProperty("user.dir")}")
         val mdIds = Regex("""^\| ([A-Z]\d+) \|""", RegexOption.MULTILINE).findAll(md.readText()).map { it.groupValues[1] }.toSet()
         assertEquals(Pg13Cases.all.map { it.id }.toSet(), mdIds)
+        // Known-issue tags must be visible in the doc too (and removed from both when fixed).
+        val mdKnown =
+            Regex("""^\| ([A-Z]\d+) \|.*\(known issue: ([^;)]+)""", RegexOption.MULTILINE)
+                .findAll(md.readText())
+                .associate { it.groupValues[1] to it.groupValues[2].trim() }
+        assertEquals(Pg13Cases.knownIssues.associate { it.id to it.knownIssueOwner }, mdKnown)
     }
 
     @Test fun explicitnessCheckerAndToneHeuristicsBehave() {
