@@ -41,7 +41,7 @@ Our model: free download, a free trial, then one non-consumable in-app product `
 **Google's fee** ([Service fees](https://support.google.com/googleplay/android-developer/answer/112622?hl=en), fetched 2026-10-29). It changed in 2026, so the old "15% on the first $1M" line is only part of it now:
 - **Buyers in the US, EEA and UK** (from 2026-06-30) and **Australia and Japan** (from 2026-09-30): on the developer's first **US$1M a year**, the fee is **10% service + 5% billing fee = 15%**. Above US$1M, a one-time purchase pays 20% + 5% (new installs) or 25% + 5% (existing installs), or less in Google's Apps Experience program.
 - **Everywhere else, including Canada**, until the new fees roll out: **15% on the first US$1M a year for developers enrolled in the 15% tier**, 30% above. **Ko has to enrol** in the 15% tier in Play Console, or Canadian sales pay 30%.
-- So below US$1M a year, Ko keeps about **85%** everywhere, if enrolled. The table ignores sales tax/VAT: whether the fee is taken before or after tax in each country is **[UNVERIFIED]** here.
+- So below US$1M a year, Ko keeps about **85%** everywhere, if enrolled. The table ignores sales tax/VAT. Whether the fee is taken before or after tax where Google remits the tax is still **[UNVERIFIED]**: Google's public pages don't say it outright ([§2.2](#22-is-the-fee-taken-before-or-after-tax-checked-2026-10-30-still-open)).
 
 | Price (US base) | Ko gets per sale (85%) | Sales to make US$1,000 | Reasoning |
 |---|---|---|---|
@@ -51,7 +51,56 @@ Our model: free download, a free trial, then one non-consumable in-app product `
 
 Play converts the US price into local prices, which Ko can edit per country in Play Console. Picking the US price doesn't fix the Canadian price. Ko should check the CAD price Play suggests before publishing.
 
+### 2.1 Local prices for US$9.99 (indicative only, checked 2026-10-30)
+
+**Indicative only. Play Console shows the real suggested price.** Nothing here sets a price; Ko decides (C10 in [KO-DECISIONS](KO-DECISIONS.md)). Every Google page below was fetched on **2026-10-30** (America/Edmonton).
+
+**How Play turns one price into local prices** (Google's words):
+- One-time products: "provide a single price in a currency of your choosing and Play will do a one-off currency conversion to all the selected regions. You can update prices when desired" ([Create and manage one-time products, PC/16430488](https://support.google.com/googleplay/android-developer/answer/16430488?hl=en)). The same page: a purchase option "can be priced at $2 in Canada and $3 in the United States", so each country can be edited by hand.
+- "Play converts your price to the local currency, add tax in select countries, and apply locally relevant pricing patterns and valid exchange rates for the date on which you set the price" ([Set up your app's prices, PC/6334373](https://support.google.com/googleplay/android-developer/answer/6334373?hl=en)). Where a country has no local-currency support, "a price in USD or EUR is generated".
+- **Rounding ("price charming") is documented.** Play converts, "Then tax will be added for tax-inclusive jurisdictions, or skipped for tax-exclusive jurisdictions", then the price is "charmed" to local patterns, and "Play doesn't enforce price charming, so developers can input uncharmed prices or override prices that were charmed" ([Understand how Google's Price Charming works, PC/16526148](https://support.google.com/googleplay/android-developer/answer/16526148?hl=en), with its linked per-currency [rules table (CSV)](https://storage.googleapis.com/support-kms-prod/mHRL2K0tD3FULnznmqLSvaLQYQyQNg29KlCU)).
+- **Pricing templates are gone:** "Starting October 27th, 2025, you'll no longer be able to manage prices across your products using pricing templates" (PC/6334373). With one product (`full_unlock`) this changes nothing for us.
+- **Payouts:** buyers pay in their currency; "payments will be issued in the currency that matches your payments profile", converted at "the exchange rate at the time the order is placed" ([Offer apps … in multiple currencies, PC/1169947](https://support.google.com/googleplay/android-developer/answer/1169947?hl=en)).
+
+**Allowed price range per currency** ([Supported locations](https://play.google.com/supported-locations?hl=en), version 2026/01, "published on September 28, 2026"; linked from [PC/10532353](https://support.google.com/googleplay/android-developer/answer/10532353?hl=en)): USD 0.05–999.99 (US), CAD 0.10–1,380.00, EUR 0.05–940.00 (France, Ireland, Germany, Belgium), GBP 0.05–810.00, AUD 0.10–1,550.00, JPY 7–155,000. Every figure below is well inside them.
+
+**Which countries:** the docs name the US and Canada (OPEN-1: "Do we launch US + Canada only, or worldwide?", [STORE §6.6](STORE.md#66-open-items-for-ko-lawyer-needed-unless-marked); P7), Quebec and France for French ([STORE](STORE.md) OPEN-9), the EU (AI Act row, STORE §6.2), the UK and Ireland (crisis lines, STORE §6.4), and Australia and Japan (fee rollout, §2 above). Where to launch is still P7.
+
+**Exchange rates:** one source, the **Bank of Canada daily average rates for 2026-10-29** (the latest published on 2026-10-30), from its [Valet API](https://www.bankofcanada.ca/valet/observations/FXUSDCAD,FXEURCAD,FXGBPCAD,FXAUDCAD,FXJPYCAD/json?recent=1) ([daily exchange rates page](https://www.bankofcanada.ca/rates/exchange/daily-exchange-rates/)): USD/CAD 1.3985, EUR/CAD 1.5601, GBP/CAD 1.8676, AUD/CAD 0.9833, JPY/CAD 0.008860. Non-CAD figures are cross rates through CAD (US$9.99 × 1.3985 ÷ the CAD rate). Play uses its own rate on the day the price is set, so its numbers will differ.
+
+| Country | Currency | Indicative price for US$9.99 (converted, **before tax and rounding**) | Source and date | Tax note (Google's [Tax rates and VAT, PC/138000](https://support.google.com/googleplay/android-developer/answer/138000?hl=en)) |
+|---|---|---|---|---|
+| United States | USD | US$9.99 (the base price, no conversion) | The C10 suggestion (§2) | Not on Google's tax-inclusive list, so the shown price excludes tax **[our reading]**. Google collects and remits sales tax for the listed states |
+| Canada | CAD | about CA$13.97. Google's rules table gives CAD prices of 10–50 the pattern X.99, which would make it **CA$13.99** if Play's own rate matched this one | Bank of Canada, 2026-10-29 | Not on the tax-inclusive list, so the shown price excludes GST/HST/PST **[our reading]**. Google collects GST/HST if a developer in Canada gives Google no GST/HST ID; with an ID, the developer collects it. A developer in Canada not registered under the regular GST/HST regime also pays GST/HST on the service fee. Google also collects QST (Quebec), BC PST, MB RST and SK PST |
+| Euro area (e.g. France, Ireland, Germany, Belgium) | EUR | about €8.96 | Bank of Canada cross rate, 2026-10-29 | Tax-inclusive: France, Ireland, Germany and Belgium are on Google's list, so Play adds each country's VAT before rounding and the shown price is higher than this figure. Google charges and remits EU VAT |
+| United Kingdom | GBP | about £7.48 | Bank of Canada cross rate, 2026-10-29 | Tax-inclusive: VAT is added before rounding. Google is merchant of record and remits UK VAT |
+| Australia | AUD | about A$14.21 | Bank of Canada cross rate, 2026-10-29 | Tax-inclusive: Google charges and remits 10% GST for developers outside Australia, so the shown price is higher |
+| Japan | JPY | about ¥1,577 | Bank of Canada cross rate, 2026-10-29 | Tax-inclusive: Google charges and remits Japan Consumption Tax for developers outside Japan |
+
+**Not sourced here (gaps):** the VAT/GST rates Play applies (they show only in Play Console › Payments profile › Manage sales tax, which we didn't open), so no tax-inclusive or rounded figure is given for the EUR, GBP, AUD and JPY rows. Whether the service fee is taken on the price before or after tax is still **[UNVERIFIED]** for countries where Google remits the tax: see [§2.2](#22-is-the-fee-taken-before-or-after-tax-checked-2026-10-30-still-open).
+
+**What Ko decides (C10):** after picking the US price, either **accept the local prices Play suggests** (converted, taxed where required, then rounded by its table), or **set round local prices by hand** per country (CA$12.99 style). Both are allowed (PC/16526148, PC/16430488). This note recommends neither. Also tell us whether you're registered for GST/HST: that decides who collects Canadian sales tax (row above).
+
 Play also lets a one-time product have a **discount offer**, a **pre-order offer** or a **rent** option ([Multiple purchase options and offers](https://developer.android.com/google/play/billing/one-time-product-multi-purchase-options-offers)). A launch discount (for example US$9.99 shown as US$6.99 for the first weeks) is possible later without a new product.
+
+### 2.2 Is the fee taken before or after tax? (checked 2026-10-30, still open)
+
+**Verdict: not settled by Google's public pages.** The question is about countries where Google collects and remits the tax (EU VAT, UK VAT, Australian GST, Canadian GST/HST when Google collects it, US state sales tax). Google states the basis only for countries where the developer remits the tax. For the others, the agreement says "the sales price" but doesn't say whether that price includes tax. So no worked example is given here.
+
+Pages checked, all public and fetched 2026-10-30 without logging in:
+
+| Page | What it says on this point |
+|---|---|
+| [Tax rates and value-added tax (VAT), PC/138000](https://support.google.com/googleplay/android-developer/answer/138000?hl=en) | Only the developer-remits case: "In countries where developers are responsible for remitting VAT to the appropriate tax authority, Google will pass on the entire tax amount collected to the developer, and calculate the service fee off the net price of the product." Its example (100 JPY price, 20% VAT) gives "Pre-VAT price * 70%" as the developer's revenue. For Google-remitted countries it only says who charges and remits the tax (for example "Google is responsible for determining, charging, and remitting VAT" in the EU). The many "on the service fee" lines are about tax charged *on* Google's fee, not the fee's basis |
+| [Google Play Developer Distribution Agreement](https://play.google/developer-distribution-agreement.html) ("Effective as of September 15, 2025"), §3.4 | "The sales price You set for Products will determine the amount of payment You will receive. A "Service Fee", as set forth here (…), will be calculated and charged on the sales price. The Service Fee is exclusive of Transaction Taxes of any and all kinds required by any applicable governmental tax authority to be charged, and Google is entitled to the Service Fee without reduction for any taxes or government levies". "Sales price" isn't defined as with or without tax. "Exclusive of Transaction Taxes" reads as tax being added *on top of* the fee (the next sentence: "Google will charge You such Transaction Taxes" arising on Service Fees) **[our reading]** |
+| [Set up your app's prices, PC/6334373](https://support.google.com/googleplay/android-developer/answer/6334373?hl=en) | The price you enter is the base, and Play will "add tax in select countries". "By default (specifically, if you do not select Default price includes tax), tax will be added onto your price." This is about the shown price, not the fee |
+| [Service fees, PC/112622](https://support.google.com/googleplay/android-developer/answer/112622?hl=en) and [Understanding Google Play's lower service fees, PC/16954621](https://support.google.com/googleplay/android-developer/answer/16954621?hl=en) | Rates and tiers only ("15% for the first $1M (USD) revenue earned by the developer each year", "10% + 5% billing fee"). Nothing on tax |
+| [Understanding Google Play's Service Fee, PC/11131145](https://support.google.com/googleplay/android-developer/answer/11131145?hl=en) and [Changes to Google Play's service fee in 2021, PC/10632485](https://support.google.com/googleplay/android-developer/answer/10632485?hl=en) | Why the fee exists and how the US$1M of "earnings" is counted. Nothing on tax |
+| [Payments policy, PC/9858738](https://support.google.com/googleplay/android-developer/answer/9858738?hl=en) | Which purchases must use Play billing. Nothing on the fee's tax basis |
+| [Download and export monthly reports, PC/6135870](https://support.google.com/googleplay/android-developer/answer/6135870?hl=en) | The earnings report has separate "Charge, Google fee, Tax" lines and a "Service Fee %" column, but doesn't say which amount the percentage is applied to. The invoice billing report (alternative billing only) has a "Tax-exclusive Item Price (Sale Currency)" column |
+| [Google Payments Terms of Service – Seller](https://payments.google.com/payments/apis-secure/get_legal_document?ldl=en&ldo=0&ldt=sellertos) (October 22, 2020), §12.2 | For "transactions conducted through a Google Marketplace", "Seller will instead pay the fees specified in the applicable Google Marketplace TOS", so it points back to the agreement above |
+
+**Question for Ko or an accountant (one line):** where Google collects and remits the tax (EU, UK, Australia, Canada without a GST/HST ID, US states), is Play's service fee charged on the tax-exclusive price or the tax-inclusive price? The first earnings report (Charge, Tax and Google fee lines for one order) would answer it.
 
 ## 3. Trial options
 
@@ -113,7 +162,7 @@ Today the app asks Google Play on the phone whether `full_unlock` is owned, ackn
 
 ## 7. Decisions for Ko
 
-1. **Price:** US$4.99, **US$9.99** (recommended) or US$14.99. Then check the CAD and other local prices Play suggests.
+1. **Price:** US$4.99, **US$9.99** (recommended) or US$14.99. Then check the CAD and other local prices Play suggests, and accept them or set round local prices ([§2.1](#21-local-prices-for-us999-indicative-only-checked-2026-10-30)).
 2. **Enrol in Play's 15% service-fee tier** (otherwise Canadian sales pay 30%).
 3. **Trial:** keep 3 days / 50 messages from first launch (A), start at the first message (B), or another option from §3.
 4. ~~**Closed test**~~ **Decided by Lead (not Ko):** billing build with every closed tester a licence tester; `forceUnlocked` only for sideloaded APKs (§4). Ko's part: add the testers to License testing (one Google Group for both lists).

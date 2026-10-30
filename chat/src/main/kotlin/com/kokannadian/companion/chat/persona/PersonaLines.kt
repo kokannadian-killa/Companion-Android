@@ -2,6 +2,7 @@ package com.kokannadian.companion.chat.persona
 
 import com.kokannadian.companion.chat.json.MiniJson
 import com.kokannadian.companion.core.permissions.CompanionPermission
+import com.kokannadian.companion.core.text.CalendarText
 import com.kokannadian.companion.core.text.TimerText
 import com.kokannadian.companion.core.tools.ToolNames
 import com.kokannadian.companion.core.tools.ToolResult
@@ -31,6 +32,11 @@ class PersonaLines(
         const val NOTIFICATIONS_OFF_PROMPT =
             "Notifications are switched off for this app, so your reminder couldn't pop up and I haven't saved it. " +
                 "Tap Open settings and turn them on, and I'll finish up once they're on."
+
+        /** The card when only the Reminders channel is switched off (the app's notifications are on). Placeholder wording. */
+        const val REMINDERS_CHANNEL_OFF =
+            "Reminder notifications are switched off, so I can't ping you. " +
+                "Tap Open settings, turn on Reminders, then ask me again."
     }
 
     // ---- success ------------------------------------------------------------------------------
@@ -163,15 +169,11 @@ class PersonaLines(
                 val lbl = str(a["label"])?.let { " for $it" } ?: ""
                 "Want me to start ${TimerText.aTimer(long(a["seconds"]) ?: 0)}$lbl? Tap Allow."
             }
-            ToolNames.ADD_CALENDAR_EVENT ->
-                buildString {
-                    // Allow only opens the calendar with the event filled in; the user saves it there.
-                    append("Want me to open your calendar with \"").append(str(a["title"]) ?: "this event").append("\" filled in, ")
-                    append(when2(str(a["start"])))
-                    str(a["end"])?.let { append(" until ").append(clockOf(it)) }
-                    str(a["location"])?.let { append(" at ").append(it) }
-                    append("? Tap Allow, then tap Save there to keep it.")
-                }
+            // Same words as the card summary and the tool's result line (CalendarText); the calendar app shows the end time.
+            ToolNames.ADD_CALENDAR_EVENT -> {
+                val start = str(a["start"])?.let { runCatching { LocalDateTime.parse(it) }.getOrNull() }
+                CalendarText.prompt(str(a["title"]), start?.let { CalendarText.describeWhen(it, today(), locale) }, str(a["location"]))
+            }
             ToolNames.CREATE_NOTE -> {
                 val what = str(a["title"])?.let { "\"$it\"" } ?: "that"
                 "Want me to save $what as a note? Tap Allow."
@@ -256,6 +258,7 @@ class PersonaLines(
 
     fun permissionPrompt(permission: String): String {
         if (permission == CompanionPermission.NOTIFICATION_SETTINGS) return NOTIFICATIONS_OFF_PROMPT
+        if (permission == CompanionPermission.CHANNEL_NOTIFICATION_SETTINGS) return REMINDERS_CHANNEL_OFF
         val reason =
             when {
                 permission.endsWith("POST_NOTIFICATIONS") -> "send you notifications, so I can actually remind you"
@@ -327,8 +330,6 @@ class PersonaLines(
                 .of(h.coerceIn(0, 23), (m ?: 0).coerceIn(0, 59))
                 .format(timeFmt)
         }
-
-    private fun clockOf(iso: String) = runCatching { LocalDateTime.parse(iso).toLocalTime().format(timeFmt) }.getOrDefault(iso)
 
     /** "at 5:00 PM today", "at 9:00 AM tomorrow", "at 3:00 PM on Fri, Oct 30". */
     fun when2(iso: String?): String {
