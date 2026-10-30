@@ -5,7 +5,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
+import androidx.core.net.toUri
 
 /** Exactly what goes into the email intent; the preview shows [text] verbatim. [to] is null while the address is a placeholder. */
 data class EmailIntentSpec(
@@ -62,7 +62,7 @@ object ReportSender {
         )
 
     fun emailIntent(spec: EmailIntentSpec): Intent =
-        Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")).apply {
+        Intent(Intent.ACTION_SENDTO, "mailto:".toUri()).apply {
             spec.to?.let { putExtra(Intent.EXTRA_EMAIL, arrayOf(it)) }
             putExtra(Intent.EXTRA_SUBJECT, spec.subject)
             putExtra(Intent.EXTRA_TEXT, spec.text)

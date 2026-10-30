@@ -2,7 +2,6 @@
 // -PplayBilling=true (app/build.gradle.kts), so default and debug builds never contain it (and directRelease is disabled).
 plugins {
     alias(libs.plugins.android.library)
-    alias(libs.plugins.kotlin.android)
 }
 
 android {

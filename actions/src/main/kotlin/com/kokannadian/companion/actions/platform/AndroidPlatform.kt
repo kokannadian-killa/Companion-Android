@@ -10,6 +10,7 @@ import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 
 class AndroidDevicePermissions(
     context: Context,
@@ -109,17 +110,17 @@ class PrefsExactAlarmPromptMemory(
     override fun alreadyAsked(): Boolean = prefs.getBoolean(KEY, false)
 
     override fun markAsked() {
-        prefs.edit().putBoolean(KEY, true).apply()
+        prefs.edit { putBoolean(KEY, true) }
     }
 
     override fun reset() {
-        if (prefs.getBoolean(KEY, false)) prefs.edit().putBoolean(KEY, false).apply()
+        if (prefs.getBoolean(KEY, false)) prefs.edit { putBoolean(KEY, false) }
     }
 
     override fun lastKnownExact(): Boolean? = if (prefs.contains(KEY_LAST)) prefs.getBoolean(KEY_LAST, false) else null
 
     override fun setLastKnownExact(exact: Boolean) {
-        if (lastKnownExact() != exact) prefs.edit().putBoolean(KEY_LAST, exact).apply()
+        if (lastKnownExact() != exact) prefs.edit { putBoolean(KEY_LAST, exact) }
     }
 
     private companion object {
