@@ -7,11 +7,13 @@ import com.kokannadian.companion.R
 import com.kokannadian.companion.actions.ActionTools
 import com.kokannadian.companion.app.licensing.Licensing
 import com.kokannadian.companion.app.licensing.SendGate
+import com.kokannadian.companion.app.safety.SafetyPrefs
 import com.kokannadian.companion.app.settings.ActiveCompanion
 import com.kokannadian.companion.app.settings.CompanionSettings
 import com.kokannadian.companion.chat.ChatController
 import com.kokannadian.companion.chat.EchoLlmBackend
 import com.kokannadian.companion.chat.PersonaPrompt
+import com.kokannadian.companion.chat.compliance.AiNoticeSchedule
 import com.kokannadian.companion.chat.report.ReportStore
 import com.kokannadian.companion.chat.report.ReportsRepository
 import com.kokannadian.companion.core.avatar.restingState
@@ -67,6 +69,12 @@ class ChatSession private constructor(
      */
     val tools = ToolRegistry(ActionTools.all(app), clock = SystemClock::elapsedRealtime, expiryScope = scope)
 
+    /** STORE.md §6.3 flags (age, AI notice timing, crisis-card count); no message text is ever stored there. */
+    val safety = SafetyPrefs.get(app)
+
+    /** R2/R3: AI banner at the start of each session and again every 2h45m of continuous use. */
+    private val aiNotice = AiNoticeSchedule(safety)
+
     /** Mirrors the opt-in flirting toggle for [ChatController]'s scripted lines (off until settings load). */
     @Volatile private var flirtingOn = false
 
@@ -86,6 +94,7 @@ class ChatSession private constructor(
             permissionRequester = permissions,
             clock = SystemClock::elapsedRealtime,
             expiryScope = scope, // observes the registry's expiries: the card goes away even with no chat screen open
+            onCrisisCard = { safety.increment() }, // R13: a count only
         )
 
     /**
@@ -119,26 +128,46 @@ class ChatSession private constructor(
             while (true) {
                 delay(RESTING_CHECK_MS)
                 controller.refreshResting() // IDLE -> SLEEPY after a long pause or at night
+                if (aiNotice.checkReminderOnly() == AiNoticeSchedule.Due.REMINDER) controller.showAiNotice() // R3
             }
         }
     }
 
     /** WAVE, then resting. Called each time a chat surface opens. */
-    fun greet() = scope.launch { controller.greet() }
+    fun greet() =
+        scope.launch {
+            checkAiNotice()
+            controller.greet()
+        }
+
+    /** R2 (session start) / R3 (every 2h45m): show the system banner when due; a new session also ends R10's support mode. */
+    private fun checkAiNotice() {
+        when (aiNotice.check()) {
+            AiNoticeSchedule.Due.SESSION_START -> {
+                controller.startNewSession()
+                controller.showAiNotice()
+            }
+            AiNoticeSchedule.Due.REMINDER -> controller.showAiNotice()
+            AiNoticeSchedule.Due.NONE -> Unit
+        }
+    }
 
     /**
      * A message the user typed. Checks the entitlement first: [SendGate.Decision.SEND] counts it once and sends it;
      * [SendGate.Decision.PAYWALL] sends and counts nothing. [onDecision] runs on the main thread before the reply.
+     * A message the on-device crisis check flags (R9) always goes through and is never counted (R10).
      */
     fun submit(
         text: String,
         onDecision: (SendGate.Decision) -> Unit,
     ) {
         scope.launch {
-            val decision = licensing.sendGate.admit()
+            val crisis = controller.isCrisis(text)
+            val decision = licensing.sendGate.admit(crisis)
             onDecision(decision)
             if (decision == SendGate.Decision.SEND) {
                 lastInputAt = SystemClock.elapsedRealtime()
+                checkAiNotice()
                 controller.send(text)
             }
         }
