@@ -143,6 +143,15 @@ Per DS help, *"You do not need to declare collection or sharing unless data is a
 
 So **no Data safety change**. They still have to be justified under Play's permissions policy, and the privacy policy §5 now explains each one.
 
+## 5c. Permissions added by the overlay PR ("Floating Maya overlay (opt-in) + voice hook")
+
+The floating home-screen overlay is **opt-in and off by default** (docs/OVERLAY-ACTIONS.md Part 1). None of these permissions collects or transmits data:
+- `SYSTEM_ALERT_WINDOW`: "Display over other apps", granted by the user in Settings only after they switch on "Show Maya on your home screen". It draws Maya's small window (and her bubble, the double-tap menu and the "×" stop target). The overlay never reads the screen or other apps' content.
+- `FOREGROUND_SERVICE`: keeps `OverlayService` running while she is on the home screen, with a visible low-importance notification (Hide/Show, Stop).
+- `FOREGROUND_SERVICE_SPECIAL_USE`: the Android 14+ type for that service (`foregroundServiceType="specialUse"`, `PROPERTY_SPECIAL_USE_FGS_SUBTYPE = floating_companion_overlay`). Play Console justification: *"A user-enabled floating companion avatar drawn over other apps. The user turns it on in the app, can hide or stop it from its notification or by dropping it on a stop target, and it never starts at boot. No other foreground service type covers a user-visible overlay companion."*
+
+No microphone or camera FGS type: the overlay itself records nothing (push-to-talk is Companion Voice's existing in-app mic path, only while the user holds a long-press). So **no Data safety change**; the Play permissions declaration needs the special-use justification above.
+
 ## 6. Things that would change these answers
 
 - Adding any SDK (analytics, crash reporting, ads, Firebase, Play Integrity, etc.), a direct HTTPS report submit (REPORTING.md §1 fallback), cloud STT or TTS of our own, or accounts.
