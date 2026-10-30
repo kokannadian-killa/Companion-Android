@@ -15,6 +15,7 @@ import com.kokannadian.companion.voice.piper.RemovalRequest
 import com.kokannadian.companion.voice.piper.partialBytes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -102,6 +103,10 @@ private data class PiperDialogs(
  *
  * [hasMicPermission] reads the real permission; the screen passes shouldShowRequestPermissionRationale
  * into [refreshMicPermission] / [onMicPermissionResult], which only an Activity can answer.
+ *
+ * [voiceHints] is the active companion's `CompanionProfile.voiceHint` (e.g. `CompanionSettings.active.map
+ * { it.profile.voiceHint }`), bound the same way chat binds it, so the preview sounds like that companion. The screen
+ * still shows and saves the user's own values; a voice the user picked overrides the hint, and null means the default.
  */
 class VoiceSettingsStateHolder(
     private val repository: VoiceSettingsRepository,
@@ -110,6 +115,8 @@ class VoiceSettingsStateHolder(
     private val hasMicPermission: () -> Boolean,
     /** Downloaded Piper voices (`PiperVoices.manager(context)` on Android); null hides the Piper option. */
     private val piper: PiperVoiceManager? = null,
+    /** The active companion's voice hint; null (no companion info) keeps the plain settings. */
+    voiceHints: Flow<String?>? = null,
 ) {
     private val dialogs = MutableStateFlow(PiperDialogs())
     private val voices = MutableStateFlow(voice.availableVoices())
@@ -120,6 +127,7 @@ class VoiceSettingsStateHolder(
 
     init {
         voice.bindSettings(repository.settings)
+        voiceHints?.let(voice::bindVoiceHint) // same companion voice style as chat replies
     }
 
     val uiState: StateFlow<VoiceSettingsUiState> =
@@ -251,7 +259,7 @@ class VoiceSettingsStateHolder(
         voices.value = voice.availableVoices()
     }
 
-    /** Speaks the preview line with the saved settings; tapping again stops it. */
+    /** Speaks the preview line with the saved settings, shaped by the active companion's voice hint; tapping again stops it. */
     fun togglePreview() {
         if (previewJob?.isActive == true) {
             voice.stopSpeaking()

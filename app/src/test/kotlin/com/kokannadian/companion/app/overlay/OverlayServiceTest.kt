@@ -70,9 +70,9 @@ class OverlayServiceTest {
 
     private fun overlayViews() = Shadow.extract<ShadowWindowManagerImpl>(app.getSystemService(WindowManager::class.java)).views
 
-    // Daytime: at 23:00-06:00 she'd rest in SLEEPY_OVERLAY (OverlayClockTest covers the night window).
     @Before fun allowReceivers() = allowNotExportedReceivers(app) // API < 33: see ApiLevelCompat.kt
 
+    // Daytime: at 23:00-06:00 she'd rest in SLEEPY_OVERLAY (OverlayClockTest covers the night window).
     @Before fun pinDaytime() = pinAvatarClock(10)
 
     @After fun tearDown() {
