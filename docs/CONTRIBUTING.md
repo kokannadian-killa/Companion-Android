@@ -189,3 +189,17 @@ git diff <module>/lint-baseline.xml   # must only REMOVE entries
 The baseline must only shrink. Adding entries to hide a new finding defeats the gate: fix it, or use a targeted
 `@SuppressLint("Id")`/`tools:ignore` with a comment explaining why, and call it out in the PR. A PR that grows a baseline needs
 the Lead's explicit OK.
+
+## Troubleshooting
+
+- **`Unresolved reference` after a killed build.** If a Gradle run died mid-compile (out of memory, or killed), the next
+  run can fail with Kotlin `e: ... Unresolved reference ...` on code that is fine: the Kotlin incremental cache is stale.
+  `scripts/verify.sh` spots this (failed run plus `Unresolved reference` in its log) and prints a hint, on stderr and in
+  the summary/`--out` file. Re-run once with incremental compilation off; extra args after the options go to Gradle:
+
+  ```bash
+  scripts/verify.sh --no-build-cache -Pkotlin.incremental=false
+  ```
+
+  It isn't on by default because it recompiles every module from scratch (slower, more memory). If the error is still
+  there with `-Pkotlin.incremental=false`, the hint says so: it's a real compile error.
