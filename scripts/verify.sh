@@ -5,6 +5,10 @@
 # and listing words in docs/fr and values-fr*/strings*.xml) and the EN copy gate (scripts/check-en-copy.sh, same shape:
 # ReleaseCopyCheckTest's banned phrases in the public EN docs). All run before the lock and Gradle and fail fast: a failure
 # prints the summary and exits 1 without building (skipped with --tests-only, like the other release gates).
+# With them, the release notes check (scripts/check-release-notes.sh: PRs merged to origin/main after the Range sha in
+# docs/qa/RELEASE-NOTES-NEXT.md that have no [#N]: link ref) is report only: main moves with every merge, so notes that
+# lag behind show ⚠️ in the summary but never fail verify. Only its --self-test failing does. It runs with --both, so
+# the row also shows the --full check (PRs from the latest tag up to the Range sha), which flags a real gap in the notes.
 # Then it runs `./gradlew assembleDebug test lintDebug :app:lintPlayDebug spotlessCheck` with its own build dir and 2 workers
 # (--continue, so one failure doesn't hide the others), then the permissions gate (scripts/check-permissions.sh,
 # merged manifest vs docs/DATA_SAFETY.md), the public pages gate (scripts/check-site.sh, site/ vs docs), the bundled
@@ -18,6 +22,10 @@
 #   --no-wait          exit 75 at once if another verify holds the machine-wide lock, instead of waiting
 #   --self-test        check the COMPANION_BUILD_DIR, disk and memory guards (below) without Gradle or the lock
 #   --mem-check        only run the memory guard (no lock, no Gradle): prints one line, exit 0 if OK, 1 if not
+#   --disk-check       the same for the disk guard (>= 8192 MiB free on /)
+#   COMPANION_LOCK_HELD  exported as this script's PID once it holds the lock, so helper scripts it runs
+#                      (check-bundled-notices.sh, ...) see the lock is already held and don't flock again (deadlock);
+#                      see scripts/lib/lock-guard.sh for how they validate it.
 #   Memory guard: Gradle starts only when MemAvailable (/proc/meminfo, or the file in COMPANION_MEMINFO for tests) is
 #                      at least COMPANION_MIN_MEM_MIB MiB (default 4096). Checked before the lock and again right after
 #                      it is acquired (waiting can take minutes); a failure exits 3 with the available and required MiB.
@@ -78,6 +86,23 @@ disk_guard() {
   echo "verify.sh: disk OK $1: $free MiB free (>= 8192 MiB)"
 }
 
+# kotlin_ic_hint RC LOG ARGS...: prints a one-line hint when Gradle failed (RC != 0) and LOG has a Kotlin
+# "Unresolved reference": after an OOM-killed build that is often a stale Kotlin incremental cache, not a code error.
+# Prints nothing otherwise. ARGS are the extra Gradle args of this run (to see if incremental is already off).
+# Not on by default: -Pkotlin.incremental=false recompiles every module from scratch (slower, more memory).
+kotlin_ic_hint() {
+  local rc="$1" log="$2"; shift 2
+  [[ "$rc" -ne 0 && -f "$log" ]] && grep -q 'Unresolved reference' "$log" || return 0
+  if [[ " $* " == *" -Pkotlin.incremental=false "* ]]; then
+    echo "Kotlin \"Unresolved reference\" even with -Pkotlin.incremental=false: a real compile error, not a stale incremental cache"
+  else
+    echo "Kotlin \"Unresolved reference\": often a stale Kotlin incremental cache after an OOM-killed build. Re-run with \`scripts/verify.sh ... -Pkotlin.incremental=false\` (see docs/CONTRIBUTING.md, Troubleshooting)"
+  fi
+}
+
+if [[ "${1:-}" == "--disk-check" ]]; then
+  disk_guard "(check only)"; exit $?
+fi
 if [[ "${1:-}" == "--mem-check" ]]; then
   mem_guard "(check only)"; exit $?
 fi
@@ -138,9 +163,32 @@ if [[ "${1:-}" == "--self-test" ]]; then
   [[ -n "$D_PRE" && -n "$D_POST" && $D_PRE -lt $L_LOCK && $L_LOCK -lt $D_POST && $D_POST -lt $L_GW ]] || L_PRE=""
   check "mem+disk: guards run before the lock and again after it, before Gradle" \
     '[[ -n "$L_PRE" && -n "$L_LOCK" && -n "$L_POST" && -n "$L_GW" && $L_PRE -lt $L_LOCK && $L_LOCK -lt $L_POST && $L_POST -lt $L_GW ]]'
-  N=15
-  if [[ $F -eq 0 ]]; then echo "RESULT: ✅ self-test: $N of $N env, disk and memory guard cases behave as expected"; exit 0; fi
-  echo "RESULT: ❌ self-test: $F of $N env, disk and memory guard cases failed"; exit 1
+  N=20
+  KT="$(mktemp -d /tmp/verify-selftest-kt.XXXXXX)"
+  printf '%s\n' "> Task :app:compilePlayDebugKotlin FAILED" "e: file:///x/Foo.kt:3:5 Unresolved reference 'bar'." "BUILD FAILED in 1m" > "$KT/unresolved.log"
+  printf '%s\n' "> Task :app:testPlayDebugUnitTest FAILED" "BUILD FAILED in 2m" > "$KT/other.log"
+  # shellcheck disable=SC2034  # used in the check strings below
+  W="$(kotlin_ic_hint 1 "$KT/unresolved.log")"
+  check "kotlin hint: failed run with 'Unresolved reference' suggests -Pkotlin.incremental=false" '[[ "$W" == *"stale Kotlin incremental cache"*"-Pkotlin.incremental=false"* ]]'
+  W="$(kotlin_ic_hint 0 "$KT/unresolved.log")"
+  check "kotlin hint: nothing when Gradle passed (exit 0)" '[[ -z "$W" ]]'
+  W="$(kotlin_ic_hint 1 "$KT/other.log")"
+  check "kotlin hint: nothing for a failure without 'Unresolved reference'" '[[ -z "$W" ]]'
+  # shellcheck disable=SC2034  # read inside check's eval string
+  W="$(kotlin_ic_hint 1 "$KT/unresolved.log" --rerun-tasks -Pkotlin.incremental=false)"
+  check "kotlin hint: already -Pkotlin.incremental=false says it's a real compile error" '[[ "$W" == *"real compile error"* && "$W" != *"Re-run"* ]]'
+  # Source order: the main run calls the same function on its real log and args after Gradle, then adds the row.
+  # shellcheck disable=SC2034  # read inside check's eval string
+  L_HINT_ROW="$(grep -n '^\[\[ -n "\$KOTLIN_HINT" \]\] && SUMMARY+=' "$SRC" | head -1 | cut -d: -f1)"
+  # shellcheck disable=SC2034  # read inside check's eval string
+  L_HINT_SET="$(grep -n '^KOTLIN_HINT="\$(kotlin_ic_hint "\$RC" "\$LOG" "\$@")"' "$SRC" | head -1 | cut -d: -f1)"
+  # shellcheck disable=SC2034  # read inside check's eval string
+  L_SUMMARY="$(grep -n '^SUMMARY="\$(cat <<MD' "$SRC" | tail -1 | cut -d: -f1)"
+  check "kotlin hint: computed after Gradle from its log and args, added to the summary (and --out file)" \
+    '[[ -n "$L_HINT_SET" && -n "$L_HINT_ROW" && -n "$L_SUMMARY" && $L_GW -lt $L_HINT_SET && $L_SUMMARY -lt $L_HINT_ROW ]]'
+  rm -f "$KT/unresolved.log" "$KT/other.log"; rmdir "$KT" 2>/dev/null
+  if [[ $F -eq 0 ]]; then echo "RESULT: ✅ self-test: $N of $N env, disk, memory guard and Kotlin hint cases behave as expected"; exit 0; fi
+  echo "RESULT: ❌ self-test: $F of $N env, disk, memory guard and Kotlin hint cases failed"; exit 1
 fi
 
 OUT=""; FAST=0; NO_WAIT=0; TESTS_ONLY=0
@@ -164,6 +212,7 @@ DIRTY=""; [[ -n "$(git status --porcelain 2>/dev/null)" ]] && DIRTY=" (uncommitt
 if [[ $TESTS_ONLY -eq 1 ]]; then
   DOCLINK_RC=0; DOCLINK_LINE="skipped (--tests-only)"; FRCOPY_RC=0; FRCOPY_LINE="skipped (--tests-only)"
   ENCOPY_RC=0; ENCOPY_LINE="skipped (--tests-only)"
+  RELNOTES_RC=0; RELNOTES_REAL_RC=0; RELNOTES_LINE="skipped (--tests-only)"; RELNOTES_OUT=""
 else
 # The checker's own self-test first (temp fixtures with good and bad links, anchors and skipped code/comments).
 DOCLINK_SELF_OUT="$("$ROOT/scripts/check-doc-links.sh" --self-test 2>&1)"; DOCLINK_SELF_RC=$?
@@ -201,7 +250,21 @@ if [[ $ENCOPY_SELF_RC -ne 0 ]]; then
   ENCOPY_RC=1
   ENCOPY_OUT+=$'\n\n'"$(printf '%s\n' "$ENCOPY_SELF_OUT" | grep -v '^ok  ')"
 fi
-if [[ $DOCLINK_RC -ne 0 || $FRCOPY_RC -ne 0 || $ENCOPY_RC -ne 0 ]]; then
+# Release notes check, report only (see the header): the self-test must pass; missing link refs only warn.
+RELNOTES_SELF_OUT="$("$ROOT/scripts/check-release-notes.sh" --self-test 2>&1)"; RELNOTES_SELF_RC=$?
+RELNOTES_SELF_LINE="$(printf '%s\n' "$RELNOTES_SELF_OUT" | sed -n 's/^RESULT: //p' | tail -1)"
+[[ -z "$RELNOTES_SELF_LINE" ]] && RELNOTES_SELF_LINE="❌ self-test produced no result (exit $RELNOTES_SELF_RC)"
+RELNOTES_OUT="$("$ROOT/scripts/check-release-notes.sh" --both 2>&1)"; RELNOTES_REAL_RC=$?
+RELNOTES_LINE="$(printf '%s\n' "$RELNOTES_OUT" | sed -n 's/^RESULT: //p' | tail -1)"
+[[ -z "$RELNOTES_LINE" ]] && RELNOTES_LINE="❌ check-release-notes.sh produced no result (exit $RELNOTES_REAL_RC)"
+[[ $RELNOTES_REAL_RC -ne 0 ]] && RELNOTES_LINE="⚠️ report only: ${RELNOTES_LINE#❌ }"
+RELNOTES_LINE+="; $RELNOTES_SELF_LINE"
+RELNOTES_RC=0
+if [[ $RELNOTES_SELF_RC -ne 0 ]]; then
+  RELNOTES_RC=1
+  RELNOTES_OUT+=$'\n\n'"$(printf '%s\n' "$RELNOTES_SELF_OUT" | grep -v '^ok  ')"
+fi
+if [[ $DOCLINK_RC -ne 0 || $FRCOPY_RC -ne 0 || $ENCOPY_RC -ne 0 || $RELNOTES_RC -ne 0 ]]; then
   SUMMARY="$(cat <<MD
 ### verify.sh: ❌ FAIL (doc gates; Gradle not run)
 
@@ -212,11 +275,13 @@ if [[ $DOCLINK_RC -ne 0 || $FRCOPY_RC -ne 0 || $ENCOPY_RC -ne 0 ]]; then
 | Doc links | $DOCLINK_LINE |
 | FR copy | $FRCOPY_LINE |
 | EN copy | $ENCOPY_LINE |
+| Release notes | $RELNOTES_LINE |
 MD
 )"
   [[ $DOCLINK_RC -ne 0 ]] && SUMMARY+=$'\n\n<details><summary>Doc links (scripts/check-doc-links.sh)</summary>\n\n```\n'"$(printf '%s\n' "$DOCLINK_OUT" | head -60)"$'\n```\n</details>'
   [[ $FRCOPY_RC -ne 0 ]] && SUMMARY+=$'\n\n<details><summary>FR copy (scripts/check-fr-copy.sh)</summary>\n\n```\n'"$(printf '%s\n' "$FRCOPY_OUT" | head -60)"$'\n```\n</details>'
   [[ $ENCOPY_RC -ne 0 ]] && SUMMARY+=$'\n\n<details><summary>EN copy (scripts/check-en-copy.sh)</summary>\n\n```\n'"$(printf '%s\n' "$ENCOPY_OUT" | head -60)"$'\n```\n</details>'
+  [[ $RELNOTES_RC -ne 0 ]] && SUMMARY+=$'\n\n<details><summary>Release notes (scripts/check-release-notes.sh)</summary>\n\n```\n'"$(printf '%s\n' "$RELNOTES_OUT" | head -60)"$'\n```\n</details>'
   echo "$SUMMARY"
   [[ -n "$OUT" ]] && echo "$SUMMARY" > "$OUT"
   exit 1
@@ -261,6 +326,9 @@ echo "$MEM_LINE" >&2
 MY_HOLDER="worktree $ROOT, PID $$, since $(date '+%Y-%m-%d %H:%M:%S %Z')"
 printf '%s\n' "$MY_HOLDER" > "$LOCK_HOLDER"
 echo "verify.sh: holding $LOCK_FILE ($MY_HOLDER)" >&2
+# Held-lock marker for child scripts (scripts/lib/lock-guard.sh): our PID. A child trusts it only while this PID is
+# alive, is its ancestor and has the lock file open, so a stale or copied value can't skip the lock.
+export COMPANION_LOCK_HELD="$$"
 
 TASKS=(assembleDebug test spotlessCheck)
 # :app has play/direct flavors, so its lint task is lintPlayDebug (lintDebug covers the library modules).
@@ -317,6 +385,8 @@ GRADLE_PID=$!
 wait "$GRADLE_PID"; RC=$?
 GRADLE_PID=""
 DUR=$(( $(date +%s) - START ))
+KOTLIN_HINT="$(kotlin_ic_hint "$RC" "$LOG" "$@")"
+[[ -n "$KOTLIN_HINT" ]] && echo "verify.sh: HINT: $KOTLIN_HINT" >&2
 
 # Test counts from JUnit XML.
 read -r TESTS FAILS ERRS SKIPS < <(
@@ -411,7 +481,7 @@ else
   FMT_LINE="⚠️ not run (see log)"
 fi
 
-if [[ $RC -eq 0 && $FAILED -eq 0 && $PERM_RC -eq 0 && $SITE_RC -eq 0 && $NOTICE_RC -eq 0 && $STEPREF_RC -eq 0 && $DOCLINK_RC -eq 0 && $FRCOPY_RC -eq 0 && $ENCOPY_RC -eq 0 ]]; then RESULT="✅ PASS"; else RESULT="❌ FAIL"; fi
+if [[ $RC -eq 0 && $FAILED -eq 0 && $PERM_RC -eq 0 && $SITE_RC -eq 0 && $NOTICE_RC -eq 0 && $STEPREF_RC -eq 0 && $DOCLINK_RC -eq 0 && $FRCOPY_RC -eq 0 && $ENCOPY_RC -eq 0 && $RELNOTES_RC -eq 0 ]]; then RESULT="✅ PASS"; else RESULT="❌ FAIL"; fi
 
 SUMMARY="$(cat <<MD
 ### verify.sh: $RESULT
@@ -429,10 +499,12 @@ SUMMARY="$(cat <<MD
 | Doc links | $DOCLINK_LINE |
 | FR copy | $FRCOPY_LINE |
 | EN copy | $ENCOPY_LINE |
+| Release notes | $RELNOTES_LINE |
 | Format | $FMT_LINE |
 | Debug APK | $APK_LINE |
 MD
 )"
+[[ -n "$KOTLIN_HINT" ]] && SUMMARY+=$'\n\n'"> **Hint:** $KOTLIN_HINT"
 [[ -n "$LINT_DETAILS" ]] && SUMMARY+=$'\n'"$LINT_DETAILS"
 
 if [[ $RC -ne 0 ]]; then
@@ -451,6 +523,9 @@ if [[ $NOTICE_RC -ne 0 ]]; then
 fi
 if [[ $STEPREF_RC -ne 0 ]]; then
   SUMMARY+=$'\n\n<details><summary>Step refs (scripts/check-test-apk-refs.sh)</summary>\n\n```\n'"$(printf '%s\n' "$STEPREF_OUT" | head -60)"$'\n```\n</details>'
+fi
+if [[ $RELNOTES_RC -ne 0 || $RELNOTES_REAL_RC -ne 0 ]]; then
+  SUMMARY+=$'\n\n<details><summary>Release notes (scripts/check-release-notes.sh)</summary>\n\n```\n'"$(printf '%s\n' "$RELNOTES_OUT" | head -60)"$'\n```\n</details>'
 fi
 if [[ $FAILED -gt 0 ]]; then
   SUMMARY+=$'\n\nFailing tests:\n'

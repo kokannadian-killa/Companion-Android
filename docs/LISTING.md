@@ -240,6 +240,74 @@ Caption lengths were counted with Python `len()`. Play has no caption field: cap
 
 ---
 
+### 1.8 What's new (release notes) for the first closed test
+
+**Pick the version by build, not by date: any build from `main` uses (B)** (every release task builds the on-device model, §1.0). (A) is only for a build without the model.
+
+Play Console › Closed testing › **Create new release** › "What's new in this release?". Play's rules ([Prepare and roll out a release, PC/9859348](https://support.google.com/googleplay/android-developer/answer/9859348?hl=en), fetched 2026-10-30):
+- "Note: You can enter release notes using up to 500 Unicode characters per language."
+- "Inform users about recent updates made in your release. Do not use release notes for promotional purposes or to solicit user actions." The "To test" and "Feedback" lines are for the closed test only; drop them for production **[our reading: a tester-only list of what changed and where to report is not promotion, UNVERIFIED with Google]**.
+- Each language goes between tags on their own lines, e.g. `<en-US>` … `</en-US>`; the French goes in `<fr-CA>` … `</fr-CA>`. The tags aren't part of the text below.
+
+Two versions, same as [TESTER-INVITE](TESTER-INVITE.md) §2 (Lead's wording, 2026-10-30). Use **(A)** while the test builds are the placeholder (Echo) build; swap in **(B)** only after the first native test build ships. French: [fr/LISTING.md](fr/LISTING.md) "Notes de version".
+
+**Check first which build you upload.** LISTING §1.0: every release task builds the on-device model, so an AAB built from `main` today is the **(B)** build. (A) only matches a build without the model. Pick by the build, not the date.
+
+**(A) Placeholder (Echo) build** (453 / 500 characters)
+
+```
+First closed test. Chat is a placeholder in this version: for ordinary messages, Maya repeats what you said with a fixed note. That's expected.
+To test: reminders, notes, alarms and timers (after you tap Allow), voice (Mic, then Done), Maya on your home screen (off until you turn it on) and the unlock screen with a test purchase after the trial (3 days or 50 messages).
+Feedback: long-press a reply › Report this reply, or Settings › Safety & reports.
+```
+
+**Closed test only:** the "To test" and "Feedback" lines must come out before production. Google: "Do not use release notes for promotional purposes or to solicit user actions." ([answer/9859348](https://support.google.com/googleplay/android-developer/answer/9859348?hl=en))
+
+<!-- (A) sources: chat placeholder "You said: \"…\". (My real brain arrives in M2.)": chat/src/main/kotlin/com/kokannadian/companion/chat/ChatEngine.kt:62,
+     used only when the native model isn't compiled in (app/.../app/chat/ChatSession.kt:138, :144). Reminders, notes,
+     alarms, timers: actions/.../tools/SetReminderTool.kt:120, CreateNoteTool.kt:22, ClockTools.kt:50-51, :132 (Clock app);
+     they work in both builds from fixed phrases (qa/KNOWN-ISSUES.md:19-20). Trial 3 days / 50 messages:
+     licensing/.../TrialConfig.kt:13, :16. Calendar and "open an app" left out to stay under 500 (they work: TESTER-INVITE §1). -->
+
+**(B) First native (on-device model) build. Use only after the first native test APK ships** (445 / 500 characters)
+
+```
+Chat needs a one-time download of Maya's chat model (about 1.1 GB, from Hugging Face), started only when you tap Download. Wi-Fi is recommended. Maya can't reply until the model is downloaded and loaded; then replies are generated on your phone, not by a server.
+To test: chat, reminders, Allow cards, voice, Maya on your home screen, unlock with a test purchase.
+Feedback: long-press a reply › Report this reply, or Settings › Safety & reports.
+```
+
+**Closed test only:** the "To test" and "Feedback" lines must come out before production. Google: "Do not use release notes for promotional purposes or to solicit user actions." ([answer/9859348](https://support.google.com/googleplay/android-developer/answer/9859348?hl=en))
+
+<!-- (B) sources (#126 f599e3f, #144 bca7e89): one-time download offered in chat, starts only from the Download tap:
+     app/src/main/res/values/strings_model.xml:7, :14, :18; app/.../app/chat/ChatViewModel.kt:178-180. About 1.1 GB from
+     Hugging Face: chat/.../llm/ModelCatalog.kt:27, :29 (1_117_320_736 bytes). Wi-Fi recommended (not required):
+     strings_model.xml:16-17. No reply until loaded, message held: strings_model.xml:33, :37;
+     app/.../app/chat/ChatSubmitPolicy.kt:11-13, :21; qa/KNOWN-ISSUES.md K19. Replies generated on the phone: LocalLlmBackend
+     once loaded (ChatSession.kt:177), no network code in the bridge (chat/src/main/cpp/llama_bridge.cpp:6).
+     Left out: reminders before the model loads (#139, pending: K19 holds every typed message until then) and the
+     free-space check (#143, pending). No "fully offline", "never needs internet", "nothing you type is sent". -->
+
+<!-- Sources, main @ bedfd1b (2026-10-30). Allow: app/src/main/res/values/strings.xml:6. Report this reply:
+     strings.xml:19, long-press / ⋮ menu app/src/main/kotlin/com/kokannadian/companion/app/report/BubbleMenu.kt:6.
+     Settings › Safety & reports: strings.xml:61 (its Report a problem entry, strings.xml:66). Mic, then Done (tap, not
+     hold): app/.../app/chat/ChatScreen.kt:352. Home screen: "Show Maya on your home screen", off by default
+     (app/.../app/overlay/OverlayPrefs.kt:6; switch in OverlayToggleCard.kt:31, :36). Unlock screen and test purchase:
+     licensing/src/main/res/values/strings.xml:19 ("Unlock for %1$s"), :22 (Restore purchase); closed testers are licence
+     testers (TESTER-INVITE "Which build testers get"). Wording follows TESTER-INVITE §2/§3 and qa/KNOWN-ISSUES. -->
+
+**Counted** with Python `len()` (Unicode code points, which is what Play's "Unicode characters" means **[our reading]**) on each block as pasted: no trailing newline, each of the 2 newlines counted as 1. UTF-16 code units give the same numbers (no characters outside the BMP). "›" and "é" count as 1 each.
+
+```python
+import re
+for f in ["docs/LISTING.md", "docs/fr/LISTING.md"]:
+    s = open(f, encoding="utf-8").read()
+    s = s[s.index("1.8 What's new") if "1.8 What's new" in s else s.index("## Notes de version"):]
+    for b in re.findall(r"```\n(.*?)\n```", s, re.S)[:2]:
+        print(f, len(b), len(b.encode("utf-16-le")) // 2, b.count("\n"))
+# docs/LISTING.md 453 453 2 / 445 445 2; docs/fr/LISTING.md 470 470 2 / 493 493 2
+```
+
 ## 2. IARC content-rating questionnaire (draft answers)
 
 How it works:
@@ -271,12 +339,12 @@ Grounding: `docs/CONTENT_POLICY.md`. Allowed: a warm, playful companion; non-sex
 | Digital purchases | **Yes.** A one-time in-app product unlocks the app after the trial (STORE.md decision 7). No random items. | The billing code is INAPP-only: `licensing-play/.../PlayStoreBillingClient.kt:72` and `:109` use `ProductType.INAPP`. Matches PLAY_SUBMISSION §4 and APP-CONTENT-ANSWERS §1.2. |
 | AI-generated content | If asked: **Yes**. Text replies are generated by a model running on the phone (release build: Qwen2.5 1.5B via llama.cpp, `ChatSession.kt:175-178`), go through the PG-13 checks, and are reportable in-app. Rate the release build: the placeholder test build (`EchoLlmBackend`, debug only, `ChatSession.kt:144`) is never uploaded (§1.0). The keyword PG-13 filter, the self-harm and "not human" output checks, the AI notices, the age screen, the crisis card and reporting run on model replies too (docs/MODELS.md, "First-run download and wiring"); the PG-13 prompt set hasn't been run on a device against the model **[UNVERIFIED on a device]**. | No dedicated AI question is confirmed **[UNVERIFIED]**. Play's AI-generated content policy is separate: it requires in-app reporting ([answer/13985936](https://support.google.com/googleplay/android-developer/answer/13985936)) and forbids apps "primarily intended to be sexually gratifying" ([answer/14094294](https://support.google.com/googleplay/android-developer/answer/14094294)). |
 
-**Every network use (checked on `main` @ `2f2f448`; model row re-checked at `a760f76`).** The `INTERNET` permission comes from `chat/src/main/AndroidManifest.xml:5`; its comment (lines 2-6) points at this table. (Before PR #101 it said "needed ONLY by ModelDownloader", which was out of date.)
+**Every network use (checked on `main` @ `2f2f448`; model row re-checked at `a760f76`; line numbers in the first two rows re-checked at `cc5c809`).** The `INTERNET` permission comes from `chat/src/main/AndroidManifest.xml:9`; its comment (lines 2-7) points at this table. `ACCESS_NETWORK_STATE` (`app/src/main/AndroidManifest.xml:13`) makes no connection: it only tells the download card whether the network is metered (`app/.../chat/ChatViewModel.kt:196-199`). (Before PR #101 it said "needed ONLY by ModelDownloader", which was out of date.)
 
 | Use | The app's own connection? | When | Source |
 |---|---|---|---|
-| Chat model download (Hugging Face: `huggingface.co`, 302 to its CDN `us.aws.cdn.hf.co`) | Yes | Release (on-device model) builds only, and only after the user taps **Download** on the chat card (`app/.../chat/ChatViewModel.kt:166-168` → `ChatSession.kt:198` → `ModelSetup.kt:112-145`). Never on its own (`ChatSession.kt:247`, `ModelSetup.kt:90-99`). Placeholder builds never show the card (`ModelSetup.kt:94`, `:117-119`). About 1.1 GB, HTTPS, resumable, SHA-256 checked (DATA_SAFETY.md §5) | `chat/.../llm/ModelDownloader.kt:93-101` (`HttpURLConnection`, User-Agent, Range); URL `chat/.../llm/ModelCatalog.kt:27` |
-| Piper voice files (Hugging Face) and the CMUdict pronunciation dictionary (raw.githubusercontent.com) | Yes | Only after the user approves a voice download (PRIVACY.md A.7) | `voice/.../piper/VoiceDataDownloader.kt:114`; URLs `voice/.../piper/PiperVoiceCatalog.kt:75`, `:88`; callers `voice/.../android/PiperVoices.kt:28`, `voice/.../piper/PiperVoiceManager.kt:128` |
+| Chat model download (Hugging Face: `huggingface.co`, 302 to its CDN `us.aws.cdn.hf.co`) | Yes | Release (on-device model) builds only, and only after the user taps **Download** on the chat card (`app/.../chat/ChatViewModel.kt:178-181` → `ChatSession.kt:204` → `ModelSetup.kt:115-147`). Never on its own (`ChatSession.kt:253`, `ModelSetup.kt:92-99`). Placeholder builds never show the card (`ModelSetup.kt:96`, `:119-122`). About 1.1 GB, HTTPS, resumable, SHA-256 checked (DATA_SAFETY.md §5) | `chat/.../llm/ModelDownloader.kt:93-101` (`HttpURLConnection`, User-Agent, Range); URL `chat/.../llm/ModelCatalog.kt:26` |
+| Piper voice files (Hugging Face) and the CMUdict pronunciation dictionary (raw.githubusercontent.com) | Yes | Only after the user approves a voice download (PRIVACY.md A.7) | `voice/.../piper/VoiceDataDownloader.kt:120`; URLs `voice/.../piper/PiperVoiceCatalog.kt:75`, `:88`; callers `voice/.../android/PiperVoices.kt:28`, `voice/.../piper/PiperVoiceManager.kt:128` |
 | Play Billing (unlock, restore, purchase check) | No: the Play Billing Library talks to the Play Store app, which talks to Google | `-PplayBilling=true` builds only (PRIVACY.md A.8) | `licensing-play/.../PlayStoreBillingClient.kt:50` (`startConnection`), `:72`, `:109` |
 | `get_app` store link | No: opens the Play Store app, or the browser as a fallback | After the user taps Allow | `actions/.../tools/GetAppTool.kt:155-156` (`market://details`, `https://play.google.com/store/apps/details`), `:161-162` (search) |
 | Online speech recognition | No: done by the phone's system recognizer, which may send audio to its provider | Only if the user turns on "Allow online speech recognition" (default off) and there is no on-device recognizer | `voice/.../VoiceSettingsRepository.kt:79` (default `false`); `voice/.../SpeechInputPolicy.kt:50`; `voice/.../android/VoiceFactory.kt:40` |

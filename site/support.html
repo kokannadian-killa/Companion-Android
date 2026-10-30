@@ -40,7 +40,7 @@ footer{color:var(--muted);font-size:.9rem;border-top:1px solid var(--line)}
 </nav>
 </header>
 <main id="main">
-<aside class="draft" role="note" aria-label="Draft page"><p><strong>Draft, not published.</strong> This page still has 5 placeholders (app_name, contact_email, developer_name, price, report_email) and 7 internal draft notes. Resolve them before publishing (site/README.md).</p></aside>
+<aside class="draft" role="note" aria-label="Draft page"><p><strong>Draft, not published.</strong> This page still has 5 placeholders (app_name, contact_email, developer_name, price, report_email) and 12 internal draft notes. Resolve them before publishing (site/README.md).</p></aside>
 <h1 id="app-name-support"><span class="placeholder">{{app_name}}</span> Support</h1>
 <p><strong>Developer:</strong> <span class="placeholder">{{developer_name}}</span><br>
 <strong>Contact:</strong> <span class="placeholder">{{contact_email}}</span></p>
@@ -66,6 +66,30 @@ footer{color:var(--muted);font-size:.9rem;border-top:1px solid var(--line)}
 <h4 id="why-does-my-companion-need-a-download-before-it-can-chat">Why does my companion need a download before it can chat?</h4>
 <p>Your companion's replies come from an AI chat model that runs on your device, so your chats aren't sent to a server to get a reply. The model is a one-time download of about 1.1 GB from Hugging Face. It starts only when you tap <strong>Download</strong> on the card in the chat, and Wi-Fi is recommended (on mobile data, the card warns you first). Until it's done, your companion can't reply to messages. If the download stops, it picks up where it left off. After that, chatting works without an internet connection.</p>
 <p>If your copy shows a "Test build" notice, it has no AI model: its replies are a placeholder.</p>
+<h3 id="the-chat-model">The chat model</h3>
+<h4 id="how-big-is-the-download-and-how-much-space-does-it-need">How big is the download, and how much space does it need?</h4>
+<p>The chat model is about 1.1 GB, and it's saved in the app's own storage on your phone, so you need at least that much free space. If your phone runs out of space during the download, the download stops: free up some space, then tap <strong>Try again</strong>.</p>
+<p><mark class="draft-inline" title="Draft note, not for publishing">[FUTURE – PENDING #143]</mark> Before each download try, the app checks for room for what's still left to download plus about 200 MB, so your phone isn't left completely full. If there isn't enough, the card says "Free up about … GB to download the chat model." and nothing downloads until you free up space and tap <strong>Try again</strong>.</p>
+<h4 id="do-i-need-wi-fi">Do I need Wi-Fi?</h4>
+<p>Wi-Fi is recommended, not required. On mobile data the card tells you first: "You're on mobile data. Wi-Fi is recommended: this download uses about 1.1 GB of your data." You can still tap <strong>Download</strong>. Nothing downloads until you tap it, and <strong>Not now</strong> puts it off.</p>
+<h4 id="will-it-work-on-a-phone-with-little-memory">Will it work on a phone with little memory?</h4>
+<p>If the chat model can't be loaded on your phone, the card says "The chat model couldn't be loaded on this phone." and offers <strong>Try again</strong>. If the phone can't run the model at all, the card says so. Your companion can't chat until the model is loaded.</p>
+<p><mark class="draft-inline" title="Draft note, not for publishing">[FUTURE – PENDING #143]</mark> The app checks the phone's memory (RAM) first. On phones that Android marks as low-RAM, or that have less than about 3 GB of memory, the model isn't offered: the card says the phone doesn't have enough memory for it. If less than about 1 GB is free at that moment, the card asks you to close a few apps, then try again. If loading the model closes the app twice, the app stops loading it on that phone.</p>
+<h4 id="why-are-replies-slow-at-first">Why are replies slow at first?</h4>
+<p>Each time the app starts, it loads the chat model from your phone's storage into memory. Until that's done, the card shows "Loading the chat model…" and your message waits in the box. The first reply after that takes longer too, because the model first reads your companion's instructions and the conversation so far. Later replies reuse that work, so they usually come faster. Replies are generated on your phone, so a slower phone means slower replies.</p>
+<p><mark class="draft-inline" title="Draft note, not for publishing">[FUTURE – PENDING #139]</mark> If no reply has started after 60 seconds, or a reply is still going 45 seconds after it started, it's stopped. Any complete sentences so far are kept.</p>
+<h4 id="what-can-my-companion-do-while-the-model-is-getting-ready">What can my companion do while the model is getting ready?</h4>
+<p>Until the chat model is downloaded and loaded, your companion can't reply to chat messages. Your message stays in the box (it isn't sent and doesn't count toward the trial) until your companion is ready. If you need support right now, <strong>Send</strong> still works for a message about a crisis: you get the crisis card with crisis lines, which doesn't need the model.</p>
+<p><mark class="draft-inline" title="Draft note, not for publishing">[FUTURE – PENDING #139]</mark> Reminders, alarms, timers and notes you type in the chat still work, with the usual approval card.</p>
+<h4 id="how-do-i-remove-the-chat-model">How do I remove the chat model?</h4>
+<p>There's no <strong>Remove</strong> button for the chat model in the app yet. To remove it, use Android <strong>Settings › Apps › <span class="placeholder">{{app_name}}</span> › Storage › Clear storage</strong>.</p>
+<p><strong>Warning:</strong> Clear storage deletes all of the app's data, not just the model. That includes your <strong>reminders and notes</strong>, settings, saved reports, downloaded voices and your age answer. Uninstalling the app also removes the model, along with all of the app's data. To chat again afterwards, you'll need to download the model again.</p>
+<h4 id="what-if-the-download-fails">What if the download fails?</h4>
+<ul>
+<li><strong>The connection drops:</strong> the app tries again on its own, up to 3 tries in all, and carries on from where it stopped ("Connection dropped, resuming (try 2 of 3)"). If it still can't finish, the card says "The download stopped. Check your connection and try again; what's downloaded so far is kept." Tap <strong>Try again</strong> when your connection is back.</li>
+<li><strong>The file doesn't match:</strong> the download is checked (SHA-256) before it's used. If it doesn't match, the card says "The downloaded file didn't match the expected checksum, so it was deleted and won't be used." Tap <strong>Try again</strong> to download it again from the start.</li>
+<li><strong>Not enough space:</strong> free up some space, then tap <strong>Try again</strong>. <mark class="draft-inline" title="Draft note, not for publishing">[FUTURE – PENDING #143]</mark> The app checks the space before every try and after a failure, says how much to free up, and doesn't try again on its own.</li>
+</ul>
 <h3 id="permissions">Permissions</h3>
 <h4 id="which-permissions-does-the-app-ask-for-and-why">Which permissions does the app ask for, and why?</h4>
 <table>
@@ -78,6 +102,7 @@ footer{color:var(--muted);font-size:.9rem;border-top:1px solid var(--line)}
 <tr><td>Microphone</td><td>Only to hear you when you talk instead of typing.</td><td>The first time you tap <strong>Mic</strong> in the chat (or press the talk button after long-pressing your companion on the home screen), or tap <strong>Allow microphone</strong> in <strong>Settings › Voice</strong>.</td></tr>
 <tr><td>Run at startup</td><td>After your phone restarts, the app re-sets the reminders saved on your phone, because Android clears them on restart.</td><td>Nothing to approve.</td></tr>
 <tr><td>Set alarms</td><td>Lets the app ask your clock app to set an alarm or timer for you.</td><td>Nothing to approve; you still approve each alarm or timer in the app.</td></tr>
+<tr><td>Network status</td><td>Only to check whether you're on mobile data, so the app can recommend Wi-Fi before the chat model download. Nothing is sent.</td><td>Nothing to approve.</td></tr>
 <tr><td>Internet</td><td>Only to download the chat model and optional voices when you ask. The app never sends your chats over the internet. Buying the full version goes through Google Play, and links you tap open in the Play Store or your browser. If you turn on online speech recognition (off by default), your phone's speech service may send what you say to its provider.</td><td>Nothing to approve.</td></tr>
 </tbody>
 </table>
