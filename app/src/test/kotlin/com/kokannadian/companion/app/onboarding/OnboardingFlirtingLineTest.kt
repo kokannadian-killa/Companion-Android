@@ -37,7 +37,8 @@ class OnboardingFlirtingLineTest {
 
     /** A common phone size (the store-frame size): the line must be on screen without scrolling. */
     @Config(qualifiers = "w360dp-h728dp")
-    @Test fun helloPageShowsTheFlirtingOptInLine() {
+    @Test
+    fun helloPageShowsTheFlirtingOptInLine() {
         val a = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
         a.setContent { CompanionTheme(darkTheme = false) { Surface { OnboardingScreen(StubPermissionRequester(), sdkInt = 34) {} } } }
         compose.waitForIdle()
