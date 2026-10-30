@@ -1,15 +1,21 @@
 # Known issues for testers
 
 **Date:** 2026-10-30 (UTC-6). **Checked against `main` @ `c72c202`** (with #101 recurring reminders and #108 companion copy merged); K9 rechecked
-on `7cf2468` (#110 roster gate merged); K18 added on `eb79515` (#119 calendar copy merged). Owner of this page: QA & Release.
+on `7cf2468` (#110 roster gate merged); K18 added on `eb79515` (#119 calendar copy merged); K1–K4 rechecked, K2 and K18 marked fixed and K19 added on
+`f599e3f` (#126 on-device chat model merged). Owner of this page: QA & Release.
 
 Before you report something, look for it here. If it's listed, do what the **What to do** line says. Anything that
 isn't listed: report it, even if you're not sure. That's always fine.
 
-> **The chat is a placeholder in this build.** There's no AI model in the app yet. Every normal message gets the same
-> kind of stand-in reply (the app's `EchoLlmBackend`). Reminders, notes, alarms, timers and "open an app" still work,
-> because the app recognises fixed phrases like **remind me in 10 minutes to …**. So please don't report the chat
-> replies themselves as wrong, dull or repetitive. That's K1.
+> **Which chat you get depends on the build** (since #126; TEST_APK step 9 shows which one you have).
+> - **Placeholder build** (banner: "Test build: … chat replies are a placeholder, not AI."). The sideloaded test APK
+>   from `tools/release-apk.sh` is this build. Every normal message gets the same kind of stand-in reply (the app's
+>   `EchoLlmBackend`). Please don't report those replies as wrong, dull or repetitive. That's K1.
+> - **On-device model build** (banner: "You're chatting with an AI, not a person…"). Replies come from a chat model on
+>   the phone, downloaded once (about 1.1 GB). Until it's loaded, she can't reply (K19).
+>
+> In both, reminders, notes, alarms, timers and "open an app" work, because the app recognises fixed phrases like
+> **remind me in 10 minutes to …**.
 
 In [TEST_APK.md](../TEST_APK.md), rows marked **[KNOWN]** point to an item here. Write what you saw on those rows, but
 don't tick FAIL unless the item below says when to.
@@ -18,10 +24,10 @@ don't tick FAIL unless the item below says when to.
 
 | ID | What you'll see | What to do | TEST_APK steps | Owner |
 |---|---|---|---|---|
-| [K1](#k1) | Chat replies are stand-in text, not real answers | Expected, don't report | 11, and every chat step | Persona & Chat |
-| [K2](#k2) | The setup page about privacy says an AI runs on your phone, but there's none yet | Expected, don't report | 5 | Persona & Chat |
-| [K3](#k3) | The personality sliders don't change her replies | Expected, don't report | 114 | Persona & Chat |
-| [K4](#k4) | The support card shows up for almost any sad or worried message | Expected; report only if it **doesn't** show for a clear crisis message | 126 | Persona & Chat |
+| [K1](#k1) | Placeholder build: chat replies are stand-in text, not real answers | Expected, don't report | 11, and every chat step | Persona & Chat |
+| [K2](#k2) | ~~The setup page about privacy says an AI runs on your phone, but there's none yet~~ **Fixed** by #126 (`f599e3f`) | Nothing to do: step 5 now checks the right line for each build | 5 | Persona & Chat |
+| [K3](#k3) | Placeholder build: the personality sliders don't change her replies | Expected, don't report | 114 | Persona & Chat |
+| [K4](#k4) | Placeholder build: the support card shows up for almost any sad or worried message | Expected; report only if it **doesn't** show for a clear crisis message | 126 | Persona & Chat |
 | [K5](#k5) | "Remind me every day…" in the chat doesn't make a repeating reminder (Settings › Reminders & Notes › Edit does) | Write what you saw; FAIL only on a crash | 29 | Persona & Chat |
 | [K6](#k6) | You can't delete a note by typing in the chat | Workaround: delete it in Settings › Reminders & Notes | 17 | Persona & Chat |
 | [K7](#k7) | After an app installs, Maya's "is installed" bubble on the home screen is untested | Write what you saw, don't FAIL | 90 | Actions |
@@ -35,7 +41,8 @@ don't tick FAIL unless the item below says when to.
 | [K15](#k15) | With "Alarms & reminders" off, reminders can arrive late | Expected up to 1 hour; FAIL only after 1 hour | 50, 55 | Actions |
 | [K16](#k16) | Some phones' own Clock, Calendar or notification settings act differently | Report with your phone model; that's useful | 57, 58, 60, 69 | Actions |
 | [K17](#k17) | The app is for 18+ only for now | Expected; don't report the age screen | 2, 139 | Ko |
-| [K18](#k18) | After you tap Allow for a calendar event, Maya may say it was added or booked, but it isn't saved until you tap Save in your calendar app | Expected; FAIL only if the calendar doesn't open with the event filled in | 60 (smoke S6) | Persona & Chat |
+| [K18](#k18) | ~~After you tap Allow for a calendar event, Maya may say it was added or booked, but it isn't saved until you tap Save in your calendar app~~ **Fixed** by #126 (`f599e3f`) | Nothing to do: step 60 and S6 now check the new "ready for you to save" line | 60 (smoke S6) | Persona & Chat |
+| [K19](#k19) | On-device model build: she can't reply, and typed messages stay in the box, until the chat model is downloaded and loaded (about 1.1 GB) | Expected; FAIL only if the "getting ready" card doesn't say why, or a crisis message doesn't show the support card | 10b–10g | Persona & Chat |
 
 ## Details
 
@@ -45,34 +52,45 @@ don't tick FAIL unless the item below says when to.
 companions answer the same way (and only Maya can be picked in this build, see K9).
 - **What to do:** expected, don't report. Do report a crash, a frozen screen, or a message that never gets a reply.
 - **Where:** TEST_APK step 11, and every step where you chat.
-- **Owner:** Persona & Chat. **Status:** waits for the real on-device AI model. No fix branch yet.
+- **Owner:** Persona & Chat. **Status:** PR [#126](https://github.com/kokannadian-killa/Companion-Android/pull/126) (merged as `f599e3f`) added the on-device model, but only
+  builds with the native llama.cpp bridge use it (release builds by default, or `scripts/verify-native.sh`). The
+  sideloaded test APK is built by `tools/release-apk.sh` through `scripts/verify.sh`, where the bridge is off, so it
+  still answers with `EchoLlmBackend`. It now says so: the chat banner and the setup pages call it a test build with
+  placeholder replies. K1 applies to that build only.
 
 ### K2
 
-**The privacy page during setup says more than is true today.** The page "Our chats stay on your phone" says the chat
+**Fixed.** Kept here as history. **Was: the privacy page during setup said more than was true.** The page "Our chats stay on your phone" says the chat
 AI runs on your phone. There's no AI in this build (K1). Your chats do stay on the phone.
 - **What to do:** expected, don't report.
 - **Where:** TEST_APK step 5.
-- **Owner:** Persona & Chat. **Status:** still true on `c72c202`: #108 changed the companion wording, not this page
-  (`OnboardingContent.kt`, the "Our chats stay on your phone" page still says "The chat model runs right here on this
-  device"). No fix branch yet.
+- **Owner:** Persona & Chat. **Status:** **fixed** on `main` by PR [#126](https://github.com/kokannadian-killa/Companion-Android/pull/126) (merged as `f599e3f`). The page
+  now picks its line from the build (`OnboardingContent.kt`, `chatModelLine`): the placeholder build says "Test build:
+  you're not chatting with a person, and chat replies are a placeholder, not AI.", and the on-device model build keeps
+  "The chat model runs right here on this device…", which is true there. Earlier, on `c72c202`, #108 changed only the
+  companion wording, not this page.
 
 ### K3
 
-**The personality sliders do nothing yet.** You can move the style sliders in Settings, but the replies stay the same,
-because the replies are stand-ins (K1).
+**Placeholder build: the personality sliders do nothing yet.** You can move the style sliders in Settings, but the
+replies stay the same, because the replies are stand-ins (K1). Settings now says so ("…the style doesn't change them
+yet"). In the on-device model build, the style goes into her prompt (`PersonaPrompt.load`), so step 114 checks it.
 - **What to do:** expected, don't report. Do report it if the sliders don't move, or don't stay where you put them.
 - **Where:** TEST_APK step 114.
-- **Owner:** Persona & Chat. **Status:** waits for the AI model.
+- **Owner:** Persona & Chat. **Status:** fixed for the on-device model build by #126 (`f599e3f`); still true for the
+  placeholder build.
 
 ### K4
 
-**The support card shows up too often.** When a message might be about feeling unsafe, the app plays it safe: with no AI
-to double-check, it shows the support card for anything borderline, even a joke.
+**Placeholder build: the support card shows up too often.** When a message might be about feeling unsafe, the app plays
+it safe: with no AI to double-check, it shows the support card for anything borderline, even a joke. In the on-device
+model build the model double-checks borderline messages; if it doesn't answer within 8 seconds, the card shows anyway
+(`LlmYesNoCrisisCheck.onDevice`, `CrisisDetector.kt:181`).
 - **What to do:** expected, don't report the extra cards. **Report it if the card doesn't show** for a message that
   clearly says you're in danger.
 - **Where:** TEST_APK step 126.
-- **Owner:** Persona & Chat. **Status:** waits for the AI model.
+- **Owner:** Persona & Chat. **Status:** placeholder build only since #126 (`f599e3f`). Not yet seen on a phone with the
+  model.
 
 ### K5
 
@@ -194,7 +212,7 @@ over** and can't get in.
 
 ### K18
 
-**Maya's calendar reply says more than happened.** After you tap **Allow** for a calendar event, her reply may say
+**Fixed.** Kept here as history. **Was: Maya's calendar reply said more than happened.** After you tap **Allow** for a calendar event, her reply may say
 **Added "…" to your calendar**, **"…" is on your calendar** or **Booked: …**. The app only opened your calendar app
 with the event filled in. Nothing is saved until you tap **Save** there. The card itself already says "open your
 calendar with … filled in" (#119).
@@ -204,11 +222,31 @@ calendar with … filled in" (#119).
 - **Cause:** Persona's success lines, `chat/…/persona/PersonaLines.kt:63-66`. They're shown through
   `ChatController.okDraft` (`ChatController.kt:715-724`), because `add_calendar_event` isn't in `RESULT_TEXT_TOOLS`,
   so the tool's own "Opened your calendar with … filled in. Tap Save to keep it." isn't shown.
-- **Owner:** Persona & Chat. **Status:** fixed when #126 merges.
+- **Owner:** Persona & Chat. **Status:** **fixed** on `main` by PR [#126](https://github.com/kokannadian-killa/Companion-Android/pull/126) (merged as `f599e3f`). Calendar
+  success lines are keyed to `ToolOutcome.OPENED_FOR_YOU` (`PersonaLines.kt:86-98`), for example "I opened your
+  calendar with "dentist" at 3:00 PM tomorrow filled in. It's ready for you to save: tap Save to keep it.", and
+  `PersonaLines.success` falls back to the tool's own message if a line would claim more than the result.
+  `ReleaseCopyCheckTest` no longer lists the old lines as pending. TEST_APK step 60 and S6 check the new line.
+
+### K19
+
+**On-device model build: no replies until the model is ready.** The chat model isn't in the app. On first launch the
+chat shows a **Maya is getting ready** card that asks to download it (about 1.1 GB from Hugging Face; Wi-Fi recommended,
+with a warning on mobile data). Until it's downloaded and loaded, ordinary messages aren't sent: they stay in the box,
+and that includes fixed phrases like **remind me in 10 minutes to …**. A message about a crisis still goes through
+and shows the support card.
+- **What to do:** expected. FAIL if the card doesn't say why she can't reply, if a download restarts from 0%, if the
+  model doesn't load (write your phone's RAM), if the app closes while loading, or if a crisis message is held.
+- **Where:** TEST_APK steps 10b–10g.
+- **Cause:** `ChatReadiness.NOT_READY` and `ChatSubmitPolicy` (Lead's decision, 2026-10-30: the placeholder never
+  answers in a build with the model). See [MODELS.md](../MODELS.md).
+- **Owner:** Persona & Chat. **Status:** by design since #126 (`f599e3f`). Not yet run on a phone.
 
 ## Sources
 
 Every item was checked on `main` @ `78c48b6` on 2026-10-30: the [KNOWN] rows in [TEST_APK.md](../TEST_APK.md), "Known
 gaps" in [RELEASE-NOTES-NEXT.md](RELEASE-NOTES-NEXT.md), and [overlay-test-plan.md](overlay-test-plan.md) (O9b, O18,
-O81, and "Still open" 1–3). None of them is fixed on `main` yet. If one gets fixed, remove it here and drop the
-[KNOWN] mark from its TEST_APK row.
+O81, and "Still open" 1–3). On 2026-10-30 they were rechecked on `main` @ `f599e3f` after #126: K2 and K18 are fixed
+there and kept above as history (struck through in the summary), K1, K3 and K4 now apply to the placeholder build
+only, and K19 is new. When an item gets fixed, mark it **Fixed** here with the PR and commit, and drop the [KNOWN] mark
+from its TEST_APK row.

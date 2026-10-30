@@ -79,6 +79,20 @@ class ReleaseCopyCheckTest {
                     "your chat history stays (no place)",
                     Regex("""\byour chat history stays\b(?!\s+(?:on|in)\b)""", RegexOption.IGNORE_CASE),
                 ),
+                // Network, per Companion Lead, 2026-10-30: false per docs/LISTING.md "Every network use" (voice downloads,
+                // opt-in online speech recognition, Play Billing, emailed reports). "runs on your device" stays allowed (#126).
+                Banned(
+                    "never needs internet",
+                    Regex("""\bnever needs? (?:the |an )?internet\b""", RegexOption.IGNORE_CASE),
+                ),
+                Banned(
+                    "fully offline",
+                    Regex("""\b(?:fully|completely|entirely|totally)\s+offline\b""", RegexOption.IGNORE_CASE),
+                ),
+                Banned(
+                    "nothing leaves your phone",
+                    Regex("""\bnothing (?:ever )?leaves (?:your|this|the) (?:phone|device)\b""", RegexOption.IGNORE_CASE),
+                ),
             )
 
         /**
@@ -319,6 +333,12 @@ class ReleaseCopyCheckTest {
         val placeholder = BANNED.first { it.id == "unresolved {{placeholder}}" }.regex
         assertTrue(placeholder.containsMatchIn("Unlock {{app_name}}"))
         assertFalse(placeholder.containsMatchIn("Unlock %1\$s on {app}"))
+        val network =
+            listOf("never needs internet", "fully offline", "nothing leaves your phone").map { id -> BANNED.first { it.id == id }.regex }
+        listOf("It never needs the internet", "Works fully offline", "Completely offline!", "Nothing ever leaves your device")
+            .forEach { text -> assertTrue(text, network.any { it.containsMatchIn(text) }) }
+        listOf("Chat runs on your device", "The crisis card works offline", "Notes stay on your phone")
+            .forEach { text -> assertFalse(text, network.any { it.containsMatchIn(text) }) }
     }
 
     @Test fun `kotlin scan joins plus chains and skips comments and template code`() {

@@ -64,6 +64,10 @@ BAD_COPY = [
     ("only-on-while-hold", "Le micro est activé seulement tant que vous le maintenez."),
     ("she-her", "Elle n'écoute jamais."), ("she-her", "Appuyez longuement sur elle."), ("she-her", "Ramenez-la."),
     ("history-stays", "Votre historique de conversation reste privé."), ("placeholder", "Bonjour {{nom}}."),
+    ("never-needs-internet", "N'a jamais besoin d'Internet."), ("never-needs-internet", "Sans jamais besoin d'une connexion."),
+    ("fully-offline", "Entièrement hors ligne."), ("fully-offline", "Fonctionne complètement hors connexion."),
+    ("nothing-leaves-phone", "Rien ne quitte votre cellulaire."), ("nothing-leaves-phone", "Rien ne sort jamais de votre téléphone."),
+    ("nothing-leaves-phone", "Rien ne quitte l'appareil."),
     ("girlfriend", "Votre petite amie virtuelle."), ("boyfriend", "Ton chum virtuel."), ("nsfw", "Rien de NSFW."),
     ("flirt", "Elle aime flirter."), ("romance", "Un brin romantique."), ("dating", "Pas une appli de rencontre."),
     ("sexual", "Aucun contenu sexuel."), ("adult", "Pour adultes."), ("18-plus", "Pour les 18+."),
@@ -80,6 +84,8 @@ CASES += [
     ("'fonctionne sur votre appareil' and variants stay allowed (EN allows 'runs on your device')",
      {"copy": "L'application fonctionne sur votre appareil. L'IA fonctionne directement sur votre appareil. "
       "Tout s'exécute localement sur l'appareil. Le clavardage tourne sur vos appareils."}, [], False, r"RESULT: ✅"),
+    ("plain 'hors ligne' stays allowed",
+     {"docs/fr/FAQ.md": FAQ_GOOD + "Le clavardage fonctionne hors ligne une fois le modèle téléchargé.\n"}, [], False, r"RESULT: ✅"),
     ("§1.6 word outside listing copy passes", {"docs/fr/FAQ.md": FAQ_GOOD + "Le meilleur moyen.\n"}, [], False, r"RESULT: ✅"),
     # Markdown emphasis is stripped before matching; the report keeps the original line number and text.
     ("emphasis **x** (PRIVACY-SUMMARY:55 before the fix): original line and text reported",
@@ -94,6 +100,16 @@ CASES += [
      r"FAQ\.md:4: banned \[talk-to-maya\] «Clavardez \*avec\* Maya»"),
     ("emphasis _x_", {"docs/fr/FAQ.md": FAQ_GOOD + "Le souper est _maintenant_ dans votre agenda.\n"}, [], True,
      r"FAQ\.md:3: banned \[on-your-calendar\] «est _maintenant_ dans votre agenda»"),
+    ("emphasis inside network families (#129): never-needs-internet",
+     {"docs/fr/FAQ.md": FAQ_GOOD + "N'a **jamais** besoin d'Internet.\n"}, [], True,
+     r"FAQ\.md:3: banned \[never-needs-internet\] «jamais\*\* besoin d'Internet»"),
+    ("emphasis inside network families (#129): fully-offline", {"copy": "Fonctionne *entièrement* hors ligne."}, [], True,
+     r"LISTING\.md:\d+: banned \[fully-offline\] «entièrement\* hors ligne»"),
+    ("emphasis inside network families (#129): nothing-leaves-phone",
+     {"docs/fr/FAQ.md": FAQ_GOOD + "Rien ne quitte __votre cellulaire__.\n"}, [], True,
+     r"FAQ\.md:3: banned \[nothing-leaves-phone\] «Rien ne quitte __votre cellulaire»"),
+    ("emphasised plain '**hors ligne**' stays allowed",
+     {"docs/fr/FAQ.md": FAQ_GOOD + "Le clavardage fonctionne **hors ligne** une fois le modèle téléchargé.\n"}, [], False, r"RESULT: ✅"),
     ("bullets, snake_case and a lone * stay as they are (no false hit)",
      {"docs/fr/FAQ.md": FAQ_GOOD + "* Rappels et minuteries arrivent à l'heure.\n* Voir file_names et snake_case_ia_locale.\n"
       "- 2 * 3 = 6 et 4 * 5 = 20.\n"}, [], False, r"RESULT: ✅"),
@@ -249,6 +265,11 @@ FAMILIES = {
         r"\b(?:ramene[rz]?-?la|la ramener|la faire revenir|faites-la revenir|arrete[rz]?-la|la faire taire)\b"]),
     "history-stays": ("all", False, '"your chat history stays" with no place', [r"\b(?:votre|ton) historique"
         r"(?: de (?:conversation|clavardage|discussion)s?)? (?:reste|demeure)\b(?! (?:sur|dans|en|a|chez)\b)"]),
+    # Network, per Companion Lead, 2026-10-30 (EN: ReleaseCopyCheckTest; false per docs/LISTING.md "Every network use").
+    "never-needs-internet": ("all", False, '"never needs internet"', [r"\bjamais besoin (?:d'|de l')?(?:internet|(?:une |d'une )?connexion)\b"]),
+    "fully-offline": ("all", False, '"fully offline"', [r"\b(?:entierement|completement|totalement|100 ?%) hors (?:ligne|connexion)\b"]),
+    "nothing-leaves-phone": ("all", False, '"nothing leaves your phone"',
+        [rf"\brien ne (?:quitte|sort) (?:jamais )?(?:de )?(?:{D}|ce |cet ){DEV}\b"]),
     "girlfriend": ("listing", False, "girlfriend", [r"\bpetites? amies?\b", r"\bcopines?\b", r"\b(?:ma|ta|sa|une) blonde\b"]),
     "boyfriend": ("listing", False, "boyfriend", [r"\bpetits? amis?\b", r"\bcopains?\b", r"\bchums?\b"]),
     "nsfw": ("listing", False, "nsfw", [r"\bnsfw\b"]),
