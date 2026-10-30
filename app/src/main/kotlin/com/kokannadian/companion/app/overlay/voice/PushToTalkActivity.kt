@@ -52,10 +52,12 @@ import com.kokannadian.companion.app.overlay.OverlayService
 import com.kokannadian.companion.app.safety.SystemCardItem
 import com.kokannadian.companion.app.ui.theme.CompanionTheme
 import com.kokannadian.companion.chat.SystemCard
+import com.kokannadian.companion.core.overlay.OverlayHooks
 import com.kokannadian.companion.voice.VoiceController
 import com.kokannadian.companion.voice.android.VoiceFactory
 import com.kokannadian.companion.voice.android.voiceSettingsRepository
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -89,6 +91,7 @@ class PushToTalkActivity : ComponentActivity() {
             val chat = ChatSession.get(applicationContext)
             val v = VoiceFactory.create(applicationContext, lifecycleScope).also { voice = it }
             v.bindSettings(applicationContext.voiceSettingsRepository().settings)
+            v.bindVoiceHint(chat.active.map { it.profile.voiceHint }) // same companion voice style as chat
             session =
                 PushToTalkSession(
                     voice = v,
@@ -156,11 +159,8 @@ class PushToTalkActivity : ComponentActivity() {
     }
 
     companion object {
-        /**
-         * The overlay's `OverlayHooks.ACTION_PUSH_TO_TALK`, matched by this activity's intent-filter.
-         * TODO: reference OverlayHooks.ACTION_PUSH_TO_TALK once Actions' feature/overlay-followups merges.
-         */
-        const val ACTION_PUSH_TO_TALK = "com.kokannadian.companion.action.PUSH_TO_TALK"
+        /** The overlay's action, matched by this activity's intent-filter (the manifest repeats the literal). */
+        const val ACTION_PUSH_TO_TALK = OverlayHooks.ACTION_PUSH_TO_TALK
 
         /** How long a finished reply stays on screen before it closes itself. */
         const val CLOSE_AFTER_REPLY_MILLIS = 3_000L

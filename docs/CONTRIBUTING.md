@@ -87,6 +87,21 @@ tests switch on automatically once `com.kokannadian.companion.chat.safety.Keywor
   target. It skips web, `mailto:` and `tel:` links and anything in code or HTML
   comments. `--self-test` checks the checker itself.
 
+## Docs: French copy
+- `scripts/check-fr-copy.sh` (in `verify.sh` right after the doc links gate, also before Gradle, and in CI) fails, with
+  file:line, on French forms of the in-app banned phrases (`ReleaseCopyCheckTest`) anywhere in `docs/fr` or a
+  `values-fr*/strings*.xml`, on the `docs/LISTING.md` §1.6 words inside the copy blocks of `docs/fr/LISTING.md`, and on
+  unknown `{{placeholders}}`. Matching ignores case and accents. It skips HTML comments, inline code and tagged fences.
+- A line that quotes a banned phrase on purpose gets `<!-- fr-copy: quoted -->`; real copy owned elsewhere goes in its
+  `KNOWN_PENDING` with an owner. Both are printed on every run, and stale ones fail. `--self-test` checks the checker.
+
+## Docs: English copy
+- `scripts/check-en-copy.sh` (in `verify.sh` with the other doc gates, before Gradle, and in CI) applies the in-app
+  banned phrases to `docs/LISTING.md`, `SUPPORT.md`, `SUPPORT-FAQ.md`, `PRIVACY.md` and `SAFETY.md`. It reads them from
+  `ReleaseCopyCheckTest.BANNED` (add a phrase there, and the docs are checked too; an entry it can't parse fails the gate)
+  and the §1.6 words from `docs/LISTING.md` §1.6 (copy blocks only). Placeholders, `ALLOW_AI_CLAIMS`, `KNOWN_PENDING` and
+  quoting work as in the French gate, with `<!-- en-copy: quoted -->` as the marker. `--self-test` checks the checker.
+
 ## Secrets: never commit
 No keystores, signing configs with passwords, API keys, tokens, `.env`, `google-services.json`, or model weights (`*.gguf`).
 They are in `.gitignore`; if you add a new kind of secret file, add it there too. Release signing uses CI secrets only.

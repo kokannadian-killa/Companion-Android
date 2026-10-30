@@ -57,7 +57,12 @@ data class GenerationParams(
     val stop: List<String> = emptyList(),
 )
 
-class LlmException(
+open class LlmException(
     message: String,
     cause: Throwable? = null,
 ) : RuntimeException(message, cause)
+
+/** The downloaded model's SHA-256 (or size) is not the pinned one: the file was deleted and must never be loaded. */
+class ModelChecksumException(
+    message: String,
+) : LlmException(message)

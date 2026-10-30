@@ -84,7 +84,7 @@ Cette politique explique comment {{app_name}} (l'« Application »), publiée su
 - Aucune analytique, aucun rapport de plantage, aucune publicité, aucun identifiant publicitaire.
 - Aucun pistage entre applications ou sites Web.
 - Aucune vente ni communication de renseignements personnels. Aucune trousse de développement (SDK) tierce qui collecte des données.
-- Aucun accès à vos contacts, à votre position, à vos photos, à vos fichiers ou à votre agenda (les événements sont ajoutés par votre application d'agenda, que vous contrôlez).
+- Aucun accès à vos contacts, à votre position, à vos photos, à vos fichiers ou à votre agenda (les événements s'ouvrent dans votre application d'agenda, déjà remplis, et vous les y enregistrez ; c'est vous qui contrôlez cette application).
 
 ## 5. Autorisations
 

@@ -1,5 +1,6 @@
 package com.kokannadian.companion.app.settings
 
+import com.kokannadian.companion.chat.compliance.ChatBackendKind
 import java.io.Reader
 
 /** One row of `assets/licences/index.tsv`: a third-party component and the licence texts shipped for it. */
@@ -39,6 +40,24 @@ object LicenceNotices {
      */
     const val BUNDLED_INDEX_ASSET = "licences/bundled/index.tsv"
     const val BUNDLED_TEXTS_DIR = "licences/bundled/texts"
+
+    /** "Used for" of the chat-model rows (`model:` ids) in a build without the native model: nothing is downloaded. */
+    const val MODEL_UNUSED_PLACEHOLDER = "Chat model, not downloaded or used in this test build (chat replies are a placeholder)"
+
+    /**
+     * [notices] as shown for [kind]: unchanged for [ChatBackendKind.ON_DEVICE_MODEL] (every release build); for
+     * [ChatBackendKind.PLACEHOLDER] the chat-model rows say [MODEL_UNUSED_PLACEHOLDER] instead of "downloaded on first
+     * use" (docs/IN-APP-COPY-AUDIT.md). The rows stay listed: the licence texts are bundled either way.
+     */
+    fun forBackend(
+        notices: List<LicenceNotice>,
+        kind: ChatBackendKind,
+    ): List<LicenceNotice> =
+        if (kind == ChatBackendKind.ON_DEVICE_MODEL) {
+            notices
+        } else {
+            notices.map { n -> if (n.covers.any { it.startsWith("model:") }) n.copy(usedFor = MODEL_UNUSED_PLACEHOLDER) else n }
+        }
 
     fun parse(reader: Reader): List<LicenceNotice> =
         reader.readLines().filter { it.isNotBlank() && !it.startsWith("#") }.map { line ->

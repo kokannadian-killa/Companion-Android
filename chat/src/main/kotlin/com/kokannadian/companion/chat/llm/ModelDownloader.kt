@@ -12,7 +12,8 @@ import kotlin.coroutines.coroutineContext
 
 /**
  * Buyer-initiated, resumable model download with SHA-256 verification. The only network code in :chat.
- * Writes to `<dir>/<fileName>.part`, renames only after the hash matches.
+ * Writes to `<dir>/<fileName>.part`, renames only after the hash matches. A short read keeps the .part (resume);
+ * a wrong size or hash deletes it and throws [ModelChecksumException] (never loaded, never retried silently).
  */
 class ModelDownloader(
     private val open: (URL, Long) -> Pair<InputStream, Long>,
@@ -53,10 +54,12 @@ class ModelDownloader(
                     }
                 }
             }
-            val actual = sha256(part)
+            // A short read (connection dropped without an error) keeps the .part so the next attempt resumes.
+            if (have < spec.sizeBytes) throw LlmException("Download incomplete: $have of ${spec.sizeBytes} bytes")
+            val actual = if (have == spec.sizeBytes) sha256(part) else "size $have"
             if (actual != spec.sha256) {
                 part.delete()
-                throw LlmException("Checksum mismatch for ${spec.fileName}: $actual")
+                throw ModelChecksumException("Checksum mismatch for ${spec.fileName}: $actual")
             }
             if (!part.renameTo(target)) throw LlmException("Could not move ${part.name} into place")
             target

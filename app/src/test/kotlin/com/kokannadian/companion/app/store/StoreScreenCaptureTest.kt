@@ -37,6 +37,7 @@ import com.kokannadian.companion.app.overlay.unpinAvatarClock
 import com.kokannadian.companion.app.safety.SafetyPrefs
 import com.kokannadian.companion.app.ui.theme.CompanionTheme
 import com.kokannadian.companion.avatar.OverlaySpriteView
+import com.kokannadian.companion.chat.compliance.ChatBuild
 import org.junit.After
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -125,7 +126,11 @@ class StoreScreenCaptureTest {
         )
     }
 
-    @After fun tearDown() = unpinAvatarClock()
+    @After fun tearDown() {
+        unpinAvatarClock()
+        ChatSession.nativeOverrideForTests = null
+        ChatBuild.nativeOverrideForTests = null
+    }
 
     /** The session is process-wide; each frame starts from an empty conversation. */
     private fun freshSession() {
@@ -134,6 +139,13 @@ class StoreScreenCaptureTest {
             f.isAccessible = true
             f.set(null, null)
         }
+        // The frames show the chat answering (Echo + intents). Under verify-native.sh the build has CHAT_NATIVE=true and
+        // no model is downloaded here, so ordinary sends would be held behind the "getting ready" card; pin the
+        // no-native path so the frames are the same in both runs.
+        ChatSession.nativeOverrideForTests = false
+        // The store frames show the release copy (Lead): every copy gate keyed to ChatBuild reads "native compiled in",
+        // as in every release build, while the session above still answers with Echo + intents for deterministic sends.
+        ChatBuild.nativeOverrideForTests = true
         // An adult who has already passed the age screen, the AI notice and onboarding (what a returning user sees).
         SafetyPrefs.get(app).apply {
             ageConfirmedAdult = true
@@ -267,7 +279,11 @@ class StoreScreenCaptureTest {
      */
     @Test fun onboardingPages() {
         val c = Robolectric.buildActivity(ComponentActivity::class.java).setup()
-        c.get().setContent { CompanionTheme(darkTheme = false) { Surface { OnboardingScreen(StubPermissionRequester(), sdkInt = 34) {} } } }
+        c.get().setContent {
+            CompanionTheme(darkTheme = false) {
+                Surface { OnboardingScreen(StubPermissionRequester(), sdkInt = 34, chatBackend = ChatBuild.backendKind) {} }
+            }
+        }
         settle(800)
         val next = { tap(c.get(), 540f, 2184f - 48f - 78f) } // the full-width Next button: 16dp margin, 52dp tall
         snap(c.get(), "onboarding-hello.png")

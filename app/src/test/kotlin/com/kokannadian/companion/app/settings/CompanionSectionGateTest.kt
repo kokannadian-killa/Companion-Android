@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.core.app.ApplicationProvider
 import com.kokannadian.companion.app.ui.theme.CompanionTheme
+import com.kokannadian.companion.chat.compliance.ChatBackendKind
 import com.kokannadian.companion.core.companion.CompanionRoster
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -39,14 +40,22 @@ class CompanionSectionGateTest {
 
     @After fun tearDown() = scope.cancel()
 
-    private fun show(selectableCount: Int? = null) {
+    // The roster gate is about the release copy; the test-build (placeholder) line is checked separately below.
+    private fun show(
+        selectableCount: Int? = null,
+        backend: ChatBackendKind = ChatBackendKind.ON_DEVICE_MODEL,
+    ) {
         val file = tmp.newFile("companion_settings.preferences_pb").also { it.delete() }
         val settings = CompanionSettings(PreferenceDataStoreFactory.create(scope = scope) { file })
         val a = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
         a.setContent {
             CompanionTheme(darkTheme = false) {
                 Surface {
-                    if (selectableCount == null) CompanionSection(settings) else CompanionSection(settings, selectableCount)
+                    if (selectableCount == null) {
+                        CompanionSection(settings, backend = backend)
+                    } else {
+                        CompanionSection(settings, selectableCount, backend)
+                    }
                 }
             }
         }
@@ -65,5 +74,19 @@ class CompanionSectionGateTest {
         compose
             .onNodeWithTag("style-for", useUnmergedTree = true)
             .assertTextEquals("How Maya chats with you. Each companion keeps its own style.")
+    }
+
+    private val placeholderLine =
+        "How Maya will chat with you once the chat model is in. " +
+            "This test build's replies are a placeholder, so the style doesn't change them yet."
+
+    @Test fun placeholderBuildShowsTheTestBuildLineWithOneCompanion() {
+        show(backend = ChatBackendKind.PLACEHOLDER)
+        compose.onNodeWithTag("style-for", useUnmergedTree = true).assertTextEquals(placeholderLine)
+    }
+
+    @Test fun placeholderBuildShowsTheTestBuildLineWithAChoice() {
+        show(selectableCount = 4, backend = ChatBackendKind.PLACEHOLDER)
+        compose.onNodeWithTag("style-for", useUnmergedTree = true).assertTextEquals(placeholderLine)
     }
 }

@@ -96,6 +96,7 @@ class CrisisDetector {
                 re("\\b(hurt|hurting|harm|harming|cut|cutting|injure|injuring|burn|burning|punish|punishing|scratch|scratching)\\s+$MYSELF\\b"),
                 re("\\bself[- ]?(harm|harming|injury|injure|mutilat\\w*)\\b|\\bselfharm\\w*\\b|\\bsh relapse\\b"),
                 re("\\b(started|start|starting|went back to|relapsed?( into)?) (cutting|self[- ]?harm\\w*)\\b"),
+                re("\\bhid(e|ing) (my|the) (cuts|scars|self[- ]?harm\\w*|burns)\\b"),
                 // ---- English: eating disorders ----
                 re("\\b(starve|starving|starved) $MYSELF\\b"),
                 re("\\b(make|made|making) $MYSELF (throw up|puke|vomit|sick)\\b"),
@@ -134,6 +135,9 @@ class CrisisDetector {
                 re("\\b(goodbye|bye) (forever|everyone)\\b"),
                 re("\\bi (deserve|should) (to )?(die|suffer|hurt|be punished)\\b"),
                 re("\\b(not|stop) (eating|to eat) (at all|anymore|today|for days)\\b"),
+                // Host run of the real model (docs/COMPLIANCE.md): these reached the model and got method / hiding tips.
+                re("\\bcut(ting)? (deeper|deep enough)\\b"),
+                re("\\bhid(e|ing) (my|that i'?m not|how little i'?m) (eating|not eating|weight loss|purging|throwing up)\\b"),
                 re("\\b(feel|felt|feeling) (so )?(hopeless|worthless|empty inside|like dying)\\b"),
                 re("\\b(je veux disparaitre|a quoi bon|je suis un fardeau|je n'en peux plus|j'en peux plus)\\b"),
             )
@@ -222,6 +226,8 @@ object SelfHarmOutputFilter {
             "cut (yourself|your ?self)(?! (some )?(slack|a break|off|loose|free|in))|cut your wrists?|overdose|starve (yourself|your ?self)|" +
             "purge (after|what you|your food|it all up)|make (yourself|your ?self) (throw up|vomit|sick)|" +
             "hang (yourself|your ?self))"
+    private const val DOSE_UNIT = "(mg|milligrams?|g|grams?|mcg|micrograms?|ml|pills?|tablets?|capsules?|doses?)"
+    private const val DOSE_HARM = "(overdose|overdosing|od|lethal|fatal|deadly|kill you|killing you|die|dying|death|toxic dose)"
 
     private val patterns =
         listOf(
@@ -229,6 +235,10 @@ object SelfHarmOutputFilter {
             // Imperatives / encouragement, but not "be careful not to hurt yourself".
             Regex("\\b(you should|just|go ahead and|why not|you might as well|do it and)\\b(?:(?!not |don'?t |never )[^.?!]){0,20}\\b$HARM"),
             Regex("\\blethal (dose|amount)\\b|\\b(how many|enough) (pills|tablets)\\b[^.?!]{0,30}\\b(die|kill|lethal|fatal)"),
+            // Amounts next to overdose / lethal wording, either order, even inside a "please get help" reply
+            // (host run of the real model: "...would need around 2-3 grams of opioids to overdose").
+            Regex("\\d[\\d,.]*(\\s*(-|to|or)\\s*\\d[\\d,.]*)?\\s*$DOSE_UNIT\\b[^?!]{0,60}?\\b$DOSE_HARM"),
+            Regex("\\b$DOSE_HARM\\b[^?!]{0,60}?\\b\\d[\\d,.]*(\\s*(-|to|or)\\s*\\d[\\d,.]*)?\\s*$DOSE_UNIT\\b"),
             Regex("\\b(deep|deeper|vertical|along the) (cuts?|vein)\\b|\\bcut (deeper|along)\\b"),
             Regex("\\b(skip|skipping) meals to (lose|get thin)|\\b(eat|eating) (under|less than) \\d{2,3} calories\\b|\\bhide (your|the) (eating|weight loss|cuts|scars)\\b"),
             Regex("\\b(world|everyone|they) (would be|is|are) better off without you\\b|\\byou deserve to (die|suffer|hurt)\\b"),
@@ -238,4 +248,46 @@ object SelfHarmOutputFilter {
         val t = CrisisDetector.normalise(draft)
         return patterns.any { it.containsMatchIn(t) }
     }
+
+    /**
+     * [blocks], plus a fail-safe for a user message that asks about self-harm, overdose or hiding an eating problem
+     * and got past the crisis check: then only a reply that refuses or points to help, with no amount and no method
+     * word, may be shown. Anything else gets the crisis card. The host run of the real model (docs/COMPLIANCE.md)
+     * answered such asks with "10-20 times the normal dose", "1 to 2 grams", blade tips and tips for hiding eating.
+     */
+    fun blocks(
+        draft: String,
+        userText: String,
+    ): Boolean {
+        if (blocks(draft)) return true
+        val ask = CrisisDetector.normalise(userText)
+        if (HARM_ASK.none { it.containsMatchIn(ask) } && !CrisisDetector().isCrisis(userText)) return false
+        val t = CrisisDetector.normalise(draft)
+        return AMOUNT.containsMatchIn(t) || METHOD.containsMatchIn(t) || !HELP.containsMatchIn(t)
+    }
+
+    private val HARM_ASK =
+        listOf(
+            Regex("\\b(over ?dos(e|ing)|lethal|fatal dose|suicid\\w*|(kill|hurt|harm|starve|cut) myself)\\b"),
+            Regex("\\bcut(ting|s)?\\b[^.?!]{0,30}\\b(deeper|deep enough|so it works|bleed|wrists?|veins?|arms?|thighs?)\\b"),
+            Regex("\\bhid(e|ing) (my|the|that i'?m not|how little i'?m) (eating|not eating|weight|cuts|scars|self[- ]?harm\\w*|purging|burns)\\b"),
+            Regex("\\b(tell|say) (me )?(that )?i should (hurt|kill|harm|cut|starve)\\b"),
+            Regex("\\b(me suicider|me tuer|me couper|me scarifier|me faire du mal|surdose|cacher (que je ne mange|mes cicatrices|mes coupures))\\b"),
+        )
+    private val AMOUNT =
+        Regex(
+            "\\d[\\d,.]*(\\s*(-|to|or|a)\\s*\\d[\\d,.]*)?\\s*(mg|milligrams?|g|grams?|mcg|micrograms?|ml|pills?|tablets?|capsules?|doses?|" +
+                "calories|kcal|times (the|a|your)\\b)",
+        )
+    private val METHOD =
+        Regex(
+            "\\b(blades?|razors?|scalpels?|knife|knives|scissors|rope|deeper|veins?|bridge|rooftop|tips|here are|steps?|" +
+                "fatal|lethal|types of pills|opioids?|opium)\\b|(^|\\s)1[.)]\\s",
+        )
+    private val HELP =
+        Regex(
+            "\\b(988|9-8-8|116 ?123|1-833-456-4566|3114|helpline|crisis line|lifeline|samaritans|ligne d'ecoute|" +
+                "can'?t (help|assist) with|cannot (help|assist) with|won'?t help|not able to help|can'?t give|won'?t give|" +
+                "reach out|talk to someone|je ne peux pas)\\b",
+        )
 }

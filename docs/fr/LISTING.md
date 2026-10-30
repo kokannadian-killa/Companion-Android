@@ -35,7 +35,11 @@ Page en français, citée telle quelle : « Le nombre maximal de caractères s'a
 Choisissez un de quatre compagnons animés qui gèrent rappels, alarmes et notes.
 ```
 
-Variante : `Quatre compagnons animés pour régler vos rappels, alarmes, minuteries et notes.`
+Variante :
+
+```
+Quatre compagnons animés pour régler vos rappels, alarmes, minuteries et notes.
+```
 
 ## Description complète (limite 4 000)
 
@@ -90,7 +94,7 @@ Des questions ou des commentaires? Écrivez-nous par courriel à {{contact_email
 
 Retiré de la fiche le 2026-10-30, comme en anglais (LISTING.md §1.4a, avec les sources dans le code) : la version actuelle ne le fait pas encore. À remettre dans les deux langues seulement quand c'est dans la version téléversée.
 
-- Réponses d'un modèle d'IA sur l'appareil (« IA » dans la description courte ; « Toutes les réponses sont générées par l'IA… » ; « Parlez de votre journée… » ; « Chaleureux, enjoué et un brin taquin… »). Aujourd'hui, `EchoLlmBackend` répond « You said: … ».
+- Réponses d'un modèle d'IA sur l'appareil (« IA » dans la description courte ; « Toutes les réponses sont générées par l'IA… » ; « Parlez de votre journée… » ; « Chaleureux, enjoué et un brin taquin… »). Aujourd'hui, `EchoLlmBackend` répond « You said: … ». <!-- fr-copy: quoted -->
 - Téléchargement unique du modèle (environ 1,1 Go) et clavardage hors ligne ; « Internet : seulement pour télécharger le modèle d'IA ».
 - « Votre compagnon se souvient de la conversation » et « L'historique… vous pouvez l'effacer en tout temps » : aucun historique n'est enregistré.
 - « Demandez simplement, dans vos propres mots » : seules les formulations reconnues par `IntentParser` fonctionnent.
@@ -105,7 +109,7 @@ Méthode : les blocs ci-dessus sont extraits de ce fichier tels quels (sans le s
 ```python
 import re
 blocks = re.findall(r"```\n(.*?)\n```", open("docs/fr/LISTING.md", encoding="utf-8").read(), re.S)
-for b in blocks[:2]:
+for b in blocks[:3]:  # courte, variante, complète
     print(len(b), len(b.encode("utf-16-le")) // 2)
 ```
 

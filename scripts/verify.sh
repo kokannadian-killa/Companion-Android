@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Local merge gate while GitHub Actions is unavailable.
 # First the doc links gate (scripts/check-doc-links.sh --self-test, then the real check: relative links and #anchors in
-# docs/ and README.md). It runs before the lock and Gradle and fails fast: a broken doc link prints the summary and
-# exits 1 without building (skipped with --tests-only, like the other release gates).
+# docs/ and README.md) and the FR copy gate (scripts/check-fr-copy.sh --self-test, then the real check: French overclaims
+# and listing words in docs/fr and values-fr*/strings*.xml) and the EN copy gate (scripts/check-en-copy.sh, same shape:
+# ReleaseCopyCheckTest's banned phrases in the public EN docs). All run before the lock and Gradle and fail fast: a failure
+# prints the summary and exits 1 without building (skipped with --tests-only, like the other release gates).
 # Then it runs `./gradlew assembleDebug test lintDebug :app:lintPlayDebug spotlessCheck` with its own build dir and 2 workers
 # (--continue, so one failure doesn't hide the others), then the permissions gate (scripts/check-permissions.sh,
 # merged manifest vs docs/DATA_SAFETY.md), the public pages gate (scripts/check-site.sh, site/ vs docs), the bundled
@@ -77,7 +79,8 @@ DIRTY=""; [[ -n "$(git status --porcelain 2>/dev/null)" ]] && DIRTY=" (uncommitt
 # Doc links gate: every relative Markdown link and #anchor in docs/ and README.md must resolve. Runs before the lock
 # and Gradle (no build needed, takes seconds) and fails fast, so a broken link never waits for or costs a full build.
 if [[ $TESTS_ONLY -eq 1 ]]; then
-  DOCLINK_RC=0; DOCLINK_LINE="skipped (--tests-only)"
+  DOCLINK_RC=0; DOCLINK_LINE="skipped (--tests-only)"; FRCOPY_RC=0; FRCOPY_LINE="skipped (--tests-only)"
+  ENCOPY_RC=0; ENCOPY_LINE="skipped (--tests-only)"
 else
 # The checker's own self-test first (temp fixtures with good and bad links, anchors and skipped code/comments).
 DOCLINK_SELF_OUT="$("$ROOT/scripts/check-doc-links.sh" --self-test 2>&1)"; DOCLINK_SELF_RC=$?
@@ -91,18 +94,46 @@ if [[ $DOCLINK_SELF_RC -ne 0 ]]; then
   DOCLINK_RC=1
   DOCLINK_OUT+=$'\n\n'"$(printf '%s\n' "$DOCLINK_SELF_OUT" | grep -v '^ok  ')"
 fi
-if [[ $DOCLINK_RC -ne 0 ]]; then
+# FR copy gate, same shape: French overclaims and listing words in docs/fr and values-fr*/strings*.xml (self-test first).
+FRCOPY_SELF_OUT="$("$ROOT/scripts/check-fr-copy.sh" --self-test 2>&1)"; FRCOPY_SELF_RC=$?
+FRCOPY_SELF_LINE="$(printf '%s\n' "$FRCOPY_SELF_OUT" | sed -n 's/^RESULT: //p' | tail -1)"
+[[ -z "$FRCOPY_SELF_LINE" ]] && FRCOPY_SELF_LINE="❌ self-test produced no result (exit $FRCOPY_SELF_RC)"
+FRCOPY_OUT="$("$ROOT/scripts/check-fr-copy.sh" 2>&1)"; FRCOPY_RC=$?
+FRCOPY_LINE="$(printf '%s\n' "$FRCOPY_OUT" | sed -n 's/^RESULT: //p' | tail -1)"
+[[ -z "$FRCOPY_LINE" ]] && FRCOPY_LINE="❌ check-fr-copy.sh produced no result (exit $FRCOPY_RC)"
+FRCOPY_LINE+="; $FRCOPY_SELF_LINE"
+if [[ $FRCOPY_SELF_RC -ne 0 ]]; then
+  FRCOPY_RC=1
+  FRCOPY_OUT+=$'\n\n'"$(printf '%s\n' "$FRCOPY_SELF_OUT" | grep -v '^ok  ')"
+fi
+# EN copy gate, same shape: ReleaseCopyCheckTest's banned phrases and LISTING §1.6 words in the public EN docs.
+ENCOPY_SELF_OUT="$("$ROOT/scripts/check-en-copy.sh" --self-test 2>&1)"; ENCOPY_SELF_RC=$?
+ENCOPY_SELF_LINE="$(printf '%s\n' "$ENCOPY_SELF_OUT" | sed -n 's/^RESULT: //p' | tail -1)"
+[[ -z "$ENCOPY_SELF_LINE" ]] && ENCOPY_SELF_LINE="❌ self-test produced no result (exit $ENCOPY_SELF_RC)"
+ENCOPY_OUT="$("$ROOT/scripts/check-en-copy.sh" 2>&1)"; ENCOPY_RC=$?
+ENCOPY_LINE="$(printf '%s\n' "$ENCOPY_OUT" | sed -n 's/^RESULT: //p' | tail -1)"
+[[ -z "$ENCOPY_LINE" ]] && ENCOPY_LINE="❌ check-en-copy.sh produced no result (exit $ENCOPY_RC)"
+ENCOPY_LINE+="; $ENCOPY_SELF_LINE"
+if [[ $ENCOPY_SELF_RC -ne 0 ]]; then
+  ENCOPY_RC=1
+  ENCOPY_OUT+=$'\n\n'"$(printf '%s\n' "$ENCOPY_SELF_OUT" | grep -v '^ok  ')"
+fi
+if [[ $DOCLINK_RC -ne 0 || $FRCOPY_RC -ne 0 || $ENCOPY_RC -ne 0 ]]; then
   SUMMARY="$(cat <<MD
-### verify.sh: ❌ FAIL (doc links; Gradle not run)
+### verify.sh: ❌ FAIL (doc gates; Gradle not run)
 
 | | |
 |---|---|
 | Commit | \`$SHA\` on \`$BRANCH\`$DIRTY |
-| Gradle | not run: the doc links gate failed first (fix the links, then rerun) |
+| Gradle | not run: a doc gate failed first (fix it, then rerun) |
 | Doc links | $DOCLINK_LINE |
+| FR copy | $FRCOPY_LINE |
+| EN copy | $ENCOPY_LINE |
 MD
 )"
-  SUMMARY+=$'\n\n<details><summary>Doc links (scripts/check-doc-links.sh)</summary>\n\n```\n'"$(printf '%s\n' "$DOCLINK_OUT" | head -60)"$'\n```\n</details>'
+  [[ $DOCLINK_RC -ne 0 ]] && SUMMARY+=$'\n\n<details><summary>Doc links (scripts/check-doc-links.sh)</summary>\n\n```\n'"$(printf '%s\n' "$DOCLINK_OUT" | head -60)"$'\n```\n</details>'
+  [[ $FRCOPY_RC -ne 0 ]] && SUMMARY+=$'\n\n<details><summary>FR copy (scripts/check-fr-copy.sh)</summary>\n\n```\n'"$(printf '%s\n' "$FRCOPY_OUT" | head -60)"$'\n```\n</details>'
+  [[ $ENCOPY_RC -ne 0 ]] && SUMMARY+=$'\n\n<details><summary>EN copy (scripts/check-en-copy.sh)</summary>\n\n```\n'"$(printf '%s\n' "$ENCOPY_OUT" | head -60)"$'\n```\n</details>'
   echo "$SUMMARY"
   [[ -n "$OUT" ]] && echo "$SUMMARY" > "$OUT"
   exit 1
@@ -201,7 +232,7 @@ APK="$(find "$BUILD_ROOT" \( -path '*outputs/apk/play/debug/*.apk' -o -path '*ou
 APK_LINE="none produced"
 if [[ -n "$APK" ]]; then
   APK_BYTES="$(stat -c %s "$APK" 2>/dev/null || wc -c < "$APK")"
-  APK_LINE="\`${APK#"$ROOT"/}\` ($(du -h "$APK" | cut -f1); ${APK_BYTES} bytes, $(awk -v b="$APK_BYTES" 'BEGIN { printf "%.1f", b / 1048576 }') MB)"
+  APK_LINE="\`${APK#"$ROOT"/}\` ($(du -h "$APK" | cut -f1); ${APK_BYTES} bytes, $(awk -v b="$APK_BYTES" 'BEGIN { printf "%.1f", b / 1048576 }') MiB)"
 fi
 [[ $TESTS_ONLY -eq 1 ]] && APK_LINE="not built (--tests-only)"
 
@@ -227,7 +258,7 @@ if [[ $FAST -eq 0 ]]; then
       h="${x%.xml}.html"; m="${x#"$BUILD_ROOT"/}"; m="${m%%/reports/*}"
       if grep -qE 'severity="(Error|Fatal)"' "$x"; then LINT_DETAILS+=$'\n'"- :$m lint report: \`${h#"$ROOT"/}\`"; fi
     done
-    [[ -z "$LINT_DETAILS" ]] && LINT_DETAILS=$'\n'"- Lint HTML reports: \`${BUILD_ROOT#"$ROOT"/}/<module>/reports/lint-results-debug.html\` (app: \`lint-results-playDebug.html\`)\`"
+    [[ -z "$LINT_DETAILS" ]] && LINT_DETAILS=$'\n'"- Lint HTML reports: \`${BUILD_ROOT#"$ROOT"/}/<module>/reports/lint-results-debug.html\` (app: \`lint-results-playDebug.html\`)"
   fi
 fi
 
@@ -277,7 +308,7 @@ else
   FMT_LINE="⚠️ not run (see log)"
 fi
 
-if [[ $RC -eq 0 && $FAILED -eq 0 && $PERM_RC -eq 0 && $SITE_RC -eq 0 && $NOTICE_RC -eq 0 && $STEPREF_RC -eq 0 && $DOCLINK_RC -eq 0 ]]; then RESULT="✅ PASS"; else RESULT="❌ FAIL"; fi
+if [[ $RC -eq 0 && $FAILED -eq 0 && $PERM_RC -eq 0 && $SITE_RC -eq 0 && $NOTICE_RC -eq 0 && $STEPREF_RC -eq 0 && $DOCLINK_RC -eq 0 && $FRCOPY_RC -eq 0 && $ENCOPY_RC -eq 0 ]]; then RESULT="✅ PASS"; else RESULT="❌ FAIL"; fi
 
 SUMMARY="$(cat <<MD
 ### verify.sh: $RESULT
@@ -293,6 +324,8 @@ SUMMARY="$(cat <<MD
 | Bundled notices | $NOTICE_LINE |
 | Step refs | $STEPREF_LINE |
 | Doc links | $DOCLINK_LINE |
+| FR copy | $FRCOPY_LINE |
+| EN copy | $ENCOPY_LINE |
 | Format | $FMT_LINE |
 | Debug APK | $APK_LINE |
 MD

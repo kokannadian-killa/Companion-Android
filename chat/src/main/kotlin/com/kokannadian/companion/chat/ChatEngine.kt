@@ -47,7 +47,12 @@ class SimpleChatEngine(
 
 /** Offline placeholder backend so the app runs before a real model is wired in. */
 class EchoLlmBackend : LlmBackend {
-    override val id = "echo"
+    override val id = ID
+
+    companion object {
+        /** [LlmBackend.id] of the placeholder; the controller uses it to keep its fixed copy from claiming a model. */
+        const val ID = "echo"
+    }
 
     override suspend fun complete(
         messages: List<ChatMessage>,
