@@ -50,5 +50,5 @@ object PermissionCopy {
 
     // ---- calendar (no permission: add_calendar_event opens the calendar app's own insert screen) ----
     const val ROW_CALENDAR = "Calendar"
-    const val CALENDAR_WHY = "So I can add events you ask for"
+    const val CALENDAR_WHY = "So I can open your calendar with the event filled in for you to save"
 }
