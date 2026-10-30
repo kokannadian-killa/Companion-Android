@@ -72,7 +72,7 @@ and cut to 60 chars. Unparseable args fall back to a generic line (never throws)
 | `set_reminder` | `set a reminder "call mom" for 6:00 PM today` / `… in 2 minutes`, plus `, every day` |
 | `set_alarm` | `set an alarm for 5:30 PM ("gym")` |
 | `start_timer` | `start a timer for 10 minutes` |
-| `add_calendar_event` | `add "Dentist" to your calendar at 3:00 PM tomorrow` |
+| `add_calendar_event` | `open your calendar with "Dentist" filled in for 3:00 PM tomorrow` |
 | `create_note` | `save a note "Groceries"` (or the body when there is no title) |
 | `open_app` | `open "Spotify"` |
 | `cancel_reminder` | `cancel your reminder "call mom" at 6:00 PM today` (resolved from the store when the card is built) |

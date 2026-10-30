@@ -76,9 +76,10 @@ class AddCalendarEventTool(
     // allowsAutoApprove stays false: calendar writes always ask (ToolNames.NEVER_AUTO_APPROVE).
 
     override fun approvalSummary(argsJson: String): String =
-        summaryOr("add an event to your calendar") {
+        // "open … filled in", never "add": ACTION_INSERT only opens the calendar app; the user taps Save there.
+        summaryOr("open your calendar with the event filled in") {
             val a = CalendarEventArgs.parse(argsJson, clock)
-            "add ${quoteForCard(a.title)} to your calendar at ${ReminderTime.describe(a.start, clock.instant(), clock.zone)}"
+            "open your calendar with ${quoteForCard(a.title)} filled in for ${ReminderTime.describe(a.start, clock.instant(), clock.zone)}"
         }
 
     override val parametersJsonSchema =
