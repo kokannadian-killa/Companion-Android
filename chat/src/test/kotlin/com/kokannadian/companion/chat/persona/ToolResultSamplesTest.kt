@@ -1,5 +1,8 @@
 package com.kokannadian.companion.chat.persona
 
+import com.kokannadian.companion.core.text.CalendarText
+import com.kokannadian.companion.core.tools.ToolNames
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -12,7 +15,12 @@ class ToolResultSamplesTest {
 
     @Test fun `sample messages match the real tool templates`() {
         val calendar = src("AddCalendarEventTool.kt")
-        assertTrue(calendar.contains("\"Opened your calendar with \\\"\${a.title}\\\" at \$whenText filled in. Tap Save to keep it.\""))
+        // The calendar result line lives in core's CalendarText (shared with the card summary and Maya's prompt).
+        assertTrue(calendar.contains("CalendarText.result(a.title, whenText(a), a.location)"))
+        assertEquals(
+            CalendarText.result("Dentist", "3:00 PM tomorrow", null),
+            ToolResultSamples.ok(ToolNames.ADD_CALENDAR_EVENT).message,
+        )
         assertTrue(src("ClockTools.kt").contains("\"Alarm set for \$time\""))
         assertTrue(src("ClockTools.kt").contains("\"Started \${TimerText.aTimer(a.seconds.toLong())}\""))
         assertTrue(src("CreateNoteTool.kt").contains("\"Saved your note\""))
@@ -27,6 +35,6 @@ class ToolResultSamplesTest {
     @Test fun `calendar tool really only opens the insert screen`() {
         val calendar = src("AddCalendarEventTool.kt")
         assertTrue(calendar.contains("ACTION_INSERT") || calendar.contains("Intent.ACTION_INSERT"))
-        assertTrue(calendar.contains("Tap Save to keep it."))
+        assertTrue(CalendarText.result("Dentist", "3:00 PM tomorrow", null).endsWith("Tap Save to keep it."))
     }
 }

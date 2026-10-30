@@ -26,7 +26,7 @@ object ToolResultSamples {
             ToolNames.SET_ALARM to ToolResult.success("Alarm set for 7:30 AM (gym)."),
             ToolNames.START_TIMER to ToolResult.success("Started a 10-minute timer (pasta)."),
             ToolNames.ADD_CALENDAR_EVENT to
-                ToolResult.success("Opened your calendar with \"Dentist\" at 3:00 PM tomorrow filled in. Tap Save to keep it."),
+                ToolResult.success("Opened your calendar with \"Dentist\" filled in for 3:00 PM tomorrow. Tap Save to keep it."),
             ToolNames.CREATE_NOTE to ToolResult.success("Saved your note \"Gift ideas\"."),
             ToolNames.OPEN_APP to ToolResult.success("Opening Spotify."),
             ToolNames.GET_APP to ToolResult.success("Opened the Play Store page for Spotify."),
