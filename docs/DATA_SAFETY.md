@@ -91,6 +91,17 @@ Reminder notifications are posted by the app itself through Android's notificati
 - If a reviewer disagrees, the fallback is to declare **Location › Approximate location: Shared, optional, App functionality, ephemeral**.
 - Hosting the model ourselves wouldn't change this.
 
+## 5b. Piper voice downloads (PR #37, **[PENDING #37]**: not in `main` yet)
+
+PR #37 adds optional Piper voices (63–114 MB each) plus a CMUdict pronunciation dictionary (3.6 MB). Details, URLs and pins: PRIVACY.md A.7.
+- They're user-approved HTTPS GETs: the user taps **Download**, then confirms a dialog showing size, source and licence. The approval is enforced in code (single-use `ApprovedDownload`).
+- Hosts: **Hugging Face** (`huggingface.co`, redirected to its CDN `us.aws.cdn.hf.co` or to `huggingface.co/api/resolve-cache/…`) for the voices, and **GitHub** (`raw.githubusercontent.com`) for CMUdict.
+- The request carries no user data: no chat text, settings, account or identifiers. The only added header is `Range` when resuming. The hosts see the IP and the default Android User-Agent, inherent to any HTTP request (as in §5).
+- The downloaded files are public voice data, checked against a pinned SHA-256 and stored app-private in `noBackupFilesDir`. Nothing about the user is uploaded.
+- **Answer: not collection or sharing, so no form change.** The reasoning is the same as §5: the app transmits nothing off the device beyond the request itself, so nothing is "collected"; and since we collect nothing, nothing is "shared" with a third party. Adding a second host (GitHub) doesn't change that. Speech synthesis runs on the device, so reply text never leaves it.
+- Same **[UNVERIFIED]** caveat and fallback as §5 (Approximate location: Shared, optional, App functionality, ephemeral) if a reviewer reads host-side IP logging differently.
+- Re-check after #37 merges: if the downloader starts sending anything else (e.g. an identifier or a custom header with user info), revisit this.
+
 ## 5a. Permissions added by PR #21
 
 Per DS help, *"You do not need to declare collection or sharing unless data is actually collected and/or shared."* None of the four new permissions transmits data:
@@ -105,6 +116,7 @@ So **no Data safety change**. They still have to be justified under Play's permi
 
 - Adding any SDK (analytics, crash reporting, ads, Firebase, Play Integrity, etc.), a direct HTTPS report submit (REPORTING.md §1 fallback), cloud STT or TTS of our own, or accounts.
 - Changing the "Allow online speech recognition" default (`allow_online_recognition`) to on, or removing the setting: no form change under our reading, but it does change privacy policy §1.
+- Making voice or model downloads automatic, or sending anything with them beyond the file request (e.g. an install ID, usage stats or a custom header with user info). A cloud TTS voice would also change the answers.
 - Changing report contents (REPORTING.md §3). Keep §3 of this file in sync.
 - Syncing or backing up reminders or notes to any server (including adding cloud backup), sending the installed-apps list to a server, or using a cloud model that receives reminder or note text.
 
@@ -114,7 +126,7 @@ So **no Data safety change**. They still have to be justified under Play's permi
 2. **Encryption-in-transit badge** for email: depends on the mail providers. Recommend **No** unless confirmed.
 3. **Email address** and **app-version diagnostics** inside reports: declared cautiously.
 4. **Opt-in online speech recognition audio** ("Allow online speech recognition", off by default): not declared, because it's sent by a system service rather than our app or its SDKs, and only after the user opts in.
-5. **IP and User-Agent at the download host:** not declared (§5).
+5. **IP and User-Agent at the download hosts** (Hugging Face for the model and voices, GitHub for CMUdict, PR #37): not declared (§5, §5b).
 6. `RECORD_AUDIO` and `INTERNET` are declared but unused in the current build. That's fine for Data safety ("permission but does not actually collect"), but Play's permissions policy expects permissions to be used. Wire push-to-talk or drop the permission before production.
 7. **On-device hand-offs** (clock, calendar, Play Store): treated as user-initiated, not sharing (§3a).
 8. **Unused permissions, PR #21:** `POST_NOTIFICATIONS` and `SCHEDULE_EXACT_ALARM` are declared, but nothing requests them yet (`StubPermissionRequester`). Wire them up before production (PRIVACY.md Part C, fix 4).

@@ -285,6 +285,7 @@ The screenshots are **mock compositions with placeholder copy and no app name**.
 | 6 | **App name** | **Rascalette** (then Glintkin, then Fizzimp), from the §2.2 knockout screen. Mellowby and Wispwell are dropped (§2.1). Next: a professional CA/US clearance, then set the final `applicationId` and re-render the Play art. Buy no domain until it's cleared |
 | 7 | **Price model** | **Free + trial → US$9.99 one-time unlock** |
 | 8 | **Trial size** | 3 days or ~50 messages, full features |
+| 8a | **Trial start (OPEN for Ko)**: when should the 3 days start? | **Open.** Today the trial starts at **first launch**, during onboarding: `MainActivity` registers the licensing `resumeObserver`, and the first `ON_RESUME` calls `checkpoint()`, which sets `startWallMillis` (`TrialAccounting.advance`). It does **not** wait for the first message. Choose: keep first launch, or start at the first message sent. Decide together with row 8 |
 | 9 | **Store** | **Google Play** first; Gumroad later if people ask |
 | 10 | **Play account type:** personal (12-tester closed test) or organization | Personal is fine. Line up 12 testers now so the 14 days can start early |
 | 11 | **Rating target** | Teen / PG-13, as CONTENT_POLICY says. Confirm with the IARC questionnaire |
