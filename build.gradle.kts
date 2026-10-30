@@ -49,15 +49,37 @@ subprojects {
 }
 
 // ---- Kotlin style: Spotless + ktlint (rules tuned in .editorconfig) ----
+// Spotless formats only Kotlin (*.kt) and Gradle Kotlin DSL (*.gradle.kts) in every module. Never touched:
+// C++/JNI (src/main/cpp/**, *.cpp, *.h, CMakeLists.txt), vendored/third-party code, and build outputs
+// (including CMake's .cxx and externalNativeBuild dirs).
+val spotlessExcludes =
+    listOf(
+        "**/build/**",
+        ".verify-build/**",
+        "**/.gradle/**",
+        "build-*/**",
+        "**/.cxx/**",
+        "**/externalNativeBuild/**",
+        "**/src/main/cpp/**",
+        "**/*.cpp",
+        "**/*.h",
+        "**/*.hpp",
+        "**/CMakeLists.txt",
+        "**/third_party/**",
+        "**/third-party/**",
+        "**/vendor/**",
+        "**/vendored/**",
+    )
+
 spotless {
     kotlin {
         target("**/*.kt")
-        targetExclude("**/build/**", ".verify-build/**", "**/.gradle/**", "build-*/**")
+        targetExclude(spotlessExcludes)
         ktlint(libs.versions.ktlint.get())
     }
     kotlinGradle {
         target("**/*.gradle.kts")
-        targetExclude("**/build/**", ".verify-build/**", "**/.gradle/**", "build-*/**")
+        targetExclude(spotlessExcludes)
         ktlint(libs.versions.ktlint.get())
     }
 }
