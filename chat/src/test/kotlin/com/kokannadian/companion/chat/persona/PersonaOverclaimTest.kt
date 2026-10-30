@@ -65,9 +65,17 @@ class PersonaOverclaimTest {
             "Reminder notifications are switched off for this app in Settings, so I can't show reminders. Nothing was saved. " +
                 "Switch on the Reminders notifications and ask me again.",
         ).forEach { message -> assertFalse(message, PersonaLines.overclaims(ToolOutcome.NEEDS_PERMISSION, line, message)) }
-        // The retry only happens if they come back within the approval window: no open-ended "I'll finish once they're on".
+        // The retry only happens inside the approval window, so the only "I'll finish" allowed is the one tied to it.
+        val window = "If you do it in the next couple of minutes, I'll finish up then"
+        assertEquals(line, 1, Regex(Regex.escape(window)).findAll(line).count())
         val openEndedPromise = Regex("""(?i)\bI(?:'ll| will) (?:finish|do it|set it|save it|sort it)|\bonce they're on\b|\bwhenever\b""")
-        assertFalse(line, openEndedPromise.containsMatchIn(line))
-        assertTrue(line, line.contains("within a couple of minutes") && line.contains("ask me again"))
+        assertFalse(line, openEndedPromise.containsMatchIn(line.replace(window, "")))
+        // It doesn't tell them to ask again before the window ends: the one re-ask comes after it, as "after that".
+        val reAsk = Regex("""(?i)\b(?:ask|tell) me (?:again|later)|\btry again\b|\bsay it again\b""")
+        assertEquals(line, 1, reAsk.findAll(line).count())
+        assertTrue(line, reAsk.find(line)!!.range.first > line.indexOf(window) + window.length)
+        assertTrue(line, line.endsWith("; after that, just ask me again."))
+        // R17 (StoreComplianceTest): no "come back" pressure.
+        assertFalse(line, Regex("(?i)\\bcome back\\b").containsMatchIn(line))
     }
 }

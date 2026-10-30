@@ -57,7 +57,8 @@ class PersonaLines(
          */
         const val NOTIFICATIONS_OFF_PROMPT =
             "Notifications are switched off for this app, so your reminder couldn't pop up and I haven't saved it. " +
-                "Tap Open settings and turn them on, then come back within a couple of minutes, or just ask me again."
+                "Tap Open settings and turn them on. If you do it in the next couple of minutes, I'll finish up then; " +
+                "after that, just ask me again."
 
         /** The card when only the Reminders channel is switched off (the app's notifications are on). Placeholder wording. */
         const val REMINDERS_CHANNEL_OFF =
