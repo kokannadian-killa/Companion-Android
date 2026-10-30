@@ -97,7 +97,7 @@ Java_com_kokannadian_companion_chat_llm_LlamaNative_nativeLoad(JNIEnv *env, jobj
 
     llama_model_params mp = llama_model_default_params();
     mp.n_gpu_layers = 0;  // CPU only for v1
-    mp.use_mmap = use_mmap;
+    mp.load_mode = use_mmap ? LLAMA_LOAD_MODE_MMAP : LLAMA_LOAD_MODE_NONE;  // b11887: load_mode replaced use_mmap
     llama_model *model = llama_model_load_from_file(path.c_str(), mp);
     if (!model) { LOGE("failed to load model"); return 0; }
 

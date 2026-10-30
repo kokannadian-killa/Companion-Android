@@ -9,8 +9,12 @@ import com.kokannadian.companion.chat.safety.KeywordReplySafety
 import com.kokannadian.companion.chat.safety.ReplySafety
 import com.kokannadian.companion.chat.safety.SafetyVerdict
 import com.kokannadian.companion.core.avatar.AvatarState
+import com.kokannadian.companion.core.avatar.WAVE_GREETING_MS
 import com.kokannadian.companion.core.llm.ChatMessage
 import com.kokannadian.companion.core.llm.LlmBackend
+import com.kokannadian.companion.core.permissions.CompanionPermission
+import com.kokannadian.companion.core.permissions.PermissionRequester
+import com.kokannadian.companion.core.permissions.PermissionStatus
 import com.kokannadian.companion.core.tools.Approval
 import com.kokannadian.companion.core.tools.ApprovalErrors
 import com.kokannadian.companion.core.tools.ApprovalRequest
@@ -41,9 +45,10 @@ sealed interface PendingAction {
     val prompt: String
 
     /**
-     * The registry refused to run a gated tool without approval: show the approval card ([prompt] /
-     * [request].summary, Allow / Deny), then call [ChatController.respondToConfirmation]. A typed or spoken "yes"
-     * counts only while this card is pending. After [ApprovalRequest.expiresAtMillis] it counts as denied
+     * Approval card: the [ToolRegistry] refused to run a gated tool without approval and returned [request].
+     * Show [prompt] (Maya asking, e.g. "Want me to set an alarm for 6:00 AM? Tap Allow.") with Allow/Deny, then
+     * call [ChatController.respondToConfirmation]. A typed "yes"/"allow" counts only while this card is pending.
+     * Nothing has happened yet. After [ApprovalRequest.expiresAtMillis] it counts as denied
      * (call [ChatController.expirePendingIfStale] when the timer runs out).
      */
     data class Confirm(
@@ -61,6 +66,8 @@ sealed interface PendingAction {
         override val prompt: String,
         /** Set when the user already approved this call; the retry after the grant reuses that approval. */
         val request: ApprovalRequest? = null,
+        /** Permissions already requested for this same call (bounds the re-dispatch chain). */
+        val asked: Set<String> = emptySet(),
     ) : PendingAction
 }
 
@@ -77,9 +84,16 @@ data class ChatUiState(
  * Chat state machine for the UI: deterministic intent parser first, LLM fallback second, every reply
  * through [ReplySafety], then streamed to the screen.
  *
- * Avatar: THINKING while a reply is being generated (intent parsing, tool call, LLM), TALKING while the
- * reviewed reply streams into its bubble, CELEBRATE when a tool returned ok (held for [celebrateMs]),
- * otherwise back to IDLE.
+ * Avatar: WAVE on [greet] (app open), THINKING while a reply is being generated (intent parsing, tool
+ * call, LLM), TALKING while the reviewed reply streams into its bubble, then CELEBRATE when a tool
+ * returned ok or CONCERNED when a tool failed / a permission was denied (each held for [reactionMs]),
+ * and finally [restingState] (IDLE, or SLEEPY at night / after a long pause; see core AvatarMoods).
+ *
+ * Approvals: a tool with requiresConfirmation never runs until the user taps Allow (or types yes/allow);
+ * Deny records "User cancelled", answers gently (no guilt), and shows CONCERNED briefly. Maya never
+ * claims an action happened unless that tool's [ToolResult] came back ok=true in the same turn: success
+ * lines are only picked from an ok result, and any other draft (LLM text included) that reads like a
+ * completed action ("I've set your alarm") is replaced by [PersonaLines.notDoneYet] (see [ActionClaims]).
  *
  * Safety: the draft is reviewed with the current user turn; a recent-turns window can only escalate to
  * Refuse/Support (strongest verdict wins). Support keeps [ChatUiState.supportMode] on for
@@ -93,11 +107,15 @@ class ChatController(
     private val lines: PersonaLines = PersonaLines(),
     systemPrompt: String = Persona.systemPrompt,
     private val streamChunkDelayMs: Long = 25,
-    private val celebrateMs: Long = 1_500,
+    private val reactionMs: Long = 1_500,
+    /** Where the avatar settles when nothing is happening; the app passes core's restingState(...). */
+    private val restingState: () -> AvatarState = { AvatarState.IDLE },
     private val supportTurns: Int = 6,
     private val onAvatarChange: (AvatarState) -> Unit = {},
     /** Epoch millis, for approval-card expiry. Injectable for tests. */
     private val clock: () -> Long = System::currentTimeMillis,
+    /** Asks Android for a tool's missing permission (Actions' real one, or the app's stub); null = the UI asks. */
+    private val permissionRequester: PermissionRequester? = null,
 ) : ChatEngine {
     private val _state = MutableStateFlow(ChatUiState())
     val state: StateFlow<ChatUiState> = _state.asStateFlow()
@@ -111,12 +129,37 @@ class ChatController(
     private var nextId = 1L
     private val lock = Mutex()
 
+    /** Tool + exact args of a card that expired, offered again once ("want me to ask again?"). */
+    private var reOffer: Pair<String, String>? = null
+
+    private enum class Outcome { NONE, TOOL_OK, TOOL_FAILED, DECLINED }
+
     private data class Draft(
         val text: String,
-        val toolOk: Boolean = false,
+        val outcome: Outcome = Outcome.NONE,
     )
 
     // ---- public API ----------------------------------------------------------------------------
+
+    /** App opened: WAVE for [greetMs], then settle into [restingState]. */
+    suspend fun greet(greetMs: Long = WAVE_GREETING_MS) {
+        setAvatar(AvatarState.WAVE)
+        delay(greetMs)
+        if (!_state.value.busy) setAvatar(restingState())
+    }
+
+    /** Re-evaluate the resting pose (e.g. IDLE -> SLEEPY after a long pause); no-op while a turn is running. */
+    fun refreshResting() {
+        val s = _state.value
+        val reacting = s.avatar == AvatarState.CELEBRATE || s.avatar == AvatarState.CONCERNED || s.avatar == AvatarState.WAVE
+        if (!s.busy && !reacting) setAvatar(restingState())
+    }
+
+    /** Swap the persona prompt (e.g. after the user renames her); history is kept. */
+    fun updateSystemPrompt(prompt: String) =
+        synchronized(messages) {
+            messages[0] = ChatMessage(ChatMessage.Role.SYSTEM, prompt)
+        }
 
     /** Handle one typed message; returns the final (safety-reviewed) reply text. */
     override suspend fun send(userText: String): String =
@@ -126,6 +169,17 @@ class ChatController(
             addBubble(fromUser = true, text = text)
             record(ChatMessage(ChatMessage.Role.USER, text))
             rememberTurn(text)
+
+            // "Yes" to "want me to ask again?" after an expired card: a fresh card, never the old approval.
+            val offer = reOffer
+            reOffer = null
+            if (offer != null && _state.value.pending == null) {
+                when (yesNo(text)) {
+                    true -> return@withLock runTurn(text) { runTool(offer.first, offer.second) }
+                    false -> return@withLock runTurn(text) { Draft(lines.cancelled(variant), Outcome.DECLINED) }
+                    null -> Unit
+                }
+            }
 
             // A typed yes/no answers a pending confirmation; anything else cancels it.
             val pending = _state.value.pending
@@ -139,7 +193,7 @@ class ChatController(
             runTurn(text) { draftFor(text) }
         }
 
-    /** User tapped Yes/No on a [PendingAction.Confirm]. */
+    /** User tapped Allow ([accept]=true) or Deny on a [PendingAction.Confirm] approval card. */
     suspend fun respondToConfirmation(accept: Boolean): String =
         lock.withLock {
             val p = _state.value.pending as? PendingAction.Confirm ?: return@withLock ""
@@ -158,28 +212,120 @@ class ChatController(
             runTurn("") { expired(p, req) }
         }
 
-    /** Result of the Android permission request for a [PendingAction.Permission]; retries the tool once if granted. */
+    /**
+     * The user answered an Android permission prompt raised by [PendingAction.Permission] (the UI asked the
+     * system itself). Prefer [allowPermission] when a real [permissionRequester] is wired in.
+     *
+     * Granted: the pending call is re-dispatched automatically with a fresh [Approval] for the same request
+     * (the registry re-arms it after a needsPermission stop), so nothing runs that the user didn't approve. If the
+     * registry wants a new card (expired, or the call was never approved), Maya asks again instead of running it.
+     * If the retry asks for another permission it hasn't asked for yet (set_reminder: notifications, then exact
+     * alarms), that is requested next, up to [MAX_PERMISSION_STEPS].
+     *
+     * Denied: nothing runs ("Permission denied", CONCERNED, no success claim).
+     */
     suspend fun onPermissionResult(granted: Boolean): String =
         lock.withLock {
             val p = _state.value.pending as? PendingAction.Permission ?: return@withLock ""
             setPending(null)
+            runTurn("") { permissionAnswered(p, granted) }
+        }
+
+    /** Whether a [PermissionRequester] is wired in, so the UI should call [allowPermission] on the card's Allow. */
+    val hasPermissionRequester: Boolean get() = permissionRequester != null
+
+    /**
+     * The user tapped Allow on a [PendingAction.Permission] card: ask [permissionRequester] (system dialog or the
+     * exact-alarm settings page), then continue as [onPermissionResult]. GRANTED / NOT_REQUIRED count as granted.
+     */
+    suspend fun allowPermission(): String =
+        lock.withLock {
+            val p = _state.value.pending as? PendingAction.Permission ?: return@withLock ""
+            val requester = permissionRequester ?: return@withLock ""
+            setPending(null)
             runTurn("") {
-                if (!granted) {
-                    p.request?.let { tools.deny(it.id) }
-                    record(toolMessage(p.toolName, ToolResult.failure("Permission denied")))
-                    Draft(lines.permissionDenied())
-                } else {
-                    // The user's Allow on the card still covers this one retry (same request, same exact args).
-                    val r = dispatch(p.toolName, p.argsJson, p.request?.let { tools.approve(it.id) })
-                    p.request?.let { tools.deny(it.id) } // never leave it re-armable after the retry
-                    when {
-                        r.ok -> okDraft(p.toolName, p.argsJson, r)
-                        errorOf(r) == ApprovalErrors.EXPIRED -> Draft(lines.approvalExpired(p.request?.summary))
-                        else -> Draft(lines.failure(p.toolName, r.message, variant)) // no second permission loop
-                    }
-                }
+                val group = CompanionPermission.fromAndroidName(p.permission)
+                val status = if (group == null) PermissionStatus.UNKNOWN else requester.request(group)
+                permissionAnswered(p, status == PermissionStatus.GRANTED || status == PermissionStatus.NOT_REQUIRED)
             }
         }
+
+    private suspend fun permissionAnswered(
+        p: PendingAction.Permission,
+        granted: Boolean,
+    ): Draft {
+        if (!granted) {
+            p.request?.let { tools.deny(it.id) }
+            record(toolMessage(p.toolName, ToolResult.failure("Permission denied")))
+            return Draft(lines.permissionDenied(), Outcome.TOOL_FAILED)
+        }
+        // Approval reuse (Lead, on #27's registry): the approved call that stopped at needsPermission is re-dispatched
+        // ONCE after the grant with no second card. The registry re-armed the same request (same id, same exact args,
+        // still inside its 2-minute window), so approve(id) here is that one re-dispatch, not a new user approval. The
+        // registry itself refuses it as EXPIRED (window over) or MISMATCH (args changed). Null if never gated.
+        val approval = p.request?.let { tools.approve(it.id) }
+        if (p.request != null && approval == null) return reAsk(p.toolName, p.argsJson, p.request.summary)
+        val r = dispatch(p.toolName, p.argsJson, approval)
+        val asked = p.asked + p.permission
+        val next = r.needsPermission
+        return when {
+            r.ok -> okDraft(p.toolName, p.argsJson, r)
+            errorOf(r) == ApprovalErrors.EXPIRED -> reAsk(p.toolName, p.argsJson, p.request?.summary)
+            errorOf(r) == ApprovalErrors.MISMATCH || errorOf(r) == ApprovalErrors.INVALID -> freshCard(p)
+            r.approvalRequest != null -> confirmCard(p.toolName, p.argsJson, r.approvalRequest!!)
+            next != null && next !in asked && asked.size < MAX_PERMISSION_STEPS -> {
+                // The one approval-free retry is spent: a second retry needs a fresh Allow card after this grant, so
+                // drop the re-armed request (request = null -> the next dispatch gets a new card from the registry).
+                p.request?.let { tools.deny(it.id) }
+                val prompt = lines.permissionPrompt(next)
+                setPending(PendingAction.Permission(p.toolName, p.argsJson, next, prompt, null, asked))
+                Draft(prompt)
+            }
+            else -> {
+                p.request?.let { tools.deny(it.id) } // never leave it re-armable after the chain ends
+                Draft(lines.failure(p.toolName, r.message, variant), Outcome.TOOL_FAILED)
+            }
+        }
+    }
+
+    /**
+     * Approval ran out (2 minutes): it counts as a no and nothing ran. Maya says so and offers to ask again;
+     * a "yes" to that offer gets a brand-new card from the registry (never the old approval).
+     */
+    private fun reAsk(
+        name: String,
+        argsJson: String,
+        summary: String?,
+    ): Draft {
+        setPending(null)
+        record(toolMessage(name, ToolResult.failure("Approval expired after 2 minutes; nothing was done")))
+        reOffer = name to argsJson
+        return Draft(lines.approvalExpired(summary))
+    }
+
+    /** The re-armed approval no longer matches (args changed / already used): ask the registry for a brand-new card. */
+    private suspend fun freshCard(p: PendingAction.Permission): Draft {
+        val r = dispatch(p.toolName, p.argsJson, null)
+        val req = r.approvalRequest
+        return if (r.ok) {
+            okDraft(p.toolName, p.argsJson, r) // only if the user turned on "don't ask again" for it
+        } else if (req != null) {
+            confirmCard(p.toolName, p.argsJson, req)
+        } else {
+            setPending(null)
+            Draft(lines.failure(p.toolName, r.message, variant), Outcome.TOOL_FAILED)
+        }
+    }
+
+    private fun confirmCard(
+        name: String,
+        argsJson: String,
+        req: ApprovalRequest,
+    ): Draft {
+        val prompt = lines.confirmPrompt(name, argsJson, req.summary)
+        setPending(PendingAction.Confirm(name, argsJson, prompt, req))
+        return Draft(prompt)
+    }
 
     // ---- turn pipeline -------------------------------------------------------------------------
 
@@ -190,11 +336,11 @@ class ChatController(
         busy(true)
         setAvatar(AvatarState.THINKING)
         val final: String
-        val ok: Boolean
+        val reaction: AvatarState?
         try {
             // A crisis turn gets the Support reply; don't run tools or the LLM for it.
             val crisisNow = userText.isNotEmpty() && updateSupportMode(userText)
-            val draft =
+            val produced =
                 if (crisisNow) {
                     Draft("")
                 } else {
@@ -206,19 +352,32 @@ class ChatController(
                         Draft("Sorry, my brain hiccuped there. Could you say that again?")
                     }
                 }
+            // Only an ok ToolResult from this turn may back a "done" line.
+            val draft =
+                if (produced.outcome != Outcome.TOOL_OK && ActionClaims.claimsDone(produced.text)) {
+                    Draft(lines.notDoneYet(variant), produced.outcome)
+                } else {
+                    produced
+                }
             val verdict = review(userText, draft.text)
             final = KeywordReplySafety.replacementOf(verdict) ?: draft.text
-            ok = draft.toolOk && verdict == SafetyVerdict.Allow
+            reaction =
+                when {
+                    verdict != SafetyVerdict.Allow -> null // a safety replacement never celebrates or frets
+                    draft.outcome == Outcome.TOOL_OK -> AvatarState.CELEBRATE
+                    draft.outcome == Outcome.TOOL_FAILED || draft.outcome == Outcome.DECLINED -> AvatarState.CONCERNED
+                    else -> null
+                }
             record(ChatMessage(ChatMessage.Role.ASSISTANT, final))
             stream(final)
         } finally {
             busy(false)
         }
-        if (ok) {
-            setAvatar(AvatarState.CELEBRATE)
-            delay(celebrateMs)
+        if (reaction != null) {
+            setAvatar(reaction)
+            delay(reactionMs)
         }
-        setAvatar(AvatarState.IDLE)
+        setAvatar(restingState())
         return final
     }
 
@@ -240,7 +399,16 @@ class ChatController(
                     "<tool_call>\n{\"name\": ${MiniJson.quote(call.name)}, \"arguments\": ${call.argsJson}}\n</tool_call>",
                 ),
             )
+            // The model's own prose about the call ("Done! I've added...") is never shown: the user only
+            // sees the approval prompt, then a success line if and only if the ToolResult is ok.
             return runTool(call.name, call.argsJson)
+        }
+        if (reply.toolCalls.isNotEmpty()) {
+            // It tried a tool but the call was malformed or named a tool we don't have: nothing ran.
+            val bad = reply.toolCalls.first()
+            val why = if (bad.name == ToolCallParser.INVALID_CALL) "Malformed tool call" else "Unknown tool: ${bad.name}"
+            record(toolMessage(bad.name, ToolResult.failure(why)))
+            return Draft(lines.toolCallFailed(variant), Outcome.TOOL_FAILED)
         }
         return Draft(reply.text.ifBlank { "Hmm, I lost my train of thought. Say that again?" })
     }
@@ -252,11 +420,7 @@ class ChatController(
         // The registry decides: read-only (or "don't ask again") tools run now; gated ones come back with a request.
         val r = tools.dispatch(name, argsJson)
         val req = r.approvalRequest
-        if (req != null) {
-            val prompt = lines.confirmPrompt(name, argsJson, req.summary)
-            setPending(PendingAction.Confirm(name, argsJson, prompt, req))
-            return Draft(prompt)
-        }
+        if (req != null) return confirmCard(name, argsJson, req)
         record(toolMessage(name, r))
         return fromResult(name, argsJson, r, request = null)
     }
@@ -270,23 +434,24 @@ class ChatController(
         if (!yes) {
             req?.let { tools.deny(it.id) }
             record(toolMessage(p.toolName, ToolResult.failure("User cancelled")))
-            return Draft(lines.cancelled(variant))
+            return Draft(lines.cancelled(variant), Outcome.DECLINED)
         }
-        if (req != null && req.isExpired(clock())) return expired(p, req)
-        val r = dispatch(p.toolName, p.argsJson, req?.let { tools.approve(it.id) })
-        if (errorOf(r) == ApprovalErrors.EXPIRED) return Draft(lines.approvalExpired(req?.summary))
+        if (req != null && req.isExpired(clock())) return expired(p, req) // Allow came too late: nothing ran
+        val approval = req?.let { tools.approve(it.id) }
+        if (req != null && approval == null) return reAsk(p.toolName, p.argsJson, req.summary)
+        val r = dispatch(p.toolName, p.argsJson, approval)
+        if (errorOf(r) == ApprovalErrors.EXPIRED) return reAsk(p.toolName, p.argsJson, req?.summary)
+        if (r.approvalRequest != null) return confirmCard(p.toolName, p.argsJson, r.approvalRequest!!)
         return fromResult(p.toolName, p.argsJson, r, req)
     }
 
-    /** An unanswered card past its 2 minutes: counts as denied, and Maya says so. */
+    /** An unanswered card past its 2 minutes: counts as denied, and Maya says so (and offers to ask again). */
     private fun expired(
         p: PendingAction.Confirm,
         req: ApprovalRequest,
     ): Draft {
-        setPending(null)
         tools.deny(req.id)
-        record(toolMessage(p.toolName, ToolResult.failure("Approval expired after 2 minutes; nothing was done")))
-        return Draft(lines.approvalExpired(req.summary))
+        return reAsk(p.toolName, p.argsJson, req.summary)
     }
 
     /** Typing something else while a card is shown dismisses it: that request can never be approved later. */
@@ -311,7 +476,7 @@ class ChatController(
                 setPending(PendingAction.Permission(name, argsJson, r.needsPermission!!, prompt, request))
                 Draft(prompt)
             }
-            else -> Draft(lines.failure(name, r.message, variant))
+            else -> Draft(lines.failure(name, r.message, variant), Outcome.TOOL_FAILED)
         }
 
     /** List/cancel tools report exactly what they found or removed, so Maya reads their message back. */
@@ -321,9 +486,9 @@ class ChatController(
         r: ToolResult,
     ): Draft =
         if (name in RESULT_TEXT_TOOLS) {
-            Draft(r.message, toolOk = true)
+            Draft(r.message, Outcome.TOOL_OK)
         } else {
-            Draft(lines.success(name, argsJson, variant, flirty()), toolOk = true)
+            Draft(lines.success(name, argsJson, variant, flirty()), Outcome.TOOL_OK)
         }
 
     private suspend fun dispatch(
@@ -331,7 +496,14 @@ class ChatController(
         argsJson: String,
         approval: Approval? = null,
     ): ToolResult {
-        val r = tools.dispatch(name, argsJson, approval)
+        val r =
+            try {
+                tools.dispatch(name, argsJson, approval)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                ToolResult.failure("Tool error: ${e.javaClass.simpleName}") // dispatch errors are failures, not hiccups
+            }
         record(toolMessage(name, r))
         return r
     }
@@ -432,14 +604,18 @@ class ChatController(
     )
 
     companion object {
+        /** At most this many permission prompts for one call (set_reminder needs two at most). */
+        const val MAX_PERMISSION_STEPS = 3
+
         private val RESULT_TEXT_TOOLS = setOf(ToolNames.LIST_NOTES, ToolNames.LIST_REMINDERS, ToolNames.CANCEL_REMINDER)
 
         private val yes =
             Regex(
-                "^(y|yes|yeah|yep|yup|sure|ok|okay|do it|go ahead|please do|confirm|sounds good|yes please)[.! ]*$",
+                "^(y|yes|yeah|yep|yup|sure|ok|okay|allow|do it|go ahead|please do|confirm|sounds good|yes please)[.! ]*$",
                 RegexOption.IGNORE_CASE,
             )
-        private val no = Regex("^(n|no|nope|nah|cancel|don't|dont|stop|never ?mind|no thanks|no thank you)[.! ]*$", RegexOption.IGNORE_CASE)
+        private val no =
+            Regex("^(n|no|nope|nah|deny|cancel|don't|dont|stop|never ?mind|no thanks|no thank you)[.! ]*$", RegexOption.IGNORE_CASE)
 
         fun yesNo(t: String): Boolean? =
             when {

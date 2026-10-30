@@ -83,7 +83,10 @@ class PersonaLines(
 
     // ---- confirmation, failure, permission, missing details -----------------------------------
 
-    /** Asked before a requiresConfirmation tool runs (e.g. add_calendar_event). */
+    /**
+     * Maya asking for approval before a requiresConfirmation tool runs (the Allow/Deny card).
+     * Always a question about the future: nothing here may say the action already happened.
+     */
     fun confirmPrompt(
         toolName: String,
         argsJson: String,
@@ -91,23 +94,60 @@ class PersonaLines(
     ): String {
         val a = MiniJson.parseObject(argsJson).orEmpty()
         return when (toolName) {
+            ToolNames.SET_ALARM -> {
+                val lbl = str(a["label"])?.let { " for $it" } ?: ""
+                "Want me to set an alarm for ${clock(int(a["hour"]), int(a["minute"]))}$lbl? Tap Allow and I'll set it."
+            }
+            ToolNames.SET_REMINDER ->
+                "Want me to remind you to ${str(a["text"]) ?: "do that"} ${when2(str(a["at"]))}? Tap Allow."
+            ToolNames.START_TIMER -> {
+                val lbl = str(a["label"])?.let { " for $it" } ?: ""
+                "Want me to start a ${duration(long(a["seconds"]) ?: 0)} timer$lbl? Tap Allow."
+            }
             ToolNames.ADD_CALENDAR_EVENT ->
                 buildString {
                     append("Want me to add \"").append(str(a["title"]) ?: "this event").append("\" to your calendar, ")
                     append(when2(str(a["start"])))
                     str(a["end"])?.let { append(" until ").append(clockOf(it)) }
                     str(a["location"])?.let { append(" at ").append(it) }
-                    append("? Yes or no.")
+                    append("? Tap Allow.")
                 }
-            else -> "Quick check before I do that: ${summary ?: describe(toolName, a)}? Yes or no."
+            ToolNames.CREATE_NOTE -> {
+                val what = str(a["title"])?.let { "\"$it\"" } ?: "that"
+                "Want me to save $what as a note? Tap Allow."
+            }
+            ToolNames.OPEN_APP -> "Want me to open ${str(a["app_name"]) ?: "that app"}? Tap Allow."
+            else -> "Want me to ${summary ?: "go ahead and " + describe(toolName, a)}? Tap Allow."
         }
     }
 
-    /** The approval card timed out (2 minutes): it counts as a no. */
-    fun approvalExpired(summary: String?) =
-        "I didn't hear back in time, so I didn't ${summary ?: "do that"}. Just ask again if you still want it."
+    /** After Deny: light, no guilt, and clear that nothing changed. */
+    fun cancelled(variant: Int = 0) =
+        pick(listOf("No problem, I'll leave it as is.", "Okay, nothing changed. Just say if you want it later."), variant)
 
-    fun cancelled(variant: Int = 0) = pick(listOf("No problem, I won't touch it.", "Okay, cancelled. Nothing changed."), variant)
+    /** The model tried a tool but the call was malformed / unknown, so nothing ran. Honest, in voice. */
+    fun toolCallFailed(variant: Int = 0) =
+        pick(
+            listOf(
+                "Hmm, that didn't work on my end, so nothing changed. Could you say it another way?",
+                "Oops, I fumbled that one and nothing happened. Mind asking me again, a bit more plainly?",
+            ),
+            variant,
+        )
+
+    /** Replaces any draft that claims an action happened without an ok ToolResult behind it. */
+    fun notDoneYet(variant: Int = 0) =
+        pick(
+            listOf(
+                "I haven't actually done that yet. Want me to set it up? I'll ask you to tap Allow first.",
+                "Nothing's been changed yet. Tell me exactly what you'd like and I'll check with you before I do it.",
+            ),
+            variant,
+        )
+
+    /** The approval card timed out (2 minutes): it counts as a no, nothing ran, and Maya offers to ask again. */
+    fun approvalExpired(summary: String?) =
+        "I didn't hear back in time, so I didn't ${summary ?: "do that"}. Want me to ask again? Just say yes."
 
     fun failure(
         toolName: String,
@@ -163,6 +203,7 @@ class PersonaLines(
             ToolNames.ADD_CALENDAR_EVENT to "start" -> "When is it? Give me a day and time."
             ToolNames.ADD_CALENDAR_EVENT to "title" -> "What should I call the event?"
             ToolNames.CREATE_NOTE to "body" -> "What should the note say?"
+            ToolNames.CANCEL_REMINDER to "text" -> "Sure. Which reminder should I cancel?"
             else -> "Tell me a bit more and I'll sort it out."
         }
 
@@ -172,12 +213,12 @@ class PersonaLines(
         toolName: String,
         a: Map<String, Any?>,
     ) = when (toolName) {
-        ToolNames.SET_REMINDER -> "a reminder to ${str(a["text"])} ${when2(str(a["at"]))}"
-        ToolNames.SET_ALARM -> "an alarm for ${clock(int(a["hour"]), int(a["minute"]))}"
-        ToolNames.START_TIMER -> "a ${duration(long(a["seconds"]) ?: 0)} timer"
+        ToolNames.SET_REMINDER -> "set a reminder to ${str(a["text"])} ${when2(str(a["at"]))}"
+        ToolNames.SET_ALARM -> "set an alarm for ${clock(int(a["hour"]), int(a["minute"]))}"
+        ToolNames.START_TIMER -> "start a ${duration(long(a["seconds"]) ?: 0)} timer"
         ToolNames.CREATE_NOTE -> "save a note"
         ToolNames.OPEN_APP -> "open ${str(a["app_name"])}"
-        else -> toolName.replace('_', ' ')
+        else -> "run ${toolName.replace('_', ' ')}"
     }
 
     private fun pick(
