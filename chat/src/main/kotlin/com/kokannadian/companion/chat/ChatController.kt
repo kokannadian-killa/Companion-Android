@@ -717,7 +717,11 @@ class ChatController(
         }
     }
 
-    /** List/cancel tools report exactly what they found or removed, so Maya reads their message back. */
+    /**
+     * The line for an ok [r]. List/cancel tools report exactly what they found or removed, so Maya reads their message
+     * back. Every other tool gets a persona line keyed to what [r] actually means (`ToolOutcome`: done vs only opened for
+     * you), so persona flavour never claims more than the ToolResult does (see [PersonaLines.success]).
+     */
     private fun okDraft(
         name: String,
         argsJson: String,
@@ -726,7 +730,7 @@ class ChatController(
         if (name in RESULT_TEXT_TOOLS) {
             Draft(r.message, Outcome.TOOL_OK)
         } else {
-            Draft(lines.success(name, argsJson, variant, flirty()), Outcome.TOOL_OK)
+            Draft(lines.success(name, argsJson, r, variant, flirty()), Outcome.TOOL_OK)
         }
 
     private suspend fun dispatch(
