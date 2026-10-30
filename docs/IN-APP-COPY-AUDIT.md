@@ -55,7 +55,7 @@ Checked against `main` @ `a6ea916` on 2026-10-30. Docs only: no `.kt` or `.xml` 
 | `app/…/onboarding/OnboardingContent.kt:124` | `AI_NOTICE` | "Just so you know: I'm an AI companion, not a person." | Same | **Chat-native** | Same | Android |
 | `chat/…/ChatEngine.kt:57` | echo reply | "You said: \"…\". (My real brain arrives in M2.)" | No model yet | **True** | It is the reply today | Persona |
 | `app/src/main/assets/licences/index.tsv:27` | Licences screen row (`app/…/settings/LicencesScreen.kt:46`) | "Qwen2.5 1.5B Instruct (GGUF) … Chat model, downloaded on first use" | Model is downloaded | **Chat-native** | `ModelDownloader` has no caller; nothing is downloaded today | Android |
-| `app/src/main/res/values/strings.xml:62` | `report_safety_intro` | "%1$s checks every reply before you see it and keeps things friendly and PG-13…" | Reply filter | **True** | `chat/…/safety/KeywordReplySafety.kt` runs on every reply, echo included (`ChatController.kt:805`) | Android |
+| `app/src/main/res/values/strings.xml:62` | `report_safety_intro` | "%1$s checks every reply before you see it and keeps things friendly and PG-13…" | Reply filter keeps replies PG-13 | **Chat-native** | True only after chat-native: Persona's chat-native work gates it (Lead, 2026-10-30). The keyword filter already runs on every reply, echo included (`chat/…/safety/KeywordReplySafety.kt`, `ChatController.kt:805`), but it is only a floor; "keeps things friendly and PG-13" describes model replies, and there are none yet (`ChatSession.kt:113`) | Android |
 | `chat/…/compliance/SafetyProtocol.kt:22-23` | "Detection" (tail) | "…companions are designed to refuse and replies are filtered…" | Model refuses | **Chat-native** | "Filtered" is true (`ChatController.kt:805`); "designed to refuse" is the persona prompt, which no model reads today | Persona |
 | `chat/…/compliance/SafetyProtocol.kt:27-30` | "Response" | "…Flirting is turned off for the rest of the session… never blocked by the free trial or the paywall…" | Support mode; crisis bypasses gate | **True** | `ChatController.kt:751` (`flirty() = … && !crisisThisSession`); `ChatSession.kt:205,213` (`sendGate.admit(crisis)`) | Persona |
 
@@ -135,9 +135,9 @@ Checked against `main` @ `a6ea916` on 2026-10-30. Docs only: no `.kt` or `.xml` 
 
 | Verdict | Rows |
 |---|---|
-| True | 39 |
+| True | 38 |
 | False | 10 |
-| Chat-native (true only after chat-native) | 18 |
+| Chat-native (true only after chat-native) | 19 |
 | Unclear | 7 |
 | **Total** | **74** |
 
@@ -160,7 +160,7 @@ Each row is counted by its first verdict (the `OverlayCopy.kt:13` row counts as 
 
 ### True only after chat-native
 
-`ComplianceCopy.kt:9,12-13,21,76`; `AiHonesty.kt:11`; `strings.xml:87-89` (`companion_ai_*`); `OnboardingContent.kt:58,66,83,124`; `ChatScreen.kt:154`; `licences/index.tsv:27`; `SafetyProtocol.kt:22-23` ("designed to refuse"); `CompanionRoster.kt:23,32,41,50`; `strings.xml:91-92,101`; `KeywordReplySafety.kt:60-64,72-75`.
+`ComplianceCopy.kt:9,12-13,21,76`; `AiHonesty.kt:11`; `strings.xml:87-89` (`companion_ai_*`); `OnboardingContent.kt:58,66,83,124`; `ChatScreen.kt:154`; `licences/index.tsv:27`; `SafetyProtocol.kt:22-23` ("designed to refuse"); `CompanionRoster.kt:23,32,41,50`; `strings.xml:91-92,101`; `KeywordReplySafety.kt:60-64,72-75`; `strings.xml:62` (`report_safety_intro`, "checks every reply… PG-13"; the filter runs today, but the PG-13 promise is about model replies).
 
 The AI-disclosure strings (`ComplianceCopy`, `AiHonesty`, `companion_ai_*`) are compliance copy (STORE.md §6.3). **Don't remove them**; they become fully true when the model ships. The others ("Just ask in your own words", "The chat model runs right here", personality vibes, flirting, stories) should be hidden or reworded for a closed test of the echo build. **[DECISION]** for Lead/Ko.
 
