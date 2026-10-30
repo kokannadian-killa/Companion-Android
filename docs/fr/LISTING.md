@@ -122,5 +122,5 @@ Les espaces réservés comptent tels qu'écrits : `{{app_name}}` (12), `{{contac
 - **Langue de l'application :** l'application n'est pas traduite ; seule la carte de crise existe en français (`app/src/main/res/values-fr/strings_crisis.xml`). Le libellé « Report this reply » reste donc en anglais, avec sa traduction entre parenthèses. Une fiche en français pour une interface en anglais pourrait décevoir des utilisateurs ; à décider par Ko **[UNVERIFIED: aucune règle Play trouvée à ce sujet]**.
 - **Tutoiement :** cette fiche vouvoie, et la carte de crise de l'application tutoie (« Si tu es en danger immédiat… »), selon la note de ton en haut de page. L'exemple « rappelle-moi… » est ce que la personne dit à son compagnon, donc au « tu ».
 - **Fidèle à l'anglais :** la fiche suit la version anglaise du 2026-10-30 (LISTING.md §1.4, tableau des sources). « Mic », « Done » et « Allow » restent en anglais parce que l'application est en anglais.
-- **Publier en français ?** Voir [KO-DECISIONS.md](../KO-DECISIONS.md) C17.
+- **Publier en français ?** Voir [KO-DECISIONS.md](../KO-DECISIONS.md) P16 (C17 est maintenant le recrutement des testeurs).
 - **Âge :** « Pour les 18 ans et plus » suit l'anglais et la barrière d'âge actuelle ; Ko a choisi 13+ pour Play. [KO DECISION: audience 13+ or 18+, C1] (CONFLICT, STORE.md §6.7a).

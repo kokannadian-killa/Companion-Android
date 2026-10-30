@@ -15,9 +15,10 @@ One page with every open choice that needs **Ko**, in plain language. Each row s
   2. before production (the public, paid launch);
   3. later.
 - **Positioning draft:** [POSITIONING.md](POSITIONING.md) has the draft positioning line, value props and taglines. Its lines marked [KO DECISION] wait on C1, C2, C10, C11 and C12 below.
+- **Tester invite:** [TESTER-INVITE.md](TESTER-INVITE.md) has the English and French invite for the closed test. Its placeholders wait on C2 (name), C4 (contact email), C17 (recruiting) and C18 (opt-in link) below.
 - **App content answers:** [APP-CONTENT-ANSWERS.md](APP-CONTENT-ANSWERS.md) has draft answers for every Play Console App content declaration. Its [KO DECISION] items wait on C1, C13, C14 and C16 below; §5 shows both C1 variants.
 
-## 1. Before the closed test (16 items)
+## 1. Before the closed test (18 items)
 
 Play needs the app set up before a closed test can start ("You can start a closed test after completing your app setup", [Play Help 14151465](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en)). The closed test uses the real billing build (Lead's rule, [PLAY_SUBMISSION §6](PLAY_SUBMISSION.md#6-test-builds-and-licensing-flags)).
 
@@ -39,6 +40,8 @@ Play needs the app set up before a closed test can start ("You can start a close
 | C14 | **How the Play reviewer gets past the trial** | "Sign-in details" form | The form answer is **Yes** (a one-time product restricts chat after the trial; [APP-CONTENT-ANSWERS §4](APP-CONTENT-ANSWERS.md#4-sign-in-details-formerly-app-access)). Ko decides how the reviewer continues past the trial (for example licence testers **[UNVERIFIED]** for reviewers), and Report must be reachable in the first few messages ([PLAY_SUBMISSION §3.2](PLAY_SUBMISSION.md#32-reviewer-access-instructions-future-until-the-model-ships)). The earlier "Option A: no special access" is withdrawn | Play submission doc |
 | C15 | **Re-render Maya so she clearly reads as an adult**, and add a "Choose your companion" frame | Store graphics (screenshots, icon, feature graphic) | Adult proportions and settings; no school or childlike cues ([STORE §5](STORE.md#5-decisions-for-ko) row 16, [§6.7](STORE.md#67-roster-four-adult-companions-and-what-changes-for-the-store); [LISTING §4](LISTING.md#4-decisions-for-ko-via-companion-lead) item 8) | Store brief |
 | C16 | **Content rating and the built defaults.** Confirm the content rating target, and the Play-safe defaults the code already follows: no Accessibility automation, data-only downloads, `SCHEDULE_EXACT_ALARM`, no `direct` build for v1, Google Play first | IARC questionnaire; what's in the uploaded build | Rating: **Teen / PG-13**, declaring mild suggestive themes. Defaults: keep them all ([STORE §5](STORE.md#5-decisions-for-ko) rows 1–5, 9, 11) | Store brief |
+| C17 | **Recruiting the closed testers**: who to ask, how many, where to find them, and a Google Group or an email list (the same list must also feed Settings › License testing). Adults (18+) only while C1 is open | Starting the 14 days; the invite's `{{group_join_step}}` ([TESTER-INVITE](TESTER-INVITE.md)) | Invite about 20 so that at least 15 opt in; one Google Group used for both the closed test and licence testing ([CLOSED-TEST-PLAN §2–3](CLOSED-TEST-PLAN.md#2-how-many-testers-aim-for-1520-kos-decision)) | Closed-test plan |
+| C18 | **The Play opt-in link** (`{{opt_in_url}}`) to put in the invite. Play makes it only once the closed-test release is **Published**; Ko (or whoever has Console access) copies it from Closed testing › Testers and confirms it works with one test account | Sending the invite ([TESTER-INVITE](TESTER-INVITE.md)) | Publish the billing build to the closed track first (C10, C11), then copy the link ([CLOSED-TEST-PLAN §3](CLOSED-TEST-PLAN.md#3-google-group-or-email-list-kos-decision) opt-in flow) | Tester invite |
 
 ## 2. Before production (16 items)
 
