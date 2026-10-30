@@ -474,6 +474,9 @@ dependencies {
     testImplementation(libs.org.json) // real org.json for the Reminders & Notes ViewModel test (android.jar has stubs)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
+    // Compose test clock for the opt-in store screenshot captures (StoreScreenCaptureTest); same BOM as androidTest.
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
 
     // Instrumentation tests (run on a device/emulator: ./gradlew connectedDebugAndroidTest)
     androidTestImplementation(libs.androidx.test.ext.junit)

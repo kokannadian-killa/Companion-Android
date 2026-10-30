@@ -36,7 +36,7 @@ It needs a 64-bit phone: the app is built for 64-bit phones only.
 | Microphone | Only to hear you when you talk instead of typing. | The first time you tap **Mic** in the chat (or press the talk button after long-pressing your companion on the home screen), or tap **Allow microphone** in **Settings › Voice**. |
 | Run at startup | After your phone restarts, the app re-sets the reminders saved on your phone, because Android clears them on restart. | Nothing to approve. |
 | Set alarms | Lets the app ask your clock app to set an alarm or timer for you. | Nothing to approve; you still approve each alarm or timer in the app. |
-| Internet | Only to download optional voices when you ask. Your chats are never sent over the internet. | Nothing to approve. |
+| Internet | Only to download optional voices when you ask. The app never sends your chats over the internet. Buying the full version goes through Google Play, and links you tap open in the Play Store or your browser. If you turn on online speech recognition (off by default), your phone's speech service may send what you say to its provider. | Nothing to approve. |
 
 You can change any of these later in Android **Settings › Apps › {{app_name}}**, or in the app under **Settings › Permissions**. If you say no, typing and chatting still work.
 
@@ -47,7 +47,8 @@ You can change any of these later in Android **Settings › Apps › {{app_name}
      voice/src/main/AndroidManifest.xml (RECORD_AUDIO); chat/src/main/AndroidManifest.xml (INTERNET, "needed ONLY by
      ModelDownloader"; the Piper voice downloads also use it, docs/PRIVACY.md Part B §2 and §5).
      Internet: the AI model download is not wired in the current build (PRIVACY.md §2 [FUTURE]), so only voices are
-     mentioned. Notification/exact-alarm copy: app/.../permissions/PermissionCopy.kt; ask-once on first reminder:
+     mentioned. Billing, links and online recognition aren't the app's own connections: docs/LISTING.md §2 "Every network use".
+     Notification/exact-alarm copy: app/.../permissions/PermissionCopy.kt; ask-once on first reminder:
      actions/.../tools/SetReminderTool.kt:182. Mic: ChatScreen.kt MicButton (NEEDS_PERMISSION -> permission request,
      granting starts listening), VoiceController.kt:186-197, PushToTalkSession/PushToTalkActivity,
      voice/.../settings/VoiceSettingsSection.kt "Allow microphone". Permissions screen: PermissionsActivity

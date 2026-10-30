@@ -40,7 +40,7 @@ Elle nécessite un cellulaire 64 bits : l'application est conçue seulement pour
 | Micro | Seulement pour vous entendre quand vous parlez au lieu d'écrire. | La première fois que vous touchez **Mic** dans la conversation (ou le bouton de parole après un appui long sur votre compagnon à l'écran d'accueil), ou **Allow microphone** (autoriser le micro) dans **Settings › Voice** (Paramètres › Voix). |
 | Lancement au démarrage | Après un redémarrage, l'application reprogramme les rappels enregistrés sur votre cellulaire, parce qu'Android les efface au redémarrage. | Rien à approuver. |
 | Régler des alarmes | Permet à l'application de demander à votre application d'horloge de régler une alarme ou une minuterie. | Rien à approuver; vous approuvez quand même chaque alarme ou minuterie dans l'application. |
-| Internet | Seulement pour télécharger des voix facultatives quand vous le demandez. Vos conversations ne sont jamais envoyées par Internet. | Rien à approuver. |
+| Internet | Seulement pour télécharger des voix facultatives quand vous le demandez. L'application n'envoie jamais vos conversations par Internet. L'achat de la version complète passe par Google Play, et les liens que vous touchez s'ouvrent dans le Play Store ou votre navigateur. Si vous activez la reconnaissance vocale en ligne (désactivée par défaut), le service vocal de votre cellulaire peut envoyer ce que vous dites à son fournisseur. | Rien à approuver. |
 
 Vous pouvez modifier chacune de ces autorisations plus tard dans les **Paramètres › Applications › {{app_name}}** d'Android, ou dans l'application sous **Settings › Permissions** (Paramètres › Autorisations). Si vous refusez, vous pouvez toujours écrire et clavarder.
 
