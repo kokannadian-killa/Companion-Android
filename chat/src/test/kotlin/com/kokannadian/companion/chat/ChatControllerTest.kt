@@ -602,6 +602,62 @@ class ChatControllerTest {
     private fun gatedReminder(vararg results: ToolResult) =
         FakeTool(ToolNames.SET_REMINDER, requiresConfirmation = true, results = ArrayDeque(results.toList()))
 
+    @Test fun notificationSettingsCardsGoThroughTheRequesterAsNotifications() = runTest {
+        // Both "open notification settings" values map to NOTIFICATIONS, so allowPermission() asks the requester for it
+        // (it opens the app's or the Reminders channel's settings page) and re-dispatches once when it's back on.
+        assertEquals(CompanionPermission.NOTIFICATIONS, CompanionPermission.fromAndroidName(CompanionPermission.NOTIFICATION_SETTINGS))
+        assertEquals(
+            CompanionPermission.NOTIFICATIONS,
+            CompanionPermission.fromAndroidName(CompanionPermission.CHANNEL_NOTIFICATION_SETTINGS),
+        )
+        for ((settings, prompt) in listOf(
+            CompanionPermission.NOTIFICATION_SETTINGS to PersonaLines.NOTIFICATIONS_OFF_PROMPT,
+            CompanionPermission.CHANNEL_NOTIFICATION_SETTINGS to PersonaLines.REMINDERS_CHANNEL_OFF,
+        )) {
+            val rem = gatedReminder(ToolResult.permissionRequired(settings, "off"), ToolResult.success("Reminder set"))
+            val req = FakeRequester(PermissionStatus.GRANTED)
+            val c = ChatController(
+                tools = ToolRegistry(listOf(rem), clock = { now }),
+                backend = backend,
+                systemPrompt = "t",
+                reactionMs = 0,
+                clock = { now },
+                permissionRequester = req,
+            )
+            c.send("remind me to call mom in 10 minutes")
+            c.respondToConfirmation(true)
+            val p = c.state.value.pending as PendingAction.Permission
+            assertEquals(settings, p.permission)
+            assertEquals(prompt, p.prompt)
+            val done = c.allowPermission()
+            assertEquals(settings, listOf(CompanionPermission.NOTIFICATIONS), req.asked)
+            assertEquals(2, rem.calls.size)
+            assertTrue(done, ActionClaims.claimsDone(done))
+            assertNull(c.state.value.pending)
+        }
+    }
+
+    @Test fun notificationSettingsStillOffAfterTheRequesterSavesNothing() = runTest {
+        for (settings in listOf(CompanionPermission.NOTIFICATION_SETTINGS, CompanionPermission.CHANNEL_NOTIFICATION_SETTINGS)) {
+            val rem = gatedReminder(ToolResult.permissionRequired(settings, "off"), ToolResult.success("Reminder set"))
+            val req = FakeRequester(PermissionStatus.DENIED)
+            val c = ChatController(
+                tools = ToolRegistry(listOf(rem), clock = { now }),
+                backend = backend,
+                systemPrompt = "t",
+                reactionMs = 0,
+                clock = { now },
+                permissionRequester = req,
+            )
+            c.send("remind me to call mom in 10 minutes")
+            c.respondToConfirmation(true)
+            val r = c.allowPermission()
+            assertEquals(settings, listOf(CompanionPermission.NOTIFICATIONS), req.asked)
+            assertEquals(settings, 1, rem.calls.size)
+            assertFalse(r, ActionClaims.claimsDone(r))
+        }
+    }
+
     @Test fun grantWithinTheWindowReDispatchesOnceWithNoSecondCard() = runTest {
         val rem = gatedReminder(
             ToolResult.permissionRequired("android.permission.POST_NOTIFICATIONS", "notifs"),

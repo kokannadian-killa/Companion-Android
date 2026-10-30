@@ -371,10 +371,14 @@ shows which build is installed). **None of them has been run yet.**
 - **PENDING rows.** Steps marked **PENDING #139**, **#141** or **#143** in TEST_APK check behaviour from a PR that
   isn't merged. Use the APK's release notes: if they don't list the PR, write **skipped – pending #N**.
 - **Thresholds are estimates (TBD).** The 3 GiB total / 1 GiB free RAM lines and the 4096 / 3072 context switch (#143),
-  and the 60 s first-words / 45 s rest-of-reply limits (#139), haven't been measured on a phone. Owner: Persona & Chat;
-  M1–M3 results are the input.
+  and the 60 s first-words / 45 s rest-of-reply limits (#139), haven't been measured on a phone. They stay TBD until
+  the M1–M3 phone runs. Owner: Persona & Chat; M1–M3 results are the input.
 - **Don't force a crash while loading.** After #143, two loads that never finish (the app killed while **Loading the
-  chat model…**) stop the model loading on that phone until Clear storage. Don't Force stop during loading.
+  chat model…**) stop the model loading on that phone until the count is reset. Today that's Clear storage; #143 will also reset it
+  after a successful load and when an app update changes the versionCode (PENDING #143). Don't Force stop during loading.
+- **French strings from #143.** Its new card lines in French go to Store & Licensing for review under STORE.md OPEN-9
+  after #143 merges. The drafts (the current card strings and #143's four, marked [FUTURE – PENDING #143]) are in
+  [docs/fr/MODEL-SETUP-STRINGS.md](../fr/MODEL-SETUP-STRINGS.md); they aren't in the app (`values-fr` stays crisis-only).
 
 ## Who runs what
 
@@ -385,7 +389,7 @@ shows which build is installed). **None of them has been run yet.**
 | D2 Samsung 10 | One tester | Smoke, plus that row's steps, plus the Unrestricted pass |
 | D4b (optional) | D3's tester, on the same phone, **after** the full D3 pass on Android 13 (Lead's order). Otherwise, whoever has a phone due for the 13 → 14 update | [D4b steps](#d4b-upgraded-to-android-14-optional) |
 | D1, D3, D5 | One tester each, from the closed-test list (tester code, not name, as in [CLOSED-TEST-PLAN](../CLOSED-TEST-PLAN.md)) | Smoke, plus that row's steps |
-| M1, M2, M3 | **TBD (Lead):** a tester with a phone in each RAM tier; M3 can be D4's or D6's phone, as a separate pass. Native APK only. | Smoke, plus that row's steps: about 1 h plus two 1.1 GB downloads (M1 after #143: about 25 min) |
+| M1, M2, M3 | **Ko's phone** runs whichever tier it falls in. The other tiers are **unassigned for now**: Lead will ask Ko once a native APK exists. Native APK only. | Smoke, plus that row's steps: about 1 h plus two 1.1 GB downloads (M1 after #143: about 25 min) |
 
 - **Every phone runs the smoke test S1–S9 first, on a fresh install.** If a smoke step fails, stop and send results (as
   TEST_APK says).
