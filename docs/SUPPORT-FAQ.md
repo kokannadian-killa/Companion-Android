@@ -44,7 +44,7 @@ If your copy shows a "Test build" notice, it has no AI model: its replies are a 
      [PENDING #37] convention, inside a [FUTURE …] marker so the site shows it as a draft note). Not true of `main` yet:
      when the PR merges, drop the marker, re-check the numbers and replace its head-SHA citations with `main` lines.
      #143 = feature/model-device-guards @ 57de7f9 (free-space check, RAM guard, load marker);
-     #139 = feature/chat-tool-routing @ bfc0819 (tools without the model, generation time limits). Checked 2026-10-30. -->
+     #139 = feature/chat-tool-routing @ c6aac5f (tools without the model, generation time limits). Checked 2026-10-30. -->
 
 ### How big is the download, and how much space does it need?
 
@@ -107,12 +107,12 @@ There's no **Remove** button for the chat model in the app yet. To remove it, us
      Slow at first: ChatSession.kt:253 (model.start() on every app start; ModelSetup.kt:98 loads an installed model),
      strings_model.xml:24 model_loading; weights read from storage (LlmEngine.kt:41 useMmap); prompt prefix reused across
      turns (chat/src/main/cpp/llama_bridge.cpp:3, :155-164); replies on the phone ChatSession.kt:175-178.
-     #139 @ bfc08191966cb1659ddc960b98ce34dc644b0714: chat/.../llm/LocalLlmBackend.kt:18-21, :104 FIRST_TOKEN_TIMEOUT_MS =
+     #139 @ c6aac5f203d30b5b680d9c0d701cb4cd7e6798d9: chat/.../llm/LocalLlmBackend.kt:18-21, :104 FIRST_TOKEN_TIMEOUT_MS =
      60_000, :107 GENERATION_TIMEOUT_MS = 45_000 (after the first text); usable text cut back to the last full sentence.
      While getting ready: chat/.../llm/ChatReadiness.kt:10-13, :21-22 admits(crisis); app/.../chat/ChatSubmitPolicy.kt:9-14
      (held, not counted, text kept; crisis -> crisis card), :16-21; strings_model.xml:37 model_ready_held.
-     #139 @ bfc0819: ChatReadiness.kt:23-30 admits(crisis, toolIntent); strings_model.xml:38 model_ready_held
-     "Reminders, alarms, timers and notes you type here still work."; ChatSubmitPolicy.kt (toolIntent, K19, approval card).
+     #139 @ c6aac5f: ChatReadiness.kt:23-30 admits(crisis, toolIntent); strings_model.xml:38 model_ready_held
+     "Reminders, alarms, timers and notes you type here still work."; ChatSubmitPolicy.kt:11-14, :23-25 (toolIntent, K19, approval card).
      Remove: no in-app control, ModelSetup.kt:149-155 unload() keeps the file (docs/KO-DECISIONS.md L9 open;
      docs/DATA_SAFETY.md §8); what Clear storage deletes: "How do I delete my data?" below (PRIVACY Part B §6).
      Download failures: ModelSetup.kt:78-79 attempts = 3, backoff 2 s x n²; :114, :124-143 (retry + resume, checksum stops at

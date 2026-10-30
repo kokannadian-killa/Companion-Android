@@ -40,7 +40,7 @@ Si votre copie affiche un avis « Test build » (version de test), elle n'a pas 
      file. Key ones: ModelCatalog.kt:29 (size); strings_model.xml:16-19 (Wi-Fi), :23-27, :35, :37; ModelSetup.kt:78-79,
      :124-143; ModelDownloader.kt:33-43, :57-63; ChatReadiness.kt:21-22; ChatSubmitPolicy.kt:9-21; ChatSession.kt:253;
      llama_bridge.cpp:155-164. [FUTURE – PENDING #NNN] lines are not on `main` yet: #143 @ 57de7f9 (DeviceGuards.kt:13-19,
-     :80-82, :141; strings_model.xml:30-36), #139 @ bfc0819 (LocalLlmBackend.kt:104, :107; strings_model.xml:38). -->
+     :80-82, :141; strings_model.xml:30-36), #139 @ c6aac5f (LocalLlmBackend.kt:104, :107; strings_model.xml:38). -->
 
 ### Quelle est la taille du téléchargement, et combien d'espace faut-il?
 
