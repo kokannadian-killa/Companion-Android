@@ -24,7 +24,7 @@ object ToolResultSamples {
         mapOf(
             ToolNames.SET_REMINDER to ToolResult.success("Reminder set: \"call mom\" at 6:00 PM today.", """{"exact":true}"""),
             ToolNames.SET_ALARM to ToolResult.success("Alarm set for 7:30 AM (gym)."),
-            ToolNames.START_TIMER to ToolResult.success("Timer started for 10 minutes (pasta)."),
+            ToolNames.START_TIMER to ToolResult.success("Started a 10-minute timer (pasta)."),
             ToolNames.ADD_CALENDAR_EVENT to
                 ToolResult.success("Opened your calendar with \"Dentist\" at 3:00 PM tomorrow filled in. Tap Save to keep it."),
             ToolNames.CREATE_NOTE to ToolResult.success("Saved your note \"Gift ideas\"."),

@@ -94,7 +94,7 @@ class PersonaLines(
                     listOf(
                         "I opened your calendar with \"$title\" $at filled in, ready for you to save. " +
                             "Tap Save and look at you, all organised.",
-                        "\"$title\", $at, is filled in and ready for you to save. One tap on Save and it's yours.",
+                        "I opened your calendar: \"$title\", $at, is filled in and ready for you to save. One tap on Save and it's yours.",
                     )
             }
             ToolOutcome.DONE to ToolNames.CREATE_NOTE -> {

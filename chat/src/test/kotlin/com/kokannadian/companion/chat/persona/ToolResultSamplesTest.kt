@@ -14,7 +14,7 @@ class ToolResultSamplesTest {
         val calendar = src("AddCalendarEventTool.kt")
         assertTrue(calendar.contains("\"Opened your calendar with \\\"\${a.title}\\\" at \$whenText filled in. Tap Save to keep it.\""))
         assertTrue(src("ClockTools.kt").contains("\"Alarm set for \$time\""))
-        assertTrue(src("ClockTools.kt").contains("\"Timer started for "))
+        assertTrue(src("ClockTools.kt").contains("\"Started \${TimerText.aTimer(a.seconds.toLong())}\""))
         assertTrue(src("CreateNoteTool.kt").contains("\"Saved your note\""))
         assertTrue(src("OpenAppTool.kt").contains("\"Opening \$label.\""))
         assertTrue(src("GetAppTool.kt").contains("\"Opened the Play Store page for \${a.appName}.\""))

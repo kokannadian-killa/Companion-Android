@@ -84,14 +84,11 @@ class ReleaseCopyCheckTest {
         /**
          * TEMPORARY: overclaims on `main` @ f819e79 that other teams own. This list may only shrink: each entry must
          * still match, so a fix fails the test until its entry is deleted here too. (#108, companion copy, fixed the
-         * Android overlay/push-to-talk/permission entries.)
+         * Android overlay/push-to-talk/permission entries; feature/chat-native's ToolOutcome persona lines fixed the 4
+         * Persona entries: the calendar line is "opened… ready for you to save", the note line no longer says secrets.)
          */
         val KNOWN_PENDING: List<Pending> =
             listOf(
-                Pending("Booked", "PersonaLines.kt", "§5 PersonaLines.kt:66", "Persona"),
-                Pending("Added to your calendar", "PersonaLines.kt", "§5 PersonaLines.kt:63", "Persona"),
-                Pending("is on your calendar", "PersonaLines.kt", "§5 PersonaLines.kt:63, :65", "Persona"),
-                Pending("Your secrets are safe", "PersonaLines.kt", "§1 PersonaLines.kt:74", "Persona"),
                 Pending("only on while you hold it", "VoiceSettingsSection.kt", "§6 VoiceSettingsSection.kt:257-258", "Voice"),
                 Pending("talk to her", "VoiceSettingsSection.kt", "§6 VoiceSettingsSection.kt:257", "Voice"),
                 Pending("Read her chat replies", "VoiceSettingsSection.kt", "§3 VoiceSettingsSection.kt:134", "Voice"),
@@ -111,6 +108,14 @@ class ReleaseCopyCheckTest {
                 "app/src/main/kotlin/com/kokannadian/companion/app/overlay/voice/PushToTalkSession.kt",
                 "voice/src/main/kotlin/com/kokannadian/companion/voice/settings/VoiceSettingsSection.kt",
             )
+
+        /**
+         * Copy shown only in builds with the native model compiled in (`BuildConfig.CHAT_NATIVE`, every release build),
+         * where the on-device model is what answers: [Banned.aiClaim] phrases are true there whatever ALLOW_AI_CLAIMS
+         * says. Each file must say so in its header ([NATIVE_ONLY_MARKER]); the non-AI phrases are still banned in it.
+         */
+        val NATIVE_ONLY_COPY: Set<String> = setOf("app/src/main/res/values/strings_model.xml")
+        const val NATIVE_ONLY_MARKER = "Shown only in builds with the native model (BuildConfig.CHAT_NATIVE)"
 
         private val SKIP_DIRS = setOf(".git", ".gradle", "build", ".verify-build", "node_modules", ".cxx")
         private val STRINGS_XML = Regex("""/src/[^/]+/res/values[^/]*/strings[^/]*\.xml$""")
@@ -233,10 +238,27 @@ class ReleaseCopyCheckTest {
         val copy: Copy,
     )
 
+    private fun nativeOnly(c: Copy) =
+        c.file.canonicalFile
+            .relativeToOrNull(root)
+            ?.invariantSeparatorsPath in NATIVE_ONLY_COPY
+
     private fun hits(copy: List<Copy>): List<Hit> =
         copy.flatMap { c ->
-            BANNED.filter { !(it.aiClaim && BuildConfig.ALLOW_AI_CLAIMS) && it.regex.containsMatchIn(c.text) }.map { Hit(it, c) }
+            val aiAllowed = BuildConfig.ALLOW_AI_CLAIMS || nativeOnly(c)
+            BANNED.filter { !(it.aiClaim && aiAllowed) && it.regex.containsMatchIn(c.text) }.map { Hit(it, c) }
         }
+
+    @Test fun `native only copy files exist and say they are native only`() {
+        NATIVE_ONLY_COPY.forEach {
+            val f = File(root, it)
+            assertTrue("native-only copy file moved or renamed: $it", f.isFile)
+            assertTrue("$it must say it is shown only with the native model", f.readText().contains(NATIVE_ONLY_MARKER))
+        }
+        // Still banned there: everything that is not an AI claim.
+        assertEquals(1, hits(listOf(Copy(File(root, NATIVE_ONLY_COPY.first()), 1, "Booked: lunch"))).size)
+        assertEquals(0, hits(listOf(Copy(File(root, NATIVE_ONLY_COPY.first()), 1, "It then runs on your phone."))).size)
+    }
 
     @Test fun `no banned overclaim in strings xml or hard coded copy except known pending`() {
         val found = hits(allCopy())
