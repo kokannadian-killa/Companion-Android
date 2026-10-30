@@ -71,7 +71,7 @@ sealed class OnboardingPage(
                 Capability("⏰", "Set reminders"),
                 Capability("🔔", "Set alarms"),
                 Capability("⏱️", "Start timers"),
-                Capability("📅", "Add events to your calendar"),
+                Capability("📅", "Open your calendar with the event filled in"),
                 Capability("📝", "Take notes"),
                 Capability("📱", "Open your apps"),
             )

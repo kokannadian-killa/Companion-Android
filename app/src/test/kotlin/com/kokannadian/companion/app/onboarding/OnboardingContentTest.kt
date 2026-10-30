@@ -115,12 +115,25 @@ class OnboardingContentTest {
     }
 
     @Test fun calendarCopyNeverImpliesReadingIt() {
-        assertEquals("So I can add events you ask for", PermissionCopy.CALENDAR_WHY)
+        assertEquals("So I can open your calendar with the event filled in for you to save", PermissionCopy.CALENDAR_WHY)
         val all =
             (OnboardingPage.Abilities.capabilities.map { it.label } + PermissionCopy.CALENDAR_WHY)
                 .joinToString(" ")
                 .lowercase()
         listOf("coming up", "check", "read", "see your").forEach { assertFalse("implies reading: $it", it in all) }
+    }
+
+    /** add_calendar_event opens the calendar app pre-filled; the user saves it. Never "add events". */
+    @Test fun calendarCopySaysOpenFilledInNotAdd() {
+        val label =
+            OnboardingPage.Abilities.capabilities
+                .single { "calendar" in it.label.lowercase() }
+                .label
+        assertEquals("Open your calendar with the event filled in", label)
+        listOf(label, PermissionCopy.CALENDAR_WHY).forEach {
+            assertFalse(it, Regex("""\badd(ed|s)?\b""", RegexOption.IGNORE_CASE).containsMatchIn(it))
+            assertTrue(it, "filled in" in it)
+        }
     }
 
     @Test fun lateWordingMatchesTheTool() {
