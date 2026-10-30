@@ -61,7 +61,10 @@ class VoiceHintStyleTest {
         assertNull(VoiceHintStyle.pickVoice(VoiceHintStyle.Gender.FEMALE, googleVoices, "de"))
         assertNull(VoiceHintStyle.pickVoice(VoiceHintStyle.Gender.FEMALE, googleVoices, "fr"))
         assertNull(VoiceHintStyle.pickVoice(null, googleVoices, "en"))
-        assertEquals("en-US-SMTf00", VoiceHintStyle.pickVoice(VoiceHintStyle.Gender.FEMALE, listOf(TtsVoice("en-US-SMTf00", "x", "en-US")), "en"))
+        assertEquals(
+            "en-US-SMTf00",
+            VoiceHintStyle.pickVoice(VoiceHintStyle.Gender.FEMALE, listOf(TtsVoice("en-US-SMTf00", "x", "en-US")), "en"),
+        )
     }
 
     @Test fun userPickedVoiceAlwaysWins() {

@@ -95,7 +95,7 @@ Dans la conversation, touchez **Mic**, parlez, puis touchez **Done** (terminé) 
 
 ### Peut-elle lire ses réponses à voix haute?
 
-Oui. **Speak replies** (lire les réponses) dans **Settings › Voice** est activé par défaut. Elle utilise la voix de synthèse vocale de votre cellulaire, sans rien télécharger. Si votre cellulaire n'a aucun moteur de synthèse vocale, elle répond seulement par écrit.
+Oui. **Speak replies** (lire les réponses) dans **Settings › Voice** est activé par défaut. Elle utilise la voix de synthèse vocale de votre cellulaire, sans rien télécharger. Si votre cellulaire n'a aucun moteur de synthèse vocale, les réponses s'affichent seulement par écrit.
 
 ### Que sont les voix à télécharger?
 

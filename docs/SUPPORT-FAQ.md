@@ -124,7 +124,7 @@ In the chat, tap **Mic**, talk, then tap **Done** to send. The first time, Andro
 
 ### Can she speak her replies?
 
-Yes. **Speak replies** in **Settings › Voice** is on by default. She uses your phone's own text-to-speech voice, with nothing to download. If your phone has no text-to-speech engine, she replies in text only.
+Yes. **Speak replies** in **Settings › Voice** is on by default. She uses your phone's own text-to-speech voice, with nothing to download. If your phone has no text-to-speech engine, replies are shown as text only.
 
 ### What are the downloadable voices?
 
@@ -140,7 +140,7 @@ Speech is turned into text on your phone. If your phone has no on-device speech 
      voice/.../VoiceSettings.kt:6 speakReplies = true, :17 allowOnlineRecognition = false;
      voice/.../settings/VoiceSettingsSection.kt ("Speak replies", "Allow online speech recognition", disclosure "Audio may
      be sent to your phone's speech provider (e.g. Google) to turn it into text.", "System voice: Your phone's
-     text-to-speech. Nothing to download.", "This phone has no text-to-speech engine, so she can only reply in text.");
+     text-to-speech. Nothing to download.", "This phone has no text-to-speech engine, so replies are shown as text only.");
      voice/.../piper/PiperVoiceCatalog.kt:99,121,143 (names), sizes 63_531_507 / 114_199_139 / 114_219_480, dictionary
      3_618_488; SHA-256 check text in the download dialog; voice/.../SpeechInputPolicy.kt:32-37 (ONLINE_RECOGNITION_OFF,
      NO_RECOGNIZER messages). -->

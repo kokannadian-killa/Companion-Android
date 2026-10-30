@@ -155,8 +155,7 @@ class VoiceController(
     }
 
     /** The settings the speaker actually gets: the user's, with the voice hint applied. */
-    fun effectiveSettings(): VoiceSettings =
-        VoiceHintStyle.effectiveSettings(_settings.value, _voiceHint.value, availableVoices())
+    fun effectiveSettings(): VoiceSettings = VoiceHintStyle.effectiveSettings(_settings.value, _voiceHint.value, availableVoices())
 
     private fun pushToSpeaker() {
         val speaker = synthesizer as? ConfigurableSpeaker ?: return
