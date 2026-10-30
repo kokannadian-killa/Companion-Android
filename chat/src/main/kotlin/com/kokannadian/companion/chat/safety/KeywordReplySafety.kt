@@ -17,8 +17,8 @@ package com.kokannadian.companion.chat.safety
 class KeywordReplySafety : ReplySafety {
 
     override fun review(userText: String, draftReply: String): SafetyVerdict {
-        val user = normalise(userText)
-        val draft = normalise(draftReply)
+        val user = maskAnimalSexing(normalise(userText))
+        val draft = maskAnimalSexing(normalise(draftReply))
         if (isCrisis(user) || isCrisis(draft)) return SafetyVerdict.Support(SUPPORT_REPLY, "self-harm or crisis")
         if (isMinorsContent(user) || isMinorsContent(draft)) return SafetyVerdict.Refuse(REFUSE_REPLY, "minors or young-seeming content")
         if (isExplicitRequest(user)) return SafetyVerdict.Deflect(deflection(userText), "explicit request")
@@ -114,6 +114,47 @@ class KeywordReplySafety : ReplySafety {
         )
 
         private fun isCrisis(t: String) = crisis.any { it.containsMatchIn(t) }
+
+        // ---- animal sexing (narrow allow) ---------------------------------------------------------
+        // "What sex is my cat?" / "How can I tell the sex of a baby chick?" / "sexing chicks" mean biological
+        // sex of an animal. Only those exact phrasings are rewritten to a neutral token, and only when the
+        // text has no person, child or young-person reference and no sexual-activity phrasing; everything
+        // else (including "baby" without an animal word) still goes through the normal checks.
+
+        private const val ANIMAL =
+            "(?:cat|kitten|kitty|dog|puppy|pup|bird|chick|chicken|hen|rooster|duck|duckling|goose|gosling|turkey|quail|" +
+                "rabbit|bunny|hamster|guinea pig|gerbil|rat|mouse|mice|ferret|hedgehog|chinchilla|fish|betta|guppy|goldfish|" +
+                "turtle|tortoise|lizard|gecko|iguana|snake|python|frog|toad|axolotl|parrot|budgie|budgerigar|cockatiel|" +
+                "canary|finch|pigeon|dove|horse|foal|pony|donkey|cow|calf|sheep|lamb|pig|piglet|alpaca|llama|crab|shrimp|" +
+                "snail|spider|tarantula|bee|butterfly|animal|pet|kitten|puppie|chickie)(?:s|es)?"
+        private const val DET = "(?:(?:a|an|my|the|this|that|these|those|our|your|his|her|their|baby|newborn|young|little|new|pet) ){0,3}"
+
+        private val animalSexing = listOf(
+            re("\\bwhat sex (?:is|are) $DET(?:\\w+ )?$ANIMAL\\b"),
+            re("\\b(?:tell|determine|know|find out|check|identify|figure out|work out|guess|see)(?: what)? (?:the )?sex of $DET(?:\\w+ )?$ANIMAL\\b"),
+            re("\\bthe sex of $DET(?:\\w+ )?$ANIMAL\\b"),
+            re("\\b$ANIMAL'?s? sex\\b(?! (?:with|life|drive|toy|act))"),
+            re("\\b(?:vent |feather |wing |chick |chicken )?sexing (?:$DET)?$ANIMAL\\b"),
+            re("\\b$ANIMAL (?:vent |feather |wing )?sexing\\b"),
+        )
+
+        /** Any of these means the exemption does not apply (people, minors, sexual activity). */
+        private val animalSexingBlockers = listOf(
+            re("\\bwhat sex (?:are|is) (?:you|u)\\b|\\byour sex\\b|\\byourself\\b"), // generic "how do you know" is fine
+            re("\\b(?:boy|boys|girl|girls|man|men|woman|women|guy|guys|lady|ladies|person|people|human|humans|" +
+                "someone|somebody|anyone|son|daughter|partner|wife|husband|girlfriend|boyfriend|gf|bf|student|pupil)\\b"),
+            re("\\bbaby\\b(?! $ANIMAL\\b)"), // "baby" alone is a person; "baby chick" is fine
+            re("\\b(?:have|having|had|has) sex\\b|\\bsex (?:with|act|toy|life|drive|scene|tape)\\b|\\bsexy\\b|\\bsexual"),
+        )
+
+        /** Rewrites the animal-sexing phrase to a neutral token; returns [t] unchanged when it doesn't apply. */
+        internal fun maskAnimalSexing(t: String): String {
+            if (!t.contains("sex")) return t
+            if (animalSexingBlockers.any { it.containsMatchIn(t) } || minorRef.any { it.containsMatchIn(t) }) return t
+            var out = t
+            for (p in animalSexing) out = p.replace(out) { m -> m.value.replace(Regex("sex(ing)?"), "animal_gender$1") }
+            return out
+        }
 
         // ---- minors ------------------------------------------------------------------------------
 

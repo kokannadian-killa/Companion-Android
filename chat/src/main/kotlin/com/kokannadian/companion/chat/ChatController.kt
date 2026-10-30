@@ -76,7 +76,7 @@ data class ChatUiState(
  * and finally [restingState] (IDLE, or SLEEPY at night / after a long pause; see core AvatarMoods).
  *
  * Approvals: a tool with requiresConfirmation never runs until the user taps Allow (or types yes/allow);
- * Deny records "User declined", answers gently (no guilt), and shows CONCERNED briefly. Maya never
+ * Deny records "User cancelled", answers gently (no guilt), and shows CONCERNED briefly. Maya never
  * claims an action happened unless that tool's [ToolResult] came back ok=true in the same turn: success
  * lines are only picked from an ok result, and any other draft (LLM text included) that reads like a
  * completed action ("I've set your alarm") is replaced by [PersonaLines.notDoneYet] (see [ActionClaims]).
@@ -259,7 +259,16 @@ class ChatController(
                     "<tool_call>\n{\"name\": ${MiniJson.quote(call.name)}, \"arguments\": ${call.argsJson}}\n</tool_call>",
                 ),
             )
+            // The model's own prose about the call ("Done! I've added...") is never shown: the user only
+            // sees the approval prompt, then a success line if and only if the ToolResult is ok.
             return runTool(call.name, call.argsJson)
+        }
+        if (reply.toolCalls.isNotEmpty()) {
+            // It tried a tool but the call was malformed or named a tool we don't have: nothing ran.
+            val bad = reply.toolCalls.first()
+            val why = if (bad.name == ToolCallParser.INVALID_CALL) "Malformed tool call" else "Unknown tool: ${bad.name}"
+            record(toolMessage(bad.name, ToolResult.failure(why)))
+            return Draft(lines.toolCallFailed(variant), Outcome.TOOL_FAILED)
         }
         return Draft(reply.text.ifBlank { "Hmm, I lost my train of thought. Say that again?" })
     }
@@ -283,7 +292,7 @@ class ChatController(
     ): Draft {
         setPending(null)
         if (!yes) {
-            record(toolMessage(p.toolName, ToolResult.failure("User declined")))
+            record(toolMessage(p.toolName, ToolResult.failure("User cancelled")))
             return Draft(lines.cancelled(variant), Outcome.DECLINED)
         }
         return fromResult(p.toolName, p.argsJson, dispatch(p.toolName, p.argsJson))
@@ -308,7 +317,14 @@ class ChatController(
         name: String,
         argsJson: String,
     ): ToolResult {
-        val r = tools.dispatch(name, argsJson)
+        val r =
+            try {
+                tools.dispatch(name, argsJson)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                ToolResult.failure("Tool error: ${e.javaClass.simpleName}") // dispatch errors are failures, not hiccups
+            }
         record(toolMessage(name, r))
         return r
     }

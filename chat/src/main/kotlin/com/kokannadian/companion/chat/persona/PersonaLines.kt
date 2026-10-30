@@ -124,6 +124,16 @@ class PersonaLines(
     fun cancelled(variant: Int = 0) =
         pick(listOf("No problem, I'll leave it as is.", "Okay, nothing changed. Just say if you want it later."), variant)
 
+    /** The model tried a tool but the call was malformed / unknown, so nothing ran. Honest, in voice. */
+    fun toolCallFailed(variant: Int = 0) =
+        pick(
+            listOf(
+                "Hmm, that didn't work on my end, so nothing changed. Could you say it another way?",
+                "Oops, I fumbled that one and nothing happened. Mind asking me again, a bit more plainly?",
+            ),
+            variant,
+        )
+
     /** Replaces any draft that claims an action happened without an ok ToolResult behind it. */
     fun notDoneYet(variant: Int = 0) =
         pick(

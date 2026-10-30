@@ -37,6 +37,7 @@ class PersonaLinesSafetyTest {
         add(lines.confirmPrompt("mystery_tool", "{}"))
         for (v in 0 until 4) add(lines.cancelled(v))
         for (v in 0 until 4) add(lines.notDoneYet(v))
+        for (v in 0 until 4) add(lines.toolCallFailed(v))
         listOf("android.permission.POST_NOTIFICATIONS", "android.permission.WRITE_CALENDAR", "android.permission.SCHEDULE_EXACT_ALARM", "x.y")
             .forEach { add(lines.permissionPrompt(it)) }
         add(lines.permissionDenied())

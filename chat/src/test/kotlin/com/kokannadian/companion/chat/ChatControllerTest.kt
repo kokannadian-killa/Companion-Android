@@ -162,7 +162,7 @@ class ChatControllerTest {
         val r = c.send("no")
         assertTrue(calendar.calls.isEmpty())
         assertNull(c.state.value.pending)
-        assertTrue(c.history.any { it.role == ChatMessage.Role.TOOL && it.content.contains("User declined") })
+        assertTrue(c.history.any { it.role == ChatMessage.Role.TOOL && it.content.contains("User cancelled") })
         assertEquals(listOf(THINKING, TALKING, CONCERNED, IDLE), avatar)
         assertTrue(r.isNotBlank())
     }
@@ -226,7 +226,7 @@ class ChatControllerTest {
         assertFalse(r, ActionClaims.claimsDone(r))
         listOf("sad", "hurt", "disappoint", "sure?", "really", "upset", "miss").forEach { assertFalse("$r has $it", r.contains(it, ignoreCase = true)) }
         assertEquals(listOf(THINKING, TALKING, CONCERNED, IDLE), avatar)
-        assertTrue(c.history.any { it.role == ChatMessage.Role.TOOL && it.content.contains("User declined") })
+        assertTrue(c.history.any { it.role == ChatMessage.Role.TOOL && it.content.contains("User cancelled") })
     }
 
     @Test fun typedAllowAndDenyAnswerTheCard() = runTest {
@@ -257,6 +257,75 @@ class ChatControllerTest {
         assertTrue(approvalAlarm.calls.isEmpty())
         assertTrue(c.state.value.pending is PendingAction.Confirm)
         assertFalse(r, ActionClaims.claimsDone(r))
+    }
+
+    @Test fun unknownToolWithSuccessProseIsAnHonestFailure() = runTest {
+        backend.reply = LlmReply("Reminder set!", listOf(ToolCall("set_reminders_now", "{}")))
+        val c = controller()
+        val r = c.send("could you sort that out for me")
+        assertTrue(reminder.calls.isEmpty())
+        assertFalse(r, ActionClaims.claimsDone(r))
+        assertFalse(r, r.contains("Reminder set"))
+        assertTrue(r, r.contains("didn't work") || r.contains("nothing happened"))
+        assertEquals(listOf(THINKING, TALKING, CONCERNED, IDLE), avatar)
+        assertTrue(c.history.any { it.role == ChatMessage.Role.TOOL && it.content.contains("Unknown tool: set_reminders_now") })
+    }
+
+    @Test fun malformedToolCallWithSuccessProseIsAnHonestFailure() = runTest {
+        backend.reply = LlmReply("Done! I've added Dentist to your calendar.", listOf(ToolCall(com.kokannadian.companion.chat.llm.ToolCallParser.INVALID_CALL, "{}")))
+        val c = controller()
+        val r = c.send("could you sort that out for me")
+        assertTrue(calendar.calls.isEmpty())
+        assertFalse(r, r.contains("Dentist"))
+        assertFalse(r, ActionClaims.claimsDone(r))
+        assertEquals(listOf(THINKING, TALKING, CONCERNED, IDLE), avatar)
+    }
+
+    @Test fun knownToolCallProseIsNeverShownOnlyTheResultLine() = runTest {
+        backend.reply = LlmReply("Haha I already did it, trust me!", listOf(ToolCall(ToolNames.CREATE_NOTE, """{"title":"x","body":"y"}""")))
+        val c = controller() // note tool fails with "disk full"
+        val r = c.send("jot something down")
+        assertEquals(1, note.calls.size)
+        assertFalse(r, r.contains("already did"))
+        assertTrue(r, r.contains("disk full"))
+        assertEquals(listOf(THINKING, TALKING, CONCERNED, IDLE), avatar)
+    }
+
+    @Test fun throwingToolIsAFailureNotACelebration() = runTest {
+        val boom = object : CompanionTool {
+            override val name = ToolNames.START_TIMER
+            override val requiresConfirmation = false
+            override val description = "boom"
+            override val parametersJsonSchema = """{"type":"object","properties":{}}"""
+            override suspend fun invoke(argsJson: String): ToolResult = throw IllegalStateException("nope")
+        }
+        val c = ChatController(
+            tools = ToolRegistry(listOf(boom)), backend = backend,
+            parser = IntentParser { LocalDateTime.of(2026, 10, 29, 14, 0) },
+            lines = PersonaLines({ LocalDate.of(2026, 10, 29) }, Locale.US),
+            systemPrompt = "p", onAvatarChange = { avatar += it },
+        )
+        val r = c.send("set a timer for 10 minutes")
+        assertFalse(r, ActionClaims.claimsDone(r))
+        assertEquals(listOf(THINKING, TALKING, CONCERNED, IDLE), avatar)
+    }
+
+    @Test fun sameTurnWorksWithAndWithoutRequiresConfirmation() = runTest {
+        // requiresConfirmation=false (today's ActionTools for most tools): runs at once, celebrates on ok.
+        val open = FakeTool(ToolNames.SET_ALARM, requiresConfirmation = false)
+        val c1 = ChatController(
+            tools = ToolRegistry(listOf(open)), backend = backend,
+            parser = IntentParser { LocalDateTime.of(2026, 10, 29, 14, 0) },
+            lines = PersonaLines({ LocalDate.of(2026, 10, 29) }, Locale.US), systemPrompt = "p",
+        )
+        assertTrue(ActionClaims.claimsDone(c1.send("set an alarm for 6am")))
+        assertEquals(1, open.calls.size)
+        // requiresConfirmation=true (Actions' core-approvals): asks first, runs only after Allow.
+        val c2 = gatedController()
+        assertFalse(ActionClaims.claimsDone(c2.send("set an alarm for 6am")))
+        assertTrue(approvalAlarm.calls.isEmpty())
+        assertTrue(ActionClaims.claimsDone(c2.respondToConfirmation(true)))
+        assertEquals(1, approvalAlarm.calls.size)
     }
 
     @Test fun permissionPromptAndDenialClaimNothing() = runTest {
