@@ -6,6 +6,8 @@ If something looks odd but you're not sure, tick FAIL and write one line about i
 
 The app is called **Companion** on your phone for now, and your companion is **Maya** unless you renamed her.
 
+**Which app this is for:** the test file you install yourself from the release link (a "sideloaded" test APK). That one is always unlocked, so you never see a trial or a paywall (A1 below). If you test through the **Google Play closed test** instead, you get the real paid build: it shows the free trial and the unlock screen, and as a Play licence tester you unlock it with a test card that costs nothing. So A1 steps 2–4 don't apply to the Play version. (Lead's rule for test builds, 2026-10-29: [PLAY_SUBMISSION.md §6](PLAY_SUBMISSION.md#6-test-builds-and-licensing-flags).)
+
 ## Before you start
 
 **How long it takes:** about **45 minutes** for the must-do part (A), mostly waiting for reminders. Part B is another

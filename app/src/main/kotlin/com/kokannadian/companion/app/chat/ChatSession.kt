@@ -2,12 +2,17 @@ package com.kokannadian.companion.app.chat
 
 import android.content.Context
 import android.os.SystemClock
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.ProcessLifecycleOwner
 import com.kokannadian.companion.BuildConfig
 import com.kokannadian.companion.R
 import com.kokannadian.companion.actions.ActionTools
 import com.kokannadian.companion.app.licensing.Licensing
 import com.kokannadian.companion.app.licensing.SendGate
 import com.kokannadian.companion.app.onboarding.OnboardingPrefs
+import com.kokannadian.companion.app.overlay.AvatarClock
+import com.kokannadian.companion.app.overlay.ChatForeground
 import com.kokannadian.companion.app.safety.AiNoticeGate
 import com.kokannadian.companion.app.safety.SafetyGate
 import com.kokannadian.companion.app.safety.SafetyPrefs
@@ -36,7 +41,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.time.LocalTime
 
 /**
  * The one process-wide chat session: a single [ChatController] (conversation, pending approval card,
@@ -111,7 +115,7 @@ class ChatSession private constructor(
             // ASKING while an approval is pending comes from the registry inside the controller. While the home-screen
             // overlay is showing her, sleepy is SLEEPY_OVERLAY (OverlayHooks.overlayVisible, reported by OverlayService).
             restingState = {
-                restingState(msSinceLastInput(), LocalTime.now().hour, overlayVisible = OverlayHooks.isOverlayVisible())
+                restingState(msSinceLastInput(), AvatarClock.hourOfDay(), overlayVisible = OverlayHooks.isOverlayVisible())
             },
             permissionRequester = permissions,
             clock = SystemClock::elapsedRealtime,
@@ -155,6 +159,12 @@ class ChatSession private constructor(
                 controller.switchCompanion(prompt, note)
                 lastId = a.profile.id
             }
+        }
+        // get_app resume when the app process comes to the foreground through any screen (not only the chat ones).
+        scope.launch {
+            ProcessLifecycleOwner.get().lifecycle.addObserver(
+                LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_START) offerPendingResume() },
+            )
         }
         scope.launch {
             while (true) {
@@ -210,18 +220,30 @@ class ChatSession private constructor(
     }
 
     /**
-     * A chat screen came to the front (onResume): if get_app sent the user to the Play Store for a request in the last
-     * 30 minutes and that app is now installed, Maya offers to finish the request on a **new** approval card. It never
-     * runs without that fresh Allow. The remembered request is dropped once the card is shown (so it's offered once),
-     * and when it expires; deny / success / expiry of the card itself are the normal card rules.
+     * get_app's resume (see [ResumeCoordinator]): a chat screen in front gets a **new** approval card; the home-screen
+     * overlay alone gets an ASKING hint whose tap asks for that card. Nothing ever runs without the fresh Allow.
      */
-    fun offerPendingResume() =
-        scope.launch {
-            val offer = withContext(Dispatchers.IO) { readyResumeOffer() } ?: return@launch
-            if (controller.offerResume(offer.tool, offer.argsJson, offer.appName)) {
-                withContext(Dispatchers.IO) { clearResumeOffer() }
-            }
-        }
+    val resume =
+        ResumeCoordinator(
+            ready = { withContext(Dispatchers.IO) { readyResumeOffer() } },
+            clear = { withContext(Dispatchers.IO) { clearResumeOffer() } },
+            showCard = { controller.offerResume(it.tool, it.argsJson, it.appName) },
+            busy = {
+                val st = controller.state.value
+                st.busy || st.pending != null || tools.pendingRequests.value.isNotEmpty()
+            },
+            chatVisible = { ChatForeground.visible.value },
+            overlayVisible = { OverlayHooks.isOverlayVisible() },
+        )
+
+    /**
+     * A surface noticed the app may be back (chat onResume, process ON_START, overlay visible again, a package added):
+     * offer to finish a get_app request if its app is now installed. Deduped in [resume].
+     */
+    fun offerPendingResume() = scope.launch { resume.check() }
+
+    /** The overlay hint was tapped: ask for the fresh card, then [then] (open the chat to show it). */
+    fun acceptResumeHint(then: (cardShown: Boolean) -> Unit) = scope.launch { then(resume.accept()) }
 
     /** Allow ([accept]=true) or Not now on the approval card. */
     fun confirm(accept: Boolean) = input { controller.respondToConfirmation(accept) }

@@ -39,6 +39,9 @@ jobs:
       - name: Build debug APK and run unit tests
         run: ./gradlew --max-workers=2 assembleDebug test
 
+      - name: Play Billing build ships every bundled third_party_licenses notice
+        run: scripts/check-bundled-notices.sh
+
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
