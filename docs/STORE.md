@@ -55,7 +55,7 @@ No store reviews these permissions, but Android itself still adds friction:
 
 1. **Maya overlay:** opt-in, **off by default**. The user enables it from an in-app screen that explains why, then the system "display over other apps" setting.
    - Maya is small, draggable and easy to dismiss (long-press to tuck away), and she never covers system dialogs or the keyboard.
-   - She runs in a `specialUse` FGS with a persistent notification and a **Stop** action. The service stops whenever the user hides Maya.
+   - She runs in a `specialUse` FGS with a persistent notification and a **Stop** action. **Hide** removes her window but keeps the service running, so the notification can bring her back; the notification then says plainly that she is hidden but still running and keeps its **Stop** action. **Stop** (or dropping her on the × target) ends the service.
    - File the FGS declaration and video. As a fallback if Play rejects `specialUse`, Maya lives in the app and sends notifications, with no permanent overlay.
 2. **Actions are intents, not accessibility:**
    - `set_alarm`/`start_timer` → `AlarmClock`

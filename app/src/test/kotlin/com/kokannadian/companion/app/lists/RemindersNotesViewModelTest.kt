@@ -131,7 +131,7 @@ class RemindersNotesViewModelTest {
 
     private fun seed() {
         reminders["r1"] = "call mom" to now.plusSeconds(4 * 3600).toEpochMilli() // 6:00 PM today
-        reminders["r2"] = "dentist" to now.plusSeconds(20 * 3600).toEpochMilli() // 8:00 AM tomorrow
+        reminders["r2"] = "dentist" to now.plusSeconds(18 * 3600).toEpochMilli() // 8:00 AM tomorrow (2:00 PM + 18 h)
         notes["n1"] = "groceries" to "milk, eggs"
         notes["n2"] = null to "call the plumber\nabout the sink"
     }

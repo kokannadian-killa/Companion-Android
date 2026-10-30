@@ -188,6 +188,11 @@ As built: `OverlayGestureClassifier` (pure Kotlin, GestureDetector semantics) fe
   `onLongPressEnd()` on release, or `onCancel()` if she is dragged, the touch is cancelled, or she is hidden, stopped,
   removed or the screen turns off while held. It never opens the menu. While an approval card is pending (ASKING) a
   long-press calls nothing at all, so speech can never approve a card.
+- No voice hook set: a long-press released normally (not dragged, cancelled or aborted, and no card pending at release)
+  starts the app's own push-to-talk screen, `Intent(OverlayHooks.ACTION_PUSH_TO_TALK)` in this package with
+  `FLAG_ACTIVITY_NEW_TASK`; that screen (owned by Companion Voice) is where recording happens. If no activity handles
+  the action yet, nothing happens. The overlay service never records: its FGS is `specialUse` only, and
+  `scripts/check-permissions.sh` fails if it gains another type or the app declares `FOREGROUND_SERVICE_MICROPHONE`.
 - `ACTION_CANCEL` → treat as release.
 - The view is `importantForAccessibility = yes` with `contentDescription = "Maya. Tap to chat, double-tap for options, drag to move."`
   and custom accessibility actions for Hide/Stop, so TalkBack users can dismiss her too.

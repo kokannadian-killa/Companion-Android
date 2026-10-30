@@ -5,10 +5,11 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.annotation.VisibleForTesting
 import com.kokannadian.companion.app.CompanionRoot
 import com.kokannadian.companion.app.licensing.Licensing
-import com.kokannadian.companion.app.onboarding.StubPermissionRequester
 import com.kokannadian.companion.app.overlay.ChatForeground
+import com.kokannadian.companion.app.permissions.ActivityPermissionRequester
 import com.kokannadian.companion.core.permissions.PermissionRequester
 
 /**
@@ -16,8 +17,9 @@ import com.kokannadian.companion.core.permissions.PermissionRequester
  * Same UI as the launcher activity (onboarding first if needed, then chat) on the shared [ChatSession].
  */
 class ChatActivity : ComponentActivity() {
-    /** Same as MainActivity: a field, so launchers register before STARTED. Swap with MainActivity's. */
-    private val permissionRequester: PermissionRequester = StubPermissionRequester()
+    /** The real requester, same as MainActivity: a field, so its ActivityResult launchers register before STARTED. */
+    @VisibleForTesting
+    internal val permissionRequester: PermissionRequester = ActivityPermissionRequester(this)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

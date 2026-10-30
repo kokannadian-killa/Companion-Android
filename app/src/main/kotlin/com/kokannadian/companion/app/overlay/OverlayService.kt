@@ -45,6 +45,7 @@ import androidx.core.view.WindowInsetsCompat
 import com.kokannadian.companion.R
 import com.kokannadian.companion.app.MainActivity
 import com.kokannadian.companion.app.chat.ChatSession
+import com.kokannadian.companion.avatar.OverlaySpriteSets
 import com.kokannadian.companion.avatar.OverlaySpriteView
 import com.kokannadian.companion.core.avatar.restingState
 import com.kokannadian.companion.core.overlay.OverlayAnchor
@@ -134,7 +135,7 @@ class OverlayService :
             stopSelf()
             return
         }
-        machine = OverlayStateMachine(computeBounds())
+        machine = OverlayStateMachine(computeBounds(), sprites = OverlaySpriteSets.forCompanion(session.active.value.profile.id))
         classifier = OverlayGestureClassifier(ViewConfiguration.get(this).scaledTouchSlop.toFloat())
         router = OverlayGestureRouter(this, voice = { OverlayHooks.voice }, approvalPending = { approvalPending })
         buildMaya()
@@ -156,6 +157,8 @@ class OverlayService :
         receiversRegistered = true
         OverlayHooks.attachHost(this)
         scope.launch { session.tools.pendingRequests.collect { approvalPending = it.isNotEmpty() } }
+        // The selected companion's art (roster #51), Maya's until Art ships theirs; follows a switch live.
+        scope.launch { session.active.collect { machine.sprites = OverlaySpriteSets.forCompanion(it.profile.id) } }
         scope.launch {
             ChatForeground.visible.collect {
                 conditions = conditions.copy(chatInForeground = it)
@@ -412,6 +415,11 @@ class OverlayService :
 
     private fun openChat() {
         startActivity(openChatIntent(this))
+    }
+
+    /** Long-press released with no voice hook set: hand the press to the app's push-to-talk screen (it records, not us). */
+    override fun onPushToTalk() {
+        startPushToTalk(this) { startActivity(it) }
     }
 
     // ---- × target ----
@@ -680,6 +688,26 @@ class OverlayService :
             Intent(context, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
 
+        /** The app's own push-to-talk screen ([OverlayHooks.ACTION_PUSH_TO_TALK], this package only), as a new task. */
+        fun pushToTalkIntent(context: Context): Intent =
+            Intent(OverlayHooks.ACTION_PUSH_TO_TALK)
+                .setPackage(context.packageName)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+        /**
+         * Starts [pushToTalkIntent] if an activity in this app handles it (Companion Voice ships that screen) and
+         * returns true; otherwise does nothing and returns false, so the overlay never crashes before Voice lands.
+         */
+        internal fun startPushToTalk(
+            context: Context,
+            start: (Intent) -> Unit,
+        ): Boolean {
+            val intent = pushToTalkIntent(context)
+            if (intent.resolveActivity(context.packageManager) == null) return false
+            start(intent)
+            return true
+        }
+
         internal fun createChannel(context: Context) {
             val nm = context.getSystemService(NotificationManager::class.java)
             val ch =
@@ -727,8 +755,12 @@ class OverlayService :
             return NotificationCompat
                 .Builder(context, CHANNEL_ID)
                 .setSmallIcon(ActionsR.drawable.ic_stat_companion)
-                .setContentTitle(context.getString(R.string.overlay_notification_title, companionName))
-                .setContentText(
+                .setContentTitle(
+                    context.getString(
+                        if (hidden) R.string.overlay_notification_title_hidden else R.string.overlay_notification_title,
+                        companionName,
+                    ),
+                ).setContentText(
                     context.getString(if (hidden) R.string.overlay_notification_text_hidden else R.string.overlay_notification_text),
                 ).setContentIntent(open)
                 .setOngoing(true)

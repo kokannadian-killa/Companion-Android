@@ -41,4 +41,13 @@ object AvatarSets {
     const val MAYA = "maya"
 
     val BUNDLED: Set<String> = setOf(MAYA)
+
+    /**
+     * The sprite set to draw for the companion with [companionId] (a [CompanionRoster] id, e.g. the saved selection):
+     * that companion's own set if it is in [bundled], else Maya's. Unknown, blank or null ids also get Maya's set.
+     */
+    fun forCompanion(
+        companionId: String?,
+        bundled: Set<String> = BUNDLED,
+    ): String = CompanionRoster.avatarSetFor(CompanionRoster.byId(companionId), bundled)
 }
