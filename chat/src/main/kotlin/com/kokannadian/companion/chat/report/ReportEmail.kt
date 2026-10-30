@@ -38,7 +38,7 @@ object ReportEmail {
         ) = buildString {
             append("Category: ").append(report.category.label).append('\n')
             append("Note: ").append(note).append('\n')
-            append("Maya's reply:\n").append(reply).append('\n')
+            append(appName).append("'s reply:\n").append(reply).append('\n')
             append("My message before it:\n").append(prompt).append('\n')
             append("Safety check: ").append(report.verdict ?: NONE).append('\n')
             append("Model: ")

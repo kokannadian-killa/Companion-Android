@@ -29,7 +29,7 @@ class ReportEmailTest {
             """
             Category: Sexual or not PG-13
             Note: not ok
-            Maya's reply:
+            Companion's reply:
             the reply
             My message before it:
             my message
@@ -68,8 +68,14 @@ class ReportEmailTest {
                 .lines()
                 .mapNotNull { Regex("^([A-Za-z' ]+):").find(it)?.groupValues?.get(1) }
         assertEquals(
-            listOf("Category", "Note", "Maya's reply", "My message before it", "Safety check", "Model", "Reported", "Report id"),
+            listOf("Category", "Note", "Companion's reply", "My message before it", "Safety check", "Model", "Reported", "Report id"),
             labels,
         )
+    }
+
+    @Test fun replyLabelUsesTheAppNameNotTheCompanionsName() {
+        val e = ReportEmail.compose(report, "Companion", zone)
+        assertTrue(e.body.contains("\nCompanion's reply:\n"))
+        assertFalse(e.body.contains("Maya"))
     }
 }

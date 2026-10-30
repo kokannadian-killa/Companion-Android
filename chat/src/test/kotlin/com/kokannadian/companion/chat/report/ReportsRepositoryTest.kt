@@ -38,4 +38,29 @@ class ReportsRepositoryTest {
             assertTrue(repo.reports.value.isEmpty())
         }
     }
+
+    @Test fun reportsOlderThanNinetyDaysAreDeletedOnStartAndBeforeSave() {
+        val day = 86_400_000L
+        val now = 1_000L * day
+        val dir = tmp.newFolder()
+        val store = ReportStore(dir)
+
+        fun r(
+            id: String,
+            at: Long,
+        ) = ChatReport(id, at, ReportCategory.OTHER, "n", "reply", null, "Allow", "echo", "0.0.1")
+        store.save(r("expired", now - 91 * day))
+        store.save(r("kept", now - 89 * day))
+        val dispatcher = StandardTestDispatcher()
+        val scope = TestScope(dispatcher)
+        scope.runTest {
+            var clock = now
+            val repo = ReportsRepository(store, "0.0.1", scope, io = dispatcher, clock = { clock }, newId = { "new" })
+            testScheduler.advanceUntilIdle()
+            assertEquals(listOf("kept"), repo.reports.value.map { it.id }) // purged on start
+            clock = now + 2 * day // "kept" is now 91 days old
+            repo.save(ReportForm("reply", "hi", category = ReportCategory.HARMFUL), ReplyContext("hi", "Allow", "echo"))
+            assertEquals(listOf("new"), repo.reports.value.map { it.id }) // purged before save
+        }
+    }
 }

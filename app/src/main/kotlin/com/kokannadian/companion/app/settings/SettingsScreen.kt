@@ -37,18 +37,21 @@ import com.kokannadian.companion.app.BuildInfo
 import com.kokannadian.companion.app.report.SafetyReportsPage
 import com.kokannadian.companion.chat.PersonaPrompt
 import com.kokannadian.companion.chat.report.ReportsRepository
+import com.kokannadian.companion.licensing.Entitlement
 import com.kokannadian.companion.voice.VoiceController
 import com.kokannadian.companion.voice.android.VoiceFactory
 import com.kokannadian.companion.voice.android.voiceSettingsRepository
 import com.kokannadian.companion.voice.settings.VoiceSettingsSection
 import com.kokannadian.companion.voice.settings.VoiceSettingsStateHolder
+import com.kokannadian.companion.licensing.R as LicensingR
 
 /** Sub-pages of the app Settings screen. */
 enum class SettingsPage { MAIN, SAFETY }
 
 /**
  * The app Settings screen (hosted by :app): companion name, Voice's [VoiceSettingsSection]
- * (wired as in docs/VOICE.md), and "Safety & reports" (docs/REPORTING.md §4.3: report a problem, saved reports).
+ * (wired as in docs/VOICE.md), an "Unlock {{app_name}}" entry that opens the paywall ([onUnlock]),
+ * and "Safety & reports" (docs/REPORTING.md §4.3: report a problem, saved reports).
  */
 @Composable
 fun SettingsScreen(
@@ -56,6 +59,8 @@ fun SettingsScreen(
     reports: ReportsRepository,
     onRename: (String, (Boolean) -> Unit) -> Unit,
     onResetName: () -> Unit,
+    entitlement: Entitlement? = null,
+    onUnlock: () -> Unit = {},
     onClose: () -> Unit,
 ) {
     var page by remember { mutableStateOf(SettingsPage.MAIN) }
@@ -81,6 +86,8 @@ fun SettingsScreen(
                 NameSection(companionName, onRename, onResetName)
                 HorizontalDivider()
                 VoiceSection()
+                HorizontalDivider()
+                SettingsEntry(stringResource(LicensingR.string.paywall_title), unlockSubtitle(entitlement), onUnlock)
                 HorizontalDivider()
                 SettingsEntry(stringResource(R.string.report_safety_title), stringResource(R.string.report_safety_entry_subtitle)) {
                     page = SettingsPage.SAFETY
@@ -159,6 +166,15 @@ private fun VoiceSection() {
         VoiceSettingsSection(holder)
     }
 }
+
+/** Subtitle for the unlock row: where the trial stands, or that it's already unlocked. */
+fun unlockSubtitle(entitlement: Entitlement?): String =
+    when (entitlement) {
+        Entitlement.Unlocked -> "Unlocked. Thank you! Tap to restore a purchase."
+        is Entitlement.Trial -> "Free trial: ${entitlement.daysRemaining} days, ${entitlement.messagesRemaining} messages left"
+        is Entitlement.Expired -> "Your free trial has ended"
+        null -> "Full version and restore purchase"
+    }
 
 @Composable
 private fun SettingsEntry(

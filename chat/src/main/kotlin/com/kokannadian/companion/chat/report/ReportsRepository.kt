@@ -26,8 +26,14 @@ class ReportsRepository(
     val reports: StateFlow<List<ChatReport>> = _reports.asStateFlow()
 
     init {
-        scope.launch(io) { _reports.value = store.list() }
+        scope.launch(io) {
+            purgeExpired()
+            _reports.value = store.list()
+        }
     }
+
+    /** 90-day auto-delete ([ReportStore.RETENTION_DAYS]); runs on start and before each save. */
+    private fun purgeExpired(): Int = store.purgeOlderThan(clock() - ReportStore.RETENTION_MILLIS)
 
     /** Null if the form isn't complete (Save should have been disabled). */
     suspend fun save(
@@ -37,6 +43,7 @@ class ReportsRepository(
         withContext(io) {
             if (!form.canSave) return@withContext null
             val r = form.toReport(newId(), clock(), context, appVersion) ?: return@withContext null
+            purgeExpired() // expired reports free up room under the cap first
             store.save(r).also { _reports.value = store.list() }
         }
 

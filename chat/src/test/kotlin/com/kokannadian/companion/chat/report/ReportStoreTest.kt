@@ -83,4 +83,23 @@ class ReportStoreTest {
         assertEquals(1, store.list().size)
         assertTrue(bad.exists())
     }
+
+    @Test fun purgeOlderThanDeletesOnlyExpiredAndKeepsDamagedFiles() {
+        val dir = tmp.newFolder("reports")
+        val store = ReportStore(dir)
+        val old = report(1).copy(createdAtMillis = 100)
+        val fresh = report(2).copy(createdAtMillis = 200)
+        store.save(old)
+        store.save(fresh)
+        java.io.File(dir, "broken.json").writeText("{not json")
+        assertEquals(1, store.purgeOlderThan(200)) // strictly older than the cutoff
+        assertEquals(listOf(fresh), store.list())
+        assertTrue(java.io.File(dir, "broken.json").exists())
+        assertEquals(0, store.purgeOlderThan(200))
+    }
+
+    @Test fun retentionIsNinetyDays() {
+        assertEquals(90, ReportStore.RETENTION_DAYS)
+        assertEquals(90L * 86_400_000L, ReportStore.RETENTION_MILLIS)
+    }
 }

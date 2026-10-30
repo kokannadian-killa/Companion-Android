@@ -16,7 +16,8 @@ sealed interface SaveResult {
 
 /**
  * Saved reports, one JSON file per report in [dir] (the app passes `filesDir/reports`, which is app-private and not
- * backed up). Local files only: no network. Never deletes anything unless asked to.
+ * backed up). Local files only: no network. Deletes only when asked to, or via [purgeOlderThan] (the 90-day
+ * auto-delete, [RETENTION_DAYS]).
  */
 class ReportStore(
     private val dir: File,
@@ -47,6 +48,14 @@ class ReportStore(
     /** Deletes every saved report. @return how many were deleted. */
     @Synchronized
     fun deleteAll(): Int = files().count { it.delete() }
+
+    /**
+     * Auto-delete: removes reports created before [cutoffMillis]. Damaged files have no readable date and are kept.
+     * @return how many were deleted.
+     */
+    @Synchronized
+    fun purgeOlderThan(cutoffMillis: Long): Int =
+        files().count { f -> read(f)?.let { it.createdAtMillis < cutoffMillis && f.delete() } ?: false }
 
     /** The user launched the email intent for [id]; shown as "Opened in email". */
     @Synchronized
@@ -80,6 +89,10 @@ class ReportStore(
 
     companion object {
         const val MAX_REPORTS = 200
+
+        /** Saved reports older than this are deleted automatically (Lead decision, docs/REPORTING.md §11.2). */
+        const val RETENTION_DAYS = 90
+        const val RETENTION_MILLIS = RETENTION_DAYS * 24L * 60 * 60 * 1000
         private const val SUFFIX = ".json"
         private val ID_CHARS = Regex("[A-Za-z0-9-]{1,64}")
     }

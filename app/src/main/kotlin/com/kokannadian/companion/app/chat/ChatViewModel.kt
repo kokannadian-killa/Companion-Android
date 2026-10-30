@@ -3,16 +3,32 @@ package com.kokannadian.companion.app.chat
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.kokannadian.companion.app.licensing.PaywallMessages
+import com.kokannadian.companion.app.licensing.SendGate
 import com.kokannadian.companion.chat.ChatUiState
 import com.kokannadian.companion.chat.report.ReplyContext
 import com.kokannadian.companion.chat.report.ReportsRepository
+import com.kokannadian.companion.licensing.Entitlement
+import com.kokannadian.companion.licensing.billing.BillingHost
+import com.kokannadian.companion.licensing.billing.PriceResult
 import com.kokannadian.companion.voice.VoiceController
 import com.kokannadian.companion.voice.android.VoiceFactory
 import com.kokannadian.companion.voice.android.voiceSettingsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+/** Paywall overlay state. [message] is a string resource from :licensing (see [PaywallMessages]). */
+data class PaywallUi(
+    val visible: Boolean = false,
+    val busy: Boolean = false,
+    val price: String? = null,
+    val message: Int? = null,
+)
 
 /**
  * Screen-side handle on the shared [ChatSession]: the conversation lives in the session (so the
@@ -36,7 +52,7 @@ class ChatViewModel(
         viewModelScope.launch {
             val controller = VoiceFactory.create(app, viewModelScope)
             controller.bindSettings(app.voiceSettingsRepository().settings) // speak replies, rate, voice, online opt-in
-            _voice.value = ChatVoice(controller, ChatVoiceBridge(controller, state, ::send, viewModelScope))
+            _voice.value = ChatVoice(controller, ChatVoiceBridge(controller, state, ::submitSpoken, viewModelScope))
         }
     }
 
@@ -45,7 +61,68 @@ class ChatViewModel(
         super.onCleared()
     }
 
-    fun send(text: String) = session.send(text)
+    private val licensing = session.licensing
+
+    /** Current trial/unlock state; null until first read. Always Unlocked when licensing isn't enforced. */
+    val entitlement: StateFlow<Entitlement?> =
+        licensing.entitlements.entitlement.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Whether to show the trial chip / unlock row at all (hidden in unenforced debug and tester builds). */
+    val licensingEnforced: Boolean get() = licensing.enforced
+
+    private val _paywall = MutableStateFlow(PaywallUi())
+    val paywall: StateFlow<PaywallUi> = _paywall.asStateFlow()
+
+    /**
+     * Send what the user typed. [onSent] runs only if it was sent (the screen clears the input then); if the trial
+     * is over, the paywall opens instead and the text stays in the input box.
+     */
+    fun submit(
+        text: String,
+        onSent: () -> Unit,
+    ) = session.submit(text) { decision ->
+        if (decision == SendGate.Decision.SEND) onSent() else openPaywall()
+    }
+
+    private val _heldInput = MutableStateFlow<String?>(null)
+
+    /** A spoken message the paywall stopped; the screen moves it into the input box so it isn't lost. */
+    val heldInput: StateFlow<String?> = _heldInput.asStateFlow()
+
+    fun takeHeldInput(): String? = _heldInput.value.also { _heldInput.value = null }
+
+    /** A finished voice transcript: gated and counted exactly like a typed message. */
+    private fun submitSpoken(text: String) =
+        session.submit(text) { decision ->
+            if (decision == SendGate.Decision.PAYWALL) {
+                _heldInput.value = text
+                openPaywall()
+            }
+        }
+
+    fun openPaywall() {
+        _paywall.update { it.copy(visible = true, message = null) }
+        viewModelScope.launch {
+            val price = (licensing.billing.fullUnlockPrice() as? PriceResult.Available)?.formattedPrice
+            _paywall.update { it.copy(price = price) }
+        }
+    }
+
+    /** "Not now": just closes the paywall. */
+    fun closePaywall() = _paywall.update { it.copy(visible = false, busy = false, message = null) }
+
+    fun purchase(host: BillingHost) = billingCall { PaywallMessages.forPurchase(licensing.coordinator.purchase(host)) }
+
+    fun restore() = billingCall { PaywallMessages.forRestore(licensing.coordinator.restore()) }
+
+    private fun billingCall(call: suspend () -> Int?) {
+        if (_paywall.value.busy) return
+        _paywall.update { it.copy(busy = true, message = null) }
+        viewModelScope.launch {
+            val message = call()
+            _paywall.update { it.copy(busy = false, message = message) }
+        }
+    }
 
     val reports: ReportsRepository = session.reports
 
