@@ -242,7 +242,7 @@ Live FIZZ marks in IC 9/41/42/45:
 
 The order Rascalette, then Glintkin, then Fizzimp stays the same as in [KO-DECISIONS C2](KO-DECISIONS.md).
 
-**Corrections to the earlier screen** (for whoever next edits [STORE §2.2](STORE.md#22-new-coined-names-knockout-screen-not-legal-clearance); not changed here):
+**Corrections to the earlier screen** (now made in [STORE §2.2](STORE.md#22-new-coined-names-knockout-screen-not-legal-clearance)):
 - CA GLINT **1827016** is owned by **Glint Pay Ltd** (financial-management apps), not an HR-software owner. CA GLINT **1695908** is Glint Inc. (HR software).
 - CA FIZZ **2193071** is owned by **Fizz Social Corp.**, not Vidéotron. Vidéotron's CA FIZZ is **1893390**.
 
