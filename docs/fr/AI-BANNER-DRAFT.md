@@ -98,6 +98,26 @@ Notes:
 - **Actions' ai-written-label PR (reminder and note label, E1) needs these French strings.** Take them from this table once the native reviewer approves them. What a French phone shows before then is Actions' and Lead's call. Spec §7 Actions row points here.
 - The prefix: the spec makes the literal string the detection rule: "the detection rule is the literal string `AI-generated: ` at the start of the text (`ComplianceCopy.kt:105`)" (spec §5), and `markAiGenerated` only knows the English prefix (`ComplianceCopy.kt:107`). A French prefix would mean two detection strings and a code change. So A, until the lawyer answers Q5 and the questions below.
 
+### 3.4 The held-Send hint (#198), French draft from Persona (#206)
+
+Not an AI-disclosure string. It's here because Persona asked for it to be on this page's native-review list, since it promises crisis lines. The `path:line` refs in this subsection are on `main` @ `b4d52ef`. The French is Persona's draft in #206 (`feature/fr-chat-held-hint` @ `576c0d7`, `values-fr/strings.xml`), which isn't merged. Lengths are Python `len()` as written, then without `%1$s`.
+
+| Key | EN source (`main`) | French draft | Len |
+|---|---|---|---|
+| `chat_held_while_replying` (hint under the chat box while a reply is in progress) | `app/src/main/res/values/strings.xml:118`: "Sends when %1$s is done. A message about suicide or self-harm still sends right away, with crisis lines." (104; 100) | **Rec. (Persona, #206):** S'envoie quand %1$s aura terminé. Un message sur le suicide ou l'automutilation part quand même tout de suite, avec les lignes d'écoute. **NEEDS NATIVE REVIEW — not final.** | 136; 132 |
+| | | B (Store, optional, shorter): Envoi quand %1$s aura terminé. Un message sur le suicide ou l'automutilation part quand même tout de suite, avec les lignes d'écoute. **NEEDS NATIVE REVIEW — not final.** | 133; 129 |
+
+Store's check of Persona's draft (no change needed; B is only an option for the reviewer):
+
+- **Placeholder:** `%1$s` is kept and not translated, as in the English, where it is the active companion's name (`ChatScreen.kt:230`). « aura terminé » agrees with nothing, so it works for any companion.
+- **Pronoun-free:** there's no pronoun for the companion. The hint also has neither « tu » nor « vous », so it fits either tone (§6 item 1).
+- **The limit is kept:** only « un message sur le suicide ou l'automutilation » skips the hold. That matches the English and the code: the crisis check runs first, and only a message it matches is never held (`app/…/ChatSession.kt:364`, `:368`). The French crisis lexicon covers « automutilation » and other self-harm phrasing (`chat/…/safety/CrisisDetector.kt:119-120`) as well as suicide (`:111-118`). The detector also catches eating disorders (`:121-122`), which the hint doesn't mention; the English doesn't either, so the hint promises less than the code does, not more. « tout de suite » = "right away".
+- **« lignes d'écoute »** is the crisis card's own term: `values-fr/strings_crisis.xml:9` (« une ligne d'écoute près de chez toi ») and `:19` (« Trouver une ligne d'écoute »). The Canadian headline uses the official service name « Ligne d'aide en cas de crise de suicide » (`:7`). The French docs say « lignes de crise » (`docs/fr/LISTING.md:83`, `docs/fr/SUPPORT-FAQ.md:219`). For text inside the app, the card's term is the better match, so the draft is right; the doc wording is a separate question for the reviewer.
+- **« automutilation »:** the crisis card itself names no condition (`strings_crisis.xml:5-21`; `CRISIS_LINE_FR` and `CRISIS_LINE_REPEAT_FR` at `chat/compliance/ComplianceCopy.kt:74`, `:80`), so there's no card term to match. « automutilation » is the word the French docs use (`docs/fr/LISTING.md:83`, `docs/fr/SUPPORT-FAQ.md:219`) and one the crisis check matches (`CrisisDetector.kt:119`). It's consistent.
+- **« S'envoie » vs « sera envoyé »:** keep « S'envoie ». Like the English "Sends", it needs no subject. « sera envoyé » would need one (« Ton message sera envoyé… »), which adds « ton », and so the tone, and makes the hint longer. « part » in the second sentence is the same register. B (« Envoi quand… ») is a noun-style hint, 3 characters shorter, with no verb form to choose.
+- **Length:** there's no hard limit. The hint is a plain `Text` in `labelSmall` with no `maxLines`, so it wraps (`ChatScreen.kt:228-235`). On this page's 1.28 × soft budget (§2), 104 × 1.28 ≈ 133. Persona's draft is 136 (1.31 ×), and B is 133.
+- **Typography:** there's no « : », « ? » or « ; », so no no-break space is needed. In XML the apostrophes must be escaped as `\'`; #206 does this.
+
 ## 4. Where the banner and labels show
 
 On `main` @ `fc982eb` unless marked **[PLANNED]**.
