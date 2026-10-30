@@ -4,6 +4,7 @@ import com.kokannadian.companion.actions.platform.AndroidPermissionNames
 import com.kokannadian.companion.actions.platform.LaunchOutcome
 import com.kokannadian.companion.actions.reminders.Reminder
 import com.kokannadian.companion.actions.reminders.Repeat
+import com.kokannadian.companion.chat.persona.PersonaLines
 import com.kokannadian.companion.core.tools.GetApp
 import com.kokannadian.companion.core.tools.ToolNames
 import com.kokannadian.companion.core.tools.ToolResult
@@ -90,8 +91,7 @@ class ToolDenialsTest {
         assertFriendlyFailure(r)
         assertEquals(AndroidPermissionNames.CHANNEL_NOTIFICATION_SETTINGS, r.needsPermission)
         assertEquals("reminders_channel_disabled", r.error())
-        assertTrue(r.message, r.message.contains("Reminder notifications are switched off"))
-        assertTrue(r.message, r.message.contains("Nothing was saved"))
+        assertEquals(PersonaLines.REMINDERS_CHANNEL_OFF, r.message) // the card and the tool say the same thing
         assertTrue(g.store.map.isEmpty())
         assertConsistent()
     }
