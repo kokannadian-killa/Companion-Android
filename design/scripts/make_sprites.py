@@ -83,3 +83,77 @@ for i,f in enumerate([idle[0],idle[8],talk[2],talk[5]]): dbg.alpha_composite(f,(
 dbg.save('/tmp/dbg.png')
 print(FW,FH)
 m=base.copy(); m.putalpha(alpha); m.save(f'{D}/raw/base-matte.png')
+
+# ---------------- M2 states: THINKING and CELEBRATE (same base, same matte) ----------------
+import random
+S=FW/W  # base->frame scale
+def happy_eyes(img):
+    img=img.copy(); d=ImageDraw.Draw(img)
+    for (x0,y0,x1,y1) in eyes:
+        d.ellipse((x0,y0,x1,y1),fill=skin)
+        cy=y0+(y1-y0)*0.70
+        d.arc((x0+2,cy-30,x1-2,cy+26),200,340,fill=lash,width=8)
+    return img
+def look_up(img):
+    # shift irises up a little inside each eye: copy eye region and paste offset, clipped to eye ellipse
+    img=img.copy()
+    for (x0,y0,x1,y1) in eyes:
+        reg=img.crop((x0,y0,x1,y1)); sh=Image.new('RGB',reg.size,skin); sh.paste(reg.crop((0,8,reg.width,reg.height)),(6,0))
+        sh.paste(reg.crop((0,reg.height-8,reg.width,reg.height)),(6,reg.height-8))
+        m=Image.new('L',reg.size,0); ImageDraw.Draw(m).ellipse((4,4,reg.width-4,reg.height-4),fill=255)
+        img.paste(sh,(x0,y0),m)
+    return img
+PAD=40
+def frame2(img,dy=0,rot=0,overlay=None):
+    rgba=img.copy(); rgba.putalpha(alpha)
+    ext=Image.new('RGBA',(W,H+2*PAD),(0,0,0,0)); ext.paste(rgba,(0,PAD))
+    bottom=rgba.crop((0,H-2,W,H)).resize((W,PAD+2)); ext.paste(bottom,(0,H+PAD-2))  # stretch hoodie below edge
+    if rot: ext=ext.rotate(rot,resample=Image.BICUBIC,center=(W/2,H+PAD))
+    out=Image.new('RGBA',ext.size,(0,0,0,0)); out.paste(ext,(0,int(round(dy))),ext)
+    out=out.crop((0,PAD,W,H+PAD))
+    if overlay: overlay(out)
+    return out.resize((FW,FH),Image.LANCZOS)
+def dots(n):
+    def f(im):
+        d=ImageDraw.Draw(im)
+        pts=[(655,215,13),(718,150,19),(795,70,27)]
+        for (x,y,r) in pts[:n]:
+            d.ellipse((x-r,y-r,x+r,y+r),fill=(255,255,255,255),outline=(150,120,220,255),width=6)
+    return f
+think=[]; TN=12
+lu=look_up(base)
+for i in range(TN):
+    rot=1.6*math.sin(2*math.pi*i/TN)
+    n=min(3,i//3+1) if i<9 else 3
+    img=blink(base) if i==10 else lu
+    think.append(frame2(img,1.5*math.sin(2*math.pi*i/TN),rot,dots(n)))
+SPARK=[(150,150,(255,200,90)),(730,250,(255,150,140)),(110,520,(130,220,190)),(780,560,(255,200,90)),(640,90,(180,150,255)),(220,40,(130,220,190))]
+def sparkles(t):
+    def f(im):
+        d=ImageDraw.Draw(im)
+        for k,(x,y,c) in enumerate(SPARK):
+            s=abs(math.sin(math.pi*(t+k/len(SPARK))))
+            r=8+30*s
+            if r<12: continue
+            col=c+(255,)
+            d.polygon([(x,y-r),(x+r*0.28,y-r*0.28),(x+r,y),(x+r*0.28,y+r*0.28),(x,y+r),(x-r*0.28,y+r*0.28),(x-r,y),(x-r*0.28,y-r*0.28)],fill=col,outline=(255,255,255,255))
+    return f
+cel=[]; CN=10
+he=happy_eyes(base)
+for i in range(CN):
+    t=i/CN
+    dy=-26*abs(math.sin(math.pi*2*t))
+    img=mouth(he,22 if dy<-8 else 14)
+    cel.append(frame2(img,dy,2.0*math.sin(2*math.pi*t),sparkles(t)))
+strip(think,f'{out}/avatar_think.png'); strip(cel,f'{out}/avatar_celebrate.png')
+meta=json.load(open(f'{out}/avatar_sprites.json'))
+meta['think']={'file':'avatar_think.png','frames':TN,'fps':6}
+meta['celebrate']={'file':'avatar_celebrate.png','frames':CN,'fps':12}
+json.dump(meta,open(f'{out}/avatar_sprites.json','w'),indent=2)
+g=[]
+for f in think*2+cel*3:
+    b=Image.new('RGBA',f.size,(246,240,255,255)); b.alpha_composite(f); g.append(b.convert('RGB').resize((FW//2,FH//2)).convert('P',palette=Image.ADAPTIVE,colors=96))
+g[0].save(f'{D}/previews/avatar-states.gif',save_all=True,append_images=g[1:],duration=[166]*(TN*2)+[83]*(CN*3),loop=0,optimize=True)
+dbg=Image.new('RGBA',(FW*4,FH),(255,0,255,255))
+for i,f in enumerate([think[1],think[8],cel[0],cel[2]]): dbg.alpha_composite(f,(i*FW,0))
+dbg.save('/tmp/dbg2.png')
