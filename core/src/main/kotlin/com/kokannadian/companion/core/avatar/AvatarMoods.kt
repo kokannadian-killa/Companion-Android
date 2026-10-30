@@ -10,10 +10,23 @@ const val WAVE_GREETING_MS: Long = 2_400L
 fun isNightHour(hourOfDay: Int): Boolean = hourOfDay >= 23 || hourOfDay < 6
 
 /**
- * The state to rest in when nothing else is happening.
- * SLEEPY after [SLEEPY_AFTER_MS] without input or at night; IDLE otherwise.
+ * The state to rest in when nothing else is happening (no turn running, no CELEBRATE/CONCERNED/WAVE reaction).
+ *
+ * - [approvalPending] (the [com.kokannadian.companion.core.tools.ToolRegistry.pendingRequests] list is not empty):
+ *   ASKING, she holds up the card until it is approved, denied ("Not now") or expires. Wins over sleepy.
+ * - Sleepy ([SLEEPY_AFTER_MS] without input, or 23:00-06:00): SLEEPY_OVERLAY when the home-screen overlay is
+ *   showing her ([overlayVisible]), SLEEPY otherwise. The overlay isn't wired yet, so the app passes false for now.
+ * - Otherwise IDLE.
  */
 fun restingState(
     msSinceLastInput: Long,
     hourOfDay: Int,
-): AvatarState = if (msSinceLastInput >= SLEEPY_AFTER_MS || isNightHour(hourOfDay)) AvatarState.SLEEPY else AvatarState.IDLE
+    overlayVisible: Boolean = false,
+    approvalPending: Boolean = false,
+): AvatarState =
+    when {
+        approvalPending -> AvatarState.ASKING
+        msSinceLastInput >= SLEEPY_AFTER_MS || isNightHour(hourOfDay) ->
+            if (overlayVisible) AvatarState.SLEEPY_OVERLAY else AvatarState.SLEEPY
+        else -> AvatarState.IDLE
+    }

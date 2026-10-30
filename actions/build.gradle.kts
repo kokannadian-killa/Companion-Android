@@ -14,6 +14,8 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    // Robolectric scheduler/receiver tests need the merged manifest and resources.
+    testOptions.unitTests.isIncludeAndroidResources = true
 }
 
 kotlin { jvmToolchain(17) }
@@ -25,6 +27,8 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.org.json)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
     // Contract test: main's IntentParser output must dispatch cleanly into these tools.
     testImplementation(project(":chat"))
 }

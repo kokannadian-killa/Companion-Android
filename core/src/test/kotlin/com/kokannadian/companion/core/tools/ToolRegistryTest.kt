@@ -210,6 +210,115 @@ class ToolRegistryTest {
             assertNull(r.approve(req.id))
         }
 
+    @Test fun permissionRetryOnlyInsideTheOriginalWindow() =
+        runTest {
+            val tool = FakeTool("set_reminder", result = ToolResult.permissionRequired("p", "need p"))
+            val r = registry(tool)
+            val req = r.request("set_reminder", "{}")
+            now += 90_000 // Allow tapped 90 s after the card appeared
+            assertEquals("p", r.dispatch("set_reminder", "{}", r.approve(req.id)!!).needsPermission)
+            tool.result = ToolResult.success("ok")
+            now += 40_000 // the grant took 40 s: 130 s after the card, past the original 2 minutes
+            val late = r.dispatch("set_reminder", "{}", r.approve(req.id)!!)
+            assertFalse(late.ok)
+            assertTrue(late.data!!.contains(ApprovalErrors.EXPIRED))
+            assertEquals(1, tool.calls.size)
+        }
+
+    @Test fun permissionRetryNeedsIdenticalArgs() =
+        runTest {
+            val tool = FakeTool("set_reminder", result = ToolResult.permissionRequired("p", "need p"))
+            val r = registry(tool)
+            val req = r.request("set_reminder", """{"text":"a"}""")
+            r.dispatch("set_reminder", """{"text":"a"}""", r.approve(req.id)!!)
+            tool.result = ToolResult.success("ok")
+            val other = r.dispatch("set_reminder", """{"text":"b"}""", r.approve(req.id)!!)
+            assertTrue(other.data!!.contains(ApprovalErrors.MISMATCH))
+            assertEquals(listOf("""{"text":"a"}"""), tool.calls)
+        }
+
+    @Test fun permissionRetryIsOnlyOnce() =
+        runTest {
+            val tool = FakeTool("set_reminder", result = ToolResult.permissionRequired("p", "need p"))
+            val r = registry(tool)
+            val req = r.request("set_reminder", "{}")
+            r.dispatch("set_reminder", "{}", r.approve(req.id)!!)
+            assertEquals("p", r.dispatch("set_reminder", "{}", r.approve(req.id)!!).needsPermission)
+            assertNull("no third run without a new card", r.approve(req.id))
+            assertEquals(2, tool.calls.size)
+        }
+
+    // ---- binding before approval ---------------------------------------------------------------
+
+    private class BindingTool(
+        val bindTo: (String) -> ApprovalBinding,
+    ) : CompanionTool {
+        override val name = "cancel_reminder"
+        override val description = "x"
+        override val parametersJsonSchema = """{"type":"object","properties":{}}"""
+        val calls = mutableListOf<String>()
+
+        override fun bindForApproval(argsJson: String) = bindTo(argsJson)
+
+        override fun approvalSummary(argsJson: String) = "summary of $argsJson"
+
+        override suspend fun invoke(argsJson: String): ToolResult {
+            calls += argsJson
+            return ToolResult.success("ran $argsJson")
+        }
+    }
+
+    @Test fun boundArgsAreWhatTheCardShowsAndWhatRuns() =
+        runTest {
+            val tool = BindingTool { ApprovalBinding.Bind("""{"id":"r1"}""") }
+            val r = registry(tool)
+            val req = r.request("cancel_reminder", """{"text":"mom"}""")
+            assertEquals("""{"id":"r1"}""", req.argsJson)
+            assertEquals("""summary of {"id":"r1"}""", req.summary)
+            assertTrue(tool.calls.isEmpty())
+            // The caller may redeem with the args it originally sent; the bound ones run.
+            assertTrue(r.dispatch("cancel_reminder", """{"text":"mom"}""", r.approve(req.id)).ok)
+            assertEquals(listOf("""{"id":"r1"}"""), tool.calls)
+        }
+
+    @Test fun boundRequestCanBeRedeemedWithTheBoundArgsToo() =
+        runTest {
+            val tool = BindingTool { ApprovalBinding.Bind("""{"id":"r1"}""") }
+            val r = registry(tool)
+            val req = r.request("cancel_reminder", """{"text":"mom"}""")
+            assertTrue(r.dispatch("cancel_reminder", req.argsJson, r.approve(req.id)).ok)
+            assertEquals(listOf("""{"id":"r1"}"""), tool.calls)
+        }
+
+    @Test fun boundRequestRefusesOtherArgs() =
+        runTest {
+            val tool = BindingTool { ApprovalBinding.Bind("""{"id":"r1"}""") }
+            val r = registry(tool)
+            val req = r.request("cancel_reminder", """{"text":"mom"}""")
+            val res = r.dispatch("cancel_reminder", """{"id":"r2"}""", r.approve(req.id))
+            assertTrue(res.data!!.contains(ApprovalErrors.MISMATCH))
+            assertTrue(tool.calls.isEmpty())
+        }
+
+    @Test fun rejectedBindingAnswersWithoutACard() =
+        runTest {
+            val tool = BindingTool { ApprovalBinding.Reject(ToolResult(false, "no such reminder", """{"error":"not_found"}""")) }
+            val r = registry(tool)
+            val res = r.dispatch("cancel_reminder", """{"text":"dentist"}""")
+            assertFalse(res.ok)
+            assertNull(res.approvalRequest)
+            assertEquals("no such reminder", res.message)
+            assertTrue(tool.calls.isEmpty())
+        }
+
+    @Test fun throwingBindingFallsBackToTheCallerArgs() =
+        runTest {
+            val tool = BindingTool { error("boom") }
+            val r = registry(tool)
+            val req = r.request("cancel_reminder", """{"text":"mom"}""")
+            assertEquals("""{"text":"mom"}""", req.argsJson)
+        }
+
     // ---- don't ask again -----------------------------------------------------------------------
 
     @Test fun allowlistIsOffByDefaultAndRevocable() =

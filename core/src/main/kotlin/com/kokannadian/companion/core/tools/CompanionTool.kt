@@ -35,6 +35,17 @@ interface CompanionTool {
      */
     fun approvalSummary(argsJson: String): String = "use $name"
 
+    /**
+     * Called by [ToolRegistry.dispatch] *before* it creates an [ApprovalRequest] for this call, so a tool can resolve
+     * what the call refers to right now and pin the card to it (e.g. cancel_reminder turns `{"text":"mom"}` into the
+     * matching reminder's `{"id":...}`). The bound args are what [ApprovalRequest.argsJson] carries, what
+     * [approvalSummary] describes, and exactly what runs once approved.
+     *
+     * Return [ApprovalBinding.Reject] to answer without a card (nothing to approve: no match, ambiguous, bad args).
+     * Default: bind the args unchanged. Must not throw (a throw is treated as "bind unchanged").
+     */
+    fun bindForApproval(argsJson: String): ApprovalBinding = ApprovalBinding.Bind(argsJson)
+
     /** Execute with a JSON object matching [parametersJsonSchema]. Must not throw; return ok=false instead. */
     suspend fun invoke(argsJson: String): ToolResult
 }

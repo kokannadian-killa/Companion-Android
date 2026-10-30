@@ -155,7 +155,7 @@ class ChatControllerTest {
         assertTrue(ask, ask.contains("?"))
         assertTrue(c.state.value.pending is PendingAction.Confirm)
         assertTrue(calendar.calls.isEmpty())
-        assertEquals(listOf(THINKING, TALKING, IDLE), avatar)
+        assertEquals(listOf(THINKING, TALKING, AvatarState.ASKING), avatar) // card pending: ASKING
 
         avatar.clear()
         c.respondToConfirmation(true)
@@ -197,7 +197,7 @@ class ChatControllerTest {
         assertTrue(ask, ask.startsWith("Want me to set an alarm for 6:00 AM?") && ask.contains("Tap Allow"))
         assertFalse(ask, ActionClaims.claimsDone(ask))
         assertEquals(ask, (c.state.value.pending as PendingAction.Confirm).prompt)
-        assertEquals(listOf(THINKING, TALKING, IDLE), avatar) // no CELEBRATE before anything ran
+        assertEquals(listOf(THINKING, TALKING, AvatarState.ASKING), avatar) // no CELEBRATE before anything ran; ASKING while pending
     }
 
     @Test fun allowThenOkIsTheOnlyPathToADoneLine() = runTest {

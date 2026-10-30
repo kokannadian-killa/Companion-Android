@@ -8,7 +8,7 @@ import android.content.Intent
  *
  * Opens [ChatActivity] (android:exported="false", so only this app can start it) with an explicit
  * Intent. It works from a Service/overlay context (FLAG_ACTIVITY_NEW_TASK) and reuses the shared
- * [ChatSession], so the conversation and any pending Allow/Deny card carry over. If onboarding hasn't
+ * [ChatSession], so the conversation and any pending Allow / Not now card carry over. If onboarding hasn't
  * been finished yet, ChatActivity shows it first.
  */
 object ChatLauncher {

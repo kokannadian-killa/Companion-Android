@@ -1,4 +1,7 @@
 <resources>
     <!-- Working name; final store name TBD by Ko -->
     <string name="app_name">Companion</string>
+    <!-- Approval card buttons (lead decision): "Not now" is the deny path. Also used on permission cards. -->
+    <string name="approval_allow">Allow</string>
+    <string name="approval_not_now">Not now</string>
 </resources>

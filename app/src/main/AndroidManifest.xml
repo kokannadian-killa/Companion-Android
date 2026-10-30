@@ -22,6 +22,23 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Permissions re-entry point (grant notifications / alarms & reminders later). Opened from App info's
+             settings gear and from the app's notification settings; shows only our own permission state. -->
+        <activity
+            android:name=".app.permissions.PermissionsActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Companion">
+            <intent-filter>
+                <action android:name="android.intent.action.APPLICATION_PREFERENCES" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.NOTIFICATION_PREFERENCES" />
+            </intent-filter>
+        </activity>
+
         <!-- In-app chat route for the home-screen overlay (ChatLauncher.openChat). Not exported:
              only this app can open it. -->
         <activity

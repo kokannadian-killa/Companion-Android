@@ -32,7 +32,16 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
                 <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+                <!-- Manual clock / time-zone change: repeating reminders keep their local time. No permission needed. -->
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>
         </receiver>
+
+        <!-- Re-arms reminders on every process start (incl. after Force stop + reopen). Not exported, serves no data. -->
+        <provider
+            android:name=".ActionsStartup"
+            android:authorities="${applicationId}.actions-startup"
+            android:exported="false" />
     </application>
 </manifest>

@@ -118,7 +118,18 @@ class SetReminderToolTest {
             assertTrue(second.ok)
             assertNull(second.needsPermission)
             assertFalse(second.data!!.json().getBoolean("exact"))
-            assertTrue(second.message, second.message.contains("may be a few minutes late"))
+            assertTrue(second.message, second.message.contains("may be up to about an hour late"))
+        }
+
+    @Test fun inexactNoteUsesTheAppLabelNotAHardcodedName() =
+        runBlocking {
+            val g = TestGraph(permissions = FakePermissions(sdkInt = 34, exact = false), scheduler = FakeScheduler(exact = false))
+            g.prompt.asked = true
+            val t = SetReminderTool(g.engine, g.permissions, g.prompt, Dispatchers.Unconfined, appName = { "Zed" })
+            val r = t.invoke("""{"text":"x","in_minutes":2}""")
+            assertTrue(r.ok)
+            assertTrue(r.message, r.message.contains("turn it on for Zed in Settings"))
+            assertFalse(r.message, r.message.contains("Companion"))
         }
 
     @Test fun exactGrantedAfterPromptIsExact() =
