@@ -101,3 +101,18 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 }
+
+// :voice unit tests read repo files as text that Gradle can't see as test inputs (stale FROM-CACHE risk, see #129):
+// VoiceSettingsCopyTest scans app/, voice/ and core/ src/main (*.kt, *.xml) and reads ChatScreen.kt and
+// PushToTalkSession.kt in :app; ManifestPermissionsTest reads voice/src/main/AndroidManifest.xml.
+tasks.withType<Test>().configureEach {
+    inputs
+        .files(
+            fileTree(rootDir) {
+                include("app/src/main/**/*.kt", "app/src/main/**/*.xml", "voice/src/main/**/*.kt", "voice/src/main/**/*.xml")
+                include("core/src/main/**/*.kt", "core/src/main/**/*.xml")
+                exclude("**/build/**", "**/.gradle/**", "**/.cxx/**")
+            },
+        ).withPropertyName("repoFilesReadByTests")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}
