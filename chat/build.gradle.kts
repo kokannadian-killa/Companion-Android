@@ -74,3 +74,18 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 }
+
+// :chat unit tests read repo files Gradle can't see: other modules' copy and strings*.xml (ReleaseCopyCheckTest),
+// docs/, site/, persona/ and scripts/ (StoreComplianceTest, PublicSiteTest, PersonaSyncTest, ...). With
+// org.gradle.caching=true an undeclared read means a stale FROM-CACHE result: #123 fixed the Voice copy, but every
+// verify kept restoring the old ReleaseCopyCheckTest pass until #129 changed the test class. Declare them as inputs.
+tasks.withType<Test>().configureEach {
+    inputs
+        .files(
+            fileTree(rootDir) {
+                include("*/src/*/res/values*/strings*.xml", "*/src/main/**/*.kt", "docs/**", "site/**", "persona/**", "scripts/**")
+                exclude("**/build/**", "**/.gradle/**", "**/.cxx/**")
+            },
+        ).withPropertyName("repoFilesReadByTests")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}
