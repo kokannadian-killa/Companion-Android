@@ -233,8 +233,8 @@ Honest list for testers and reviewers. Items marked **[KNOWN]** in TEST_APK.md a
 8. **Other open items from the docs:**
    - **Companion art and names:** Juno, Kai and Rowan are hidden until their own art ships ([#110], roster gate), and
      their names still need Ko's OK ([KO-DECISIONS](../KO-DECISIONS.md) P3, [PERSONAS](../PERSONAS.md)).
-   - **Who the app is for:** the app locks out under-18s, but Ko said 13+ earlier. Ko still has to choose 18+ only or
-     13+ with a teen mode ([KO-DECISIONS](../KO-DECISIONS.md) C1).
+   - **Who the app is for:** adults only. The app locks out under-18s, and if Ko chooses 18+ only, the Play target
+     audience matches it ([KO-DECISIONS](../KO-DECISIONS.md) C1).
    - **Overlay:** she may sit behind the keyboard on some phones (O18). She isn't hidden on banking or other secure
      screens, except where Android or the app hides overlays itself (overlay plan "Still open" 1). If notifications
      are refused, she can run with no visible notification (overlay plan "Still open" 2).

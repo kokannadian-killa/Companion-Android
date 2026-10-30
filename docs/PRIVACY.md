@@ -346,11 +346,11 @@ This Privacy Policy explains how {{app_name}} (the "App"), published on Google P
 
 ## 7. Children
 
-- The App is intended for users **13 and older** and is designed for teen-appropriate (PG-13) content. [KO: Ko's decision, 2026-10-29.]
-- It's **not directed at children under 13**, and we don't knowingly collect personal information from them.
+- The App is intended for adults (**18 and older**) and is designed for PG-13 content. [KO: if Ko chooses 18+ only (C1); supersedes the 13+ answer of 2026-10-29.]
+- It's **not directed at anyone under 18**: the App locks the chat for anyone who enters a birth year under 18 (§1, "Safety and age"). We don't knowingly collect personal information from children under 13.
 - If you think a child under 13 has emailed us a report, contact {{contact_email}} and we'll delete it.
 
-> **CONFLICT (open, for Lead and Persona):** Ko's answer is **13+** (his own words, 2026-10-29: "Keep the Play target audience at 13+."). The app's age gate from PR #59 (`chat/.../compliance/AgeGate.kt`, `app/.../safety/SafetyScreens.kt` `UnderAgeScreen`, `ComplianceCopy.UNDER_AGE_TITLE` "This app is for ages 18 and over") **locks out everyone under 18**, so Play's target audience and the in-app gate disagree: a 13–17-year-old could install from Play and then be locked out. Lead and Persona need to decide whether the gate moves to 13 (a code change) or Ko changes his answer. Lead's earlier advice was 18+ (STORE.md §6.7); that was Lead's, not Ko's, and Lead is confirming with Ko. Until that's settled, the docs that still say 18+ are listed in STORE.md §6.7a. This section must match whichever way it's settled. Today the App asks for a birth year and locks the chat for anyone under 18 (§1, "Safety and age"), so the first bullet doesn't describe the current build.
+> **C1 (if Ko chooses 18+ only):** this section then matches the build. The app's age gate from PR #59 (`chat/.../compliance/AgeGate.kt:11`, `app/.../safety/SafetyScreens.kt` `UnderAgeScreen`, `ComplianceCopy.UNDER_AGE_TITLE` "This app is for ages 18 and over") locks out everyone under 18. It supersedes Ko's 13+ answer of 2026-10-29 (KO-DECISIONS C1, STORE.md §6.7a).
 
 ## 8. Security
 

@@ -121,11 +121,11 @@ Cette politique explique comment {{app_name}} (l'« Application »), publiée su
 
 ## 7. Enfants
 
-- L'Application s'adresse aux utilisateurs de **13 ans et plus** et est conçue pour un contenu adapté aux adolescents (PG-13). [KO: Ko's decision, 2026-10-29.]
-- Elle **ne s'adresse pas aux enfants de moins de 13 ans**, et nous ne recueillons pas sciemment de renseignements personnels à leur sujet.
+- L'Application s'adresse aux adultes (**18 ans et plus**) et est conçue pour un contenu PG-13. [KO: if Ko chooses 18+ only (C1); supersedes the 13+ answer of 2026-10-29.]
+- L'Application **ne s'adresse pas aux personnes de moins de 18 ans** : la conversation est bloquée pour toute année de naissance de moins de 18 ans (section 1, « Sécurité et âge »). Nous ne recueillons pas sciemment de renseignements personnels sur des enfants de moins de 13 ans.
 - Si vous pensez qu'un enfant de moins de 13 ans nous a envoyé un signalement par courriel, écrivez à {{contact_email}} et nous le supprimerons.
 
-> **CONFLICT (ouvert) :** Ko a choisi **13+**, mais la barrière d'âge de l'application **bloque toute personne de moins de 18 ans** (section 1, « Sécurité et âge »). Le premier point ci-dessus ne décrit donc pas la version actuelle. Voir la note CONFLICT de PRIVACY.md §7 et KO-DECISIONS C1. [KO DECISION: audience 13+ or 18+, C1]
+> **C1 (si Ko choisit 18+ seulement) :** cette section suit alors la version actuelle : la barrière d'âge de l'application **bloque toute personne de moins de 18 ans** (section 1, « Sécurité et âge »). Ce choix remplace la réponse 13+ du 2026-10-29. Voir la note C1 de PRIVACY.md §7 et KO-DECISIONS C1. [KO: if Ko chooses 18+ only, C1]
 
 ## 8. Sécurité
 

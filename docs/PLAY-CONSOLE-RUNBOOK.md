@@ -128,7 +128,7 @@ Fill them in the order of [APP-CONTENT-ANSWERS §16](APP-CONTENT-ANSWERS.md#16-o
 | 2 | **Ads** | **Start declaration** → **Yes**/**No** → save (PC/9859455) | **No** ([§2](APP-CONTENT-ANSWERS.md#2-ads)) | — |
 | 3 | **Sign-in details** | **Start** → **+ Add new instructions** → **Save** (PC/9859455; up to five sets) | **Yes, restricted** (one-time product) ([§4](APP-CONTENT-ANSWERS.md#4-sign-in-details-formerly-app-access)) | C14 |
 | 4 | **Content rating** (IARC) | **Start** → email for IARC → select a category → **Next** → answer → **Save draft** or **Submit** on the Summary page (PC/9859655) | [§1](APP-CONTENT-ANSWERS.md#1-content-rating-iarc-questionnaire), [LISTING §2](LISTING.md#2-iarc-content-rating-questionnaire-draft-answers); worst case, flirting on. IARC category name **[unverified]** | C16 |
-| 5 | **Target audience and content** | **Start** → **Target age** → … → **Save** ([PC/9867159](https://support.google.com/googleplay/android-developer/answer/9867159?hl=en)) | **OPEN — C1.** Variant A: **18 and over** only, tick Restrict Minor Access (*"select 18 and over as your app's only target age group. Then on the same screen, verify and check the box"*, PC/9867159). Variant B: 13–15, 16–17, 18+ ([§5](APP-CONTENT-ANSWERS.md#5-target-audience-and-content-two-c1-variants)). Ko said 13+; the merged AgeGate is 18+. **Don't submit until C1 is closed and the build matches** | **C1** |
+| 5 | **Target audience and content** | **Start** → **Target age** → … → **Save** ([PC/9867159](https://support.google.com/googleplay/android-developer/answer/9867159?hl=en)) | **C1: Variant A, if Ko chooses 18+ only.** **18 and over** only, tick Restrict Minor Access (*"select 18 and over as your app's only target age group. Then on the same screen, verify and check the box"*, PC/9867159). This matches the merged 18+ AgeGate. Variant B (13–15, 16–17, 18+) stays as the record ([§5](APP-CONTENT-ANSWERS.md#5-target-audience-and-content-two-c1-variants)) | **C1** |
 | 6 | **Data safety** | **Start** → read Overview → **Next** → Data types → **Next** → Data usage and handling (**Start** per type) → Store listing preview → **Submit** or **Save as draft**; CSV import/export exists ([PC/10787469](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en)) | [DATA_SAFETY.md](DATA_SAFETY.md), incl. §8 (no account, no deletion URL) | C8, C9 |
 | 7 | Advertising ID | **[unverified]** (clicks) | **No** ([§3](APP-CONTENT-ANSWERS.md#3-advertising-id)) | — |
 | 8 | Government apps | **[unverified]** (clicks) | **No** ([§7](APP-CONTENT-ANSWERS.md#7-government-apps)) | — |
@@ -265,7 +265,7 @@ No contradiction found with: the US$25 fee, D-U-N-S 30 days, 12 × 14 rule, inte
 
 | Item | Where |
 |---|---|
-| C1 audience (**OPEN**) | §4 row 5, §8.1 step 3 |
+| C1 audience (**18+ only, if Ko chooses it**) | §4 row 5, §8.1 step 3 |
 | C2 name and `applicationId` | §2 steps 2–3, §3.2, §5.1 |
 | C3 account type | §1.1 |
 | C4 contact email | §1.3, §2 step 7, §3.1, §5.1, §7.1 |

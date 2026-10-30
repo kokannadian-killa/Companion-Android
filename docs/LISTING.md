@@ -117,7 +117,7 @@ Questions or feedback? Contact us at {{contact_email}}. Privacy policy: {{privac
 
 The final length grows by (name length − 12) for `{{app_name}}`, plus (email − 17) and (URL − 15) for the other two placeholders. That leaves more than 1,100 characters of headroom.
 
-**Age line:** "For ages 18 and over" matches the in-app age gate. **CONFLICT:** Ko chose 13+ for Play's target audience; see [KO-DECISIONS.md](KO-DECISIONS.md) C1 and STORE.md §6.7a. Change this line only when C1 is settled.
+**Age line:** "For ages 18 and over" matches the in-app age gate (`chat/.../compliance/AgeGate.kt:11`, `ComplianceCopy.kt:52`) and, if Ko chooses 18+ only, the Play target audience too ([KO-DECISIONS.md](KO-DECISIONS.md) C1, STORE.md §6.7a).
 
 **Where each claim comes from (checked on `main` @ `3ed82d6`):**
 
@@ -142,7 +142,7 @@ The final length grows by (name length − 12) for `{{app_name}}`, plus (email �
 | Explicit requests declined | `chat/.../safety/KeywordReplySafety.kt` (Deflect) |
 | Report this reply | REPORTING.md; PR #40 |
 | Crisis lines 988 / 9-8-8 | `chat/.../safety/CrisisResources.kt` |
-| 18+ | `chat/.../compliance/AgeGate.kt`; `ComplianceCopy.UNDER_AGE_TITLE` (CONFLICT above) |
+| 18+ | `chat/.../compliance/AgeGate.kt`; `ComplianceCopy.UNDER_AGE_TITLE` (matches the age line above) |
 | Permissions | merged manifests (SUPPORT-FAQ.md "Permissions" sources) |
 
 ### 1.4a Coming soon (not in the copy)
@@ -356,7 +356,7 @@ Searched with `rg` for `HttpURLConnection`, `OkHttp`, `openConnection`, `URL(`, 
 
 **Expected outcome:** something like ESRB Teen / PEGI 12 / USK 12 **[UNVERIFIED; IARC calculates it]**. If the Summary comes back as Everyone/3, re-check the language and AI answers before you submit. An under-rating is the risk Play calls misrepresentation.
 
-**Separate from IARC:** **Target audience and content** (App content) is its own form. **OPEN ([KO DECISION] C1):** 18+ only, or 13+ with a teen mode. Ko said 13+ on 2026-10-29 ("Keep the Play target audience at 13+": "Ages 13-15", "Ages 16-17", "Ages 18 and over"; Restrict Minor Access isn't offered then, and the Families policy may apply in some locales, PLAY_SUBMISSION §4). **CONFLICT:** the in-app age gate locks out under-18s; see STORE.md §6.7a. (Lead's earlier recommendation, from Lead, not Ko: "18 and over" only with Restrict Minor Access, STORE.md §6.7.) Play's age groups are "Ages 5 and under" … "Ages 13-15", "Ages 16-17", "Ages 18 and over" ([Target audience, answer/9867159](https://support.google.com/googleplay/android-developer/answer/9867159)). An 18+ audience with a Teen/PEGI 12 IARC rating is consistent: the rating describes content, while the audience is who the app is designed for.
+**Separate from IARC:** **Target audience and content** (App content) is its own form. **[KO DECISION] C1: 18 and over only, if Ko chooses 18+ only** [KO: if Ko chooses 18+ only; record Ko's words and date]. Tick "Ages 18 and over" only, then Restrict Minor Access: *"To enable the Restrict Minor Access feature, select 18 and over as your app's only target age group. Then on the same screen, verify and check the box…"*, and then *"users determined to be under 18 will not be able to search for, download or purchase the app"* ([PC/9867159](https://support.google.com/googleplay/android-developer/answer/9867159?hl=en)). This supersedes Ko's 13+ answer of 2026-10-29 ("Keep the Play target audience at 13+.") and matches the in-app age gate, which locks out under-18s (`chat/.../compliance/AgeGate.kt:11`; STORE.md §6.7a). It's also Lead's earlier recommendation (STORE.md §6.7). No child age group is selected, so the Families policy doesn't apply (APP-CONTENT-ANSWERS §5.1). Play's age groups are "Ages 5 and under" … "Ages 13-15", "Ages 16-17", "Ages 18 and over" ([Target audience, answer/9867159](https://support.google.com/googleplay/android-developer/answer/9867159)). An 18+ audience with a Teen/PEGI 12 IARC rating is consistent: the rating describes content, while the audience is who the app is designed for (*"The content rating assigned to your app is specific to the content within your app."*, Content ratings, [PC/9898843](https://support.google.com/googleplay/android-developer/answer/9898843?hl=en)).
 
 ---
 
@@ -388,5 +388,5 @@ Source: [User Data policy, answer/10144311](https://support.google.com/googlepla
 4. ~~Approve the frame-05 rework (calendar reading isn't a v1 feature) (§1.7).~~ ✅ Done in PR #30.
 5. ~~Tighten CONTENT_POLICY "slightly flirty"~~ Ko kept "slightly flirty". The IARC sexuality row now declares mild suggestive themes instead (§2).
 6. Re-check PRIVACY.md / DATA_SAFETY.md for the PR #21 permissions and local reminder/note files (§1.1, last row).
-7. Target audience: **OPEN (C1)**: 18+ only, or 13+ with a teen mode. Ko said 13+ on 2026-10-29. Lead had proposed 18 and over only with Restrict Minor Access (§2; STORE.md §6.7). **CONFLICT** with the 18+ age gate: STORE.md §6.7a.
+7. Target audience: **C1: 18 and over only, with Restrict Minor Access, if Ko chooses 18+ only** [KO: if Ko chooses 18+ only; record Ko's words and date] (§2; STORE.md §6.7, Lead's earlier proposal). It supersedes Ko's 13+ answer of 2026-10-29 and matches the 18+ age gate (STORE.md §6.7a).
 8. Four-companion copy and screenshots: approve the new short/full description (§1.3–1.4), the picker frame, and re-rendering Maya with clearly adult styling (§1.7).
