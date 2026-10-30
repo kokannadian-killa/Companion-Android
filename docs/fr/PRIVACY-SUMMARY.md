@@ -107,8 +107,8 @@ Cette politique explique comment {{app_name}} (l'« Application »), publiée su
   - Ou utilisez Android : **Paramètres › Applications › {{app_name}} › Stockage › Effacer le stockage**.
   - Ou désinstallez l'Application.
 - **Rappels et notes :**
-  - Rappels : demandez dans la conversation, par exemple « quels sont mes rappels? », puis « annule le rappel du dentiste », et touchez **Allow**.
-  - Notes : vous pouvez demander à les voir (« montre mes notes »), mais vous ne pouvez pas encore supprimer une seule note dans l'Application [FUTURE – pas dans la version actuelle : une commande pour supprimer les notes].
+  - Dans l'Application : **Settings › Reminders & Notes**, puis **Cancel** pour un rappel ou **Delete** pour une note (vous confirmez chaque fois).
+  - Vous pouvez aussi annuler un rappel dans la conversation, par exemple « quels sont mes rappels? », puis « annule le rappel du dentiste », et touchez **Allow**.
   - Ou utilisez **Effacer le stockage** (ci-dessus), qui les supprime toutes et annule les rappels en attente.
   - **Désinstaller l'Application les supprime.** Ils sont gardés dans le stockage privé de l'Application, qu'Android efface à la désinstallation, et ils ne sont pas dans les sauvegardes infonuagiques : ils ne reviennent pas si vous réinstallez.
   - Les alarmes, minuteries et événements d'agenda que vous avez créés se trouvent dans vos applications d'horloge et d'agenda. Supprimez-les là.

@@ -8,9 +8,12 @@ Status: **DRAFT**, 2026-10-29. First based on `main` @ `e75ca0b`; audio row upda
 
 **Re-checked at `be2f783` (PR #59, safety features):** §5e and the new Personal info › Other info row. Nothing new leaves the device.
 
+**Deletion questions checked live at `c1bb4d6` (2026-10-30):** §8. No answer changes. No account-deletion URL is needed.
+
 Sources:
 - [Provide information for Google Play's Data safety section (answer/10787469)](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en) ("DS help" below)
 - [User Data policy (answer/10144311)](https://support.google.com/googleplay/android-developer/answer/10144311?hl=en)
+- [Understanding Google Play's app account deletion requirements (answer/13327111)](https://support.google.com/googleplay/android-developer/answer/13327111?hl=en)
 - REPORTING.md §10.3
 
 Labels:
@@ -47,7 +50,7 @@ Form A is straightforward. The app transmits no user data. **Update (`b75c47b`):
 | *"Does your app collect or share any of the required user data types?"* | **Yes** (**recommended**, §3b) | Only because emailed reports reach us (§3). Under the strict reading (§3b, not recommended) the answer would be **No** and the rest of the form wouldn't apply. Ko decides (REPORTING.md decision 4). |
 | *"Is all of the user data collected by your app encrypted in transit?"* | **Yes [UNVERIFIED]** | The only "collected" data comes by email. Gmail and most major providers use TLS between servers, but our app doesn't control the user's email provider. If unsure, answer **No**; that's honest and only removes a badge. **Recommend: No** unless Ko confirms the support mailbox's provider enforces TLS. Model downloads use HTTPS but carry no user data. |
 | *"Do you provide a way for users to request that their data is deleted?"* | **Yes** | The "collected" data is the **emailed copy in our mailbox**. Users can email `{{contact_email}}` to delete it, and we delete emailed reports within 90 days (REPORTING.md decision 2, **Ko to confirm**). DS help allows the badge if you *"provide users with a mechanism to request data deletion"* or *"automatically initiate deletion or anonymization of collected data within 90 days of collection"*. Note: copies **saved on the phone** are auto-deleted 90 days after they're created (`ReportStore.RETENTION_DAYS`, §3b) and can be deleted sooner; they aren't collected, so they don't affect this answer. The mailbox 90 days is still **OPEN for Ko**. |
-| Account creation / login | **No account** | There's no sign-in. |
+| Account creation / login (*"Does your app allow users to create an account?"*, wording **[UNVERIFIED]**, §8) | **No** | There's no sign-in. No account-deletion URL is needed (§8). |
 
 ## 3. Form B: data types (each marked Yes or No)
 
@@ -212,3 +215,42 @@ in-app push-to-talk). The transcript becomes a normal chat message on the device
 6. `RECORD_AUDIO` and `INTERNET` were declared but unused when this list was written. **Update (`b75c47b`):** `INTERNET` is now used by the optional Piper voice downloads (PR #37). `RECORD_AUDIO` is used too: PR #34 wired the chat Mic button, which requests it on first tap (PRIVACY.md A.3). Both permissions are now used, so the permissions-policy concern is resolved.
 7. **On-device hand-offs** (clock, calendar, Play Store): treated as user-initiated, not sharing (§3a).
 8. **Resolved (PR #43, `b8eefea`):** `POST_NOTIFICATIONS` and `SCHEDULE_EXACT_ALARM` used to be declared but never requested. `ActivityPermissionRequester` now requests both (PRIVACY.md A.6, Part C item 4).
+
+## 8. Data deletion and account deletion (checked live 2026-10-30)
+
+Read on 2026-10-30 from the three Play Console Help pages under "Sources" (the FAQ answers were read from the page HTML, because they're collapsed on the page). **[NOT LEGAL ADVICE]**: this is our reading of Google's text.
+
+**What Google says (quoted):**
+- Account deletion applies only to apps with account creation ([answer/13327111](https://support.google.com/googleplay/android-developer/answer/13327111?hl=en)): *"If your app allows users to create an account from within your app, our User data policy requires that it must also allow users to request for their account to be deleted."* Overview: *"1. All developers must complete new Data deletion questions in the Data safety form on the App content page in Play Console. 2. If your app enables account creation, you must: provide users with an in-app path to delete their app accounts and associated data; and provide a web link resource where users can request app account deletion and associated data deletion."*
+- Offline accounts are out of scope (same page): *"An app account is a unique user identity that developers provide as a user-facing feature to serve the user across applications and/or devices (can often include use of usernames, email addresses, and passwords)…"* and *"As a reminder, accounts that are created and operated offline are not app accounts and do not fall within policy scope."*
+- The deletion questions are still required (same page, FAQ): *"Yes, all developers will be prompted and required to answer a new set of questions in the Data safety form focused around deletion practices. If your app is within the scope of the policy requirements, you must disclose if your app provides account deletion and provide the web link within your Data safety form in Play Console."*
+- Policy text ([answer/10144311](https://support.google.com/googleplay/android-developer/answer/10144311?hl=en), "Account Deletion Requirement › Full Policy"): *"If your app allows users to create an account from within your app, then it must also allow users to request for their account to be deleted. Users must have a readily discoverable option to initiate app account deletion from within your app and outside of your app (for example, by visiting your website). A link to this web resource must be entered in the designated URL form field within Play Console."*
+- Data deletion question ([answer/10787469](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en), form steps 4–5): *"If your app collects or shares any of the required user data types, select Yes. If not, select No."* Then *"If you selected Yes, confirm the following by answering Yes or No: … Whether or not you provide a way for users to request that their data is deleted."* FAQ: *"As part of completing the Data safety form, you are required to indicate if you provide such a mechanism."* *"There is no prescribed mechanism… Common examples… in-app features, contact forms, or a dedicated email alias."* Badge: *"provide users with a mechanism to request data deletion; or automatically initiate deletion or anonymization of collected data within 90 days of collection."*
+
+**Our app (checked in code at `c1bb4d6`):** no sign-in or account of any kind. The only user data that leaves the phone is a report the user chooses to email (`ReportSender.kt`, `ACTION_SENDTO`). On the phone the user can delete:
+- reminders and notes: **Settings › Reminders & Notes** (Cancel / Delete; `RemindersNotesScreen.kt`, `delete_note`, PR #62);
+- saved reports: **Settings › Safety & reports** (Delete / Delete all reports; `ReportStore.deleteAll`), plus the 90-day auto-delete;
+- Piper voices: **Settings › Voice** (Remove, Clear partial download; `PiperVoiceManager.remove` / `clearPartial`);
+- everything: Clear storage or uninstall.
+
+Chats are held only in memory. Alarms, timers and calendar events live in the clock and calendar apps (§3a).
+
+**Answers:**
+
+| Question | Answer |
+|---|---|
+| Account-deletion web URL | **Not required.** No accounts, so we're out of scope. |
+| *"Does your app allow users to create an account?"* (wording from third-party guides, **[UNVERIFIED]**: Google doesn't publish the Console's exact wording) | **No** |
+| *"Do you provide a way for users to request that their data is deleted?"* | **Form A** (nothing collected): the question doesn't appear (step 5 is only asked after **Yes**). **Form B** (emailed reports declared, C9): **Yes**, by email to `{{contact_email}}` (a "dedicated email alias" is an accepted mechanism), and the mailbox deletes reports within 90 days (C8, **OPEN for Ko**). This matches §2. |
+
+**Is a separate data-deletion page needed?** Not required, and not recommended now. The published privacy policy §6 ("Deleting your information", `site/privacy.html`) and the support FAQ ("How do I delete my data?", `site/support.html`) already cover:
+- uninstalling;
+- Clear storage;
+- every in-app delete control;
+- clock and calendar entries;
+- Piper voices;
+- emailed reports.
+
+If Ko still wants a deletion link (for example in the listing), use the privacy policy's §6 anchor. Google accepts an anchor link to an existing policy section for the account-deletion URL (13327111: *"the data deletion section should be highlighted and reasonably prominent (for example, through an anchor link)"*). Revisit this if accounts, sync or a server-side report store are added (§6).
+
+**Fixed in this check:** privacy policy §6 (and the French summary) said notes couldn't be deleted in the app. They can, since PR #62. Part C item 5 is updated too.
