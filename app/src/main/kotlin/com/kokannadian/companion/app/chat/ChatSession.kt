@@ -18,7 +18,6 @@ import com.kokannadian.companion.chat.report.ReportStore
 import com.kokannadian.companion.chat.report.ReportsRepository
 import com.kokannadian.companion.core.avatar.restingState
 import com.kokannadian.companion.core.companion.CompanionRoster
-import com.kokannadian.companion.core.companion.CompanionStyle
 import com.kokannadian.companion.core.overlay.OverlayHooks
 import com.kokannadian.companion.core.tools.ToolRegistry
 import kotlinx.coroutines.CoroutineScope
@@ -105,14 +104,22 @@ class ChatSession private constructor(
         settings.active.stateIn(
             scope,
             SharingStarted.Eagerly,
-            ActiveCompanion(CompanionRoster.default, CompanionRoster.default.defaultName, CompanionStyle(), flirting = false),
+            ActiveCompanion(
+                CompanionRoster.default,
+                CompanionRoster.default.defaultName,
+                CompanionRoster.default.defaultStyle,
+                flirting = false,
+            ),
         )
 
     val companionName: StateFlow<String> =
         settings.companionName.stateIn(scope, SharingStarted.Eagerly, PersonaPrompt.DEFAULT_COMPANION_NAME)
 
     init {
-        scope.launch { settings.migrateLegacyName() }
+        scope.launch {
+            settings.migrateLegacyName()
+            settings.migrateLegacyStyle()
+        }
         scope.launch {
             var lastId: String? = null
             settings.active.collect { a ->
