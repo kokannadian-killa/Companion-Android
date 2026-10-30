@@ -15,7 +15,7 @@
 #                notes release-notes-v<base>-<sha>-native.md. The chat model is NOT in the APK: it downloads on first
 #                use. Without --native: the placeholder (Echo) build through scripts/verify.sh, as before.
 #   --dry-run    no Gradle, no lock, nothing written: prints the mode, command, build dir and file names, checks the
-#                disk, tools and NDK, and runs the safety checks on the APK already in the build dir, if there is one
+#                disk, memory, tools and NDK, and runs the safety checks on the APK already in the build dir, if there is one
 #   --out FILE   passed through to scripts/verify.sh (verify summary also lands in dist/)
 #   Both modes always pass --no-build-cache to verify (tests really run; no FROM-CACHE replays).
 #   --dist DIR   where the APK, .sha256, notes and summary go (default <repo>/dist; or RELEASE_APK_DIST)
@@ -207,6 +207,10 @@ disk_ok() {
   fi
 }
 
+# mem_ok: verify.sh's memory guard (MemAvailable >= COMPANION_MIN_MEM_MIB, default 4096 MiB); prints one line.
+# verify.sh checks it again before and after its lock; this only stops a release run early.
+mem_ok() { bash "$ROOT/scripts/verify.sh" --mem-check; }
+
 VERIFY_NAME="${VERIFY_CMD[0]#"$ROOT"/}"
 find_src_apk() {  # the play flavor's debug APK; apk/debug/ is the pre-flavor layout
   find "$BUILD_ROOT/app/outputs/apk/play/debug" "$BUILD_ROOT/app/outputs/apk/debug" -maxdepth 1 -name '*.apk' -type f 2>/dev/null | head -1
@@ -231,6 +235,8 @@ if [[ $DRY_RUN -eq 1 ]]; then
   [[ -x "${VERIFY_CMD[0]}" ]] && echo "  OK: $VERIFY_NAME is executable" || echo "  WARN: $VERIFY_NAME is not executable"
   if disk_ok >/dev/null 2>&1; then echo "  OK: disk $(df --output=avail -B1M / | tail -1 | tr -d ' ') MiB free (>= 8192)"
   else echo "  WARN: disk $(df --output=avail -B1M / | tail -1 | tr -d ' ') MiB free (< 8192): a real run would stop"; fi
+  if MEM_LINE="$(mem_ok 2>&1)"; then echo "  OK: memory: ${MEM_LINE#*only): }"
+  else MEM_LINE="${MEM_LINE#*only): }"; echo "  WARN: memory: ${MEM_LINE% - stop*}: a real run would stop"; fi
   [[ -x "$BT/aapt2" ]] && echo "  OK: aapt2 at $BT" || echo "  WARN: aapt2 not found"
   [[ -x "$BT/apksigner" ]] && command -v java >/dev/null 2>&1 && echo "  OK: apksigner and java found" || echo "  WARN: apksigner or java not found"
   SRC_APK="$(find_src_apk)"
@@ -243,6 +249,7 @@ if [[ $DRY_RUN -eq 1 ]]; then
 fi
 
 disk_ok || exit 2
+mem_ok >&2 || exit 2
 
 # 1) Verify (assembleDebug + unit tests, own build dir, 2 workers). --native: verify-native.sh, phones-only ABI.
 mkdir -p "$DIST" && DIST="$(cd "$DIST" && pwd)" || exit 2

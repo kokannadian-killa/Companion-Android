@@ -10,6 +10,8 @@
 # Usage: scripts/verify-native.sh [--out FILE] [--fast] [extra gradle args...]  (same flags as verify.sh)
 #   VERIFY_NATIVE_BUILD_ROOT  build outputs (default: <repo>/.verify-native-build)
 #   ABIs: arm64-v8a,x86_64 by default; phones only: -Pcompanion.chat.abis=arm64-v8a
+#   Memory guard: verify.sh's (MemAvailable >= COMPANION_MIN_MEM_MIB, default 4096 MiB, before and after the lock);
+#   on exit 3 (low memory) or 75 (--no-wait) the bridge check is skipped.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -31,6 +33,13 @@ export VERIFY_BUILD_ROOT="${VERIFY_NATIVE_BUILD_ROOT:-$ROOT/.verify-native-build
 # verify.sh reads its own flags first, so the native property goes last.
 bash "$ROOT/scripts/verify.sh" "$@" -Pcompanion.chat.native=true
 RC=$?
+# verify.sh's memory guard (exit 3) or --no-wait (exit 75) stopped it before Gradle: there is no new APK to inspect,
+# and an older one in the build dir would give a misleading bridge row.
+if [[ $RC -eq 3 || $RC -eq 75 ]]; then
+  echo
+  echo "| Native bridge | not checked: verify.sh stopped before Gradle (exit $RC) |"
+  exit $RC
+fi
 
 # The bridge must actually be packaged, otherwise the native flag silently did nothing.
 APK="$(find "$VERIFY_BUILD_ROOT" \( -path '*outputs/apk/play/debug/*.apk' -o -path '*outputs/apk/debug/*.apk' \) 2>/dev/null | sort -r | head -1)"
