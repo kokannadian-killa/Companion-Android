@@ -208,7 +208,7 @@ Grounding: `docs/CONTENT_POLICY.md`. Allowed: a warm, playful companion; non-sex
 
 **Expected outcome:** something like ESRB Teen / PEGI 12 / USK 12 **[UNVERIFIED; IARC calculates it]**. If the Summary comes back as Everyone/3, re-check the language and AI answers before you submit. An under-rating is the risk Play calls misrepresentation.
 
-**Separate from IARC:** **Target audience and content** (App content) is its own form. **Changed: choose "18 and over" only, and turn on Restrict Minor Access** (STORE.md §6.7). This replaces the earlier 13+ draft. Play's age groups are "Ages 5 and under" … "Ages 13-15", "Ages 16-17", "Ages 18 and over" ([Target audience, answer/9867159](https://support.google.com/googleplay/android-developer/answer/9867159)). An 18+ audience with a Teen/PEGI 12 IARC rating is consistent: the rating describes content, while the audience is who the app is designed for.
+**Separate from IARC:** **Target audience and content** (App content) is its own form. **Ko's decision (2026-10-29): 13+** ("Ages 13-15", "Ages 16-17", "Ages 18 and over"; Restrict Minor Access isn't offered then). **CONFLICT:** the in-app age gate locks out under-18s; see STORE.md §6.7a. (Lead's earlier recommendation, from Lead, not Ko: "18 and over" only with Restrict Minor Access, STORE.md §6.7.) Play's age groups are "Ages 5 and under" … "Ages 13-15", "Ages 16-17", "Ages 18 and over" ([Target audience, answer/9867159](https://support.google.com/googleplay/android-developer/answer/9867159)). An 18+ audience with a Teen/PEGI 12 IARC rating is consistent: the rating describes content, while the audience is who the app is designed for.
 
 ---
 
@@ -240,5 +240,5 @@ Source: [User Data policy, answer/10144311](https://support.google.com/googlepla
 4. ~~Approve the frame-05 rework (calendar reading isn't a v1 feature) (§1.7).~~ ✅ Done in PR #30.
 5. ~~Tighten CONTENT_POLICY "slightly flirty"~~ Ko kept "slightly flirty". The IARC sexuality row now declares mild suggestive themes instead (§2).
 6. Re-check PRIVACY.md / DATA_SAFETY.md for the PR #21 permissions and local reminder/note files (§1.1, last row).
-7. Target audience: **18 and over only, with Restrict Minor Access**, instead of 13+ (§2; STORE.md §6.7).
+7. Target audience: **13+ (Ko's decision, 2026-10-29)**. Lead had proposed 18 and over only with Restrict Minor Access (§2; STORE.md §6.7). **CONFLICT** with the 18+ age gate: STORE.md §6.7a.
 8. Four-companion copy and screenshots: approve the new short/full description (§1.3–1.4), the picker frame, and re-rendering Maya with clearly adult styling (§1.7).
