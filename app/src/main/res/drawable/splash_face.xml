@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Splash icon: the launcher face foreground. Its 432 px canvas keeps the face inside the splash's 2/3 circle mask. -->
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+    android:src="@drawable/ic_launcher_face_fg"
+    android:gravity="fill" />

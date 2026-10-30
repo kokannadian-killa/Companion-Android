@@ -1,0 +1,6 @@
+<resources>
+    <!-- Mirrors ui/theme/Color.kt for window and splash resources. -->
+    <color name="companion_background">#FFFFF9F2</color>
+    <color name="companion_splash_icon_bg">#FFE9DDFF</color>
+    <color name="companion_status">#FFFFF9F2</color>
+</resources>
