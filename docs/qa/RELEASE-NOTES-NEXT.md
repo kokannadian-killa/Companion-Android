@@ -77,8 +77,9 @@ still open). [#126] merged as `f599e3f`, [#152] as `aa10c61`, [#153] as `a720c79
   The card summary, Maya's card question and the calendar tool's result line now use one phrasing, which also keeps
   the location: `open your calendar with "Dentist" filled in for 3:00 PM tomorrow at Riverside Clinic`. The card
   question no longer repeats the end time; the calendar app shows it. ([#157])
-  The time in all three now follows the phone's language and region, for example `3:00 PM` in English (United
-  States) and `15 h 00` in French (Canada); the rest of the sentence stays in English. A long title is cut without
+  The card and her question now write the time in the phone's language and region (`3:00 PM` in English (US),
+  `3:00 p.m.` in English (Canada), `15 h 00` in French (Canada)); the rest of the sentence stays in English, and
+  her reply after Allow still says `3:00 PM` (Known issues [K24](KNOWN-ISSUES.md#k24)). A long title is cut without
   splitting an emoji, a title that's already in quotes isn't quoted twice, and when the details can't be read the
   card says "open your calendar with a new event filled in". ([#168])
 - **Timer wording:** "a 10-minute timer", not "a timer for 10 minutes" or "10 minutes timer". ([#101])
