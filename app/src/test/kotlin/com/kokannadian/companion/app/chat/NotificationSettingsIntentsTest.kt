@@ -55,6 +55,8 @@ class NotificationSettingsIntentsTest {
         assertTrue(opened)
         assertEquals(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, tried.last())
         assertEquals(3, tried.size)
-        assertFalse(launchFirst(notificationSettingsIntents(app, PermissionRoute.NotificationSettings)) { throw ActivityNotFoundException() })
+        assertFalse(
+            launchFirst(notificationSettingsIntents(app, PermissionRoute.NotificationSettings)) { throw ActivityNotFoundException() },
+        )
     }
 }
