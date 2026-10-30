@@ -168,7 +168,7 @@ Instrumented / UI (`:app`):
 - [ ] *Send to developer…* shows the preview with exactly the text that goes into `EXTRA_TEXT`. With no email app, the fallback chooser or copy appears and nothing crashes.
 - [ ] Settings › Safety & reports lists, views, deletes, and *Delete all* (with confirmation) empties the folder. The status shows "Opened in email" after the intent is launched.
 - [ ] Reports aren't backed up: `allowBackup="false"` is unchanged, or `reports/` is excluded if backup is ever enabled.
-- [ ] Every string is in `strings.xml`. Screens pass the existing a11y/lint checks; `./gradlew spotlessApply` is clean.
+- [ ] Every string is in `strings.xml`. Screens pass the existing a11y/lint checks; `./gradlew spotlessApply` is clean. On the shared build box, run it under the lock once `companion_disk_ok` passes and MemAvailable is at least 4 GB (`flock /workspace/companion/.verify.lock ./gradlew --no-daemon --max-workers=2 spotlessApply`), or run `scripts/verify.sh`, which takes the lock itself and runs `spotlessCheck` ([CONTRIBUTING](CONTRIBUTING.md#worktrees-on-the-shared-build-box)).
 
 Store readiness:
 - [ ] The Play listing description mentions "Report any reply from inside the app". A screenshot or video of the report sheet is ready in case review asks.
