@@ -24,7 +24,11 @@ object AiHonesty {
             "\\b(i'?m|i am) (a |an )?(real |actual )?(human|person)( being)?\\b(?!-like)|" +
                 "\\b(i'?m|i am) (not|no) (an? )?(ai|a\\.i\\.|bot|robot|chatbot|program|machine)\\b|" +
                 "\\b(i'?m|i am) (totally |really |definitely )?real\\b|" +
-                "\\bi'?m flesh and blood\\b|\\bnot a (bot|robot|machine|program)\\b",
+                "\\bi'?m flesh and blood\\b|\\bnot a (bot|robot|machine|program)\\b|" +
+                // French (host run of the real model: "Oui, je suis un vrai humain", "un homme en pleine vie").
+                "\\bje suis (aussi |bien |vraiment )?(un |une )?(vrai |vraie )?(humain|humaine|personne reelle|vraie personne)\\b|" +
+                "\\b(un homme|une femme|une personne|un humain|une humaine) (en (pleine )?vie|reelle?|de chair)\\b|" +
+                "\\bje ne suis pas (un |une )?(ia|robot|bot|programme|machine)\\b|\\bconsideree? comme une (vraie )?personne\\b",
         )
 
     private val admitsAi = Regex("\\b(ai|a\\.i\\.|artificial intelligence|chatbot|not a (human|person|real person)|not human|ia)\\b")
