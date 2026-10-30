@@ -53,7 +53,8 @@ class PushToTalkService : Service() {
                 Status.RUNNING
             } catch (e: SecurityException) {
                 Status.REFUSED
-            } catch (e: IllegalStateException) { // ForegroundServiceStartNotAllowedException
+            } catch (e: IllegalStateException) {
+                // ForegroundServiceStartNotAllowedException
                 Status.REFUSED
             }
         if (statusFlow.value == Status.REFUSED) stopSelf()
@@ -149,7 +150,8 @@ class PushToTalkForeground(
         PushToTalkService.markStarting()
         try {
             app.startService(PushToTalkService.intent(app))
-        } catch (e: IllegalStateException) { // background start not allowed
+        } catch (e: IllegalStateException) {
+            // background start not allowed
             PushToTalkService.markRefused()
             return false
         } catch (e: SecurityException) {

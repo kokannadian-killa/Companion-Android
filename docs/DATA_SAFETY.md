@@ -141,6 +141,12 @@ Per DS help, *"You do not need to declare collection or sharing unless data is a
 
 So **no Data safety change**. They still have to be justified under Play's permissions policy, and the privacy policy §5 now explains each one.
 
+## 5c. Permissions added by overlay push-to-talk (feature/overlay-voice)
+
+- `FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_MICROPHONE`: run `PushToTalkService` (`:voice`, type `microphone`, not exported) only while the user holds Maya on the home screen, from the long-press until the mic closes, with a "Maya is listening" notification. No hotword and no always-listening. Audio isn't stored or sent. Speech-to-text runs on the device unless the user turned on online recognition in Voice settings (then the system recognizer may send audio to its provider, the same as in-app push-to-talk). The transcript becomes a normal chat message on the device.
+
+**No new Data safety type.** The audio answer is the same as for in-app push-to-talk (`RECORD_AUDIO`). **Play Console:** the `microphone` foreground-service type needs the FGS declaration (STORE.md row "Foreground service"): describe it as "user-initiated push-to-talk while holding the on-screen companion", with a short video.
+
 ## 6. Things that would change these answers
 
 - Adding any SDK (analytics, crash reporting, ads, Firebase, Play Integrity, etc.), a direct HTTPS report submit (REPORTING.md §1 fallback), cloud STT or TTS of our own, or accounts.
