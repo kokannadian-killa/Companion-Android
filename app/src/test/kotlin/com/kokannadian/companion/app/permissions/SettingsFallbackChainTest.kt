@@ -89,7 +89,12 @@ class SettingsFallbackChainTest {
         assertEquals(listOf(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS, Settings.ACTION_APP_NOTIFICATION_SETTINGS), tried)
         assertEquals(Settings.ACTION_APP_NOTIFICATION_SETTINGS, shadowOf(controller.get()).nextStartedActivity.action)
         assertFalse("waits until the user is back", result.isCompleted)
-        controller.pause().stop().restart().start().resume()
+        controller
+            .pause()
+            .stop()
+            .restart()
+            .start()
+            .resume()
         idle()
         assertEquals(PermissionStatus.DENIED, result.getCompleted()) // channel still off: not SETTINGS_UNAVAILABLE
     }
@@ -107,7 +112,12 @@ class SettingsFallbackChainTest {
         assertEquals(3, tried.size)
         assertEquals(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, shadowOf(controller.get()).nextStartedActivity.action)
         assertFalse(result.isCompleted)
-        controller.pause().stop().restart().start().resume()
+        controller
+            .pause()
+            .stop()
+            .restart()
+            .start()
+            .resume()
         idle()
         assertEquals(PermissionStatus.DENIED, result.getCompleted())
     }

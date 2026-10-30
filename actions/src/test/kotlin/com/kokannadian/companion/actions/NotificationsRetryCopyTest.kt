@@ -33,8 +33,9 @@ class NotificationsRetryCopyTest {
         runBlocking {
             for (sdk in listOf(26, 30, 33, 35)) {
                 val g = TestGraph(permissions = FakePermissions(sdkInt = sdk, enabled = true, channel = false))
-                val r = SetReminderTool(g.engine, g.permissions, g.prompt, Dispatchers.Unconfined, newId = { "r1" })
-                    .invoke("""{"text":"x","in_minutes":2}""")
+                val r =
+                    SetReminderTool(g.engine, g.permissions, g.prompt, Dispatchers.Unconfined, newId = { "r1" })
+                        .invoke("""{"text":"x","in_minutes":2}""")
                 assertEquals("API $sdk", AndroidPermissionNames.CHANNEL_NOTIFICATION_SETTINGS, r.needsPermission)
                 assertEquals("API $sdk", PersonaLines.REMINDERS_CHANNEL_OFF, r.message)
             }

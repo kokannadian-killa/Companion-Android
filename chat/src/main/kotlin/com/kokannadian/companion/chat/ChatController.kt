@@ -485,7 +485,9 @@ class ChatController(
         // channel card (REMINDERS_CHANNEL_OFF) below; anything else is the plain denial. The channel step is never
         // retried this way (it's in `asked` after this), so there is no loop, and a blocked tool saves nothing.
         val halfFixedCheck =
-            !granted && backFromSettings && p.permission == CompanionPermission.NOTIFICATION_SETTINGS &&
+            !granted &&
+                backFromSettings &&
+                p.permission == CompanionPermission.NOTIFICATION_SETTINGS &&
                 CompanionPermission.CHANNEL_NOTIFICATION_SETTINGS !in p.asked
         if (!granted && !halfFixedCheck && !optionalPermission(p.toolName, p.permission)) return denied(p)
         // Approval reuse (Lead, on #27's registry): the approved call that stopped at needsPermission is re-dispatched

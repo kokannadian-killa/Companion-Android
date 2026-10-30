@@ -68,7 +68,16 @@ class NotificationSettingsIntentsTest {
         var unavailable = 0
         openNotificationSettings(
             intents,
-            { tried += it.action; if (it.action == Settings.ACTION_APP_NOTIFICATION_SETTINGS) throw SecurityException() else throw ActivityNotFoundException() },
+            {
+                tried += it.action
+                if (it.action ==
+                    Settings.ACTION_APP_NOTIFICATION_SETTINGS
+                ) {
+                    throw SecurityException()
+                } else {
+                    throw ActivityNotFoundException()
+                }
+            },
             { unavailable++ },
         )
         assertEquals(intents.map { it.action }, tried)
