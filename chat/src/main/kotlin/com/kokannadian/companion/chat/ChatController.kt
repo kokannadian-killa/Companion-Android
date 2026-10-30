@@ -649,7 +649,10 @@ class ChatController(
                 RegexOption.IGNORE_CASE,
             )
         private val no =
-            Regex("^(n|no|nope|nah|deny|cancel|don't|dont|stop|never ?mind|no thanks|no thank you|not now|later)[.! ]*$", RegexOption.IGNORE_CASE)
+            Regex(
+                "^(n|no|nope|nah|deny|cancel|don't|dont|stop|never ?mind|no thanks|no thank you|not now|later)[.! ]*$",
+                RegexOption.IGNORE_CASE,
+            )
 
         fun yesNo(t: String): Boolean? =
             when {
