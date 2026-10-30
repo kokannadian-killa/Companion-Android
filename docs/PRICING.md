@@ -51,6 +51,36 @@ Our model: free download, a free trial, then one non-consumable in-app product `
 
 Play converts the US price into local prices, which Ko can edit per country in Play Console. Picking the US price doesn't fix the Canadian price. Ko should check the CAD price Play suggests before publishing.
 
+### 2.1 Local prices for US$9.99 (indicative only, checked 2026-10-30)
+
+**Indicative only. Play Console shows the real suggested price.** Nothing here sets a price; Ko decides (C10 in [KO-DECISIONS](KO-DECISIONS.md)). Every Google page below was fetched on **2026-10-30** (America/Edmonton).
+
+**How Play turns one price into local prices** (Google's words):
+- One-time products: "provide a single price in a currency of your choosing and Play will do a one-off currency conversion to all the selected regions. You can update prices when desired" ([Create and manage one-time products, PC/16430488](https://support.google.com/googleplay/android-developer/answer/16430488?hl=en)). The same page: a purchase option "can be priced at $2 in Canada and $3 in the United States", so each country can be edited by hand.
+- "Play converts your price to the local currency, add tax in select countries, and apply locally relevant pricing patterns and valid exchange rates for the date on which you set the price" ([Set up your app's prices, PC/6334373](https://support.google.com/googleplay/android-developer/answer/6334373?hl=en)). Where a country has no local-currency support, "a price in USD or EUR is generated".
+- **Rounding ("price charming") is documented.** Play converts, "Then tax will be added for tax-inclusive jurisdictions, or skipped for tax-exclusive jurisdictions", then the price is "charmed" to local patterns, and "Play doesn't enforce price charming, so developers can input uncharmed prices or override prices that were charmed" ([Understand how Google's Price Charming works, PC/16526148](https://support.google.com/googleplay/android-developer/answer/16526148?hl=en), with its linked per-currency [rules table (CSV)](https://storage.googleapis.com/support-kms-prod/mHRL2K0tD3FULnznmqLSvaLQYQyQNg29KlCU)).
+- **Pricing templates are gone:** "Starting October 27th, 2025, you'll no longer be able to manage prices across your products using pricing templates" (PC/6334373). With one product (`full_unlock`) this changes nothing for us.
+- **Payouts:** buyers pay in their currency; "payments will be issued in the currency that matches your payments profile", converted at "the exchange rate at the time the order is placed" ([Offer apps … in multiple currencies, PC/1169947](https://support.google.com/googleplay/android-developer/answer/1169947?hl=en)).
+
+**Allowed price range per currency** ([Supported locations](https://play.google.com/supported-locations?hl=en), version 2026/01, "published on September 28, 2026"; linked from [PC/10532353](https://support.google.com/googleplay/android-developer/answer/10532353?hl=en)): USD 0.05–999.99 (US), CAD 0.10–1,380.00, EUR 0.05–940.00 (France, Ireland, Germany, Belgium), GBP 0.05–810.00, AUD 0.10–1,550.00, JPY 7–155,000. Every figure below is well inside them.
+
+**Which countries:** the docs name the US and Canada (OPEN-1: "Do we launch US + Canada only, or worldwide?", [STORE §6.6](STORE.md#66-open-items-for-ko-lawyer-needed-unless-marked); P7), Quebec and France for French ([STORE](STORE.md) OPEN-9), the EU (AI Act row, STORE §6.2), the UK and Ireland (crisis lines, STORE §6.4), and Australia and Japan (fee rollout, §2 above). Where to launch is still P7.
+
+**Exchange rates:** one source, the **Bank of Canada daily average rates for 2026-10-29** (the latest published on 2026-10-30), from its [Valet API](https://www.bankofcanada.ca/valet/observations/FXUSDCAD,FXEURCAD,FXGBPCAD,FXAUDCAD,FXJPYCAD/json?recent=1) ([daily exchange rates page](https://www.bankofcanada.ca/rates/exchange/daily-exchange-rates/)): USD/CAD 1.3985, EUR/CAD 1.5601, GBP/CAD 1.8676, AUD/CAD 0.9833, JPY/CAD 0.008860. Non-CAD figures are cross rates through CAD (US$9.99 × 1.3985 ÷ the CAD rate). Play uses its own rate on the day the price is set, so its numbers will differ.
+
+| Country | Currency | Indicative price for US$9.99 (converted, **before tax and rounding**) | Source and date | Tax note (Google's [Tax rates and VAT, PC/138000](https://support.google.com/googleplay/android-developer/answer/138000?hl=en)) |
+|---|---|---|---|---|
+| United States | USD | US$9.99 (the base price, no conversion) | The C10 suggestion (§2) | Not on Google's tax-inclusive list, so the shown price excludes tax **[our reading]**. Google collects and remits sales tax for the listed states |
+| Canada | CAD | about CA$13.97. Google's rules table gives CAD prices of 10–50 the pattern X.99, which would make it **CA$13.99** if Play's own rate matched this one | Bank of Canada, 2026-10-29 | Not on the tax-inclusive list, so the shown price excludes GST/HST/PST **[our reading]**. Google collects GST/HST if a developer in Canada gives Google no GST/HST ID; with an ID, the developer collects it. A developer in Canada not registered under the regular GST/HST regime also pays GST/HST on the service fee. Google also collects QST (Quebec), BC PST, MB RST and SK PST |
+| Euro area (e.g. France, Ireland, Germany, Belgium) | EUR | about €8.96 | Bank of Canada cross rate, 2026-10-29 | Tax-inclusive: France, Ireland, Germany and Belgium are on Google's list, so Play adds each country's VAT before rounding and the shown price is higher than this figure. Google charges and remits EU VAT |
+| United Kingdom | GBP | about £7.48 | Bank of Canada cross rate, 2026-10-29 | Tax-inclusive: VAT is added before rounding. Google is merchant of record and remits UK VAT |
+| Australia | AUD | about A$14.21 | Bank of Canada cross rate, 2026-10-29 | Tax-inclusive: Google charges and remits 10% GST for developers outside Australia, so the shown price is higher |
+| Japan | JPY | about ¥1,577 | Bank of Canada cross rate, 2026-10-29 | Tax-inclusive: Google charges and remits Japan Consumption Tax for developers outside Japan |
+
+**Not sourced here (gaps):** the VAT/GST rates Play applies (they show only in Play Console › Payments profile › Manage sales tax, which we didn't open), so no tax-inclusive or rounded figure is given for the EUR, GBP, AUD and JPY rows. Whether the service fee is taken on the price before or after tax is still **[UNVERIFIED]** for countries where Google remits the tax. PC/138000 says only that where developers remit VAT, Google "calculate[s] the service fee off the net price".
+
+**What Ko decides (C10):** after picking the US price, either **accept the local prices Play suggests** (converted, taxed where required, then rounded by its table), or **set round local prices by hand** per country (CA$12.99 style). Both are allowed (PC/16526148, PC/16430488). This note recommends neither. Also tell us whether you're registered for GST/HST: that decides who collects Canadian sales tax (row above).
+
 Play also lets a one-time product have a **discount offer**, a **pre-order offer** or a **rent** option ([Multiple purchase options and offers](https://developer.android.com/google/play/billing/one-time-product-multi-purchase-options-offers)). A launch discount (for example US$9.99 shown as US$6.99 for the first weeks) is possible later without a new product.
 
 ## 3. Trial options
@@ -113,7 +143,7 @@ Today the app asks Google Play on the phone whether `full_unlock` is owned, ackn
 
 ## 7. Decisions for Ko
 
-1. **Price:** US$4.99, **US$9.99** (recommended) or US$14.99. Then check the CAD and other local prices Play suggests.
+1. **Price:** US$4.99, **US$9.99** (recommended) or US$14.99. Then check the CAD and other local prices Play suggests, and accept them or set round local prices ([§2.1](#21-local-prices-for-us999-indicative-only-checked-2026-10-30)).
 2. **Enrol in Play's 15% service-fee tier** (otherwise Canadian sales pay 30%).
 3. **Trial:** keep 3 days / 50 messages from first launch (A), start at the first message (B), or another option from §3.
 4. ~~**Closed test**~~ **Decided by Lead (not Ko):** billing build with every closed tester a licence tester; `forceUnlocked` only for sideloaded APKs (§4). Ko's part: add the testers to License testing (one Google Group for both lists).
