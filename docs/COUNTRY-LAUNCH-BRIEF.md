@@ -4,8 +4,8 @@
 
 - **Written:** 2026-10-30, sources fetched 13:41 to 13:45 MDT (America/Edmonton, UTC-6). All times are MDT.
 - **Repo state:** `main` @ `7188cbe`. File:line references are to that commit.
-- **Question it serves:** P7, "US + Canada only, or worldwide" ([KO-DECISIONS](KO-DECISIONS.md) lines 41-42 and 128), which is STORE OPEN-1 ([STORE §6.6](STORE.md#66-open-items-for-ko-lawyer-needed-unless-marked)). Linked: P8, Piper voices outside the US (KO-DECISIONS line 129; STORE.md:304, row 8b), and OPEN-5, EU AI marking and whether to sell in the EU.
-- **Age paths:** "adult-only" is the app as built: the gate locks out anyone under 18 (`chat/src/main/kotlin/com/kokannadian/companion/chat/compliance/AgeGate.kt:11`, `ADULT_AGE = 18`). "Teen-yes" is the C1 follow-up option where ages 13 to 17 can use the app with flirting off and under-13s stay blocked ([TEEN-MODE-IMPACT](TEEN-MODE-IMPACT.md) line 5; KO-DECISIONS lines 14-16). Nothing here picks a path.
+- **Question it serves:** P7, "US + Canada only, or worldwide" ([KO-DECISIONS](KO-DECISIONS.md) lines 24-27 and 110 at `cfa3128`), which is STORE OPEN-1 ([STORE §6.6](STORE.md#66-open-items-for-ko-lawyer-needed-unless-marked)). Linked: P8, Piper voices outside the US (KO-DECISIONS line 111; STORE.md:304, row 8b), and OPEN-5, EU AI marking and whether to sell in the EU.
+- **Age paths:** "adult-only" is the app as built: the gate locks out anyone under 18 (`chat/src/main/kotlin/com/kokannadian/companion/chat/compliance/AgeGate.kt:11`, `ADULT_AGE = 18`). "Teen-yes" is the C1 follow-up option where ages 13 to 17 can use the app with flirting off and under-13s stay blocked ([TEEN-MODE-IMPACT](TEEN-MODE-IMPACT.md) line 5; KO-DECISIONS lines 9-10). Nothing here picks a path.
 - **Facts about the app the lawyer will need:** no accounts, no analytics, no ads and no tracking, and chats are not sent to the developer ([PRIVACY.md](PRIVACY.md):246 and :391). The developer is a solo developer in Alberta selling a paid app through Play (STORE OPEN-1). Content is held to PG-13 ([CONTENT_POLICY](CONTENT_POLICY.md); [LISTING](LISTING.md):322).
 
 ## 1. Which markets
