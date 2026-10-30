@@ -10,6 +10,7 @@ import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.test.core.app.ApplicationProvider
 import com.kokannadian.companion.app.permissions.ActivityPermissionRequester
+import com.kokannadian.companion.app.permissions.PermissionCopy
 import com.kokannadian.companion.core.permissions.CompanionPermission
 import com.kokannadian.companion.core.permissions.PermissionStatus
 import kotlinx.coroutines.CoroutineScope
@@ -69,7 +70,7 @@ class OnboardingNotificationsOffTest {
     }
 
     @Test fun appBlockedWithChannelStillOnShowsTheStepThatOpensSettings() {
-        nm.createNotificationChannel(NotificationChannel("reminders", "Reminders", NotificationManager.IMPORTANCE_HIGH))
+        nm.createNotificationChannel(NotificationChannel(CompanionPermission.REMINDERS_CHANNEL_ID, "Reminders", NotificationManager.IMPORTANCE_HIGH))
         shadowOf(nm).setNotificationsEnabled(false)
         launch()
         assertEquals(PermissionStatus.DENIED, requester.status(CompanionPermission.NOTIFICATIONS))
@@ -93,10 +94,37 @@ class OnboardingNotificationsOffTest {
     }
 
     @Test fun remindersChannelBlockedAlsoShowsTheStep() {
-        nm.createNotificationChannel(NotificationChannel("reminders", "Reminders", NotificationManager.IMPORTANCE_NONE))
+        nm.createNotificationChannel(NotificationChannel(CompanionPermission.REMINDERS_CHANNEL_ID, "Reminders", NotificationManager.IMPORTANCE_NONE))
         launch()
         assertEquals(PermissionStatus.DENIED, requester.status(CompanionPermission.NOTIFICATIONS))
         assertTrue("API $sdk", OnboardingPage.Notifications in pages())
         assertTrue(requester.willOpenSettings(CompanionPermission.NOTIFICATIONS))
+    }
+
+    @Test fun remindersChannelOnlyOffOpensTheChannelsOwnSettings() {
+        nm.createNotificationChannel(
+            NotificationChannel(CompanionPermission.REMINDERS_CHANNEL_ID, "Reminders", NotificationManager.IMPORTANCE_NONE),
+        )
+        launch()
+        assertTrue("channel-specific copy", requester.remindersChannelOnlyOff())
+        assertTrue(PermissionCopy.NOTIF_CHANNEL_BLOCKED_HINT.contains("switch Reminders on"))
+
+        val result = scope.async { requester.request(CompanionPermission.NOTIFICATIONS) }
+        idle()
+        val started = shadowOf(controller.get()).nextStartedActivity
+        assertEquals(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS, started.action)
+        assertEquals(app.packageName, started.getStringExtra(Settings.EXTRA_APP_PACKAGE))
+        assertEquals(CompanionPermission.REMINDERS_CHANNEL_ID, started.getStringExtra(Settings.EXTRA_CHANNEL_ID))
+        assertFalse("waits until the user is back", result.isCompleted)
+        controller.pause().stop()
+        controller.restart().start().resume()
+        idle()
+        assertEquals("still off: not a grant", PermissionStatus.DENIED, result.getCompleted())
+    }
+
+    @Test fun wholeAppOffKeepsTheAppWideCopy() {
+        shadowOf(nm).setNotificationsEnabled(false)
+        launch()
+        assertFalse(requester.remindersChannelOnlyOff())
     }
 }
