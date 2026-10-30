@@ -172,7 +172,8 @@ class PersonaLines(
                 val lbl = str(a["label"])?.let { " for $it" } ?: ""
                 "Want me to start ${TimerText.aTimer(long(a["seconds"]) ?: 0)}$lbl? Tap Allow."
             }
-            // Same words as the card summary and the tool's result line (CalendarText); the calendar app shows the end time.
+            // Same words and locale (CalendarText.currentLocale()) as the card summary and the tool's result line; the calendar app
+            // shows the end time.
             ToolNames.ADD_CALENDAR_EVENT ->
                 CalendarText.prompt(str(a["title"]), calendarWhen(a), str(a["location"]))
             ToolNames.CREATE_NOTE -> {
@@ -337,7 +338,7 @@ class PersonaLines(
 
     /** add_calendar_event's start in [CalendarText.describeWhen] words ("3:00 PM tomorrow"), or null. */
     private fun calendarWhen(a: Map<String, Any?>): String? =
-        localTime(str(a["start"]))?.let { CalendarText.describeWhen(it, today(), locale) }
+        localTime(str(a["start"]))?.let { CalendarText.describeWhen(it, today()) }
 
     /** `your calendar with "Dentist" filled in for 3:00 PM tomorrow at Main St` ([CalendarText.details]). */
     private fun calendarDetails(a: Map<String, Any?>): String = CalendarText.details(str(a["title"]), calendarWhen(a), str(a["location"]))
