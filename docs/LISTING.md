@@ -158,7 +158,7 @@ All 5 are **1080×1920 mock compositions, not device captures**. Each carries a 
 | `02-reminder.png` | Celebrate pose with sparkles. User: "Remind me to call Mom at 6pm" → Maya: "Done! I'll remind you at 6:00 PM." plus a "Reminder set — Call Mom · Today, 6:00 PM" card with a check mark. | **Ask for a reminder in your own words** | 36 | The tool is built (PR #21); reaching it from chat is **[PLANNED v1]**. |
 | `03-abilities.png` | Celebrate pose. "Here's what I can help with": Reminders, Alarms, Timers, Calendar events, Notes, Opening your apps. | **Reminders, alarms, timers, notes and more** | 41 | Matches the six M1 tools exactly. |
 | `04-onboarding.png` | Waving pose, "Skip", "Hi there!", "I'm here to chat, keep you company, and help with the little things in your day.", 4 page dots, Next button. | **Say hi to your new little companion** | 35 | Onboarding is built. I dropped the old "in seconds" because the first run includes a ~1.1 GB model download. |
-| `05-dark.png` | Dark theme. Thinking pose with a thought bubble. User: "What do I have tomorrow morning?" → Maya: "Let me check your calendar…" | **A cozy dark theme for late-night chats** | 38 | ⚠ **The chat in this frame shows reading the calendar, which isn't a v1 tool.** v1 only has `add_calendar_event`, which opens the calendar's insert screen. Before upload, Art should change the exchange, e.g. User: "Set a timer for 10 minutes" → Maya: "Timer's running!" Otherwise the frame is a misleading-metadata risk. |
+| `05-dark.png` | Dark theme. Thinking pose. User: "Add dentist on Friday at 3pm to my calendar" → Maya: "Sure, I can add that for you!" Then an approval card: "Add calendar event?", Dentist · Fri, 3:00 PM, with Not now / Allow buttons (PR #30). | **A cozy dark theme for late-night chats** | 38 | ✅ Shows adding an event with approval, which matches v1's `add_calendar_event`. |
 
 Caption lengths were counted with Python `len()`. Play has no caption field: captions are drawn into the image. So keep them short enough to read at thumbnail size. ~40 characters is my working limit, not a Play rule.
 
@@ -226,6 +226,6 @@ Source: [User Data policy, answer/10144311](https://support.google.com/googlepla
 1. Title: name only, or name + "AI Companion" (§1.2)?
 2. Hosting: A, B or C (§3)?
 3. Price model. This drives the IARC "digital purchases" answer (§2).
-4. Approve the frame-05 rework (calendar reading isn't a v1 feature) (§1.7).
+4. ~~Approve the frame-05 rework (calendar reading isn't a v1 feature) (§1.7).~~ ✅ Done in PR #30.
 5. Tighten CONTENT_POLICY "slightly flirty" → "playful/teasing" so it matches the listing and the IARC answers (§2).
 6. Re-check PRIVACY.md / DATA_SAFETY.md for the PR #21 permissions and local reminder/note files (§1.1, last row).
