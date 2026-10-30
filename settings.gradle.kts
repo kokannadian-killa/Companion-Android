@@ -34,3 +34,4 @@ include(":chat") // persona + chat engine, LLM backends
 include(":voice") // TTS / STT implementations
 include(":avatar") // animated SFW avatar rendering (Compose)
 include(":licensing") // purchase / licence check
+include(":licensing-play") // Play Billing adapter (play release builds with -PplayBilling=true only)

@@ -16,6 +16,6 @@ class DebugLicensingTest {
 
     @Test
     fun `debug build uses the fake store`() {
-        assertTrue(BillingGateways.create() is FakeBillingGateway)
+        assertTrue(BillingGateways.create { error("not needed") } is FakeBillingGateway)
     }
 }
