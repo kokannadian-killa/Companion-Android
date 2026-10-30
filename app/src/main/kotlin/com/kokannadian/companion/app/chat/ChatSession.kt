@@ -2,14 +2,21 @@ package com.kokannadian.companion.app.chat
 
 import android.content.Context
 import android.os.SystemClock
+import com.kokannadian.companion.BuildConfig
+import com.kokannadian.companion.R
 import com.kokannadian.companion.actions.ActionTools
 import com.kokannadian.companion.app.licensing.Licensing
 import com.kokannadian.companion.app.licensing.SendGate
+import com.kokannadian.companion.app.settings.ActiveCompanion
 import com.kokannadian.companion.app.settings.CompanionSettings
 import com.kokannadian.companion.chat.ChatController
 import com.kokannadian.companion.chat.EchoLlmBackend
 import com.kokannadian.companion.chat.PersonaPrompt
+import com.kokannadian.companion.chat.report.ReportStore
+import com.kokannadian.companion.chat.report.ReportsRepository
 import com.kokannadian.companion.core.avatar.restingState
+import com.kokannadian.companion.core.companion.CompanionRoster
+import com.kokannadian.companion.core.companion.CompanionStyle
 import com.kokannadian.companion.core.overlay.OverlayHooks
 import com.kokannadian.companion.core.tools.ToolRegistry
 import kotlinx.coroutines.CoroutineScope
@@ -20,11 +27,12 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.io.File
 import java.time.LocalTime
 
 /**
  * The one process-wide chat session: a single [ChatController] (conversation, pending approval card,
- * avatar state) shared by every surface that shows Maya — the chat screen in [com.kokannadian.companion.app.MainActivity],
+ * avatar state) shared by every surface that shows the companion — the chat screen in [com.kokannadian.companion.app.MainActivity],
  * the overlay route [ChatActivity], and the walking home-screen overlay
  * ([com.kokannadian.companion.app.overlay.OverlayService], which observes [tools] for pending approvals and opens
  * MainActivity on tap). Turns run in [scope], so a reply or approval in flight keeps
@@ -45,6 +53,9 @@ class ChatSession private constructor(
     /** Forwards to the visible activity's PermissionRequester (see [SessionPermissionRequester]). */
     val permissions = SessionPermissionRequester()
 
+    /** Saved "Report this reply" reports: app-private `filesDir/reports`, never backed up, never sent by the app. */
+    val reports = ReportsRepository(ReportStore(File(app.filesDir, "reports")), BuildConfig.VERSION_NAME, scope)
+
     @Volatile private var lastInputAt = SystemClock.elapsedRealtime()
 
     /** Time since the user last typed or answered a card (the sleepy rule's input). */
@@ -56,13 +67,17 @@ class ChatSession private constructor(
      */
     val tools = ToolRegistry(ActionTools.all(app), clock = SystemClock::elapsedRealtime, expiryScope = scope)
 
+    /** Mirrors the opt-in flirting toggle for [ChatController]'s scripted lines (off until settings load). */
+    @Volatile private var flirtingOn = false
+
     val controller =
         ChatController(
             // One monotonic clock for approval expiry in both (changing the phone's time can't stretch the 2 minutes).
             // The registry owns approval expiry: its timers run in the session scope on elapsedRealtime.
             tools = tools,
             backend = EchoLlmBackend(),
-            systemPrompt = PersonaPrompt.load(app),
+            systemPrompt = PersonaPrompt.load(app, CompanionRoster.default),
+            flirting = { flirtingOn },
             // ASKING while an approval is pending comes from the registry inside the controller. While the home-screen
             // overlay is showing her, sleepy is SLEEPY_OVERLAY (OverlayHooks.overlayVisible, reported by OverlayService).
             restingState = {
@@ -73,11 +88,33 @@ class ChatSession private constructor(
             expiryScope = scope, // observes the registry's expiries: the card goes away even with no chat screen open
         )
 
+    /**
+     * The selected companion with its name, style and flirting setting. [ActiveCompanion.profile]'s voiceHint is
+     * what Voice should use (unknown or blank = the default voice).
+     */
+    val active: StateFlow<ActiveCompanion> =
+        settings.active.stateIn(
+            scope,
+            SharingStarted.Eagerly,
+            ActiveCompanion(CompanionRoster.default, CompanionRoster.default.defaultName, CompanionStyle(), flirting = false),
+        )
+
     val companionName: StateFlow<String> =
         settings.companionName.stateIn(scope, SharingStarted.Eagerly, PersonaPrompt.DEFAULT_COMPANION_NAME)
 
     init {
-        scope.launch { companionName.collect { controller.updateSystemPrompt(PersonaPrompt.load(app, it)) } }
+        scope.launch { settings.migrateLegacyName() }
+        scope.launch {
+            var lastId: String? = null
+            settings.active.collect { a ->
+                flirtingOn = a.flirting
+                val prompt = PersonaPrompt.load(app, a.profile, a.name, a.style, a.flirting)
+                // History is kept across a switch; only a real change of companion (not the first load) adds a note.
+                val note = if (lastId != null && lastId != a.profile.id) app.getString(R.string.companion_switched_note, a.name) else null
+                controller.switchCompanion(prompt, note)
+                lastId = a.profile.id
+            }
+        }
         scope.launch {
             while (true) {
                 delay(RESTING_CHECK_MS)

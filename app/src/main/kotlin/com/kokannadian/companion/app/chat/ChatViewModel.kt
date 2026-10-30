@@ -5,7 +5,11 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.kokannadian.companion.app.licensing.PaywallMessages
 import com.kokannadian.companion.app.licensing.SendGate
+import com.kokannadian.companion.app.settings.ActiveCompanion
+import com.kokannadian.companion.app.settings.CompanionSettings
 import com.kokannadian.companion.chat.ChatUiState
+import com.kokannadian.companion.chat.report.ReplyContext
+import com.kokannadian.companion.chat.report.ReportsRepository
 import com.kokannadian.companion.licensing.Entitlement
 import com.kokannadian.companion.licensing.billing.BillingHost
 import com.kokannadian.companion.licensing.billing.PriceResult
@@ -39,6 +43,12 @@ class ChatViewModel(
 
     val state: StateFlow<ChatUiState> = session.controller.state
     val companionName: StateFlow<String> = session.companionName
+
+    /** The selected companion (profile, name, style, flirting). */
+    val active: StateFlow<ActiveCompanion> = session.active
+
+    /** For Settings' companion section (picker, sliders, flirting). */
+    val companionSettings: CompanionSettings get() = session.settings
 
     private val _voice = MutableStateFlow<ChatVoice?>(null)
 
@@ -121,6 +131,16 @@ class ChatViewModel(
             _paywall.update { it.copy(busy = false, message = message) }
         }
     }
+
+    val reports: ReportsRepository = session.reports
+
+    /** Report context for an AI bubble (null for user bubbles). */
+    fun replyContext(messageId: Long): ReplyContext? = session.controller.replyContext(messageId)
+
+    fun setReplyHidden(
+        messageId: Long,
+        hidden: Boolean,
+    ) = session.controller.setReplyHidden(messageId, hidden)
 
     fun confirm(accept: Boolean) = session.confirm(accept)
 

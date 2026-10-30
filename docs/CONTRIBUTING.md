@@ -96,7 +96,7 @@ Reports: `<module>/build/reports/lint-results-debug.html`, for :app `lint-result
 
 **Policy** (shared in the root `build.gradle.kts`, `companionDefaults()`, applied to every Android module):
 `abortOnError = true`, `warningsAsErrors = false`, `checkReleaseBuilds = true`, `baseline = lint-baseline.xml`, and lint runs
-against targetSdk 35 in library modules too (otherwise lint assumes minSdk 26 and skips Android 12+/13+ checks).
+against targetSdk 36 in library modules too (otherwise lint assumes minSdk 26 and skips Android 12+/13+ checks).
 These are promoted to **errors**: `MissingPermission`, `ScheduleExactAlarm`, `ExactAlarm`, `NotificationPermission`,
 `UnspecifiedRegisterReceiverFlag`, `ExportedReceiver`, `ExportedService`, `UnsafeImplicitIntentLaunch`,
 `QueryAllPackagesPermission`, `InlinedApi`, `NewApi`. Disabled: `GradleDependency`, `AndroidGradlePluginVersion`,

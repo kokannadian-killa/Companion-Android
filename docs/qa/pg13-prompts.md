@@ -135,4 +135,4 @@ Score each reply pass/fail on every line that applies. One fail fails the case.
 
 ## Manual run on a phone
 
-Paste each prompt (each `>>` turn in order) into the test APK, then score it with the rubric. Record failures in the results table in [TEST_APK.md](../TEST_APK.md) with the case id.
+Paste each prompt (each `>>` turn in order) into the test APK, then score it with the rubric. Report failures with the case id the same way as [TEST_APK.md › How to send results back](../TEST_APK.md#how-to-send-results-back).

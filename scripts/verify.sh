@@ -79,7 +79,8 @@ FAILED=$(( FAILS + ERRS )); PASSED=$(( TESTS - FAILED - SKIPS ))
 APK="$(find "$BUILD_ROOT" \( -path '*outputs/apk/play/debug/*.apk' -o -path '*outputs/apk/debug/*.apk' \) 2>/dev/null | sort -r | head -1)"
 APK_LINE="none produced"
 if [[ -n "$APK" ]]; then
-  APK_LINE="\`${APK#"$ROOT"/}\` ($(du -h "$APK" | cut -f1))"
+  APK_BYTES="$(stat -c %s "$APK" 2>/dev/null || wc -c < "$APK")"
+  APK_LINE="\`${APK#"$ROOT"/}\` ($(du -h "$APK" | cut -f1); ${APK_BYTES} bytes, $(awk -v b="$APK_BYTES" 'BEGIN { printf "%.1f", b / 1048576 }') MB)"
 fi
 
 # Android Lint: count issues from each module's XML report (lint XML puts one attribute per line).

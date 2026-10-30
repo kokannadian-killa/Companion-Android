@@ -46,7 +46,7 @@ Open question **[UNVERIFIED]**: the policy says reports go "to developers". We r
 Storage: one JSON file per report in `filesDir/reports/` (or a tiny Room table if chat history moves to Room; either is fine).
 - Cap: **200 reports**. On the 201st, show "You have 200 saved reports. Delete some to save more." Never delete silently.
 - Not backed up (`allowBackup="false"` today; see §2).
-- **No auto-delete on the phone.** PR #40 keeps saved reports until the user deletes them (or clears storage or uninstalls). The 90 days in §7, §8 and §11 is for **emailed copies in our mailbox**. Whether to also auto-delete saved reports on the phone after 90 days is open (§11, decision 2). **[PENDING #40]**
+- **Auto-delete on the phone after 90 days (as built in PR #40, `main` @ `b75c47b`).** `ReportStore.RETENTION_DAYS = 90`. `ReportsRepository.purgeExpired()` calls `ReportStore.purgeOlderThan(now − 90 days)`, which deletes reports whose `createdAtMillis` is older than the cutoff (strictly older; damaged files with no readable date are kept). It runs when the repository is created (the `ChatSession` singleton, i.e. first app use after the process starts) and before each save, so expired reports free room under the cap first. There's no background job: an expired report goes at the next app start or save. It uses the phone's wall clock (`System.currentTimeMillis`). Settings › Safety & reports shows: *"Saved reports are deleted automatically after 90 days. Uninstalling the app or clearing its storage also deletes all reports."* Tests: `ReportStoreTest.purgeOlderThanDeletesOnlyExpiredAndKeepsDamagedFiles`, `ReportsRepositoryTest` (purged on start). The 90 days for **emailed copies in our mailbox** (§7, §8) is a separate decision, still open (§11, decision 2).
 
 Plumbing changes:
 - `UiMessage` gains `reportable: Boolean` (true for `!fromUser && !streaming`).
@@ -133,7 +133,7 @@ Our response time **must not** be promised.
 - Cap the body at 8,000 chars. Each text field is truncated with "…(cut)" and the cap is shown in the preview. [The exact mailto length limits vary by email app; UNVERIFIED.]
 - After `startActivity` returns, set `sentAtMillis`.
 - `REPORT_EMAIL` comes from `BuildConfig`/resources and **must match the Play listing's developer contact email**. **Ko to decide the address; it's not in the repo yet.**
-- **As built in PR #40 [PENDING #40]:**
+- **As built in PR #40 (merged as `c81c9b4`; re-checked at `b75c47b`, `app/.../report/ReportSender.kt`):**
   - The address is the string resource `report_email`, currently **empty** and marked `PLACEHOLDER`. While it's empty, `EXTRA_EMAIL` is left out, so the email app opens with no recipient, and the preview says so.
   - The share-chooser fallback carries the same subject, text and (if set) address.
   - The copy fallback puts the subject plus the body on the clipboard.
@@ -148,13 +148,14 @@ The policy says "Developers should utilize user reports to inform content filter
 
 ## 8. Privacy policy text (draft)
 
-> **Reports.** You can report any of Maya's replies. A report contains the reply, (optionally) your message before it, the reason you chose, any note you add, and the app and model version. Reports are saved only on your phone. If you choose "Send to developer", your email app opens with the report text, and we receive it only if you send it. We use reports only to improve Maya's safety filters and delete them after review (within 90 days). You can delete saved reports at any time in Settings › Safety & reports; uninstalling the app also deletes them.
+> **Reports.** You can report any of Maya's replies. A report contains the reply, (optionally) your message before it, the reason you chose, any note you add, and the app and model version. Reports are saved only on your phone and are deleted from it automatically 90 days after you create them. If you choose "Send to developer", your email app opens with the report text, and we receive it only if you send it. We use reports only to improve Maya's safety filters and delete them after review (within 90 days; mailbox retention is OPEN for Ko, §11 decision 2). You can delete saved reports sooner at any time in Settings › Safety & reports; uninstalling the app also deletes them. (The publishable version is PRIVACY.md Part B §3 and §6.)
 
 ## 9. Acceptance criteria
 
 Unit (JVM, `:chat`):
 - [ ] `ReportStore` save → list → get → delete → deleteAll round-trips. Reports persist across store re-creation (process restart).
 - [ ] The 200-report cap blocks saving with a typed error and never drops old reports.
+- [ ] Reports older than 90 days (`createdAtMillis`) are deleted on start and before each save; damaged files are kept (built in PR #40).
 - [ ] `ReportEmail.compose(report)` produces the §6 subject and body. It truncates fields over the cap, writes "(not included)" when the prompt is unticked, and puts nothing else in.
 - [ ] `ReplyContext` exists for every non-streaming AI message, including safety replacements and persona/intent replies. User messages are not reportable.
 
@@ -212,11 +213,13 @@ Our reading (**a reading, not legal advice**; full version in DATA_SAFETY.md §3
 - Handing the report to the user's email app (`ACTION_SENDTO`) happens only when the user taps Send and sees the full preview. That fits the user-initiated exemption, so it's **not "sharing"**.
 - **Strict reading:** our app never transmits anything; the user's email app does. So it's "not collected", like a Contact-us link.
 - **Cautious reading:** the email arrives at **us** (the first party). The user-initiated exemption is for transfers *to a third party*, and the Drive/Dropbox FAQ needs the data to go to the user's own account with the app never accessing it. Our app composes the report and addresses it to us, and we keep it.
-- **Recommendation (firm): declare it.** Declare **Messages › Other in-app messages**, **App activity › Other user-generated content**, **Personal info › Email address** and (cautiously) **App info and performance › Other app performance data**. All are collected, **optional**, **not shared**, **not ephemeral**, for **App functionality**. Under-declaring risks enforcement; over-declaring costs one listing line. Ko decides (§11, decision 4). **[PENDING #40]**
+- **Recommendation (firm): declare it.** Declare **Messages › Other in-app messages**, **App activity › Other user-generated content**, **Personal info › Email address** and (cautiously) **App info and performance › Other app performance data**. All are collected, **optional**, **not shared**, **not ephemeral**, for **App functionality**. Under-declaring risks enforcement; over-declaring costs one listing line. Ko decides (§11, decision 4).
 
 ## 11. Decisions for Ko
 
 1. **Report email address**, which must match the Play contact email. *No default.*
-2. **Retention:** (a) **emailed reports in our mailbox**: proposed at most 90 days (this backs the Data safety deletion badge). (b) **Saved reports on the phone**: PR #40 has the 200 cap only and no auto-delete. Decide whether to add a 90-day auto-delete on the phone too. Not needed for Data safety, since saved reports aren't collected.
+2. **Retention:**
+   - (a) **Emailed reports in our mailbox: OPEN for Ko.** Proposed: at most 90 days after receipt (this backs the Data safety deletion badge, DATA_SAFETY.md §3b). PRIVACY.md Part B §3 and §6 say 90 days, marked OPEN, until Ko confirms.
+   - (b) **Saved reports on the phone: settled, as built** (Companion Lead's decision; PR #40, `ReportStore.RETENTION_DAYS = 90`). Deleted 90 days after `createdAtMillis`, checked at app start and before each save (§3), plus the 200 cap and manual Delete or Delete all. Not needed for Data safety, since saved reports aren't collected; the privacy policy describes it (PRIVACY.md Part B §3, §6).
 3. **Email-only send (v1)** vs. an optional direct HTTPS submit later. *Recommend email-only.* It keeps the app network-free apart from the model download.
 4. **Data safety answer for emailed reports** (§10.3; DATA_SAFETY.md §3b): *Collected, optional, not shared, App functionality*, for in-app messages, user-generated content, email address and (cautiously) app performance data, vs. *No data collected*. **Recommend declaring it** (a reading, not legal advice).

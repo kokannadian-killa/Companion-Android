@@ -77,24 +77,39 @@ if (forceUnlocked) {
     }
 }
 
+// ---- Native ABIs (docs/BUILD-ABIS.md) ----
+// Default: arm64-v8a only, for debug AND release (M1 test APKs and the Play AAB). Every arm64 phone runs it, Play
+// requires 64-bit, and llama.cpp (:chat) only builds 64-bit anyway. -PallAbis=true adds armeabi-v7a (32-bit-only phones)
+// and x86_64 (emulators, ChromeOS). :voice reads the same property so sherpa-onnx unpacks the matching libraries.
+val allAbis: Boolean = providers.gradleProperty("allAbis").orNull.toBoolean()
+val appAbis: List<String> = if (allAbis) listOf("arm64-v8a", "armeabi-v7a", "x86_64") else listOf("arm64-v8a")
+
 android {
     // Robolectric tests (permissions requester) read the merged manifest and resources.
     testOptions.unitTests.isIncludeAndroidResources = true
 
     // PLACEHOLDER package id / namespace: final applicationId is TBD by Ko before store submission.
     namespace = "com.kokannadian.companion"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.kokannadian.companion" // PLACEHOLDER
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 1
         versionName = "$baseVersionName+$gitSha"
         buildConfigField("String", "GIT_SHA", "\"$gitSha\"")
         buildConfigField("String", "BUILD_TIME", "\"$buildTime\"")
         buildConfigField("String", "PRIVACY_POLICY_URL", privacyPolicyUrlLiteral)
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Filters every module's native libraries (sherpa-onnx, datastore, androidx.graphics) in APKs and the AAB.
+        ndk { abiFilters += appAbis }
+    }
+
+    // Play AAB: one config split per ABI (the default, stated so it can't be switched off by accident). A phone
+    // downloads only its own ABI's libraries, so -PallAbis costs Play users nothing extra.
+    bundle {
+        abi { enableSplit = true }
     }
 
     buildTypes {
@@ -139,6 +154,56 @@ android {
 
 kotlin { jvmToolchain(17) }
 
+// ---- Licence notices: the release runtime classpath, written for LicenceNoticesTest (no plugin, no extra network) ----
+
+/** Every Maven `group:artifact` the release APK ships; the test checks each has a row in assets/licences/index.tsv. */
+abstract class WriteRuntimeArtifacts : DefaultTask() {
+    @get:Input
+    abstract val coordinates: ListProperty<String>
+
+    @get:OutputFile
+    abstract val output: RegularFileProperty
+
+    @TaskAction
+    fun write() = output.get().asFile.writeText(coordinates.get().joinToString("\n", postfix = "\n"))
+}
+
+fun collectModules(root: org.gradle.api.artifacts.result.ResolvedComponentResult): List<String> {
+    val seen = mutableSetOf<org.gradle.api.artifacts.result.ResolvedComponentResult>()
+    val queue = ArrayDeque(listOf(root))
+    while (queue.isNotEmpty()) {
+        val c = queue.removeFirst()
+        if (!seen.add(c)) continue
+        c.dependencies
+            .filterIsInstance<org.gradle.api.artifacts.result.ResolvedDependencyResult>()
+            .forEach { queue += it.selected }
+    }
+    return seen
+        .mapNotNull { it.id as? org.gradle.api.artifacts.component.ModuleComponentIdentifier }
+        .map { "${it.group}:${it.module}" }
+        .distinct()
+        .sorted()
+}
+
+val writeRuntimeArtifacts =
+    tasks.register<WriteRuntimeArtifacts>("writeRuntimeArtifacts") {
+        // :app has play/direct flavors that ship the same dependencies; the play release classpath stands for both.
+        coordinates.set(
+            configurations.named("playReleaseRuntimeClasspath").flatMap { cfg ->
+                cfg.incoming.resolutionResult.rootComponent
+                    .map(::collectModules)
+            },
+        )
+        output.set(layout.buildDirectory.file("licences/runtime-artifacts.txt"))
+    }
+
+tasks.withType<Test>().configureEach {
+    dependsOn(writeRuntimeArtifacts)
+    val artifacts = writeRuntimeArtifacts.flatMap { it.output }
+    inputs.file(artifacts)
+    doFirst { systemProperty("companion.runtimeArtifacts", artifacts.get().asFile.absolutePath) }
+}
+
 // Unit tests run once, on the play flavor: the flavors differ only in BuildConfig today, so running the same app tests
 // for direct too would only double `./gradlew test` (and verify.sh) time. direct still compiles in assembleDebug.
 androidComponents {
@@ -178,4 +243,6 @@ dependencies {
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.androidx.test.rules)
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.compose.ui.test.junit4)
 }

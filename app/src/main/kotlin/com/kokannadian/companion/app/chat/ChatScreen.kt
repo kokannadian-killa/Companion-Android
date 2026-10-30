@@ -9,6 +9,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -21,6 +22,7 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -36,19 +38,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.kokannadian.companion.BuildConfig
 import com.kokannadian.companion.R
 import com.kokannadian.companion.app.BuildInfo
+import com.kokannadian.companion.app.companion.AiLabel
 import com.kokannadian.companion.app.licensing.ActivityBillingHost
+import com.kokannadian.companion.app.report.ReportFlow
+import com.kokannadian.companion.app.report.ReportTarget
+import com.kokannadian.companion.app.report.ReportableBubble
 import com.kokannadian.companion.app.settings.SettingsScreen
-import com.kokannadian.companion.app.ui.theme.BubbleSender
-import com.kokannadian.companion.app.ui.theme.ChatBubble
 import com.kokannadian.companion.avatar.AvatarView
 import com.kokannadian.companion.chat.PendingAction
+import com.kokannadian.companion.chat.UiMessage
+import com.kokannadian.companion.chat.report.ReplyContext
 import com.kokannadian.companion.licensing.Entitlement
 import com.kokannadian.companion.licensing.paywall.PaywallScreen
 import com.kokannadian.companion.voice.MicState
@@ -61,6 +69,7 @@ fun ChatScreen(vm: ChatViewModel) {
     val name by vm.companionName.collectAsState()
     var input by remember { mutableStateOf("") }
     var showSettings by remember { mutableStateOf(false) }
+    var reporting by remember { mutableStateOf<ReportTarget?>(null) }
     val entitlement by vm.entitlement.collectAsState()
     val paywall by vm.paywall.collectAsState()
     val heldInput by vm.heldInput.collectAsState()
@@ -91,9 +100,15 @@ fun ChatScreen(vm: ChatViewModel) {
     if (showSettings) {
         SettingsScreen(
             name,
+            vm.reports,
             onRename = vm::rename,
             onResetName = vm::resetName,
             entitlement = current,
+            companion = vm.companionSettings,
+            defaultName =
+                vm.active
+                    .collectAsState()
+                    .value.profile.defaultName,
             onUnlock = {
                 showSettings = false
                 vm.openPaywall()
@@ -122,7 +137,9 @@ fun ChatScreen(vm: ChatViewModel) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(name, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+            Text(name, style = MaterialTheme.typography.titleLarge)
+            AiLabel(name, Modifier.padding(start = 8.dp))
+            Spacer(Modifier.weight(1f))
             if (vm.licensingEnforced) TrialChip(current, onClick = vm::openPaywall)
             TextButton(onClick = { showSettings = true }) { Text("Settings") }
         }
@@ -136,10 +153,27 @@ fun ChatScreen(vm: ChatViewModel) {
         AvatarView(avatar, Modifier.semantics { contentDescription = "$name avatar" })
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = listState) {
             if (state.messages.isEmpty()) {
-                item { ChatBubble("Hi! I'm $name. What's on your mind?", BubbleSender.COMPANION) }
+                // The opening line is Maya talking too, so it's reportable like any reply.
+                val hello = UiMessage(GREETING_ID, fromUser = false, text = "Hi! I'm $name. What's on your mind?")
+                item {
+                    ReportableBubble(hello, onReport = {
+                        reporting = ReportTarget(null, hello.text, ReplyContext(null, "Allow", ReplyContext.MODEL_PERSONA))
+                    }, onShowHidden = {})
+                }
             }
             items(state.messages, key = { it.id }) { m ->
-                ChatBubble(m.text, if (m.fromUser) BubbleSender.USER else BubbleSender.COMPANION)
+                if (m.note) {
+                    NoteDivider(m.text)
+                } else {
+                    ReportableBubble(
+                        m,
+                        onReport = {
+                            val ctx = vm.replyContext(m.id) ?: ReplyContext(null, null, ReplyContext.MODEL_PERSONA)
+                            reporting = ReportTarget(m.id, m.text, ctx)
+                        },
+                        onShowHidden = { vm.setReplyHidden(m.id, false) },
+                    )
+                }
             }
         }
         state.pending?.let { PendingCard(it, vm) }
@@ -164,7 +198,29 @@ fun ChatScreen(vm: ChatViewModel) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
+    reporting?.let { t ->
+        ReportFlow(t, vm.reports, name, onHideReply = { vm.setReplyHidden(it, true) }) { reporting = null }
+    }
 }
+
+/** A companion switch ("You're now chatting with Juno…"): a centred line, not a bubble, not reportable or spoken. */
+@Composable
+private fun NoteDivider(text: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp).testTag("chat-note"), verticalAlignment = Alignment.CenterVertically) {
+        HorizontalDivider(Modifier.weight(1f))
+        Text(
+            text,
+            Modifier.padding(horizontal = 8.dp).weight(3f, fill = false),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        HorizontalDivider(Modifier.weight(1f))
+    }
+}
+
+/** Id of the empty-chat greeting bubble (not a controller message). */
+private const val GREETING_ID = -1L
 
 /** Small trial status in the chat header; tapping it opens the paywall. Nothing once unlocked. */
 @Composable

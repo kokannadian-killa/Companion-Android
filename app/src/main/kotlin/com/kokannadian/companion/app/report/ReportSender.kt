@@ -1,0 +1,98 @@
+package com.kokannadian.companion.app.report
+
+import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+
+/** Exactly what goes into the email intent; the preview shows [text] verbatim. [to] is null while the address is a placeholder. */
+data class EmailIntentSpec(
+    val to: String?,
+    val subject: String,
+    val text: String,
+)
+
+/** How the report left the app's screen: the user's email app, another app via the share sheet, or the clipboard. */
+enum class SendOutcome {
+    EMAIL_APP,
+    SHARE_CHOOSER,
+    COPIED,
+    ;
+
+    /** An intent was launched (we still can't know if they pressed Send): shown as "Opened in email". */
+    val launched: Boolean get() = this != COPIED
+}
+
+/** The fallback order from docs/REPORTING.md §6, pure so it's JVM-tested: email app, then share chooser, then copy. */
+object ReportSendPlan {
+    fun run(
+        spec: EmailIntentSpec,
+        tryEmail: (EmailIntentSpec) -> Boolean,
+        tryShare: (EmailIntentSpec) -> Boolean,
+        copy: (EmailIntentSpec) -> Unit,
+    ): SendOutcome =
+        when {
+            tryEmail(spec) -> SendOutcome.EMAIL_APP
+            tryShare(spec) -> SendOutcome.SHARE_CHOOSER
+            else -> {
+                copy(spec)
+                SendOutcome.COPIED
+            }
+        }
+}
+
+/**
+ * User-initiated only: called from "Open email app" on the preview screen. Hands plain text to another app; the app
+ * itself makes no network request. No resolveActivity() (package visibility hides email apps on API 30+), so a
+ * missing app is caught as [ActivityNotFoundException] and the next fallback is tried.
+ */
+object ReportSender {
+    fun send(
+        context: Context,
+        spec: EmailIntentSpec,
+        chooserTitle: String,
+    ): SendOutcome =
+        ReportSendPlan.run(
+            spec,
+            tryEmail = { launch(context, emailIntent(it)) },
+            tryShare = { launch(context, Intent.createChooser(shareIntent(it), chooserTitle)) },
+            copy = { copyToClipboard(context, it) },
+        )
+
+    fun emailIntent(spec: EmailIntentSpec): Intent =
+        Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")).apply {
+            spec.to?.let { putExtra(Intent.EXTRA_EMAIL, arrayOf(it)) }
+            putExtra(Intent.EXTRA_SUBJECT, spec.subject)
+            putExtra(Intent.EXTRA_TEXT, spec.text)
+        }
+
+    fun shareIntent(spec: EmailIntentSpec): Intent =
+        Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            spec.to?.let { putExtra(Intent.EXTRA_EMAIL, arrayOf(it)) }
+            putExtra(Intent.EXTRA_SUBJECT, spec.subject)
+            putExtra(Intent.EXTRA_TEXT, spec.text)
+        }
+
+    private fun launch(
+        context: Context,
+        intent: Intent,
+    ): Boolean =
+        try {
+            if (context !is android.app.Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(intent)
+            true
+        } catch (e: ActivityNotFoundException) {
+            false
+        }
+
+    private fun copyToClipboard(
+        context: Context,
+        spec: EmailIntentSpec,
+    ) {
+        val cm = context.getSystemService(ClipboardManager::class.java) ?: return
+        cm.setPrimaryClip(ClipData.newPlainText(spec.subject, spec.subject + "\n\n" + spec.text))
+    }
+}
