@@ -70,7 +70,7 @@ class ChatVoiceBridge(
     }
 
     private fun onChat(state: ChatUiState) {
-        val reply = state.messages.lastOrNull { !it.fromUser && !it.streaming && it.id > lastHandledId } ?: return
+        val reply = state.messages.lastOrNull { !it.fromUser && !it.streaming && !it.note && it.id > lastHandledId } ?: return
         lastHandledId = reply.id
         if (reply.text.isBlank() || voice.micState.value == MicState.LISTENING) return
         val previous = speakJob

@@ -15,7 +15,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class OnboardingContentTest {
-    private val intro = listOf(OnboardingPage.Hello, OnboardingPage.Abilities, OnboardingPage.Privacy)
+    private val intro = listOf(OnboardingPage.ChooseCompanion, OnboardingPage.Hello, OnboardingPage.Abilities, OnboardingPage.Privacy)
 
     // ---- which steps show, per API level ----
 
@@ -55,6 +55,38 @@ class OnboardingContentTest {
     }
 
     // ---- names: app name from @string/app_name, companion name from Settings ----
+
+    // ---- roster, AI notice, flirting opt-in, Art's spots ----
+
+    @Test fun pickingACompanionIsTheFirstPage() {
+        assertEquals(OnboardingPage.ChooseCompanion, OnboardingPage.pagesFor(34, DENIED, DENIED).first())
+        assertTrue(OnboardingPage.ChooseCompanion.body.contains("switch"))
+    }
+
+    @Test fun onboardingSaysOnceThatTheCompanionIsAnAi() {
+        val pages = OnboardingPage.pagesFor(34, DENIED, DENIED)
+        val mentions = pages.count { (it.title + it.body).contains(OnboardingPage.AI_NOTICE) }
+        assertEquals(1, mentions)
+        assertTrue(OnboardingPage.Hello.bodyFor("App", "Rowan").contains("I'm an AI companion, not a person."))
+    }
+
+    @Test fun flirtingIsMentionedAsAnOptInCappedAtPg13() {
+        val b = OnboardingPage.ChooseCompanion.body
+        assertTrue(b, b.contains("flirting") && b.contains("PG-13") && b.contains("Settings"))
+    }
+
+    @Test fun artsSpotsAreOnTheMatchingPages() {
+        assertEquals(OnboardingSpot.WELCOME, OnboardingPage.Hello.spot)
+        assertEquals(OnboardingSpot.REMINDERS, OnboardingPage.Abilities.spot)
+        assertEquals(OnboardingSpot.ASK_FIRST, OnboardingPage.Privacy.spot)
+        assertTrue(OnboardingPage.Privacy.body.contains("ask first"))
+        assertEquals(null, OnboardingPage.ChooseCompanion.spot)
+    }
+
+    @Test fun onboardingCopyNeverGuiltTrips() {
+        val bad = Regex("(?i)(don't leave|you'll miss|one more thing|only need me|lonely without|jealous)")
+        OnboardingPage.pagesFor(34, DENIED, DENIED).forEach { assertFalse(it.body, bad.containsMatchIn(it.title + it.body)) }
+    }
 
     @Test fun helloWaves() = assertEquals(AvatarState.WAVE, OnboardingPage.Hello.pose)
 

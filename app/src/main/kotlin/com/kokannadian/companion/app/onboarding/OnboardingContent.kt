@@ -14,6 +14,9 @@ const val COMPANION_DEFAULT_NAME = PersonaPrompt.DEFAULT_COMPANION_NAME
 /** Token for the companion's (user-chosen) name in onboarding copy. */
 internal const val COMPANION_TOKEN = "{companion}"
 
+/** Art's onboarding spot illustrations (#46, `drawable-nodpi/onboarding_spot_*`); they show Maya's set. */
+enum class OnboardingSpot { WELCOME, REMINDERS, ASK_FIRST }
+
 data class Capability(
     val emoji: String,
     val label: String,
@@ -28,6 +31,8 @@ sealed class OnboardingPage(
     val pose: AvatarState,
     val title: String,
     val body: String,
+    /** Shown instead of the animated avatar when the companion uses Maya's art (the spots are drawn from it). */
+    val spot: OnboardingSpot? = null,
 ) {
     fun titleFor(
         appName: String,
@@ -39,16 +44,26 @@ sealed class OnboardingPage(
         companionName: String = COMPANION_DEFAULT_NAME,
     ) = PermissionCopy.fill(body, appName).replace(COMPANION_TOKEN, companionName)
 
+    /** First page: pick one of the four companions (all adults). Switching later keeps the chat history. */
+    data object ChooseCompanion : OnboardingPage(
+        AvatarState.HAPPY,
+        "Who would you like to chat with?",
+        "Pick a companion. You can switch or rename them anytime in Settings, and your chat history stays. " +
+            "Everyone keeps it friendly; if you'd like a little playful flirting (always PG-13), you can turn it on in Settings.",
+    )
+
     data object Hello : OnboardingPage(
         AvatarState.WAVE,
         "Hi, I'm {companion}!",
-        "I'm here to chat, keep you company, and help with the little things in your day.\n\n" + REPORT_HINT,
+        "I'm here to chat, keep you company, and help with the little things in your day.\n\n" + AI_NOTICE + "\n\n" + REPORT_HINT,
+        OnboardingSpot.WELCOME,
     )
 
     data object Abilities : OnboardingPage(
         AvatarState.CELEBRATE,
         "Here's what I can do",
         "Just ask in your own words.",
+        OnboardingSpot.REMINDERS,
     ) {
         val capabilities =
             listOf(
@@ -64,7 +79,9 @@ sealed class OnboardingPage(
     data object Privacy : OnboardingPage(
         AvatarState.THINKING,
         "Our chats stay on your phone",
-        "The chat model runs right here on this device, so your conversations aren't sent to a server to get my replies.",
+        "The chat model runs right here on this device, so your conversations aren't sent to a server to get my replies. " +
+            "And I always ask first before I change anything on your phone.",
+        OnboardingSpot.ASK_FIRST,
     )
 
     /** A skippable step that asks for one permission. */
@@ -95,8 +112,11 @@ sealed class OnboardingPage(
         /** docs/REPORTING.md §4.4: one line on the chat intro page about reporting. */
         const val REPORT_HINT = "If $COMPANION_TOKEN ever says something off, long-press the message to report it."
 
+        /** The one-time "I'm an AI" notice (research §3, SB 243). Settings and the chat header repeat it unobtrusively. */
+        const val AI_NOTICE = "Just so you know: I'm an AI companion, not a person."
+
         /** The fixed intro pages. A getter (not a stored val): see class-init order note in git history. */
-        val intro: List<OnboardingPage> get() = listOf(Hello, Abilities, Privacy)
+        val intro: List<OnboardingPage> get() = listOf(ChooseCompanion, Hello, Abilities, Privacy)
 
         /**
          * The pages for this device. Permission steps are included only where Android has that permission

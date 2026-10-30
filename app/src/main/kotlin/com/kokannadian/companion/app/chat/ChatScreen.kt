@@ -9,6 +9,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -21,6 +22,7 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -36,13 +38,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.kokannadian.companion.BuildConfig
 import com.kokannadian.companion.R
 import com.kokannadian.companion.app.BuildInfo
+import com.kokannadian.companion.app.companion.AiLabel
 import com.kokannadian.companion.app.licensing.ActivityBillingHost
 import com.kokannadian.companion.app.report.ReportFlow
 import com.kokannadian.companion.app.report.ReportTarget
@@ -99,6 +104,11 @@ fun ChatScreen(vm: ChatViewModel) {
             onRename = vm::rename,
             onResetName = vm::resetName,
             entitlement = current,
+            companion = vm.companionSettings,
+            defaultName =
+                vm.active
+                    .collectAsState()
+                    .value.profile.defaultName,
             onUnlock = {
                 showSettings = false
                 vm.openPaywall()
@@ -127,7 +137,9 @@ fun ChatScreen(vm: ChatViewModel) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(name, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+            Text(name, style = MaterialTheme.typography.titleLarge)
+            AiLabel(name, Modifier.padding(start = 8.dp))
+            Spacer(Modifier.weight(1f))
             if (vm.licensingEnforced) TrialChip(current, onClick = vm::openPaywall)
             TextButton(onClick = { showSettings = true }) { Text("Settings") }
         }
@@ -150,14 +162,18 @@ fun ChatScreen(vm: ChatViewModel) {
                 }
             }
             items(state.messages, key = { it.id }) { m ->
-                ReportableBubble(
-                    m,
-                    onReport = {
-                        val ctx = vm.replyContext(m.id) ?: ReplyContext(null, null, ReplyContext.MODEL_PERSONA)
-                        reporting = ReportTarget(m.id, m.text, ctx)
-                    },
-                    onShowHidden = { vm.setReplyHidden(m.id, false) },
-                )
+                if (m.note) {
+                    NoteDivider(m.text)
+                } else {
+                    ReportableBubble(
+                        m,
+                        onReport = {
+                            val ctx = vm.replyContext(m.id) ?: ReplyContext(null, null, ReplyContext.MODEL_PERSONA)
+                            reporting = ReportTarget(m.id, m.text, ctx)
+                        },
+                        onShowHidden = { vm.setReplyHidden(m.id, false) },
+                    )
+                }
             }
         }
         state.pending?.let { PendingCard(it, vm) }
@@ -184,6 +200,22 @@ fun ChatScreen(vm: ChatViewModel) {
     }
     reporting?.let { t ->
         ReportFlow(t, vm.reports, name, onHideReply = { vm.setReplyHidden(it, true) }) { reporting = null }
+    }
+}
+
+/** A companion switch ("You're now chatting with Juno…"): a centred line, not a bubble, not reportable or spoken. */
+@Composable
+private fun NoteDivider(text: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp).testTag("chat-note"), verticalAlignment = Alignment.CenterVertically) {
+        HorizontalDivider(Modifier.weight(1f))
+        Text(
+            text,
+            Modifier.padding(horizontal = 8.dp).weight(3f, fill = false),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        HorizontalDivider(Modifier.weight(1f))
     }
 }
 
