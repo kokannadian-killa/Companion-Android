@@ -30,9 +30,10 @@ val TEST_NOW: Instant =
 
 class MutableClock(
     var now: Instant = TEST_NOW,
-    private val zone: ZoneId = TEST_ZONE,
+    /** Mutable so tests can simulate a time-zone change (like DeviceClock following ZoneId.systemDefault()). */
+    var zone0: ZoneId = TEST_ZONE,
 ) : Clock() {
-    override fun getZone(): ZoneId = zone
+    override fun getZone(): ZoneId = zone0
 
     override fun withZone(zone: ZoneId): Clock = MutableClock(now, zone)
 
@@ -145,7 +146,11 @@ class FakeNotifier(
 ) : ReminderNotifier {
     val shown = mutableListOf<Reminder>()
 
+    /** Reminders actually shown (result=true). */
+    val delivered = mutableListOf<Reminder>()
+
     override fun show(reminder: Reminder): Boolean {
+        if (result) delivered += reminder
         shown += reminder
         return result
     }
@@ -173,7 +178,8 @@ class TestGraph(
     val notifier: FakeNotifier = FakeNotifier(),
     val notes: InMemoryNoteStore = InMemoryNoteStore(),
 ) {
-    val engine = ReminderEngine(store, scheduler, notifier, clock)
+    val log = mutableListOf<String>()
+    val engine = ReminderEngine(store, scheduler, notifier, clock) { log += it }
     val graph = ActionsGraph(engine, permissions, prompt, launcher, catalog, notes, clock)
 }
 

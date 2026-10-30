@@ -19,9 +19,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kokannadian.companion.app.chat.ChatScreen
 import com.kokannadian.companion.app.chat.ChatSession
 import com.kokannadian.companion.app.chat.ChatViewModel
+import com.kokannadian.companion.app.licensing.Licensing
 import com.kokannadian.companion.app.onboarding.OnboardingPrefs
 import com.kokannadian.companion.app.onboarding.OnboardingScreen
-import com.kokannadian.companion.app.onboarding.StubPermissionRequester
+import com.kokannadian.companion.app.permissions.ActivityPermissionRequester
 import com.kokannadian.companion.app.ui.theme.CompanionTheme
 import com.kokannadian.companion.core.permissions.PermissionRequester
 
@@ -30,13 +31,14 @@ class MainActivity : ComponentActivity() {
      * Built as a field so any ActivityResult launcher it registers does so before STARTED.
      * TODO(:actions, feature/onboarding-permissions): swap the stub for the real requester (one line).
      */
-    private val permissionRequester: PermissionRequester = StubPermissionRequester()
+    private val permissionRequester: PermissionRequester = ActivityPermissionRequester(this)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen() // shows the face-icon splash, then switches to Theme.Companion
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         ChatSession.get(this).permissions.attach(permissionRequester) // ChatController's permissionRequester
+        lifecycle.addObserver(Licensing.get(this).resumeObserver) // ON_RESUME: trial checkpoint + purchase restore
         setContent { CompanionRoot(permissionRequester) }
     }
 

@@ -3,6 +3,8 @@ package com.kokannadian.companion.app.chat
 import android.content.Context
 import android.os.SystemClock
 import com.kokannadian.companion.actions.ActionTools
+import com.kokannadian.companion.app.licensing.Licensing
+import com.kokannadian.companion.app.licensing.SendGate
 import com.kokannadian.companion.app.settings.CompanionSettings
 import com.kokannadian.companion.chat.ChatController
 import com.kokannadian.companion.chat.EchoLlmBackend
@@ -37,6 +39,9 @@ class ChatSession private constructor(
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val settings = CompanionSettings(app)
 
+    /** Trial / unlock state and the store; [submit] checks it before every user message. */
+    val licensing = Licensing.get(app)
+
     /** Forwards to the visible activity's PermissionRequester (see [SessionPermissionRequester]). */
     val permissions = SessionPermissionRequester()
 
@@ -44,11 +49,17 @@ class ChatSession private constructor(
 
     val controller =
         ChatController(
-            tools = ToolRegistry(ActionTools.all(app)),
+            // One monotonic clock for approval expiry in both (changing the phone's time can't stretch the 2 minutes).
+            // The registry owns approval expiry: its timers run in the session scope on elapsedRealtime.
+            tools = ToolRegistry(ActionTools.all(app), clock = SystemClock::elapsedRealtime, expiryScope = scope),
             backend = EchoLlmBackend(),
             systemPrompt = PersonaPrompt.load(app),
-            restingState = { restingState(SystemClock.elapsedRealtime() - lastInputAt, LocalTime.now().hour) },
+            // ASKING while an approval is pending comes from the registry inside the controller. overlayVisible is
+            // false until the home-screen overlay reports itself (then SLEEPY_OVERLAY instead of SLEEPY there).
+            restingState = { restingState(SystemClock.elapsedRealtime() - lastInputAt, LocalTime.now().hour, overlayVisible = false) },
             permissionRequester = permissions,
+            clock = SystemClock::elapsedRealtime,
+            expiryScope = scope, // observes the registry's expiries: the card goes away even with no chat screen open
         )
 
     val companionName: StateFlow<String> =
@@ -67,18 +78,31 @@ class ChatSession private constructor(
     /** WAVE, then resting. Called each time a chat surface opens. */
     fun greet() = scope.launch { controller.greet() }
 
-    fun send(text: String) = input { controller.send(text) }
+    /**
+     * A message the user typed. Checks the entitlement first: [SendGate.Decision.SEND] counts it once and sends it;
+     * [SendGate.Decision.PAYWALL] sends and counts nothing. [onDecision] runs on the main thread before the reply.
+     */
+    fun submit(
+        text: String,
+        onDecision: (SendGate.Decision) -> Unit,
+    ) {
+        scope.launch {
+            val decision = licensing.sendGate.admit()
+            onDecision(decision)
+            if (decision == SendGate.Decision.SEND) {
+                lastInputAt = SystemClock.elapsedRealtime()
+                controller.send(text)
+            }
+        }
+    }
 
-    /** Allow ([accept]=true) or Deny on the approval card. */
+    /** Allow ([accept]=true) or Not now on the approval card. */
     fun confirm(accept: Boolean) = input { controller.respondToConfirmation(accept) }
 
     fun permissionResult(granted: Boolean) = input { controller.onPermissionResult(granted) }
 
     /** Allow on a permission card when a real requester is attached: it asks Android, then re-dispatches. */
     fun allowPermission() = input { controller.allowPermission() }
-
-    /** The approval card's 2 minutes are up: it counts as denied and Maya offers to ask again. */
-    fun expireStaleApproval() = scope.launch { controller.expirePendingIfStale() }
 
     private fun input(block: suspend () -> Unit) {
         lastInputAt = SystemClock.elapsedRealtime()
