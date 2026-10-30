@@ -1,5 +1,6 @@
 package com.kokannadian.companion.app.chat
 
+import androidx.annotation.VisibleForTesting
 import com.kokannadian.companion.actions.ResumeOffer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -85,6 +86,17 @@ class ResumeCoordinator(
     }
 
     /** The hint bubble timed out, a card came up, or the overlay went away: stop asking there (the entry stays). */
+    /**
+     * Robolectric only: forget an in-flight check. The process-wide ChatSession outlives each test's main looper, and
+     * a check suspended on the IO hop when a test ends is never resumed, which would leave [checking] stuck.
+     */
+    @VisibleForTesting
+    fun resetForTests() {
+        checking = false
+        hintedKey = null
+        _hint.value = null
+    }
+
     fun dismissHint() {
         _hint.value = null
     }

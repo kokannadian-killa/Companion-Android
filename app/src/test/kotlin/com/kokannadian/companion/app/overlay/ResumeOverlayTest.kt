@@ -52,19 +52,21 @@ class ResumeOverlayTest {
     private val timerArgs = """{"seconds":300}"""
 
     @Before fun setUp() {
+        pinAvatarClock(10) // daytime (#73)
         ShadowSettings.setCanDrawOverlays(true)
         settle()
         clearCards()
         pending.clear()
-        session.resume.dismissHint()
+        session.resume.resetForTests()
     }
 
     @After fun tearDown() {
+        unpinAvatarClock()
         runCatching { service?.destroy() }
         repeat(chatStarted) { ChatForeground.onStop() }
         clearCards()
         pending.clear()
-        session.resume.dismissHint()
+        session.resume.resetForTests()
         OverlayHooks.reportVisible(false)
     }
 
@@ -153,7 +155,7 @@ class ResumeOverlayTest {
         val card = session.controller.state.value.pending as PendingAction.Confirm
         assertEquals(req.id, card.request!!.id)
         assertTrue(card.prompt, card.prompt.startsWith("Spotify is installed now."))
-        assertNull("entry cleared once the card is shown", pending.get())
+        waitFor("entry cleared once the card is shown") { pending.get() == null }
         assertNull(s.resumeHintForTest)
         settle()
         val opened = shadowOf(s).nextStartedActivity
@@ -180,7 +182,7 @@ class ResumeOverlayTest {
                 session.tools.pendingRequests.value
                     .isEmpty(),
             )
-            assertNull(pending.get())
+            waitFor("entry cleared") { pending.get() == null }
             nothingRan(s)
         } finally {
             session.tools.setAutoApprove(ToolNames.START_TIMER, false)
@@ -204,7 +206,7 @@ class ResumeOverlayTest {
         val s = startOverlay()
         settle()
         assertNull(s.resumeHintForTest)
-        assertNull("cleared on expiry", pending.get())
+        waitFor("cleared on expiry") { pending.get() == null }
         assertTrue(
             session.tools.pendingRequests.value
                 .isEmpty(),
@@ -252,7 +254,7 @@ class ResumeOverlayTest {
         }
         settle()
         assertEquals("deduped: one card", 1, session.tools.pendingRequests.value.size)
-        assertNull(pending.get())
+        waitFor("entry cleared") { pending.get() == null }
         nothingRan(null)
     }
 
