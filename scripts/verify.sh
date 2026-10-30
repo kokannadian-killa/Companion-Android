@@ -5,8 +5,10 @@
 # merged manifest vs docs/DATA_SAFETY.md), the public pages gate (scripts/check-site.sh, site/ vs docs), the bundled
 # notices gate (scripts/check-bundled-notices.sh, Play Billing build), then prints a Markdown summary to paste into PRs.
 #
-# Usage: scripts/verify.sh [--out FILE] [--fast] [--no-wait] [extra gradle args...]
+# Usage: scripts/verify.sh [--out FILE] [--fast] [--tests-only] [--no-wait] [extra gradle args...]
 #   --fast             skip Android Lint (format check, build and unit tests still run)
+#   --tests-only       run only the unit tests (`test`): no APK, lint, format or release gates (flaky audits;
+#                      add --rerun-tasks to force every test to run again). Not a merge gate.
 #   --no-wait          exit 75 at once if another verify holds the machine-wide lock, instead of waiting
 #   VERIFY_BUILD_ROOT  where build outputs go (default: <repo>/.verify-build)
 #   Source /workspace/companion/env.sh first on the shared box (JDK, SDK, Gradle cache).
@@ -22,11 +24,12 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT" || exit 2
 
-OUT=""; FAST=0; NO_WAIT=0
+OUT=""; FAST=0; NO_WAIT=0; TESTS_ONLY=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --out)  OUT="${2:?--out needs a file}"; shift 2 ;;
     --fast) FAST=1; shift ;;
+    --tests-only) TESTS_ONLY=1; FAST=1; shift ;;
     --no-wait) NO_WAIT=1; shift ;;
     *) break ;;
   esac
@@ -54,6 +57,7 @@ echo "verify.sh: holding $LOCK_FILE ($MY_HOLDER)" >&2
 TASKS=(assembleDebug test spotlessCheck)
 # :app has play/direct flavors, so its lint task is lintPlayDebug (lintDebug covers the library modules).
 [[ $FAST -eq 1 ]] || TASKS+=(lintDebug :app:lintPlayDebug)
+[[ $TESTS_ONLY -eq 1 ]] && TASKS=(test)
 
 BUILD_ROOT="${VERIFY_BUILD_ROOT:-$ROOT/.verify-build}"
 LOG="$BUILD_ROOT/verify.log"
@@ -127,6 +131,7 @@ if [[ -n "$APK" ]]; then
   APK_BYTES="$(stat -c %s "$APK" 2>/dev/null || wc -c < "$APK")"
   APK_LINE="\`${APK#"$ROOT"/}\` ($(du -h "$APK" | cut -f1); ${APK_BYTES} bytes, $(awk -v b="$APK_BYTES" 'BEGIN { printf "%.1f", b / 1048576 }') MB)"
 fi
+[[ $TESTS_ONLY -eq 1 ]] && APK_LINE="not built (--tests-only)"
 
 # Android Lint: count issues from each module's XML report (lint XML puts one attribute per line).
 LINT_LINE="skipped (--fast)"; LINT_DETAILS=""
@@ -155,6 +160,10 @@ if [[ $FAST -eq 0 ]]; then
 fi
 
 # Permissions release gate: sensitive permissions in the merged manifest must be named in docs/DATA_SAFETY.md.
+if [[ $TESTS_ONLY -eq 1 ]]; then
+  PERM_RC=0; SITE_RC=0; NOTICE_RC=0
+  PERM_LINE="skipped (--tests-only)"; SITE_LINE="$PERM_LINE"; NOTICE_LINE="$PERM_LINE"
+else
 PERM_OUT="$(VERIFY_BUILD_ROOT="$BUILD_ROOT" "$ROOT/scripts/check-permissions.sh" 2>&1 9>&-)"; PERM_RC=$?
 PERM_LINE="$(printf '%s\n' "$PERM_OUT" | sed -n 's/^RESULT: //p' | tail -1)"
 [[ -z "$PERM_LINE" ]] && PERM_LINE="❌ check-permissions.sh produced no result (exit $PERM_RC)"
@@ -168,9 +177,12 @@ SITE_LINE="$(printf '%s\n' "$SITE_OUT" | sed -n 's/^RESULT: //p' | tail -1)"
 NOTICE_OUT="$(VERIFY_BUILD_ROOT="$BUILD_ROOT" "$ROOT/scripts/check-bundled-notices.sh" 2>&1 9>&-)"; NOTICE_RC=$?
 NOTICE_LINE="$(printf '%s\n' "$NOTICE_OUT" | sed -n 's/^RESULT: //p' | tail -1)"
 [[ -z "$NOTICE_LINE" ]] && NOTICE_LINE="❌ check-bundled-notices.sh produced no result (exit $NOTICE_RC)"
+fi
 
 # Format (Spotless/ktlint).
-if grep -qE "Execution failed for task ':spotless[A-Za-z]*Check'" "$LOG"; then
+if [[ $TESTS_ONLY -eq 1 ]]; then
+  FMT_LINE="skipped (--tests-only)"
+elif grep -qE "Execution failed for task ':spotless[A-Za-z]*Check'" "$LOG"; then
   FMT_FILES="$(awk '/had format violations:/ {f=1; next} f && /^ *[^ ].*\.(kt|kts)$/ {print $NF; next} f && !/^ *[^ ].*\.(kt|kts)$/ && !/^ *$/ {f=0}' "$LOG" | sort -u | wc -l)"
   FMT_LINE="❌ ${FMT_FILES} files need formatting: run \`./gradlew --max-workers=2 spotlessApply\`"
 elif grep -qE "Task :spotless[A-Za-z]*Check" "$LOG" || [[ $RC -eq 0 ]]; then
