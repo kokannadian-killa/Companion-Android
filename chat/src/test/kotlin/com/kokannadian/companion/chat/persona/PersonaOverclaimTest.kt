@@ -57,6 +57,17 @@ class PersonaOverclaimTest {
         )
     }
 
+    @Test fun `a negated completion word claims nothing, the plain one still does`() {
+        for (t in listOf("I haven't saved it.", "It's not added yet.", "I never booked anything.", "It wasn't sent.")) {
+            assertFalse(t, ToolOutcome.claimsCompletion(t))
+        }
+        for (t in listOf("I saved it.", "Added to your list.", "It's booked.", "Nothing was saved.")) {
+            assertTrue(t, ToolOutcome.claimsCompletion(t))
+        }
+        assertTrue(PersonaLines.overclaims(ToolOutcome.NEEDS_PERMISSION, "I saved it for you.", PersonaLines.REMINDERS_CHANNEL_OFF))
+        assertFalse(PersonaLines.overclaims(ToolOutcome.NEEDS_PERMISSION, "I haven't saved it.", PersonaLines.REMINDERS_CHANNEL_OFF))
+    }
+
     @Test fun `the notifications-off card claims nothing and promises nothing past the approval window`() {
         val line = PersonaLines.NOTIFICATIONS_OFF_PROMPT
         // SetReminderTool's two "switched off in Settings" messages: the card may not claim more than either.
