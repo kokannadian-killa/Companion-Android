@@ -5,7 +5,7 @@ Research date: 2026-10-29. Every fee, price and policy line has a source link. *
 None of this is legal advice. Run a proper trademark clearance before you commit to a name.
 
 **Short version (recommendations)**
-- **Name:** *revised after the §2.1 knockout check:* neither Mellowby nor Wispwell is clean. Wispwell is slightly safer; get professional clearance or screen new names.
+- **Name:** **Rascalette** (backups Glintkin, Fizzimp). It's the cleanest of 21 coined names screened in §2.2. Mellowby and Wispwell are dropped (§2.1). This is not legal clearance.
 - **Price:** free download with a trial, then a one-time **US$9.99** "full unlock".
 - **Store:** Google Play first, with a Play Billing unlock and a cached offline entitlement. Add a Gumroad direct APK later only if people ask for one.
 - **Permissions:** the Play build skips AccessibilityService automation, REQUEST_INSTALL_PACKAGES, USE_EXACT_ALARM and QUERY_ALL_PACKAGES. Maya's walking overlay is opt-in, uses a `specialUse` foreground service and needs a Play declaration.
@@ -145,6 +145,55 @@ Owners and goods for the CIPO records weren't pulled; only mark, status and Nice
 - **Mellowby:** no identical mark. The live MELLOW marks in Class 9/42 (US Reg. 7206197; CA 1968192; MELLOW LABS pending in both) plus a "Mellow" companion app on Play mean an examiner or rival could argue likelihood of confusion. **Risk: medium–high.**
 - **Wispwell:** the identical US mark is dead, and nothing exists in Canada. The closest live risk is WISP for dating/social apps (US SN 99333446, IC 9/42/45). **Risk: medium.**
 
+### 2.2 New coined names: knockout screen (**NOT LEGAL CLEARANCE**)
+
+Brief: *cute, bright, a little mischievous, small horns*. Excluded:
+- the MELLOW and WISP stems
+- anything that sounds or looks like Lilith/Lillith/Lily
+- previously rejected names: Pebblepal, Kindlewisp, Chirpling, Mellowby, Wispwell
+
+Run 2026-10-29, about 20:05 UTC-6 (America/Edmonton), from the command line, with the same method and limits as §2.1.
+- **USPTO:** `wordmark:<name>`, `wordmark:*<name>*`, and `wordmark:<stem>* AND internationalClass:("IC 009" OR "IC 042")`. Only live marks are listed.
+- **CIPO:** Trademark field, all statuses: `<name>` and `<stem>*`, keeping Nice 9/42.
+- **Google Play:** US search, titles and package ids.
+- **Domains:** RDAP from the registries:
+  - `.com`: `https://rdap.verisign.com/com/v1/domain/<name>.com`
+  - `.app`: `https://pubapi.registry.google/rdap/domain/<name>.app` (Google Registry)
+  - A **404 means the registry has no record right now**. That suggests the domain is unregistered, but not that it's buyable at standard price (premium or reserved names are possible). Nothing was registered or bought.
+
+#### Brainstorm (21 screened) and why most were dropped
+
+| Name | Result | Dropped because |
+|---|---|---|
+| Hornibo | All clean, both domains free | Reads as "horny-bo". Sexual connotation, wrong for a PG-13 app |
+| Hornlet | No marks. hornlet.com registered (2025-03-14) | Sounds and looks like **Hornet**, a gay dating app on Play |
+| Scamplet | All clean, both domains free | Starts with "scam". The Play results are scam detectors, and it's bad for trust |
+| Puckling | **LIVE** US PUCKLING (SN 99480059, IC 10). puckling.com taken | Identical live mark |
+| Zibbit | US ZIBBIT dead (IC 9), but **CA ZIBBIT registered (2219347, Nice 9)**. Domain taken | Identical live mark in Canada |
+| Kippit | **LIVE** US KIPPIT (SN 79280102, IC 9) and CA KIPPIT (2015594, Nice 9). Both domains taken | Identical live marks |
+| Impkin | No exact mark. LIVE IMPKINS (IC 20). impkin.com taken | Weaker than the finalists |
+| Pipkit | No exact mark. LIVE PIPKINS (SN 87164547, **IC 9/42**). pipkit.com taken | Close live software mark |
+| Impsy | No exact mark. impsy.com taken. Close to IPSY (Play) | Look-alike |
+| Nibbix | No exact mark. LIVE NB NIBBI and NB NIBBI RACING (US, IC 9); CA NB NIBBI 2106178 registered (Nice 9). nibbix.com taken (2021) | Crowded stem |
+| Nubkin | No marks, but **"Nubkins - Virtual Pet Care"** is on Play. nubkin.com taken | Near-identical app |
+| Nublet | No marks. **Both** nublet.com and nublet.app taken. "Niblet" app on Play | Domains gone |
+| Twinklet | No exact mark, but **"Twinklet: Star Logic Puzzle"** is on Play. Crowded TWINKLE marks | Identical app title |
+| Pimbit | No exact mark. LIVE PIMBOX (9/42), CA PIMBERLY (9/42). pimbit.com taken (2026-09-28) | Crowded stem |
+| Snicklet | All marks clean. snicklet.com taken (2025-11-02). Sounds like "Snikket" (chat app on Play) | Chat-app sound-alike |
+| Sparkimp | All exact clean, both domains free | **SPARK** stem very crowded (US 85 live 9/42 marks, CA 129) |
+| Brimkin | All exact clean. brimkin.com registered 2026-10-07 | BRIM stem crowded (US 10 live 9/42) |
+| Sprigkin | All exact clean. sprigkin.com registered 2026-08-07 | Weaker fit (plant, not mischief); SPRIG live 9/42 |
+
+#### The 3 cleanest
+
+| Name (fit) | USPTO | CIPO | Google Play (US) | Domains (RDAP) | Risk read (non-legal) |
+|---|---|---|---|---|---|
+| **Rascalette** ⭐: "little rascal", mischievous and cute | `wordmark:Rascalette` **0**; `*Rascalette*` **0**; `rascale*` + IC 9/42 **0** | `Rascalette` **0**; `rascale*` **0** | 13 results, **none** contains the name. Nearest: "Rascal: Interactive Stories", "Rascal Clothing" | rascalette.com **404 (no record)**; rascalette.app **404 (no record)** | **Low–medium.** No identical or stem marks. The dictionary word RASCAL has live 9/42 marks, mostly games (US: RASCAL by Rascal Entertainment, TAP RASCAL, RASCAL'S RUSE (Playtika); CA: RASCAL 2200526, Rascal City). "-ette" makes it a distinct coined word. Long (10 letters); check the launcher label fits. Best domain position |
+| **Glintkin**: bright ("glint") + small kin | `wordmark:Glintkin` **0**; `*Glintkin*` **0**; `glintk*` + IC 9/42 **0** | `Glintkin` **0**; `glintk*` **0** | **0 results** | glintkin.com **registered 2026-09-12** (status active); glintkin.app **404 (no record)** | **Low–medium.** No identical or stem marks. GLINT is live in 9/42 (GLINT Inc. and VIVA GLINT, Microsoft; CA GLINT 1827016 / 1695908, owners not checked), in HR/analytics software, not companions. The .com is taken, so use the .app or a longer .com |
+| **Fizzimp**: bright and fizzy + a tiny horned imp | `wordmark:Fizzimp` **0**; `*Fizzimp*` **0**; `fizzi*` + IC 9/42: 1 live, FIZZIO (SN 99234015, IC 9/41) | `Fizzimp` **0**; `fizzi*`: Nice 9/42 hits are all abandoned/expunged | 29 results, **none** contains the name. Nearest: "Fizzmo", "Flizz" | fizzimp.com **404 (no record)**; fizzimp.app **404 (no record)** | **Medium.** The coined word is clear and both domains look free. But FIZZ is a strong live mark in 9/42 for **Fizz Social Corp** (a social app, US SNs 97175611 / 98353568 / 99925542 / 99174143) and **Vidéotron** (US 88152563 / 88152605; CA FIZZ 1893390 / 2193071 registered), a Canadian telecom brand. That's a real confusion argument in Canada |
+
+**Recommendation:** shortlist **Rascalette**, then **Glintkin**, then **Fizzimp**. Have a trademark agent run a full search on the chosen one in Canada and the US before the `applicationId`, the art re-render and any domain purchase. Not yet checked for any of them: EUIPO/UK/WIPO, common-law use, social handles, and meaning in other languages.
+
 ---
 
 ## 3. Price model (pick one)
@@ -233,7 +282,7 @@ The screenshots are **mock compositions with placeholder copy and no app name**.
 | 3 | **"Download what a task needs":** model and asset data only, or also installing apps? | **Data only.** For apps, Maya opens the Play Store page and you install. No `REQUEST_INSTALL_PACKAGES` on Play |
 | 4 | **Alarm permission:** `SCHEDULE_EXACT_ALARM` (user-granted) vs `USE_EXACT_ALARM` | **`SCHEDULE_EXACT_ALARM`** with an inexact fallback |
 | 5 | **A second `direct` build** with the extra powers (accessibility, installs, exact alarms) | **Not for v1.** Decide after the Play launch |
-| 6 | **App name** | **Revised:** neither is clear (§2.1). Wispwell is the slightly safer mark; Mellowby has live MELLOW marks in Class 9/42 and a "Mellow" companion app on Play. Pick Wispwell with professional clearance, or screen 2-3 new coined names. Then set the final `applicationId` |
+| 6 | **App name** | **Rascalette** (then Glintkin, then Fizzimp), from the §2.2 knockout screen. Mellowby and Wispwell are dropped (§2.1). Next: a professional CA/US clearance, then set the final `applicationId` and re-render the Play art. Buy no domain until it's cleared |
 | 7 | **Price model** | **Free + trial → US$9.99 one-time unlock** |
 | 8 | **Trial size** | 3 days or ~50 messages, full features |
 | 9 | **Store** | **Google Play** first; Gumroad later if people ask |
