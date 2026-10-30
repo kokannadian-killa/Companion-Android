@@ -30,7 +30,7 @@ import java.time.Duration
  * Never a full-screen intent.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33, 34, 35])
+@Config(sdk = [26, 33, 34, 35])
 class OverlayLauncherTest {
     private val app: Application = ApplicationProvider.getApplicationContext()
     private val nm get() = app.getSystemService(NotificationManager::class.java)
@@ -213,7 +213,7 @@ class OverlayLauncherTest {
         assertNull(n.fullScreenIntent)
         val pi = shadowOf(n.contentIntent)
         assertTrue("the tap opens an activity", pi.isActivityIntent)
-        assertTrue("immutable", pi.isImmutable)
+        assertTrue("immutable", n.contentIntent.createdImmutable)
         assertEquals(activity, pi.savedIntent.component!!.className)
         assertTrue(pi.savedIntent.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
         assertFalse(pi.isBroadcastIntent)

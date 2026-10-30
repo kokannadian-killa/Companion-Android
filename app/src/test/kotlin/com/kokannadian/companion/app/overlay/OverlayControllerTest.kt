@@ -16,7 +16,7 @@ import org.robolectric.shadows.ShadowSettings
 
 /** Toggle persistence and canDrawOverlays gating (OverlayController + OverlayPrefs). */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [26, 34])
 class OverlayControllerTest {
     private val app: Application = ApplicationProvider.getApplicationContext()
     private var canDraw = false
