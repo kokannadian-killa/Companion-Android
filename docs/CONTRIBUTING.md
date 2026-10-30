@@ -126,6 +126,17 @@ tests switch on automatically once `com.kokannadian.companion.chat.safety.Keywor
   and the §1.6 words from `docs/LISTING.md` §1.6 (copy blocks only). Placeholders, `ALLOW_AI_CLAIMS`, `KNOWN_PENDING` and
   quoting work as in the French gate, with `<!-- en-copy: quoted -->` as the marker. `--self-test` checks the checker.
 
+## Docs: release notes
+- `scripts/check-release-notes.sh` reads the Range line of `docs/qa/RELEASE-NOTES-NEXT.md` (``main at `<sha>` ``) and lists
+  every PR merged to `origin/main` after that sha: first-parent commits whose subject is `Merge pull request #N from …`
+  or a squash merge ending in `(#N)`. It exits 1 and prints each PR that has no `[#N]:` link ref in the file, and exits
+  2 if the file, the Range line, the sha or the ref is missing or unknown to git. A Range sha that isn't an ancestor of
+  main only warns. Local git only: `--ref HEAD` (or `RELEASE_NOTES_REF`) checks another ref, and `--fetch` runs
+  `git fetch` first (off by default). `--self-test` checks the checker in a throwaway repo.
+- In `verify.sh` it is **report only**: main moves past the Range sha with every merge, so notes that lag show ⚠️ in
+  the summary and never fail verify (only its self-test failing does). CI runs the self-test only (shallow checkout).
+  When QA catches the notes up, run it before moving the Range line: every PR it lists needs its entry and link ref.
+
 ## Secrets: never commit
 No keystores, signing configs with passwords, API keys, tokens, `.env`, `google-services.json`, or model weights (`*.gguf`).
 They are in `.gitignore`; if you add a new kind of secret file, add it there too. Release signing uses CI secrets only.
