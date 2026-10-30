@@ -24,18 +24,6 @@ class PersonaLines(
     private val today: () -> LocalDate = { LocalDate.now() },
     private val locale: Locale = Locale.getDefault(),
 ) {
-    companion object {
-        /**
-         * The card when notifications (or the Reminders channel) are switched off in Settings, at any API level. Its
-         * button reads "Open settings" and opens this app's notification settings; nothing was saved. The card retries once
-         * when the user comes back, but only inside the 2-minute approval window, so the line never promises to finish
-         * later on its own (PersonaOverclaimTest).
-         */
-        const val NOTIFICATIONS_OFF_PROMPT =
-            "Notifications are switched off for this app, so your reminder couldn't pop up and I haven't saved it. " +
-                "Tap Open settings and turn them on, then come back within a couple of minutes, or just ask me again."
-    }
-
     // ---- success ------------------------------------------------------------------------------
 
     /**
@@ -61,6 +49,16 @@ class PersonaLines(
     }
 
     companion object {
+        /**
+         * The card when notifications (or the Reminders channel) are switched off in Settings, at any API level. Its
+         * button reads "Open settings" and opens this app's notification settings; nothing was saved. The card retries once
+         * when the user comes back, but only inside the 2-minute approval window, so the line never promises to finish
+         * later on its own (PersonaOverclaimTest).
+         */
+        const val NOTIFICATIONS_OFF_PROMPT =
+            "Notifications are switched off for this app, so your reminder couldn't pop up and I haven't saved it. " +
+                "Tap Open settings and turn them on, then come back within a couple of minutes, or just ask me again."
+
         /**
          * The persona [line] claims more than the tool's own [resultMessage] does (QA follow-up 6 to #126). Only a
          * [ToolOutcome.DONE] result may back completion wording; for any other outcome every completion claim in the
