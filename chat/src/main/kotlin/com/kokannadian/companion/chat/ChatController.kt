@@ -54,6 +54,8 @@ sealed interface PendingAction {
         override val argsJson: String,
         val permission: String,
         override val prompt: String,
+        /** Permissions already requested for this same call (bounds the re-dispatch chain). */
+        val asked: Set<String> = emptySet(),
     ) : PendingAction
 }
 
@@ -168,7 +170,16 @@ class ChatController(
             runTurn("") { confirmInternal(p, accept) }
         }
 
-    /** Result of the Android permission request for a [PendingAction.Permission]; retries the tool once if granted. */
+    /**
+     * The user answered an Android permission prompt raised by [PendingAction.Permission].
+     *
+     * Granted: the pending call is re-dispatched automatically. This needs no second approval, because the
+     * Permission card only ever appears after the call already passed the approval gate (Allow, or a tool
+     * without requiresConfirmation). If the retry asks for another permission it hasn't asked for yet
+     * (set_reminder: notifications, then exact alarms), that is requested next, up to [MAX_PERMISSION_STEPS].
+     *
+     * Denied: nothing runs ("Permission denied", CONCERNED, no success claim).
+     */
     suspend fun onPermissionResult(granted: Boolean): String =
         lock.withLock {
             val p = _state.value.pending as? PendingAction.Permission ?: return@withLock ""
@@ -179,9 +190,16 @@ class ChatController(
                     Draft(lines.permissionDenied(), Outcome.TOOL_FAILED)
                 } else {
                     val r = dispatch(p.toolName, p.argsJson)
+                    val asked = p.asked + p.permission
+                    val next = r.needsPermission
                     when {
                         r.ok -> Draft(lines.success(p.toolName, p.argsJson, variant, flirty()), Outcome.TOOL_OK)
-                        else -> Draft(lines.failure(p.toolName, r.message, variant), Outcome.TOOL_FAILED) // no second permission loop
+                        next != null && next !in asked && asked.size < MAX_PERMISSION_STEPS -> {
+                            val prompt = lines.permissionPrompt(next)
+                            setPending(PendingAction.Permission(p.toolName, p.argsJson, next, prompt, asked))
+                            Draft(prompt, Outcome.NONE)
+                        }
+                        else -> Draft(lines.failure(p.toolName, r.message, variant), Outcome.TOOL_FAILED)
                     }
                 }
             }
@@ -423,6 +441,9 @@ class ChatController(
     )
 
     companion object {
+        /** At most this many permission prompts for one call (set_reminder needs two at most). */
+        const val MAX_PERMISSION_STEPS = 3
+
         private val yes =
             Regex(
                 "^(y|yes|yeah|yep|yup|sure|ok|okay|allow|do it|go ahead|please do|confirm|sounds good|yes please)[.! ]*$",

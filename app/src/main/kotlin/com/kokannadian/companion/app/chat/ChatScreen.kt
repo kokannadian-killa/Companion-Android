@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -37,11 +36,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.kokannadian.companion.BuildConfig
 import com.kokannadian.companion.app.BuildInfo
+import com.kokannadian.companion.app.settings.SettingsScreen
 import com.kokannadian.companion.app.ui.theme.BubbleSender
 import com.kokannadian.companion.app.ui.theme.ChatBubble
 import com.kokannadian.companion.avatar.AvatarView
 import com.kokannadian.companion.chat.PendingAction
-import com.kokannadian.companion.chat.PersonaPrompt
 
 @Composable
 fun ChatScreen(vm: ChatViewModel) {
@@ -50,6 +49,11 @@ fun ChatScreen(vm: ChatViewModel) {
     var input by remember { mutableStateOf("") }
     var showSettings by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
+
+    if (showSettings) {
+        SettingsScreen(name, onRename = vm::rename, onResetName = vm::resetName) { showSettings = false }
+        return
+    }
 
     LaunchedEffect(
         state.messages.size,
@@ -103,8 +107,6 @@ fun ChatScreen(vm: ChatViewModel) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
-
-    if (showSettings) SettingsDialog(name, vm) { showSettings = false }
 }
 
 /** Allow/Deny approval card for state-changing tools; Allow/Not now for Android permission prompts. */
@@ -148,43 +150,4 @@ private fun PendingCard(
             }
         }
     }
-}
-
-@Composable
-private fun SettingsDialog(
-    current: String,
-    vm: ChatViewModel,
-    onClose: () -> Unit,
-) {
-    var text by remember { mutableStateOf(current) }
-    var error by remember { mutableStateOf<String?>(null) }
-    AlertDialog(
-        onDismissRequest = onClose,
-        title = { Text("Settings") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Companion name", style = MaterialTheme.typography.labelLarge)
-                OutlinedTextField(
-                    text,
-                    {
-                        text = it
-                        error = null
-                    },
-                    singleLine = true,
-                    isError = error != null,
-                    supportingText = { Text(error ?: "Up to ${PersonaPrompt.MAX_NAME_LENGTH} letters.") },
-                )
-                TextButton(onClick = {
-                    vm.resetName()
-                    onClose()
-                }) { Text("Reset to ${PersonaPrompt.DEFAULT_COMPANION_NAME}") }
-            }
-        },
-        confirmButton = {
-            Button(onClick = {
-                vm.rename(text) { ok -> if (ok) onClose() else error = "Pick a different name (letters, numbers, spaces)." }
-            }) { Text("Save") }
-        },
-        dismissButton = { TextButton(onClick = onClose) { Text("Cancel") } },
-    )
 }

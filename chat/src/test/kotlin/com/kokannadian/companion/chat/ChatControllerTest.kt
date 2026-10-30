@@ -348,6 +348,77 @@ class ChatControllerTest {
         assertEquals(listOf(THINKING, TALKING, CELEBRATE, IDLE), avatar)
     }
 
+    @Test fun grantedPermissionChainsToTheNextOneThenRunsOnce() = runTest {
+        val rem = FakeTool(
+            ToolNames.SET_REMINDER,
+            results = ArrayDeque(
+                listOf(
+                    ToolResult.permissionRequired("android.permission.POST_NOTIFICATIONS", "notifs"),
+                    ToolResult.permissionRequired("android.permission.SCHEDULE_EXACT_ALARM", "exact"),
+                    ToolResult.success("Reminder set"),
+                ),
+            ),
+        )
+        val c = ChatController(tools = ToolRegistry(listOf(rem)), backend = backend, systemPrompt = "t", reactionMs = 0)
+        val ask = c.send("remind me to call mom in 10 minutes")
+        assertEquals("android.permission.POST_NOTIFICATIONS", (c.state.value.pending as PendingAction.Permission).permission)
+        assertFalse(ask, ActionClaims.claimsDone(ask))
+        val second = c.onPermissionResult(granted = true)
+        val p2 = c.state.value.pending as PendingAction.Permission
+        assertEquals("android.permission.SCHEDULE_EXACT_ALARM", p2.permission)
+        assertFalse(second, ActionClaims.claimsDone(second))
+        val done = c.onPermissionResult(granted = true)
+        assertNull(c.state.value.pending)
+        assertEquals(3, rem.calls.size)
+        assertTrue(done, ActionClaims.claimsDone(done))
+    }
+
+    @Test fun samePermissionAgainEndsTheChainWithoutClaiming() = runTest {
+        val stuck = FakeTool(
+            ToolNames.SET_ALARM,
+            results = ArrayDeque(listOf(ToolResult.permissionRequired("android.permission.SCHEDULE_EXACT_ALARM", "need it"))),
+        )
+        val c = ChatController(tools = ToolRegistry(listOf(stuck)), backend = backend, systemPrompt = "t", reactionMs = 0)
+        c.send("set an alarm for 7am")
+        val r = c.onPermissionResult(granted = true)
+        assertNull(c.state.value.pending)
+        assertEquals(2, stuck.calls.size)
+        assertFalse(r, ActionClaims.claimsDone(r))
+    }
+
+    @Test fun approvedCallNeedingPermissionReRunsAfterGrantWithoutSecondApproval() = runTest {
+        val cal = FakeTool(
+            ToolNames.ADD_CALENDAR_EVENT,
+            requiresConfirmation = true,
+            results = ArrayDeque(listOf(ToolResult.permissionRequired("android.permission.WRITE_CALENDAR", "cal"), ToolResult.success("added"))),
+        )
+        val c = ChatController(tools = ToolRegistry(listOf(cal)), backend = backend, systemPrompt = "t", reactionMs = 0)
+        c.send("add dentist to my calendar tomorrow at 3pm")
+        assertTrue(c.state.value.pending is PendingAction.Confirm)
+        assertTrue(cal.calls.isEmpty()) // gated: nothing ran before Allow
+        c.respondToConfirmation(true)
+        assertTrue(c.state.value.pending is PendingAction.Permission)
+        assertEquals(1, cal.calls.size)
+        c.onPermissionResult(granted = true)
+        assertEquals(2, cal.calls.size)
+        assertNull(c.state.value.pending)
+    }
+
+    @Test fun deniedApprovalNeverReachesPermissionOrTool() = runTest {
+        val cal = FakeTool(
+            ToolNames.ADD_CALENDAR_EVENT,
+            requiresConfirmation = true,
+            results = ArrayDeque(listOf(ToolResult.permissionRequired("android.permission.WRITE_CALENDAR", "cal"))),
+        )
+        val c = ChatController(tools = ToolRegistry(listOf(cal)), backend = backend, systemPrompt = "t", reactionMs = 0)
+        c.send("add dentist to my calendar tomorrow at 3pm")
+        c.respondToConfirmation(false)
+        assertNull(c.state.value.pending)
+        assertTrue(cal.calls.isEmpty())
+        assertEquals("", c.onPermissionResult(granted = true))
+        assertTrue(cal.calls.isEmpty())
+    }
+
     @Test fun permissionDeniedDoesNotRetry() = runTest {
         val c = controller()
         c.send("set an alarm for 7am")
