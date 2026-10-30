@@ -1,6 +1,9 @@
 package com.kokannadian.companion.chat.llm
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -108,6 +111,12 @@ class ModelSetup(
 
     private val marker = LoadMarker(dir, appVersionCode)
 
+    /** The fetch part of [download] (attempts, backoff and resume), while it runs: what [cancelDownload] stops. */
+    @Volatile private var fetchJob: Job? = null
+
+    /** Set by [cancelDownload] for the download in progress; reset when the next [download] starts. */
+    private val cancelRequested = AtomicBoolean(false)
+
     /** Present and complete. The hash was checked before the file was moved into place, so it isn't re-hashed here. */
     val isInstalled: Boolean get() = file.isFile && file.length() == spec.sizeBytes
 
@@ -170,7 +179,10 @@ class ModelSetup(
             else -> null
         }
 
-    /** Downloads (after approval) and loads. Network errors retry with backoff and resume; a bad hash stops at once. */
+    /**
+     * Downloads (after approval) and loads. Network errors retry with backoff and resume; a bad hash stops at once.
+     * [cancelDownload] stops the fetch: the partial file is deleted and the state goes back to [ModelState.NeedsDownload].
+     */
     suspend fun download(approved: ApprovedModelDownload) {
         require(approved.prompt.spec == spec) { "approval is for another model" }
         check(approved.used.compareAndSet(false, true)) { "approval already used" }
@@ -182,40 +194,83 @@ class ModelSetup(
             if (cantRun()) return
             if (!isInstalled) {
                 dir.mkdirs()
-                var attempt = 1
-                while (true) {
-                    // Checked before every attempt and after every failure: a full disk is never retried on its own.
-                    val short = storageShort()
-                    if (short > 0) {
-                        _state.value = ModelState.Failed(ModelState.Reason.STORAGE, "need $short more bytes free", short)
-                        return
-                    }
-                    try {
-                        _state.value = ModelState.Downloading(partBytes(), spec.sizeBytes, attempt)
-                        downloader.download(spec, dir) { have, total -> _state.value = ModelState.Downloading(have, total, attempt) }
-                        break
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: ModelChecksumException) {
-                        _state.value = ModelState.Failed(ModelState.Reason.CHECKSUM, e.message.orEmpty())
-                        return
-                    } catch (e: Exception) {
-                        val short = storageShort()
-                        if (short > 0) {
-                            _state.value = ModelState.Failed(ModelState.Reason.STORAGE, "need $short more bytes free", short)
-                            return
+                cancelRequested.set(false)
+                // A child job, so the user's Cancel stops only the fetch (and its backoff), not the caller's coroutine.
+                val fetched: Boolean? =
+                    coroutineScope {
+                        val job = async { fetchLocked() }
+                        fetchJob = job
+                        try {
+                            job.join() // waits until the downloader has closed the .part, also after a cancel
+                        } finally {
+                            fetchJob = null
                         }
-                        if (attempt >= attempts) {
-                            _state.value = ModelState.Failed(ModelState.Reason.DOWNLOAD, e.message ?: e.javaClass.simpleName)
-                            return
-                        }
-                        delay(backoffMs(attempt))
-                        attempt++
+                        if (job.isCancelled) null else job.await()
                     }
+                if (cancelRequested.get() && !isInstalled) {
+                    // Cancelled: only this download's own partial file goes; a finished model or anything else stays.
+                    partFile().delete()
+                    _state.value = ModelState.NeedsDownload
+                    return
                 }
+                if (fetched != true) return
             }
             loadLocked()
         }
+    }
+
+    /**
+     * The user's Cancel on the download card. Stops the download in progress (or its wait before the next attempt); once it
+     * has stopped, [download] deletes the partial `<fileName>.part` (nothing else) and the card shows Download again.
+     * The state goes back to [ModelState.NeedsDownload] at once, so the card never shows progress after the tap.
+     * Returns false when nothing is downloading (already finished, failed or not started). Safe on the main thread.
+     */
+    fun cancelDownload(): Boolean {
+        val job = fetchJob ?: return false
+        if (!job.isActive || !cancelRequested.compareAndSet(false, true)) return false
+        _state.value = ModelState.NeedsDownload
+        job.cancel()
+        return true
+    }
+
+    /** The attempts loop: true once the file is in place, false after a failure (the state says which). */
+    private suspend fun fetchLocked(): Boolean {
+        var attempt = 1
+        while (true) {
+            // Checked before every attempt and after every failure: a full disk is never retried on its own.
+            val short = storageShort()
+            if (short > 0) {
+                _state.value = ModelState.Failed(ModelState.Reason.STORAGE, "need $short more bytes free", short)
+                return false
+            }
+            try {
+                progress(ModelState.Downloading(partBytes(), spec.sizeBytes, attempt))
+                downloader.download(spec, dir) { have, total -> progress(ModelState.Downloading(have, total, attempt)) }
+                return true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: ModelChecksumException) {
+                _state.value = ModelState.Failed(ModelState.Reason.CHECKSUM, e.message.orEmpty())
+                return false
+            } catch (e: Exception) {
+                val short = storageShort()
+                if (short > 0) {
+                    _state.value = ModelState.Failed(ModelState.Reason.STORAGE, "need $short more bytes free", short)
+                    return false
+                }
+                if (attempt >= attempts) {
+                    _state.value = ModelState.Failed(ModelState.Reason.DOWNLOAD, e.message ?: e.javaClass.simpleName)
+                    return false
+                }
+                delay(backoffMs(attempt))
+                attempt++
+            }
+        }
+    }
+
+    /** Progress, unless the user has cancelled (the card already shows Download again). */
+    private fun progress(s: ModelState.Downloading) {
+        if (!cancelRequested.get()) _state.value = s
     }
 
     /** Releases the model; the chat goes back to Echo. */
@@ -250,5 +305,8 @@ class ModelSetup(
         }
     }
 
-    private fun partBytes(): Long = File(dir, spec.fileName + ".part").let { if (it.isFile) it.length() else 0L }
+    /** [ModelDownloader]'s partial file for [spec]: `<dir>/<fileName>.part`. */
+    private fun partFile(): File = File(dir, spec.fileName + ".part")
+
+    private fun partBytes(): Long = partFile().let { if (it.isFile) it.length() else 0L }
 }

@@ -14,6 +14,8 @@ Status: **DRAFT**, 2026-10-29. First based on `main` @ `e75ca0b`; audio row upda
 
 **Re-checked at `cc5c809` (2026-10-30, about 11:10 MDT, after #144, #150, #157 and #164):** **no answer changes.** The merged `playRelease` manifest (PLAY_SUBMISSION §0) has one permission this file didn't name before, `ACCESS_NETWORK_STATE` (now in §5a); it has no calendar permission (Calendar row, §3a). #150 and #164 add on-device checks of the notification settings (§5a). #157 changed only the calendar wording (`core/.../text/CalendarText.kt`); the hand-off is still `ACTION_INSERT` (§3a). §5's line numbers were re-checked against the code. DS help was re-read at that time and the §0 quotes are still on the page.
 
+**Re-checked at `c04b0d8` (2026-10-30, about 15:30 MDT, after #143 device guards; #194 and #196 still open):** **no answer changes.** #143 reads free storage and RAM on the device and keeps a loading-crash count in an app-private, no-backup file; nothing is sent (§5g). #194 (TTS audio never stored) and #196 (AI-written label) are not on `main`: **[PENDING #194]**, **[PENDING #196]** (§5g). Per-answer table: [APP-CONTENT-ANSWERS §17.2](APP-CONTENT-ANSWERS.md).
+
 Sources:
 - [Provide information for Google Play's Data safety section (answer/10787469)](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en) ("DS help" below)
 - [User Data policy (answer/10144311)](https://support.google.com/googleplay/android-developer/answer/10144311?hl=en)
@@ -231,12 +233,23 @@ in-app push-to-talk). The transcript becomes a normal chat message on the device
 - **Hand-off:** see §3a. Not sharing.
 - **Stored on the device:** when the offer came from another request (`open_app`, `set_alarm`, `start_timer`, `add_calendar_event`), that request's tool name and arguments (for example an alarm label or a calendar event's title and details), the app's name and package, and the time are kept in `SharedPreferences("companion_get_app")`, key `pending_resume` (`actions/.../apps/PendingResume.kt`), so Maya can offer to finish it, on a **new** approval card, when the user comes back and the app is installed. It's dropped once offered, or when found older than 30 minutes (`GetApp.RESUME_TTL_MILLIS`; checked when a chat screen opens). App-private and excluded from backup and device transfer (all domains are excluded). It never leaves the phone, so under "only processed locally" it isn't collected.
 
+## 5g. Device guards (#143, merged as `f7933b7`), checked at `c04b0d8`: on-device only
+
+- **Free storage:** `StorageManager.getAllocatableBytes`, or `StatFs` as a fallback (`app/.../chat/ChatSession.kt:234-235`), compared with what's left to download plus 200 MB (`chat/.../llm/DeviceGuards.kt:12-36`; `ModelSetup.kt:159`). Used in memory; never stored or sent.
+- **RAM:** `ActivityManager.getMemoryInfo` and `isLowRamDevice` (`ChatSession.kt:237-240`), judged by `RamPolicy` (`DeviceGuards.kt:79-107`). Used in memory; never stored or sent. Not a device ID.
+- **Loading-crash count:** `LoadMarker` writes `"count@versionCode"` to `model-loading.marker` (`DeviceGuards.kt:141-152`) in `noBackupFilesDir/models` (`ChatSession.kt:178`), so it is app-private and not backed up. Cleared by Clear storage, a finished load or an app update (`DeviceGuards.kt:110-119`). It is close to DS help's Crash logs example (*"the number of times your app has crashed"*), but it never leaves the device, so under "only processed locally" (§0) **Crash logs stays No**.
+- **Reports:** the report code (`chat/.../report/`) doesn't reference `LoadMarker`, `DeviceMemory`, `totalMem` or `availMem` (`git grep` at `c04b0d8`), so §3b is unchanged.
+- **Permissions:** none added. `git diff f7933b7^1 f7933b7 -- '*AndroidManifest.xml' '*.gradle.kts'` is empty.
+- **TTS audio (Audio row):** on `main` the system voice only calls `TextToSpeech.speak` (`voice/.../android/AndroidTtsEngine.kt:24`), and Piper streams chunks (`PiperTtsEngine.kt:120`) to an `AudioTrack` in `MODE_STREAM` (`:186`). No `synthesizeToFile`, `MediaRecorder`, `GeneratedAudio` or `MODE_STATIC` in any `src/main` (`git grep` at `c04b0d8`). **[PENDING #194]** adds tests that would catch a future file write; no answer depends on it.
+- **[PENDING #196]:** an `ai_written` flag in the same app-private reminder and note files (§3, Other user-generated content). Not on `main`. If it merges as proposed, it stays on the device and changes no answer.
+
 ## 6. Things that would change these answers
 
 - Adding any SDK (analytics, crash reporting, ads, Firebase, Play Integrity, etc.), a direct HTTPS report submit (REPORTING.md §1 fallback), cloud STT or TTS of our own, or accounts.
 - Changing the "Allow online speech recognition" default (`allow_online_recognition`) to on, or removing the setting: no form change under our reading, but it does change privacy policy §1.
 - Making voice or model downloads automatic, or sending anything with them beyond the file request (e.g. an install ID, usage stats or a custom header with user info). A cloud TTS voice would also change the answers. Same for a cloud or "hybrid" chat model, or a model host that needs a sign-in or token.
 - Changing report contents (REPORTING.md §3). Keep §3 of this file in sync.
+- Sending any device-guard value off the device (total or free RAM, free storage, the `LoadMarker` loading-crash count, §5g), including in an emailed report: Crash logs or Diagnostics would then need a fresh look.
 - Syncing or backing up reminders or notes to any server (including adding cloud backup), sending the installed-apps list to a server, or using a cloud model that receives reminder or note text.
 
 ## 7. Uncertain items (summary)

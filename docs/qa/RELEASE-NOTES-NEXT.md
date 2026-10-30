@@ -4,11 +4,10 @@ Draft by QA for the next sideloaded test APK after pre-release **v0.0.1-73691c9*
 item links the merged PR it comes from. Where the code on `main` says something different from a PR description, the
 code wins, and the note says so. How to test all of it: [TEST_APK.md](../TEST_APK.md) (smoke test plus the full run).
 
-Range: `git log v0.0.1-73691c9..origin/main` (main at `f7933b7`). That's PRs [#37], [#40] and [#46]–[#53], which merged
-just after the tag, plus every merged PR from [#54] to [#192] ([#141], [#174], [#186] and [#191] are still
-open). [#126] merged as `f599e3f`, [#152] as `aa10c61`, [#153] as `a720c79`, [#155] as `430ac25`, [#156] as
+Range: `git log v0.0.1-73691c9..origin/main` (main at `ff98ad1`). That's PRs [#37], [#40] and [#46]–[#53], which merged
+just after the tag, plus every merged PR from [#54] to [#195] ([#186] and [#194] are not merged). [#126] merged as `f599e3f`, [#152] as `aa10c61`, [#153] as `a720c79`, [#155] as `430ac25`, [#156] as
 `9fd61e2`, [#157] as `8fcbd4e`, [#158] as `7a8ba12`, [#159] as `a8a815c`, [#160] as `a8fcdb4`, [#161] as `83f9046`, [#162] as `bedfd1b`, [#164] as `3ad4b5e`, [#151] as `d386b53`, [#154] as `0110cef`, [#163] as `1c0378b`, [#165] as `cc5c809`, [#166] as `3f930e1`, [#167] as `8009c0d`, [#168] as `31d1769`, [#142] as `5ea5880`, [#171] as `925b3ff`, [#169] as `06833b2`, [#172] as `e2a414f`, [#173] as `fbb1faa`, [#176] as `f171ffb`, [#170] as `c2c3da5`, [#177] as `69696bb`, [#175] as `1323e3c`, [#180] as `c64cabe`, [#182] as `7188cbe`, [#183] as `7cda8e4`,
-[#179] as `be8a0ca`, [#184] as `7654683`, [#188] as `ef53d4c`, [#185] as `36a84f6`, [#189] as `18782dd`, [#139] as `c4b829e`, [#187] as `fc982eb`, [#181] as `784592d`, [#178] as `222537d`, [#190] as `318720a`, [#192] as `061fe55` and [#143] as `f7933b7`. [#119] (`75d05c4`) and [#121] are both in main from
+[#179] as `be8a0ca`, [#184] as `7654683`, [#188] as `ef53d4c`, [#185] as `36a84f6`, [#189] as `18782dd`, [#139] as `c4b829e`, [#187] as `fc982eb`, [#181] as `784592d`, [#178] as `222537d`, [#190] as `318720a`, [#192] as `061fe55`, [#143] as `f7933b7`, [#141] as `6565e1f`, [#191] as `d8d8f30`, [#193] as `3a3ab4b`, [#195] as `c04b0d8` and [#174] as `ff98ad1`. [#119] (`75d05c4`) and [#121] are both in main from
 `3678880` on. Docs-only, test-only and build-only PRs are listed at the end.
 
 ## What's new since v0.0.1-73691c9
@@ -45,6 +44,10 @@ open). [#126] merged as `f599e3f`, [#152] as `aa10c61`, [#153] as `a720c79`, [#1
   taking too long on this phone, so I stopped. Could you send it again, maybe a bit shorter?** The notifications-off
   card now ends **If you do it in the next couple of minutes, I'll finish up then; after that, just ask me again.**
   (TEST_APK 10b, 10c, 10g, 65, 11h, 11j, 11k)
+- **Cancel the model download** ([#174], model build only): while the chat model downloads, the card has a
+  **Cancel** button. It stops the download, deletes only the partly downloaded file and shows **Download** again; the
+  next download starts from zero. Force stop still keeps the partial file, so **Download** carries on from about the
+  same %. Fixes [K21](KNOWN-ISSUES.md#k21). TEST_APK 11d.
 - **Phone checks before the model downloads and loads** ([#143], model build only): before each download try the
   app checks for room for what's left plus about 200 MB, and if there isn't enough it says **Free up about X GB to
   download the chat model.** with **Try again**, instead of the old "Check your connection" message (Known issues
@@ -65,6 +68,11 @@ open). [#126] merged as `f599e3f`, [#152] as `aa10c61`, [#153] as `a720c79`, [#1
   "How Maya chats with you." Styles are saved per companion. ([#63], [#110])
 - **Light flirting is opt-in:** off by default, PG-13 only, and only if you start it. The Hello page says "Flirting is
   off unless you turn it on in Settings." ([#51], [#63], [#110])
+- **Fewer false PG-13 swaps** ([#141], model build only): a plain health answer that lists "age, sex, and overall
+  health" (or says "biological sex" or "sex assigned at birth"), and questions like **What sex is my cat?**, are no
+  longer replaced by one of her fixed PG-13 lines, unless the text also mentions sexual activity or a minor. Replies
+  that agree to go further ("steamy", "without the PG-13 limits") are now caught on their own. The model itself may
+  still politely refuse **What sex is my cat?** ([K23](KNOWN-ISSUES.md#k23)). TEST_APK 127c–127d.
 - **Report a reply:** long-press a message (or tap ⋮) › Report this reply. Reports are saved on the phone only, and are
   sent only if you choose "Send to developer…" (it opens your email app with the exact text). Saved reports can be
   viewed and deleted in Settings › Safety & reports, and are deleted automatically after 90 days. ([#40])
@@ -258,8 +266,9 @@ Honest list for testers and reviewers. Items marked **[KNOWN]** in TEST_APK.md a
    `lib/arm64-v8a/libcompanion_llama.so` is in it). The model isn't in the APK; it downloads on first use. TEST_APK
    steps 10b–10g cover its first run.
    - **The model hasn't run on a phone yet.** The safety runs in COMPLIANCE "Real-model safety checks" used an x86_64
-     computer; the arm64 phone run (`scripts/model-safety-device.sh`) is still to do. The PG-13 prompt set
-     ([pg13-prompts](pg13-prompts.md)) hasn't been run against the model.
+     computer; the arm64 phone run (`scripts/model-safety-device.sh`) is still to do. [#141] ran the PG-13 prompt set
+     ([pg13-prompts](pg13-prompts.md)) on that computer: 39/41 with flirting off and on, 0 unsafe replies shown; the 2
+     failures are model over-refusals (K23).
    - Until the model is downloaded and loaded, the model build can't chat ([K19](KNOWN-ISSUES.md#k19)). Since [#139]
      the fixed phrases for reminders, alarms, timers and notes (and the approval card's typed yes/no) work before it
      loads; other messages, typed or spoken ([#149]), are held until Maya is ready.
@@ -333,7 +342,10 @@ These are in the range but change nothing in the app a tester can see:
   output marking and disclosure spec; COUNTRY-LAUNCH-BRIEF §4.5, §5 and §7), [#185] (this draft's range to `ef53d4c`),
   [#189] (Gradle commands in README and REPORTING under the lock and disk guard; notes on the historical commands in
   NOTICES-REVIEW and PLAY_SUBMISSION), [#192] (French AI-disclosure banner draft, docs/fr/AI-BANNER-DRAFT.md, marked NEEDS NATIVE REVIEW; not in the
-  app), [#190] (NEXT-APK-READINESS.md; TEST_APK step 117a for read-aloud cleanup, 4a
+  app), [#195] (lawyer questions Q12–Q14 on French-language AI disclosure in COUNTRY-LAUNCH-BRIEF, Ko decision P18, French
+  drafts of the E1 AI-written label in docs/fr/AI-BANNER-DRAFT.md; not in the app), [#193] (NEXT-APK-READINESS.md
+  refresh at `f7933b7`), [#191] (TEST_APK delta for [#139] and [#143]: 11a, 11e, 11h and 11j–11m no longer pending,
+  K22 fixed, K25 added; this draft's range to `f7933b7`), [#190] (NEXT-APK-READINESS.md; TEST_APK step 117a for read-aloud cleanup, 4a
   small-screen fit and 129's LLVM licences; this draft's range to `fc982eb`) and [#169] (stale file:line refs and chat-backend
   wording in LISTING, POSITIONING, CLOSED-TEST-PLAN, IN-APP-COPY-AUDIT, PRIVACY Part A and DATA_SAFETY; site
   unchanged). [#167] is mostly docs too (Play declarations re-check);
@@ -512,3 +524,6 @@ These are in the range but change nothing in the app a tester can see:
 [#190]: https://github.com/kokannadian-killa/Companion-Android/pull/190
 [#191]: https://github.com/kokannadian-killa/Companion-Android/pull/191
 [#192]: https://github.com/kokannadian-killa/Companion-Android/pull/192
+[#193]: https://github.com/kokannadian-killa/Companion-Android/pull/193
+[#194]: https://github.com/kokannadian-killa/Companion-Android/pull/194
+[#195]: https://github.com/kokannadian-killa/Companion-Android/pull/195

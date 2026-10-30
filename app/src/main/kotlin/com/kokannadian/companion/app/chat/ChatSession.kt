@@ -219,6 +219,9 @@ class ChatSession private constructor(
     /** The user tapped Download on the size / Wi-Fi prompt. Runs in the session scope so it survives the screen. */
     fun downloadModel(approved: ApprovedModelDownload) = scope.launch(Dispatchers.IO) { model.download(approved) }
 
+    /** Cancel on the download card: stops the download and deletes its partial file ([ModelSetup.cancelDownload]). */
+    fun cancelModelDownload() = model.cancelDownload()
+
     /** "Try again" after a load failure (the file is already here). */
     fun retryModelLoad() = scope.launch(Dispatchers.IO) { model.retryLoad() }
 
