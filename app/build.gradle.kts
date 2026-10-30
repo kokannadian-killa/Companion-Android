@@ -207,7 +207,11 @@ tasks.withType<Test>().configureEach {
 // for direct too would only double `./gradlew test` (and verify.sh) time. direct still compiles in assembleDebug.
 androidComponents {
     beforeVariants(selector().withFlavor("distribution" to "direct")) { variant ->
-        variant.enableUnitTest = false
+        // AGP 9: the builder is a plain VariantBuilder here; host (unit) tests are switched off via HasHostTestsBuilder.
+        (variant as? com.android.build.api.variant.HasHostTestsBuilder)
+            ?.hostTests
+            ?.get(com.android.build.api.variant.HostTestBuilder.UNIT_TEST_TYPE)
+            ?.enable = false
     }
 }
 

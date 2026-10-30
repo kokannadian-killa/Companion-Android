@@ -5,10 +5,10 @@ import android.app.AlarmManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 
 /**
  * How the chat screen obtains an Android permission named by ToolResult.needsPermission.
@@ -63,7 +63,7 @@ fun canScheduleExactAlarms(context: Context): Boolean =
 
 /** Exact-alarm special access page (API 31+); app details as a fallback (the route is only used on 31+). */
 fun exactAlarmSettingsIntent(context: Context): Intent {
-    val pkg = Uri.parse("package:${context.packageName}")
+    val pkg = "package:${context.packageName}".toUri()
     return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, pkg)
     } else {

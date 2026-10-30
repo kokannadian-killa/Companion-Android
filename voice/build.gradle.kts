@@ -69,8 +69,14 @@ val unpackSherpaOnnx by tasks.registering(Sync::class) {
 }
 // AGP 9 rejects Provider instances in the SourceSet API, so pass the resolved directory. The task dependency was never
 // carried by that Provider anyway: preBuild -> unpackSherpaOnnx (below) runs the unpack first.
-val sherpaJniDir = sherpaDir.get().dir("jni").asFile.path
-android.sourceSets["main"].jniLibs.directories.add(sherpaJniDir)
+val sherpaJniDir =
+    sherpaDir
+        .get()
+        .dir("jni")
+        .asFile.path
+android.sourceSets["main"]
+    .jniLibs.directories
+    .add(sherpaJniDir)
 tasks.named("preBuild") { dependsOn(unpackSherpaOnnx) }
 
 dependencies {
