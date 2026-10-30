@@ -4,6 +4,8 @@ QA dry run of the test APK packaging, 2026-10-30. **Nothing was published:** no 
 push of the APK. The script only *prints* the `gh release create` command, and that command was not run. The APK
 and its notes stay in QA's own build dir (gitignored). Nothing was deleted.
 
+What has to merge before the next candidate, and which steps cover what changed: [NEXT-APK-READINESS](NEXT-APK-READINESS.md).
+
 ## Commit
 
 - Based on `main` @ `482f47c` (merge of #102).
