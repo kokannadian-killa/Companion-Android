@@ -1,0 +1,276 @@
+{
+  "_doc": "Rects are [x, y, w, h] in template px (1080x1920). Built by design/scripts/make_screenshot_templates.py; read by compose.py.",
+  "size": [
+    1080,
+    1920
+  ],
+  "caption_style": {
+    "font": "Poppins-Bold",
+    "max_size": 68,
+    "min_size": 48,
+    "max_lines": 2,
+    "fill": [
+      255,
+      255,
+      255
+    ],
+    "stroke": [
+      107,
+      79,
+      168
+    ],
+    "stroke_width": 3,
+    "line_gap": 1.25
+  },
+  "templates": {
+    "01-chat": {
+      "file": "01-chat.png",
+      "kind": "phone",
+      "theme": "light",
+      "caption": [
+        70,
+        96,
+        940,
+        260
+      ],
+      "screen": [
+        200,
+        410,
+        680,
+        1428
+      ],
+      "screen_radius": 56,
+      "camera_pill": [
+        480,
+        424,
+        120,
+        20
+      ]
+    },
+    "02-reminder": {
+      "file": "02-reminder.png",
+      "kind": "phone",
+      "theme": "light",
+      "caption": [
+        70,
+        96,
+        940,
+        260
+      ],
+      "screen": [
+        200,
+        410,
+        680,
+        1428
+      ],
+      "screen_radius": 56,
+      "camera_pill": [
+        480,
+        424,
+        120,
+        20
+      ]
+    },
+    "03-abilities": {
+      "file": "03-abilities.png",
+      "kind": "phone",
+      "theme": "light",
+      "caption": [
+        70,
+        96,
+        940,
+        260
+      ],
+      "screen": [
+        200,
+        410,
+        680,
+        1428
+      ],
+      "screen_radius": 56,
+      "camera_pill": [
+        480,
+        424,
+        120,
+        20
+      ]
+    },
+    "04-onboarding": {
+      "file": "04-onboarding.png",
+      "kind": "phone",
+      "theme": "light",
+      "caption": [
+        70,
+        96,
+        940,
+        260
+      ],
+      "screen": [
+        200,
+        410,
+        680,
+        1428
+      ],
+      "screen_radius": 56,
+      "camera_pill": [
+        480,
+        424,
+        120,
+        20
+      ]
+    },
+    "05-dark": {
+      "file": "05-dark.png",
+      "kind": "phone",
+      "theme": "dark",
+      "caption": [
+        70,
+        96,
+        940,
+        260
+      ],
+      "screen": [
+        200,
+        410,
+        680,
+        1428
+      ],
+      "screen_radius": 56,
+      "camera_pill": [
+        480,
+        424,
+        120,
+        20
+      ]
+    },
+    "06-roster": {
+      "file": "06-roster.png",
+      "kind": "roster",
+      "theme": "light",
+      "caption": [
+        70,
+        96,
+        940,
+        260
+      ],
+      "slots": [
+        {
+          "id": 1,
+          "card": [
+            70,
+            400,
+            440,
+            690
+          ],
+          "portrait": [
+            120,
+            460,
+            340,
+            340
+          ],
+          "portrait_shape": "circle",
+          "name": [
+            110,
+            840,
+            360,
+            70
+          ],
+          "blurb": [
+            110,
+            930,
+            360,
+            120
+          ],
+          "prefilled": "Maya (avatar_idle frame 0)"
+        },
+        {
+          "id": 2,
+          "card": [
+            570,
+            400,
+            440,
+            690
+          ],
+          "portrait": [
+            620,
+            460,
+            340,
+            340
+          ],
+          "portrait_shape": "circle",
+          "name": [
+            610,
+            840,
+            360,
+            70
+          ],
+          "blurb": [
+            610,
+            930,
+            360,
+            120
+          ],
+          "prefilled": null
+        },
+        {
+          "id": 3,
+          "card": [
+            70,
+            1140,
+            440,
+            690
+          ],
+          "portrait": [
+            120,
+            1200,
+            340,
+            340
+          ],
+          "portrait_shape": "circle",
+          "name": [
+            110,
+            1580,
+            360,
+            70
+          ],
+          "blurb": [
+            110,
+            1670,
+            360,
+            120
+          ],
+          "prefilled": null
+        },
+        {
+          "id": 4,
+          "card": [
+            570,
+            1140,
+            440,
+            690
+          ],
+          "portrait": [
+            620,
+            1200,
+            340,
+            340
+          ],
+          "portrait_shape": "circle",
+          "name": [
+            610,
+            1580,
+            360,
+            70
+          ],
+          "blurb": [
+            610,
+            1670,
+            360,
+            120
+          ],
+          "prefilled": null
+        }
+      ]
+    }
+  }
+}
