@@ -6,6 +6,8 @@ import com.kokannadian.companion.actions.internal.optIntStrict
 import com.kokannadian.companion.actions.internal.optLongStrict
 import com.kokannadian.companion.actions.internal.optText
 import com.kokannadian.companion.actions.internal.parseArgs
+import com.kokannadian.companion.actions.internal.quoteForCard
+import com.kokannadian.companion.actions.internal.summaryOr
 import com.kokannadian.companion.actions.platform.IntentLauncher
 import com.kokannadian.companion.actions.platform.IntentSpec
 import com.kokannadian.companion.actions.platform.LaunchOutcome
@@ -49,6 +51,16 @@ class SetAlarmTool(
 ) : CompanionTool {
     override val name = ToolNames.SET_ALARM
     override val description = "Set an alarm in the phone's clock app at a time of day (24-hour hour and minute)."
+    override val allowsAutoApprove = true
+
+    override fun approvalSummary(argsJson: String): String =
+        summaryOr("set an alarm") {
+            val a = SetAlarmArgs.parse(argsJson)
+            val h12 = if (a.hour % 12 == 0) 12 else a.hour % 12
+            "set an alarm for %d:%02d %s".format(h12, a.minute, if (a.hour < 12) "AM" else "PM") +
+                (a.label?.let { " (${quoteForCard(it, 40)})" } ?: "")
+        }
+
     override val parametersJsonSchema =
         """{"type":"object","properties":{"hour":{"type":"integer","minimum":0,"maximum":23},""" +
             """"minute":{"type":"integer","minimum":0,"maximum":59},"label":{"type":"string","maxLength":100}},"required":["hour","minute"]}"""
@@ -111,6 +123,14 @@ class StartTimerTool(
 ) : CompanionTool {
     override val name = ToolNames.START_TIMER
     override val description = "Start a countdown timer in the phone's clock app."
+    override val allowsAutoApprove = true
+
+    override fun approvalSummary(argsJson: String): String =
+        summaryOr("start a timer") {
+            val a = StartTimerArgs.parse(argsJson)
+            "start a timer for ${describeSeconds(a.seconds)}" + (a.label?.let { " (${quoteForCard(it, 40)})" } ?: "")
+        }
+
     override val parametersJsonSchema =
         """{"type":"object","properties":{"seconds":{"type":"integer","minimum":1,"maximum":86400},""" +
             """"label":{"type":"string","maxLength":100}},"required":["seconds"]}"""

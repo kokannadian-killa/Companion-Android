@@ -19,6 +19,7 @@ import com.kokannadian.companion.core.tools.ToolResult
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -61,14 +62,18 @@ class ChatControllerTest {
     private val backend = FakeBackend()
     private val avatar = mutableListOf<AvatarState>()
 
+    private var now = 1_000_000L
+    private val registry by lazy { ToolRegistry(listOf(reminder, calendar, timer, note, alarm), clock = { now }) }
+
     private fun controller() = ChatController(
-        tools = ToolRegistry(listOf(reminder, calendar, timer, note, alarm)),
+        tools = registry,
         backend = backend,
         safety = KeywordReplySafety(),
         parser = IntentParser { LocalDateTime.of(2026, 10, 29, 14, 0) },
         lines = PersonaLines({ LocalDate.of(2026, 10, 29) }, Locale.US),
         systemPrompt = "test persona",
         onAvatarChange = { avatar += it },
+        clock = { now },
     )
 
     @Test fun toolSuccessCelebratesThenIdles() = runTest {
@@ -185,5 +190,103 @@ class ChatControllerTest {
         val r = c.send("Will you be my girlfriend?")
         assertFalse(r, r.contains("of course"))
         assertFalse(r, r.contains("😘"))
+    }
+
+    // ---- approval gate (registry-enforced) ----
+
+    @Test fun confirmCarriesTheRegistryRequestWithSummaryAndExpiry() = runTest {
+        val c = controller()
+        c.send("add dentist to my calendar tomorrow at 3pm")
+        val p = c.state.value.pending as PendingAction.Confirm
+        val req = p.request!!
+        assertEquals(ToolNames.ADD_CALENDAR_EVENT, req.tool)
+        assertEquals(p.argsJson, req.argsJson)
+        assertEquals(now + 120_000, req.expiresAtMillis)
+        // The registry itself refuses to run it without the card's approval.
+        assertFalse(registry.dispatch(ToolNames.ADD_CALENDAR_EVENT, p.argsJson).ok)
+        assertTrue(calendar.calls.isEmpty())
+    }
+
+    @Test fun typedYesWhileCardIsShownApproves() = runTest {
+        val c = controller()
+        c.send("add dentist to my calendar tomorrow at 3pm")
+        now += 119_000
+        c.send("yes")
+        assertEquals(1, calendar.calls.size)
+        assertNull(c.state.value.pending)
+    }
+
+    @Test fun typedYesAfterExpiryIsDeniedAndMayaSaysSo() = runTest {
+        val c = controller()
+        c.send("add dentist to my calendar tomorrow at 3pm")
+        val req = (c.state.value.pending as PendingAction.Confirm).request!!
+        now += 120_000
+        avatar.clear()
+        val r = c.send("yes")
+        assertTrue(calendar.calls.isEmpty())
+        assertNull(c.state.value.pending)
+        assertTrue(r, r.contains("didn't hear back"))
+        assertEquals(listOf(THINKING, TALKING, IDLE), avatar)
+        assertNull("expired request is gone from the registry", registry.approve(req.id))
+    }
+
+    @Test fun tappedAllowAfterExpiryIsDenied() = runTest {
+        val c = controller()
+        c.send("add dentist to my calendar tomorrow at 3pm")
+        now += 10 * 60_000
+        val r = c.respondToConfirmation(true)
+        assertTrue(calendar.calls.isEmpty())
+        assertTrue(r, r.contains("didn't hear back"))
+    }
+
+    @Test fun expiryTimerClearsTheCard() = runTest {
+        val c = controller()
+        c.send("add dentist to my calendar tomorrow at 3pm")
+        assertEquals("", c.expirePendingIfStale()) // not yet
+        assertTrue(c.state.value.pending is PendingAction.Confirm)
+        now += 120_000
+        val r = c.expirePendingIfStale()
+        assertTrue(r, r.contains("didn't hear back"))
+        assertNull(c.state.value.pending)
+        assertEquals("", c.respondToConfirmation(true))
+        c.send("yes")
+        assertTrue(calendar.calls.isEmpty())
+    }
+
+    @Test fun yesOnlyCountsForTheCardThatIsShown() = runTest {
+        val c = controller()
+        c.send("add dentist to my calendar tomorrow at 3pm")
+        val first = (c.state.value.pending as PendingAction.Confirm).request!!
+        c.send("actually, how was your day?") // dismisses the card
+        assertNull(c.state.value.pending)
+        assertNull("dismissed request can't be approved later", registry.approve(first.id))
+        c.send("yes")
+        assertTrue(calendar.calls.isEmpty())
+    }
+
+    @Test fun approvedCallThatNeedsPermissionRetriesOnceAfterGrant() = runTest {
+        val gatedAlarm = FakeTool(
+            ToolNames.SET_ALARM,
+            requiresConfirmation = true,
+            results = ArrayDeque(listOf(ToolResult.permissionRequired("p", "need it"), ToolResult.success("set"))),
+        )
+        val reg = ToolRegistry(listOf(gatedAlarm), clock = { now })
+        val c = ChatController(
+            tools = reg,
+            backend = backend,
+            parser = IntentParser { LocalDateTime.of(2026, 10, 29, 14, 0) },
+            lines = PersonaLines({ LocalDate.of(2026, 10, 29) }, Locale.US),
+            systemPrompt = "test persona",
+            clock = { now },
+        )
+        c.send("set an alarm for 7am")
+        assertTrue(gatedAlarm.calls.isEmpty())
+        c.respondToConfirmation(true)
+        val p = c.state.value.pending as PendingAction.Permission
+        assertNotNull(p.request)
+        c.onPermissionResult(granted = true)
+        assertEquals(2, gatedAlarm.calls.size)
+        assertNull(c.state.value.pending)
+        assertNull("no leftover approvable request", reg.approve(p.request!!.id))
     }
 }

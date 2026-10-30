@@ -1,0 +1,67 @@
+package com.kokannadian.companion.core.tools
+
+/**
+ * A state-changing tool call waiting for the user's explicit Allow. Returned in [ToolResult.approvalRequest]
+ * by [ToolRegistry.dispatch]; the UI shows [summary] on a card ("Maya wants to: set a reminder for 6 PM").
+ *
+ * @param argsJson the exact args that will run if approved (byte-for-byte; nothing is re-parsed or merged).
+ */
+data class ApprovalRequest(
+    val id: String,
+    val tool: String,
+    val argsJson: String,
+    val summary: String,
+    val createdAtMillis: Long,
+    val expiresAtMillis: Long,
+) {
+    fun isExpired(nowMillis: Long): Boolean = nowMillis >= expiresAtMillis
+
+    companion object {
+        /** Lead decision 3: an unanswered card expires after 2 minutes and counts as denied. */
+        const val TTL_MILLIS: Long = 2 * 60 * 1000L
+    }
+}
+
+/**
+ * Proof the user approved one [ApprovalRequest]. Only [ToolRegistry.approve] can mint one (internal constructor),
+ * it is bound to the request id, tool and exact args, and the registry accepts it at most once.
+ */
+class Approval internal constructor(
+    val requestId: String,
+    val tool: String,
+    val argsJson: String,
+    internal val nonce: Long,
+) {
+    override fun toString() = "Approval(requestId=$requestId, tool=$tool)"
+}
+
+/** Where the per-tool "don't ask again" choices live (the app persists them; settings can revoke). */
+interface AutoApproveStore {
+    fun enabled(): Set<String>
+
+    fun set(
+        tool: String,
+        enabled: Boolean,
+    )
+}
+
+class InMemoryAutoApproveStore : AutoApproveStore {
+    private val tools = mutableSetOf<String>()
+
+    @Synchronized override fun enabled(): Set<String> = tools.toSet()
+
+    @Synchronized override fun set(
+        tool: String,
+        enabled: Boolean,
+    ) {
+        if (enabled) tools += tool else tools -= tool
+    }
+}
+
+/** Machine-readable error codes in ToolResult.data for approval outcomes (`{"error": code}`). */
+object ApprovalErrors {
+    const val NEEDS_APPROVAL = "needs_approval"
+    const val EXPIRED = "approval_expired"
+    const val INVALID = "approval_invalid"
+    const val MISMATCH = "approval_mismatch"
+}

@@ -1,6 +1,6 @@
 # :actions: on-device phone actions (M1)
 
-`:actions` implements the six tools in `ToolNames.ALL` against `:core`'s `CompanionTool` / `ToolResult` / `ToolRegistry`.
+`:actions` implements the nine tools in `ToolNames.ALL` against `:core`'s `CompanionTool` / `ToolResult` / `ToolRegistry`.
 `:app` wires them up with `ToolRegistry(ActionTools.all(context))` (or `ActionTools.registry(context)`). `ChatController` dispatches the tools by name.
 The arg names match what `:chat`'s `IntentParser` emits and docs/TOOLS.md. `ActionToolsRegistryTest` locks that contract.
 
@@ -16,14 +16,21 @@ The arg names match what `:chat`'s `IntentParser` emits and docs/TOOLS.md. `Acti
 
 ## Tools
 
-| Tool | Args (required **bold**) | Android API | Permission | Confirm |
-|---|---|---|---|---|
-| `set_reminder` | **text** (≤500), `at` (ISO) *or* `in_minutes` (1..525600), `repeat` none/daily/weekly | `AlarmManager` exact alarm → `ReminderReceiver` → notification on channel `reminders` | POST_NOTIFICATIONS (33+), SCHEDULE_EXACT_ALARM (31+, optional) | no |
-| `set_alarm` | **hour** 0–23, **minute** 0–59 (defaults to 0 if omitted), `label` (≤100) | `AlarmClock.ACTION_SET_ALARM`, `EXTRA_SKIP_UI=true` | `com.android.alarm.permission.SET_ALARM` (normal) | no |
-| `start_timer` | **seconds** 1–86400, `label` | `AlarmClock.ACTION_SET_TIMER`, `EXTRA_LENGTH`, `EXTRA_SKIP_UI=true` | SET_ALARM (normal) | no |
-| `add_calendar_event` | **title**, **start** (ISO), `end` (default start+1h, must be after start), `location`, `description` | `Intent.ACTION_INSERT` on `content://com.android.calendar/events` (pre-filled editor) | none | **yes** |
-| `create_note` | **body** (≤5000), `title` | app-private `filesDir/companion_notes.json` | none | no |
-| `open_app` | **app_name** | `<queries>` MAIN/LAUNCHER + `getLaunchIntentForPackage` | none | no |
+Approval (see docs/TOOLS.md): **every state-changing tool needs Allow** (`requiresConfirmation = true`); the registry
+refuses to run it without a matching, unexpired, single-use `Approval`. "Auto" = the user may turn on "don't ask
+again" for that tool (`allowsAutoApprove`, off by default, revocable). Calendar writes can never be auto-approved.
+
+| Tool | Args (required **bold**) | Android API | Permission | Allow | Auto |
+|---|---|---|---|---|---|
+| `set_reminder` | **text** (≤500), `at` (ISO) *or* `in_minutes` (1..525600), `repeat` none/daily/weekly | `AlarmManager` exact alarm → `ReminderReceiver` → notification on channel `reminders` | POST_NOTIFICATIONS (33+), SCHEDULE_EXACT_ALARM (31+, optional) | **yes** | opt-in |
+| `set_alarm` | **hour** 0–23, **minute** 0–59 (defaults to 0 if omitted), `label` (≤100) | `AlarmClock.ACTION_SET_ALARM`, `EXTRA_SKIP_UI=true` | `com.android.alarm.permission.SET_ALARM` (normal) | **yes** | opt-in |
+| `start_timer` | **seconds** 1–86400, `label` | `AlarmClock.ACTION_SET_TIMER`, `EXTRA_LENGTH`, `EXTRA_SKIP_UI=true` | SET_ALARM (normal) | **yes** | opt-in |
+| `add_calendar_event` | **title**, **start** (ISO), `end` (default start+1h, must be after start), `location`, `description` | `Intent.ACTION_INSERT` on `content://com.android.calendar/events` (pre-filled editor) | none | **yes** | never |
+| `create_note` | **body** (≤5000), `title` | app-private `filesDir/companion_notes.json` | none | **yes** | opt-in |
+| `open_app` | **app_name** | `<queries>` MAIN/LAUNCHER + `getLaunchIntentForPackage` | none | **yes** | opt-in |
+| `list_notes` | `query` (≤100, case-insensitive substring of title/body), `limit` 1–50 (default 10) | reads `companion_notes.json` | none | no (read-only) | n/a |
+| `list_reminders` | none | reads `companion_reminders.json` | none | no (read-only) | n/a |
+| `cancel_reminder` | `id` *or* `text` and/or `at` (ISO, matched to the minute) | `AlarmManager.cancel` + remove from store | none | **yes** | no |
 
 ### set_reminder
 
@@ -45,9 +52,39 @@ The arg names match what `:chat`'s `IntentParser` emits and docs/TOOLS.md. `Acti
 - **Success data:** `{"id","text","at" (offset ISO),"at_epoch_ms","repeat","exact"}`.
 - **Notification art:** referenced only in `reminders/NotificationIcons.kt` (`SMALL = R.drawable.ic_stat_companion`, `LARGE = R.drawable.ic_notification_large_face`). Swapping the art is a one-line change there.
 
+### Approval summaries
+
+Each gated tool overrides `approvalSummary(argsJson)` with the plain-language line shown on the Allow card
+("Quick check before I do that: …? Yes or no.") and used in the expiry line. Quoted user text is whitespace-collapsed
+and cut to 60 chars. Unparseable args fall back to a generic line (never throws). Examples:
+
+| Tool | Summary |
+|---|---|
+| `set_reminder` | `set a reminder "call mom" for 6:00 PM today` / `… in 2 minutes`, plus `, every day` |
+| `set_alarm` | `set an alarm for 5:30 PM ("gym")` |
+| `start_timer` | `start a timer for 10 minutes` |
+| `add_calendar_event` | `add "Dentist" to your calendar at 3:00 PM tomorrow` |
+| `create_note` | `save a note "Groceries"` (or the body when there is no title) |
+| `open_app` | `open "Spotify"` |
+| `cancel_reminder` | `cancel your reminder "call mom" at 6:00 PM today` (resolved from the store when the card is built) |
+
+### list_notes / list_reminders
+
+Read-only, `requiresConfirmation = false`. `list_notes` returns newest first: `{"notes":[{id,title,body,created_at}],"total":n}`.
+`list_reminders` returns soonest first: `{"reminders":[{id,text,at,at_epoch_ms,repeat}]}`. The `message` is a short
+spoken summary (e.g. `You have 2 reminders: "call mom" at 6:00 PM today; …`), which ChatController uses as the reply.
+
+### cancel_reminder
+
+Resolves the reminder by `id` if given, else by `text` (case-insensitive substring; an exact text match wins) and/or
+`at` (same minute). No match → `not_found`; several → `ambiguous` with `data.candidates`. On success it cancels the
+scheduled alarm and removes the stored reminder (`ReminderEngine.cancel`), returning the reminder JSON plus
+`"cancelled":true`. Text/time matching runs again at invoke time, so the card names what will actually be cancelled
+only if the store didn't change in between; an `id` is stable.
+
 ### add_calendar_event
 
-This tool opens the calendar app's new-event screen pre-filled, so it needs no calendar permission. The user still has to tap **Save**, which is why the success data says `{"opened_editor":true,"saved":false}` and the message says "Tap Save to keep it." `requiresConfirmation = true` (ChatController asks first).
+This tool opens the calendar app's new-event screen pre-filled, so it needs no calendar permission. The user still has to tap **Save**, which is why the success data says `{"opened_editor":true,"saved":false}` and the message says "Tap Save to keep it." Like every state-changing tool it needs Allow, and it can never be auto-approved.
 
 ### open_app
 
@@ -72,5 +109,4 @@ It never declares `USE_EXACT_ALARM`, `QUERY_ALL_PACKAGES`, `REQUEST_INSTALL_PACK
 ## Not in M1 / follow-ups
 
 - An onboarding permission screen (`PermissionRequester`). For now permissions are requested on demand through `PendingAction.Permission`.
-- Listing and cancelling reminders: the engine supports `cancel`, but there is no tool for it.
-- Notes are stored but there is no UI to view them yet.
+- Notes and reminders can be listed by voice/chat (`list_notes`, `list_reminders`) but there is no dedicated screen yet.
