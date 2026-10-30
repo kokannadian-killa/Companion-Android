@@ -189,7 +189,8 @@ class OverlayFollowupsTest {
     // ---- a) the overlay never records audio ----
 
     @Config(sdk = [34]) // FOREGROUND_SERVICE_TYPE_SPECIAL_USE is API 34
-    @Test fun overlayServiceIsSpecialUseOnlyWithNoMicrophoneType() {
+    @Test
+    fun overlayServiceIsSpecialUseOnlyWithNoMicrophoneType() {
         val info = app.packageManager.getServiceInfo(ComponentName(app, OverlayService::class.java), 0)
         assertEquals(ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE, info.foregroundServiceType)
         assertEquals(0, info.foregroundServiceType and ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)

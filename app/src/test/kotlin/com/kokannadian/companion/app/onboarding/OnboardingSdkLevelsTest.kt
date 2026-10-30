@@ -54,19 +54,22 @@ class OnboardingSdkLevelsTest {
     }
 
     @Config(sdk = [26, 30])
-    @Test fun android8To11AskForNothing() {
+    @Test
+    fun android8To11AskForNothing() {
         val r = requester()
         assertEquals(PermissionStatus.NOT_REQUIRED, r.status(CompanionPermission.EXACT_ALARMS))
         assertEquals(OnboardingPage.intro, pages(r))
     }
 
     @Config(sdk = [26, 30, 31])
-    @Test fun belowAndroid13NotificationsNeedNoPrompt() {
+    @Test
+    fun belowAndroid13NotificationsNeedNoPrompt() {
         assertEquals(PermissionStatus.NOT_REQUIRED, requester().status(CompanionPermission.NOTIFICATIONS))
     }
 
     @Config(sdk = [33, 34]) // POST_NOTIFICATIONS exists from API 33
-    @Test fun android13PlusAsksForPostNotifications() {
+    @Test
+    fun android13PlusAsksForPostNotifications() {
         val r = requester()
         assertEquals(PermissionStatus.DENIED, r.status(CompanionPermission.NOTIFICATIONS))
         shadowOf(ApplicationProvider.getApplicationContext<android.app.Application>())
