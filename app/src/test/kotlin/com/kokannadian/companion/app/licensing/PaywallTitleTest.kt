@@ -2,7 +2,7 @@ package com.kokannadian.companion.app.licensing
 
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
-import com.kokannadian.companion.app.R
+import com.kokannadian.companion.R
 import com.kokannadian.companion.licensing.paywall.paywallTitle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
