@@ -7,7 +7,8 @@
 # prints the summary and exits 1 without building (skipped with --tests-only, like the other release gates).
 # With them, the release notes check (scripts/check-release-notes.sh: PRs merged to origin/main after the Range sha in
 # docs/qa/RELEASE-NOTES-NEXT.md that have no [#N]: link ref) is report only: main moves with every merge, so notes that
-# lag behind show ⚠️ in the summary but never fail verify. Only its --self-test failing does.
+# lag behind show ⚠️ in the summary but never fail verify. Only its --self-test failing does. It runs with --both, so
+# the row also shows the --full check (PRs from the latest tag up to the Range sha), which flags a real gap in the notes.
 # Then it runs `./gradlew assembleDebug test lintDebug :app:lintPlayDebug spotlessCheck` with its own build dir and 2 workers
 # (--continue, so one failure doesn't hide the others), then the permissions gate (scripts/check-permissions.sh,
 # merged manifest vs docs/DATA_SAFETY.md), the public pages gate (scripts/check-site.sh, site/ vs docs), the bundled
@@ -209,7 +210,7 @@ fi
 RELNOTES_SELF_OUT="$("$ROOT/scripts/check-release-notes.sh" --self-test 2>&1)"; RELNOTES_SELF_RC=$?
 RELNOTES_SELF_LINE="$(printf '%s\n' "$RELNOTES_SELF_OUT" | sed -n 's/^RESULT: //p' | tail -1)"
 [[ -z "$RELNOTES_SELF_LINE" ]] && RELNOTES_SELF_LINE="❌ self-test produced no result (exit $RELNOTES_SELF_RC)"
-RELNOTES_OUT="$("$ROOT/scripts/check-release-notes.sh" 2>&1)"; RELNOTES_REAL_RC=$?
+RELNOTES_OUT="$("$ROOT/scripts/check-release-notes.sh" --both 2>&1)"; RELNOTES_REAL_RC=$?
 RELNOTES_LINE="$(printf '%s\n' "$RELNOTES_OUT" | sed -n 's/^RESULT: //p' | tail -1)"
 [[ -z "$RELNOTES_LINE" ]] && RELNOTES_LINE="❌ check-release-notes.sh produced no result (exit $RELNOTES_REAL_RC)"
 [[ $RELNOTES_REAL_RC -ne 0 ]] && RELNOTES_LINE="⚠️ report only: ${RELNOTES_LINE#❌ }"
