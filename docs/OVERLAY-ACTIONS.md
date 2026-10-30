@@ -39,7 +39,7 @@ The name used below is **Maya** (the avatar). The app's working name is still `A
   CONCERNED, SLEEPY, WAVE`. No walk/sit/stand art exists on any branch yet.
 - Onboarding (`OnboardingContent.kt`) has Hello / Abilities / Privacy / Permissions pages with `PermissionExplainer`
   cards driven by `CompanionPermission` (NOTIFICATIONS, EXACT_ALARMS, CALENDAR) and a `PermissionRequester` stub.
-- `:app` manifest: one activity, no services, no permissions. `:chat` manifest: `INTERNET` (model download only).
+- `:app` manifest: one activity, no services, no permissions. `:chat` manifest: `INTERNET` (model and voice downloads; LISTING.md §2 "Every network use").
 - Lint (from the qa-lint PR) treats `ExportedService`, `ExportedReceiver`, `UnsafeImplicitIntentLaunch`,
   `QueryAllPackagesPermission`, `UnspecifiedRegisterReceiverFlag`, `NotificationPermission`, `ScheduleExactAlarm`,
   `ExactAlarm`, `NewApi`, `InlinedApi`, `MissingPermission` as **errors**. Everything below is written to pass those.
