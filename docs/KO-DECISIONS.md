@@ -29,6 +29,7 @@ This is the short version of the rows below, refreshed against `main` @ `06833b2
     - A US Play search still shows no package with any of the three names. It returned 13, 0 and 29 results, as in §2.2.
     - rascalette.com and rascalette.app still have no registry record (RDAP 404).
     - glintkin.com is still registered.
+  - **Trademark knockout pre-screen (2026-10-30, 13:28 to 13:37 MDT, not legal clearance):** Rascalette low, Glintkin medium, Fizzimp high, in [NAME-TRADEMARK-PRESCREEN.md](NAME-TRADEMARK-PRESCREEN.md).
   - **Blocks:** Create app in Play Console, the first upload, the art and any domain.
 - **Price (C10).** Three parts:
   - **Price.** Choose US$4.99, 9.99 or 14.99. We suggest **US$9.99**, from PRICING's sourced comparison of similar apps and Google's fee page ([PRICING §2](PRICING.md#2-price-points-for-our-model)). Re-read 2026-10-30: if you're enrolled in the 15% tier, the fee is 15% on the first US$1M a year outside the new-fee regions (P4). In the US, EEA, UK, Australia and Japan it's "10% + 5% billing fee" ([Play Help 112622](https://support.google.com/googleplay/android-developer/answer/112622?hl=en)).
