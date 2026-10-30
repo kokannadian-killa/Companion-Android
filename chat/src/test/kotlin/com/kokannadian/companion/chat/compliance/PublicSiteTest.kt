@@ -20,6 +20,15 @@ class PublicSiteTest {
         }
     }
 
+    @Test fun `support page has every FAQ section and the crisis lines word for word`() {
+        val page = File("../site/support.html").readText()
+        val sections = File("../docs/SUPPORT-FAQ.md").readLines().filter { it.startsWith("## ") }.map { it.removePrefix("## ") }
+        assertTrue("docs/SUPPORT-FAQ.md has no sections", sections.isNotEmpty())
+        sections.forEach { assertTrue(it, page.contains(">${escape(it)}</h3>")) }
+        val crisis = SafetyProtocol.sections.single { it.title == "Crisis resources" }
+        assertTrue("FAQ crisis lines differ from SafetyProtocol", page.contains("\"${escape(crisis.body)}\""))
+    }
+
     @Test fun `public pages load nothing external`() {
         listOf("index", "privacy", "safety", "support").forEach { name ->
             val page = File("../site/$name.html").readText()

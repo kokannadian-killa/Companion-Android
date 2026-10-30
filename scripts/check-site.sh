@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Public pages gate (site/): fails if the committed site/ differs from what scripts/build-site.py makes from the
-# current docs (docs/PRIVACY.md Part B, docs/SAFETY.md, docs/SUPPORT.md), if docs/SAFETY.md no longer matches
+# current docs (docs/PRIVACY.md Part B, docs/SAFETY.md, docs/SUPPORT.md + docs/SUPPORT-FAQ.md), if docs/SAFETY.md no longer matches
 # SafetyProtocol.kt word for word, or if a page would load anything external (scripts, styles, fonts, images, frames).
 # Needs only python3. Output: details, then a final line "RESULT: <markdown cell>" (verify.sh puts that in its table).
 # Exit: 0 = up to date, 1 = drift or a forbidden element, 2 = the generator failed.
@@ -22,7 +22,7 @@ if [[ -n "$BAD" ]]; then
 fi
 
 if [[ $RC -eq 0 ]]; then
-  echo "RESULT: ✅ site/ matches docs (privacy, safety, support); SAFETY.md = SafetyProtocol.kt; no external loads"
+  echo "RESULT: ✅ site/ matches docs (privacy, safety, support + FAQ); SAFETY.md = SafetyProtocol.kt; no external loads"
 else
   echo "RESULT: ❌ site/ out of date or not self-contained: run \`python3 scripts/build-site.py\` and commit site/"
 fi
