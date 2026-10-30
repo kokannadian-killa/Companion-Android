@@ -31,7 +31,6 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Ignore
 import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -142,7 +141,7 @@ class ApprovalGateTest {
         lines = PersonaLines({ LocalDate.of(2026, 10, 29) }, Locale.US),
         systemPrompt = "test persona",
         streamChunkDelayMs = 5,
-        celebrateMs = 10,
+        reactionMs = 10, // was celebrateMs; renamed in feature/chat-wiring (CELEBRATE and CONCERNED share it)
         clock = { now },
     )
 
@@ -416,7 +415,6 @@ class ApprovalGateTest {
      * TODO(Persona & Chat): when a tool call was attempted but not dispatched (or no tool ran this turn), don't show
      * success-claiming model text; e.g. replace it with lines.failure(...) or ask the user to rephrase.
      */
-    @Ignore("BUG Persona & Chat: model text claims success when its tool call was malformed/unknown and nothing ran")
     @Test
     fun malformedToolCallWithSuccessTextDoesNotClaimSuccess() =
         runTest {

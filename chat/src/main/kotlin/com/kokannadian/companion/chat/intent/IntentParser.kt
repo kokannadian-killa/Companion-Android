@@ -39,7 +39,10 @@ class IntentParser(
 ) {
     fun parse(input: String): Intent {
         val text = normalise(input)
-        if (text.isEmpty() || text.endsWith("?") && isQuestionAbout(text)) return Intent.Unrecognised
+        if (text.isEmpty()) return Intent.Unrecognised
+        // Read/cancel requests are often phrased as questions ("what are my reminders?"), so check them first.
+        listOrCancel(stripPolite(text.trimEnd('?', '!', '.', ' ')))?.let { return it }
+        if (text.endsWith("?") && isQuestionAbout(text)) return Intent.Unrecognised
         val req = stripPolite(text.trimEnd('?', '!', '.', ' '))
         return timer(req) ?: alarm(req) ?: reminder(req) ?: calendar(req) ?: note(req) ?: openApp(req) ?: Intent.Unrecognised
     }
@@ -92,6 +95,77 @@ class IntentParser(
     ): Intent.Tool {
         val map = linkedMapOf(*args.filter { it.second != null }.toTypedArray())
         return Intent.Tool(name, MiniJson.write(map), map)
+    }
+
+    // ---- list_reminders / list_notes / cancel_reminder ---------------------------------------
+
+    private val showVerb =
+        "(?:what\\s+are|what're|whats|what's|what\\s+is|show|list|tell|read|check|see|view|get|give|pull\\s+up|go\\s+over)"
+
+    private val listRemindersRes =
+        listOf(
+            // "what are my reminders", "show me my upcoming reminders", "list reminders", "my reminders"
+            Regex(
+                "^(?:$showVerb\\s+)?(?:me\\s+)?(?:all\\s+)?(?:of\\s+)?(?:my|the)?\\s*(?:upcoming|current|active|scheduled|pending)?\\s*" +
+                    "reminders(?:\\s+(?:today|for today|this week|coming up|i have|i've got|i set|you set|set))?$",
+                RegexOption.IGNORE_CASE,
+            ),
+            // "what reminders do I have", "do I have any reminders", "any reminders today"
+            Regex(
+                "^what\\s+reminders\\s+(?:do\\s+i\\s+have|have\\s+i\\s+got|are\\s+(?:set|there|coming\\s+up)).*$",
+                RegexOption.IGNORE_CASE,
+            ),
+            Regex("^(?:do\\s+i\\s+have\\s+)?any\\s+reminders(?:\\s+.*)?$", RegexOption.IGNORE_CASE),
+        )
+
+    private val listNotesRes =
+        listOf(
+            // "show my notes", "what are my notes", "list my notes about groceries", "read me my notes"
+            Regex(
+                "^(?:$showVerb\\s+)?(?:me\\s+)?(?:all\\s+)?(?:of\\s+)?(?:my|the)?\\s*(?:saved\\s+)?notes" +
+                    "(?:\\s+(?:about|on|with|containing|mentioning|for)\\s+(.+))?$",
+                RegexOption.IGNORE_CASE,
+            ),
+            // "what notes do I have", "do I have any notes about rent"
+            Regex(
+                "^(?:what\\s+notes\\s+(?:do\\s+i\\s+have|have\\s+i\\s+(?:got|saved))|(?:do\\s+i\\s+have\\s+)?any\\s+notes)" +
+                    "(?:\\s+(?:about|on|with|containing|mentioning|for)\\s+(.+))?$",
+                RegexOption.IGNORE_CASE,
+            ),
+        )
+
+    private val cancelVerb = "(?:cancel|delete|remove|clear|drop|scrap|turn\\s+off|get\\s+rid\\s+of)"
+
+    private val cancelReminderRes =
+        listOf(
+            // "cancel the dentist reminder", "delete my call mom reminder"
+            Regex("^$cancelVerb\\s+(?:the|my|that)\\s+(.+?)\\s+reminder$", RegexOption.IGNORE_CASE),
+            // "cancel my reminder to call mom", "remove the reminder about the dentist"
+            Regex("^$cancelVerb\\s+(?:the|my|that)\\s+reminder\\s+(?:to|about|for|of)\\s+(.+)$", RegexOption.IGNORE_CASE),
+            // "cancel my reminder", "delete a reminder"
+            Regex("^$cancelVerb\\s+(?:the|my|that|a|one|one\\s+of\\s+my)\\s+reminders?()$", RegexOption.IGNORE_CASE),
+            // "never mind the dentist reminder", "don't remind me about the dentist"
+            Regex("^(?:don't|dont|do\\s+not)\\s+remind\\s+me\\s+(?:to|about|of)\\s+(.+)$", RegexOption.IGNORE_CASE),
+        )
+
+    private fun listOrCancel(req: String): Intent? {
+        if (listRemindersRes.any { it.matches(req) }) return tool(ToolNames.LIST_REMINDERS)
+        for (re in listNotesRes) {
+            val m = re.matchEntire(req) ?: continue
+            val q =
+                m.groupValues
+                    .getOrNull(1)
+                    ?.let(::cleanup)
+                    ?.ifEmpty { null }
+            return tool(ToolNames.LIST_NOTES, "query" to q)
+        }
+        for (re in cancelReminderRes) {
+            val m = re.matchEntire(req) ?: continue
+            val text = cleanup(m.groupValues[1]).replace(Regex("^(?:the|my)\\s+", RegexOption.IGNORE_CASE), "")
+            if (text.isEmpty()) return Intent.NeedsDetail(ToolNames.CANCEL_REMINDER, "text")
+            return tool(ToolNames.CANCEL_REMINDER, "text" to text)
+        }
+        return null
     }
 
     // ---- start_timer -------------------------------------------------------------------------

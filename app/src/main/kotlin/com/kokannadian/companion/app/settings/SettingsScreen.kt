@@ -1,0 +1,183 @@
+package com.kokannadian.companion.app.settings
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import com.kokannadian.companion.BuildConfig
+import com.kokannadian.companion.app.BuildInfo
+import com.kokannadian.companion.chat.PersonaPrompt
+import com.kokannadian.companion.voice.VoiceController
+import com.kokannadian.companion.voice.android.VoiceFactory
+import com.kokannadian.companion.voice.android.voiceSettingsRepository
+import com.kokannadian.companion.voice.settings.VoiceSettingsSection
+import com.kokannadian.companion.voice.settings.VoiceSettingsStateHolder
+
+/** Sub-pages of the app Settings screen. */
+enum class SettingsPage { MAIN, SAFETY }
+
+/**
+ * The app Settings screen (hosted by :app): companion name, Voice's [VoiceSettingsSection]
+ * (wired as in docs/VOICE.md), and a "Safety & reports" entry (stub until the report flow lands).
+ */
+@Composable
+fun SettingsScreen(
+    companionName: String,
+    onRename: (String, (Boolean) -> Unit) -> Unit,
+    onResetName: () -> Unit,
+    onClose: () -> Unit,
+) {
+    var page by remember { mutableStateOf(SettingsPage.MAIN) }
+    BackHandler { if (page == SettingsPage.MAIN) onClose() else page = SettingsPage.MAIN }
+    Column(
+        Modifier
+            .fillMaxSize()
+            .safeDrawingPadding()
+            .imePadding()
+            .padding(16.dp)
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            val title = if (page == SettingsPage.MAIN) "Settings" else "Safety & reports"
+            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+            TextButton(onClick = { if (page == SettingsPage.MAIN) onClose() else page = SettingsPage.MAIN }) {
+                Text(if (page == SettingsPage.MAIN) "Done" else "Back")
+            }
+        }
+        when (page) {
+            SettingsPage.MAIN -> {
+                NameSection(companionName, onRename, onResetName)
+                HorizontalDivider()
+                VoiceSection()
+                HorizontalDivider()
+                SettingsEntry("Safety & reports", "How $companionName keeps chats safe, and reporting a reply") {
+                    page = SettingsPage.SAFETY
+                }
+                Text(
+                    BuildInfo.aboutLine(BuildConfig.VERSION_NAME, BuildConfig.BUILD_TIME),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            SettingsPage.SAFETY -> SafetyStub(companionName)
+        }
+    }
+}
+
+@Composable
+private fun NameSection(
+    current: String,
+    onRename: (String, (Boolean) -> Unit) -> Unit,
+    onResetName: () -> Unit,
+) {
+    var text by remember(current) { mutableStateOf(current) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var saved by remember { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Companion name", style = MaterialTheme.typography.titleMedium)
+        OutlinedTextField(
+            text,
+            {
+                text = it
+                error = null
+                saved = false
+            },
+            Modifier.fillMaxWidth(),
+            singleLine = true,
+            isError = error != null,
+            supportingText = {
+                Text(error ?: if (saved) "Saved." else "Up to ${PersonaPrompt.MAX_NAME_LENGTH} letters.")
+            },
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = {
+                onRename(text) { ok ->
+                    if (ok) saved = true else error = "Pick a different name (letters, numbers, spaces)."
+                }
+            }) { Text("Save") }
+            TextButton(onClick = {
+                onResetName()
+                error = null
+            }) { Text("Reset to ${PersonaPrompt.DEFAULT_COMPANION_NAME}") }
+        }
+    }
+}
+
+/** Voice settings, wired per docs/VOICE.md; the controller lives as long as this section is shown. */
+@Composable
+private fun VoiceSection() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var voice by remember { mutableStateOf<VoiceController?>(null) }
+    LaunchedEffect(Unit) { voice = VoiceFactory.create(context, scope) }
+    DisposableEffect(Unit) { onDispose { voice?.close() } }
+    val v = voice
+    if (v == null) {
+        Text("Loading voice settings…", style = MaterialTheme.typography.bodyMedium)
+    } else {
+        val holder =
+            remember(v) {
+                VoiceSettingsStateHolder(
+                    context.voiceSettingsRepository(),
+                    v,
+                    scope,
+                    hasMicPermission = { VoiceFactory.hasMicPermission(context) },
+                )
+            }
+        VoiceSettingsSection(holder)
+    }
+}
+
+@Composable
+private fun SettingsEntry(
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 8.dp),
+    ) {
+        Text(title, style = MaterialTheme.typography.titleMedium)
+        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** Placeholder until the report-this-reply flow lands (next task). */
+@Composable
+private fun SafetyStub(name: String) {
+    Text(
+        "$name checks every reply before you see it and keeps things friendly and PG-13. " +
+            "Reporting a reply from the chat is coming soon.",
+        style = MaterialTheme.typography.bodyMedium,
+    )
+}
