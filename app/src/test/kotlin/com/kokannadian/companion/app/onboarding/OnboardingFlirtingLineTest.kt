@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.test.core.app.ApplicationProvider
 import com.kokannadian.companion.R
 import com.kokannadian.companion.app.ui.theme.CompanionTheme
+import com.kokannadian.companion.chat.compliance.ChatBackendKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -43,9 +44,13 @@ class OnboardingFlirtingLineTest {
     @Test fun theLineMatchesTheOffByDefaultSetting() =
         assertEquals("Flirting is off unless you turn it on in Settings.", app.getString(R.string.onboarding_flirting_opt_in))
 
-    private fun showHello() {
+    private fun showHello(backend: ChatBackendKind = ChatBackendKind.PLACEHOLDER) {
         val a = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
-        a.setContent { CompanionTheme(darkTheme = false) { Surface { OnboardingScreen(StubPermissionRequester(), sdkInt = 34) {} } } }
+        a.setContent {
+            CompanionTheme(darkTheme = false) {
+                Surface { OnboardingScreen(StubPermissionRequester(), sdkInt = 34, chatBackend = backend) {} }
+            }
+        }
         compose.waitForIdle()
     }
 
@@ -88,6 +93,22 @@ class OnboardingFlirtingLineTest {
     @Test
     fun onA640dpScreenTheLineIsAboveTheFold() {
         showHello()
+        val art = assertHelloFitsWithoutScroll()
+        assertTrue("art $art dp", art in 96f..220f)
+    }
+
+    /** Frame 04 is taken with the release (model) copy: at the store-frame size that page fits with full-size art too. */
+    @Config(qualifiers = "w360dp-h728dp")
+    @Test
+    fun withTheModelCopyTheStoreFrameSizeKeepsFullArt() {
+        showHello(ChatBackendKind.ON_DEVICE_MODEL)
+        assertEquals(220f, assertHelloFitsWithoutScroll(), 1f)
+    }
+
+    @Config(qualifiers = "w360dp-h640dp")
+    @Test
+    fun withTheModelCopyA640dpScreenStillFits() {
+        showHello(ChatBackendKind.ON_DEVICE_MODEL)
         val art = assertHelloFitsWithoutScroll()
         assertTrue("art $art dp", art in 96f..220f)
     }

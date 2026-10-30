@@ -27,6 +27,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.kokannadian.companion.R
 import com.kokannadian.companion.app.companion.CompanionPicker
+import com.kokannadian.companion.chat.compliance.ChatBackendKind
+import com.kokannadian.companion.chat.compliance.ChatBuild
 import com.kokannadian.companion.core.companion.CompanionRoster
 import com.kokannadian.companion.core.companion.CompanionStyle
 import kotlinx.coroutines.launch
@@ -34,16 +36,19 @@ import kotlin.math.roundToInt
 
 /**
  * Settings: who you're chatting with (the picker), the selected companion's own two style sliders (saved per
- * companion), the separate flirting opt-in and the AI notice.
+ * companion), the separate flirting opt-in and the AI notice. In a test build without the native chat model
+ * ([ChatBackendKind.PLACEHOLDER]) the style and flirting lines say what they do there (`*_placeholder` strings).
  *
  * @param selectableCount how many companions can be picked ([CompanionRoster.selectable]); with one (roster gate:
- *   Maya only) the style text doesn't mention other companions' styles.
+ *   Maya only) the style text doesn't mention other companions' styles. The placeholder line never does.
  */
 @Composable
 fun CompanionSection(
     settings: CompanionSettings,
     selectableCount: Int = CompanionRoster.selectable.size,
+    backend: ChatBackendKind = ChatBuild.backendKind,
 ) {
+    val placeholder = backend == ChatBackendKind.PLACEHOLDER
     val scope = rememberCoroutineScope()
     val selected by settings.selectedCompanion.collectAsState(CompanionRoster.default)
     val names by settings.names.collectAsState(emptyMap())
@@ -57,11 +62,18 @@ fun CompanionSection(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        CompanionPicker(selected.id, names, onSelect = { id -> scope.launch { settings.selectCompanion(id) } })
+        CompanionPicker(selected.id, names, onSelect = { id -> scope.launch { settings.selectCompanion(id) } }, backend = backend)
         val shownName = names[selected.id] ?: selected.defaultName
         Text(stringResource(R.string.companion_style_title), style = MaterialTheme.typography.titleSmall)
         Text(
-            stringResource(if (selectableCount > 1) R.string.companion_style_for else R.string.companion_style_for_single, shownName),
+            stringResource(
+                when {
+                    placeholder -> R.string.companion_style_for_placeholder
+                    selectableCount > 1 -> R.string.companion_style_for
+                    else -> R.string.companion_style_for_single
+                },
+                shownName,
+            ),
             Modifier.testTag("style-for"),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -79,7 +91,7 @@ fun CompanionSection(
             tag = "style-calm",
         ) { v -> scope.launch { settings.updateStyle { it.copy(calm = v) } } }
         Text(
-            stringResource(R.string.companion_style_hint),
+            stringResource(if (placeholder) R.string.companion_style_hint_placeholder else R.string.companion_style_hint),
             Modifier.testTag("style-hint"),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -93,7 +105,9 @@ fun CompanionSection(
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.companion_flirting_title), style = MaterialTheme.typography.bodyLarge)
                 Text(
-                    stringResource(R.string.companion_flirting_subtitle),
+                    stringResource(
+                        if (placeholder) R.string.companion_flirting_subtitle_placeholder else R.string.companion_flirting_subtitle,
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

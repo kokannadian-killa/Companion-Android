@@ -125,7 +125,7 @@ Reminder notifications are posted by the app itself through Android's notificati
 ## 5. Model download requests (how they're treated)
 
 - The download is a user-started HTTPS GET to Hugging Face (huggingface.co, redirected to its CDN, e.g. `us.aws.cdn.hf.co`).
-- The app sends no user data in it. The host sees the IP and a generic User-Agent (`CompanionApp/<version>`; `ModelDownloader` isn't called yet at `b75c47b`), which are inherent to any HTTP request.
+- The app sends no user data in it. The host sees the IP and a generic User-Agent (`CompanionApp/<version>`; `ModelDownloader` isn't called yet at `b75c47b`. **feature/chat-native** calls it, only after the user taps Download on the size / Wi-Fi prompt, with the same User-Agent and `Range` when resuming, and nothing else), which are inherent to any HTTP request.
 - **Answer: not declared.** DS help defines collection as data your app transmits off the device; here the app transmits nothing beyond the request itself. Sharing means transferring user data *your app collected* to a third party, and we collect none.
 - **[UNVERIFIED]**: Play has no FAQ that explicitly covers "IP address seen by a third-party file host for a static download". The closest note says IP-*inferred* location must be disclosed, which we don't do.
 - If a reviewer disagrees, the fallback is to declare **Location › Approximate location: Shared, optional, App functionality, ephemeral**.

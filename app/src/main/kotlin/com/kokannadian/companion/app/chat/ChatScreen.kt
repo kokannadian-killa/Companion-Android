@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import com.kokannadian.companion.BuildConfig
 import com.kokannadian.companion.R
 import com.kokannadian.companion.app.BuildInfo
+import com.kokannadian.companion.app.companion.PlaceholderCopy
 import com.kokannadian.companion.app.licensing.ActivityBillingHost
 import com.kokannadian.companion.app.report.ReportFlow
 import com.kokannadian.companion.app.report.ReportTarget
@@ -55,6 +56,7 @@ import com.kokannadian.companion.app.settings.SettingsScreen
 import com.kokannadian.companion.avatar.AvatarView
 import com.kokannadian.companion.chat.PendingAction
 import com.kokannadian.companion.chat.UiMessage
+import com.kokannadian.companion.chat.compliance.ChatBuild
 import com.kokannadian.companion.chat.report.ReplyContext
 import com.kokannadian.companion.licensing.Entitlement
 import com.kokannadian.companion.licensing.paywall.PaywallScreen
@@ -122,8 +124,11 @@ fun ChatScreen(vm: ChatViewModel) {
             .lastOrNull()
             ?.text
             ?.length,
+        state.typing,
     ) {
-        if (state.messages.isNotEmpty()) listState.animateScrollToItem(state.messages.lastIndex)
+        // The typing bubble is the list's last item while it shows.
+        val last = state.messages.lastIndex + if (state.typing) 1 else 0
+        if (last >= 0) listState.animateScrollToItem(last)
     }
 
     Column(
@@ -157,7 +162,8 @@ fun ChatScreen(vm: ChatViewModel) {
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = listState) {
             if (state.messages.isEmpty()) {
                 // The opening line is Maya talking too, so it's reportable like any reply.
-                val hello = UiMessage(GREETING_ID, fromUser = false, text = "Hi! I'm $name. What's on your mind?")
+                // No "what's on your mind?" in a test build without the model (docs/IN-APP-COPY-AUDIT.md).
+                val hello = UiMessage(GREETING_ID, fromUser = false, text = PlaceholderCopy.greeting(name, ChatBuild.backendKind))
                 item {
                     ReportableBubble(hello, onReport = {
                         reporting = ReportTarget(null, hello.text, ReplyContext(null, "Allow", ReplyContext.MODEL_PERSONA))
@@ -180,8 +186,26 @@ fun ChatScreen(vm: ChatViewModel) {
                     )
                 }
             }
+            // The model is generating and the filters are checking the whole reply; nothing of it is shown yet.
+            if (state.typing) item(key = TypingDots.TEST_TAG) { TypingBubble(name) }
         }
         state.pending?.let { PendingCard(it, vm) }
+        val modelState by vm.model.collectAsState()
+        val modelDismissed by vm.modelPromptDismissed.collectAsState()
+        val readiness by vm.readiness.collectAsState()
+        // Native build, model not loaded: the "getting ready" card names her and gives the status; a non-crisis Send is
+        // held (the text stays in the box, see ChatSubmitPolicy), so Echo never answers.
+        ModelSetupCard(
+            readiness,
+            modelState,
+            modelDismissed,
+            name,
+            vm::modelPrompt,
+            vm::downloadModel,
+            vm::retryModelLoad,
+            vm::dismissModelPrompt,
+            vm::showModelPrompt,
+        )
         chatVoice?.let { MicNotice(it) }
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(input, { input = it }, Modifier.weight(1f), placeholder = { Text("Say something") })
@@ -190,7 +214,7 @@ fun ChatScreen(vm: ChatViewModel) {
                 onClick = {
                     val text = input.trim()
                     if (text.isEmpty()) return@Button
-                    // Cleared only once sent; if the trial is over the paywall opens and the text stays.
+                    // Cleared only once sent; if the trial is over (paywall) or the model isn't ready (card) the text stays.
                     vm.submit(text) { input = "" }
                 },
                 enabled = !state.busy,

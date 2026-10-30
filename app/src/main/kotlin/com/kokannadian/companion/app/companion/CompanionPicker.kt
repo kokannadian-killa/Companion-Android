@@ -30,6 +30,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.kokannadian.companion.R
+import com.kokannadian.companion.chat.compliance.ChatBackendKind
+import com.kokannadian.companion.chat.compliance.ChatBuild
 import com.kokannadian.companion.core.companion.CompanionProfile
 import com.kokannadian.companion.core.companion.CompanionRoster
 import com.kokannadian.companion.actions.R as ActionsR
@@ -38,7 +40,8 @@ import com.kokannadian.companion.actions.R as ActionsR
  * The selectable companion cards (onboarding's first page and Settings): [CompanionRoster.selectable], so companions
  * without their own art never appear (roster gate; Maya only today). One radio group: TalkBack reads each card as
  * "name. vibe", a radio button, and "Selected" / "Not selected". With a single companion there is nothing to choose,
- * so the card shows without a radio button or click action.
+ * so the card shows without a radio button or click action. [backend] picks the vibe line ([PlaceholderCopy.vibe]):
+ * a test build without the native chat model notes that the personality comes with the model.
  */
 @Composable
 fun CompanionPicker(
@@ -47,12 +50,16 @@ fun CompanionPicker(
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
     roster: List<CompanionProfile> = CompanionRoster.selectable,
+    backend: ChatBackendKind = ChatBuild.backendKind,
 ) {
     val shown = roster.filter(CompanionRoster::isSelectable) // never an art-less companion, whatever the caller passes
     val choice = shown.size > 1
     Column(if (choice) modifier.selectableGroup() else modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         shown.forEach { profile ->
-            CompanionCard(profile, names[profile.id] ?: profile.defaultName, profile.id == selectedId, choice) { onSelect(profile.id) }
+            val vibe = PlaceholderCopy.vibe(profile.vibe, backend)
+            CompanionCard(profile, names[profile.id] ?: profile.defaultName, vibe, profile.id == selectedId, choice) {
+                onSelect(profile.id)
+            }
         }
     }
 }
@@ -61,12 +68,13 @@ fun CompanionPicker(
 private fun CompanionCard(
     profile: CompanionProfile,
     name: String,
+    vibe: String,
     selected: Boolean,
     choice: Boolean,
     onClick: () -> Unit,
 ) {
     val state = stringResource(if (selected) R.string.companion_selected else R.string.companion_not_selected)
-    val label = stringResource(R.string.companion_card_label, name, profile.vibe)
+    val label = stringResource(R.string.companion_card_label, name, vibe)
     val base = Modifier.fillMaxWidth().testTag("companion-${profile.id}")
     OutlinedCard(
         (if (choice) base.selectable(selected = selected, role = Role.RadioButton, onClick = onClick) else base)
@@ -89,7 +97,7 @@ private fun CompanionCard(
                 // The card's contentDescription already reads "name. vibe"; keep TalkBack from reading it twice.
                 Text(name, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.titleMedium)
                 Text(
-                    profile.vibe,
+                    vibe,
                     Modifier.clearAndSetSemantics {},
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

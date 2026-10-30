@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performScrollTo
 import com.kokannadian.companion.app.settings.SettingsScreen
 import com.kokannadian.companion.app.store.SafetyAgeFrame.safetyScroller
 import com.kokannadian.companion.app.ui.theme.CompanionTheme
+import com.kokannadian.companion.chat.compliance.ChatBuild
 import com.kokannadian.companion.chat.compliance.SafetyProtocol
 import com.kokannadian.companion.chat.report.ReportStore
 import com.kokannadian.companion.chat.report.ReportsRepository
@@ -20,6 +21,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import org.junit.After
+import org.junit.Before
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -46,7 +48,14 @@ class SafetyAgeFrameTest {
 
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
-    @After fun tearDown() = scope.cancel()
+    @Before fun releaseCopy() {
+        ChatBuild.nativeOverrideForTests = true // frame 08 is taken with the release text (StoreScreenCaptureTest.setUp)
+    }
+
+    @After fun tearDown() {
+        ChatBuild.nativeOverrideForTests = null
+        scope.cancel()
+    }
 
     @Test fun scrolledToTheBottomTheCropStartsAtAgeWithNoRefuseOrNumbers() {
         val reports = ReportsRepository(ReportStore(tmp.newFolder()), "0.0.1", scope)

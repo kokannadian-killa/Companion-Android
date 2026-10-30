@@ -28,6 +28,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.kokannadian.companion.chat.compliance.AgeGate
 import com.kokannadian.companion.chat.compliance.AgeStore
+import com.kokannadian.companion.chat.compliance.ChatBuild
 import com.kokannadian.companion.chat.compliance.ComplianceCopy
 import java.time.LocalDate
 
@@ -150,7 +151,8 @@ private fun SafetyPage(
 @Composable
 fun SafetyProtocolSection(crisisCardsShown: Int) {
     Column(Modifier.fillMaxWidth().testTag("safety-protocol"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        com.kokannadian.companion.chat.compliance.SafetyProtocol.sections.forEach { s ->
+        // The published text; a test build without the model doesn't say the companions "refuse" (only a model can).
+        com.kokannadian.companion.chat.compliance.SafetyProtocol.sectionsFor(ChatBuild.backendKind).forEach { s ->
             Text(s.title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
             Text(s.body, style = MaterialTheme.typography.bodyMedium)
         }

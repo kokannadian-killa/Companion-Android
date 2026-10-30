@@ -3,6 +3,7 @@ package com.kokannadian.companion.chat.persona
 import com.kokannadian.companion.chat.json.MiniJson
 import com.kokannadian.companion.core.text.TimerText
 import com.kokannadian.companion.core.tools.ToolNames
+import com.kokannadian.companion.core.tools.ToolResult
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -23,71 +24,109 @@ class PersonaLines(
 ) {
     // ---- success ------------------------------------------------------------------------------
 
+    /**
+     * The line shown after an ok [result]. Persona flavour never claims more than the result does: the pool is keyed by
+     * the result's [ToolOutcome] (DONE vs OPENED_FOR_YOU), so the calendar, which only opens a pre-filled screen, says
+     * "opened… ready for you to save", never "added"/"booked". Caveats the tool reports (an inexact reminder) are kept.
+     * A tool with no persona pool, or a line that would claim completion for a result that isn't DONE, shows the tool's
+     * own message instead ([ToolResult.message] is the source of truth).
+     */
     fun success(
         toolName: String,
         argsJson: String,
+        result: ToolResult,
         variant: Int = 0,
         flirty: Boolean = false,
     ): String {
-        val a = MiniJson.parseObject(argsJson).orEmpty()
-        val pool =
-            when (toolName) {
-                ToolNames.SET_REMINDER -> {
-                    val what = str(a["text"]) ?: "that"
-                    val at = when2(str(a["at"]))
+        if (!result.ok) return failure(toolName, result.message, variant) // callers only pass ok results; never "done" for a failure
+        val outcome = ToolOutcome.of(toolName, result)
+        val pool = pool(toolName, outcome, MiniJson.parseObject(argsJson).orEmpty()) ?: return result.message
+        val line = pick(if (flirty) pool.second else pool.first, variant) + caveat(toolName, result)
+        val overclaims = outcome != ToolOutcome.DONE && ToolOutcome.claimsCompletion(line) && !ToolOutcome.claimsCompletion(result.message)
+        return if (overclaims) result.message else line
+    }
+
+    /** (plain, flirty) lines written for exactly this [outcome]; null = no persona pool, show the tool's message. */
+    private fun pool(
+        toolName: String,
+        outcome: ToolOutcome,
+        a: Map<String, Any?>,
+    ): Pair<List<String>, List<String>>? =
+        when (outcome to toolName) {
+            ToolOutcome.DONE to ToolNames.SET_REMINDER -> {
+                val what = str(a["text"]) ?: "that"
+                val at = when2(str(a["at"]))
+                listOf(
+                    "Done! I'll nudge you to $what $at.",
+                    "Reminder set: $what, $at. Consider it handled.",
+                ) to
                     listOf(
-                        "Done! I'll nudge you to $what $at.",
-                        "Reminder set: $what, $at. Consider it handled.",
-                    ) to
-                        listOf(
-                            "Done! I'll nudge you to $what $at. See? I'm useful *and* charming.",
-                            "Locked in: $what, $at. I'll be the one tapping your shoulder.",
-                        )
-                }
-                ToolNames.SET_ALARM -> {
-                    val t = clock(int(a["hour"]), int(a["minute"]))
-                    val lbl = str(a["label"])?.let { " for $it" } ?: ""
-                    listOf("Alarm set for $t$lbl.", "Your alarm's set for $t$lbl. Sleep well.") to
-                        listOf("Alarm set for $t$lbl. I'll be your very polite wake-up call.", "Done, $t$lbl. Try not to hit snooze on me.")
-                }
-                ToolNames.START_TIMER -> {
-                    val secs = long(a["seconds"]) ?: 0
-                    val d = duration(secs)
-                    val lbl = str(a["label"])?.let { " for $it" } ?: ""
-                    listOf("Timer's running: $d$lbl.", "Started ${TimerText.aTimer(secs)}$lbl.") to
-                        listOf("$d on the clock$lbl. Go on, I'm counting.", "Timer started: $d$lbl. I'll shout when it's time.")
-                }
-                ToolNames.ADD_CALENDAR_EVENT -> {
-                    val title = str(a["title"]) ?: "your event"
-                    val at = when2(str(a["start"]))
-                    listOf("Added \"$title\" to your calendar, $at.", "\"$title\" is on your calendar for $at.") to
-                        listOf(
-                            "\"$title\" is on your calendar, $at. Look at you, all organised.",
-                            "Booked: \"$title\", $at. Your calendar thanks me.",
-                        )
-                }
-                ToolNames.CREATE_NOTE -> {
-                    val title = str(a["title"])
-                    val what = title?.let { "\"$it\"" } ?: "that"
-                    listOf("Saved $what to your notes.", "Noted! It's in your notes.") to
-                        listOf(
-                            "Saved $what to your notes. Your secrets are safe with me.",
-                            "Noted! I wrote it down so you don't have to remember everything. That's my job.",
-                        )
-                }
-                ToolNames.OPEN_APP -> {
-                    val app = str(a["app_name"]) ?: "it"
-                    listOf("Opening $app.", "Here's $app.") to listOf("Opening $app. Have fun.", "$app, coming right up.")
-                }
-                ToolNames.GET_APP -> {
-                    val app = str(a["app_name"]) ?: "that app"
-                    val later = if (str(a["for_tool"]) != null) " Once it's installed, I'll offer to finish what you asked." else ""
-                    listOf("Here's $app in the Play Store.$later", "I opened the Play Store page for $app.$later") to
-                        listOf("Here's $app in the Play Store.$later", "There's $app's Play Store page.$later")
-                }
-                else -> listOf("Done.") to listOf("Done. Easy.")
+                        "Done! I'll nudge you to $what $at. See? I'm useful *and* charming.",
+                        "Locked in: $what, $at. I'll be the one tapping your shoulder.",
+                    )
             }
-        return pick(if (flirty) pool.second else pool.first, variant)
+            ToolOutcome.DONE to ToolNames.SET_ALARM -> {
+                // The clock app rings, not the companion: no "I'll wake you" here.
+                val t = clock(int(a["hour"]), int(a["minute"]))
+                val lbl = str(a["label"])?.let { " for $it" } ?: ""
+                listOf("Alarm set for $t$lbl.", "Your alarm's set for $t$lbl. Sleep well.") to
+                    listOf("Alarm set for $t$lbl. Rise and shine when it rings.", "Done, $t$lbl. Try not to hit snooze.")
+            }
+            ToolOutcome.DONE to ToolNames.START_TIMER -> {
+                // The clock app runs the timer and rings: the companion doesn't count or shout.
+                val secs = long(a["seconds"]) ?: 0
+                val d = duration(secs)
+                val lbl = str(a["label"])?.let { " for $it" } ?: ""
+                listOf("Timer's running: $d$lbl.", "Started ${TimerText.aTimer(secs)}$lbl.") to
+                    listOf(
+                        "$d on the clock$lbl. Go on, you've got this.",
+                        "Timer started: $d$lbl. Your clock app will ring when it's time.",
+                    )
+            }
+            ToolOutcome.OPENED_FOR_YOU to ToolNames.ADD_CALENDAR_EVENT -> {
+                // ACTION_INSERT: the calendar app is open with the event filled in; nothing is saved until the user taps Save.
+                val title = str(a["title"]) ?: "your event"
+                val at = when2(str(a["start"]))
+                listOf(
+                    "I opened your calendar with \"$title\" $at filled in. It's ready for you to save: tap Save to keep it.",
+                    "Your calendar's open with \"$title\", $at, filled in and ready for you to save. Tap Save to keep it.",
+                ) to
+                    listOf(
+                        "I opened your calendar with \"$title\" $at filled in, ready for you to save. " +
+                            "Tap Save and look at you, all organised.",
+                        "I opened your calendar: \"$title\", $at, is filled in and ready for you to save. One tap on Save and it's yours.",
+                    )
+            }
+            ToolOutcome.DONE to ToolNames.CREATE_NOTE -> {
+                val what = str(a["title"])?.let { "\"$it\"" } ?: "that"
+                listOf("Saved $what to your notes.", "Noted! It's in your notes.") to
+                    listOf(
+                        "Saved $what to your notes. I'll keep it handy for you.",
+                        "Noted! I wrote it down so you don't have to remember everything. That's my job.",
+                    )
+            }
+            ToolOutcome.OPENED_FOR_YOU to ToolNames.OPEN_APP -> {
+                val app = str(a["app_name"]) ?: "it"
+                listOf("Opening $app.", "Here's $app.") to listOf("Opening $app. Have fun.", "$app, coming right up.")
+            }
+            ToolOutcome.OPENED_FOR_YOU to ToolNames.GET_APP -> {
+                val app = str(a["app_name"]) ?: "that app"
+                val later = if (str(a["for_tool"]) != null) " Once it's installed, I'll offer to finish what you asked." else ""
+                listOf("Here's $app in the Play Store.$later", "I opened the Play Store page for $app.$later") to
+                    listOf("Here's $app in the Play Store.$later", "There's $app's Play Store page.$later")
+            }
+            else -> null
+        }
+
+    /** What the tool reports beyond its headline that the persona line would otherwise drop. */
+    private fun caveat(
+        toolName: String,
+        r: ToolResult,
+    ): String {
+        if (toolName != ToolNames.SET_REMINDER) return ""
+        val exact = r.data?.let { MiniJson.parseObject(it)?.get("exact") } as? Boolean
+        val late = exact == false || r.message.contains("hour late")
+        return if (late) " Heads up: without the Alarms & reminders permission it may be up to about an hour late." else ""
     }
 
     // ---- confirmation, failure, permission, missing details -----------------------------------
@@ -115,11 +154,12 @@ class PersonaLines(
             }
             ToolNames.ADD_CALENDAR_EVENT ->
                 buildString {
+                    // Allow only opens the calendar with the event filled in; the user saves it there.
                     append("Want me to open your calendar with \"").append(str(a["title"]) ?: "this event").append("\" filled in, ")
                     append(when2(str(a["start"])))
                     str(a["end"])?.let { append(" until ").append(clockOf(it)) }
                     str(a["location"])?.let { append(" at ").append(it) }
-                    append("? Tap Allow.")
+                    append("? Tap Allow, then tap Save there to keep it.")
                 }
             ToolNames.CREATE_NOTE -> {
                 val what = str(a["title"])?.let { "\"$it\"" } ?: "that"
@@ -211,7 +251,7 @@ class PersonaLines(
                     "SCHEDULE_EXACT_ALARM",
                 ) ||
                     permission.endsWith("USE_EXACT_ALARM") -> "schedule exact alarms, so your reminder fires on time"
-                permission.contains("CALENDAR") -> "access your calendar, so I can add that event"
+                permission.contains("CALENDAR") -> "access your calendar, so I can fill in that event"
                 permission.endsWith("SET_ALARM") -> "set alarms and timers"
                 else -> "use a permission (${permission.substringAfterLast('.')})"
             }

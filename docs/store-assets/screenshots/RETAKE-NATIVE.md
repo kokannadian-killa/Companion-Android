@@ -16,15 +16,16 @@ unless chat-native changes its lines.
 
 ## Before you start (blockers)
 
-1. **Chat-native is on `main`.** That includes the release-text switch `nativeOverrideForTests = true` (Lead's name for
-   Persona's test hook). As of this plan's commit, no branch on `origin` has `nativeOverrideForTests`. Check its real name
-   and where it lives once Persona's PR lands, then set it in `StoreScreenCaptureTest.setUp()` (one line, before
-   `freshSession()`). If it ships under another name, update this file.
+1. **Chat-native is on `main`** (#126, merge `f599e3f`). The release-text switch is `ChatBuild.nativeOverrideForTests`
+   (`chat/…/compliance/ChatBuild.kt`). `StoreScreenCaptureTest.setUp()` on `main` already sets it to `true` (and
+   `ChatSession.nativeOverrideForTests = false`, so the frames don't wait for a model download). Nothing to add here.
+   `SafetyAgeFrameTest` and the model-copy cases in `OnboardingFlirtingLineTest` use the same release copy.
 2. **Frame 05 needs the calendar copy.** Actions' calendar rewording ("open your calendar with … filled in", never
    "add") landed on `main` with PR #119 (merge `75d05c4`; `CalendarCopyTest`). This branch includes it, so 05 is no
    longer blocked. Retake 05 from a commit at or after `75d05c4`. The post-approval success lines in
-   `PersonaLines.kt:63-66` still say "Added … to your calendar" (KNOWN-ISSUES K18). **Until #126 (chat-native) lands,
-   frame 05 stops at the approval card** (no Allow tap), so those lines can't be in the shot. Re-check this after #126.
+   `PersonaLines.kt:63-66` still say "Added … to your calendar" (KNOWN-ISSUES K18). **Frame 05 stops at the approval card**
+   (no Allow tap), so those lines can't be in the shot. #126 has landed and reworked the success lines (`ToolOutcome`:
+   "opened" vs "done"). Before a 05 variant goes past Allow, re-check them on `main`.
 3. **Clean tree at the commit you'll ship.** The chat footer (frames 02 and 05) is the real
    `BuildInfo.aboutLine(BuildConfig.VERSION_NAME, BuildConfig.BUILD_TIME)`, for example `Companion 0.0.1+abc1234 · built 2026-… UTC`.
    `VERSION_NAME` is `<base>+<sha>` and gains `-dirty` with uncommitted tracked changes (`app/build.gradle.kts:35-39`).
@@ -117,7 +118,7 @@ python3 compose.py 08 screens/08-safety-screen.png -o final/08-safety.png --capt
 `overlay-maya.png`/`.json` and `chat-open-app.png`. Either run `overlayMaya` and `chatOpenApp` too, or `git checkout` the
 01 and 07 screens and finals afterwards so they stay as committed.
 
-## What each frame must show (with `nativeOverrideForTests = true`)
+## What each frame must show (with `ChatBuild.nativeOverrideForTests = true`)
 
 | Frame | Must show | Must not show |
 |---|---|---|
