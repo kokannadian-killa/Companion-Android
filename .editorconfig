@@ -1,0 +1,26 @@
+# Kotlin style for Spotless/ktlint. Run: ./gradlew --max-workers=2 spotlessApply
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{kt,kts}]
+ktlint_code_style = ktlint_official
+max_line_length = 140
+# Compose: @Composable functions are PascalCase (ChatScreen, AvatarView, CompanionTheme).
+ktlint_function_naming_ignore_when_annotated_with = Composable
+# Theme colour constants like LightPrimary are PascalCase top-level vals by Compose convention.
+ktlint_standard_property-naming = disabled
+# Keep wildcard-import policy simple; Android Studio defaults sometimes add them.
+ktlint_standard_no-wildcard-imports = disabled
+
+[*.md]
+trim_trailing_whitespace = false
+
+[*.{xml,json,toml,yml,yaml}]
+indent_size = 2

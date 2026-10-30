@@ -31,13 +31,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.kokannadian.companion.BuildConfig
+import com.kokannadian.companion.actions.ActionTools
 import com.kokannadian.companion.app.onboarding.OnboardingPrefs
 import com.kokannadian.companion.app.onboarding.OnboardingScreen
 import com.kokannadian.companion.app.onboarding.StubPermissionRequester
 import com.kokannadian.companion.app.ui.theme.BubbleSender
 import com.kokannadian.companion.app.ui.theme.ChatBubble
 import com.kokannadian.companion.app.ui.theme.CompanionTheme
-import com.kokannadian.companion.actions.ActionTools
 import com.kokannadian.companion.avatar.AvatarView
 import com.kokannadian.companion.chat.EchoLlmBackend
 import com.kokannadian.companion.chat.SimpleChatEngine
@@ -81,7 +81,11 @@ private fun ChatScreen(engine: SimpleChatEngine) {
     var avatar by remember { mutableStateOf(AvatarState.IDLE) }
 
     Column(
-        Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(16.dp),
+        Modifier
+            .fillMaxSize()
+            .safeDrawingPadding()
+            .imePadding()
+            .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {

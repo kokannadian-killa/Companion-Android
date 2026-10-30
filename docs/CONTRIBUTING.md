@@ -70,3 +70,42 @@ Read [CONTENT_POLICY.md](CONTENT_POLICY.md) before touching persona, chat or art
 ## Code style
 Kotlin official style; Compose for UI; coroutines for async; no new third-party dependencies without noting them in the PR
 (and in LICENSE-NOTES.md). Add unit tests for logic (argument parsing, tool behaviour, prompt building).
+
+## Lint and formatting
+`scripts/verify.sh` runs `assembleDebug test spotlessCheck lintDebug` (with `--continue`, so you see every failure at once) and
+reports **Android Lint** and **Format** as separate rows. `scripts/verify.sh --fast` skips lint for quick inner-loop checks;
+run the full script before opening a PR.
+
+Run them by hand (always `source /workspace/companion/env.sh` first and keep `--max-workers=2` on the shared box):
+
+```bash
+./gradlew --max-workers=2 lintDebug                 # all modules; or :actions:lintDebug for one
+./gradlew --max-workers=2 spotlessCheck             # ktlint 1.5.0 over **/*.kt and **/*.gradle.kts
+./gradlew --max-workers=2 spotlessApply             # auto-fix formatting
+```
+
+Reports: `<module>/build/reports/lint-results-debug.html` (under verify.sh: `.verify-build/<module>/reports/…`).
+
+**Policy** (shared in the root `build.gradle.kts`, `companionDefaults()`, applied to every Android module):
+`abortOnError = true`, `warningsAsErrors = false`, `checkReleaseBuilds = true`, `baseline = lint-baseline.xml`, and lint runs
+against targetSdk 35 in library modules too (otherwise lint assumes minSdk 26 and skips Android 12+/13+ checks).
+These are promoted to **errors**: `MissingPermission`, `ScheduleExactAlarm`, `ExactAlarm`, `NotificationPermission`,
+`UnspecifiedRegisterReceiverFlag`, `ExportedReceiver`, `ExportedService`, `UnsafeImplicitIntentLaunch`,
+`QueryAllPackagesPermission`, `InlinedApi`, `NewApi`. Disabled: `GradleDependency`, `AndroidGradlePluginVersion`,
+`NewerVersionAvailable` (network-dependent "newer version" nags; dependency bumps are a Lead decision).
+
+Formatting rules live in `.editorconfig` (ktlint_official, 140 cols, `@Composable` functions may be PascalCase).
+Keep formatting-only changes in their own commit (`style: spotlessApply …`) so reviews stay readable.
+
+### Baselines
+Each Android module has a committed `lint-baseline.xml` (empty `<issues>` if the module is clean; lint fails if the file is
+missing). Pre-existing findings live there so the gate can be strict on new code. To regenerate after **fixing** something:
+
+```bash
+./gradlew --max-workers=2 :<module>:updateLintBaseline
+git diff <module>/lint-baseline.xml   # must only REMOVE entries
+```
+
+The baseline must only shrink. Adding entries to hide a new finding defeats the gate: fix it, or use a targeted
+`@SuppressLint("Id")`/`tools:ignore` with a comment explaining why, and call it out in the PR. A PR that grows a baseline needs
+the Lead's explicit OK.

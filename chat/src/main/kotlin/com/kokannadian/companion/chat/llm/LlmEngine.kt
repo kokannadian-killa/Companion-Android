@@ -17,7 +17,10 @@ interface LlmEngine {
      * Collection completes at end-of-generation, a stop string, or [cancel].
      * Stop strings are never emitted.
      */
-    fun generate(prompt: String, params: GenerationParams = GenerationParams()): Flow<String>
+    fun generate(
+        prompt: String,
+        params: GenerationParams = GenerationParams(),
+    ): Flow<String>
 
     /** Stop the current generation as soon as possible (thread-safe, non-blocking). */
     fun cancel()
@@ -54,4 +57,7 @@ data class GenerationParams(
     val stop: List<String> = emptyList(),
 )
 
-class LlmException(message: String, cause: Throwable? = null) : RuntimeException(message, cause)
+class LlmException(
+    message: String,
+    cause: Throwable? = null,
+) : RuntimeException(message, cause)

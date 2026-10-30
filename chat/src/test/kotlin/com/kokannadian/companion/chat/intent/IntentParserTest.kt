@@ -11,7 +11,10 @@ class IntentParserTest {
     /** Thursday 2026-10-29 14:00 local. */
     private val parser = IntentParser { LocalDateTime.of(2026, 10, 29, 14, 0) }
 
-    private fun tool(text: String, name: String): Map<String, Any?> {
+    private fun tool(
+        text: String,
+        name: String,
+    ): Map<String, Any?> {
         val i = parser.parse(text)
         if (i !is Intent.Tool) fail("\"$text\" -> $i, expected $name")
         i as Intent.Tool
@@ -34,47 +37,70 @@ class IntentParserTest {
 
     @Test fun alarms() {
         val a = tool("set an alarm for 7am", ToolNames.SET_ALARM)
-        assertEquals(7L, num(a["hour"])); assertEquals(0L, num(a["minute"]))
+        assertEquals(7L, num(a["hour"]))
+        assertEquals(0L, num(a["minute"]))
         val b = tool("wake me up at 6:45", ToolNames.SET_ALARM)
-        assertEquals(6L, num(b["hour"])); assertEquals(45L, num(b["minute"]))
+        assertEquals(6L, num(b["hour"]))
+        assertEquals(45L, num(b["minute"]))
         val c = tool("Set alarm 5:30 pm called gym", ToolNames.SET_ALARM)
-        assertEquals(17L, num(c["hour"])); assertEquals(30L, num(c["minute"])); assertEquals("gym", c["label"])
+        assertEquals(17L, num(c["hour"]))
+        assertEquals(30L, num(c["minute"]))
+        assertEquals("gym", c["label"])
         val d = tool("alarm at 22:15", ToolNames.SET_ALARM)
-        assertEquals(22L, num(d["hour"])); assertEquals(15L, num(d["minute"]))
+        assertEquals(22L, num(d["hour"]))
+        assertEquals(15L, num(d["minute"]))
     }
 
     @Test fun reminders() {
         val a = tool("remind me to call mom at 6 pm", ToolNames.SET_REMINDER)
-        assertEquals("call mom", a["text"]); assertEquals("2026-10-29T18:00", a["at"])
+        assertEquals("call mom", a["text"])
+        assertEquals("2026-10-29T18:00", a["at"])
         val b = tool("Remind me to take the bins out tomorrow at 8am", ToolNames.SET_REMINDER)
-        assertEquals("take the bins out", b["text"]); assertEquals("2026-10-30T08:00", b["at"])
+        assertEquals("take the bins out", b["text"])
+        assertEquals("2026-10-30T08:00", b["at"])
         val c = tool("remind me in 20 minutes to check the oven", ToolNames.SET_REMINDER)
-        assertEquals("check the oven", c["text"]); assertEquals("2026-10-29T14:20", c["at"])
+        assertEquals("check the oven", c["text"])
+        assertEquals("2026-10-29T14:20", c["at"])
         // 9am has already passed today -> tomorrow
         val d = tool("please remind me to stretch at 9am", ToolNames.SET_REMINDER)
         assertEquals("2026-10-30T09:00", d["at"])
         val e = tool("remind me on Monday at 10 to pay rent", ToolNames.SET_REMINDER)
-        assertEquals("pay rent", e["text"]); assertEquals("2026-11-02T10:00", e["at"])
+        assertEquals("pay rent", e["text"])
+        assertEquals("2026-11-02T10:00", e["at"])
     }
 
     @Test fun calendar() {
         val a = tool("add dentist to my calendar tomorrow at 3pm", ToolNames.ADD_CALENDAR_EVENT)
-        assertEquals("dentist", (a["title"] as String).lowercase()); assertEquals("2026-10-30T15:00", a["start"])
+        assertEquals("dentist", (a["title"] as String).lowercase())
+        assertEquals("2026-10-30T15:00", a["start"])
         val b = tool("schedule a meeting with Sam on Friday at 10am for 2 hours", ToolNames.ADD_CALENDAR_EVENT)
         assertTrue(b["title"].toString(), (b["title"] as String).contains("Sam"))
-        assertEquals("2026-10-30T10:00", b["start"]); assertEquals("2026-10-30T12:00", b["end"])
+        assertEquals("2026-10-30T10:00", b["start"])
+        assertEquals("2026-10-30T12:00", b["end"])
     }
 
     @Test fun notes() {
         assertEquals("buy oat milk", tool("take a note: buy oat milk", ToolNames.CREATE_NOTE)["body"])
-        assertEquals("the wifi password is on the fridge", tool("note to self the wifi password is on the fridge", ToolNames.CREATE_NOTE)["body"])
+        assertEquals(
+            "the wifi password is on the fridge",
+            tool("note to self the wifi password is on the fridge", ToolNames.CREATE_NOTE)["body"],
+        )
         val t = tool("create a note called Gift ideas: scarf, book", ToolNames.CREATE_NOTE)
-        assertEquals("Gift ideas", t["title"]); assertEquals("scarf, book", t["body"])
+        assertEquals("Gift ideas", t["title"])
+        assertEquals("scarf, book", t["body"])
     }
 
     @Test fun openApp() {
         assertEquals("Spotify", tool("open Spotify", ToolNames.OPEN_APP)["app_name"])
-        assertEquals("Google Maps", tool("could you launch google maps", ToolNames.OPEN_APP)["app_name"].toString().split(' ').joinToString(" ") { it.replaceFirstChar(Char::uppercase) })
+        assertEquals(
+            "Google Maps",
+            tool(
+                "could you launch google maps",
+                ToolNames.OPEN_APP,
+            )["app_name"].toString().split(' ').joinToString(" ") {
+                it.replaceFirstChar(Char::uppercase)
+            },
+        )
     }
 
     // ---- missing details ----------------------------------------------------------------------
