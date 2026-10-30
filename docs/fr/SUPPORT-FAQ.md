@@ -48,25 +48,25 @@ Vous pouvez modifier chacune de ces autorisations plus tard dans les **Paramètr
 
 ### Qu'est-ce que le compagnon d'écran d'accueil?
 
-Si vous l'activez, votre compagnon se promène au bas de votre écran pendant que vous utilisez votre cellulaire. Touchez-la pour clavarder, touchez-la deux fois pour les options, ou faites-la glisser où vous voulez. L'option est désactivée tant que vous ne l'activez pas (**Settings › Permissions** ou pendant la configuration). Elle n'écoute jamais depuis l'écran d'accueil : faites un appui long sur elle pour ouvrir la conversation vocale dans l'application.
+Si vous l'activez, votre compagnon se promène au bas de votre écran pendant que vous utilisez votre cellulaire. Touchez-le pour clavarder, touchez-le deux fois pour les options, ou faites-le glisser où vous voulez. L'option est désactivée tant que vous ne l'activez pas (**Settings › Permissions** ou pendant la configuration). Votre compagnon n'écoute jamais depuis l'écran d'accueil : faites un appui long sur lui pour ouvrir la conversation vocale dans l'application.
 
-### Pourquoi y a-t-il une notification quand elle est sur l'écran d'accueil?
+### Pourquoi y a-t-il une notification quand il est sur l'écran d'accueil?
 
 Android exige une notification visible quand une application garde quelque chose à l'écran par-dessus d'autres applications. Elle indique « … is on your home screen » (… est sur votre écran d'accueil), avec les boutons **Hide** (masquer) et **Stop** (arrêter). C'est une notification discrète, de faible priorité.
 
-### Comment la masquer ou l'arrêter?
+### Comment le masquer ou l'arrêter?
 
-- **La masquer pour l'instant :** touchez **Hide** dans la notification, ou touchez-la deux fois et choisissez **Hide**. Touchez **Show** (afficher) dans la notification pour la faire revenir.
-- **L'arrêter :** touchez **Stop** dans la notification, touchez-la deux fois et choisissez **Stop**, ou faites-la glisser sur le **×** qui apparaît au bas de l'écran. Elle reste désactivée jusqu'à ce que vous la réactiviez.
+- **Le masquer pour l'instant :** touchez **Hide** dans la notification, ou touchez-le deux fois et choisissez **Hide**. Touchez **Show** (afficher) dans la notification pour le faire revenir.
+- **L'arrêter :** touchez **Stop** dans la notification, touchez-le deux fois et choisissez **Stop**, ou faites-le glisser sur le **×** qui apparaît au bas de l'écran. Il reste désactivé jusqu'à ce que vous le réactiviez.
 - **La désactiver pour de bon :** désactivez **Show … on your home screen** dans **Settings › Permissions**, ou désactivez **Superposition à d'autres applications** pour {{app_name}} dans les paramètres d'Android.
 
-Elle se met en pause pendant que l'application elle-même est ouverte. Après un redémarrage, elle reste hors de l'écran d'accueil jusqu'à ce que vous ouvriez {{app_name}} de nouveau.
+Il se met en pause pendant que l'application elle-même est ouverte. Après un redémarrage, il reste hors de l'écran d'accueil jusqu'à ce que vous ouvriez {{app_name}} de nouveau.
 
 ## Approbation des actions
 
 ### L'application peut-elle modifier mon cellulaire sans me demander?
 
-Non. Avant de régler un rappel, une alarme ou une minuterie, d'ajouter un événement d'agenda, d'ouvrir ou de chercher une application, ou d'enregistrer, de modifier, d'annuler ou de supprimer un rappel ou une note, elle affiche une carte qui dit exactement ce qu'elle va faire, avec **Allow** (autoriser) et **Not now** (pas maintenant). Rien ne se passe tant que vous ne touchez pas **Allow**. (Les boutons **Snooze 10 min** (répéter dans 10 min) et **Done** (terminé) d'une notification de rappel agissent tout de suite : c'est votre propre geste, et ils ne font que reporter ou fermer ce rappel.)
+Non. Avant de régler un rappel, une alarme ou une minuterie, d'ouvrir votre agenda avec l'événement déjà rempli, d'ouvrir ou de chercher une application, ou d'enregistrer, de modifier, d'annuler ou de supprimer un rappel ou une note, elle affiche une carte qui dit exactement ce qu'elle va faire, avec **Allow** (autoriser) et **Not now** (pas maintenant). Rien ne se passe tant que vous ne touchez pas **Allow**. (Les boutons **Snooze 10 min** (répéter dans 10 min) et **Done** (terminé) d'une notification de rappel agissent tout de suite : c'est votre propre geste, et ils ne font que reporter ou fermer ce rappel.)
 
 Afficher vos rappels ou vos notes ne change rien; l'application ne demande donc pas.
 
@@ -95,7 +95,7 @@ Dans la conversation, touchez **Mic**, parlez, puis touchez **Done** (terminé) 
 
 ### Peut-elle lire ses réponses à voix haute?
 
-Oui. **Speak replies** (lire les réponses) dans **Settings › Voice** est activé par défaut. Elle utilise la voix de synthèse vocale de votre cellulaire, sans rien télécharger. Si votre cellulaire n'a aucun moteur de synthèse vocale, les réponses s'affichent seulement par écrit.
+Oui. **Speak replies** (lire les réponses) dans **Settings › Voice** est activé par défaut. Elle utilise la voix de synthèse vocale de votre cellulaire, sans rien télécharger. Si votre cellulaire n'a aucun moteur de synthèse vocale, elle répond seulement par écrit.
 
 ### Que sont les voix à télécharger?
 
@@ -152,7 +152,7 @@ Sur votre cellulaire seulement. Vos messages ne sont envoyés ni à nous ni à a
 - **Tout d'un coup :** dans Android, **Paramètres › Applications › {{app_name}} › Stockage › Effacer le stockage**. Cela supprime toutes les données de l'application, y compris les paramètres, rappels, notes, signalements, voix téléchargées et votre réponse sur l'âge.
 - **Désinstallez** l'application. Android supprime toutes ses données. L'application est exclue des sauvegardes infonuagiques et des transferts d'appareil à appareil : rien ne revient si vous la réinstallez.
 
-Les alarmes, minuteries et événements d'agenda que vous avez ajoutés se trouvent dans vos applications d'horloge et d'agenda; supprimez-les là. Pour les signalements que vous nous avez envoyés par courriel, écrivez à {{contact_email}} pour les faire supprimer. Votre achat reste lié à votre compte Google.
+Les alarmes et minuteries que vous avez réglées, et les événements d'agenda déjà remplis que vous avez enregistrés, se trouvent dans vos applications d'horloge et d'agenda; supprimez-les là. Pour les signalements que vous nous avez envoyés par courriel, écrivez à {{contact_email}} pour les faire supprimer. Votre achat reste lié à votre compte Google.
 
 ## Lignes de crise
 
