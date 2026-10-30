@@ -486,3 +486,28 @@ dependencies {
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.ui.test.junit4)
 }
+
+// :app unit tests read repo files as text that Gradle can't see as test inputs, so with org.gradle.caching=true an
+// edit to one of them could replay a stale FROM-CACHE pass (as ReleaseCopyCheckTest did before #129). Declared here:
+//   app/src/main/** (AppComplianceTest, SafetyFollowupsAppTest, SettingsLinksTest, CompanionCopyTest, LicenceNoticesTest,
+//     ReportingSourceRulesTest, ...); chat/src/main/kotlin (ChatSubmitPolicyTest: ModelSetup.kt; ReportingSourceRulesTest:
+//     chat/report); licensing/src/main/kotlin (PaywallTitleTest: PaywallScreen.kt); core/src/main/kotlin
+//     (OverlayFollowupsTest: core/overlay); every module's src/*/AndroidManifest.xml (OverlayVoiceManifestTest,
+//     NoInstallPermissionsTest); gradle/libs.versions.toml (LicenceNoticesTest).
+tasks.withType<Test>().configureEach {
+    inputs
+        .files(
+            fileTree(rootDir) {
+                include(
+                    "app/src/main/**",
+                    "chat/src/main/kotlin/**/*.kt",
+                    "licensing/src/main/kotlin/**/*.kt",
+                    "core/src/main/kotlin/**/*.kt",
+                    "*/src/*/AndroidManifest.xml",
+                    "gradle/libs.versions.toml",
+                )
+                exclude("**/build/**", "**/.gradle/**", "**/.cxx/**")
+            },
+        ).withPropertyName("repoFilesReadByTests")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}

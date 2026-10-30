@@ -19,8 +19,9 @@ just after the tag, plus every merged PR from [#54] to [#133] ([#129] and [#132]
   typing bubble, and the checked reply then shows word by word. Safety stays in the app's own filters: every reply is
   checked for self-harm methods and amounts, PG-13 wording and "I'm human" claims before you see it (COMPLIANCE
   "Real-model safety checks"). **Only builds with the native bridge have the model** (release builds by default,
-  `scripts/verify-native.sh`). The sideloaded test APK from `tools/release-apk.sh` doesn't: there, the banner, the
-  setup pages and Settings now say it's a test build with placeholder replies, not AI.
+  `scripts/verify-native.sh`, or a test APK from `tools/release-apk.sh --native`, named `…-native-debug.apk`). The
+  default sideloaded test APK from `tools/release-apk.sh` doesn't: there, the banner, the setup pages and Settings now
+  say it's a test build with placeholder replies, not AI.
 - **The calendar reply is honest** ([#126]): after you tap Allow, Maya says she **opened** your calendar with the event
   filled in and it's ready for you to save, never "added" or "booked". Every success line now says only what the
   action really did.
@@ -143,14 +144,16 @@ just after the tag, plus every merged PR from [#54] to [#133] ([#129] and [#132]
 
 Honest list for testers and reviewers. Items marked **[KNOWN]** in TEST_APK.md are recorded, not failed.
 
-1. **The sideloaded test APK still has placeholder replies.** [#126] added the on-device model, but `tools/release-apk.sh`
-   builds through `scripts/verify.sh`, where the native bridge is off. So that APK still answers with `EchoLlmBackend`
+1. **The default sideloaded test APK still has placeholder replies.** [#126] added the on-device model, but
+   `tools/release-apk.sh` without flags builds through `scripts/verify.sh`, where the native bridge is off. So that APK still answers with `EchoLlmBackend`
    (`You said: "…". (My real brain arrives in M2.)` plus a few fixed lines). It now says so in the chat banner, the
    setup pages and Settings, and the actions (reminders, alarms, timers, notes, calendar, open app, get app) work from
    the built-in phrase parser. In that build the style sliders don't change replies (K3), and the crisis check's second
-   opinion has no model, so it always shows the card (K4). A test APK with the model needs a native build
-   (`scripts/verify-native.sh` or `-Pcompanion.chat.native=true -Pcompanion.chat.abis=arm64-v8a`); TEST_APK steps
-   10b–10g cover its first run.
+   opinion has no model, so it always shows the card (K4). A test APK with the model now has a build path:
+   `tools/release-apk.sh --native` (through `scripts/verify-native.sh -Pcompanion.chat.abis=arm64-v8a`; file
+   `companion-<base>-<sha>-native-debug.apk`, with the same safety checks plus a check that the llama.cpp bridge
+   `lib/arm64-v8a/libcompanion_llama.so` is in it). The model isn't in the APK; it downloads on first use. TEST_APK
+   steps 10b–10g cover its first run.
    - **The model hasn't run on a phone yet.** The safety runs in COMPLIANCE "Real-model safety checks" used an x86_64
      computer; the arm64 phone run (`scripts/model-safety-device.sh`) is still to do. The PG-13 prompt set
      ([pg13-prompts](pg13-prompts.md)) hasn't been run against the model.

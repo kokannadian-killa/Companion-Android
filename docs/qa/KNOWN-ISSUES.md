@@ -9,10 +9,11 @@ isn't listed: report it, even if you're not sure. That's always fine.
 
 > **Which chat you get depends on the build** (since #126; TEST_APK step 9 shows which one you have).
 > - **Placeholder build** (banner: "Test build: … chat replies are a placeholder, not AI."). The sideloaded test APK
->   from `tools/release-apk.sh` is this build. Every normal message gets the same kind of stand-in reply (the app's
+>   from `tools/release-apk.sh` (without `--native`) is this build. Every normal message gets the same kind of stand-in reply (the app's
 >   `EchoLlmBackend`). Please don't report those replies as wrong, dull or repetitive. That's K1.
 > - **On-device model build** (banner: "You're chatting with an AI, not a person…"). Replies come from a chat model on
->   the phone, downloaded once (about 1.1 GB). Until it's loaded, she can't reply (K19).
+>   the phone, downloaded once (about 1.1 GB). Until it's loaded, she can't reply (K19). `tools/release-apk.sh --native`
+>   makes this build (`…-native-debug.apk`).
 >
 > In both, reminders, notes, alarms, timers and "open an app" work, because the app recognises fixed phrases like
 > **remind me in 10 minutes to …**.
@@ -54,7 +55,8 @@ companions answer the same way (and only Maya can be picked in this build, see K
 - **Where:** TEST_APK step 11, and every step where you chat.
 - **Owner:** Persona & Chat. **Status:** PR [#126](https://github.com/kokannadian-killa/Companion-Android/pull/126) (merged as `f599e3f`) added the on-device model, but only
   builds with the native llama.cpp bridge use it (release builds by default, or `scripts/verify-native.sh`). The
-  sideloaded test APK is built by `tools/release-apk.sh` through `scripts/verify.sh`, where the bridge is off, so it
+  default sideloaded test APK is built by `tools/release-apk.sh` through `scripts/verify.sh`, where the bridge is off
+  (`tools/release-apk.sh --native` builds the model version, `…-native-debug.apk`), so it
   still answers with `EchoLlmBackend`. It now says so: the chat banner and the setup pages call it a test build with
   placeholder replies. K1 applies to that build only.
 

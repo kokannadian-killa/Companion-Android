@@ -28,13 +28,15 @@ some rows give a different result for each. Use the one that matches your build.
 - **Placeholder build.** The chat's banner says **Test build: you're not chatting with a person, and chat replies are a
   placeholder, not AI.** There's no AI model in it. For normal chat she replies
   `You said: "…". (My real brain arrives in M2.)` plus a few fixed lines. That's expected, not a fail
-  ([K1](qa/KNOWN-ISSUES.md#k1)). The sideloaded test APK made by `tools/release-apk.sh` is this kind of build, unless
-  the release notes say otherwise. Skip steps 10b–10g.
+  ([K1](qa/KNOWN-ISSUES.md#k1)). The sideloaded test APK made by `tools/release-apk.sh` (named
+  `companion-<base>-<sha>-debug.apk`) is this kind of build. Skip steps 10b–10g.
 - **On-device model build.** The banner says **You're chatting with an AI, not a person…**. Her replies come from a chat
   model that runs on the phone (Qwen2.5 1.5B). It isn't in the app: you download it once (about 1.1 GB, Wi-Fi
   recommended) in steps 10b–10g. Until it's loaded she can't chat, and ordinary messages stay in the box
-  ([K19](qa/KNOWN-ISSUES.md#k19)); the fixed phrases for reminders, alarms, timers and notes still work. Her replies are her own words and change every time, so rows describe what a reply
-  should do, not its exact text.
+  ([K19](qa/KNOWN-ISSUES.md#k19)); the fixed phrases for reminders, alarms, timers and notes still work. Her replies are
+  her own words and change every time, so rows describe what a reply should do, not its exact text.
+  `tools/release-apk.sh --native` makes this build: its file name ends in `-native-debug.apk` and its release notes say
+  "on-device model build".
 
 In both builds, reminders, alarms, timers, notes, calendar, opening apps and the Play Store offers work, using the same
 fixed phrases as the steps below. In the on-device model build, they work before the model is loaded too.
