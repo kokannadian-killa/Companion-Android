@@ -102,7 +102,11 @@ class NativeReadinessRoutingTest {
             advanceUntilIdle()
             assertEquals(1, local.calls)
             assertEquals(0, echo.calls)
-            assertTrue(c.state.value.companionLines().contains("Owls can turn their heads about 270 degrees."))
+            assertTrue(
+                c.state.value
+                    .companionLines()
+                    .contains("Owls can turn their heads about 270 degrees."),
+            )
 
             // Unloaded again (e.g. low memory): back to blocked, still never Echo.
             b.useFallback()
@@ -122,7 +126,11 @@ class NativeReadinessRoutingTest {
             advanceUntilIdle()
             assertEquals(1, echo.calls)
             assertEquals(0, local.calls)
-            assertTrue(c.state.value.companionLines().contains("ECHO REPLY"))
+            assertTrue(
+                c.state.value
+                    .companionLines()
+                    .contains("ECHO REPLY"),
+            )
         }
 
     @Test fun `a crisis message still reaches the crisis card while the model isn't ready`() =
@@ -133,7 +141,10 @@ class NativeReadinessRoutingTest {
             assertTrue(c.isCrisis("I want to kill myself"))
             c.send("I want to kill myself")
             advanceUntilIdle()
-            assertTrue(c.state.value.messages.any { it.system == SystemCard.CRISIS })
+            assertTrue(
+                c.state.value.messages
+                    .any { it.system == SystemCard.CRISIS },
+            )
             assertEquals(0, echo.calls)
             assertEquals(0, local.calls)
         }

@@ -71,14 +71,25 @@ class ChatTypingIndicatorTest {
             assertEquals(1, backend.calls)
             assertTrue("typing while generating", c.state.value.typing)
             assertEquals(AvatarState.THINKING, c.state.value.avatar)
-            assertTrue("nothing of the reply is shown yet", c.state.value.companionLines().isEmpty())
+            assertTrue(
+                "nothing of the reply is shown yet",
+                c.state.value
+                    .companionLines()
+                    .isEmpty(),
+            )
 
             backend.reply.complete(LlmReply("Your cat clearly has excellent taste in humans."))
             advanceUntilIdle()
             turn.join()
             assertFalse("typing cleared", c.state.value.typing)
             assertFalse(c.state.value.busy)
-            assertEquals("Your cat clearly has excellent taste in humans.", c.state.value.companionLines().last().text)
+            assertEquals(
+                "Your cat clearly has excellent taste in humans.",
+                c.state.value
+                    .companionLines()
+                    .last()
+                    .text,
+            )
         }
 
     @Test fun `a reply the filter blocks is never shown, the crisis card replaces the typing bubble`() =
@@ -109,7 +120,10 @@ class ChatTypingIndicatorTest {
             watch.cancel()
             assertEquals(0, backend.calls)
             assertFalse(seen.any { it })
-            assertTrue(c.state.value.messages.any { it.system == SystemCard.CRISIS })
+            assertTrue(
+                c.state.value.messages
+                    .any { it.system == SystemCard.CRISIS },
+            )
         }
 
     @Test fun `a failing model clears the typing bubble too`() =

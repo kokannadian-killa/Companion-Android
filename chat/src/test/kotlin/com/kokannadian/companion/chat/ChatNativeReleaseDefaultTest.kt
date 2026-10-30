@@ -83,7 +83,14 @@ class ChatNativeReleaseDefaultTest {
         val lists =
             File("../scripts/verify.sh").readLines().filter { it.contains("TASKS=(") || it.contains("TASKS+=(") }
         assertTrue(lists.size >= 3)
-        val tasks = lists.flatMap { it.substringAfter("(").substringBefore(")").split(' ').filter(String::isNotBlank) }
+        val tasks =
+            lists.flatMap {
+                it
+                    .substringAfter("(")
+                    .substringBefore(")")
+                    .split(' ')
+                    .filter(String::isNotBlank)
+            }
         assertEquals(listOf("assembleDebug", "test", "spotlessCheck", "lintDebug", ":app:lintPlayDebug", "test"), tasks)
         tasks.forEach { assertEquals(it, false, nativeOn(listOf(it), null)) }
     }

@@ -21,7 +21,6 @@ import com.kokannadian.companion.app.safety.SafetyPrefs
 import com.kokannadian.companion.app.safety.SafetyStep
 import com.kokannadian.companion.app.settings.ActiveCompanion
 import com.kokannadian.companion.app.settings.CompanionSettings
-import com.kokannadian.companion.chat.BuildConfig as ChatBuildConfig
 import com.kokannadian.companion.chat.ChatController
 import com.kokannadian.companion.chat.EchoLlmBackend
 import com.kokannadian.companion.chat.PersonaPrompt
@@ -58,6 +57,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Locale
+import com.kokannadian.companion.chat.BuildConfig as ChatBuildConfig
 
 /**
  * The one process-wide chat session: a single [ChatController] (conversation, pending approval card,
