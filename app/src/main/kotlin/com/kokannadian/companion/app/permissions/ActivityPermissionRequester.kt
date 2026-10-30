@@ -29,6 +29,9 @@ import kotlinx.coroutines.withContext
 interface PermissionRequestHints {
     /** True if [PermissionRequester.request] will open a Settings screen rather than show a system dialog. */
     fun willOpenSettings(permission: CompanionPermission): Boolean
+
+    /** True if notifications are on for the app but its Reminders channel is switched off (channel-specific copy). */
+    fun remindersChannelOnlyOff(): Boolean = false
 }
 
 /**
@@ -191,8 +194,18 @@ class ActivityPermissionRequester(
 
     private fun appDetailsIntent() = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri())
 
+    override fun remindersChannelOnlyOff(): Boolean = helper.remindersChannelOnlyOff()
+
+    /** Only the Reminders channel off: that channel's page first. Then the app's notification settings, then app details. */
     private fun notificationSettingsIntent(): List<Intent> =
-        listOf(
+        listOfNotNull(
+            if (remindersChannelOnlyOff()) {
+                Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, activity.packageName)
+                    .putExtra(Settings.EXTRA_CHANNEL_ID, CompanionPermission.REMINDERS_CHANNEL_ID)
+            } else {
+                null
+            },
             Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, activity.packageName),
             appDetailsIntent(),
         )
