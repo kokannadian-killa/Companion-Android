@@ -331,8 +331,8 @@ This Privacy Policy explains how {{app_name}} (the "App"), published on Google P
   - Or use Android **Settings › Apps › {{app_name}} › Storage › Clear storage**.
   - Or uninstall the App.
 - **Reminders and notes:**
-  - Reminders: ask in the chat, for example "what are my reminders?", then "cancel the dentist reminder", and tap **Allow**.
-  - Notes: you can ask to see them ("show my notes"), but you can't delete a single note in the App yet [FUTURE – not in current build: a delete control for notes].
+  - In the App: **Settings › Reminders & Notes**, then **Cancel** a reminder or **Delete** a note (you confirm each one).
+  - Reminders can also be cancelled in the chat, for example "what are my reminders?", then "cancel the dentist reminder", and tap **Allow**.
   - Or use **Clear storage** (above), which deletes all of them and cancels pending reminders.
   - **Uninstalling the App deletes them.** They're kept in the App's private storage, which Android removes on uninstall, and they aren't in cloud backups, so they don't come back if you reinstall.
   - Alarms, timers and calendar events you created live in your clock and calendar apps. Delete them there.
@@ -394,7 +394,7 @@ Source: [User Data policy, Play Console Help (answer/10144311)](https://support.
 2. **Done (PR #34, `1387265`):** the chat mic is wired (tap Mic to start, Done to finish), and `RECORD_AUDIO` is requested on the first Mic tap or from Settings › Voice (A.3). Keep removing each remaining [FUTURE] label as features land.
 3. **Resolved by PR #26:** online speech recognition is now the opt-in setting "Allow online speech recognition" (`VoiceSettings.allowOnlineRecognition`, DataStore key `allow_online_recognition`), off by default. §1 describes it. Since PR #34 the voice settings, mic and spoken replies are reachable in the app: the switch is in Settings › Voice (shown when the phone has a recognizer), and the chat mic follows it (re-checked at `b75c47b`, A.3). If Ko later removes the setting, delete the "Optional" bullet in §1.
 4. **Done (PR #43, `b8eefea`):** `ActivityPermissionRequester` requests `POST_NOTIFICATIONS` and opens the `ACTION_REQUEST_SCHEDULE_EXACT_ALARM` screen, from onboarding, the chat card and `PermissionsActivity` (A.6). §5 updated.
-5. **Partly done** (note delete **handed to Actions**, 2026-10-29)**:** reminders can be listed and cancelled from the chat (`list_reminders`, `cancel_reminder`, A.6). **Still open (code, Actions):** notes can be listed but not deleted (`NoteStore` has no delete). Add a note delete, or keep the [FUTURE] notes bullet in §6 before publishing.
+5. **Done** (re-checked at `c1bb4d6`, 2026-10-30)**:** reminders can be listed and cancelled from the chat (`list_reminders`, `cancel_reminder`, A.6). Notes can now be deleted too: `delete_note` (`actions/.../tools/DeleteNoteTool.kt`, `NoteStore.remove`), used by **Settings › Reminders & Notes** (`app/.../lists/RemindersNotesScreen.kt` Cancel / Delete, `RemindersNotesViewModel.deleteNote`, each through an approval card), merged with PR #62 (`9fe75d6`). §6 no longer has the [FUTURE] notes bullet.
 6. **Done (PR #43):** reminder notifications use `VISIBILITY_PRIVATE` with a public version titled "Reminder" (`AndroidReminderNotifier.buildNotification`). §1 now says so. Check it on a phone with a secure lock screen **[UNVERIFIED on a device]**.
 7. **Done (PR #37):** both downloaders send `User-Agent: CompanionApp/<versionName>` instead of `Dalvik/…` (A.2, A.7); §2 now says so. Remaining: whoever wires `ModelDownloader` should pass `BuildConfig.VERSION_NAME` (its default constructor sends `CompanionApp/unknown`). The UA uses the fixed token `CompanionApp`, not the final store name; fine for privacy.
 8. **Done (PR #37):** Settings › About › Open-source licences, with CMUdict's notice and the voices' public-domain statements bundled offline (A.7).
