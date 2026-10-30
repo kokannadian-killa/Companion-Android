@@ -1,0 +1,162 @@
+package com.kokannadian.companion.voice
+
+import com.kokannadian.companion.core.avatar.AvatarState
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class VoiceControllerTest {
+
+    private val synth = FakeSynth()
+    private val stt = FakePushToTalk()
+    private var permitted = true
+
+    private fun TestScope.controller() =
+        VoiceController(synth, stt, backgroundScope, hasMicPermission = { permitted })
+
+    @Test fun toggleListensAndEmitsTranscript() = runTest(UnconfinedTestDispatcher()) {
+        val voice = controller()
+        val heard = mutableListOf<String>()
+        backgroundScope.launch { voice.transcripts.toList(heard) }
+
+        assertEquals(MicState.IDLE, voice.micState.value)
+        voice.toggleMic()
+        assertEquals(MicState.LISTENING, voice.micState.value)
+        assertEquals(1, stt.listens)
+
+        stt.next.complete(" remind me to call mom ")
+        assertEquals(MicState.IDLE, voice.micState.value)
+        assertEquals(listOf("remind me to call mom"), heard)
+    }
+
+    @Test fun secondTapIsPushToTalkRelease() = runTest(UnconfinedTestDispatcher()) {
+        val voice = controller()
+        voice.toggleMic()
+        voice.toggleMic()
+        assertEquals(1, stt.stops)
+        assertEquals(MicState.LISTENING, voice.micState.value) // waits for the final result
+        stt.next.complete("done")
+        assertEquals(MicState.IDLE, voice.micState.value)
+    }
+
+    @Test fun nothingHeardEmitsNoTranscript() = runTest(UnconfinedTestDispatcher()) {
+        val voice = controller()
+        val heard = mutableListOf<String>()
+        backgroundScope.launch { voice.transcripts.toList(heard) }
+        voice.toggleMic()
+        stt.next.complete(null)
+        assertTrue(heard.isEmpty())
+        assertEquals(MicState.IDLE, voice.micState.value)
+    }
+
+    @Test fun missingPermissionAsksInsteadOfListening() = runTest(UnconfinedTestDispatcher()) {
+        permitted = false
+        val voice = controller()
+        assertEquals(MicState.NEEDS_PERMISSION, voice.micState.value)
+        voice.toggleMic()
+        assertEquals(MicState.NEEDS_PERMISSION, voice.micState.value)
+        assertEquals(0, stt.listens)
+
+        permitted = true
+        voice.onMicPermissionResult(granted = true)
+        assertEquals(MicState.LISTENING, voice.micState.value)
+        assertEquals(1, stt.listens)
+    }
+
+    @Test fun deniedPermissionStaysNeedsPermission() = runTest(UnconfinedTestDispatcher()) {
+        permitted = false
+        val voice = controller()
+        voice.onMicPermissionResult(granted = false)
+        assertEquals(MicState.NEEDS_PERMISSION, voice.micState.value)
+    }
+
+    @Test fun permissionRevokedMidSession() = runTest(UnconfinedTestDispatcher()) {
+        val voice = controller()
+        voice.toggleMic()
+        stt.next.completeExceptionally(RecognitionException(RecognitionFailure.NO_PERMISSION))
+        assertEquals(MicState.NEEDS_PERMISSION, voice.micState.value)
+    }
+
+    @Test fun engineErrorReturnsToIdle() = runTest(UnconfinedTestDispatcher()) {
+        val voice = controller()
+        voice.toggleMic()
+        stt.next.completeExceptionally(RecognitionException(RecognitionFailure.ENGINE_ERROR))
+        assertEquals(MicState.IDLE, voice.micState.value)
+    }
+
+    @Test fun openingTheMicInterruptsSpeech() = runTest(UnconfinedTestDispatcher()) {
+        val voice = controller()
+        synth.isSpeaking.value = true
+        voice.toggleMic()
+        assertEquals(1, synth.stops)
+    }
+
+    @Test fun noopRecognizerMeansUnavailableMic() = runTest(UnconfinedTestDispatcher()) {
+        val voice = VoiceController(synth, NoopSpeechRecognizer(), backgroundScope)
+        assertFalse(voice.canListen)
+        assertEquals(MicState.UNAVAILABLE, voice.micState.value)
+        voice.toggleMic()
+        voice.onMicPermissionResult(true)
+        assertEquals(MicState.UNAVAILABLE, voice.micState.value)
+    }
+
+    @Test fun noopSynthesizerIsSilent() = runTest(UnconfinedTestDispatcher()) {
+        val voice = VoiceController(NoopSpeechSynthesizer(), stt, backgroundScope)
+        assertFalse(voice.canSpeak)
+        voice.say("hello") // must not throw or hang
+        assertFalse(voice.isSpeaking.value)
+    }
+
+    @Test fun fullNoopControllerIsSafe() = runTest(UnconfinedTestDispatcher()) {
+        val voice = VoiceController.noop(backgroundScope)
+        voice.toggleMic()
+        voice.say("hi")
+        voice.close()
+        assertEquals(MicState.UNAVAILABLE, voice.micState.value)
+    }
+
+    @Test fun sayGoesToSynthesizer() = runTest(UnconfinedTestDispatcher()) {
+        val voice = controller()
+        voice.say("Good morning, sunshine.")
+        assertEquals(listOf("Good morning, sunshine."), synth.said)
+    }
+
+    @Test fun avatarFollowsMicAndSpeech() = runTest(UnconfinedTestDispatcher()) {
+        val voice = controller()
+        assertNull(voice.avatarOverride.value)
+        synth.isSpeaking.value = true
+        assertEquals(AvatarState.TALKING, voice.avatarOverride.value)
+        synth.isSpeaking.value = false
+        assertNull(voice.avatarOverride.value)
+        stt.next = CompletableDeferred()
+        voice.toggleMic()
+        assertEquals(AvatarState.LISTENING, voice.avatarOverride.value)
+    }
+
+    @Test fun avatarMapping() {
+        assertEquals(AvatarState.LISTENING, avatarStateFor(MicState.LISTENING, speaking = true))
+        assertEquals(AvatarState.TALKING, avatarStateFor(MicState.IDLE, speaking = true))
+        assertNull(avatarStateFor(MicState.UNAVAILABLE, speaking = false))
+    }
+
+    @Test fun ttsEventsDriveTalkingEndToEnd() = runTest(UnconfinedTestDispatcher()) {
+        val engine = FakeTtsEngine()
+        val voice = VoiceController(EventedSpeechSynthesizer(engine), stt, backgroundScope)
+        val say = launch { voice.say("Hi!") }
+        engine.listener.onStart(engine.lastId())
+        assertEquals(AvatarState.TALKING, voice.avatarOverride.value)
+        engine.listener.onDone(engine.lastId())
+        say.join()
+        assertNull(voice.avatarOverride.value)
+    }
+}
