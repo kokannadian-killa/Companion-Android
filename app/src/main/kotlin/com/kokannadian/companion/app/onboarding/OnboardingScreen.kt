@@ -46,7 +46,10 @@ import kotlinx.coroutines.launch
 
 /** First-run onboarding: hello, abilities, privacy, permissions. Calls [onDone] when finished or skipped. */
 @Composable
-fun OnboardingScreen(requester: PermissionRequester, onDone: () -> Unit) {
+fun OnboardingScreen(
+    requester: PermissionRequester,
+    onDone: () -> Unit,
+) {
     val pages = OnboardingPage.all
     val pager = rememberPagerState { pages.size }
     val scope = rememberCoroutineScope()
@@ -67,7 +70,10 @@ fun OnboardingScreen(requester: PermissionRequester, onDone: () -> Unit) {
 }
 
 @Composable
-private fun PageContent(page: OnboardingPage, requester: PermissionRequester) {
+private fun PageContent(
+    page: OnboardingPage,
+    requester: PermissionRequester,
+) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -84,12 +90,13 @@ private fun PageContent(page: OnboardingPage, requester: PermissionRequester) {
             textAlign = TextAlign.Center,
         )
         when (page) {
-            is OnboardingPage.Abilities -> page.capabilities.forEach { c ->
-                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(c.emoji, Modifier.width(36.dp), style = MaterialTheme.typography.titleLarge)
-                    Text(c.label, style = MaterialTheme.typography.bodyLarge)
+            is OnboardingPage.Abilities ->
+                page.capabilities.forEach { c ->
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(c.emoji, Modifier.width(36.dp), style = MaterialTheme.typography.titleLarge)
+                        Text(c.label, style = MaterialTheme.typography.bodyLarge)
+                    }
                 }
-            }
             is OnboardingPage.Permissions -> PermissionCards(page.explainers, requester)
             else -> Unit
         }
@@ -97,7 +104,10 @@ private fun PageContent(page: OnboardingPage, requester: PermissionRequester) {
 }
 
 @Composable
-private fun PermissionCards(explainers: List<PermissionExplainer>, requester: PermissionRequester) {
+private fun PermissionCards(
+    explainers: List<PermissionExplainer>,
+    requester: PermissionRequester,
+) {
     val scope = rememberCoroutineScope()
     val status = remember { mutableStateMapOf<CompanionPermission, PermissionStatus>() }
     explainers.forEach { e ->
@@ -113,10 +123,15 @@ private fun PermissionCards(explainers: List<PermissionExplainer>, requester: Pe
                 }
                 Spacer(Modifier.width(12.dp))
                 when (s) {
-                    PermissionStatus.GRANTED, PermissionStatus.NOT_REQUIRED -> Text("Allowed ✓", color = MaterialTheme.colorScheme.onPrimaryContainer)
-                    else -> OutlinedButton(onClick = { scope.launch { status[e.permission] = requester.request(e.permission) } }) {
-                        Text(if (s == PermissionStatus.DENIED) "Try again" else "Allow")
-                    }
+                    PermissionStatus.GRANTED, PermissionStatus.NOT_REQUIRED ->
+                        Text(
+                            "Allowed ✓",
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                    else ->
+                        OutlinedButton(onClick = { scope.launch { status[e.permission] = requester.request(e.permission) } }) {
+                            Text(if (s == PermissionStatus.DENIED) "Try again" else "Allow")
+                        }
                 }
             }
         }
@@ -124,11 +139,16 @@ private fun PermissionCards(explainers: List<PermissionExplainer>, requester: Pe
 }
 
 @Composable
-private fun PageDots(count: Int, current: Int) {
+private fun PageDots(
+    count: Int,
+    current: Int,
+) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
         repeat(count) { i ->
             Box(
-                Modifier.padding(4.dp).size(if (i == current) 10.dp else 8.dp)
+                Modifier
+                    .padding(4.dp)
+                    .size(if (i == current) 10.dp else 8.dp)
                     .background(
                         if (i == current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
                         CircleShape,
@@ -140,12 +160,14 @@ private fun PageDots(count: Int, current: Int) {
 
 @Preview(name = "Onboarding light", heightDp = 760)
 @Composable
-private fun OnboardingLightPreview() = CompanionTheme(darkTheme = false) {
-    Surface { OnboardingScreen(StubPermissionRequester()) {} }
-}
+private fun OnboardingLightPreview() =
+    CompanionTheme(darkTheme = false) {
+        Surface { OnboardingScreen(StubPermissionRequester()) {} }
+    }
 
 @Preview(name = "Onboarding dark", heightDp = 760)
 @Composable
-private fun OnboardingDarkPreview() = CompanionTheme(darkTheme = true) {
-    Surface { OnboardingScreen(StubPermissionRequester()) {} }
-}
+private fun OnboardingDarkPreview() =
+    CompanionTheme(darkTheme = true) {
+        Surface { OnboardingScreen(StubPermissionRequester()) {} }
+    }

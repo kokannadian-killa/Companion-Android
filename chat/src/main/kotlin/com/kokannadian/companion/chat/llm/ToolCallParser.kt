@@ -16,19 +16,23 @@ import com.kokannadian.companion.core.llm.ToolCall
 object ToolCallParser {
     private val block = Regex("<tool_call>\\s*(.*?)\\s*(</tool_call>|$)", RegexOption.DOT_MATCHES_ALL)
 
-    data class Parsed(val visibleText: String, val calls: List<ToolCall>)
+    data class Parsed(
+        val visibleText: String,
+        val calls: List<ToolCall>,
+    )
 
     fun parse(raw: String): Parsed {
         val calls = mutableListOf<ToolCall>()
         for (m in block.findAll(raw)) {
             val obj = MiniJson.parseObject(m.groupValues[1].trim()) ?: continue
             val name = obj["name"] as? String ?: continue
-            val args = when (val a = obj["arguments"] ?: obj["parameters"]) {
-                is Map<*, *> -> MiniJson.write(a)
-                is String -> a.takeIf { MiniJson.parseObject(it) != null } ?: continue // some models double-encode
-                null -> "{}"
-                else -> continue
-            }
+            val args =
+                when (val a = obj["arguments"] ?: obj["parameters"]) {
+                    is Map<*, *> -> MiniJson.write(a)
+                    is String -> a.takeIf { MiniJson.parseObject(it) != null } ?: continue // some models double-encode
+                    null -> "{}"
+                    else -> continue
+                }
             calls += ToolCall(name, args)
         }
         val visible = raw.replace(block, "").trim()
@@ -38,6 +42,8 @@ object ToolCallParser {
     /** Qwen2.5-style `<tools>` block listing each tool as an OpenAI-style function signature. */
     fun toolsJson(tools: List<com.kokannadian.companion.core.tools.CompanionTool>): String =
         tools.joinToString(",\n", "[\n", "\n]") { t ->
-            """{"type":"function","function":{"name":${MiniJson.quote(t.name)},"description":${MiniJson.quote(t.description)},"parameters":${t.parametersJsonSchema}}}"""
+            """{"type":"function","function":{"name":${MiniJson.quote(
+                t.name,
+            )},"description":${MiniJson.quote(t.description)},"parameters":${t.parametersJsonSchema}}}"""
         }
 }

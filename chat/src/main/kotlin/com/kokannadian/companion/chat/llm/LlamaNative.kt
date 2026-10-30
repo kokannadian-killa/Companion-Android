@@ -7,7 +7,12 @@ package com.kokannadian.companion.chat.llm
 internal object LlamaNative {
     /** True once libcompanion_llama.so loaded; false on JVM tests or APKs built without native. */
     val isAvailable: Boolean by lazy {
-        try { System.loadLibrary("companion_llama"); true } catch (_: Throwable) { false }
+        try {
+            System.loadLibrary("companion_llama")
+            true
+        } catch (_: Throwable) {
+            false
+        }
     }
 
     fun interface TokenCallback {
@@ -15,12 +20,32 @@ internal object LlamaNative {
         fun onToken(bytes: ByteArray): Boolean
     }
 
-    external fun nativeLoad(path: String, nCtx: Int, nThreads: Int, nBatch: Int, useMmap: Boolean): Long
-    external fun nativeCountTokens(handle: Long, text: ByteArray): Int
-    external fun nativeCancel(handle: Long)
-    external fun nativeGenerate(
-        handle: Long, prompt: ByteArray, maxTokens: Int, temperature: Float, topP: Float, minP: Float,
-        repeatPenalty: Float, seed: Int, callback: TokenCallback,
+    external fun nativeLoad(
+        path: String,
+        nCtx: Int,
+        nThreads: Int,
+        nBatch: Int,
+        useMmap: Boolean,
+    ): Long
+
+    external fun nativeCountTokens(
+        handle: Long,
+        text: ByteArray,
     ): Int
+
+    external fun nativeCancel(handle: Long)
+
+    external fun nativeGenerate(
+        handle: Long,
+        prompt: ByteArray,
+        maxTokens: Int,
+        temperature: Float,
+        topP: Float,
+        minP: Float,
+        repeatPenalty: Float,
+        seed: Int,
+        callback: TokenCallback,
+    ): Int
+
     external fun nativeUnload(handle: Long)
 }
