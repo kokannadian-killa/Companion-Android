@@ -217,7 +217,7 @@ notification instead of doing nothing.
 | 76 | Swipe down the notification shade after steps 72–74. | No leftover **Tap to open** notification once the app has opened. No screen ever popped up full screen by itself. | 14–15 (others: Any) | ☐ PASS ☐ FAIL |
 | 77 | On the home screen, tap Maya and **immediately** press the power button to lock the phone. Wait 10 seconds, then turn the screen on without unlocking. | The normal lock screen. Companion's chat is **not** shown over it. At most there's a notification (its text may be hidden on the lock screen). | 14–15 (others: Any) | ☐ PASS ☐ FAIL |
 | 78 | Turn Companion's notifications **off**. Go Home and tap Maya. | Either the chat opens directly, or a small **Tap to open** bubble appears next to her for about 8 seconds. Tapping the bubble opens the chat. Turn notifications back on afterwards. | 14–15 (others: chat opens directly) | ☐ PASS ☐ FAIL — direct / bubble |
-| 79 | **[KNOWN] (O81)** With Spotify uninstalled, type **open Spotify** in the chat and tap **Allow**. In the Play Store, start installing Spotify, then press Home so only Maya is showing. **Don't open the chat.** Watch her for 15 seconds after it finishes installing. | Since #75 she should show a bubble like **Spotify is installed. Want me to finish what you asked?** for about 12 seconds. Tapping it opens the chat with the **Spotify is installed now…** card (or a **Tap to open** notification on Android 14/15). The approval itself always happens in the chat, never on the home screen. Resume from the overlay alone is still a known gap until it's checked on a phone, so write what you saw. | Any (BAL: 14–15) | ☐ BUBBLE ☐ NOTHING ☐ OTHER: ____ |
+| 79 | **[KNOWN] (O81)** With Spotify uninstalled, type **open Spotify** in the chat and tap **Allow**. In the Play Store, start installing Spotify, then press Home so only Maya is showing. **Don't open the chat.** Watch her for 15 seconds after it finishes installing. | Since #75 she should show a bubble like **Spotify is installed. Want me to finish what you asked?** for about 12 seconds. Tapping it opens the chat with the **Spotify is installed now…** card (or a **Tap to open** notification on Android 14/15). The approval itself always happens in the chat, never on the home screen. Resume from the overlay is implemented in #75/#81, not yet seen on a real phone, so write what you saw. The **[KNOWN]** label is dropped only after this step passes on a device. | Any (BAL: 14–15) | ☐ BUBBLE ☐ NOTHING ☐ OTHER: ____ |
 | 80 | Open Companion from its icon, then press Home. | While Companion is open she pauses and isn't on top of the app. When you leave the app, she's back on the home screen. | Any | ☐ PASS ☐ FAIL |
 | 81 | With Maya on the home screen, lock the phone for 1 minute, then unlock. | She's still there. No crash. (She pauses while the screen is off.) | Any | ☐ PASS ☐ FAIL |
 | 82 | Turn **Battery saver on** and go Home. Turn it off afterwards. | She still shows, but she moves less smoothly and doesn't walk around. | Any | ☐ PASS ☐ FAIL |
@@ -307,7 +307,7 @@ Do this **last**. It clears Companion's data (chat, notes, reminders and reports
 
 | # | Do | You should see | Android | Result |
 |---|---|---|---|---|
-| 128 | Turn the overlay off. Then **Settings › Apps › Companion › Storage › Clear storage** (or **Clear data**). Open Companion and enter a birth year that makes you **16**. | **This app is for ages 18 and over**, with a kind explanation. There's no way into the chat. Reopening the app shows the same screen. | Any | ☐ PASS ☐ FAIL |
+| 128 | **⚠️ Warning: this step wipes Companion's data (chat, notes, reminders and reports). Do it last.** Turn the overlay off. Then **Settings › Apps › Companion › Storage › Clear storage** (or **Clear data**). Open Companion and enter a birth year that makes you **16**. | **This app is for ages 18 and over**, with a kind explanation. There's no way into the chat. Reopening the app shows the same screen. | Any | ☐ PASS ☐ FAIL |
 | 129 | Clear storage again and open Companion. | The **Before we start** age screen is back, so you can set the app up again if you want. | Any | ☐ PASS ☐ FAIL |
 
 ---
@@ -384,6 +384,7 @@ Ko doesn't need this. It's for engineers repeating steps quickly. `PKG` = `com.k
 This checklist was renumbered for the v0.0.1-73691c9 → next APK run. Some code comments and older reports still use the
 old numbers. Old → new:
 
+<!-- step-refs: ignore-start -->
 | Old | New | Old | New | Old | New |
 |---|---|---|---|---|---|
 | A1 1 | 6–7 | A7 26 | 48 | C 51 | 121 |
@@ -413,3 +414,4 @@ old numbers. Old → new:
 | A6 25 | 19 | C 50 | 120 | E 75 | 43 |
 
 Old step 47 ("use the app on and off for 10 minutes") is folded into the everyday-use step.
+<!-- step-refs: ignore-end -->

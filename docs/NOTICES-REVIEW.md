@@ -54,7 +54,7 @@
   - "The version of Rhino used in GWT is licensed under a dual license, Netscape Public License 1.1 / GNU General Public License". The NPL is MPL 1.1 plus amendments. MPL §8.2 has a patent-litigation clause.
 - **basement's copy also adds:** **CC0 1.0**.
 - Why it matters: LGPL and GPL are copyleft. The file paths named (`kotlinc/…`) are Kotlin compiler files.
-- **Copyleft check (§3):** what ships is the Kotlin runtime (`kotlin-stdlib` 2.0.21, `kotlinx-coroutines` 1.9.0, `kotlin-parcelize-runtime` 1.9.22; packages `kotlin/…`, `kotlinx/…`), which the dependency POMs list as Apache-2.0. No compiler (`org/jetbrains/kotlin/…`), trove4j (`gnu/trove`), Rhino (`org/mozilla`), ASM (`org/objectweb`) or Eclipse (`org/eclipse`) classes are on the runtime classpath.
+- **Copyleft check (§3):** what ships is the Kotlin runtime (`kotlin-stdlib` 2.2.10 (was 2.0.21 before #70), `kotlinx-coroutines` 1.9.0, `kotlin-parcelize-runtime` 1.9.22; packages `kotlin/…`, `kotlinx/…`), which the dependency POMs list as Apache-2.0. No compiler (`org/jetbrains/kotlin/…`), trove4j (`gnu/trove`), Rhino (`org/mozilla`), ASM (`org/objectweb`) or Eclipse (`org/eclipse`) classes are on the runtime classpath.
 
 **F5. STL (GPL with exception).** placereport, notice "STL": "licensed under the GPL, with the following exception: … this file does not by itself cause the resulting executable to be covered by the GNU General Public License. This exception does not however invalidate any other reasons why the executable file might be covered". Why it matters: this is the GPL family. The exception is the key term **[NOT LEGAL ADVICE]**. **Copyleft check (§3):** placereport ships no native code, so no libstdc++/STL code reaches the APK from it.
 

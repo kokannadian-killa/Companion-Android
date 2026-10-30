@@ -3,7 +3,8 @@
 # Runs `./gradlew assembleDebug test lintDebug :app:lintPlayDebug spotlessCheck` with its own build dir and 2 workers
 # (--continue, so one failure doesn't hide the others), then the permissions gate (scripts/check-permissions.sh,
 # merged manifest vs docs/DATA_SAFETY.md), the public pages gate (scripts/check-site.sh, site/ vs docs), the bundled
-# notices gate (scripts/check-bundled-notices.sh, Play Billing build), then prints a Markdown summary to paste into PRs.
+# notices gate (scripts/check-bundled-notices.sh, Play Billing build), the step refs gate (scripts/check-test-apk-refs.sh,
+# docs/code refs vs docs/TEST_APK.md steps), then prints a Markdown summary to paste into PRs.
 #
 # Usage: scripts/verify.sh [--out FILE] [--fast] [--tests-only] [--no-wait] [extra gradle args...]
 #   --fast             skip Android Lint (format check, build and unit tests still run)
@@ -161,8 +162,8 @@ fi
 
 # Permissions release gate: sensitive permissions in the merged manifest must be named in docs/DATA_SAFETY.md.
 if [[ $TESTS_ONLY -eq 1 ]]; then
-  PERM_RC=0; SITE_RC=0; NOTICE_RC=0
-  PERM_LINE="skipped (--tests-only)"; SITE_LINE="$PERM_LINE"; NOTICE_LINE="$PERM_LINE"
+  PERM_RC=0; SITE_RC=0; NOTICE_RC=0; STEPREF_RC=0
+  PERM_LINE="skipped (--tests-only)"; SITE_LINE="$PERM_LINE"; NOTICE_LINE="$PERM_LINE"; STEPREF_LINE="$PERM_LINE"
 else
 PERM_OUT="$(VERIFY_BUILD_ROOT="$BUILD_ROOT" "$ROOT/scripts/check-permissions.sh" 2>&1 9>&-)"; PERM_RC=$?
 PERM_LINE="$(printf '%s\n' "$PERM_OUT" | sed -n 's/^RESULT: //p' | tail -1)"
@@ -177,6 +178,11 @@ SITE_LINE="$(printf '%s\n' "$SITE_OUT" | sed -n 's/^RESULT: //p' | tail -1)"
 NOTICE_OUT="$(VERIFY_BUILD_ROOT="$BUILD_ROOT" "$ROOT/scripts/check-bundled-notices.sh" 2>&1 9>&-)"; NOTICE_RC=$?
 NOTICE_LINE="$(printf '%s\n' "$NOTICE_OUT" | sed -n 's/^RESULT: //p' | tail -1)"
 [[ -z "$NOTICE_LINE" ]] && NOTICE_LINE="❌ check-bundled-notices.sh produced no result (exit $NOTICE_RC)"
+
+# Step refs gate: every "TEST_APK step N" (and S1-S9, Part N) in docs and code comments must exist in docs/TEST_APK.md.
+STEPREF_OUT="$("$ROOT/scripts/check-test-apk-refs.sh" 2>&1 9>&-)"; STEPREF_RC=$?
+STEPREF_LINE="$(printf '%s\n' "$STEPREF_OUT" | sed -n 's/^RESULT: //p' | tail -1)"
+[[ -z "$STEPREF_LINE" ]] && STEPREF_LINE="❌ check-test-apk-refs.sh produced no result (exit $STEPREF_RC)"
 fi
 
 # Format (Spotless/ktlint).
@@ -191,7 +197,7 @@ else
   FMT_LINE="⚠️ not run (see log)"
 fi
 
-if [[ $RC -eq 0 && $FAILED -eq 0 && $PERM_RC -eq 0 && $SITE_RC -eq 0 && $NOTICE_RC -eq 0 ]]; then RESULT="✅ PASS"; else RESULT="❌ FAIL"; fi
+if [[ $RC -eq 0 && $FAILED -eq 0 && $PERM_RC -eq 0 && $SITE_RC -eq 0 && $NOTICE_RC -eq 0 && $STEPREF_RC -eq 0 ]]; then RESULT="✅ PASS"; else RESULT="❌ FAIL"; fi
 
 SUMMARY="$(cat <<MD
 ### verify.sh: $RESULT
@@ -205,6 +211,7 @@ SUMMARY="$(cat <<MD
 | Permissions | $PERM_LINE |
 | Public pages | $SITE_LINE |
 | Bundled notices | $NOTICE_LINE |
+| Step refs | $STEPREF_LINE |
 | Format | $FMT_LINE |
 | Debug APK | $APK_LINE |
 MD
@@ -224,6 +231,9 @@ if [[ $SITE_RC -ne 0 ]]; then
 fi
 if [[ $NOTICE_RC -ne 0 ]]; then
   SUMMARY+=$'\n\n<details><summary>Bundled notices (scripts/check-bundled-notices.sh)</summary>\n\n```\n'"$(printf '%s\n' "$NOTICE_OUT" | head -60)"$'\n```\n</details>'
+fi
+if [[ $STEPREF_RC -ne 0 ]]; then
+  SUMMARY+=$'\n\n<details><summary>Step refs (scripts/check-test-apk-refs.sh)</summary>\n\n```\n'"$(printf '%s\n' "$STEPREF_OUT" | head -60)"$'\n```\n</details>'
 fi
 if [[ $FAILED -gt 0 ]]; then
   SUMMARY+=$'\n\nFailing tests:\n'

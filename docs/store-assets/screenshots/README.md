@@ -12,7 +12,9 @@ rights decision, see docs/ART_PROVENANCE.md).
 | 03-abilities.png | Phone, light backdrop | Onboarding abilities page |
 | 04-onboarding.png | Phone, light backdrop | Onboarding hello page |
 | 05-dark.png | Phone, dark backdrop | Dark-theme chat with the calendar approval card |
-| 06-roster.png | "Meet the companions": 4 numbered cards, Maya in slot 1, slots 2-4 empty | No capture; portraits per slot |
+| 06-roster.png | "Meet the companions": 4 numbered cards, Maya in slot 1, slots 2-4 empty | No capture; portraits per slot (frame parked, see `later/`) |
+| 07-open-app.png | Phone, light backdrop | Chat opening an app, with the open-app approval card |
+| 08-safety.png | Phone, light backdrop | Settings > Safety & reports |
 
 Each template has an **empty caption slot** at the top (no text baked in) and, on phone frames, an
 empty screen with a faint "screenshot here" stripe pattern that the capture fully covers. No app name
@@ -48,12 +50,13 @@ Taking captures: a 1080-wide phone or emulator (e.g. Pixel 6/7, 1080x2400), demo
 names, numbers or notifications; `adb exec-out screencap -p > chat.png`. Turn on Demo mode
 (Developer options > System UI demo mode) for a clean status bar.
 
-Re-render the templates (overwrites the 6 PNGs and templates.json):
+Re-render the templates (overwrites the 8 PNGs and templates.json):
 `python3 design/scripts/make_screenshot_templates.py` (needs numpy + Pillow and Poppins).
 
 ## Upload set: `final/` (shipped features only, 2026-10-30)
 
-`final/01-chat.png` … `final/06-roster.png` are the upload-ready frames (1080x1920, 24-bit RGB, no
+`final/01-chat.png` … `final/05-dark.png`, `final/07-open-app.png` and `final/08-safety.png` (7 frames; 06 is
+parked in `later/` until more companions are approved) are the upload-ready frames (1080x1920, 24-bit RGB, no
 alpha), in CAPTIONS.md order with its captions exactly (`compose.py --caption`). Every in-app pixel is a
 real render of the current build; only the status bar and the frame-01 home screen are drawn (system
 chrome, not app UI). Chat text comes only from the deterministic intent parser and PersonaLines tool
@@ -62,11 +65,14 @@ flows (no AI replies), and only Maya (shipped art) appears.
 | Frame | Caption | Shows | Grounded in |
 |---|---|---|---|
 | 01 | Your companion, right on your phone | Home screen: Maya on the bottom edge as the opt-in overlay draws her (72x96 dp window, stand pose), the reminder from 02 firing as a heads-up notification ("Companion · now", "Reminder", "call Mom") | `OverlaySpriteView` + `OverlayStateMachine` start position + `OverlayService.MAYA_W_DP/H_DP`; `AndroidReminderNotifier.buildNotification` (`actions_reminder_title`, reminder text, `ic_notification_large_face`) |
-| 02 | Ask for a reminder in the chat | Light chat: "set a 10 min timer for pasta" → approval → "Started a 10 minutes timer for pasta." (frames taken before PR #101, which makes it "Started a 10-minute timer for pasta." and shows each approval prompt only on its card, not also as a bubble; retake 02 and 05), then "Remind me to call Mom tomorrow at 9am" → the reminder approval card (Allow / Not now) | Real `ChatActivity` → `ChatSession` → `IntentParser` → `ToolRegistry` approval, PersonaLines confirm/success lines, `ChatScreen` PendingCard |
+| 02 | Ask for a reminder in the chat | Light chat: "set a 10 min timer for pasta" → approval → Maya confirms she started a 10-minute timer for pasta (frames taken before PR #101 read "10 minutes timer" and showed each approval ask twice, as a bubble and on the card; since #101 it reads "10-minute timer" and the ask is only on the card: retake 02 and 05), then "Remind me to call Mom tomorrow at 9am" → the reminder approval card (Allow / Not now) | Real `ChatActivity` → `ChatSession` → `IntentParser` → `ToolRegistry` approval, PersonaLines confirm/success lines, `ChatScreen` PendingCard |
 | 03 | Reminders, alarms, timers, notes and more | Onboarding "Here's what I can do" (reminders, alarms, timers, calendar, notes, open your apps) | Real `OnboardingScreen`, page 3 (`OnboardingPage.Abilities`) |
-| 04 | Choose your companion and say hi | Onboarding "Hi, I'm Maya!" with the waving spot art and the AI notice | Real `OnboardingScreen`, page 2 (`OnboardingPage.Hello`); the picker page (page 1) is not captured |
+| 04 | Meet Maya and say hi | Onboarding "Hi, I'm Maya!" with the waving spot art and the AI notice | Real `OnboardingScreen`, page 2 (`OnboardingPage.Hello`); the picker page (page 1) is not captured |
 | 05 | A cozy dark theme for late-night chats | Dark chat: "add dentist to my calendar tomorrow at 3pm" → calendar approval card (Allow / Not now) | Same real chat path, `+night` qualifier |
-| 06 | Meet your companions | Roster template: Maya in slot 1, slots 2-4 empty | `compose.py 06 --slot-name 1=Maya` (CAPTIONS row 06) |
+| 07 | Open your apps from the chat | Light chat: "open the Calculator app" → Allow → "Here's Calculator.", then "open the Camera app" → the open-app approval card (Allow / Not now) | Same real chat path: `IntentParser.openApp` → `OpenAppTool` (bind checks the app is installed via `AndroidAppCatalog.launchableApps`, MAIN/LAUNCHER) → PersonaLines open_app confirm/success lines. The test installs two plain launcher apps, "Calculator" and "Camera", in Robolectric's package manager (as on any phone) |
+| 08 | Safety rules, right in Settings | Settings > Safety & reports: the published safety protocol (detection, response, crisis resources), "Back" | Real `ChatActivity` → "Settings" → "Safety & reports" (`SettingsPage.SAFETY`: `SafetyProtocolSection` + `SafetyReportsPage`). The main Settings page is not captured: it opens with the companion picker (other companions) |
+
+Frame 06 ("Meet your companions", roster) is **parked**: `later/06-roster.png`, re-add when more companions are approved.
 
 Rebuild (no emulator needed; Robolectric native graphics renders the real Composables):
 
@@ -79,7 +85,9 @@ python3 compose.py 02 screens/02-reminder-screen.png -o final/02-reminder.png --
 python3 compose.py 03 screens/03-abilities-screen.png -o final/03-abilities.png --caption
 python3 compose.py 04 screens/04-onboarding-screen.png -o final/04-onboarding.png --caption
 python3 compose.py 05 screens/05-dark-screen.png -o final/05-dark.png --caption
-python3 compose.py 06 -o final/06-roster.png --caption --slot-name 1=Maya
+python3 compose.py 07 screens/07-open-app-screen.png -o final/07-open-app.png --caption
+python3 compose.py 08 screens/08-safety-screen.png -o final/08-safety.png --caption
+# parked: python3 compose.py 06 -o later/06-roster.png --caption --slot-name 1=Maya
 ```
 
 - `app/src/test/.../store/StoreScreenCaptureTest.kt` is opt-in: without `STORE_CAPTURES_OUT` it skips,
@@ -92,7 +100,7 @@ python3 compose.py 06 -o final/06-roster.png --caption --slot-name 1=Maya
 - "tomorrow" is relative to the day you run it; the cards print "9:00 AM tomorrow" / "3:00 PM tomorrow"
   so the frames don't date.
 
-`later/` holds frames set aside until chat-native lands (the old AI-chat frame 01); see its README.
+`later/` holds frames set aside: the old AI-chat frame 01 (until chat-native lands) and the roster frame 06 (until more companions are approved); see its README.
 
 ## Manual fallback (any image editor)
 
