@@ -9,6 +9,9 @@ import com.kokannadian.companion.chat.ChatUiState
 import com.kokannadian.companion.licensing.Entitlement
 import com.kokannadian.companion.licensing.billing.BillingHost
 import com.kokannadian.companion.licensing.billing.PriceResult
+import com.kokannadian.companion.voice.VoiceController
+import com.kokannadian.companion.voice.android.VoiceFactory
+import com.kokannadian.companion.voice.android.voiceSettingsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -37,8 +40,23 @@ class ChatViewModel(
     val state: StateFlow<ChatUiState> = session.controller.state
     val companionName: StateFlow<String> = session.companionName
 
+    private val _voice = MutableStateFlow<ChatVoice?>(null)
+
+    /** Mic + spoken replies for this screen; null until the TTS engine has started (or forever on failure). */
+    val voice: StateFlow<ChatVoice?> = _voice.asStateFlow()
+
     init {
         session.greet() // WAVE on open, then resting
+        viewModelScope.launch {
+            val controller = VoiceFactory.create(app, viewModelScope)
+            controller.bindSettings(app.voiceSettingsRepository().settings) // speak replies, rate, voice, online opt-in
+            _voice.value = ChatVoice(controller, ChatVoiceBridge(controller, state, ::submitSpoken, viewModelScope))
+        }
+    }
+
+    override fun onCleared() {
+        _voice.value?.controller?.close()
+        super.onCleared()
     }
 
     private val licensing = session.licensing
@@ -63,6 +81,22 @@ class ChatViewModel(
     ) = session.submit(text) { decision ->
         if (decision == SendGate.Decision.SEND) onSent() else openPaywall()
     }
+
+    private val _heldInput = MutableStateFlow<String?>(null)
+
+    /** A spoken message the paywall stopped; the screen moves it into the input box so it isn't lost. */
+    val heldInput: StateFlow<String?> = _heldInput.asStateFlow()
+
+    fun takeHeldInput(): String? = _heldInput.value.also { _heldInput.value = null }
+
+    /** A finished voice transcript: gated and counted exactly like a typed message. */
+    private fun submitSpoken(text: String) =
+        session.submit(text) { decision ->
+            if (decision == SendGate.Decision.PAYWALL) {
+                _heldInput.value = text
+                openPaywall()
+            }
+        }
 
     fun openPaywall() {
         _paywall.update { it.copy(visible = true, message = null) }
@@ -111,3 +145,9 @@ class ChatViewModel(
         viewModelScope.launch { session.settings.resetCompanionName() }
     }
 }
+
+/** The screen's voice pieces: [controller] for the mic button, [bridge] for speech, avatar and notices. */
+class ChatVoice(
+    val controller: VoiceController,
+    val bridge: ChatVoiceBridge,
+)
