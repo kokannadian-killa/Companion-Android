@@ -34,6 +34,9 @@ import com.kokannadian.companion.app.ui.theme.CompanionTheme
 import com.kokannadian.companion.voice.android.VoiceFactory
 
 /**
+ * UNUSED since the "overlay never opens the mic" design change: PushToTalkActivity asks for the mic itself. Not
+ * declared in the manifest. Candidate to delete, waiting for Ko's yes.
+ *
  * Where the overlay sends the user when push-to-talk needs the microphone: a service can't show the RECORD_AUDIO
  * prompt. Explains why, asks, and finishes. Granting never starts listening; the user long-presses Maya again.
  * Not exported: only the app opens it (OverlayVoiceInstaller, from the overlay).

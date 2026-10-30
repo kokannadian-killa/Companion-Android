@@ -24,6 +24,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
+ * UNUSED and NOT declared in any manifest since the design change "the overlay never opens the mic" (only the
+ * overlay's specialUse FGS remains). Candidate to delete, waiting for Ko's yes.
+ *
  * The `microphone` foreground service that runs only while overlay push-to-talk is listening (no hotword, no
  * always-listening). It shows "Maya is listening" with a Stop action and does nothing else: the recognizer runs in
  * [com.kokannadian.companion.voice.VoiceController]. Started and stopped by [PushToTalkForeground].

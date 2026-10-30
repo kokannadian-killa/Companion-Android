@@ -1,54 +1,70 @@
 package com.kokannadian.companion.app.overlay.voice
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.w3c.dom.Element
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
-/** The manifest side of overlay push-to-talk: a mic-only, private service and a private permission screen. */
+/**
+ * The manifest side of overlay push-to-talk: the overlay never opens the mic, so no module declares a microphone
+ * foreground service type or FOREGROUND_SERVICE_MICROPHONE, PushToTalkService isn't declared, and the mic is used
+ * only from the private PushToTalkActivity.
+ */
 class OverlayVoiceManifestTest {
     private val ns = "http://schemas.android.com/apk/res/android"
 
-    private fun manifest(path: String): Element {
-        val file = listOf(File(path), File("../$path")).first { it.exists() }
+    private fun root(): File = listOf(File("."), File("..")).map { it.canonicalFile }.first { File(it, "settings.gradle.kts").exists() }
+
+    private fun parse(file: File): Element {
         val f = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
         return f.newDocumentBuilder().parse(file).documentElement
     }
 
-    private fun Element.named(
-        tag: String,
-        name: String,
-    ): Element {
+    /** Every source manifest of every module and flavor (main, play, direct...). */
+    private fun allManifests(): List<File> =
+        root()
+            .walkTopDown()
+            .onEnter { it.name != "build" && !it.name.startsWith(".") && it.name != "node_modules" }
+            .filter { it.name == "AndroidManifest.xml" && it.path.contains("${File.separator}src${File.separator}") }
+            .toList()
+
+    private fun Element.all(tag: String): List<Element> {
         val nodes = getElementsByTagName(tag)
-        return (0 until nodes.length).map { nodes.item(it) as Element }.single { it.getAttributeNS(ns, "name") == name }
+        return (0 until nodes.length).map { nodes.item(it) as Element }
     }
 
-    private fun Element.permissions(): Set<String> {
-        val nodes = getElementsByTagName("uses-permission")
-        return (0 until nodes.length).map { (nodes.item(it) as Element).getAttributeNS(ns, "name") }.toSet()
-    }
-
-    @Test fun pushToTalkServiceIsPrivateAndMicrophoneTyped() {
-        val voice = manifest("voice/src/main/AndroidManifest.xml")
-        val service = voice.named("service", ".android.PushToTalkService")
-        assertEquals("false", service.getAttributeNS(ns, "exported"))
-        assertEquals("microphone", service.getAttributeNS(ns, "foregroundServiceType"))
+    @Test fun noModuleDeclaresAMicrophoneForegroundService() {
+        val manifests = allManifests()
         assertTrue(
-            voice.permissions().containsAll(
-                listOf(
-                    "android.permission.FOREGROUND_SERVICE",
-                    "android.permission.FOREGROUND_SERVICE_MICROPHONE",
-                ),
-            ),
+            "found the app and voice manifests",
+            manifests.any { it.path.contains("app") } && manifests.any { it.path.contains("voice") },
         )
+        for (file in manifests) {
+            val m = parse(file)
+            val permissions = m.all("uses-permission").map { it.getAttributeNS(ns, "name") }
+            assertFalse("$file asks for FOREGROUND_SERVICE_MICROPHONE", "android.permission.FOREGROUND_SERVICE_MICROPHONE" in permissions)
+            for (service in m.all("service")) {
+                val type = service.getAttributeNS(ns, "foregroundServiceType")
+                assertFalse("$file: ${service.getAttributeNS(ns, "name")} has type $type", type.contains("microphone"))
+            }
+            assertFalse(
+                "$file declares PushToTalkService",
+                m.all("service").any { it.getAttributeNS(ns, "name").endsWith("PushToTalkService") },
+            )
+        }
     }
 
-    @Test fun micPermissionActivityIsNotExported() {
-        val app = manifest("app/src/main/AndroidManifest.xml")
-        val activity = app.named("activity", ".app.overlay.voice.MicPermissionActivity")
+    @Test fun pushToTalkActivityIsPrivate() {
+        val app = parse(File(root(), "app/src/main/AndroidManifest.xml"))
+        val activity = app.all("activity").single { it.getAttributeNS(ns, "name") == ".app.overlay.voice.PushToTalkActivity" }
         assertEquals("false", activity.getAttributeNS(ns, "exported"))
         assertEquals(0, activity.getElementsByTagName("intent-filter").length)
+        assertFalse(
+            "the old permission screen is folded into PushToTalkActivity",
+            app.all("activity").any { it.getAttributeNS(ns, "name").endsWith("MicPermissionActivity") },
+        )
     }
 }

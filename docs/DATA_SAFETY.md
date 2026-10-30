@@ -152,11 +152,16 @@ The floating home-screen overlay is **opt-in and off by default** (docs/OVERLAY-
 
 No microphone or camera FGS type: the overlay itself records nothing (push-to-talk is Companion Voice's existing in-app mic path, only while the user holds a long-press). So **no Data safety change**; the Play permissions declaration needs the special-use justification above.
 
-## 5d. Permissions added by overlay push-to-talk (feature/overlay-voice)
+## 5d. Overlay push-to-talk (feature/overlay-voice): no new permissions
 
-- `FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_MICROPHONE`: run `PushToTalkService` (`:voice`, type `microphone`, not exported) only while the user holds Maya on the home screen, from the long-press until the mic closes, with a "Maya is listening" notification. No hotword and no always-listening. Audio isn't stored or sent. Speech-to-text runs on the device unless the user turned on online recognition in Voice settings (then the system recognizer may send audio to its provider, the same as in-app push-to-talk). The transcript becomes a normal chat message on the device.
+A long-press on the overlay opens the app's push-to-talk screen (`PushToTalkActivity`, not exported). The mic is used
+only there, while the user holds its button and the screen is visible, with the existing `RECORD_AUDIO`. The overlay
+service never opens the mic: no `microphone` foreground-service type and no `FOREGROUND_SERVICE_MICROPHONE`. Only the
+overlay's `specialUse` FGS (5c) remains. Audio isn't stored or sent. Speech-to-text runs on the device unless the user
+turned on online recognition in Voice settings (then the system recognizer may send audio to its provider, the same as
+in-app push-to-talk). The transcript becomes a normal chat message on the device.
 
-**No new Data safety type.** The audio answer is the same as for in-app push-to-talk (`RECORD_AUDIO`). **Play Console:** the `microphone` foreground-service type needs the FGS declaration (STORE.md row "Foreground service"): describe it as "user-initiated push-to-talk while holding the on-screen companion", with a short video.
+**No new Data safety type** and no new Play Console foreground-service declaration.
 
 ## 6. Things that would change these answers
 

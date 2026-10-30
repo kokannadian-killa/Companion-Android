@@ -4,11 +4,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
-    <!-- Overlay push-to-talk: a `microphone` foreground service that runs only while the user holds Maya
-         (from the long-press until the mic closes). No hotword, no always-listening. See docs/VOICE.md. -->
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
-
     <!-- Android 11+ package visibility: lets us see the system recognition and TTS services. -->
     <queries>
         <intent>
@@ -18,11 +13,4 @@
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
     </queries>
-
-    <application>
-        <service
-            android:name=".android.PushToTalkService"
-            android:exported="false"
-            android:foregroundServiceType="microphone" />
-    </application>
 </manifest>

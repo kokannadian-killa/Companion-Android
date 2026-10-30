@@ -145,63 +145,73 @@ Call it from the main thread. Speaking replies still goes through `VoiceControll
 - **Avatar:** LISTENING while the mic is open, TALKING while a reply is spoken, otherwise the chat's own pose.
 - Settings already embeds `VoiceSettingsSection` (Persona & Chat's `SettingsScreen.VoiceSection`); unchanged here.
 
-## Overlay push-to-talk (`:app` `app.overlay.voice`, `:voice` `PushToTalkService`)
+## Overlay push-to-talk (`:app` `app.overlay.voice`)
 
-Long-press Maya on the home screen, talk, let go. She answers in her bubble, and aloud if "Speak replies" is on.
-Actions owns the overlay service, window, touch code, bubble and pose. Voice only implements their hook. It doesn't touch
-their gesture or drawing code.
+Long-press Maya on the home screen: the app's push-to-talk screen (`PushToTalkActivity`) opens. Hold its big button,
+talk, let go. Maya's reply shows on that screen, and is spoken if "Speak replies" is on.
 
-**Contract with Actions' overlay** (`OverlayHooks` in `:core`, their PR; mirrored locally in `OverlayHooksMirror.kt`
-until it lands):
+**The overlay never opens the mic.** The overlay service keeps its single `specialUse` foreground service. There is no
+`microphone` foreground-service type and no `FOREGROUND_SERVICE_MICROPHONE` in any manifest (`OverlayVoiceManifestTest`).
+The mic opens only inside `PushToTalkActivity`, while the user holds the button and the screen is visible. `onStop`
+cancels listening and stops speech.
 
-| Actions → Voice | Voice → Actions |
+Actions owns the overlay service, window, touch code, bubble and pose. Voice only implements their hook and doesn't
+touch their gesture or drawing code.
+
+**Contract with Actions' overlay** (`OverlayHooks` in `:core`, merged in #56):
+
+| Actions → Voice | Voice does |
 |---|---|
-| `OverlayVoiceHook.onLongPressStart(anchor)`: finger down 450 ms without moving | `OverlayHooks.setMood(LISTENING / THINKING / TALKING)`, and `setMood(null)` to hand the pose back (never IDLE) |
-| `onLongPressEnd()`: that finger lifted | `OverlayHooks.showBubble(text, durationMs)` / `hideBubble()`, drawn by their service |
-| `onCancel()`: drag after the long-press, ACTION_CANCEL, hide, stop, removal, screen off | reads `OverlayHooks.overlayVisible` and refuses to listen unless it's true |
-| Not called while an approval card is pending | |
+| `OverlayVoiceHook.onLongPressStart(anchor)` | If `OverlayHooks.isOverlayVisible()` and no approval card is pending, start `PushToTalkActivity` (`FLAG_ACTIVITY_NEW_TASK`). Otherwise nothing, silently |
+| `onLongPressEnd()` / `onCancel()` | Nothing. The launch is immediate, and the activity owns press and release |
+| Not called while an approval card is pending | Defensive check anyway (silent no-op) |
 
-`OverlayVoiceInstaller.install(context)` (in their service's onCreate) builds the session and sets
-`OverlayHooks.voice`. `uninstall()` goes in onDestroy.
+The overlay's mood and bubble are left alone (no `setMood`, no `showBubble`). This is the simplest option: the reply is
+shown on the push-to-talk screen, which the user is looking at anyway.
 
-**States** (`OverlayVoiceState`, mood in brackets):
+`OverlayVoiceInstaller.install(context)` (in their service's onCreate, after `attachHost`) sets `OverlayHooks.voice`.
+`uninstall()` goes in onDestroy, after `detachHost`, and only clears the hook if it's ours. The app holds
+`SYSTEM_ALERT_WINDOW` while the overlay runs, which lets the service start the activity from the background.
+
+**Push-to-talk screen** (`PushToTalkActivity` + `PushToTalkSession`, not exported, excluded from recents):
+
+- **Hold to talk** (big round button): finger down = listen, finger up = send, drag off the button = cancel. With
+  TalkBack, a tap starts listening and a second tap sends. The live partial transcript shows while listening.
+- **Cancel** cancels and closes the screen. Nothing unsent is sent, and a reply that arrives later isn't shown or spoken
+  there (it's still in the chat).
+- **Open chat** appears when a card is waiting or the free messages are used up.
+- **Open App info** appears after "Don't ask again".
+
+States (`PushToTalkState`):
 
 ```
-IDLE --long-press--> STARTING [LISTENING] --service up--> LISTENING [LISTENING] --release--> THINKING [THINKING]
-THINKING --transcript, gate SEND--> THINKING --reply--> REPLYING [TALKING, or null if Speak replies is off] --> IDLE [null]
-STARTING --release/cancel--> IDLE (service stopped, mic never opened)
-LISTENING --cancel--> IDLE (no transcript)
-THINKING --nothing heard--> IDLE, bubble "I didn't catch that"
-permission missing / recognizer unavailable / service refused / PAYWALL --> IDLE with a notice bubble
+IDLE --press--> LISTENING --release--> THINKING --transcript, gate SEND--> THINKING --reply--> REPLYING --> IDLE
+LISTENING --cancel / drag off / onStop--> IDLE (no transcript)
+THINKING --nothing heard (400 ms grace)--> IDLE, "I didn't catch that…"
+permission missing / recognizer unavailable / PAYWALL / card pending --> IDLE with a notice
 ```
 
-**Microphone foreground service.** `PushToTalkService` (`:voice`, `exported=false`, `foregroundServiceType="microphone"`,
-`FOREGROUND_SERVICE` + `FOREGROUND_SERVICE_MICROPHONE`) runs from the long-press only until the mic closes (release,
-cancel, hide, an error, or Stop on its notification). The notification says "Maya is listening" and has a Stop action. It
-is started with `startService` and calls `startForeground` itself, and the mic opens only after it reports RUNNING. If
-Android refuses (`SecurityException` for a while-in-use mic from the background on Android 14+, or
-`ForegroundServiceStartNotAllowedException`), nothing listens and Maya's bubble says to open the app. It is stopped as
-soon as `micState` leaves LISTENING, before the reply is generated or spoken.
+**Gesture only.** A press on the button is the only way to open the mic. There is no hotword, no always-listening and
+no auto-restart after a reply or a permission grant.
 
-**Gesture only.** `onLongPressStart` is the only way to open the mic from the overlay, and only while
-`overlayVisible` is true. There is no hotword, no always-listening and no auto-restart after a reply or a grant.
-
-**Permission missing.** A service can't show the RECORD_AUDIO prompt. The press starts neither the service nor the
-mic. It opens `MicPermissionActivity` (`:app`, not exported) with "Allow microphone" / "Not now" (or "Open App info"
-after "Don't ask again"). Granting doesn't start listening; the user holds Maya again.
+**Permission.** The screen asks for `RECORD_AUDIO` itself (a normal foreground activity, so the system prompt works).
+A press without it never listens. It asks, and granting doesn't start listening: the user holds the button again.
+`MicPermissionActivity` is folded in and no longer declared.
 
 **Privacy.** Speech-to-text stays on the device unless the user turned on online recognition in Voice settings
 (`VoiceController` picks the route). With it off and no on-device recognizer, the press shows Maya's
 `MicUnavailableReason` line. Audio is never stored. The transcript becomes a normal message in the shared chat.
 
 **Gating (no bypass).** The transcript goes through `ChatSession.submit`, the same call as typed and in-app speech, so
-`SendGate` decides and counts it once. On PAYWALL nothing is sent and the bubble says to open the app. Tools still need
-the approval card, and approvals are tap-only. Actions doesn't call the hook while a card is pending. If it ever did, the
-session ignores it silently, and a transcript that arrives while a card is pending is dropped, never sent. If a reply
-creates a card, the bubble adds "Tap me to see the card."
+`SendGate` decides and counts it once. On PAYWALL nothing is sent and the screen says so. Tools still need the
+approval card, and approvals are tap-only in chat. A transcript that arrives while a card is pending is dropped, never
+sent. If a reply creates a card, the screen adds "Open chat to see the card." and shows Open chat.
 
 **Speech out.** Replies are read with system TTS via `VoiceController.sayReply` (which respects "Speak replies").
-A new long-press stops her (barge-in).
+A new press stops her (barge-in).
+
+**Unused, not declared (candidates to delete, waiting for Ko's yes):** `MicForeground.kt`, `android/PushToTalkService.kt`
+(with `PushToTalkForeground`), `res/drawable/ic_voice_listening.xml`, `MicPermissionActivity.kt`, `PushToTalkServiceTest.kt`.
 
 ## Piper voices (`:voice`, `piper/` + `android/PiperTtsEngine`)
 
