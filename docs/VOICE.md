@@ -238,7 +238,10 @@ Nothing in Voice sets `OverlayHooks.voice`, so `PushToTalkActivity` is the only 
 (a second long-press reuses it), its own task affinity so it doesn't bring the chat task forward):
 
 - **Hold to talk** (big round button): finger down = listen, finger up = send, drag off the button = cancel. With
-  TalkBack, a tap starts listening and a second tap sends. The live partial transcript shows while listening.
+  TalkBack, a tap starts listening and a second tap sends: the tap action reads "Hold to talk" when idle and "Stop and
+  send" while listening. The live partial transcript shows while listening. TalkBack announces "Thinking…", notices and
+  the held-while-loading line as they appear (polite live regions), but not the partial transcript (it would talk into
+  the open mic) or the reply (the voice already reads it).
 - It closes itself 3 s after a reply finishes, unless Open chat is offered or the user presses again.
 - **Cancel** cancels and closes the screen. Nothing unsent is sent, and a reply that arrives later isn't shown or spoken
   there (it's still in the chat).
