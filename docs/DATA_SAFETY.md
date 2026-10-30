@@ -12,6 +12,8 @@ Status: **DRAFT**, 2026-10-29. First based on `main` @ `e75ca0b`; audio row upda
 
 **Model download re-checked at `a760f76` (2026-10-30, after #126 and the release-native default):** §1, §3 (Location and Device IDs rows), §5 (rewritten from the code, a live request and the Play and Hugging Face pages read today), §6, §7 item 5 and §8. **No answer changes**: the download sends no user data, so it is still "not collected, not shared". The one open reading (IP seen by the file host) is now [KO-DECISIONS](KO-DECISIONS.md) **C20**.
 
+**Re-checked at `cc5c809` (2026-10-30, about 11:10 MDT, after #144, #150, #157 and #164):** **no answer changes.** The merged `playRelease` manifest (PLAY_SUBMISSION §0) has one permission this file didn't name before, `ACCESS_NETWORK_STATE` (now in §5a); it has no calendar permission (Calendar row, §3a). #150 and #164 add on-device checks of the notification settings (§5a). #157 changed only the calendar wording (`core/.../text/CalendarText.kt`); the hand-off is still `ACTION_INSERT` (§3a). §5's line numbers were re-checked against the code. DS help was re-read at that time and the §0 quotes are still on the page.
+
 Sources:
 - [Provide information for Google Play's Data safety section (answer/10787469)](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en) ("DS help" below)
 - [User Data policy (answer/10144311)](https://support.google.com/googleplay/android-developer/answer/10144311?hl=en)
@@ -74,7 +76,7 @@ Form A is straightforward. The app transmits no user data. **Update (`b75c47b`):
 | **Personal info › Other info** (age answer, PR #59) | **No** | No | **New (`be2f783`).** The birth year is used once on the device and never stored. Only an "adult confirmed" flag + date, or an under-18 lock, is kept in app-private `SharedPreferences("safety")`, excluded from backup. Nothing is transmitted (§5e). |
 | **Financial info** (incl. **Purchase history**) | **No** (proposed) | No | Default release builds have no store (`UnavailableBillingGateway`). With Play Billing (`feature/play-billing`, `-PplayBilling=true`) the purchase goes through **Google Play's billing system**. Play's guidance: for payment services such as *"Google Play's billing system"* you needn't declare what the service collects if *"Your app never accesses this information; and The payment service collects this information directly from the user, and collection is governed by that service's terms"*, but *"You should also consider whether your app collects other financial information, like purchase history, and whether your app receives any relevant data from the payments service"*; *"Purchase history"* is *"Information about purchases or transactions a user has made"* ([Data safety help](https://support.google.com/googleplay/android-developer/answer/10787469)). Our app reads the purchase (product, token, state) from Play **on the device** and stores only an "unlocked" flag; nothing is sent to us or a server, and *"collect"* means transmitting off the device. So **No** for us. **[UNVERIFIED]** whether the Play Billing Library itself (it bundles Google Data Transport) transmits anything that Play expects the app to declare; check the library's SDK data-safety guidance before submitting **[KO]**. |
 | **Health and fitness, Contacts, Photos and videos, Files and docs, Web browsing** | **No** | No | Not accessed. |
-| **Calendar › Calendar events** | **No** | No | **Updated (PR #21):** `add_calendar_event` doesn't read or write the calendar itself; there's no calendar permission. It opens the calendar app's insert screen (`ACTION_INSERT`) pre-filled, and the user saves it. That's an on-device hand-off the user asked for (see §3a). |
+| **Calendar › Calendar events** | **No** | No | **Updated (PR #21):** `add_calendar_event` doesn't read or write the calendar itself; there's no calendar permission. It opens the calendar app's insert screen (`ACTION_INSERT`) pre-filled, and the user saves it. That's an on-device hand-off the user asked for (see §3a). **Re-checked at `cc5c809` (after #157):** still `ACTION_INSERT` with title, times and the optional location and description the user gave (`actions/.../tools/AddCalendarEventTool.kt:141-153`); no `READ_CALENDAR`/`WRITE_CALENDAR` in any source or merged manifest. `app/.../chat/AndroidPermissions.kt:54-55` and `core/.../permissions/PermissionRequester.kt:12` only recognise those names for routing. DS help defines this type as *"Information from a user's calendar such as events, event notes, and attendees"*; the app never reads the user's calendar, so there's nothing to collect. |
 
 ### 3b. Do emailed reports count as "collection"? (recommendation; **a reading, not legal advice**)
 
@@ -109,7 +111,7 @@ DS help counts *"On-device transfer to another app"* as sharing, but exempts tra
 | Hand-off | Data passed | Answer |
 |---|---|---|
 | `set_alarm` / `start_timer` → clock app (`AlarmClock` intents) | Time or duration, optional label | **Not sharing** (user-initiated, expected) |
-| `add_calendar_event` → calendar app (`ACTION_INSERT`) | Title, times, optional details | **Not sharing** (user-initiated, expected; the user saves it there) |
+| `add_calendar_event` → calendar app (`ACTION_INSERT`) | Title, times, optional event location and description, all from the user's request (`AddCalendarEventTool.kt:147-151`). The event location is text the user gave, not the phone's location | **Not sharing** (user-initiated, expected; the user saves it there) |
 | `open_app` → the named app | The app's package (launch) | **Not sharing** (user-initiated, expected) |
 | `get_app` (#71) → Play Store, after **Allow** on a card (also offered when `open_app`, the clock or the calendar app is missing) | The app's package (`market://details?id=…`), or its name as a search term when the package isn't known; `play.google.com` in the browser if there's no Play Store app | **Not sharing** (user-initiated, expected) **[UNVERIFIED: the browser fallback sends the package or term to play.google.com; it's the user's own request, run by Google]** |
 
@@ -126,25 +128,25 @@ Reminder notifications are posted by the app itself through Android's notificati
 
 ## 5. Model download requests (how they're treated)
 
-Re-checked at `a760f76` (2026-10-30). Code paths are under `chat/src/main/kotlin/com/kokannadian/companion/chat/llm/` unless another path is given.
+Re-checked at `a760f76` (2026-10-30); line numbers re-checked at `cc5c809`. Code paths are under `chat/src/main/kotlin/com/kokannadian/companion/chat/llm/` unless another path is given.
 
 **What the code does**
 
 | Fact | Code |
 |---|---|
-| Only release (on-device model) builds can download it. Debug "placeholder" builds report `Unavailable` and never show the prompt | `chat/build.gradle.kts:10-14`, `:38`, `:60` (`BuildConfig.CHAT_NATIVE`); `app/.../chat/ChatSession.kt:173` (`engineAvailable = nativeCompiledIn && …`); `ModelSetup.kt:94`, `:117-119` |
-| Opt-in: nothing downloads on its own. App start only loads a file that's already there | `ModelSetup.kt:24`, `:90-99`; `ChatSession.kt:247` ("never downloads by itself") |
-| The download starts only from the user's **Download** tap on the chat card, which shows size, model name, licence and "Hugging Face" (`strings_model.xml:9`). The approval is single-use | `app/.../chat/ModelSetupCard.kt:97`, `:119` (Download), `:122` (Not now); `app/.../chat/ChatViewModel.kt:166-168`; `ModelSetup.kt:54-59`, `:113-115` |
-| Wi-Fi is **recommended, not required**. On a metered network (or when unknown) the card warns about mobile data | `app/.../chat/ChatViewModel.kt:163`, `:183-189`; `ModelSetupCard.kt:98-106`; `app/src/main/res/values/strings_model.xml:11-12` |
-| One URL, pinned to a commit: `https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/91cad51170dc346986eccefdc2dd33a9da36ead9/qwen2.5-1.5b-instruct-q4_k_m.gguf`, 1,117,320,736 bytes, SHA-256 `6a1a2eb6…407e` | `ModelCatalog.kt:23`, `:27-30` |
+| Only release (on-device model) builds can download it. Debug "placeholder" builds report `Unavailable` and never show the prompt | `chat/build.gradle.kts:10-14`, `:38`, `:60` (`BuildConfig.CHAT_NATIVE`); `app/.../chat/ChatSession.kt:173` (`engineAvailable = nativeCompiledIn && …`); `ModelSetup.kt:96`, `:119-122` |
+| Opt-in: nothing downloads on its own. App start only loads a file that's already there | `ModelSetup.kt:24`, `:92-99`; `ChatSession.kt:253` ("never downloads by itself") |
+| The download starts only from the user's **Download** tap on the chat card, which shows size, model name, licence and "Hugging Face" (`strings_model.xml:14`). The approval is single-use | `app/.../chat/ModelSetupCard.kt:87`, `:109` (Download), `:112` (Not now); `app/.../chat/ChatViewModel.kt:178-181`; `ModelSetup.kt:54-59`, `:115-117` |
+| Wi-Fi is **recommended, not required**. On a metered network (or when unknown) the card warns about mobile data (`isActiveNetworkMetered`, the only use of `ACCESS_NETWORK_STATE`, §5a) | `app/.../chat/ChatViewModel.kt:176`, `:196-199`; `ModelSetupCard.kt:88-98`; `app/src/main/res/values/strings_model.xml:16-17` |
+| One URL, pinned to a commit: `https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/91cad51170dc346986eccefdc2dd33a9da36ead9/qwen2.5-1.5b-instruct-q4_k_m.gguf`, 1,117,320,736 bytes, SHA-256 `6a1a2eb6…407e` | `ModelCatalog.kt:23`, `:26-29` |
 | HTTPS only. Redirects are followed. `targetSdk` 36 with no `networkSecurityConfig` or `usesCleartextTraffic` anywhere, so Android blocks cleartext HTTP by default | `ModelDownloader.kt:93-94`; `app/build.gradle.kts:125`; `rg networkSecurityConfig\|usesCleartextTraffic` finds nothing outside docs |
 | Request headers set by the app: `User-Agent: CompanionApp/<versionName>` (letters, digits and `.+-_` only, at most 40 chars, else `unknown`) and, when resuming, `Range: bytes=<n>-`. Nothing else: no cookies (no `CookieHandler` is installed), no query parameters, no body, no IDs. Android's `HttpURLConnection` adds only its standard transport headers (Host, Connection, Accept-Encoding) **[UNVERIFIED: not captured on a device]** | `ModelDownloader.kt:82-86`, `:95`, `:98`; `ChatSession.kt:174` (passes `BuildConfig.VERSION_NAME`) |
 | Timeouts 15 s connect, 30 s read; any non-2xx status fails | `ModelDownloader.kt:96-97`, `:100` |
 | Resume: writes `<file>.part`; a short read keeps it; the next attempt sends `Range`; if the server ignores `Range` (200 instead of 206) it starts over | `ModelDownloader.kt:33-43`, `:57-58`, `:101` |
-| 3 attempts with backoff (2 s × n²). A checksum failure isn't retried | `ModelSetup.kt:76-77`, `:122-141` |
+| 3 attempts with backoff (2 s × n²). A checksum failure isn't retried | `ModelSetup.kt:78-79`, `:123-145` |
 | Checksum: size and SHA-256 must match, else the `.part` is deleted and the file is never loaded; only then is it renamed into place. An existing complete file is re-verified before reuse | `ModelDownloader.kt:32`, `:59-64` |
-| Storage: app-private `noBackupFilesDir/models/` (not in cloud backup or device transfer) | `app/.../chat/ChatSession.kt:170`; `ModelSetup.kt:61-65` |
-| Removal: no in-app control. `unload()` frees memory but keeps the file; Clear storage or uninstall deletes it (§8, **L9**) | `ModelSetup.kt:147-153` |
+| Storage: app-private `noBackupFilesDir/models/` (not in cloud backup or device transfer) | `app/.../chat/ChatSession.kt:170`; `ModelSetup.kt:87` |
+| Removal: no in-app control. `unload()` frees memory but keeps the file; Clear storage or uninstall deletes it (§8, **L9**) | `ModelSetup.kt:149-155` |
 | **Chat content never leaves the phone for a reply.** Once loaded, replies come from `LocalLlmBackend` → `LlamaNative` (JNI) → `llama_bridge.cpp`, which says "No network I/O anywhere" and includes only `jni.h`, `android/log.h`, the C++ standard library and `llama.h`. llama.cpp is built without `common`, server, tools or OpenSSL. The only network code in `:chat` is `ModelDownloader`, and it sends only the request above | `ChatSession.kt:175-178`; `LocalLlmBackend.kt:13-34`; `LlamaNative.kt:9-16`; `chat/src/main/cpp/llama_bridge.cpp:6-15`; `chat/src/main/cpp/CMakeLists.txt:16-28`; `ModelDownloader.kt:14`. Also: `nm -D --undefined-only` on `libcompanion_llama.so` (arm64, from a native debug build with the same `CMakeLists.txt`) lists no `socket`, `connect`, `getaddrinfo`, `send`/`recv`, curl or SSL symbol |
 
 **What the host sees (live check, 2026-10-30 07:31 UTC-6)**
@@ -172,11 +174,15 @@ Re-checked at `a760f76` (2026-10-30). Code paths are under `chat/src/main/kotlin
 
 ## 5a. Permissions added by PR #21
 
-Per DS help, *"You do not need to declare collection or sharing unless data is actually collected and/or shared."* None of the four new permissions transmits data:
+Per DS help, *"You do not need to declare collection or sharing unless data is actually collected and/or shared."* None of the four new permissions transmits data (a fifth, added later, is at the end of the list):
 - `POST_NOTIFICATIONS`: shows reminder text on the device.
 - `SCHEDULE_EXACT_ALARM`: timing only. (`USE_EXACT_ALARM` is **not** declared; see PRIVACY.md A.6 for the Play policy check.)
 - `RECEIVE_BOOT_COMPLETED`: re-arms local reminders after a reboot.
 - `SET_ALARM`: hand-off to the clock app.
+
+- `ACCESS_NETWORK_STATE` (**added with #126, not by PR #21; listed here at `cc5c809`**): `app/src/main/AndroidManifest.xml:13`. A normal permission, used only to ask Android whether the network is metered before the model download (`app/.../chat/ChatViewModel.kt:196-199`). The answer stays on the phone and is shown as the mobile-data warning; nothing is sent.
+
+**Update (`cc5c809`, #150 and #164):** before setting a reminder, the app also checks on the device whether its notifications, or its Reminders channel, are switched off (`actions/.../platform/AndroidPlatform.kt:30`, `:36-40`). If so it saves nothing and offers Android's notification settings page (`actions/.../tools/SetReminderTool.kt:194-211`). No new permission, and nothing leaves the device.
 
 **Update (`dd752be`):** since PR #43 the first two are actually requested (onboarding, the chat card, `PermissionsActivity`; PRIVACY.md A.6), and the tools are reachable from the chat. That changes nothing here: requesting a permission doesn't transmit anything.
 

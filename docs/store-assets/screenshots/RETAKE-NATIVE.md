@@ -72,6 +72,8 @@ flock /workspace/companion/.verify.lock env STORE_CAPTURES_OUT="$CAP" ./gradlew 
 - **Task name:** use `:app:testPlayDebugUnitTest` (or `testPlayReleaseUnitTest`, see the footer caveat). The README's
   `:app:testDebugUnitTest` matches both the `play` and `direct` flavors.
 - `verify-init.gradle` comes from a `scripts/verify.sh` run with `VERIFY_BUILD_ROOT=$BR`. Run verify once first.
+- **No `--rerun` needed:** `app/build.gradle.kts` declares `STORE_CAPTURES_OUT` as a test input, and while it's set
+  the Test task is never up to date and skips the build cache, so the frames are always rendered fresh.
 
 | Frame | Test | Writes (`$CAP`) | `make_store_captures.py` maps to |
 |---|---|---|---|
