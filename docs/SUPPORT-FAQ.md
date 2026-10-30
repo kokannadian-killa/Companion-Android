@@ -134,12 +134,14 @@ There's no **Remove** button for the chat model in the app yet. To remove it, us
 | Microphone | Only to hear you when you talk instead of typing. | The first time you tap **Mic** in the chat (or press the talk button after long-pressing your companion on the home screen), or tap **Allow microphone** in **Settings › Voice**. |
 | Run at startup | After your phone restarts, the app re-sets the reminders saved on your phone, because Android clears them on restart. | Nothing to approve. |
 | Set alarms | Lets the app ask your clock app to set an alarm or timer for you. | Nothing to approve; you still approve each alarm or timer in the app. |
+| Network status | Only to check whether you're on mobile data, so the app can recommend Wi-Fi before the chat model download. Nothing is sent. | Nothing to approve. |
 | Internet | Only to download the chat model and optional voices when you ask. The app never sends your chats over the internet. Buying the full version goes through Google Play, and links you tap open in the Play Store or your browser. If you turn on online speech recognition (off by default), your phone's speech service may send what you say to its provider. | Nothing to approve. |
 
 You can change any of these later in Android **Settings › Apps › {{app_name}}**, or in the app under **Settings › Permissions**. If you say no, typing and chatting still work.
 
 <!-- Sources (merged manifests): app/src/main/AndroidManifest.xml (SYSTEM_ALERT_WINDOW, FOREGROUND_SERVICE,
-     FOREGROUND_SERVICE_SPECIAL_USE; OverlayService foregroundServiceType="specialUse", subtype
+     FOREGROUND_SERVICE_SPECIAL_USE; ACCESS_NETWORK_STATE at :13, only the metered check in
+     app/.../chat/ChatViewModel.kt:196-199, row added at cc5c809; OverlayService foregroundServiceType="specialUse", subtype
      floating_companion_overlay); actions/src/main/AndroidManifest.xml (POST_NOTIFICATIONS, SCHEDULE_EXACT_ALARM,
      RECEIVE_BOOT_COMPLETED, com.android.alarm.permission.SET_ALARM; USE_EXACT_ALARM deliberately not declared);
      voice/src/main/AndroidManifest.xml (RECORD_AUDIO); chat/src/main/AndroidManifest.xml (INTERNET, "needed ONLY by
@@ -147,7 +149,7 @@ You can change any of these later in Android **Settings › Apps › {{app_name}
      Internet: the chat model download (release builds, only after the user taps Download; docs/DATA_SAFETY.md §5,
      re-checked at a760f76) and voices. The INTERNET comment was updated at bca7e89 to say so. Billing, links and online recognition aren't the app's own connections: docs/LISTING.md §2 "Every network use".
      Notification/exact-alarm copy: app/.../permissions/PermissionCopy.kt; ask-once on first reminder:
-     actions/.../tools/SetReminderTool.kt:182. Mic: ChatScreen.kt MicButton (NEEDS_PERMISSION -> permission request,
+     actions/.../tools/SetReminderTool.kt:212-218 (after the notifications-off checks at :194-211, #150/#164). Mic: ChatScreen.kt MicButton (NEEDS_PERMISSION -> permission request,
      granting starts listening), VoiceController.kt:186-197, PushToTalkSession/PushToTalkActivity,
      voice/.../settings/VoiceSettingsSection.kt "Allow microphone". Permissions screen: PermissionsActivity
      (also opened from App info's settings gear) with OverlayToggleCard (PermissionUi.kt:157). -->

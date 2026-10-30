@@ -2,7 +2,7 @@
 
 **DRAFT for Ko — not submitted.** Nothing here has been entered in Play Console. **[NOT LEGAL ADVICE]** throughout.
 
-Written 2026-10-30 (America/Edmonton) against `main` @ `c8d50f5`. Every Help page was read live on 2026-10-30 with `curl` (copies are in `/tmp/app-content/`).
+Written 2026-10-30 (America/Edmonton) against `main` @ `c8d50f5`. **Re-checked at `cc5c809`** (2026-10-30, about 11:10 MDT, after #144, #150, #157 and #164): §1.1 and §1.2 line numbers, §11, §12 and §14.4. No answer changes; the one new permission, `ACCESS_NETWORK_STATE`, is normal and needs no form (§14.4). PC/13161072, PC/9214102, PC/13392821 and PC/9859655 were re-read with `curl` then, and the quotes below are still on them. Every Help page was read live on 2026-10-30 with `curl` (copies are in `/tmp/app-content/`).
 
 **Conventions**
 - **[UNVERIFIED]**: anything we can't see without a Console login, including the IARC questions themselves, or anything Google doesn't state publicly.
@@ -50,13 +50,13 @@ Source for all three: [Content rating requirements, PC/9859655](https://support.
 ### 1.1 The Light flirting setting (checked in code)
 
 - **It exists, and it's off by default.**
-  - The default comes from `app/src/main/kotlin/com/kokannadian/companion/app/settings/CompanionSettings.kt:68` (`it[FLIRTING] ?: false`).
-  - The toggle is in Settings › Companion (`CompanionSection.kt:87-97`).
-  - Its label is `strings.xml:100-101`: "Light flirting" / *"Off by default. When on, light flirting only if you start it, always PG-13."*
+  - The default comes from `app/src/main/kotlin/com/kokannadian/companion/app/settings/CompanionSettings.kt:75` (`it[FLIRTING] ?: false`).
+  - The toggle is in Settings › Companion (`CompanionSection.kt:104-118`).
+  - Its label is `strings.xml:108-109`: "Light flirting" / *"Off by default. When on, light flirting only if you start it, always PG-13."*
 - **What turning it on changes:**
   - The model prompt switches to `PersonaPrompt.FLIRTING_ON` (`chat/.../PersonaPrompt.kt:77-78`): *"Light, playful flirting is okay only if the user starts it. Never explicit, always PG-13"*. When it's off, the prompt uses `FLIRTING_OFF` (line 74).
-  - Today, with the echo backend, it already switches the scripted tool lines to their flirty pool (`chat/.../persona/PersonaLines.kt:88`; `app/.../chat/ChatSession.kt:105-115`).
-- **What it can never turn on:** explicit content. The safety filter still applies, and flirting is off for the rest of the session after a crisis (`ChatController.kt:123-125`).
+  - It also switches the scripted tool lines to their flirty pool (`chat/.../persona/PersonaLines.kt:61`; `app/.../chat/ChatSession.kt:209-219`, `:261-262`).
+- **What it can never turn on:** explicit content. The safety filter still applies, and flirting is off for the rest of the session after a crisis (`ChatController.kt:133`, `:789`, `:812`).
 - **The rule this implies.** It's a user toggle, so flirting content is reachable by anyone who installs the app. IARC asks about the content in the product (IARC terms: responses must *"take into account all content in your product"*, [IARC Terms](https://web.iarcservices.com/Terms)). So **answer with flirting ON**, as [STORE.md §6.7](STORE.md) and LISTING §2 already say.
 - **Not a contradiction.** CONTENT_POLICY.md describes a *"slightly flirty friend"* (line 3), while the code is stricter: flirting is opt-in and off by default. CONTENT_POLICY stays unchanged.
 
@@ -73,7 +73,7 @@ Source for all three: [Content rating requirements, PC/9859655](https://support.
 | User-generated content shared with others | **No** | Same | Reports leave the phone only by the user's own email ([REPORTING.md](REPORTING.md)); nothing is published |
 | Location sharing | **No** | Same | No location permission in any manifest (§14.4) |
 | Digital purchases | **Yes** (one-time unlock) | Same | `PlayStoreBillingClient.kt:72,109` uses `ProductType.INAPP` only. **[KO DECISION]** C10/C11 decide the price and product, not whether a purchase exists |
-| Unrestricted internet | **No** | Same | No browser or search. `INTERNET` (`chat/src/main/AndroidManifest.xml:5`) is used for optional downloads only: Piper voices (`voice/.../piper/VoiceDataDownloader.kt`) and the chat model (release builds, only after the user taps Download: `app/.../chat/ChatViewModel.kt:166-168` → `chat/.../llm/ModelSetup.kt:113-145`; re-checked at `a760f76`, DATA_SAFETY.md §5) |
+| Unrestricted internet | **No** | Same | No browser or search. `INTERNET` (`chat/src/main/AndroidManifest.xml:9`) is used for optional downloads only: Piper voices (`voice/.../piper/VoiceDataDownloader.kt`) and the chat model (release builds, only after the user taps Download: `app/.../chat/ChatViewModel.kt:178-181` → `chat/.../llm/ModelSetup.kt:115-147`; re-checked at `cc5c809`, DATA_SAFETY.md §5) |
 | Generative AI (if asked) | **Yes**: conversational AI text, on-device, filtered, reportable | Same | No IARC AI question confirmed **[UNVERIFIED]**; the Play AI policy is §14.1 |
 
 **Which build to rate.** ~~Today's chat is `EchoLlmBackend` (`ChatSession.kt:113`), so generated content doesn't exist yet.~~ **Updated at `a760f76`:** every release build has the on-device model (`chat/build.gradle.kts:10-14`, `:30-38`), and its replies come from `LocalLlmBackend` (`ChatSession.kt:175-178`); `EchoLlmBackend` is only the debug placeholder (`ChatSession.kt:144`, LISTING.md §1.0). Rate the real-model build, because that's what the closed test needs ([PLAY_SUBMISSION](PLAY_SUBMISSION.md) step 7c). If an echo build is ever uploaded first, **retake** the questionnaire when the model lands (PC/9859655, above).
@@ -207,7 +207,7 @@ Use [DATA_SAFETY.md](DATA_SAFETY.md) as the source of truth, including §8 on de
   - a use case: *"if you do not see your use case listed, you can enter your use case manually"*.
 
   It also says *"In limited scenarios … you may declare the foreground service TYPE_SPECIAL_USE type. All foreground service types are subject to review."* Source for both: [PC/13392821](https://support.google.com/googleplay/android-developer/answer/13392821?hl=en).
-- **Manifest** (`app/src/main/AndroidManifest.xml:64-70`): `.app.overlay.OverlayService`, `foregroundServiceType="specialUse"`, `PROPERTY_SPECIAL_USE_FGS_SUBTYPE` = **`floating_companion_overlay`**. It's the only FGS, and there's no microphone type ([PLAY_SUBMISSION §1.2](PLAY_SUBMISSION.md)).
+- **Manifest** (`app/src/main/AndroidManifest.xml:67-74`): `.app.overlay.OverlayService`, `foregroundServiceType="specialUse"`, `PROPERTY_SPECIAL_USE_FGS_SUBTYPE` = **`floating_companion_overlay`**. It's the only FGS, and there's no microphone type ([PLAY_SUBMISSION §1.2](PLAY_SUBMISSION.md)).
 - **Declaration text.** The source of truth is [PLAY_SUBMISSION §1.3](PLAY_SUBMISSION.md#13-console-declaration-text-console). Form labels are **[UNVERIFIED]**.
   - **Type:** Special use.
   - **Use case (manual):** "Floating companion overlay (user-enabled)".
@@ -227,6 +227,8 @@ Use [DATA_SAFETY.md](DATA_SAFETY.md) as the source of truth, including §8 on de
   - it's only for reminders the user asks for (`SetReminderTool`);
   - access is requested on the system "Alarms & reminders" page (`ActivityPermissionRequester`), and the user can skip it;
   - if declined, reminders fall back to inexact alarms and the user is told they "may be up to about an hour late" (`PermissionCopy.EXACT_SKIP_NOTE`).
+  - since #150 and #164, if notifications or the Reminders channel are switched off, nothing is saved and the card opens Android's notification settings (`SetReminderTool.kt:194-211`); no new permission.
+- **Re-read 2026-10-30, about 11:10 MDT:** PC/13161072's *"Complete Play Console declaration to indicate app functionality"* sits under `USE_EXACT_ALARM`, which isn't declared.
 
 ## 13. Overlay: `SYSTEM_ALERT_WINDOW`
 
@@ -265,14 +267,15 @@ Use [DATA_SAFETY.md](DATA_SAFETY.md) as the source of truth, including §8 on de
 | `POST_NOTIFICATIONS` | `actions/…/AndroidManifest.xml:5` | None; it's a runtime dialog |
 | `SCHEDULE_EXACT_ALARM` | `actions/…:8` | §12 |
 | `RECEIVE_BOOT_COMPLETED`, `com.android.alarm.permission.SET_ALARM` | `actions/…:10,12` | None (normal permissions) |
-| `INTERNET` | `chat/…:5` | None (normal); Data safety covers downloads |
+| `INTERNET` | `chat/…:9` | None (normal); Data safety covers downloads |
+| `ACCESS_NETWORK_STATE` | `app/…:13` (since #126; listed here at `cc5c809`) | None (normal). Only the metered check before the model download (`ChatViewModel.kt:196-199`); sends nothing (DATA_SAFETY §5a) |
 | `RECORD_AUDIO` | `voice/…:5` | No form found **[UNVERIFIED]**. It's a runtime permission used only on in-app screens; Data safety covers audio (DATA_SAFETY §3, §5d) |
 | `SYSTEM_ALERT_WINDOW` | `app/…:8` | §13 |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` | `app/…:9-10` | §11 |
-| `com.android.vending.BILLING`, `ACCESS_NETWORK_STATE` | Merged from Play Billing (`-PplayBilling=true` only; PLAY_SUBMISSION §0) | None |
+| `com.android.vending.BILLING` | Merged from Play Billing (`-PplayBilling=true` only; PLAY_SUBMISSION §0) | None |
 | Package visibility | `actions/…:16` `<queries>` launcher intent only; *"Never QUERY_ALL_PACKAGES"* (line 14) | None; `QUERY_ALL_PACKAGES` would need a declaration |
 
-No location, contacts, SMS, call log, accessibility, `QUERY_ALL_PACKAGES`, `AD_ID` or `USE_FULL_SCREEN_INTENT` permission is declared.
+No location, contacts, calendar, SMS, call log, accessibility, `QUERY_ALL_PACKAGES`, `AD_ID`, `USE_EXACT_ALARM` or `USE_FULL_SCREEN_INTENT` permission is declared (source manifests and the merged `playRelease` manifest for `cc5c809`, PLAY_SUBMISSION §0). `add_calendar_event` opens the calendar app instead (DATA_SAFETY §3a). Play asks for *"dangerous permissions (for example, READ_CALENDAR)"* to be requested *"with a runtime request and a clear explanation"* (PC/13161072); that doesn't apply while none is declared.
 
 ## 15. Contradictions found (flagged; other docs not edited beyond links)
 
