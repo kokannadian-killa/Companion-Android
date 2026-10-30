@@ -10,7 +10,7 @@ One place to see every AI-generated source image in this repo and everything bui
 Per-file details (prompts, dates, processing) live in [`design/ART-LICENSES.md`](../design/ART-LICENSES.md); the
 area-level rights table is [`ASSETS.md`](../ASSETS.md). This file only maps **source → derived** and doesn't repeat them.
 
-## GenerateImage sources (all in `design/raw/`)
+## GenerateImage sources (in `design/raw/`, and `design/roster/<id>/raw/` for the roster proposal)
 
 | Source image | Reference used | Feeds | Rights |
 |---|---|---|---|
@@ -25,11 +25,20 @@ area-level rights table is [`ASSETS.md`](../ASSETS.md). This file only maps **so
 | `held-toes-raw.jpg` | held-front | `avatar_held.png` (shoes re-drawn toes-down in code) | Pending Ko |
 | `asking-front-raw.jpg` | front | `avatar_asking.png` ('?' card, head-layer tilt and '?' bubble drawn in code); `onboarding_spot_ask_first` (card redrawn with a check) | Pending Ko |
 | `sleepy-sit-raw.jpg` | sit | `avatar_sleepy_overlay.png` | Pending Ko |
+| `design/roster/maya-v2/raw/fullbody-front-raw.jpg` | `fullbody-front-raw.jpg` + base | `design/roster/maya-v2/maya-v2-front-192x256.png`; reference for the v2 portrait. Proposal only, replaces nothing shipped | Pending Ko |
+| `design/roster/maya-v2/raw/portrait-raw.jpg` | v2 full body + base | roster sheet only | Pending Ko |
+| `design/roster/juno/raw/fullbody-front-raw.jpg` | `fullbody-front-raw.jpg` + base (style only) | `design/roster/juno/juno-front-192x256.png`; reference for her portrait | Pending Ko |
+| `design/roster/juno/raw/portrait-raw.jpg` | Juno full body + base | roster sheet only | Pending Ko |
+| `design/roster/kai/raw/fullbody-front-raw.jpg` | `fullbody-front-raw.jpg` + base (style only) | `design/roster/kai/kai-front-192x256.png`; reference for his portrait | Pending Ko |
+| `design/roster/kai/raw/portrait-raw.jpg` | Kai full body + base | roster sheet only | Pending Ko |
+| `design/roster/rowan/raw/fullbody-front-raw.jpg` | `fullbody-front-raw.jpg` + base (style only) | `design/roster/rowan/rowan-front-192x256.png`; reference for his portrait | Pending Ko |
+| `design/roster/rowan/raw/portrait-raw.jpg` | Rowan full body + base | roster sheet only | Pending Ko |
 
 ## Derived assets (inherit the source's status)
 
 | Derived | Built by | From |
 |---|---|---|
+| `design/roster/{maya-v2,juno,kai,rowan}/<id>-front-192x256.png` (static front bodies, not shipped), `design/previews/roster-sheet.jpg` (review sheet, also shows shipped Maya art) | `design/scripts/make_roster_sheet.py` | the roster raws above (+ shipped Maya art on the sheet) |
 | `avatar/src/main/assets/sprites/avatar_{idle,talk,think,celebrate,concerned,sleepy,wave}.png` | `design/scripts/make_sprites.py` | base (+ wave-arm) |
 | `avatar/src/main/assets/sprites/avatar_{walk_left,walk_right,turn,stand,sit,tap,held,asking,sleepy_overlay}.png` | `design/scripts/make_walk_sprites.py` | full-body sources above |
 | `app/src/main/res/drawable-nodpi/ic_launcher_face_fg.png`, `ic_launcher_face_bg.png` (wrapped by `drawable/ic_launcher_foreground.xml` / `ic_launcher_background.xml`, used by `mipmap-anydpi-v26/ic_launcher.xml` and `ic_launcher_round.xml`) | `design/scripts/make_store_assets.py` | base |

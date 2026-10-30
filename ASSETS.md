@@ -40,3 +40,11 @@ No Lillith-Desktop-Avatar assets are used (they're CC BY-NC 4.0 and a project de
 | design/raw/fullbody-side-raw.jpg, fullbody-front-raw.jpg, sit-front-raw.jpg, threequarter-left-raw.jpg, threequarter-right-raw.jpg, held-front-raw.jpg, held-toes-raw.jpg, asking-front-raw.jpg, sleepy-sit-raw.jpg | GenerateImage with our own base (design/raw/base-open-raw.jpg) as the reference: same outfit plus dark jeans and white sneakers, plain white background, fully clothed | Ours; GenerateImage commercial-use terms still to be confirmed by Ko |
 | avatar/src/main/assets/sprites/avatar_walk_left.png, avatar_walk_right.png, avatar_turn.png, avatar_stand.png, avatar_sit.png, avatar_tap.png, avatar_held.png, avatar_asking.png, avatar_sleepy_overlay.png (192x256 frames) | In-house cut-out animation of those references by design/scripts/make_walk_sprites.py (matte, hip/knee/ankle leg rig with feathered knees, arm swing, star patch painted out for the right-facing walk, sit leg swing, hop, dangle sway with toes-down feet, asking bob with a big drawn '?' on the card, a head-layer tilt (hood stays straight) and a '?' thought bubble, doze with rising z's, blink, breathing), quantized with pngquant. No Lillith clips used | Same as above |
 | design/previews/avatar-walk.gif | Review preview of the overlay loops | Same as above |
+
+## Companion roster proposal (design/roster/, not shipped)
+
+| Asset | Source | Rights |
+|---|---|---|
+| design/roster/{maya-v2,juno,kai,rowan}/raw/fullbody-front-raw.jpg, portrait-raw.jpg | GenerateImage (8 images), Maya's base and full-body art as style reference; Juno, Kai and Rowan are new original adult characters (placeholder names); Maya v2 is an adult-read redesign proposal (smaller eyes, fitted jacket). See design/ART-LICENSES.md | Pending Ko's commercial-use decision on GenerateImage art |
+| design/roster/{maya-v2,juno,kai,rowan}/<id>-front-192x256.png | Static 192x256 front bodies built by design/scripts/make_roster_sheet.py. Maya v2 does not replace any shipped sprite until Ko approves | Same as above |
+| design/previews/roster-sheet.jpg | Review sheet by make_roster_sheet.py (Poppins, SIL OFL 1.1) | Same as above |
