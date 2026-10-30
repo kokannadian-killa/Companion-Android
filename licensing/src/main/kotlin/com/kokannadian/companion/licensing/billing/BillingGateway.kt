@@ -8,7 +8,8 @@ package com.kokannadian.companion.licensing.billing
  * Rules any real implementation must follow (Play Billing integration guide,
  * https://developer.android.com/google/play/billing/integrate):
  * - Grant the unlock only for a completed purchase, never for [PurchaseResult.Pending].
- * - [acknowledge] a purchase after granting it; Play refunds purchases not acknowledged within three days.
+ * - [acknowledge] a purchase after granting it; Play refunds purchases not acknowledged within three days (licence-tester
+ *   test purchases: 3 minutes, https://developer.android.com/google/play/billing/test).
  * - Check [queryFullUnlock] on start/resume: a pending purchase can complete while the app is closed.
  */
 interface BillingGateway {
@@ -26,6 +27,9 @@ interface BillingGateway {
 
     /** Called when the store reports a purchase change outside [purchaseFullUnlock] (e.g. a pending payment completed). */
     fun setOnPurchasesChanged(listener: () -> Unit) = Unit
+
+    /** Called each time the store connection is (re)established (`onBillingSetupFinished` OK). */
+    fun setOnConnected(listener: () -> Unit) = Unit
 }
 
 /** Opaque handle for whatever the store needs to show UI (an Activity on Play). Keeps this API JVM-testable. */

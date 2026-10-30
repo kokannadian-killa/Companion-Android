@@ -5,7 +5,6 @@ import java.util.zip.ZipFile
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
 }
 
@@ -179,7 +178,10 @@ android {
     // PlayBillingGateway. Debug builds always use FakeBillingGateway (src/debug). Only playRelease is wired: directRelease
     // is disabled (androidComponents below); if it's re-enabled, give it src/billingOff/kotlin too or it won't compile.
     sourceSets {
-        maybeCreate("playRelease").java.srcDir(if (playBilling) "src/billingPlay/kotlin" else "src/billingOff/kotlin")
+        // AGP 9 built-in Kotlin compiles the `kotlin` source dirs; a dir added via `java.srcDir` isn't seen by Kotlin.
+        maybeCreate("playRelease")
+            .kotlin.directories
+            .add(if (playBilling) "src/billingPlay/kotlin" else "src/billingOff/kotlin")
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -427,7 +429,11 @@ androidComponents {
 // OVERLAY_ENABLED, manifest or dependencies); re-enable it here then. So assembleRelease/bundleRelease build play only.
 androidComponents {
     beforeVariants(selector().withFlavor("distribution" to "direct")) { variant ->
-        variant.enableUnitTest = false
+        // AGP 9: the builder is a plain VariantBuilder here; host (unit) tests are switched off via HasHostTestsBuilder.
+        (variant as? com.android.build.api.variant.HasHostTestsBuilder)
+            ?.hostTests
+            ?.get(com.android.build.api.variant.HostTestBuilder.UNIT_TEST_TYPE)
+            ?.enable = false
     }
     beforeVariants(selector().withFlavor("distribution" to "direct").withBuildType("release")) { variant ->
         variant.enable = false
@@ -442,7 +448,12 @@ dependencies {
     implementation(project(":avatar"))
     implementation(project(":licensing"))
     // Play Billing Library only in play release builds that opt in (see "Play Billing" above).
-    if (playBilling) add("playReleaseImplementation", project(":licensing-play"))
+    // AGP 9 creates the flavor+build-type configurations (playReleaseImplementation) only when the variants are created,
+    // after this block runs, so add the dependency once that configuration appears.
+    if (playBilling) {
+        val licensingPlay = project(":licensing-play")
+        configurations.matching { it.name == "playReleaseImplementation" }.configureEach { dependencies.add(licensingPlay) }
+    }
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)

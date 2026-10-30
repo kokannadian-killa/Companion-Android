@@ -2,8 +2,8 @@ package com.kokannadian.companion.app.overlay
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.provider.Settings
+import androidx.core.net.toUri
 import com.kokannadian.companion.BuildConfig
 
 /**
@@ -82,7 +82,7 @@ class OverlayController(
         val OVERLAY_AVAILABLE: Boolean = BuildConfig.OVERLAY_ENABLED
 
         fun permissionIntent(context: Context): Intent =
-            Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}"))
+            Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, "package:${context.packageName}".toUri())
     }
 }
 

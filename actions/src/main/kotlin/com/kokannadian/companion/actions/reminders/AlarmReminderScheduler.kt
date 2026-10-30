@@ -4,8 +4,8 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Build
+import androidx.core.net.toUri
 
 /**
  * AlarmManager-backed scheduler. Each reminder gets **two** alarms at the same time:
@@ -90,7 +90,7 @@ class AlarmReminderScheduler(
             Intent(context, ReminderReceiver::class.java)
                 .setAction(ACTION_FIRE)
                 // Unique data per reminder and per alarm kind -> each its own PendingIntent (filterEquals differs).
-                .setData(Uri.parse("${if (backup) BACKUP_SCHEME else SCHEME}://$id"))
+                .setData("${if (backup) BACKUP_SCHEME else SCHEME}://$id".toUri())
                 .putExtra(EXTRA_ID, id)
                 .putExtra(EXTRA_BACKUP, backup)
 

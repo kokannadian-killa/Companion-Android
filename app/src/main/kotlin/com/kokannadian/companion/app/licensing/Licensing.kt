@@ -32,7 +32,9 @@ class Licensing private constructor(
     val enforced: Boolean = BuildConfig.LICENSING_ENFORCED
     val entitlements: EntitlementRepository = entitlementsFor(enforced) { app.trialEntitlementRepository() }
     val billing: BillingGateway = BillingGateways.create { app }
-    val coordinator = UnlockCoordinator(billing, entitlements)
+
+    // With [scope]: a failed acknowledgement keeps being retried while the app runs, and on every store reconnect.
+    val coordinator = UnlockCoordinator(billing, entitlements, retryScope = scope)
     val sendGate = SendGate(entitlements)
     private val resumeSync = ResumeSync(entitlements, coordinator)
 

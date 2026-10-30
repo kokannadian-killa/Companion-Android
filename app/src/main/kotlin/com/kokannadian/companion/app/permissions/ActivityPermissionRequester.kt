@@ -10,6 +10,7 @@ import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.kokannadian.companion.actions.permissions.NotificationAsk
@@ -127,7 +128,7 @@ class ActivityPermissionRequester(
                 when (notificationAsk()) {
                     NotificationAsk.NOT_REQUIRED, NotificationAsk.ALREADY_GRANTED -> Unit
                     NotificationAsk.SHOW_PROMPT -> {
-                        prefs.edit().putBoolean(KEY_NOTIF_ASKED, true).apply()
+                        prefs.edit { putBoolean(KEY_NOTIF_ASKED, true) }
                         awaitDialog(arrayOf(AndroidPermissionNames.POST_NOTIFICATIONS))
                     }
                     NotificationAsk.OPEN_SETTINGS -> openSettings(notificationSettingsIntent())
