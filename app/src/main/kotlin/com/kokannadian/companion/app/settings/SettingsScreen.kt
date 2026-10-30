@@ -36,6 +36,8 @@ import com.kokannadian.companion.R
 import com.kokannadian.companion.app.BuildInfo
 import com.kokannadian.companion.app.lists.RemindersNotesActivity
 import com.kokannadian.companion.app.report.SafetyReportsPage
+import com.kokannadian.companion.app.safety.SafetyPrefs
+import com.kokannadian.companion.app.safety.SafetyProtocolSection
 import com.kokannadian.companion.chat.PersonaPrompt
 import com.kokannadian.companion.chat.report.ReportsRepository
 import com.kokannadian.companion.licensing.Entitlement
@@ -128,7 +130,13 @@ fun SettingsScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            SettingsPage.SAFETY -> SafetyReportsPage(companionName, reports)
+            SettingsPage.SAFETY -> {
+                // R12/R13 (STORE.md §6.3): the published safety protocol and the on-device crisis-card count.
+                val context = LocalContext.current
+                SafetyProtocolSection(remember { SafetyPrefs.get(context).count })
+                HorizontalDivider()
+                SafetyReportsPage(companionName, reports)
+            }
             SettingsPage.ABOUT -> {
                 Text(BuildInfo.aboutLine(BuildConfig.VERSION_NAME, BuildConfig.BUILD_TIME), style = MaterialTheme.typography.bodyMedium)
                 SettingsEntry("Open-source licences", "Libraries, models and voices this app uses") { page = SettingsPage.LICENCES }

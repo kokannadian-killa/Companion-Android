@@ -15,15 +15,15 @@ import androidx.compose.ui.unit.dp
 import com.kokannadian.companion.R
 
 /*
- * "I'm an AI" disclosure (research §3), kept simple in the roster PR:
- *  - once in onboarding: OnboardingPage.AI_NOTICE on the Hello page;
- *  - persistently: [AiLabel] in the chat header, and R.string.companion_ai_notice in Settings > Companion.
- * Extension point for feature/safety-compliance (docs/STORE.md §6.3): the session-start / periodic banner, crisis card
- * and age screen belong there, not here. Reuse R.string.companion_ai_notice / companion_ai_label so the wording stays
- * in one place.
+ * "I'm an AI" disclosure (docs/STORE.md §6.3):
+ *  - R1: [AiLabel] is always visible next to the companion's name in the chat header (the text matches
+ *    ComplianceCopy.AI_LABEL; tests keep them equal);
+ *  - R2/R3: the session-start / every-2h45m banner (app.safety.AiNoticeBanner, scheduled by ChatSession);
+ *  - R5: the onboarding notice screen (app.safety.OnboardingNoticeScreen), plus R.string.companion_ai_notice in
+ *    Settings > Companion.
  */
 
-/** The persistent, unobtrusive "AI" label next to the companion's name (research §3 disclosure). */
+/** R1: the persistent "AI companion · not a human" label next to the companion's name; cannot be turned off. */
 @Composable
 fun AiLabel(
     name: String,
