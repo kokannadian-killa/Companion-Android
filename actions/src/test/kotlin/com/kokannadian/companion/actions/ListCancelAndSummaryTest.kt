@@ -13,7 +13,6 @@ import com.kokannadian.companion.actions.tools.SetAlarmTool
 import com.kokannadian.companion.actions.tools.StartTimerTool
 import com.kokannadian.companion.core.tools.ToolNames
 import com.kokannadian.companion.core.tools.ToolRegistry
-import java.util.Locale
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -21,6 +20,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Locale
 
 /** list_notes, list_reminders, cancel_reminder, plus every tool's approval-card summary. */
 class ListCancelAndSummaryTest {

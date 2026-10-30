@@ -69,6 +69,9 @@ class CalendarClockSettingTest {
     private fun dayText(): String {
         val d = LocalDate.now().plusDays(5)
         val pattern = if (d.year == LocalDate.now().year) "EEE, MMM d" else "EEE, MMM d, yyyy"
-        return d.format(java.time.format.DateTimeFormatter.ofPattern(pattern, Locale.US))
+        return d.format(
+            java.time.format.DateTimeFormatter
+                .ofPattern(pattern, Locale.US),
+        )
     }
 }
