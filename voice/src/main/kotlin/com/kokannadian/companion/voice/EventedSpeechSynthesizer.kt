@@ -26,6 +26,7 @@ class EventedSpeechSynthesizer(
     override fun availableVoices(): List<TtsVoice> = engine.availableVoices()
 
     override fun applySettings(settings: VoiceSettings) {
+        engine.applyEngineSettings(settings)
         engine.setSpeechRate(settings.speechRate)
         engine.setPitch(settings.pitch)
         // An uninstalled saved voice falls back to the engine default rather than failing.

@@ -10,11 +10,12 @@ import com.kokannadian.companion.voice.EventedSpeechRecognizer
 import com.kokannadian.companion.voice.EventedSpeechSynthesizer
 import com.kokannadian.companion.voice.NoopSpeechRecognizer
 import com.kokannadian.companion.voice.NoopSpeechSynthesizer
+import com.kokannadian.companion.voice.RoutingTtsEngine
 import com.kokannadian.companion.voice.VoiceController
 import kotlinx.coroutines.CoroutineScope
 
 /**
- * Builds the app's [VoiceController] from Android's built-in engines.
+ * Builds the app's [VoiceController] from Android's built-in engines (plus optional downloaded Piper voices).
  * Each half falls back to the no-op implementation on its own when the device lacks it,
  * so a phone without a recognizer can still speak, and vice versa.
  *
@@ -27,8 +28,13 @@ object VoiceFactory {
         scope: CoroutineScope,
     ): VoiceController {
         val app = context.applicationContext
+        // System TTS, plus downloaded Piper voices when the user picks one (falls back to system TTS on failure).
+        val piper = PiperVoices.engineProvider(PiperVoices.manager(app))
         val synthesizer: SpeechSynthesizer =
-            AndroidTtsEngine.create(app)?.let(::EventedSpeechSynthesizer) ?: NoopSpeechSynthesizer()
+            AndroidTtsEngine
+                .create(app)
+                ?.let { RoutingTtsEngine(it, piper) }
+                ?.let(::EventedSpeechSynthesizer) ?: NoopSpeechSynthesizer()
         // On-device speech-to-text only, unless the user allows online recognition (VoiceSettings).
         var controller: VoiceController? = null
         val allowOnline = { controller?.settings?.value?.allowOnlineRecognition == true }

@@ -32,6 +32,9 @@ interface TtsEngine {
     /** 1.0 is normal pitch. */
     fun setPitch(pitch: Float) = Unit
 
+    /** Engine choice (System / Piper) for engines that route between several; others ignore it. */
+    fun applyEngineSettings(settings: VoiceSettings) = Unit
+
     interface Listener {
         fun onStart(utteranceId: String)
 

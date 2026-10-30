@@ -144,3 +144,39 @@ Call it from the main thread. Speaking replies still goes through `VoiceControll
   "Speak replies". Bubbles already on screen when the chat opens are not read. Opening the mic stops speech.
 - **Avatar:** LISTENING while the mic is open, TALKING while a reply is spoken, otherwise the chat's own pose.
 - Settings already embeds `VoiceSettingsSection` (Persona & Chat's `SettingsScreen.VoiceSection`); unchanged here.
+
+## Piper voices (`:voice`, `piper/` + `android/PiperTtsEngine`)
+
+**Engine choice.** Voice settings show *System voice* / *Piper voice* when the catalog has voices. Piper uses
+sherpa-onnx **2.0.1** (`sherpa-onnx-static-link-onnxruntime`, Apache-2.0). Its native `.so` files for
+**arm64-v8a and armeabi-v7a only** ship inside the APK, because Play doesn't allow downloading code. `voice/build.gradle.kts`
+fetches the AAR from the GitHub release, checks its pinned SHA-256 and unpacks only those two ABIs. Other ABIs (x86
+emulators) keep the system voice (`PiperTtsEngine.isSupportedDevice()`).
+
+**Only voice data is downloaded**: `model.onnx` + `tokens.txt` per voice, plus CMUdict once (turned into
+`shared/lexicon.txt` on the phone by `CmudictLexicon`). Nothing is fetched until the user taps **Download** in the approval
+dialog. The dialog shows the voice name, size, source URLs and licences. `PiperVoiceManager.requestDownload` only builds a
+`DownloadRequest`. Only `DownloadRequest.approve()`, which is called from the dialog, yields the single-use
+`ApprovedDownload` that `download()` accepts. Each file is pinned (immutable HF revision / git commit, size, SHA-256).
+It downloads to `.part`, resumes with `Range`, can be cancelled (the partial is kept), and is verified before it's moved
+into place. A mismatch deletes it. **Remove** asks first, then deletes only `noBackupFilesDir/piper/<voice>` (and the
+shared lexicon when no voice is left). The downloader is a copy of `:chat`'s `ModelDownloader` pattern, and `:chat`
+is unchanged.
+
+**Offered voices** (all public domain; see LICENSE-NOTES.md): `en_US-kristin-medium` (63.5 MB), `en_US-ljspeech-high`
+(114.2 MB), `en_GB-cori-high` (114.2 MB), each plus a 3.6 MB dictionary on first use. Voices that are non-commercial
+or unclear stay in `PiperVoiceCatalog.reviewed` with their status, and `offered()` filters them out.
+
+**No GPL.** sherpa-onnx < 2.0 statically linked espeak-ng (GPL-3.0) via piper-phonemize. That was removed in
+k2-fsa/sherpa-onnx PR #4055 (issue #3731), so the `v2.0.1` `cmake/` has no espeak-ng or piper-phonemize. The official
+sherpa Piper lexicons come from espeak-ng's `en_list` (GPL), so we build our own from CMUdict (BSD-style) instead and
+never download `espeak-ng-data`. Words missing from the dictionary are skipped by sherpa, and `TextNormalizer` spells
+out numbers, times, money and percentages first.
+
+**Runtime.** `VoiceFactory` wraps the system engine in `RoutingTtsEngine`. If Piper is chosen, installed and loads, it
+speaks. If it refuses or errors before the first audio, the same utterance id is re-spoken by the system voice, so
+`EventedSpeechSynthesizer` still emits one Started/Done and `isSpeaking` / the avatar stay correct. Rate applies to
+both engines. Pitch and the named system voice apply to the system voice only.
+
+**Wiring.** `SettingsScreen.VoiceSection` passes `piper = PiperVoices.manager(context)` to `VoiceSettingsStateHolder`.
+:voice requests no INTERNET permission itself; the app gets it from `:chat`.
