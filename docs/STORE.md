@@ -5,7 +5,7 @@ Research date: 2026-10-29. Every fee, price and policy line has a source link. *
 None of this is legal advice. Run a proper trademark clearance before you commit to a name.
 
 **Short version (recommendations)**
-- **Name:** Mellowby (backup: Wispwell).
+- **Name:** *revised after the §2.1 knockout check:* neither Mellowby nor Wispwell is clean. Wispwell is slightly safer; get professional clearance or screen new names.
 - **Price:** free download with a trial, then a one-time **US$9.99** "full unlock".
 - **Store:** Google Play first, with a Play Billing unlock and a cached offline entitlement. Add a Gumroad direct APK later only if people ask for one.
 - **Permissions:** the Play build skips AccessibilityService automation, REQUEST_INSTALL_PACKAGES, USE_EXACT_ALARM and QUERY_ALL_PACKAGES. Maya's walking overlay is opt-in, uses a `specialUse` foreground service and needs a Play declaration.
@@ -29,7 +29,7 @@ On Google Play these features run into the restricted-permission rules. Each row
 | **Exact alarms** (reminders) | **Allowed:** `SCHEDULE_EXACT_ALARM`, granted by the user. **Likely rejection:** `USE_EXACT_ALARM`. | `USE_EXACT_ALARM` is restricted to apps whose core function is an alarm/timer app or a calendar with event notifications, and it needs a Play Console declaration. Otherwise "consider using SCHEDULE_EXACT_ALARM … access must be granted by the user." Alarms and timers already go through `AlarmClock` intents, which hand off to the clock app. | [Permissions & APIs policy › Exact Alarm](https://support.google.com/googleplay/android-developer/answer/16558241?hl=en) |
 | **`QUERY_ALL_PACKAGES`** (for `open_app`) | **Likely rejection.** Use `<queries>` instead. | Permitted uses are "device search, antivirus apps, file managers, and browsers". You "may not use QUERY_ALL_PACKAGES if your app can operate with a more targeted scoped package visibility declaration". A `<queries>` entry for `ACTION_MAIN` + `CATEGORY_LAUNCHER` lets `open_app` see launchable apps without the broad permission. | [QUERY_ALL_PACKAGES help](https://support.google.com/googleplay/android-developer/answer/10158779?hl=en), [Package visibility](https://developer.android.com/training/basics/intents/package-visibility#declare-other-apps) |
 
-Also required by Play's AI-Generated Content policy: an **in-app way to report or flag offensive output** without leaving the app ([Developer Program Policy](https://support.google.com/googleplay/android-developer/answer/18258653?hl=en)).
+Also required by Play's AI-Generated Content policy: an **in-app way to report or flag offensive output** without leaving the app ([Developer Program Policy](https://support.google.com/googleplay/android-developer/answer/18258653?hl=en)). The implementation spec is in [REPORTING.md](REPORTING.md).
 
 ### 1.2 Samsung Galaxy Store
 
@@ -80,7 +80,7 @@ These come from Art & Branding's shortlist (`/workspace/companion/branding/name-
 - a Google Play search (US, apps) for each name, scraped titles and package ids
 - a web search for apps and trademarks
 
-**This is a quick screen, not trademark clearance.** We didn't run a USPTO, CIPO or EUIPO database search [UNVERIFIED].
+**This is a quick screen, not trademark clearance.** For the preliminary USPTO/CIPO knockout searches (2026-10-29), see §2.1. EUIPO wasn't searched.
 The character can still be called **Maya** inside any of these app names.
 
 | Option | Play search (2026-10-29) | Web / trademark screen | Pros | Cons |
@@ -90,7 +90,60 @@ The character can still be called **Maya** inside any of these app names.
 | **C. Chirpling** | No title or package containing "chirpling". Results are bird-sound apps. | No app or trademark found. Close to "Chirpl", an existing Android social app (`com.wids.thunk`). | Cheerful, talkative, memorable | Skews childlike and bird-themed, which may undersell a flirty-friend persona. Possible confusion with Chirpl |
 
 Dropped: **Pebblepal** (the name is used by a crystal-bracelet shop per the branding notes [not re-verified today]; Play results are crowded with "Pebble"/"…Pal" apps) and **Kindlewisp** ("Kindle" is an Amazon mark).
-**Recommendation: A, Mellowby.** It's the cleanest of the three. Do a proper USPTO and CIPO search before you lock the `applicationId`.
+**Recommendation (revised 2026-10-29 after §2.1): neither Mellowby nor Wispwell is clean.**
+- **Mellowby:** there's no MELLOWBY mark, but there are live **MELLOW** marks in Classes 9/42 in the US and Canada. Google Play also has **"Mellow: Your Story, Your Crush"**, a companion-style chat app, which is a direct same-market confusion risk.
+- **Wispwell:** the exact US mark is **dead**, and there's nothing in Canada. But a live **WISP** application for dating apps (Classes 9/42/45) is close to our market.
+
+On this evidence, Wispwell is the slightly safer word mark, but Mellowby has the better fit and findability problem behind it. Ko should either pick Wispwell and get a professional clearance, or ask Art & Branding for 2-3 more coined names to screen the same way. Don't lock the `applicationId` until a lawyer or agent clears the name.
+
+### 2.1 Preliminary knockout trademark check: **NOT LEGAL CLEARANCE**
+
+Run 2026-10-29, about 19:55 UTC-6 (America/Edmonton), from the command line against each office's public search backend.
+
+What this check doesn't cover:
+- Exact and near-exact word marks only.
+- No phonetic/translation analysis, no design marks, no common-law (unregistered) use, no state/provincial registers, no EUIPO/UK/WIPO.
+- No full goods-and-services review.
+
+Results can be incomplete. A trademark lawyer or agent must clear the final name.
+
+**USPTO** (Trademark Search system; queries POSTed as Elasticsearch `query_string` to the endpoint used by https://tmsearch.uspto.gov/search/search-information). The backend was reachable and returned results, including the known dead WISPWELL record, which confirms the query works.
+
+| Query (exact) | Hits | Relevant results |
+|---|---|---|
+| `wordmark:mellowby` | 0 | — |
+| `wordmark:*mellowby*` | 0 | — |
+| `wordmark:mellowbee OR wordmark:mellowbie OR wordmark:"mellow by" OR wordmark:mellobi OR wordmark:melloby` | 558 | All plain MELLOW / MELLOW-x marks (the phrase matched "mellow"); **no** MELLOWBY/MELLOBY-type mark |
+| `wordmark:mellow AND internationalClass:("IC 009" OR "IC 042")` | 27 | **LIVE:** SN 97599907 **MELLOW**, Reg. 7206197, Remote Future AG, IC 9/42 (biometric/seizure-alert software). SN 50064562 **MELLOW LABS**, Mellow Labs Inc. (Ontario), IC 9/42/10, new application filed 2026-08-21 (meditation/physiological-data software). SN 79181782 / 87673798 MELLOW, Mellow Boards GmbH, IC 9 (skateboard batteries). **DEAD:** SN 86279062 MELLOW, Mellow LLC, IC 9/42 (abandoned) |
+| `wordmark:mellow* AND internationalClass:("IC 009" OR "IC 042")` | 37 | Adds LIVE MELLOW LIGHT, MELLOW VIBE, MELLOW WALK, MELLOW SEA, MELLOW FIELDS, MELLOW MAP (IC 9/42 pending), MELLOW ZEALOT, MONTE MELLOW. None is MELLOWBY |
+| `wordmark:wispwell` / `wordmark:*wispwell*` | 1 | SN 85553961 **WISPWELL**, Reg. 4820386, Fifth Province Ventures Ltd (IE), IC 9/35/38/45, **DEAD: "CANCELLED - SECTION 8"**, 2022-04-08 |
+| `wordmark:"wisp well" OR wordmark:wispwel OR wordmark:wispwel* OR wordmark:wyspwell` | 1 | Same dead WISPWELL record |
+| `wordmark:wisp AND internationalClass:("IC 009" OR "IC 042")` | 30 | **LIVE:** SN 99333446 **WISP**, Finding The One Ltd (UK), IC 9/42/45, **dating and social-introduction apps**, Notice of Allowance issued. SN 79424254 WISP, Get Wisp Ltd, Reg. 8172892, IC 9/42 (substance-detection devices/SaaS). SN 87451947 WISP, Gensler, IC 42. SN 50085988 WISP, Anduril, IC 9 (new application) |
+| `wordmark:wisp* AND internationalClass:("IC 009" OR "IC 042")` | 88 | Adds LIVE WISP NAVIGATOR, WISP BUILDER, WILD WISP, WISP GO (all IC 42, unrelated fields) |
+
+**CIPO** (Canadian Trademarks Database, https://ised-isde.canada.ca/cipo/trademark-search/srch; queries POSTed as JSON to the same `/srch` endpoint the page uses: `searchfield1: "tm"` (Trademark), all statuses). The backend was reachable and returned results for the control queries.
+
+| Query (Trademark field) | Hits | Relevant results (Nice 9/42/45) |
+|---|---|---|
+| `mellowby` | 0 | — |
+| `mellowb*` | 0 | — |
+| `mellow*` | 118 | **REGISTERED:** 1968192 MELLOW (Nice 9); 2400747 Mellowood Medical (9/35/42); 1303636 / 2178128 MELLOW WALK (9/10/25). **FORMALIZED (pending):** 2495409 **MELLOW LABS** (9/10/42); 2505522 MELLOW SEA (9/25/28/35). EXPUNGED/ABANDONED: MELLOW & COMFORTING (2/42), 0765563 MELLOW |
+| `wispwell` | 0 | — |
+| `wispw*` | 0 | — |
+| `wisp*` | 54 | **REGISTERED:** 1731161 WiSP (9/10/36/45); 1842083 ORI AND THE WILL OF THE WISPS (9/28). **FORMALIZED:** 2482986 WILD WISP (42). Others in 9/42 are abandoned or expunged (WISPER, WISP MANAGER, WISP-IN-A-BOX, WISPS, WISPR, WILLOW WISP) |
+
+Owners and goods for the CIPO records weren't pulled; only mark, status and Nice classes were checked. The owner of CIPO 1968192 MELLOW is **not checked**.
+
+**Google Play** (`https://play.google.com/store/search?q=<name>&c=apps&hl=en_US&gl=US`, fetched with curl, titles and package ids scraped):
+- `mellowby`: **no** title or package contains "mellowby". Results include:
+  - **"Mellow: Your Story, Your Crush"** (`com.pixelfly.mellow`, Pixel Fly Technology, 5K+ downloads; listing text: "Meet someone who remembers you. Talk, listen, and let your story unfold.").
+  - **"mellow AI"** (`com.stoicent.zec_ai.app`, 1K+, AI story/roleplay).
+  - "Mellow: Self-Care & Calm", "Mellow Mood Tracker", "Mellow.io" and other Mellow/Melo apps.
+- `wispwell`: **no** title or package contains "wispwell". Results include "Wisp: Social That's Fun Again", "Wisp: Fall Asleep, Quiet Mind", "Wisp: AI News & Custom Feed", "Wisppal - Story Publishing App" (`com.wisppal.app`) and "wishwell".
+
+**Reading (non-legal):**
+- **Mellowby:** no identical mark. The live MELLOW marks in Class 9/42 (US Reg. 7206197; CA 1968192; MELLOW LABS pending in both) plus a "Mellow" companion app on Play mean an examiner or rival could argue likelihood of confusion. **Risk: medium–high.**
+- **Wispwell:** the identical US mark is dead, and nothing exists in Canada. The closest live risk is WISP for dating/social apps (US SN 99333446, IC 9/42/45). **Risk: medium.**
 
 ---
 
@@ -180,7 +233,7 @@ The screenshots are **mock compositions with placeholder copy and no app name**.
 | 3 | **"Download what a task needs":** model and asset data only, or also installing apps? | **Data only.** For apps, Maya opens the Play Store page and you install. No `REQUEST_INSTALL_PACKAGES` on Play |
 | 4 | **Alarm permission:** `SCHEDULE_EXACT_ALARM` (user-granted) vs `USE_EXACT_ALARM` | **`SCHEDULE_EXACT_ALARM`** with an inexact fallback |
 | 5 | **A second `direct` build** with the extra powers (accessibility, installs, exact alarms) | **Not for v1.** Decide after the Play launch |
-| 6 | **App name** | **Mellowby** (backup Wispwell). Then a formal USPTO/CIPO search and the final `applicationId` |
+| 6 | **App name** | **Revised:** neither is clear (§2.1). Wispwell is the slightly safer mark; Mellowby has live MELLOW marks in Class 9/42 and a "Mellow" companion app on Play. Pick Wispwell with professional clearance, or screen 2-3 new coined names. Then set the final `applicationId` |
 | 7 | **Price model** | **Free + trial → US$9.99 one-time unlock** |
 | 8 | **Trial size** | 3 days or ~50 messages, full features |
 | 9 | **Store** | **Google Play** first; Gumroad later if people ask |
