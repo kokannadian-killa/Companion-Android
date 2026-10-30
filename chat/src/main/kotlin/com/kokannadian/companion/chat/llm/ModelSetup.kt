@@ -91,8 +91,8 @@ class ModelSetup(
     private val backoffMs: (Int) -> Long = { 2_000L * it * it },
     /** The app passes [ModelState.Checking] (nothing is known before [start]); tests keep the old NeedsDownload default. */
     initialState: ModelState = ModelState.NeedsDownload,
-    /** Available bytes for [dir] (the app passes StatFs.availableBytes). */
-    private val freeBytes: (File) -> Long = { it.usableSpace },
+    /** Bytes the app can use in [dir] (the app asks StorageManager, which counts clearable cache); default = no guard. */
+    private val freeBytes: (File) -> Long = { Long.MAX_VALUE },
     /** ActivityManager's view of RAM; null = unknown (no guard). Read on every start / download / load. */
     private val memory: () -> DeviceMemory? = { null },
 ) {

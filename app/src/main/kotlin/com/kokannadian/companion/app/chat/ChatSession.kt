@@ -3,6 +3,7 @@ package com.kokannadian.companion.app.chat
 import android.app.ActivityManager
 import android.content.Context
 import android.os.StatFs
+import android.os.storage.StorageManager
 import android.os.SystemClock
 import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.Lifecycle
@@ -185,7 +186,7 @@ class ChatSession private constructor(
                 },
                 initialState = ModelState.Checking,
                 // StorageCheck: what's left to download + about 200 MB must be free in the model folder.
-                freeBytes = { dir -> StatFs(dir.path).availableBytes },
+                freeBytes = { dir -> allocatableBytes(app, dir) },
                 // RamPolicy: can't-run before any download prompt, and the context length at load.
                 memory = { deviceMemory(app) },
             )
@@ -206,6 +207,19 @@ class ChatSession private constructor(
 
     /** "Try again" after a load failure (the file is already here). */
     fun retryModelLoad() = scope.launch(Dispatchers.IO) { model.retryLoad() }
+
+    /**
+     * Bytes the app can get in [dir], counting cache the system would clear for us (StorageManager), so "Free up about X GB"
+     * doesn't ask for more than needed. Falls back to plain free space if the volume can't be asked.
+     */
+    private fun allocatableBytes(
+        context: Context,
+        dir: File,
+    ): Long =
+        runCatching {
+            val storage = context.getSystemService(StorageManager::class.java)
+            storage.getAllocatableBytes(storage.getUuidForPath(dir))
+        }.getOrElse { StatFs(dir.path).availableBytes }
 
     private fun deviceMemory(app: Context): DeviceMemory? {
         val am = app.getSystemService(ActivityManager::class.java) ?: return null
