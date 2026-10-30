@@ -4,9 +4,10 @@ Draft by QA for the next sideloaded test APK after pre-release **v0.0.1-73691c9*
 item links the merged PR it comes from. Where the code on `main` says something different from a PR description, the
 code wins, and the note says so. How to test all of it: [TEST_APK.md](../TEST_APK.md) (smoke test plus the full run).
 
-Range: `git log v0.0.1-73691c9..origin/main` (main at `aa10c61`). That's PRs [#37], [#40] and [#46]–[#53], which merged
-just after the tag, plus every merged PR from [#54] to [#152] ([#139], [#141], [#142], [#143] and [#151] are still
-open). [#126] merged as `f599e3f` and [#152] as `aa10c61`. [#119] (`75d05c4`) and [#121] are both in main from
+Range: `git log v0.0.1-73691c9..origin/main` (main at `3ad4b5e`). That's PRs [#37], [#40] and [#46]–[#53], which merged
+just after the tag, plus every merged PR from [#54] to [#164] ([#139], [#141], [#142], [#143], [#151], [#154] and [#163] are
+still open). [#126] merged as `f599e3f`, [#152] as `aa10c61`, [#153] as `a720c79`, [#155] as `430ac25`, [#156] as
+`9fd61e2`, [#157] as `8fcbd4e`, [#158] as `7a8ba12`, [#159] as `a8a815c`, [#160] as `a8fcdb4`, [#161] as `83f9046`, [#162] as `bedfd1b` and [#164] as `3ad4b5e`. [#119] (`75d05c4`) and [#121] are both in main from
 `3678880` on. Docs-only, test-only and build-only PRs are listed at the end.
 
 ## What's new since v0.0.1-73691c9
@@ -72,6 +73,9 @@ open). [#126] merged as `f599e3f` and [#152] as `aa10c61`. [#119] (`75d05c4`) an
   nothing is saved until you tap Save there. The card, the expiry and failure lines, the onboarding list and the
   Permissions row now say "open your calendar with … filled in" instead of "add". (The line after you tap Allow still
   says "Added …" or "is on your calendar"; see Known gaps 8.) ([#119])
+  The card summary, Maya's card question and the calendar tool's result line now use one phrasing, which also keeps
+  the location: `open your calendar with "Dentist" filled in for 3:00 PM tomorrow at Riverside Clinic`. The card
+  question no longer repeats the end time; the calendar app shows it. ([#157])
 - **Timer wording:** "a 10-minute timer", not "a timer for 10 minutes" or "10 minutes timer". ([#101])
 - **Notifications permission text:** now says timers and alarms ring in your clock app, not through Companion.
   ([#108])
@@ -89,8 +93,16 @@ open). [#126] merged as `f599e3f` and [#152] as `aa10c61`. [#119] (`75d05c4`) an
   **Not now**. Nothing is saved. **Open settings** opens Companion's notification settings, and if you turn them on
   and come back within 2 minutes the reminder is set. On Android 8–12, setup now also shows the notifications page
   when they're off, with an **Open settings** button (there's no Android dialog below 13). Alarms and timers aren't
-  affected, because the clock app shows those. When only the Reminders category is off, the card's wording and the
-  screen it opens are still the general ones (Known issues [K20](KNOWN-ISSUES.md#k20)).
+  affected, because the clock app shows those. When only the Reminders category is off, the card and the screen it
+  opens are now the Reminders ones (next item).
+- **Only the Reminders category off** ([#164]): the reminder card now says **Reminder notifications are switched off,
+  so I can't ping you. Tap Open settings, turn on Reminders, then ask me again.** and **Open settings** opens
+  Companion's **Reminders** notification page (then the app's notification page, then app info, if a phone lacks one).
+  Turn Reminders on and come back within 2 minutes and the reminder is set once, without asking again. Setup's
+  notifications page says **Reminder notifications are switched off for Companion. Tap Open settings, switch Reminders
+  on, then come back.** This fixes Known issues [K20](KNOWN-ISSUES.md#k20). The card's last sentence may still change
+  (it doesn't match the automatic retry). If no settings page can open at all, it counts as not allowed. Not yet run
+  on a phone.
 - **Getting a missing app:** ask to open an app you don't have (for example Spotify) and she offers its Play Store
   page on an Allow card. Unknown names get a Play Store search. Nothing installs by itself. If you install it within
   30 minutes, she offers to finish what you asked, on a fresh card. ([#71])
@@ -246,7 +258,13 @@ These are in the range but change nothing in the app a tester can see:
   privacy pages; K18), [#131] (DEVICE-MATRIX D6 adb runbook) and [#133] (this draft's range to `b7fcf19`, the K18
   link; also `.gitignore` for `qa/device-runs/`), [#137] (this draft's range to `f599e3f`, K18 and K2 fixed, K19,
   TEST_APK steps 10b–10g), [#147] (tester invite paragraph for the model build, Play submission status), [#148]
-  (summary of Ko's open decisions) and [#152] (TEST_APK steps 6a, 65 and 69, K20, DEVICE-MATRIX for #150).
+  (summary of Ko's open decisions), [#152] (TEST_APK steps 6a, 65 and 69, K20, DEVICE-MATRIX for #150), [#153]
+  (this draft's range to `aa10c61`, #134–#152), [#158] (tester steps for the first native test APK: TEST_APK
+  11a–11m and 127a–127h, DEVICE-MATRIX M1–M3, K21 and K22; this draft's range to `8fcbd4e`) [#159] (Lead's
+  answers to #158: K21 Cancel decided, K23, M1–M3 testers, step 11e opt-in fill file; this draft's range to `7a8ba12`),
+  [#160] (PRICING: indicative per-locale prices for US$9.99, no price set), [#161] (K18 success lines in
+  IN-APP-COPY-AUDIT and RETAKE-NATIVE; this draft's range to `a8a815c`) and [#162] (PRICING §2.2: whether Play's fee
+  is taken before or after tax, still open, sources listed).
   [#135], [#144] and [#145] are mostly docs too (the screenshot retake plan, the model-download compliance audit with
   Data safety, licence and KO-DECISIONS updates, and docs that still said the model wasn't wired); their visible
   changes are above.
@@ -261,8 +279,10 @@ These are in the range but change nothing in the app a tester can see:
   verify.sh and CI), [#129] (English copy gate `check-en-copy.sh`, in verify.sh and CI; `:chat` tests declare the repo
   files they read), [#136] (the French gate's AI-claim rules now match English, and both gates ignore Markdown
   emphasis), [#138] (`tools/release-apk.sh --native` for a test APK with the model, `--dry-run`, `--self-test`, always
-  `--no-build-cache`; more test inputs) and [#140] (verify.sh stops before Gradle when memory is under 4 GB or disk is
-  low).
+  `--no-build-cache`; more test inputs), [#140] (verify.sh stops before Gradle when memory is under 4 GB or disk is
+  low), [#155] (`scripts/check-release-notes.sh`: every PR merged since this draft's Range sha needs a link ref here;
+  report-only in verify.sh) and [#156] (its `--full`, `--both`, `--since` and `--skip` modes and the `notes-skip`
+  marker).
 
 [#37]: https://github.com/kokannadian-killa/Companion-Android/pull/37
 [#40]: https://github.com/kokannadian-killa/Companion-Android/pull/40
@@ -373,3 +393,15 @@ These are in the range but change nothing in the app a tester can see:
 [#150]: https://github.com/kokannadian-killa/Companion-Android/pull/150
 [#151]: https://github.com/kokannadian-killa/Companion-Android/pull/151
 [#152]: https://github.com/kokannadian-killa/Companion-Android/pull/152
+[#153]: https://github.com/kokannadian-killa/Companion-Android/pull/153
+[#154]: https://github.com/kokannadian-killa/Companion-Android/pull/154
+[#155]: https://github.com/kokannadian-killa/Companion-Android/pull/155
+[#156]: https://github.com/kokannadian-killa/Companion-Android/pull/156
+[#157]: https://github.com/kokannadian-killa/Companion-Android/pull/157
+[#158]: https://github.com/kokannadian-killa/Companion-Android/pull/158
+[#159]: https://github.com/kokannadian-killa/Companion-Android/pull/159
+[#160]: https://github.com/kokannadian-killa/Companion-Android/pull/160
+[#161]: https://github.com/kokannadian-killa/Companion-Android/pull/161
+[#162]: https://github.com/kokannadian-killa/Companion-Android/pull/162
+[#163]: https://github.com/kokannadian-killa/Companion-Android/pull/163
+[#164]: https://github.com/kokannadian-killa/Companion-Android/pull/164

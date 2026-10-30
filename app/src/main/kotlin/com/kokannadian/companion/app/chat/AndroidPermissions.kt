@@ -2,6 +2,7 @@ package com.kokannadian.companion.app.chat
 
 import android.Manifest
 import android.app.AlarmManager
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -32,16 +33,20 @@ sealed interface PermissionRoute {
     /** Notifications switched off in Settings (any API level): open this app's notification settings. */
     data object NotificationSettings : PermissionRoute
 
+    /** Only the Reminders channel is switched off: open that channel's settings (then app notifications, app details). */
+    data object ChannelNotificationSettings : PermissionRoute
+
     companion object {
         fun forPermission(
             permission: String,
             sdkInt: Int,
             isGranted: (String) -> Boolean,
             canScheduleExact: () -> Boolean,
-            notificationsOn: () -> Boolean = { true },
+            notificationsOn: () -> Boolean,
         ): PermissionRoute =
             when (permission) {
                 CompanionPermission.NOTIFICATION_SETTINGS -> if (notificationsOn()) AlreadyGranted else NotificationSettings
+                CompanionPermission.CHANNEL_NOTIFICATION_SETTINGS -> if (notificationsOn()) AlreadyGranted else ChannelNotificationSettings
                 Manifest.permission.SCHEDULE_EXACT_ALARM, "android.permission.USE_EXACT_ALARM" ->
                     if (sdkInt < Build.VERSION_CODES.S || canScheduleExact()) AlreadyGranted else ExactAlarmSettings
                 Manifest.permission.POST_NOTIFICATIONS ->
@@ -76,6 +81,63 @@ fun notificationsOn(context: Context): Boolean = PermissionStatusHelper.from(con
 /** This app's notification settings (API 26+, minSdk): the app switch and its channels. */
 fun appNotificationSettingsIntent(context: Context): Intent =
     Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+
+/** The Reminders channel's own settings page (API 26+). */
+fun remindersChannelSettingsIntent(context: Context): Intent =
+    Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+        .putExtra(Settings.EXTRA_CHANNEL_ID, CompanionPermission.REMINDERS_CHANNEL_ID)
+
+/** This app's details page: the last fallback when a notification settings screen doesn't exist on the device. */
+fun appDetailsSettingsIntent(context: Context): Intent =
+    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri())
+
+/** What the card's Open settings button tries, in order, for [route]; empty for routes that don't open notification settings. */
+fun notificationSettingsIntents(
+    context: Context,
+    route: PermissionRoute,
+): List<Intent> =
+    when (route) {
+        PermissionRoute.NotificationSettings -> listOf(appNotificationSettingsIntent(context), appDetailsSettingsIntent(context))
+        PermissionRoute.ChannelNotificationSettings ->
+            listOf(
+                remindersChannelSettingsIntent(context),
+                appNotificationSettingsIntent(context),
+                appDetailsSettingsIntent(context),
+            )
+        else -> emptyList()
+    }
+
+/**
+ * Launches the first of [intents] that the device can open (ActivityNotFoundException or SecurityException moves on
+ * to the next, like ActivityPermissionRequester). Returns false if none could be opened.
+ */
+fun launchFirst(
+    intents: List<Intent>,
+    launch: (Intent) -> Unit,
+): Boolean =
+    intents.any { intent ->
+        try {
+            launch(intent)
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        } catch (_: SecurityException) {
+            false
+        }
+    }
+
+/**
+ * The chat card's Open settings for a notification route: launches the first screen that opens; if none does, calls
+ * [onNothingOpened] once (the chat says SETTINGS_COULDNT_OPEN, error `settings_unavailable`, and nothing retries).
+ */
+fun openNotificationSettings(
+    intents: List<Intent>,
+    launch: (Intent) -> Unit,
+    onNothingOpened: () -> Unit,
+) {
+    if (!launchFirst(intents, launch)) onNothingOpened()
+}
 
 /** Exact-alarm special access page (API 31+); app details as a fallback (the route is only used on 31+). */
 fun exactAlarmSettingsIntent(context: Context): Intent {

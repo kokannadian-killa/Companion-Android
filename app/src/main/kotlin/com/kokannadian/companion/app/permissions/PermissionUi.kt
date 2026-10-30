@@ -102,8 +102,12 @@ fun PermissionStepCard(
                 )
             } else {
                 if (isNotif && opensSettings) {
+                    val channelOnly = (requester as? PermissionRequestHints)?.remindersChannelOnlyOff() == true
                     Text(
-                        PermissionCopy.fill(PermissionCopy.NOTIF_BLOCKED_HINT, app),
+                        PermissionCopy.fill(
+                            if (channelOnly) PermissionCopy.NOTIF_CHANNEL_BLOCKED_HINT else PermissionCopy.NOTIF_BLOCKED_HINT,
+                            app,
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                         textAlign = TextAlign.Center,
@@ -206,6 +210,6 @@ internal fun stateText(
         PermissionStatus.GRANTED -> PermissionCopy.STATE_ON
         PermissionStatus.NOT_REQUIRED -> PermissionCopy.STATE_NOT_NEEDED
         PermissionStatus.UNKNOWN -> PermissionCopy.STATE_UNKNOWN
-        PermissionStatus.DENIED ->
+        PermissionStatus.DENIED, PermissionStatus.SETTINGS_UNAVAILABLE ->
             if (permission == CompanionPermission.NOTIFICATIONS) PermissionCopy.STATE_NOTIF_OFF else PermissionCopy.STATE_EXACT_OFF
     }

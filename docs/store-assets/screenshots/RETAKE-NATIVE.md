@@ -22,10 +22,11 @@ unless chat-native changes its lines.
    `SafetyAgeFrameTest` and the model-copy cases in `OnboardingFlirtingLineTest` use the same release copy.
 2. **Frame 05 needs the calendar copy.** Actions' calendar rewording ("open your calendar with … filled in", never
    "add") landed on `main` with PR #119 (merge `75d05c4`; `CalendarCopyTest`). This branch includes it, so 05 is no
-   longer blocked. Retake 05 from a commit at or after `75d05c4`. The post-approval success lines in
-   `PersonaLines.kt:63-66` still say "Added … to your calendar" (KNOWN-ISSUES K18). **Frame 05 stops at the approval card**
-   (no Allow tap), so those lines can't be in the shot. #126 has landed and reworked the success lines (`ToolOutcome`:
-   "opened" vs "done"). Before a 05 variant goes past Allow, re-check them on `main`.
+   longer blocked. Retake 05 from a commit at or after `75d05c4`. The post-approval success lines were fixed by #126
+   (merge `f599e3f`; [K18](../../qa/KNOWN-ISSUES.md#k18) closed): they're keyed to `ToolOutcome.OPENED_FOR_YOU`
+   (`PersonaLines.kt:98-111`) and say "I opened your calendar with "…" … filled in. It's ready for you to save: tap Save
+   to keep it.", never "added". **Frame 05 stops at the approval card** (no Allow tap), so those lines aren't in the shot.
+   Before a 05 variant goes past Allow, re-check them on `main`.
 3. **Clean tree at the commit you'll ship.** The chat footer (frames 02 and 05) is the real
    `BuildInfo.aboutLine(BuildConfig.VERSION_NAME, BuildConfig.BUILD_TIME)`, for example `Companion 0.0.1+abc1234 · built 2026-… UTC`.
    `VERSION_NAME` is `<base>+<sha>` and gains `-dirty` with uncommitted tracked changes (`app/build.gradle.kts:35-39`).
@@ -58,6 +59,8 @@ flock /workspace/companion/.verify.lock env STORE_CAPTURES_OUT="$CAP" ./gradlew 
 - **Task name:** use `:app:testPlayDebugUnitTest` (or `testPlayReleaseUnitTest`, see the footer caveat). The README's
   `:app:testDebugUnitTest` matches both the `play` and `direct` flavors.
 - `verify-init.gradle` comes from a `scripts/verify.sh` run with `VERIFY_BUILD_ROOT=$BR`. Run verify once first.
+- **No `--rerun` needed:** `app/build.gradle.kts` declares `STORE_CAPTURES_OUT` as a test input, and while it's set
+  the Test task is never up to date and skips the build cache, so the frames are always rendered fresh.
 
 | Frame | Test | Writes (`$CAP`) | `make_store_captures.py` maps to |
 |---|---|---|---|
