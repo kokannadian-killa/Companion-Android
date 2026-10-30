@@ -1,6 +1,6 @@
 # Play Data safety form: answers
 
-Status: **DRAFT**, 2026-10-29, based on `main` @ `e75ca0b` and the merged manifest (see PRIVACY.md Part A).
+Status: **DRAFT**, 2026-10-29. First based on `main` @ `e75ca0b`; audio row updated for `a40f76c` (PR #26); **re-checked against `main` @ `5ded447` (PR #21 `:actions`) and the rebuilt merged release manifest** (see PRIVACY.md Part A, A.6). **Result of the re-check: no answer changes from "not collected" to "collected".** The new data stays on the device.
 
 Sources:
 - [Provide information for Google Play's Data safety section (answer/10787469)](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en) ("DS help" below)
@@ -26,10 +26,10 @@ Labels:
 
 | | **Form A: current build** (echo chat, no download, no voice, no reports) | **Form B: v1 release** (model download, push-to-talk, emailed reports) |
 |---|---|---|
-| When | Only if an internal or closed test track ships `e75ca0b` as-is | Production submission |
+| When | Only if an internal or closed test track ships the current `main` (`5ded447`) as-is | Production submission |
 | Collects or shares required data types? | **No** | **Yes**: one optional type, for emailed reports only (§3) |
 
-Form A is straightforward. The app transmits nothing: no network call is reachable, and `RECORD_AUDIO` is never requested. Answer **"No"** to the first question; the encryption and deletion questions are then skipped. The rest of this file is **Form B**.
+Form A is straightforward. The app transmits nothing: no network call is reachable, and `RECORD_AUDIO` is never requested. Re-checked at `5ded447`: PR #21 adds no network code; its only reachable piece is the after-boot re-arm of an empty reminder file and two on-device preference flags. Answer **"No"** to the first question; the encryption and deletion questions are then skipped. The rest of this file is **Form B**.
 
 ## 2. Form B: "Data collection and security"
 
@@ -48,16 +48,30 @@ Form A is straightforward. The app transmits nothing: no network call is reachab
 | **App activity › Other user-generated content** | **Yes**, *only via emailed reports* (cautious) | No | The user's free-text note on a report. You could fold it into "Other in-app messages" instead; pick one and keep it consistent with the privacy policy §3. **[UNVERIFIED which label reviewers expect]** |
 | **Personal info › Email address** | **Yes**, *only via emailed reports* **[UNVERIFIED]** | No | The sender's address arrives with the email. Strictly, our app doesn't transmit it (the mail app does), but we do receive and keep it. Cautious answer: Yes, optional. |
 | **App info and performance › Diagnostics / Other app performance data** | **Yes**, *only via emailed reports* (if the report includes app and model version) | No | REPORTING.md §3 includes app version, model id and safety outcome. If only version strings are sent, this could be argued as not user data **[UNVERIFIED]**. Cautious: Yes, optional. |
-| **Audio › Voice or sound recordings** | **No** | No | Push-to-talk audio goes to the on-device recognizer. With the **system-recognizer fallback**, audio may leave the device, but it's sent by the system speech service (not our app or an SDK in our app) under that provider's terms. Our code never receives or sends raw audio. **[UNVERIFIED]**: if Ko wants zero ambiguity, set `allowSystemFallback = false` (VOICE.md Q3). |
+| **Audio › Voice or sound recordings** | **No** | No | **Updated for PR #26 (`a40f76c`).** By default, push-to-talk audio goes **only** to the on-device recognizer and never leaves the device. Only if the user turns on **"Allow online speech recognition"** (`VoiceSettings.allowOnlineRecognition`, DataStore key `allow_online_recognition`, **off by default**) can the system speech service be used, and then only when there's no on-device recognizer or it lacks the language. In that case audio may leave the device, but it's sent by the system speech service (not our app or an SDK in our app) under that provider's terms, after an on-screen disclosure. Our code never receives or sends raw audio. **[UNVERIFIED]** whether Play would treat the opt-in route as collection; the default build sends nothing. |
 | **Messages › Other in-app messages** (normal chatting) | **No** | No | On-device inference only. Not transmitted. |
 | **Location › Approximate** (via IP at the download host) | **No** **[UNVERIFIED]** | No | Our app doesn't collect or use the IP. The download host sees it as part of any HTTPS connection, and we never infer location. See §5. |
 | **Device or other IDs** | **No** | No | No IMEI, Android ID, advertising ID or install ID is read or sent. The User-Agent (Android version and model) isn't an identifier in Play's definition **[UNVERIFIED]**. |
 | **App info and performance › Crash logs** | **No** | No | No crash reporter SDK. |
-| **App activity › App interactions / In-app search history / Installed apps** | **No** | No | No analytics. `<queries>` only covers speech/TTS services; we don't list installed apps. |
+| **App activity › App interactions / In-app search history** | **No** | No | No analytics. |
+| **App activity › Installed apps** | **No** | No | **Changed reasoning (PR #21):** `open_app` now reads the list of launcher apps (`<queries>` MAIN/LAUNCHER, not `QUERY_ALL_PACKAGES`) to match a name. It's used in memory on the device and never sent, so under "only processed locally … does not need to be disclosed" it isn't collected. |
+| **App activity › Other user-generated content** (reminder text, notes) | **No** | No | **New (PR #21).** Stored only in app-private files (`companion_reminders.json`, `companion_notes.json`) and never transmitted. On-device only → not collected. (The "Yes" row above is only for notes inside **emailed reports**.) |
 | **Personal info › Name, User IDs, Phone, Address, etc.** | **No** | No | No account. |
 | **Financial info** | **No** | No | Play Billing (if used) is Google's; licensing is not implemented yet **[FUTURE]**. |
 | **Health and fitness, Contacts, Photos and videos, Files and docs, Web browsing** | **No** | No | Not accessed. |
-| **Calendar › Calendar events** | **No** **[FUTURE]** | No | `:actions` calendar is a stub. When it ships it'll stay on-device (CalendarContract), so it still needs no entry unless transmitted. |
+| **Calendar › Calendar events** | **No** | No | **Updated (PR #21):** `add_calendar_event` doesn't read or write the calendar itself; there's no calendar permission. It opens the calendar app's insert screen (`ACTION_INSERT`) pre-filled, and the user saves it. That's an on-device hand-off the user asked for (see §3a). |
+
+### 3a. On-device hand-offs to other apps (PR #21)
+
+DS help counts *"On-device transfer to another app"* as sharing, but exempts transfers *"based on a specific user-initiated action, where the user reasonably expects the data to be shared"*. Each hand-off below happens only because the user asked for that exact action, and goes only to the app that does it:
+
+| Hand-off | Data passed | Answer |
+|---|---|---|
+| `set_alarm` / `start_timer` → clock app (`AlarmClock` intents) | Time or duration, optional label | **Not sharing** (user-initiated, expected) |
+| `add_calendar_event` → calendar app (`ACTION_INSERT`) | Title, times, optional details | **Not sharing** (user-initiated, expected; the user saves it there) |
+| `open_app` → the named app, or a Play Store search if it isn't installed | The app's package (launch), or the search term | **Not sharing** (user-initiated, expected) **[UNVERIFIED: the browser fallback sends the term to play.google.com; it's the user's own search, run by Google]** |
+
+Reminder notifications are posted by the app itself through Android's notification system. That's not a transfer to another app.
 
 ## 4. Form B: "Data usage and handling" (for each **Yes** type above)
 
@@ -77,17 +91,30 @@ Form A is straightforward. The app transmits nothing: no network call is reachab
 - If a reviewer disagrees, the fallback is to declare **Location › Approximate location: Shared, optional, App functionality, ephemeral**.
 - Hosting the model ourselves wouldn't change this.
 
+## 5a. Permissions added by PR #21
+
+Per DS help, *"You do not need to declare collection or sharing unless data is actually collected and/or shared."* None of the four new permissions transmits data:
+- `POST_NOTIFICATIONS`: shows reminder text on the device.
+- `SCHEDULE_EXACT_ALARM`: timing only. (`USE_EXACT_ALARM` is **not** declared; see PRIVACY.md A.6 for the Play policy check.)
+- `RECEIVE_BOOT_COMPLETED`: re-arms local reminders after a reboot.
+- `SET_ALARM`: hand-off to the clock app.
+
+So **no Data safety change**. They still have to be justified under Play's permissions policy, and the privacy policy §5 now explains each one.
+
 ## 6. Things that would change these answers
 
 - Adding any SDK (analytics, crash reporting, ads, Firebase, Play Integrity, etc.), a direct HTTPS report submit (REPORTING.md §1 fallback), cloud STT or TTS of our own, or accounts.
-- Turning on the system-recognizer fallback vs. on-device only: no form change under our reading, but it does change privacy policy §1.
+- Changing the "Allow online speech recognition" default (`allow_online_recognition`) to on, or removing the setting: no form change under our reading, but it does change privacy policy §1.
 - Changing report contents (REPORTING.md §3). Keep §3 of this file in sync.
+- Syncing or backing up reminders or notes to any server (including adding cloud backup), sending the installed-apps list to a server, or using a cloud model that receives reminder or note text.
 
 ## 7. Uncertain items (summary)
 
 1. **Emailed reports as "collected":** this is the cautious reading (REPORTING.md §10.3). The strict reading is "No data collected". Ko decides (REPORTING.md decision 4).
 2. **Encryption-in-transit badge** for email: depends on the mail providers. Recommend **No** unless confirmed.
 3. **Email address** and **app-version diagnostics** inside reports: declared cautiously.
-4. **System STT fallback audio:** not declared, because it's sent by a system service rather than our app or its SDKs.
+4. **Opt-in online speech recognition audio** ("Allow online speech recognition", off by default): not declared, because it's sent by a system service rather than our app or its SDKs, and only after the user opts in.
 5. **IP and User-Agent at the download host:** not declared (§5).
 6. `RECORD_AUDIO` and `INTERNET` are declared but unused in the current build. That's fine for Data safety ("permission but does not actually collect"), but Play's permissions policy expects permissions to be used. Wire push-to-talk or drop the permission before production.
+7. **On-device hand-offs** (clock, calendar, Play Store): treated as user-initiated, not sharing (§3a).
+8. **Unused permissions, PR #21:** `POST_NOTIFICATIONS` and `SCHEDULE_EXACT_ALARM` are declared, but nothing requests them yet (`StubPermissionRequester`). Wire them up before production (PRIVACY.md Part C, fix 4).

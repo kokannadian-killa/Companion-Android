@@ -33,8 +33,11 @@ class PersonaLinesSafetyTest {
             add(lines.success(tool, a, v, flirty = true)); add(lines.success(tool, a, v, flirty = false))
             add(lines.failure(tool, "Something broke", v))
         }
-        add(lines.confirmPrompt(ToolNames.ADD_CALENDAR_EVENT, args.getValue(ToolNames.ADD_CALENDAR_EVENT)))
+        for ((tool, a) in args) add(lines.confirmPrompt(tool, a))
+        add(lines.confirmPrompt("mystery_tool", "{}"))
         for (v in 0 until 4) add(lines.cancelled(v))
+        for (v in 0 until 4) add(lines.notDoneYet(v))
+        for (v in 0 until 4) add(lines.toolCallFailed(v))
         listOf("android.permission.POST_NOTIFICATIONS", "android.permission.WRITE_CALENDAR", "android.permission.SCHEDULE_EXACT_ALARM", "x.y")
             .forEach { add(lines.permissionPrompt(it)) }
         add(lines.permissionDenied())
@@ -57,6 +60,28 @@ class PersonaLinesSafetyTest {
         val p = lines.confirmPrompt(ToolNames.ADD_CALENDAR_EVENT, args.getValue(ToolNames.ADD_CALENDAR_EVENT))
         assertEquals(SafetyVerdict.Allow, safety.review("add dentist to my calendar tomorrow at 3pm", p))
         assertTrue(p, p.contains("Dentist") && p.contains("?"))
+    }
+
+    /** Only success lines (picked from an ok ToolResult) may read as "it happened". */
+    @Test fun onlySuccessLinesClaimAnActionHappened() {
+        val success = buildSet {
+            for ((tool, a) in args) for (v in 0 until 6) { add(lines.success(tool, a, v, true)); add(lines.success(tool, a, v, false)) }
+        }
+        for (l in allLines() - success) assertFalse("claims done: $l", com.kokannadian.companion.chat.ActionClaims.claimsDone(l))
+        for ((tool, a) in args) {
+            if (tool == ToolNames.OPEN_APP) continue // "Opening Spotify." is present tense, fine either way
+            for (v in 0 until 2) {
+                val l = lines.success(tool, a, v, flirty = false)
+                assertTrue("success not detected: $l", com.kokannadian.companion.chat.ActionClaims.claimsDone(l))
+            }
+        }
+    }
+
+    @Test fun everyApprovalPromptIsAQuestionWithTapAllow() {
+        for ((tool, a) in args) {
+            val p = lines.confirmPrompt(tool, a)
+            assertTrue(p, p.startsWith("Want me to") && p.contains("?") && p.contains("Tap Allow"))
+        }
     }
 
     @Test fun plainPoolHasNoFlirtMarkers() {

@@ -1,10 +1,14 @@
 package com.kokannadian.companion.app.onboarding
 
+import com.kokannadian.companion.chat.PersonaPrompt
 import com.kokannadian.companion.core.avatar.AvatarState
 import com.kokannadian.companion.core.permissions.CompanionPermission
 
-/** Working name only; the store name is still to be decided by Ko. */
+/** Working *store/app* name only (still to be decided by Ko). The companion herself is [COMPANION_DEFAULT_NAME]. */
 const val APP_NAME = "Companion"
+
+/** Default companion name ("Maya"); the user can rename her in Settings. */
+const val COMPANION_DEFAULT_NAME = PersonaPrompt.DEFAULT_COMPANION_NAME
 
 data class Capability(val emoji: String, val label: String)
 
@@ -15,9 +19,12 @@ data class PermissionExplainer(val permission: CompanionPermission, val title: S
  * Copy is placeholder English; move it to strings.xml when localization starts.
  */
 sealed class OnboardingPage(val pose: AvatarState, val title: String, val body: String) {
+    /** Title with the user's chosen companion name (only the Hello page mentions it). */
+    fun titleFor(companionName: String): String = if (this is Hello) "Hi, I'm $companionName!" else title
+
     data object Hello : OnboardingPage(
         AvatarState.WAVE,
-        "Hi, I'm $APP_NAME!",
+        "Hi, I'm $COMPANION_DEFAULT_NAME!",
         "I'm here to chat, keep you company, and help with the little things in your day.",
     )
 
@@ -30,7 +37,7 @@ sealed class OnboardingPage(val pose: AvatarState, val title: String, val body: 
             Capability("⏰", "Set reminders"),
             Capability("🔔", "Set alarms"),
             Capability("⏱️", "Start timers"),
-            Capability("📅", "Check and add calendar events"),
+            Capability("📅", "Add events to your calendar"),
             Capability("📝", "Take notes"),
             Capability("📱", "Open your apps"),
         )

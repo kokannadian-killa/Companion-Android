@@ -17,7 +17,10 @@ import com.kokannadian.companion.actions.reminders.ExactAccessWatcher
 import com.kokannadian.companion.actions.reminders.JsonFileReminderStore
 import com.kokannadian.companion.actions.reminders.ReminderEngine
 import com.kokannadian.companion.actions.tools.AddCalendarEventTool
+import com.kokannadian.companion.actions.tools.CancelReminderTool
 import com.kokannadian.companion.actions.tools.CreateNoteTool
+import com.kokannadian.companion.actions.tools.ListNotesTool
+import com.kokannadian.companion.actions.tools.ListRemindersTool
 import com.kokannadian.companion.actions.tools.OpenAppTool
 import com.kokannadian.companion.actions.tools.SetAlarmTool
 import com.kokannadian.companion.actions.tools.SetReminderTool
@@ -53,6 +56,9 @@ class ActionsGraph(
             AddCalendarEventTool(launcher, clock),
             CreateNoteTool(notes, clock),
             OpenAppTool(apps, launcher),
+            ListNotesTool(notes),
+            ListRemindersTool(reminderEngine),
+            CancelReminderTool(reminderEngine),
         )
     }
 

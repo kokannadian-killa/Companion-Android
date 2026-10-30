@@ -1,8 +1,10 @@
 # Play Store screenshot frames (1080x1920) composed from shipped sprite frames and theme colors.
+# Captions follow docs/LISTING.md section 1.7.
 # Mock UI, not device captures. Captions are placeholder copy and carry no app name.
-import math
+import math, os
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
-R='/workspace/companion/wt-play'; S=f'{R}/avatar/src/main/assets/sprites'
+# Repo root is two levels up from this script, so it renders into whichever checkout or worktree it lives in.
+R=os.path.abspath(os.path.join(os.path.dirname(__file__),'..','..')); S=f'{R}/avatar/src/main/assets/sprites'
 G='/usr/share/fonts/truetype/sand-box/google/Poppins/'
 def F(w,s): return ImageFont.truetype(G+f'Poppins-{w}.ttf',s)
 LIGHT=dict(bg=(255,249,242),on=(30,26,36),var=(74,68,83),pri=(107,79,168),onpri=(255,255,255),her=(233,221,255),onher=(36,16,79),me=(198,240,226),onme=(0,56,45),field=(236,228,240),outline=(123,116,133))
@@ -53,7 +55,7 @@ def bubble(d,c,y,who,text):
     d.rounded_rectangle(corner,radius=14,fill=c[who])
     for i,l in enumerate(lines): d.text((bx+30,y+18+i*50),l,font=f,fill=c['on'+who])
     return y+bh+24
-def chat_screen(c,pose,fi,msgs,card=None):
+def chat_screen(c,pose,fi,msgs,card=None,approval=None):
     scr,d=phone(c)
     av=frame(pose,fi).resize((330,440),Image.LANCZOS); scr.alpha_composite(av,((PW-330)//2,90))
     y=560
@@ -63,9 +65,31 @@ def chat_screen(c,pose,fi,msgs,card=None):
         d.ellipse((66,y+45,146,y+125),fill=c['pri']); d.line([(86,y+86),(100,y+102),(126,y+68)],fill=c['onpri'],width=8,joint='curve')
         d.text((176,y+30),card[0],font=F('SemiBold',38),fill=c['onher']); d.text((176,y+86),card[1],font=F('Regular',32),fill=c['onher'])
         y+=194
+    if approval: y=approval_card(d,c,y,*approval)
     d.rounded_rectangle((36,PH-150,PW-170,PH-60),radius=45,fill=c['field']); d.text((76,PH-128),'Say something',font=F('Regular',34),fill=c['outline'])
     d.rounded_rectangle((PW-150,PH-150,PW-36,PH-60),radius=45,fill=c['pri']); d.text((PW-128,PH-128),'Send',font=F('Medium',32),fill=c['onpri'])
     return scr
+def approval_card(d,c,y,title,detail,note,deny,allow):
+    """In-chat approval card (core ApprovalRequest): title, details, the "Maya wants to: <approvalSummary>" line, Deny-style and Allow buttons."""
+    x0,x1=36,PW-36; nf=F('Regular',30); nl=wrap(d,note,nf,x1-x0-72); h=290+len(nl)*42
+    d.rounded_rectangle((x0,y,x1,y+h),radius=36,fill=c['her'],outline=c['outline'],width=2)
+    # calendar glyph
+    gx,gy=72,y+40
+    d.rounded_rectangle((gx,gy,gx+76,gy+76),radius=16,fill=c['pri'])
+    d.rectangle((gx,gy+22,gx+76,gy+26),fill=c['onpri'])
+    for k in range(3):
+        for r in range(2): d.rounded_rectangle((gx+12+k*20,gy+36+r*18,gx+24+k*20,gy+46+r*18),radius=3,fill=c['onpri'])
+    d.text((176,y+34),title,font=F('SemiBold',40),fill=c['onher'])
+    d.text((176,y+92),detail,font=F('Regular',34),fill=c['onher'])
+    for i,ln in enumerate(nl): d.text((72,y+150+i*42),ln,font=nf,fill=c['onher'])
+    by=y+h-110; bh=80; f=F('Medium',34)
+    aw=d.textlength(allow,font=f)+90; dw=d.textlength(deny,font=f)+70
+    ax=x1-36-aw; dx=ax-24-dw
+    d.rounded_rectangle((dx,by,dx+dw,by+bh),radius=40,outline=c['outline'],width=3)
+    d.text((dx+(dw-d.textlength(deny,font=f))/2,by+18),deny,font=f,fill=c['pri'])
+    d.rounded_rectangle((ax,by,ax+aw,by+bh),radius=40,fill=c['pri'])
+    d.text((ax+(aw-d.textlength(allow,font=f))/2,by+18),allow,font=f,fill=c['onpri'])
+    return y+h+24
 def onboarding_screen(c):
     scr,d=phone(c); d.text((PW-110,80),'Skip',font=F('Medium',34),fill=c['pri'])
     av=frame('wave',1).resize((480,640),Image.LANCZOS); scr.alpha_composite(av,((PW-480)//2,130))
@@ -87,11 +111,12 @@ def abilities_screen(c):
         d.rounded_rectangle((60,y,PW-60,y+96),radius=30,fill=c['her']); d.ellipse((90,y+33,120,y+63),fill=c['pri']); d.text((150,y+24),lab,font=F('Regular',38),fill=c['onher']); y+=116
     return scr
 shots=[
- ('01-chat.png','Chat with a friendly companion',lambda: chat_screen(LIGHT,'talk',2,[('her','Hey! How was your day?'),('me','Long, but good. Lots of meetings.'),('her','Sounds busy! Want me to keep track of anything for tomorrow?')])),
- ('02-reminder.png','Reminders by just asking',lambda: chat_screen(LIGHT,'celebrate',2,[('me','Remind me to call Mom at 6pm'),('her',"Done! I'll remind you at 6:00 PM.")],card=('Reminder set','Call Mom · Today, 6:00 PM'))),
- ('03-abilities.png','Alarms, timers, notes and more',lambda: abilities_screen(LIGHT)),
- ('04-onboarding.png','Say hi and get started in seconds',lambda: onboarding_screen(LIGHT)),
- ('05-dark.png','Easy on the eyes at night',lambda: chat_screen(DARK,'think',8,[('me','What do I have tomorrow morning?'),('her','Let me check your calendar...')])),
+ ('01-chat.png','Chat about your day, right on your phone',lambda: chat_screen(LIGHT,'talk',2,[('her','Hey! How was your day?'),('me','Long, but good. Lots of meetings.'),('her','Sounds busy! Want me to keep track of anything for tomorrow?')])),
+ ('02-reminder.png','Ask for a reminder in your own words',lambda: chat_screen(LIGHT,'celebrate',2,[('me','Remind me to call Mom at 6pm'),('her',"Done! I'll remind you at 6:00 PM.")],card=('Reminder set','Call Mom · Today, 6:00 PM'))),
+ ('03-abilities.png','Reminders, alarms, timers, notes and more',lambda: abilities_screen(LIGHT)),
+ ('04-onboarding.png','Say hi to your new little companion',lambda: onboarding_screen(LIGHT)),
+ ('05-dark.png','A cozy dark theme for late-night chats',lambda: chat_screen(DARK,'think',8,[('me','Add dentist on Friday at 3pm to my calendar'),('her','Sure, I can add that for you!')],
+   approval=('Add calendar event?','Dentist · Fri, 3:00 PM','Maya wants to: add "Dentist" to your calendar at 3:00 PM on Fri, Oct 30','Not now','Allow'))),
 ]
 for fn,cap,mk in shots:
     img=backdrop(); caption(img,cap); place(img,mk()); img.convert('RGB').save(f'{R}/design/store/{fn}',optimize=True)
@@ -99,4 +124,4 @@ for fn,cap,mk in shots:
 th=[Image.open(f'{R}/design/store/{fn}').resize((270,480),Image.LANCZOS) for fn,_,_ in shots]
 cs=Image.new('RGB',(270*len(th)+10*(len(th)+1),500),(120,120,120))
 for i,t in enumerate(th): cs.paste(t,(10+i*280,10))
-cs.save('/workspace/companion/store-contact.jpg',quality=88)
+cs.save(f'{R}/design/previews/store-screens-contact.jpg',quality=88)
