@@ -205,6 +205,7 @@ fun ChatScreen(vm: ChatViewModel) {
             vm::retryModelLoad,
             vm::dismissModelPrompt,
             vm::showModelPrompt,
+            vm::cancelModelDownload,
         )
         chatVoice?.let { MicNotice(it) }
         Row(verticalAlignment = Alignment.CenterVertically) {
