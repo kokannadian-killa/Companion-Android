@@ -1,0 +1,147 @@
+package com.kokannadian.companion.voice.settings
+
+import com.kokannadian.companion.voice.TtsVoice
+import com.kokannadian.companion.voice.VoiceController
+import com.kokannadian.companion.voice.VoiceSettings
+import com.kokannadian.companion.voice.VoiceSettingsRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+/** Where the mic permission stands, for the explainer card. */
+enum class MicPermissionStatus {
+    GRANTED,
+
+    /** Never asked, or the system will still show the prompt: show "Allow microphone". */
+    CAN_REQUEST,
+
+    /** Denied with "don't ask again" (or denied twice): only App settings can grant it. */
+    PERMANENTLY_DENIED,
+}
+
+/**
+ * Android only tells us "permanently denied" indirectly: we asked before, it isn't granted, and the system no
+ * longer wants a rationale shown (shouldShowRequestPermissionRationale == false).
+ */
+fun micPermissionStatus(
+    granted: Boolean,
+    requestedBefore: Boolean,
+    shouldShowRationale: Boolean,
+): MicPermissionStatus =
+    when {
+        granted -> MicPermissionStatus.GRANTED
+        !requestedBefore || shouldShowRationale -> MicPermissionStatus.CAN_REQUEST
+        else -> MicPermissionStatus.PERMANENTLY_DENIED
+    }
+
+data class VoiceSettingsUiState(
+    val settings: VoiceSettings = VoiceSettings(),
+    /** Installed system voices; the picker adds a "System default" entry (voiceName == null) on top. */
+    val voices: List<TtsVoice> = emptyList(),
+    val canSpeak: Boolean = false,
+    val canListen: Boolean = false,
+    val mic: MicPermissionStatus = MicPermissionStatus.CAN_REQUEST,
+    val previewing: Boolean = false,
+) {
+    /** Label of the selected voice, falling back to default if the saved voice was uninstalled. */
+    val selectedVoice: TtsVoice? get() = voices.firstOrNull { it.name == settings.voiceName }
+}
+
+/**
+ * State holder behind [VoiceSettingsSection]. Writes go to [repository] (DataStore); the [voice] controller
+ * follows the repository, so rate, pitch, voice and "speak replies" apply to the live speaker.
+ *
+ * [hasMicPermission] reads the real permission; the screen passes shouldShowRequestPermissionRationale
+ * into [refreshMicPermission] / [onMicPermissionResult], which only an Activity can answer.
+ */
+class VoiceSettingsStateHolder(
+    private val repository: VoiceSettingsRepository,
+    private val voice: VoiceController,
+    private val scope: CoroutineScope,
+    private val hasMicPermission: () -> Boolean,
+) {
+    private val voices = MutableStateFlow(voice.availableVoices())
+    private val granted = MutableStateFlow(hasMicPermission())
+    private val rationale = MutableStateFlow(false)
+    private val previewing = MutableStateFlow(false)
+    private var previewJob: Job? = null
+
+    init {
+        voice.bindSettings(repository.settings)
+    }
+
+    val uiState: StateFlow<VoiceSettingsUiState> =
+        combine(repository.settings, voices, granted, rationale, previewing) { s, v, g, r, p ->
+            VoiceSettingsUiState(
+                settings = s,
+                voices = v,
+                canSpeak = voice.canSpeak,
+                canListen = voice.canListen,
+                mic = micPermissionStatus(g, s.micPermissionRequested, r),
+                previewing = p,
+            )
+        }.stateIn(scope, SharingStarted.Eagerly, VoiceSettingsUiState(canSpeak = voice.canSpeak, canListen = voice.canListen))
+
+    fun setSpeakReplies(enabled: Boolean) = write { repository.setSpeakReplies(enabled) }
+
+    /** null = system default voice. */
+    fun selectVoice(name: String?) = write { repository.setVoice(name) }
+
+    fun setSpeechRate(rate: Float) = write { repository.setSpeechRate(rate) }
+
+    fun setPitch(pitch: Float) = write { repository.setPitch(pitch) }
+
+    fun resetToDefaults() = write { repository.resetVoice() }
+
+    /** Re-reads the installed voices (e.g. after the user installs one in system TTS settings). */
+    fun refreshVoices() {
+        voices.value = voice.availableVoices()
+    }
+
+    /** Speaks the preview line with the saved settings; tapping again stops it. */
+    fun togglePreview() {
+        if (previewJob?.isActive == true) {
+            voice.stopSpeaking()
+            previewJob?.cancel()
+            previewing.value = false
+            return
+        }
+        previewJob =
+            scope.launch {
+                previewing.value = true
+                try {
+                    voice.preview()
+                } finally {
+                    previewing.value = false
+                }
+            }
+    }
+
+    /** Call right before launching the system permission prompt. */
+    fun onMicPermissionRequested() = write { repository.markMicPermissionRequested() }
+
+    fun onMicPermissionResult(
+        isGranted: Boolean,
+        shouldShowRationale: Boolean,
+    ) {
+        granted.value = isGranted
+        rationale.value = shouldShowRationale
+        voice.onMicPermissionResultWithoutListening(isGranted)
+    }
+
+    /** Call when the screen (re)appears, e.g. back from App settings. */
+    fun refreshMicPermission(shouldShowRationale: Boolean) {
+        granted.value = hasMicPermission()
+        rationale.value = shouldShowRationale
+        voice.onMicPermissionResultWithoutListening(granted.value)
+    }
+
+    private fun write(block: suspend () -> Unit) {
+        scope.launch { block() }
+    }
+}

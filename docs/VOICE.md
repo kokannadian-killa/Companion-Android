@@ -77,3 +77,41 @@ No voice cloning of real people (including the Lillith voice) is used or planned
 - Vosk model list: https://alphacephei.com/vosk/models
 - Android: `android.speech.SpeechRecognizer` (`createOnDeviceSpeechRecognizer`, API 31) and
   `android.speech.tts.TextToSpeech` reference docs
+
+## Voice settings (`:voice`, `com.kokannadian.companion.voice.settings`)
+
+`VoiceSettingsSection(state)` is a Compose section any settings screen can host. `VoiceSettingsStateHolder` sits
+behind it, and `VoiceSettingsRepository` persists the values in DataStore Preferences (`voice_settings`).
+
+| Setting | Default | Notes |
+|---|---|---|
+| Speak replies | on | `VoiceController.sayReply()` is silent when off; the preview still plays |
+| Voice | System default (`null`) | Installed, offline-capable `TextToSpeech` voices, current language first. A saved voice that has been uninstalled falls back to the default |
+| Speed / pitch | 1.0 | 0.5–2.0, clamped on read and write; saved when the slider is released |
+| Mic permission | — | Explains why the mic is used and offers an "Allow microphone" button. If the user chose "don't ask again", it links to App settings instead (detected from `micPermissionRequested` + `shouldShowRequestPermissionRationale`) |
+
+Wiring (owner of the settings screen):
+```kotlin
+val repo = context.voiceSettingsRepository()
+val voice = VoiceFactory.create(context, scope)
+val settings = VoiceSettingsStateHolder(repo, voice, scope, hasMicPermission = { VoiceFactory.hasMicPermission(context) })
+VoiceSettingsSection(settings)
+```
+The holder calls `voice.bindSettings(repo.settings)`, so changes apply to the live speaker at once. Without the
+settings screen, call `voice.bindSettings(context.voiceSettingsRepository().settings)` yourself.
+
+## Floating overlay API (`OverlayVoice`)
+
+The floating Maya overlay belongs to Android Actions, and `:voice` does not build its service.
+`VoiceController` implements `OverlayVoice`, so the overlay can share the app's controller:
+
+| Member | Use |
+|---|---|
+| `startPushToTalk()` | On long-press start. Stops any speech (barge-in) and opens the mic. Ignored if already listening or no recognizer |
+| `stopPushToTalk()` | On long-press end. Ends capture; the final text arrives on `transcripts` |
+| `cancelPushToTalk()` | Finger slid off: drop the session, no transcript |
+| `avatarVoiceState: StateFlow<AvatarVoiceState>` | `IDLE` / `LISTENING` (mic open) / `TALKING` (reply being spoken). Listening wins over talking |
+| `micState` | `NEEDS_PERMISSION`: a service can't show the permission prompt, so open the app's Voice settings instead. `UNAVAILABLE`: hide the mic affordance |
+| `transcripts` | One finished, non-blank transcript per press |
+
+Call it from the main thread. Speaking replies still goes through `VoiceController.sayReply()`.
