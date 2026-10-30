@@ -80,6 +80,10 @@ special FOREGROUND_SERVICE*
 disclosure INTERNET
 "
 
+# Must NEVER be in the manifest, whatever the docs say. The overlay never opens the mic: push-to-talk records only on
+# the app's own foreground screen, so there's no microphone foreground service (docs/qa/overlay-test-plan.md O67).
+FORBIDDEN="FOREGROUND_SERVICE_MICROPHONE"
+
 find_manifest() {
   local d
   for d in merged_manifests packaged_manifests; do
@@ -134,6 +138,19 @@ while read -r full; do
 done <<<"$PERMS"
 TODOS="$(grep -cE 'TODO\(Store\)' "$DOC" || true)"
 echo "Not classified as sensitive (normal/signature, not gated): ${OTHER[*]:-none}"
+
+BANNED=()
+for f in $FORBIDDEN; do
+  if grep -qxE "(android\.permission\.)?$f" <<<"$PERMS"; then BANNED+=("$f"); echo "  FORBIDDEN $f: must not be declared"; fi
+done
+# Same rule for the service attribute (only visible when reading a manifest, not aapt2 permissions).
+if [[ -n "$MANIFEST" ]] && tr '\n' ' ' <"$MANIFEST" | grep -oE 'foregroundServiceType="[^"]*"' | grep -q microphone; then
+  BANNED+=("foregroundServiceType=microphone"); echo "  FORBIDDEN foregroundServiceType=microphone on a service"
+fi
+if [[ ${#BANNED[@]} -gt 0 ]]; then
+  echo "RESULT: ❌ forbidden: \`$(IFS=,; echo "${BANNED[*]}")\` (the overlay must not use a microphone FGS)"
+  exit 1
+fi
 
 if [[ ${#MISSING[@]} -gt 0 ]]; then
   echo "RESULT: ❌ undeclared in DATA_SAFETY.md: \`$(IFS=,; echo "${MISSING[*]}")\` (${#FOUND[@]} ok)"
