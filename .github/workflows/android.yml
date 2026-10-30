@@ -49,6 +49,9 @@ jobs:
       - name: EN docs have no banned phrases (ReleaseCopyCheckTest list + LISTING §1.6 in the public EN docs)
         run: scripts/check-en-copy.sh
 
+      - name: Release notes check self-test (the real check needs the Range sha; this checkout is shallow)
+        run: scripts/check-release-notes.sh --self-test
+
       - name: verify.sh env guard self-test (COMPANION_BUILD_DIR must not reach Gradle)
         run: scripts/verify.sh --self-test
 
