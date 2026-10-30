@@ -1,9 +1,11 @@
 # Next test APK: readiness
 
-QA note, 2026-10-30, refreshed at `cfa3128`. The last test-APK candidate was built at `b7fcf19` (#131) and is now stale. This note covers what
-changed since then on `main` (`cfa3128`), which [TEST_APK](../TEST_APK.md) steps cover each change, and what has to
-merge before a new candidate is worth building for Ko's phone (D6). Nothing was built for this note and nothing was
-published. The full change list is in [RELEASE-NOTES-NEXT](RELEASE-NOTES-NEXT.md).
+QA note, 2026-10-30, refreshed at `b4d52ef`. **The current test APK is the pre-release
+[v0.0.1-5465eeb](https://github.com/kokannadian-killa/Companion-Android/releases/tag/v0.0.1-5465eeb)** (section 4),
+built from `main` @ `5465eeb`; what to run on Ko's phone is in [PHONE-CHECKLIST-5465eeb](PHONE-CHECKLIST-5465eeb.md).
+This note covers what changed since the earlier candidate `b7fcf19` (#131), which [TEST_APK](../TEST_APK.md) steps
+cover each change, and what is still open. Nothing was built for this note. The full change list is in
+[RELEASE-NOTES-NEXT](RELEASE-NOTES-NEXT.md).
 
 ## 1. What changed for users since `b7fcf19`
 
@@ -70,16 +72,27 @@ Still open, **not blocking a test APK** (needed before a public release):
 
 | Work | Owner | State | Head | Conflicts with `main` | What it changes for users | Steps it unblocks |
 |---|---|---|---|---|---|---|
-| [#196](https://github.com/kokannadian-killa/Companion-Android/pull/196) `feature/ai-written-label` (EU-AI-OUTPUT-MARKING-SPEC E1) | Actions, with Persona's EN copy | open | `527698f` | none at `cfa3128` (`git merge-tree`) | Model-written reminders and notes get an AI-written label in **Settings › Reminders & Notes** and on their notification | None is PENDING; QA adds steps next to 24 and 54 when it lands |
+| [#196](https://github.com/kokannadian-killa/Companion-Android/pull/196) `feature/ai-written-label` (EU-AI-OUTPUT-MARKING-SPEC E1) | Actions, with Persona's EN copy | open | `527698f` | none at `b4d52ef` (`git merge-tree`) | Model-written reminders and notes get an AI-written label in **Settings › Reminders & Notes** and on their notification | None is PENDING; QA adds steps next to 24 and 54 when it lands |
 
 ## 4. Building the candidate
 
-The candidate is being built from `main` @ `cfa3128` (Lead, 2026-10-30; re-pinned from `2506457` so it includes #198): first a post-merge verify under the lock,
-then the placeholder candidate (`tools/release-apk.sh`, as for `0cb5b22` and `b7fcf19`). Then, now that #141 has
-lifted the HOLD, the model candidate (`tools/release-apk.sh --native`), only if there are at least 12 GB free. Both
-are signed with the Android Debug certificate (no keystore) and neither is published. Free disk was near 7.5–11 GB
-earlier this afternoon and about 19 GB at 16:55 (UTC−6), above the 12 GB the native build needs, if it
-stays there.
+**Built and published: v0.0.1-5465eeb.** The placeholder candidate was built from `main` @ `5465eeb` (re-pinned from
+`2506457` and `cfa3128`, which both stopped on the memory guard; `cfa3128..5465eeb` is docs only), with
+`tools/release-apk.sh` under the lock on 2026-10-30, 17:28–17:35 (UTC−6). Its post-merge verify passed: 3310 tests
+passed, 0 failed, 23 skipped; Android Lint 0 errors. Companion Lead published it as the pre-release
+[v0.0.1-5465eeb](https://github.com/kokannadian-killa/Companion-Android/releases/tag/v0.0.1-5465eeb) at 17:36
+(UTC−6); QA checked the release with `gh release view` (pre-release, not a draft, target `5465eeb`).
+
+| | |
+|---|---|
+| File | `companion-0.0.1-5465eeb-debug.apk`, 40058245 bytes |
+| sha256 | `58632f7e922f6e3a4256919550c8290fd6d69233e0c5d84506eb70cdd7b88d51` (the release's `.sha256` file and asset digest match) |
+| Version | versionName `0.0.1+5465eeb`, versionCode 1; debuggable, `arm64-v8a` |
+| Signing | Android Debug certificate (`C=US, O=Android, CN=Android Debug`, SHA-256 `96cb9dd9…161898`); no keystore |
+| Build | Placeholder (Echo) build: no on-device model, so the model-only steps are skipped ([PHONE-CHECKLIST-5465eeb](PHONE-CHECKLIST-5465eeb.md)) |
+
+`main` has moved on since: #205 (`b4d52ef`) is docs only, so the APK's app code matches `main`. The model candidate
+(`tools/release-apk.sh --native`) is still to build; it needs the rules below:
 
 - Free disk at least **12 GB** (`companion_disk_ok` alone allows 8 GB) and MemAvailable at least **4 GB**
   (`scripts/verify.sh --mem-check`).
@@ -96,5 +109,5 @@ stays there.
 
 1. **D6 phone model**: which phone and Android version is D6 (DEVICE-MATRIX "D6: adb runbook" still says "Ko to
    confirm")?
-2. **Publishing**: once the candidate is built and checked, should it be published as a pre-release for testers, or
-   only sideloaded on your phone first?
+2. **Publishing**: the `5465eeb` placeholder candidate was published as the pre-release v0.0.1-5465eeb (section 4).
+   For the model candidate: published the same way, or only sideloaded on your phone first?
