@@ -5,6 +5,7 @@ import com.kokannadian.companion.core.voice.SpeechRecognizer
 import com.kokannadian.companion.core.voice.SpeechSynthesizer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -27,7 +28,10 @@ enum class MicState {
     /** RECORD_AUDIO is missing; the screen should request it and call [VoiceController.onMicPermissionResult]. */
     NEEDS_PERMISSION,
 
-    /** No speech recognizer on this device; hide or disable the mic button. */
+    /**
+     * Listening isn't possible: no recognizer, or only an online one and the user hasn't allowed it.
+     * [VoiceController.micUnavailableReason] says which; show its message (typing still works).
+     */
     UNAVAILABLE,
 }
 
@@ -40,7 +44,15 @@ enum class MicState {
  * val mic by voice.micState.collectAsState()
  * IconButton(onClick = voice::toggleMic, enabled = mic != MicState.UNAVAILABLE) { ... }
  * LaunchedEffect(Unit) { voice.transcripts.collect { chat.send(it) } }
+ * // after a reply: voice.sayReply(reply)   (respects the "Speak replies" setting)
  * ```
+ * Settings: `voice.bindSettings(repository.settings)` keeps rate, pitch, voice, "speak replies" and
+ * "allow online speech recognition" in sync.
+ *
+ * Privacy: speech-to-text is on-device only by default. [speechInput] reports which recognizers exist; the online
+ * (system) one is used only when [VoiceSettings.allowOnlineRecognition] is on. Otherwise the mic is
+ * [MicState.UNAVAILABLE] with [micUnavailableReason], and a mic tap emits Maya's explanation on [micNotices].
+ * The floating overlay uses the [OverlayVoice] side of this class.
  */
 class VoiceController(
     private val synthesizer: SpeechSynthesizer,
@@ -51,14 +63,37 @@ class VoiceController(
     /** Whether speech output is usable at all (false when the synthesizer is the no-op fallback). */
     val canSpeak: Boolean = synthesizer !is NoopSpeechSynthesizer,
     private val hasMicPermission: () -> Boolean = { true },
-) : AutoCloseable {
+    /** Recognizers on this device; re-read by [refreshSpeechInput]. The default suits fakes and on-device engines. */
+    private val speechInput: () -> RecognizerAvailability = { RecognizerAvailability.ON_DEVICE_ONLY },
+) : OverlayVoice,
+    AutoCloseable {
+    private val _settings = MutableStateFlow(VoiceSettings())
+
+    /** The settings currently applied to speech output and input. */
+    val settings: StateFlow<VoiceSettings> = _settings.asStateFlow()
+
+    private val _micUnavailableReason = MutableStateFlow(currentUnavailableReason())
+
+    /** Why the mic is [MicState.UNAVAILABLE]; null whenever listening is possible. */
+    override val micUnavailableReason: StateFlow<MicUnavailableReason?> = _micUnavailableReason.asStateFlow()
+
+    private val _micUnavailableMessage = MutableStateFlow(_micUnavailableReason.value?.userMessage)
+
+    /** Maya's line for [micUnavailableReason] (null when the mic works), for chat or the overlay to show. */
+    val micUnavailableMessage: StateFlow<String?> = _micUnavailableMessage.asStateFlow()
+
+    private val _micNotices = MutableSharedFlow<String>(extraBufferCapacity = 4)
+
+    /** Emits Maya's explanation each time the user tries the mic while it is unavailable. */
+    override val micNotices: SharedFlow<String> = _micNotices.asSharedFlow()
+
     private val _micState = MutableStateFlow(initialMicState())
-    val micState: StateFlow<MicState> = _micState.asStateFlow()
+    override val micState: StateFlow<MicState> = _micState.asStateFlow()
 
     private val _transcripts = MutableSharedFlow<String>(extraBufferCapacity = 8)
 
     /** One finished, non-blank transcript per listening session. */
-    val transcripts: SharedFlow<String> = _transcripts.asSharedFlow()
+    override val transcripts: SharedFlow<String> = _transcripts.asSharedFlow()
 
     private val events = synthesizer as? UtteranceEvents
 
@@ -77,12 +112,80 @@ class VoiceController(
             avatarStateFor(mic, speaking)
         }.stateIn(scope, SharingStarted.Eagerly, avatarStateFor(_micState.value, isSpeaking.value))
 
+    override val avatarVoiceState: StateFlow<AvatarVoiceState> =
+        combine(micState, isSpeaking) { mic, speaking -> voiceStateFor(mic, speaking) }
+            .stateIn(scope, SharingStarted.Eagerly, voiceStateFor(_micState.value, isSpeaking.value))
+
     private var listenJob: Job? = null
+    private var settingsJob: Job? = null
+
+    /** Installed system voices to offer in Voice settings (empty with the no-op synthesizer). */
+    fun availableVoices(): List<TtsVoice> = (synthesizer as? ConfigurableSpeaker)?.availableVoices().orEmpty()
+
+    /** Applies rate, pitch and voice to the speaker now, and remembers "speak replies" and the online opt-in. */
+    fun applySettings(settings: VoiceSettings) {
+        val onlineChanged = settings.allowOnlineRecognition != _settings.value.allowOnlineRecognition
+        _settings.value = settings
+        (synthesizer as? ConfigurableSpeaker)?.applySettings(settings)
+        if (onlineChanged) refreshSpeechInput()
+    }
+
+    /**
+     * Re-checks which recognizer may be used (call when the screen resumes; settings changes call it for you).
+     * Turning online recognition off while listening on the online recognizer cancels that session.
+     */
+    fun refreshSpeechInput() {
+        val reason = currentUnavailableReason()
+        _micUnavailableReason.value = reason
+        _micUnavailableMessage.value = reason?.userMessage
+        when {
+            reason != null && _micState.value == MicState.LISTENING -> {
+                listenJob?.cancel()
+                recognizer.cancel()
+                _micState.value = MicState.UNAVAILABLE
+            }
+            reason != null -> _micState.value = MicState.UNAVAILABLE
+            _micState.value == MicState.UNAVAILABLE ->
+                _micState.value = if (hasMicPermission()) MicState.IDLE else MicState.NEEDS_PERMISSION
+        }
+    }
+
+    /** Follows [settings] (e.g. VoiceSettingsRepository.settings) until [close] or the next bind. */
+    fun bindSettings(settings: Flow<VoiceSettings>) {
+        settingsJob?.cancel()
+        settingsJob = scope.launch { settings.collect(::applySettings) }
+    }
+
+    /** Speaks a chat reply, unless the user turned "Speak replies" off. */
+    suspend fun sayReply(text: String) {
+        if (_settings.value.speakReplies) say(text)
+    }
+
+    /** Plays a short sample with the current settings, even when "Speak replies" is off. */
+    suspend fun preview(text: String = PREVIEW_LINE) {
+        synthesizer.stop()
+        say(text)
+    }
+
+    override fun startPushToTalk() {
+        if (_micState.value != MicState.LISTENING) startListening()
+    }
+
+    override fun stopPushToTalk() {
+        if (_micState.value == MicState.LISTENING) finishListening()
+    }
+
+    override fun cancelPushToTalk() {
+        if (_micState.value != MicState.LISTENING) return
+        listenJob?.cancel()
+        recognizer.cancel()
+        _micState.value = MicState.IDLE
+    }
 
     /** The mic button action. */
     fun toggleMic() {
         when (_micState.value) {
-            MicState.UNAVAILABLE -> Unit
+            MicState.UNAVAILABLE -> startListening() // re-checks, and explains if still unavailable
             MicState.LISTENING -> finishListening()
             MicState.IDLE, MicState.NEEDS_PERMISSION -> startListening()
         }
@@ -90,8 +193,17 @@ class VoiceController(
 
     /** Call after the RECORD_AUDIO request returns. Granting starts listening right away. */
     fun onMicPermissionResult(granted: Boolean) {
-        if (!canListen) return
+        if (_micUnavailableReason.value != null) return
         if (granted) startListening() else _micState.value = MicState.NEEDS_PERMISSION
+    }
+
+    /**
+     * Updates [micState] after a permission change made outside a mic tap (e.g. from Voice settings),
+     * without opening the mic.
+     */
+    fun onMicPermissionResultWithoutListening(granted: Boolean) {
+        if (_micUnavailableReason.value != null || _micState.value == MicState.LISTENING) return
+        _micState.value = if (granted) MicState.IDLE else MicState.NEEDS_PERMISSION
     }
 
     /** Speaks [text] (suspends until done). Starting the mic interrupts it. */
@@ -102,7 +214,11 @@ class VoiceController(
     fun stopSpeaking() = synthesizer.stop()
 
     private fun startListening() {
-        if (!canListen) return
+        refreshSpeechInput()
+        _micUnavailableReason.value?.let { reason ->
+            _micNotices.tryEmit(reason.userMessage)
+            return
+        }
         if (!hasMicPermission()) {
             _micState.value = MicState.NEEDS_PERMISSION
             return
@@ -139,6 +255,7 @@ class VoiceController(
     }
 
     override fun close() {
+        settingsJob?.cancel()
         listenJob?.cancel()
         recognizer.cancel()
         synthesizer.stop()
@@ -146,9 +263,16 @@ class VoiceController(
         (synthesizer as? AutoCloseable)?.close()
     }
 
+    private fun currentUnavailableReason(): MicUnavailableReason? =
+        if (!canListen) {
+            MicUnavailableReason.NO_RECOGNIZER
+        } else {
+            micUnavailableReason(speechInput(), _settings.value.allowOnlineRecognition)
+        }
+
     private fun initialMicState() =
         when {
-            !canListen -> MicState.UNAVAILABLE
+            _micUnavailableReason.value != null -> MicState.UNAVAILABLE
             !hasMicPermission() -> MicState.NEEDS_PERMISSION
             else -> MicState.IDLE
         }
@@ -156,6 +280,9 @@ class VoiceController(
     companion object {
         /** A controller that does nothing: both halves are the no-op fallback. */
         fun noop(scope: CoroutineScope) = VoiceController(NoopSpeechSynthesizer(), NoopSpeechRecognizer(), scope)
+
+        /** PG-13 preview line for the settings screen. */
+        const val PREVIEW_LINE = "Hi, it's me. This is how I'll sound when I read you my replies."
     }
 }
 
@@ -167,4 +294,14 @@ internal fun avatarStateFor(
         mic == MicState.LISTENING -> AvatarState.LISTENING
         speaking -> AvatarState.TALKING
         else -> null
+    }
+
+internal fun voiceStateFor(
+    mic: MicState,
+    speaking: Boolean,
+): AvatarVoiceState =
+    when {
+        mic == MicState.LISTENING -> AvatarVoiceState.LISTENING
+        speaking -> AvatarVoiceState.TALKING
+        else -> AvatarVoiceState.IDLE
     }

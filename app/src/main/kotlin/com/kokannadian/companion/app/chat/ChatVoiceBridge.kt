@@ -1,0 +1,104 @@
+package com.kokannadian.companion.app.chat
+
+import com.kokannadian.companion.chat.ChatUiState
+import com.kokannadian.companion.core.avatar.AvatarState
+import com.kokannadian.companion.voice.AvatarVoiceState
+import com.kokannadian.companion.voice.MicState
+import com.kokannadian.companion.voice.VoiceController
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+/**
+ * Connects the chat screen to [VoiceController] (all of this runs in [scope], e.g. the ViewModel's):
+ * - **Mic → chat:** each finished transcript is sent as a chat message via [send] (ChatViewModel: licensing gate, then ChatController.send).
+ * - **Chat → speech:** each new, finished assistant bubble is read aloud with [VoiceController.sayReply],
+ *   which does nothing when "Speak replies" is off. Replies already on screen when the bridge starts are not read.
+ * - **Barge-in:** opening the mic stops speech at once (and drops the reply being read).
+ * - **Avatar:** [avatar] is LISTENING while the mic is open, TALKING while she speaks aloud, otherwise the chat's pose.
+ * - **Mic unavailable:** [notice] holds Maya's "typing works" line after a mic tap that can't listen
+ *   ([VoiceController.micNotices]); [VoiceController.micUnavailableMessage] has the standing reason.
+ */
+class ChatVoiceBridge(
+    private val voice: VoiceController,
+    private val chat: StateFlow<ChatUiState>,
+    private val send: (String) -> Unit,
+    private val scope: CoroutineScope,
+) {
+    private val _notice = MutableStateFlow<String?>(null)
+    val notice: StateFlow<String?> = _notice.asStateFlow()
+
+    val avatar: StateFlow<AvatarState> =
+        combine(chat, voice.avatarVoiceState) { c, v -> avatarFor(c.avatar, v) }
+            .stateIn(scope, SharingStarted.Eagerly, avatarFor(chat.value.avatar, voice.avatarVoiceState.value))
+
+    private var lastHandledId =
+        chat.value.messages
+            .lastOrNull { !it.fromUser }
+            ?.id ?: 0L
+    private var speakJob: Job? = null
+
+    init {
+        scope.launch { voice.transcripts.collect { send(it) } }
+        scope.launch { voice.micNotices.collect { _notice.value = it } }
+        scope.launch {
+            voice.micState.collect { mic ->
+                if (mic == MicState.LISTENING) {
+                    _notice.value = null
+                    stopSpeaking()
+                }
+            }
+        }
+        scope.launch { chat.collect(::onChat) }
+    }
+
+    fun dismissNotice() {
+        _notice.value = null
+    }
+
+    /** Stop reading the current reply (mic opened, screen closed, or the user tapped stop). */
+    fun stopSpeaking() {
+        speakJob?.cancel()
+        speakJob = null
+        voice.stopSpeaking()
+    }
+
+    private fun onChat(state: ChatUiState) {
+        val reply = state.messages.lastOrNull { !it.fromUser && !it.streaming && it.id > lastHandledId } ?: return
+        lastHandledId = reply.id
+        if (reply.text.isBlank() || voice.micState.value == MicState.LISTENING) return
+        val previous = speakJob
+        speakJob =
+            scope.launch {
+                previous?.cancel()
+                voice.sayReply(reply.text)
+            }
+    }
+
+    companion object {
+        fun avatarFor(
+            chat: AvatarState,
+            voice: AvatarVoiceState,
+        ): AvatarState =
+            when (voice) {
+                AvatarVoiceState.LISTENING -> AvatarState.LISTENING
+                AvatarVoiceState.TALKING -> AvatarState.TALKING
+                AvatarVoiceState.IDLE -> chat
+            }
+    }
+}
+
+/** Content description for the mic button in each [MicState]. */
+fun micButtonLabel(mic: MicState): String =
+    when (mic) {
+        MicState.IDLE -> "Talk"
+        MicState.LISTENING -> "Stop listening and send"
+        MicState.NEEDS_PERMISSION -> "Allow the microphone to talk"
+        MicState.UNAVAILABLE -> "Microphone unavailable. Typing works."
+    }

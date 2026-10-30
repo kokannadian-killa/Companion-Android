@@ -10,7 +10,7 @@ and chat bubble shapes and pastes a frame from the shipped avatar sprite strips.
 | 02-reminder.png | Reminder confirmation card (celebrate pose) |
 | 03-abilities.png | Onboarding abilities page (celebrate pose) |
 | 04-onboarding.png | Onboarding hello page (wave pose) |
-| 05-dark.png | Dark theme chat (think pose) |
+| 05-dark.png | Dark theme chat: adding a calendar event with the in-chat approval card, "Not now" / "Allow" (think pose) |
 
-All captions and chat text are placeholder copy (each frame carries a PLACEHOLDER COPY tag) and no frame shows an app name.
+Captions follow docs/LISTING.md §1.7. All captions and chat text are placeholder copy (each frame carries a PLACEHOLDER COPY tag) and no frame shows an app name.
 Re-render with final copy and real captures once the name and UI are settled.

@@ -5,7 +5,8 @@ import com.kokannadian.companion.core.permissions.PermissionRequester
 import com.kokannadian.companion.core.permissions.PermissionStatus
 
 /**
- * Placeholder until :actions provides the real requester. It never shows a system dialog
+ * For previews and tests only. The real one is [com.kokannadian.companion.app.permissions.ActivityPermissionRequester];
+ * MainActivity still passes this until Persona & Chat swap it in on feature/chat-wiring. It never shows a system dialog
  * and always reports UNKNOWN, so onboarding can be built and tested now.
  */
 class StubPermissionRequester : PermissionRequester {

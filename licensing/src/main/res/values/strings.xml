@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Paywall copy. {{app_name}} is a placeholder until Ko picks the name (docs/LISTING.md); keep the tone calm and factual. -->
+<resources>
+  <string name="paywall_title">Unlock {{app_name}}</string>
+  <string name="paywall_body">Your trial includes every feature. The full unlock is a one-time purchase, not a subscription.</string>
+  <plurals name="paywall_trial_days_left">
+    <item quantity="one">%1$d day left in your trial</item>
+    <item quantity="other">%1$d days left in your trial</item>
+  </plurals>
+  <plurals name="paywall_trial_messages_left">
+    <item quantity="one">%1$d message left in your trial</item>
+    <item quantity="other">%1$d messages left in your trial</item>
+  </plurals>
+  <string name="paywall_trial_ended_messages">Your trial has ended: you used all the trial messages.</string>
+  <string name="paywall_trial_ended_time">Your trial has ended.</string>
+  <string name="paywall_unlocked">Full version unlocked. Thank you!</string>
+  <!-- %1$s = the price exactly as the store formats it. -->
+  <string name="paywall_unlock_button">Unlock for %1$s</string>
+  <!-- Shown until the store returns the real price. -->
+  <string name="paywall_price_placeholder">{{price}}</string>
+  <string name="paywall_restore_button">Restore purchase</string>
+  <string name="paywall_not_now">Not now</string>
+  <string name="paywall_store_unavailable">The store isn\'t available right now. Please try again later.</string>
+  <string name="paywall_purchase_pending">Your purchase is pending. It unlocks as soon as the payment completes.</string>
+  <string name="paywall_nothing_to_restore">No previous purchase was found for this account.</string>
+  <string name="paywall_restored">Purchase restored. Thank you!</string>
+  <!-- Small chip on the chat screen during the trial: %1$d days, %2$d messages. -->
+  <string name="trial_chip">Trial: %1$dd · %2$d msgs</string>
+  <string name="trial_chip_ended">Trial ended</string>
+</resources>

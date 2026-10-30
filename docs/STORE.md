@@ -5,7 +5,7 @@ Research date: 2026-10-29. Every fee, price and policy line has a source link. *
 None of this is legal advice. Run a proper trademark clearance before you commit to a name.
 
 **Short version (recommendations)**
-- **Name:** Mellowby (backup: Wispwell).
+- **Name:** **Rascalette** (backups Glintkin, Fizzimp). It's the cleanest of 21 coined names screened in §2.2. Mellowby and Wispwell are dropped (§2.1). This is not legal clearance.
 - **Price:** free download with a trial, then a one-time **US$9.99** "full unlock".
 - **Store:** Google Play first, with a Play Billing unlock and a cached offline entitlement. Add a Gumroad direct APK later only if people ask for one.
 - **Permissions:** the Play build skips AccessibilityService automation, REQUEST_INSTALL_PACKAGES, USE_EXACT_ALARM and QUERY_ALL_PACKAGES. Maya's walking overlay is opt-in, uses a `specialUse` foreground service and needs a Play declaration.
@@ -29,7 +29,7 @@ On Google Play these features run into the restricted-permission rules. Each row
 | **Exact alarms** (reminders) | **Allowed:** `SCHEDULE_EXACT_ALARM`, granted by the user. **Likely rejection:** `USE_EXACT_ALARM`. | `USE_EXACT_ALARM` is restricted to apps whose core function is an alarm/timer app or a calendar with event notifications, and it needs a Play Console declaration. Otherwise "consider using SCHEDULE_EXACT_ALARM … access must be granted by the user." Alarms and timers already go through `AlarmClock` intents, which hand off to the clock app. | [Permissions & APIs policy › Exact Alarm](https://support.google.com/googleplay/android-developer/answer/16558241?hl=en) |
 | **`QUERY_ALL_PACKAGES`** (for `open_app`) | **Likely rejection.** Use `<queries>` instead. | Permitted uses are "device search, antivirus apps, file managers, and browsers". You "may not use QUERY_ALL_PACKAGES if your app can operate with a more targeted scoped package visibility declaration". A `<queries>` entry for `ACTION_MAIN` + `CATEGORY_LAUNCHER` lets `open_app` see launchable apps without the broad permission. | [QUERY_ALL_PACKAGES help](https://support.google.com/googleplay/android-developer/answer/10158779?hl=en), [Package visibility](https://developer.android.com/training/basics/intents/package-visibility#declare-other-apps) |
 
-Also required by Play's AI-Generated Content policy: an **in-app way to report or flag offensive output** without leaving the app ([Developer Program Policy](https://support.google.com/googleplay/android-developer/answer/18258653?hl=en)).
+Also required by Play's AI-Generated Content policy: an **in-app way to report or flag offensive output** without leaving the app ([Developer Program Policy](https://support.google.com/googleplay/android-developer/answer/18258653?hl=en)). The implementation spec is in [REPORTING.md](REPORTING.md).
 
 ### 1.2 Samsung Galaxy Store
 
@@ -80,7 +80,7 @@ These come from Art & Branding's shortlist (`/workspace/companion/branding/name-
 - a Google Play search (US, apps) for each name, scraped titles and package ids
 - a web search for apps and trademarks
 
-**This is a quick screen, not trademark clearance.** We didn't run a USPTO, CIPO or EUIPO database search [UNVERIFIED].
+**This is a quick screen, not trademark clearance.** For the preliminary USPTO/CIPO knockout searches (2026-10-29), see §2.1. EUIPO wasn't searched.
 The character can still be called **Maya** inside any of these app names.
 
 | Option | Play search (2026-10-29) | Web / trademark screen | Pros | Cons |
@@ -90,7 +90,109 @@ The character can still be called **Maya** inside any of these app names.
 | **C. Chirpling** | No title or package containing "chirpling". Results are bird-sound apps. | No app or trademark found. Close to "Chirpl", an existing Android social app (`com.wids.thunk`). | Cheerful, talkative, memorable | Skews childlike and bird-themed, which may undersell a flirty-friend persona. Possible confusion with Chirpl |
 
 Dropped: **Pebblepal** (the name is used by a crystal-bracelet shop per the branding notes [not re-verified today]; Play results are crowded with "Pebble"/"…Pal" apps) and **Kindlewisp** ("Kindle" is an Amazon mark).
-**Recommendation: A, Mellowby.** It's the cleanest of the three. Do a proper USPTO and CIPO search before you lock the `applicationId`.
+**Recommendation (revised 2026-10-29 after §2.1): neither Mellowby nor Wispwell is clean.**
+- **Mellowby:** there's no MELLOWBY mark, but there are live **MELLOW** marks in Classes 9/42 in the US and Canada. Google Play also has **"Mellow: Your Story, Your Crush"**, a companion-style chat app, which is a direct same-market confusion risk.
+- **Wispwell:** the exact US mark is **dead**, and there's nothing in Canada. But a live **WISP** application for dating apps (Classes 9/42/45) is close to our market.
+
+On this evidence, Wispwell is the slightly safer word mark, but Mellowby has the better fit and findability problem behind it. Ko should either pick Wispwell and get a professional clearance, or ask Art & Branding for 2-3 more coined names to screen the same way. Don't lock the `applicationId` until a lawyer or agent clears the name.
+
+### 2.1 Preliminary knockout trademark check: **NOT LEGAL CLEARANCE**
+
+Run 2026-10-29, about 19:55 UTC-6 (America/Edmonton), from the command line against each office's public search backend.
+
+What this check doesn't cover:
+- Exact and near-exact word marks only.
+- No phonetic/translation analysis, no design marks, no common-law (unregistered) use, no state/provincial registers, no EUIPO/UK/WIPO.
+- No full goods-and-services review.
+
+Results can be incomplete. A trademark lawyer or agent must clear the final name.
+
+**USPTO** (Trademark Search system; queries POSTed as Elasticsearch `query_string` to the endpoint used by https://tmsearch.uspto.gov/search/search-information). The backend was reachable and returned results, including the known dead WISPWELL record, which confirms the query works.
+
+| Query (exact) | Hits | Relevant results |
+|---|---|---|
+| `wordmark:mellowby` | 0 | — |
+| `wordmark:*mellowby*` | 0 | — |
+| `wordmark:mellowbee OR wordmark:mellowbie OR wordmark:"mellow by" OR wordmark:mellobi OR wordmark:melloby` | 558 | All plain MELLOW / MELLOW-x marks (the phrase matched "mellow"); **no** MELLOWBY/MELLOBY-type mark |
+| `wordmark:mellow AND internationalClass:("IC 009" OR "IC 042")` | 27 | **LIVE:** SN 97599907 **MELLOW**, Reg. 7206197, Remote Future AG, IC 9/42 (biometric/seizure-alert software). SN 50064562 **MELLOW LABS**, Mellow Labs Inc. (Ontario), IC 9/42/10, new application filed 2026-08-21 (meditation/physiological-data software). SN 79181782 / 87673798 MELLOW, Mellow Boards GmbH, IC 9 (skateboard batteries). **DEAD:** SN 86279062 MELLOW, Mellow LLC, IC 9/42 (abandoned) |
+| `wordmark:mellow* AND internationalClass:("IC 009" OR "IC 042")` | 37 | Adds LIVE MELLOW LIGHT, MELLOW VIBE, MELLOW WALK, MELLOW SEA, MELLOW FIELDS, MELLOW MAP (IC 9/42 pending), MELLOW ZEALOT, MONTE MELLOW. None is MELLOWBY |
+| `wordmark:wispwell` / `wordmark:*wispwell*` | 1 | SN 85553961 **WISPWELL**, Reg. 4820386, Fifth Province Ventures Ltd (IE), IC 9/35/38/45, **DEAD: "CANCELLED - SECTION 8"**, 2022-04-08 |
+| `wordmark:"wisp well" OR wordmark:wispwel OR wordmark:wispwel* OR wordmark:wyspwell` | 1 | Same dead WISPWELL record |
+| `wordmark:wisp AND internationalClass:("IC 009" OR "IC 042")` | 30 | **LIVE:** SN 99333446 **WISP**, Finding The One Ltd (UK), IC 9/42/45, **dating and social-introduction apps**, Notice of Allowance issued. SN 79424254 WISP, Get Wisp Ltd, Reg. 8172892, IC 9/42 (substance-detection devices/SaaS). SN 87451947 WISP, Gensler, IC 42. SN 50085988 WISP, Anduril, IC 9 (new application) |
+| `wordmark:wisp* AND internationalClass:("IC 009" OR "IC 042")` | 88 | Adds LIVE WISP NAVIGATOR, WISP BUILDER, WILD WISP, WISP GO (all IC 42, unrelated fields) |
+
+**CIPO** (Canadian Trademarks Database, https://ised-isde.canada.ca/cipo/trademark-search/srch; queries POSTed as JSON to the same `/srch` endpoint the page uses: `searchfield1: "tm"` (Trademark), all statuses). The backend was reachable and returned results for the control queries.
+
+| Query (Trademark field) | Hits | Relevant results (Nice 9/42/45) |
+|---|---|---|
+| `mellowby` | 0 | — |
+| `mellowb*` | 0 | — |
+| `mellow*` | 118 | **REGISTERED:** 1968192 MELLOW (Nice 9); 2400747 Mellowood Medical (9/35/42); 1303636 / 2178128 MELLOW WALK (9/10/25). **FORMALIZED (pending):** 2495409 **MELLOW LABS** (9/10/42); 2505522 MELLOW SEA (9/25/28/35). EXPUNGED/ABANDONED: MELLOW & COMFORTING (2/42), 0765563 MELLOW |
+| `wispwell` | 0 | — |
+| `wispw*` | 0 | — |
+| `wisp*` | 54 | **REGISTERED:** 1731161 WiSP (9/10/36/45); 1842083 ORI AND THE WILL OF THE WISPS (9/28). **FORMALIZED:** 2482986 WILD WISP (42). Others in 9/42 are abandoned or expunged (WISPER, WISP MANAGER, WISP-IN-A-BOX, WISPS, WISPR, WILLOW WISP) |
+
+Owners and goods for the CIPO records weren't pulled; only mark, status and Nice classes were checked. The owner of CIPO 1968192 MELLOW is **not checked**.
+
+**Google Play** (`https://play.google.com/store/search?q=<name>&c=apps&hl=en_US&gl=US`, fetched with curl, titles and package ids scraped):
+- `mellowby`: **no** title or package contains "mellowby". Results include:
+  - **"Mellow: Your Story, Your Crush"** (`com.pixelfly.mellow`, Pixel Fly Technology, 5K+ downloads; listing text: "Meet someone who remembers you. Talk, listen, and let your story unfold.").
+  - **"mellow AI"** (`com.stoicent.zec_ai.app`, 1K+, AI story/roleplay).
+  - "Mellow: Self-Care & Calm", "Mellow Mood Tracker", "Mellow.io" and other Mellow/Melo apps.
+- `wispwell`: **no** title or package contains "wispwell". Results include "Wisp: Social That's Fun Again", "Wisp: Fall Asleep, Quiet Mind", "Wisp: AI News & Custom Feed", "Wisppal - Story Publishing App" (`com.wisppal.app`) and "wishwell".
+
+**Reading (non-legal):**
+- **Mellowby:** no identical mark. The live MELLOW marks in Class 9/42 (US Reg. 7206197; CA 1968192; MELLOW LABS pending in both) plus a "Mellow" companion app on Play mean an examiner or rival could argue likelihood of confusion. **Risk: medium–high.**
+- **Wispwell:** the identical US mark is dead, and nothing exists in Canada. The closest live risk is WISP for dating/social apps (US SN 99333446, IC 9/42/45). **Risk: medium.**
+
+### 2.2 New coined names: knockout screen (**NOT LEGAL CLEARANCE**)
+
+Brief: *cute, bright, a little mischievous, small horns*. Excluded:
+- the MELLOW and WISP stems
+- anything that sounds or looks like Lilith/Lillith/Lily
+- previously rejected names: Pebblepal, Kindlewisp, Chirpling, Mellowby, Wispwell
+
+Run 2026-10-29, about 20:05 UTC-6 (America/Edmonton), from the command line, with the same method and limits as §2.1.
+- **USPTO:** `wordmark:<name>`, `wordmark:*<name>*`, and `wordmark:<stem>* AND internationalClass:("IC 009" OR "IC 042")`. Only live marks are listed.
+- **CIPO:** Trademark field, all statuses: `<name>` and `<stem>*`, keeping Nice 9/42.
+- **Google Play:** US search, titles and package ids.
+- **Domains:** RDAP from the registries:
+  - `.com`: `https://rdap.verisign.com/com/v1/domain/<name>.com`
+  - `.app`: `https://pubapi.registry.google/rdap/domain/<name>.app` (Google Registry)
+  - A **404 means the registry has no record right now**. That suggests the domain is unregistered, but not that it's buyable at standard price (premium or reserved names are possible). Nothing was registered or bought.
+
+#### Brainstorm (21 screened) and why most were dropped
+
+| Name | Result | Dropped because |
+|---|---|---|
+| Hornibo | All clean, both domains free | Reads as "horny-bo". Sexual connotation, wrong for a PG-13 app |
+| Hornlet | No marks. hornlet.com registered (2025-03-14) | Sounds and looks like **Hornet**, a gay dating app on Play |
+| Scamplet | All clean, both domains free | Starts with "scam". The Play results are scam detectors, and it's bad for trust |
+| Puckling | **LIVE** US PUCKLING (SN 99480059, IC 10). puckling.com taken | Identical live mark |
+| Zibbit | US ZIBBIT dead (IC 9), but **CA ZIBBIT registered (2219347, Nice 9)**. Domain taken | Identical live mark in Canada |
+| Kippit | **LIVE** US KIPPIT (SN 79280102, IC 9) and CA KIPPIT (2015594, Nice 9). Both domains taken | Identical live marks |
+| Impkin | No exact mark. LIVE IMPKINS (IC 20). impkin.com taken | Weaker than the finalists |
+| Pipkit | No exact mark. LIVE PIPKINS (SN 87164547, **IC 9/42**). pipkit.com taken | Close live software mark |
+| Impsy | No exact mark. impsy.com taken. Close to IPSY (Play) | Look-alike |
+| Nibbix | No exact mark. LIVE NB NIBBI and NB NIBBI RACING (US, IC 9); CA NB NIBBI 2106178 registered (Nice 9). nibbix.com taken (2021) | Crowded stem |
+| Nubkin | No marks, but **"Nubkins - Virtual Pet Care"** is on Play. nubkin.com taken | Near-identical app |
+| Nublet | No marks. **Both** nublet.com and nublet.app taken. "Niblet" app on Play | Domains gone |
+| Twinklet | No exact mark, but **"Twinklet: Star Logic Puzzle"** is on Play. Crowded TWINKLE marks | Identical app title |
+| Pimbit | No exact mark. LIVE PIMBOX (9/42), CA PIMBERLY (9/42). pimbit.com taken (2026-09-28) | Crowded stem |
+| Snicklet | All marks clean. snicklet.com taken (2025-11-02). Sounds like "Snikket" (chat app on Play) | Chat-app sound-alike |
+| Sparkimp | All exact clean, both domains free | **SPARK** stem very crowded (US 85 live 9/42 marks, CA 129) |
+| Brimkin | All exact clean. brimkin.com registered 2026-10-07 | BRIM stem crowded (US 10 live 9/42) |
+| Sprigkin | All exact clean. sprigkin.com registered 2026-08-07 | Weaker fit (plant, not mischief); SPRIG live 9/42 |
+
+#### The 3 cleanest
+
+| Name (fit) | USPTO | CIPO | Google Play (US) | Domains (RDAP) | Risk read (non-legal) |
+|---|---|---|---|---|---|
+| **Rascalette** ⭐: "little rascal", mischievous and cute | `wordmark:Rascalette` **0**; `*Rascalette*` **0**; `rascale*` + IC 9/42 **0** | `Rascalette` **0**; `rascale*` **0** | 13 results, **none** contains the name. Nearest: "Rascal: Interactive Stories", "Rascal Clothing" | rascalette.com **404 (no record)**; rascalette.app **404 (no record)** | **Low–medium.** No identical or stem marks. The dictionary word RASCAL has live 9/42 marks, mostly games (US: RASCAL by Rascal Entertainment, TAP RASCAL, RASCAL'S RUSE (Playtika); CA: RASCAL 2200526, Rascal City). "-ette" makes it a distinct coined word. Long (10 letters); check the launcher label fits. Best domain position |
+| **Glintkin**: bright ("glint") + small kin | `wordmark:Glintkin` **0**; `*Glintkin*` **0**; `glintk*` + IC 9/42 **0** | `Glintkin` **0**; `glintk*` **0** | **0 results** | glintkin.com **registered 2026-09-12** (status active); glintkin.app **404 (no record)** | **Low–medium.** No identical or stem marks. GLINT is live in 9/42 (GLINT Inc. and VIVA GLINT, Microsoft; CA GLINT 1827016 / 1695908, owners not checked), in HR/analytics software, not companions. The .com is taken, so use the .app or a longer .com |
+| **Fizzimp**: bright and fizzy + a tiny horned imp | `wordmark:Fizzimp` **0**; `*Fizzimp*` **0**; `fizzi*` + IC 9/42: 1 live, FIZZIO (SN 99234015, IC 9/41) | `Fizzimp` **0**; `fizzi*`: Nice 9/42 hits are all abandoned/expunged | 29 results, **none** contains the name. Nearest: "Fizzmo", "Flizz" | fizzimp.com **404 (no record)**; fizzimp.app **404 (no record)** | **Medium.** The coined word is clear and both domains look free. But FIZZ is a strong live mark in 9/42 for **Fizz Social Corp** (a social app, US SNs 97175611 / 98353568 / 99925542 / 99174143) and **Vidéotron** (US 88152563 / 88152605; CA FIZZ 1893390 / 2193071 registered), a Canadian telecom brand. That's a real confusion argument in Canada |
+
+**Recommendation:** shortlist **Rascalette**, then **Glintkin**, then **Fizzimp**. Have a trademark agent run a full search on the chosen one in Canada and the US before the `applicationId`, the art re-render and any domain purchase. Not yet checked for any of them: EUIPO/UK/WIPO, common-law use, social handles, and meaning in other languages.
 
 ---
 
@@ -180,9 +282,11 @@ The screenshots are **mock compositions with placeholder copy and no app name**.
 | 3 | **"Download what a task needs":** model and asset data only, or also installing apps? | **Data only.** For apps, Maya opens the Play Store page and you install. No `REQUEST_INSTALL_PACKAGES` on Play |
 | 4 | **Alarm permission:** `SCHEDULE_EXACT_ALARM` (user-granted) vs `USE_EXACT_ALARM` | **`SCHEDULE_EXACT_ALARM`** with an inexact fallback |
 | 5 | **A second `direct` build** with the extra powers (accessibility, installs, exact alarms) | **Not for v1.** Decide after the Play launch |
-| 6 | **App name** | **Mellowby** (backup Wispwell). Then a formal USPTO/CIPO search and the final `applicationId` |
+| 6 | **App name** | **Rascalette** (then Glintkin, then Fizzimp), from the §2.2 knockout screen. Mellowby and Wispwell are dropped (§2.1). Next: a professional CA/US clearance, then set the final `applicationId` and re-render the Play art. Buy no domain until it's cleared |
 | 7 | **Price model** | **Free + trial → US$9.99 one-time unlock** |
 | 8 | **Trial size** | 3 days or ~50 messages, full features |
+| 8a | **Trial start (OPEN for Ko)**: when should the 3 days start? | **Open.** Today the trial starts at **first launch**, during onboarding: `MainActivity` registers the licensing `resumeObserver`, and the first `ON_RESUME` calls `checkpoint()`, which sets `startWallMillis` (`TrialAccounting.advance`). It does **not** wait for the first message. Choose: keep first launch, or start at the first message sent. Decide together with row 8 |
+| 8b | **Piper voices outside the US (OPEN for Ko)**: Kristin, LJSpeech and Cori (PR #37) are public domain **in the US**, but LibriVox says its recordings are *"public domain in the USA, but not necessarily in other countries"* ([librivox.org/pages/public-domain](https://librivox.org/pages/public-domain/)). Kristin and Cori are trained on LibriVox. LJ Speech says *"public domain in the US (and most likely other countries as well)"* ([keithito.com/LJ-Speech-Dataset](https://keithito.com/LJ-Speech-Dataset/)). The model cards and the trainer's page ([brycebeattie.com/files/tts](https://brycebeattie.com/files/tts/)) say "License: public domain". So status **outside the US is [UNVERIFIED]**, which is a risk if the paid app sells internationally (PRIVACY.md A.7) | **Open.** Options: (a) sell **US-only** at first; (b) get **legal advice** on international use; (c) swap in voices with an explicit **worldwide licence** (e.g. CC0 or CC-BY; none identified yet). Companion Lead will raise this with Ko alongside the narrator-voice question |
 | 9 | **Store** | **Google Play** first; Gumroad later if people ask |
 | 10 | **Play account type:** personal (12-tester closed test) or organization | Personal is fine. Line up 12 testers now so the 14 days can start early |
 | 11 | **Rating target** | Teen / PG-13, as CONTENT_POLICY says. Confirm with the IARC questionnaire |

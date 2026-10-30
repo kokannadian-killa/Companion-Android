@@ -25,16 +25,22 @@ import com.kokannadian.companion.core.avatar.AvatarState
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
-/** One horizontal sprite strip in assets/sprites. */
+/** One horizontal sprite strip in assets/sprites; [frameW] x [frameH] is the size of one frame. */
 internal data class SpriteStrip(
     val asset: String,
     val frames: Int,
     val fps: Int,
+    val frameW: Int = FRAME_W,
+    val frameH: Int = FRAME_H,
 )
 
-/** Frame size of every strip (see assets/sprites/avatar_sprites.json). */
+/** Frame size of the half-body chat strips (see assets/sprites/avatar_sprites.json). */
 internal const val FRAME_W = 384
 internal const val FRAME_H = 512
+
+/** Frame size of the full-body overlay strips (walk, turn, stand, sit, tap, held, asking, sleepy overlay). */
+internal const val BODY_FRAME_W = 192
+internal const val BODY_FRAME_H = 256
 internal val IDLE_STRIP = SpriteStrip("sprites/avatar_idle.png", frames = 12, fps = 8)
 internal val TALK_STRIP = SpriteStrip("sprites/avatar_talk.png", frames = 8, fps = 10)
 internal val THINK_STRIP = SpriteStrip("sprites/avatar_think.png", frames = 12, fps = 6)
@@ -42,6 +48,38 @@ internal val CELEBRATE_STRIP = SpriteStrip("sprites/avatar_celebrate.png", frame
 internal val CONCERNED_STRIP = SpriteStrip("sprites/avatar_concerned.png", frames = 10, fps = 8)
 internal val SLEEPY_STRIP = SpriteStrip("sprites/avatar_sleepy.png", frames = 16, fps = 6)
 internal val WAVE_STRIP = SpriteStrip("sprites/avatar_wave.png", frames = 12, fps = 10)
+internal val WALK_LEFT_STRIP = bodyStrip("sprites/avatar_walk_left.png", frames = 10, fps = 12)
+internal val WALK_RIGHT_STRIP = bodyStrip("sprites/avatar_walk_right.png", frames = 10, fps = 12)
+internal val STAND_STRIP = bodyStrip("sprites/avatar_stand.png", frames = 12, fps = 8)
+internal val SIT_STRIP = bodyStrip("sprites/avatar_sit.png", frames = 12, fps = 6)
+internal val HELD_STRIP = bodyStrip("sprites/avatar_held.png", frames = 8, fps = 8)
+internal val ASKING_STRIP = bodyStrip("sprites/avatar_asking.png", frames = 8, fps = 8)
+internal val SLEEPY_OVERLAY_STRIP = bodyStrip("sprites/avatar_sleepy_overlay.png", frames = 12, fps = 4)
+
+/** One-shot tap reaction (a little hop with sparkles). Not tied to a state: play it once, then return to the current one. */
+internal val TAP_STRIP = bodyStrip("sprites/avatar_tap.png", frames = 6, fps = 12)
+
+/**
+ * Turn-around between walk directions: 0 faces left, 1 three-quarter left, 2 faces the viewer, 3 three-quarter right,
+ * 4 faces right. Play it forward for left to right and backwards for right to left. Not tied to a state.
+ */
+internal val TURN_STRIP = bodyStrip("sprites/avatar_turn.png", frames = 5, fps = 10)
+
+/** Ledge line in the sit frame (px from the top of a 256 px frame): align it with the screen edge she sits on. */
+internal const val SIT_SEAT_Y = 155
+
+/** Ledge line in the SLEEPY_OVERLAY frames; equal to [SIT_SEAT_Y] so SIT and SLEEPY_OVERLAY swap without a jump. */
+internal const val SLEEPY_OVERLAY_SEAT_Y = SIT_SEAT_Y
+
+/** Point the finger holds in every HELD frame (back of the hood collar), px in a 192x256 frame. The sway pivots here. */
+internal const val HELD_GRAB_X = 96
+internal const val HELD_GRAB_Y = 48
+
+private fun bodyStrip(
+    asset: String,
+    frames: Int,
+    fps: Int,
+) = SpriteStrip(asset, frames, fps, frameW = BODY_FRAME_W, frameH = BODY_FRAME_H)
 
 /** Picks the loop for a state. States without their own art yet fall back to idle. */
 internal fun stripFor(state: AvatarState): SpriteStrip =
@@ -53,7 +91,18 @@ internal fun stripFor(state: AvatarState): SpriteStrip =
         AvatarState.SLEEPY -> SLEEPY_STRIP
         AvatarState.WAVE -> WAVE_STRIP
         AvatarState.IDLE, AvatarState.LISTENING -> IDLE_STRIP
+        AvatarState.WALK_LEFT -> WALK_LEFT_STRIP
+        AvatarState.WALK_RIGHT -> WALK_RIGHT_STRIP
+        AvatarState.STAND -> STAND_STRIP
+        AvatarState.SIT -> SIT_STRIP
+        AvatarState.HELD -> HELD_STRIP
+        AvatarState.ASKING -> ASKING_STRIP
+        AvatarState.SLEEPY_OVERLAY -> SLEEPY_OVERLAY_STRIP
     }
+
+/** Every strip shipped in assets/sprites, including the stateless [TURN_STRIP] and [TAP_STRIP]. */
+internal val ALL_STRIPS: List<SpriteStrip>
+    get() = (AvatarState.entries.map(::stripFor) + TURN_STRIP + TAP_STRIP).distinct()
 
 private fun loadStrip(
     context: Context,
@@ -67,7 +116,8 @@ private fun loadStrip(
     }.getOrNull()
 
 /**
- * Animated SFW companion avatar. Loops the strip for [state]: idle, talk, think, celebrate, concerned, sleepy or wave.
+ * Animated SFW companion avatar. Loops the strip for [state]: idle, talk, think, celebrate, concerned, sleepy or wave,
+ * or the full-body overlay poses (walk left/right, stand, sit, held). [size] is the height; width follows the strip's frame.
  * Art is original (see design/ART-LICENSES.md).
  */
 @Composable
@@ -92,13 +142,13 @@ fun AvatarView(
         }
     }
     val heightDp = size
-    val widthDp = size * (FRAME_W.toFloat() / FRAME_H)
+    val widthDp = size * (strip.frameW.toFloat() / strip.frameH)
     Canvas(modifier.size(width = widthDp, height = heightDp)) {
         val bmp = bitmap ?: return@Canvas
         drawImage(
             image = bmp,
-            srcOffset = IntOffset(frame * FRAME_W, 0),
-            srcSize = IntSize(FRAME_W, FRAME_H),
+            srcOffset = IntOffset(frame * strip.frameW, 0),
+            srcSize = IntSize(strip.frameW, strip.frameH),
             dstSize = IntSize(this.size.width.roundToInt(), this.size.height.roundToInt()),
             filterQuality = FilterQuality.Medium,
         )
@@ -132,3 +182,11 @@ private fun AvatarSleepyPreview() = AvatarView(AvatarState.SLEEPY, size = 240.dp
 @Preview
 @Composable
 private fun AvatarWavePreview() = AvatarView(AvatarState.WAVE, size = 240.dp)
+
+@Preview
+@Composable
+private fun AvatarWalkLeftPreview() = AvatarView(AvatarState.WALK_LEFT, size = 240.dp)
+
+@Preview
+@Composable
+private fun AvatarSitPreview() = AvatarView(AvatarState.SIT, size = 240.dp)

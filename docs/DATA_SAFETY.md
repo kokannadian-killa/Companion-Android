@@ -1,0 +1,161 @@
+# Play Data safety form: answers
+
+Status: **DRAFT**, 2026-10-29. First based on `main` @ `e75ca0b`; audio row updated for `a40f76c` (PR #26); **re-checked against `main` @ `5ded447` (PR #21 `:actions`) and the rebuilt merged release manifest** (see PRIVACY.md Part A, A.6). **Result of the re-check: no answer changes from "not collected" to "collected".** The new data stays on the device.
+
+Sources:
+- [Provide information for Google Play's Data safety section (answer/10787469)](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en) ("DS help" below)
+- [User Data policy (answer/10144311)](https://support.google.com/googleplay/android-developer/answer/10144311?hl=en)
+- REPORTING.md §10.3
+
+Labels:
+- **[FUTURE]** = not in the current build.
+- **[UNVERIFIED]** = a reading Google hasn't confirmed publicly.
+
+## 0. The rules these answers rely on (quoted from DS help)
+
+- **Collect:** *"'Collect' means transmitting data from your app off a user's device."*
+- **On-device:** *"User data accessed by your app that is only processed locally on the user's device and not sent off device does not need to be disclosed."*
+- **Sharing:** *"'Sharing' refers to transferring user data collected from your app to a third party."* It includes *"On-device transfer to another app."*
+- **Sharing exemption:** *"Transferring user data to a third party based on a specific user-initiated action, where the user reasonably expects the data to be shared…"* doesn't count as sharing.
+- **Permissions:** *"You do not need to declare collection or sharing unless data is actually collected and/or shared."* This answers "Do I need to declare data if my app includes a permission but does not actually collect or share the data?"
+- **Ephemeral:** *"accessing and using it while the data is only stored in memory and retained for no longer than necessary to service the specific request in real-time."*
+- **Required vs. optional:** *"You should not describe collection as optional if it is required for any of your app's users."*
+- **First party:** *"'First party' means the primary organization responsible for processing data collected by the app, which is typically the organization publishing the app on Google Play and appearing on the store listing."* **Third party:** *"any organization other than the first party or its service providers."*
+- **Closest FAQ (user sends data via another provider):** *"If the user chooses to upload their data directly to their own external drive or cloud storage account (such as Google Drive, Dropbox, or similar services) and this upload is governed by the external drive or cloud storage provider's terms of service and privacy policy, and your app never collects or accesses the data in question, then your app does not need to declare the collection of this data."*
+- **Optional:** *"where a user chooses whether to manually provide that data type."*
+- **IP addresses:** IP-inferred location must be disclosed under Location: *"Approximate location that is inferred, such as via IP address … must be disclosed here."*
+
+## 1. Two versions of the form
+
+| | **Form A: current build** (echo chat, no download, no voice, no reports) | **Form B: v1 release** (model download, push-to-talk, emailed reports) |
+|---|---|---|
+| When | Only if an internal or closed test track ships the current `main` (`5ded447`) as-is | Production submission |
+| Collects or shares required data types? | **No** | **Yes**: one optional type, for emailed reports only (§3) |
+
+Form A is straightforward. The app transmits nothing: no network call is reachable, and `RECORD_AUDIO` is never requested. Re-checked at `5ded447`: PR #21 adds no network code; its only reachable piece is the after-boot re-arm of an empty reminder file and two on-device preference flags. Answer **"No"** to the first question; the encryption and deletion questions are then skipped. The rest of this file is **Form B**.
+
+## 2. Form B: "Data collection and security"
+
+| Console question | Answer | Reasoning |
+|---|---|---|
+| *"Does your app collect or share any of the required user data types?"* | **Yes** (**recommended**, §3b) | Only because emailed reports reach us (§3). Under the strict reading (§3b, not recommended) the answer would be **No** and the rest of the form wouldn't apply. Ko decides (REPORTING.md decision 4). |
+| *"Is all of the user data collected by your app encrypted in transit?"* | **Yes [UNVERIFIED]** | The only "collected" data comes by email. Gmail and most major providers use TLS between servers, but our app doesn't control the user's email provider. If unsure, answer **No**; that's honest and only removes a badge. **Recommend: No** unless Ko confirms the support mailbox's provider enforces TLS. Model downloads use HTTPS but carry no user data. |
+| *"Do you provide a way for users to request that their data is deleted?"* | **Yes** | The "collected" data is the **emailed copy in our mailbox**. Users can email `{{contact_email}}` to delete it, and we delete emailed reports within 90 days (REPORTING.md decision 2, **Ko to confirm**). DS help allows the badge if you *"provide users with a mechanism to request data deletion"* or *"automatically initiate deletion or anonymization of collected data within 90 days of collection"*. Note: copies **saved on the phone** are not auto-deleted (PR #40 has a 200 cap and manual delete only); they aren't collected, so they don't affect this answer. |
+| Account creation / login | **No account** | There's no sign-in. |
+
+## 3. Form B: data types (each marked Yes or No)
+
+| Category › type | Collected? | Shared? | Reasoning |
+|---|---|---|---|
+| **Messages › Other in-app messages** (*"instant messages or chat content"*) | **Yes**, *only via emailed reports* (recommended, §3b) | No | A sent report contains the AI reply and optionally the user's prior message. It reaches **us**, the first party. The user-initiated exemption is written for *sharing with third parties*, so we don't rely on it for collection. |
+| **App activity › Other user-generated content** | **Yes**, *only via emailed reports* (recommended, §3b) | No | The user's free-text note on a report. You could fold it into "Other in-app messages" instead; pick one and keep it consistent with the privacy policy §3. **[UNVERIFIED which label reviewers expect]** |
+| **Personal info › Email address** | **Yes**, *only via emailed reports* **[UNVERIFIED]** | No | The sender's address arrives with the email. Strictly, our app doesn't transmit it (the mail app does), but we do receive and keep it. Cautious answer: Yes, optional. |
+| **App info and performance › Diagnostics / Other app performance data** | **Yes**, *only via emailed reports* (if the report includes app and model version) | No | REPORTING.md §3 includes app version, model id and safety outcome. If only version strings are sent, this could be argued as not user data **[UNVERIFIED]**. Cautious: Yes, optional. |
+| **Audio › Voice or sound recordings** | **No** | No | **Updated for PR #26 (`a40f76c`).** By default, push-to-talk audio goes **only** to the on-device recognizer and never leaves the device. Only if the user turns on **"Allow online speech recognition"** (`VoiceSettings.allowOnlineRecognition`, DataStore key `allow_online_recognition`, **off by default**) can the system speech service be used, and then only when there's no on-device recognizer or it lacks the language. In that case audio may leave the device, but it's sent by the system speech service (not our app or an SDK in our app) under that provider's terms, after an on-screen disclosure. Our code never receives or sends raw audio. **[UNVERIFIED]** whether Play would treat the opt-in route as collection; the default build sends nothing. |
+| **Messages › Other in-app messages** (normal chatting) | **No** | No | On-device inference only. Not transmitted. |
+| **Location › Approximate** (via IP at the download host) | **No** **[UNVERIFIED]** | No | Our app doesn't collect or use the IP. The download host sees it as part of any HTTPS connection, and we never infer location. See §5. |
+| **Device or other IDs** | **No** | No | No IMEI, Android ID, advertising ID or install ID is read or sent. The User-Agent (Android version and model) isn't an identifier in Play's definition **[UNVERIFIED]**. |
+| **App info and performance › Crash logs** | **No** | No | No crash reporter SDK. |
+| **App activity › App interactions / In-app search history** | **No** | No | No analytics. |
+| **App activity › Installed apps** | **No** | No | **Changed reasoning (PR #21):** `open_app` now reads the list of launcher apps (`<queries>` MAIN/LAUNCHER, not `QUERY_ALL_PACKAGES`) to match a name. It's used in memory on the device and never sent, so under "only processed locally … does not need to be disclosed" it isn't collected. |
+| **App activity › Other user-generated content** (reminder text, notes) | **No** | No | **New (PR #21).** Stored only in app-private files (`companion_reminders.json`, `companion_notes.json`) and never transmitted. On-device only → not collected. (The "Yes" row above is only for notes inside **emailed reports**.) |
+| **Personal info › Name, User IDs, Phone, Address, etc.** | **No** | No | No account. |
+| **Financial info** | **No** | No | Play Billing (if used) is Google's; licensing is not implemented yet **[FUTURE]**. |
+| **Health and fitness, Contacts, Photos and videos, Files and docs, Web browsing** | **No** | No | Not accessed. |
+| **Calendar › Calendar events** | **No** | No | **Updated (PR #21):** `add_calendar_event` doesn't read or write the calendar itself; there's no calendar permission. It opens the calendar app's insert screen (`ACTION_INSERT`) pre-filled, and the user saves it. That's an on-device hand-off the user asked for (see §3a). |
+
+### 3b. Do emailed reports count as "collection"? (recommendation; **a reading, not legal advice**)
+
+**[PENDING #40]**: the report feature is PR #40 (`feature/chat-reporting` @ `fac06b4`), not yet in `main`. What it does, read from its diff:
+- **Stored:** one JSON file per report in app-private `filesDir/reports/` (excluded from backup): id, created time, category, optional note (≤500 chars), the reply text, the user's previous message (included by default, can be unticked), the safety verdict, the model id (or `persona`/`intent`/`general`), the app version, and when an email or share app was opened. Nothing else from the chat.
+- **Cap:** 200 reports. At the cap, saving is refused ("You have 200 saved reports. Delete some to save more."), and nothing is dropped.
+- **Auto-delete on the phone: none.** `ReportStore` "Never deletes anything unless asked to". Reports go only by Delete, Delete all, Clear storage or uninstall. The "90 days" is our proposed retention for **emailed copies in our mailbox** (REPORTING.md decision 2); a phone-side 90-day delete is an open question in PR #40.
+- **Sending:** only when the user taps **Send to developer… → Open email app** after a preview of the exact text. The app fires `ACTION_SENDTO` `mailto:` with `EXTRA_EMAIL` (the developer address; currently an empty placeholder, so no recipient is filled in), `EXTRA_SUBJECT` (`[<AppName> report] <CATEGORY> <id-8>`) and `EXTRA_TEXT` (the body, ≤8,000 chars). If there's no email app it tries an `ACTION_SEND` chooser, then copies the text to the clipboard. Plain text only, with no attachments.
+- **Network:** the report code makes **no network requests**. `ReportingSourceRulesTest` fails the build if report sources use `java.net.`, `HttpURLConnection`, `okhttp`, `Socket`, `WebView`, `FileProvider`, etc. The email leaves the phone only if the user presses Send in their own email app.
+
+**Strict reading: "not collected".** DS help defines collection as *"transmitting data from your app off a user's device."* Our app never transmits a report; the user's email app does, under its own terms, only after the user presses Send. The hand-off to the email app is an on-device transfer, but it's covered by the exemption for *"a specific user-initiated action, where the user reasonably expects the data to be shared"*. On this reading the form answer is "No data collected", like an ordinary "Contact us" mailto link.
+
+**Cautious reading: "collected, optional".**
+- The user-initiated exemption is in the **sharing** section and covers transfers *"to a third party"*. The email's destination is **us**, the first party, so that exemption doesn't remove collection.
+- The closest FAQ (Google Drive/Dropbox) says "no collection" only when the data goes to the user's **own** account and *"your app never collects or accesses the data in question"*. Neither holds: our app reads the chat, composes the report and addresses it to the developer.
+- We then keep and use it (triage, up to 90 days), which is not ephemeral.
+- DS help also warns that *"When Google becomes aware of a discrepancy between your app behavior and your declaration, we may take appropriate action, including enforcement action."*
+
+**Recommendation: take the cautious reading and declare it.** The strict reading is arguable on the literal definition, but it depends on the user's email app being the "transmitter", and Google hasn't confirmed that publicly. The facts that matter for a reviewer are that the app builds the message, addresses it to the developer, and the developer keeps it. Getting this wrong is lopsided: under-declaring risks enforcement and a blocked update, while over-declaring optional collection costs one line on the listing. Declare:
+- **Messages › Other in-app messages**: collected, **optional** (*"a user chooses whether to manually provide"*), **not shared**, **not ephemeral**, purpose **App functionality** (safety moderation). Optionally also **Fraud prevention, security, and compliance**.
+- **App activity › Other user-generated content** (the note): same answers.
+- **Personal info › Email address**: same answers, because we receive and keep the sender's address.
+- **App info and performance › Other app performance data** (app version, model id, verdict): same answers. It's cautious; dropping it is defensible because these describe the app, not the user.
+- Everything else stays **No**. Saved, unsent reports are on-device only and are not declared.
+
+If Ko prefers the strict reading anyway, change §2's first answer to **No**, drop these four rows, and keep the privacy policy's §3 wording (it describes the email either way).
+
+## 3a. On-device hand-offs to other apps (PR #21)
+
+DS help counts *"On-device transfer to another app"* as sharing, but exempts transfers *"based on a specific user-initiated action, where the user reasonably expects the data to be shared"*. Each hand-off below happens only because the user asked for that exact action, and goes only to the app that does it:
+
+| Hand-off | Data passed | Answer |
+|---|---|---|
+| `set_alarm` / `start_timer` → clock app (`AlarmClock` intents) | Time or duration, optional label | **Not sharing** (user-initiated, expected) |
+| `add_calendar_event` → calendar app (`ACTION_INSERT`) | Title, times, optional details | **Not sharing** (user-initiated, expected; the user saves it there) |
+| `open_app` → the named app, or a Play Store search if it isn't installed | The app's package (launch), or the search term | **Not sharing** (user-initiated, expected) **[UNVERIFIED: the browser fallback sends the term to play.google.com; it's the user's own search, run by Google]** |
+
+Reminder notifications are posted by the app itself through Android's notification system. That's not a transfer to another app.
+
+## 4. Form B: "Data usage and handling" (for each **Yes** type above)
+
+| Question (Console wording from the DS help CSV guide) | Answer |
+|---|---|
+| *"Is this data collected, shared, or both?"* | **Collected** |
+| *"Is this data processed ephemerally?"* | **No**. Reports are kept up to 90 days. |
+| *"Is this data required for your app, or can users choose whether it's collected?"* | **"Users can choose whether this data is collected"**. Nothing is sent unless the user taps Send in their email app. |
+| *"Why is this user data collected? Select all that apply."* | **App functionality** (moderation of AI output, as required by the AI-Generated Content policy). Optionally also **Fraud prevention, security, and compliance**. **Not** Analytics, Developer communications, Advertising, Personalization or Account management. |
+
+## 5. Model download requests (how they're treated)
+
+- The download is a user-started HTTPS GET to Hugging Face (huggingface.co, redirected to its CDN, e.g. `us.aws.cdn.hf.co`).
+- The app sends no user data in it. The host sees the IP and User-Agent, which are inherent to any HTTP request.
+- **Answer: not declared.** DS help defines collection as data your app transmits off the device; here the app transmits nothing beyond the request itself. Sharing means transferring user data *your app collected* to a third party, and we collect none.
+- **[UNVERIFIED]**: Play has no FAQ that explicitly covers "IP address seen by a third-party file host for a static download". The closest note says IP-*inferred* location must be disclosed, which we don't do.
+- If a reviewer disagrees, the fallback is to declare **Location › Approximate location: Shared, optional, App functionality, ephemeral**.
+- Hosting the model ourselves wouldn't change this.
+
+## 5b. Piper voice downloads (PR #37, **[PENDING #37]**: not in `main` yet)
+
+PR #37 adds optional Piper voices (63–114 MB each) plus a CMUdict pronunciation dictionary (3.6 MB). Details, URLs and pins: PRIVACY.md A.7.
+- They're user-approved HTTPS GETs: the user taps **Download**, then confirms a dialog showing size, source and licence. The approval is enforced in code (single-use `ApprovedDownload`).
+- Hosts: **Hugging Face** (`huggingface.co`, redirected to its CDN `us.aws.cdn.hf.co` or to `huggingface.co/api/resolve-cache/…`) for the voices, and **GitHub** (`raw.githubusercontent.com`) for CMUdict.
+- The request carries no user data: no chat text, settings, account or identifiers. The only added header is `Range` when resuming. The hosts see the IP and the default Android User-Agent, inherent to any HTTP request (as in §5).
+- The downloaded files are public voice data, checked against a pinned SHA-256 and stored app-private in `noBackupFilesDir`. Nothing about the user is uploaded.
+- **Answer: not collection or sharing, so no form change.** The reasoning is the same as §5: the app transmits nothing off the device beyond the request itself, so nothing is "collected"; and since we collect nothing, nothing is "shared" with a third party. Adding a second host (GitHub) doesn't change that. Speech synthesis runs on the device, so reply text never leaves it.
+- Same **[UNVERIFIED]** caveat and fallback as §5 (Approximate location: Shared, optional, App functionality, ephemeral) if a reviewer reads host-side IP logging differently.
+- Re-check after #37 merges: if the downloader starts sending anything else (e.g. an identifier or a custom header with user info), revisit this.
+
+## 5a. Permissions added by PR #21
+
+Per DS help, *"You do not need to declare collection or sharing unless data is actually collected and/or shared."* None of the four new permissions transmits data:
+- `POST_NOTIFICATIONS`: shows reminder text on the device.
+- `SCHEDULE_EXACT_ALARM`: timing only. (`USE_EXACT_ALARM` is **not** declared; see PRIVACY.md A.6 for the Play policy check.)
+- `RECEIVE_BOOT_COMPLETED`: re-arms local reminders after a reboot.
+- `SET_ALARM`: hand-off to the clock app.
+
+So **no Data safety change**. They still have to be justified under Play's permissions policy, and the privacy policy §5 now explains each one.
+
+## 6. Things that would change these answers
+
+- Adding any SDK (analytics, crash reporting, ads, Firebase, Play Integrity, etc.), a direct HTTPS report submit (REPORTING.md §1 fallback), cloud STT or TTS of our own, or accounts.
+- Changing the "Allow online speech recognition" default (`allow_online_recognition`) to on, or removing the setting: no form change under our reading, but it does change privacy policy §1.
+- Making voice or model downloads automatic, or sending anything with them beyond the file request (e.g. an install ID, usage stats or a custom header with user info). A cloud TTS voice would also change the answers.
+- Changing report contents (REPORTING.md §3). Keep §3 of this file in sync.
+- Syncing or backing up reminders or notes to any server (including adding cloud backup), sending the installed-apps list to a server, or using a cloud model that receives reminder or note text.
+
+## 7. Uncertain items (summary)
+
+1. **Emailed reports as "collected":** **recommended** (§3b; a reading, not legal advice). The strict reading ("No data collected") is set out there too. Ko decides (REPORTING.md decision 4). **[PENDING #40]**
+2. **Encryption-in-transit badge** for email: depends on the mail providers. Recommend **No** unless confirmed.
+3. **Email address** and **app-version diagnostics** inside reports: declared cautiously.
+4. **Opt-in online speech recognition audio** ("Allow online speech recognition", off by default): not declared, because it's sent by a system service rather than our app or its SDKs, and only after the user opts in.
+5. **IP and User-Agent at the download hosts** (Hugging Face for the model and voices, GitHub for CMUdict, PR #37): not declared (§5, §5b).
+6. `RECORD_AUDIO` and `INTERNET` are declared but unused in the current build. That's fine for Data safety ("permission but does not actually collect"), but Play's permissions policy expects permissions to be used. Wire push-to-talk or drop the permission before production.
+7. **On-device hand-offs** (clock, calendar, Play Store): treated as user-initiated, not sharing (§3a).
+8. **Unused permissions, PR #21:** `POST_NOTIFICATIONS` and `SCHEDULE_EXACT_ALARM` are declared, but nothing requests them yet (`StubPermissionRequester`). Wire them up before production (PRIVACY.md Part C, fix 4).

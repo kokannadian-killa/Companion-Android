@@ -21,7 +21,9 @@ interface CompanionTool {
     val name: String                    // snake_case, e.g. "set_reminder"
     val description: String             // when the model should use it
     val parametersJsonSchema: String    // JSON Schema (type "object") for argsJson
-    val requiresConfirmation: Boolean get() = false
+    val requiresConfirmation: Boolean get() = true      // safe default: needs Allow
+    val allowsAutoApprove: Boolean get() = false        // may the user pick "don't ask again"?
+    fun approvalSummary(argsJson: String): String = "use $name" // plain-language Allow-card line
     suspend fun invoke(argsJson: String): ToolResult   // must not throw; return ok=false
 }
 
@@ -29,24 +31,63 @@ data class ToolResult(
     val ok: Boolean,
     val message: String,                // short, human-readable; persona paraphrases it
     val data: String? = null,           // optional JSON payload (ids, resolved times...)
-    val needsPermission: String? = null // Android permission the user must grant first
+    val needsPermission: String? = null, // Android permission the user must grant first
+    val approvalRequest: ApprovalRequest? = null, // set when dispatch is waiting for Allow
 ) // + helpers: ToolResult.success(msg, data), .failure(msg), .permissionRequired(perm, msg)
 
-class ToolRegistry(tools: Iterable<CompanionTool> = emptyList()) {
+class ToolRegistry(
+    tools: Iterable<CompanionTool> = emptyList(),
+    clock: () -> Long = System::currentTimeMillis,
+    autoApprove: AutoApproveStore = InMemoryAutoApproveStore(),
+) {
     fun register(tool: CompanionTool)   // rejects duplicates / non-snake_case names
     fun get(name: String): CompanionTool?
     fun all(): List<CompanionTool>
-    suspend fun dispatch(name: String, argsJson: String): ToolResult // unknown tool / exception → ok=false
+    suspend fun dispatch(name: String, argsJson: String, approval: Approval? = null): ToolResult
+    fun approve(requestId: String): Approval?   // only call from an explicit user act on the visible card
+    fun deny(requestId: String): Boolean
+    fun canAutoApprove(name: String): Boolean
+    fun setAutoApprove(name: String, enabled: Boolean): Boolean // false if not allowed for that tool
 }
 
-object ToolNames { SET_REMINDER, SET_ALARM, START_TIMER, ADD_CALENDAR_EVENT, CREATE_NOTE, OPEN_APP; ALL }
+data class ApprovalRequest(id, tool, argsJson, summary, createdAtMillis, expiresAtMillis /* +2 min, monotonic clock */)
+
+object ToolNames {
+    SET_REMINDER, SET_ALARM, START_TIMER, ADD_CALENDAR_EVENT, CREATE_NOTE, OPEN_APP,
+    LIST_NOTES, LIST_REMINDERS, CANCEL_REMINDER; ALL
+    NEVER_AUTO_APPROVE = { add_calendar_event, dial, download_file }
+}
 ```
 
-### `requiresConfirmation`
-When `true`, the UI (`:app`) must show the user exactly what will happen (tool + resolved arguments,
-in plain language) and get an explicit "yes" **before** calling `invoke`. A "no" returns
-`ToolResult.failure("User cancelled")` to the chat engine. Use it for actions that write to shared/user data
-or are hard to undo (e.g. `add_calendar_event`). Defaults to `false`.
+### `requiresConfirmation` and the approval gate (enforced in `ToolRegistry`)
+Defaults to **`true`**. Only purely read-only tools may override it to `false`. For a gated tool,
+`dispatch(name, args)` without an approval does **not** run the tool: it returns `ok=false`,
+`data={"error":"needs_approval","request_id","summary"}` and `approvalRequest` (exact args, `approvalSummary`,
+2-minute expiry). The UI shows the summary on a card; only an explicit Allow (tap, or typed/spoken "yes" while that
+card is shown) calls `approve(request.id)` and re-dispatches with the returned `Approval`. The card's buttons are
+**Allow** / **Not now** (`@string/approval_allow` / `@string/approval_not_now`); Not now is the deny path.
+
+- An `Approval` is single-use and bound to the request id **and** the exact `argsJson` string; other args or another
+  tool → `approval_mismatch` (the request is burned). Only the registry can mint one.
+- After 2 minutes the request counts as denied: `approval_expired`, and the message is a line Maya can say.
+  - The 2 minutes run on a **monotonic** clock (`MonotonicClock` on the JVM, `SystemClock.elapsedRealtime` in the app,
+    passed to both `ToolRegistry` and `ChatController`), so changing the phone's time can't stretch or cut it.
+  - **An expiry timer is required.** The registry only notices expiry when someone calls it, so an unanswered card
+    would sit there forever. `ChatController(expiryScope = …)` starts a timer for each card that calls
+    `expirePendingIfStale()` at `expiresAtMillis`: the card disappears and Maya says it expired, with no tap needed.
+    Any other host of the registry must do the same.
+- "No" / dismissing the card → `deny(request.id)`.
+- If an approved call returns `needsPermission`, the same request is re-armed **once** so the UI can retry after the
+  permission grant without asking again. The retry needs the **identical** args and must happen inside the **original**
+  2-minute window (no fresh window); otherwise the user gets a new card.
+- Tools may bind the approval to a resolved target (`bindForApproval`): `cancel_reminder` resolves its query to one
+  reminder id before the card is shown, so the card names that reminder and only that id can be cancelled. No match or
+  several matches → answered without a card.
+- "Don't ask again": per tool, off by default, revocable (`setAutoApprove`). Kept **in memory only** for now (`InMemoryAutoApproveStore`): it resets when the app restarts. Only tools with
+  `allowsAutoApprove = true` qualify, and never `ToolNames.NEVER_AUTO_APPROVE` (downloads, dialing calls, calendar
+  writes), whatever the store says.
+- Every gated tool should override `approvalSummary` with what will happen, in plain words, naming the user's own
+  text/time (see docs/actions-spec.md). It must not throw.
 
 ### `needsPermission`
 When a tool cannot run because an Android runtime permission (or special access) is missing, it returns
@@ -66,11 +107,12 @@ permissions themselves and never crash with a `SecurityException`.
 
 | name | args (JSON) | Android mechanism | confirm? | permissions |
 |---|---|---|---|---|
-| `set_reminder` | `text`, `at` (ISO local) | AlarmManager exact alarm → notification; reschedule on BOOT_COMPLETED | no | POST_NOTIFICATIONS (33+), SCHEDULE_EXACT_ALARM / USE_EXACT_ALARM |
-| `set_alarm` | `hour`, `minute`, `label?` | `AlarmClock.ACTION_SET_ALARM` (with `EXTRA_SKIP_UI`) | no | com.android.alarm.permission.SET_ALARM (normal) |
-| `start_timer` | `seconds`, `label?` | `AlarmClock.ACTION_SET_TIMER` | no | com.android.alarm.permission.SET_ALARM (normal) |
-| `add_calendar_event` | `title`, `start`, `end?`, `location?` | `CalendarContract` insert (direct with WRITE_CALENDAR, else `ACTION_INSERT` intent) | **yes** | READ/WRITE_CALENDAR (direct insert only) |
-| `create_note` | `title?`, `body` | Local on-device store (Room or JSON file) in app storage | no | none |
-| `open_app` | `app_name` | PackageManager launcher query, fuzzy label match, `getLaunchIntentForPackage` | no | `<queries>` for LAUNCHER intent in manifest |
+| `set_reminder` | `text`, `at` / `in_minutes`, `repeat?` | AlarmManager alarm (exact if allowed, else inexact: may be up to about an hour late) + an inexact safety-net alarm → notification; re-armed on every process start, boot, update, time/zone change | **yes** | POST_NOTIFICATIONS (33+), SCHEDULE_EXACT_ALARM (31+, optional). **Never** USE_EXACT_ALARM |
+| `set_alarm` | `hour`, `minute`, `label?` | `AlarmClock.ACTION_SET_ALARM` (with `EXTRA_SKIP_UI`) | **yes** | com.android.alarm.permission.SET_ALARM (normal) |
+| `start_timer` | `seconds`, `label?` | `AlarmClock.ACTION_SET_TIMER` | **yes** | com.android.alarm.permission.SET_ALARM (normal) |
+| `add_calendar_event` | `title`, `start`, `end?`, `location?` | `ACTION_INSERT` intent only: the calendar app opens prefilled and the user saves it there | **yes** | none (no calendar permission is declared) |
+| `create_note` | `title?`, `body` | Local on-device store (Room or JSON file) in app storage | **yes** | none |
+| `open_app` | `app_name` | PackageManager launcher query, fuzzy label match, `getLaunchIntentForPackage` | **yes** | `<queries>` for LAUNCHER intent in manifest |
 
-M0 status: all six exist in `:actions` (`ActionTools.all(context)`) as compiling stubs returning `ok=false`.
+All of these are implemented in `:actions` (`ActionTools.all(context)`), plus `list_notes`, `list_reminders`
+(read-only) and `cancel_reminder` (needs Allow). See docs/actions-spec.md.

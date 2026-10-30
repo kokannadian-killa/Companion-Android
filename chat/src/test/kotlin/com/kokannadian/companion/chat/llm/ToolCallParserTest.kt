@@ -22,6 +22,15 @@ class ToolCallParserTest {
         assertTrue(ToolCallParser.parse("<tool_call>{oops</tool_call>").calls.isEmpty())
     }
 
+    @Test fun countsInvalidBlocksSoTheControllerKnowsATryFailed() {
+        assertEquals(0, ToolCallParser.parse("just chatting").invalidCalls)
+        assertEquals(1, ToolCallParser.parse("<tool_call>{oops</tool_call>").invalidCalls)
+        val p = ToolCallParser.parse("""Done! <tool_call>{"name": "add_calendar_event", "arguments": "oops"}</tool_call>""")
+        assertTrue(p.calls.isEmpty())
+        assertEquals(1, p.invalidCalls)
+        assertEquals("Done!", p.visibleText)
+    }
+
     @Test fun miniJsonRoundTrip() {
         val s = MiniJson.obj("a" to "x\"y\n", "b" to 3, "c" to null, "d" to listOf(true, false))
         val back = MiniJson.parseObject(s)!!

@@ -7,7 +7,7 @@ Android app. Every option below works offline once its data is on the phone. Not
 ## Recommendation
 
 **Default: the Android built-ins** (`TextToSpeech` + `SpeechRecognizer`). They add 0 MB to the APK, need no extra
-licence, need no INTERNET permission in our manifest, and are what `:voice` ships today
+licence, need no INTERNET permission in the `:voice` manifest, and are what `:voice` ships today
 (`AndroidTtsEngine` / `AndroidRecognizerEngine` behind `VoiceController`, with `NoopSpeechSynthesizer` /
 `NoopSpeechRecognizer` as the fallback when a device has neither).
 
@@ -55,17 +55,29 @@ Rendered in `/workspace/companion/voice-samples/` on the build box (not committe
 
 No voice cloning of real people (including the Lillith voice) is used or planned.
 
+**Permissions.** The `:voice` module's own manifest requests only `RECORD_AUDIO`, never INTERNET
+(`ManifestPermissionsTest` enforces this). The merged **app** does have INTERNET, though: `:chat` requests it for the
+buyer-initiated model download (`ModelDownloader`), and manifest merging gives it to the whole app, `:voice` included.
+So "no INTERNET" is a property of `:voice`'s code and manifest, not of the installed app.
+
+**Speech-to-text is on-device only by default.** `AndroidRecognizerEngine` uses the on-device recognizer
+(`createOnDeviceSpeechRecognizer`, Android 12+). The system recognizer service, which may send audio to its provider
+(e.g. Google), is used only when the user turns on **Allow online speech recognition** in Voice settings (default
+off, persisted as `allow_online_recognition`). That covers both phones with no on-device recognizer and the
+language-pack retry. With the setting off and no on-device recognizer, `micState` is `UNAVAILABLE`,
+`micUnavailableReason` is `ONLINE_RECOGNITION_OFF`, and a mic tap emits Maya's line on `micNotices` ("…Typing works
+just as well!"). `NO_RECOGNIZER` means the phone has no recognizer at all. Our code never receives or sends raw audio.
+
 ## Questions for Ko
 
 1. **Kokoro training data.** Weights are Apache-2.0, but its card says the data includes "synthetic audio generated
    by closed TTS models from large providers", plus some CC BY audio. Are you OK shipping a voice trained partly on
    another vendor's TTS output in a paid app? Until you say yes it stays flagged and unused.
-2. **Bundled voice at all?** A Piper voice adds 63-114 MB (download on first run would need INTERNET, which `:voice`
-   does not request today). Built-ins are 0 MB but sound different on every phone.
-3. **System recognizer fallback.** When a phone has no on-device recognizer, `AndroidRecognizerEngine` falls back
-   to the system recognizer, which may send audio to its vendor (e.g. Google) even though our app has no INTERNET
-   permission. Keep that fallback (default now), or require on-device only (`allowSystemFallback = false`, mic
-   hidden on those phones)? This also affects the privacy policy wording.
+2. **Bundled voice at all?** A Piper voice adds 63-114 MB. A download needs INTERNET, which `:voice` does not request
+   itself; the app already has it via `:chat`. Built-ins are 0 MB but sound different on every phone.
+3. **System recognizer fallback.** Decided by the lead: on-device only by default; the system (possibly cloud)
+   recognizer only after the user opts in to "Allow online speech recognition", which shows a disclosure. The
+   privacy policy wording should match (PRIVACY.md §1 / §A.3, DATA_SAFETY.md audio row).
 4. **sherpa-onnx version pin.** If we bundle Piper or Kokoro, we pin sherpa-onnx ≥ 2.0.0 (no GPL espeak-ng) and
    list it in LICENSE-NOTES.md. Any objection?
 
@@ -77,3 +89,58 @@ No voice cloning of real people (including the Lillith voice) is used or planned
 - Vosk model list: https://alphacephei.com/vosk/models
 - Android: `android.speech.SpeechRecognizer` (`createOnDeviceSpeechRecognizer`, API 31) and
   `android.speech.tts.TextToSpeech` reference docs
+
+## Voice settings (`:voice`, `com.kokannadian.companion.voice.settings`)
+
+`VoiceSettingsSection(state)` is a Compose section any settings screen can host. `VoiceSettingsStateHolder` sits
+behind it, and `VoiceSettingsRepository` persists the values in DataStore Preferences (`voice_settings`).
+
+| Setting | Default | Notes |
+|---|---|---|
+| Speak replies | on | `VoiceController.sayReply()` is silent when off; the preview still plays |
+| Voice | System default (`null`) | Installed, offline-capable `TextToSpeech` voices, current language first. A saved voice that has been uninstalled falls back to the default |
+| Speed / pitch | 1.0 | 0.5–2.0, clamped on read and write; saved when the slider is released |
+| Allow online speech recognition | **off** | Only matters on phones without an on-device recognizer. When on, shows: "Audio may be sent to your phone's speech provider (e.g. Google) to turn it into text." When off there, the mic is unavailable and the section says typing still works |
+| Mic permission | — | Explains why the mic is used and offers an "Allow microphone" button. If the user chose "don't ask again", it links to App settings instead (detected from `micPermissionRequested` + `shouldShowRequestPermissionRationale`) |
+
+Wiring (owner of the settings screen):
+```kotlin
+val repo = context.voiceSettingsRepository()
+val voice = VoiceFactory.create(context, scope)
+val settings = VoiceSettingsStateHolder(repo, voice, scope, hasMicPermission = { VoiceFactory.hasMicPermission(context) })
+VoiceSettingsSection(settings)
+```
+The holder calls `voice.bindSettings(repo.settings)`, so changes apply to the live speaker at once. Without the
+settings screen, call `voice.bindSettings(context.voiceSettingsRepository().settings)` yourself.
+
+## Floating overlay API (`OverlayVoice`)
+
+The floating Maya overlay belongs to Android Actions, and `:voice` does not build its service.
+`VoiceController` implements `OverlayVoice`, so the overlay can share the app's controller:
+
+| Member | Use |
+|---|---|
+| `startPushToTalk()` | On long-press start. Stops any speech (barge-in) and opens the mic. Ignored if already listening; if the mic is unavailable it emits on `micNotices` instead |
+| `stopPushToTalk()` | On long-press end. Ends capture; the final text arrives on `transcripts` |
+| `cancelPushToTalk()` | Finger slid off: drop the session, no transcript |
+| `avatarVoiceState: StateFlow<AvatarVoiceState>` | `IDLE` / `LISTENING` (mic open) / `TALKING` (reply being spoken). Listening wins over talking |
+| `micState` | `NEEDS_PERMISSION`: a service can't show the permission prompt, so open the app's Voice settings instead. `UNAVAILABLE`: dim the mic affordance and show the reason |
+| `micUnavailableReason` | `ONLINE_RECOGNITION_OFF` (no on-device recognizer; the user can allow online recognition in Voice settings) or `NO_RECOGNIZER`; null when the mic works. `.userMessage` is Maya's line. `VoiceController.micUnavailableMessage` has the same text as a `StateFlow<String?>` |
+| `micNotices` | Emits Maya's explanation ("…Typing works just as well!") each time a press can't listen |
+| `transcripts` | One finished, non-blank transcript per press |
+
+Call it from the main thread. Speaking replies still goes through `VoiceController.sayReply()`.
+
+## Chat screen hookup (`:app`, `ChatVoiceBridge`)
+
+`ChatViewModel` builds a `VoiceController` (`VoiceFactory.create`) bound to the saved voice settings, and a
+`ChatVoiceBridge` that wires it to the shared `ChatSession`:
+
+- **Mic button** (next to Send): tap to talk, tap "Done" to finish. Needs-permission asks for `RECORD_AUDIO` and starts
+  listening when granted. The finished transcript is sent with `ChatSession.send` (the same path as typing, so tools
+  stay gated by the approval card). The live partial transcript shows above the input while listening.
+- **Mic unavailable:** the tap shows Maya's line from `micNotices` ("… Typing works just as well!") with an OK button.
+- **Spoken replies:** each new, finished assistant bubble goes to `VoiceController.sayReply`, which respects
+  "Speak replies". Bubbles already on screen when the chat opens are not read. Opening the mic stops speech.
+- **Avatar:** LISTENING while the mic is open, TALKING while a reply is spoken, otherwise the chat's own pose.
+- Settings already embeds `VoiceSettingsSection` (Persona & Chat's `SettingsScreen.VoiceSection`); unchanged here.

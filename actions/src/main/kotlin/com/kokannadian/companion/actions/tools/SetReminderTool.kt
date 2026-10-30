@@ -1,0 +1,217 @@
+package com.kokannadian.companion.actions.tools
+
+import com.kokannadian.companion.actions.internal.InvalidArgsException
+import com.kokannadian.companion.actions.internal.Results
+import com.kokannadian.companion.actions.internal.optLongStrict
+import com.kokannadian.companion.actions.internal.optStringStrict
+import com.kokannadian.companion.actions.internal.optText
+import com.kokannadian.companion.actions.internal.parseArgs
+import com.kokannadian.companion.actions.internal.quoteForCard
+import com.kokannadian.companion.actions.internal.summaryOr
+import com.kokannadian.companion.actions.platform.AndroidPermissionNames
+import com.kokannadian.companion.actions.platform.DevicePermissions
+import com.kokannadian.companion.actions.platform.ExactAlarmPromptMemory
+import com.kokannadian.companion.actions.reminders.ExactAccessWatcher
+import com.kokannadian.companion.actions.reminders.Reminder
+import com.kokannadian.companion.actions.reminders.ReminderEngine
+import com.kokannadian.companion.actions.reminders.ReminderTime
+import com.kokannadian.companion.actions.reminders.Repeat
+import com.kokannadian.companion.core.tools.CompanionTool
+import com.kokannadian.companion.core.tools.ToolNames
+import com.kokannadian.companion.core.tools.ToolResult
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.time.Instant
+import java.time.ZoneId
+import java.util.UUID
+
+/** Parsed, validated set_reminder args. */
+data class SetReminderArgs(
+    val text: String,
+    val triggerAt: Instant,
+    val repeat: Repeat,
+) {
+    companion object {
+        const val MAX_TEXT = 500
+
+        /** An `at` up to this far in the past (model/parse latency) fires right away instead of failing. */
+        const val PAST_GRACE_MS = 60_000L
+        const val SOON_MS = 5_000L
+
+        /**
+         * `text` (alias `message`) is required; exactly one of `at` (alias `time`, ISO-8601) or `in_minutes`.
+         * @throws InvalidArgsException
+         */
+        internal fun parse(
+            argsJson: String,
+            now: Instant,
+            zone: ZoneId,
+        ): SetReminderArgs {
+            val o = parseArgs(argsJson)
+            val text =
+                o.optText(MAX_TEXT, "text", "message")
+                    ?: throw InvalidArgsException("What should I remind you about?", "text is required")
+            val at = o.optStringStrict("at", "time")?.takeIf { it.isNotBlank() }
+            val inMinutes = o.optLongStrict("in_minutes")
+            if (at != null && inMinutes != null) {
+                throw InvalidArgsException(
+                    "Give me either a time or a number of minutes, not both.",
+                    "at and in_minutes are mutually exclusive",
+                )
+            }
+            val trigger =
+                when {
+                    inMinutes != null -> {
+                        if (inMinutes < 1 || inMinutes > ReminderTime.MAX_IN_MINUTES) {
+                            throw InvalidArgsException(
+                                "I can set reminders from 1 minute to 1 year ahead.",
+                                "in_minutes out of range: $inMinutes",
+                            )
+                        }
+                        ReminderTime.inMinutes(now, inMinutes)
+                    }
+                    at != null -> {
+                        val t =
+                            ReminderTime.parseIso(at, zone)
+                                ?: throw InvalidArgsException("I couldn't understand that time.", "at is not ISO-8601: $at")
+                        when {
+                            t.isAfter(now) -> Unit
+                            now.toEpochMilli() - t.toEpochMilli() <= PAST_GRACE_MS -> return SetReminderArgs(
+                                text,
+                                now.plusMillis(SOON_MS),
+                                repeatOf(o.optStringStrict("repeat")),
+                            )
+                            else -> throw InvalidArgsException("That time has already passed.", "at is in the past: $at")
+                        }
+                        if (t.isAfter(ReminderTime.inMinutes(now, ReminderTime.MAX_IN_MINUTES.toLong()))) {
+                            throw InvalidArgsException("I can set reminders up to 1 year ahead.", "at more than a year ahead: $at")
+                        }
+                        t
+                    }
+                    else -> throw InvalidArgsException("When should I remind you?", "at or in_minutes is required")
+                }
+            return SetReminderArgs(text, trigger, repeatOf(o.optStringStrict("repeat")))
+        }
+
+        private fun repeatOf(raw: String?): Repeat =
+            Repeat.fromWire(raw)
+                ?: throw InvalidArgsException("I can repeat reminders daily or weekly.", "repeat must be none|daily|weekly, got $raw")
+    }
+}
+
+/**
+ * set_reminder: AlarmManager alarm -> [com.kokannadian.companion.actions.reminders.ReminderReceiver] -> notification.
+ *
+ * Permission order (each returned via [ToolResult.needsPermission], nothing scheduled):
+ * 1. POST_NOTIFICATIONS on API 33+ if not granted (a reminder you can't see is useless).
+ * 2. SCHEDULE_EXACT_ALARM on API 31+ if exact alarms aren't allowed, **only the first time** ([ExactAlarmPromptMemory]).
+ *    After that (granted or not) we schedule: exact if allowed, else inexact with a "may be up to about an hour late" note
+ *    (an inexact setAndAllowWhileIdle alarm can be deferred up to ~1 h on Android 12+, more in Doze).
+ */
+class SetReminderTool(
+    private val engine: ReminderEngine,
+    private val permissions: DevicePermissions,
+    private val exactPrompt: ExactAlarmPromptMemory,
+    private val io: CoroutineDispatcher = Dispatchers.IO,
+    private val newId: () -> String = { UUID.randomUUID().toString() },
+    private val watcher: ExactAccessWatcher? = null,
+    /** The launcher label, i.e. :app's @string/app_name (never hardcoded: the store name isn't final). */
+    private val appName: () -> String = { "this app" },
+) : CompanionTool {
+    override val name = ToolNames.SET_REMINDER
+    override val description =
+        "Remind the user about something with a phone notification, either at a date/time (`at`, ISO-8601 local) or in N minutes (`in_minutes`)."
+    override val allowsAutoApprove = true
+
+    override fun approvalSummary(argsJson: String): String =
+        summaryOr("set a reminder") {
+            val clock = engine.clock
+            val now = clock.instant()
+            val a = SetReminderArgs.parse(argsJson, now, clock.zone)
+            val minutes = parseArgs(argsJson).optLongStrict("in_minutes")
+            val whenText =
+                if (minutes != null) {
+                    "in $minutes minute" + (if (minutes == 1L) "" else "s")
+                } else {
+                    "for " + ReminderTime.describe(a.triggerAt, now, clock.zone)
+                }
+            "set a reminder ${quoteForCard(a.text)} $whenText${ReminderTime.describeRepeat(a.repeat)}"
+        }
+
+    override val parametersJsonSchema =
+        """
+        {"type":"object","properties":{
+        "text":{"type":"string","minLength":1,"maxLength":500,"description":"What to remind the user about, e.g. \"call mom\""},
+        "at":{"type":"string","description":"ISO-8601 local date-time, e.g. 2026-10-25T17:00 (device time zone); offsets also accepted"},
+        "in_minutes":{"type":"integer","minimum":1,"maximum":525600,"description":"Minutes from now; use instead of at"},
+        "repeat":{"type":"string","enum":["none","daily","weekly"],"default":"none"}
+        },"required":["text"]}
+        """.trimIndent().replace("\n", "")
+
+    override suspend fun invoke(argsJson: String): ToolResult {
+        val clock = engine.clock
+        val now = clock.instant()
+        val args =
+            try {
+                SetReminderArgs.parse(argsJson, now, clock.zone)
+            } catch (e: InvalidArgsException) {
+                return Results.invalidArgs(e)
+            }
+        // Notice a grant/revoke of exact-alarm access since last time (re-arms stored reminders, resets the ask-once flag).
+        if (watcher != null) {
+            try {
+                withContext(io) { watcher.check() }
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                // Best effort: never let bookkeeping block setting the reminder.
+            }
+        }
+        if (!permissions.canPostNotifications()) {
+            return Results.needsPermission(
+                AndroidPermissionNames.POST_NOTIFICATIONS,
+                "I need permission to show notifications so your reminder can pop up.",
+            )
+        }
+        if (!permissions.notificationsEnabled()) {
+            return Results.error(
+                "notifications_disabled",
+                "Notifications are turned off for this app in Settings, so I can't show reminders.",
+            )
+        }
+        if (permissions.sdkInt >= AndroidPermissionNames.API_S && !permissions.canScheduleExactAlarms() && !exactPrompt.alreadyAsked()) {
+            exactPrompt.markAsked()
+            return Results.needsPermission(
+                AndroidPermissionNames.SCHEDULE_EXACT_ALARM,
+                "Allow alarms & reminders so your reminder goes off right on time.",
+            )
+        }
+        val reminder =
+            Reminder(
+                newId(),
+                args.text,
+                args.triggerAt.toEpochMilli(),
+                args.repeat,
+                now.toEpochMilli(),
+                zoneId = if (args.repeat == Repeat.NONE) null else clock.zone.id,
+            )
+        val exact =
+            try {
+                withContext(io) { engine.add(reminder) }
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                return Results.error("internal", "Something went wrong saving that reminder.", e.message)
+            }
+        val whenText = ReminderTime.describe(args.triggerAt, now, clock.zone)
+        val msg =
+            buildString {
+                append("Reminder set: \"").append(args.text).append("\" at ").append(whenText)
+                append(ReminderTime.describeRepeat(args.repeat)).append('.')
+                if (!exact) {
+                    append(" Without the Alarms & reminders permission it may be up to about an hour late: turn it on for ")
+                    append(appName()).append(" in Settings to make it on time.")
+                }
+            }
+        return Results.success(msg, reminder.toJson(clock.zone).put("exact", exact))
+    }
+}

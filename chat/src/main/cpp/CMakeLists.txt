@@ -43,8 +43,7 @@ else()
     include(FetchContent)
     FetchContent_Declare(llama_cpp
         URL "https://github.com/ggml-org/llama.cpp/archive/refs/tags/${LLAMA_CPP_TAG}.tar.gz"
-        URL_HASH SHA256=${LLAMA_CPP_SHA256}
-        DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+        URL_HASH SHA256=${LLAMA_CPP_SHA256})
     FetchContent_MakeAvailable(llama_cpp)
 endif()
 

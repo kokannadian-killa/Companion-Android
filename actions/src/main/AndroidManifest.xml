@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- set_reminder: notifications are a runtime permission on API 33+ (reported via ToolResult.needsPermission). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- set_reminder: on-time alarms. Special app access on API 31+; without it we fall back to inexact alarms.
+         USE_EXACT_ALARM is deliberately NOT declared: Play restricts it to alarm-clock/calendar apps. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- set_reminder: AlarmManager forgets alarms on reboot; re-register them from the local store. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- set_alarm / start_timer: normal permission required by AlarmClock.ACTION_SET_ALARM / ACTION_SET_TIMER. -->
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+
+    <!-- Package visibility (API 30+): open_app may only see launcher apps (docs/STORE.md 1.1). Never QUERY_ALL_PACKAGES.
+         Clock/calendar/Play Store intents are fired with startActivity + ActivityNotFoundException handling, so they need no entry. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
+    <application>
+        <receiver
+            android:name=".reminders.ReminderReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".reminders.RescheduleReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+                <!-- Manual clock / time-zone change: repeating reminders keep their local time. No permission needed. -->
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Re-arms reminders on every process start (incl. after Force stop + reopen). Not exported, serves no data. -->
+        <provider
+            android:name=".ActionsStartup"
+            android:authorities="${applicationId}.actions-startup"
+            android:exported="false" />
+    </application>
+</manifest>

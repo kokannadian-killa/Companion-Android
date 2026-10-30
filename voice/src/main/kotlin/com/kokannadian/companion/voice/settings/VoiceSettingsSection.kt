@@ -1,0 +1,289 @@
+package com.kokannadian.companion.voice.settings
+
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.core.app.ActivityCompat
+import com.kokannadian.companion.voice.TtsVoice
+import com.kokannadian.companion.voice.VoiceSettings
+import com.kokannadian.companion.voice.android.VoiceFactory
+import java.util.Locale
+
+/**
+ * Voice settings section: speak replies, system voice, rate and pitch with a preview, the mic permission
+ * explainer, and the "Allow online speech recognition" opt-in. Drop it into any settings screen; it handles the permission prompt and the App-settings link.
+ */
+@Composable
+fun VoiceSettingsSection(
+    state: VoiceSettingsStateHolder,
+    modifier: Modifier = Modifier,
+) {
+    val ui by state.uiState.collectAsState()
+    val context = LocalContext.current
+    val activity = remember(context) { context.findActivity() }
+    val rationale = {
+        activity?.let { ActivityCompat.shouldShowRequestPermissionRationale(it, VoiceFactory.MIC_PERMISSION) } ?: false
+    }
+    val permissionLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            state.onMicPermissionResult(granted, rationale())
+        }
+    val appSettingsLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            state.refreshMicPermission(rationale())
+        }
+    LaunchedEffect(Unit) { state.refreshMicPermission(rationale()) }
+
+    VoiceSettingsContent(
+        ui = ui,
+        modifier = modifier,
+        onSpeakReplies = state::setSpeakReplies,
+        onSelectVoice = state::selectVoice,
+        onRate = state::setSpeechRate,
+        onPitch = state::setPitch,
+        onPreview = state::togglePreview,
+        onRequestMic = {
+            state.onMicPermissionRequested()
+            permissionLauncher.launch(VoiceFactory.MIC_PERMISSION)
+        },
+        onOpenAppSettings = { appSettingsLauncher.launch(appSettingsIntent(context)) },
+        onAllowOnlineRecognition = state::setAllowOnlineRecognition,
+    )
+}
+
+/** Stateless body of [VoiceSettingsSection], for previews and screenshot tests. */
+@Composable
+fun VoiceSettingsContent(
+    ui: VoiceSettingsUiState,
+    onSpeakReplies: (Boolean) -> Unit,
+    onSelectVoice: (String?) -> Unit,
+    onRate: (Float) -> Unit,
+    onPitch: (Float) -> Unit,
+    onPreview: () -> Unit,
+    onRequestMic: () -> Unit,
+    onOpenAppSettings: () -> Unit,
+    modifier: Modifier = Modifier,
+    onAllowOnlineRecognition: (Boolean) -> Unit = {},
+) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Voice", style = MaterialTheme.typography.titleMedium)
+        if (!ui.canSpeak) {
+            Text(
+                "This phone has no text-to-speech engine, so she can only reply in text.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Speak replies", style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        "Read her chat replies out loud.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(checked = ui.settings.speakReplies, onCheckedChange = onSpeakReplies)
+            }
+            VoicePicker(ui.voices, ui.selectedVoice, onSelectVoice)
+            SettingSlider("Speed", ui.settings.speechRate, VoiceSettings.MIN_RATE..VoiceSettings.MAX_RATE, onRate)
+            SettingSlider("Pitch", ui.settings.pitch, VoiceSettings.MIN_PITCH..VoiceSettings.MAX_PITCH, onPitch)
+            OutlinedButton(onClick = onPreview) { Text(if (ui.previewing) "Stop preview" else "Preview voice") }
+        }
+        if (ui.canListen) {
+            MicPermissionCard(ui.mic, onRequestMic, onOpenAppSettings)
+            OnlineRecognitionRow(ui.settings.allowOnlineRecognition, onAllowOnlineRecognition)
+        }
+        ui.micUnavailableReason?.let { reason ->
+            Text(
+                reason.userMessage,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun OnlineRecognitionRow(
+    allowed: Boolean,
+    onChange: (Boolean) -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("Allow online speech recognition", style = MaterialTheme.typography.bodyLarge)
+            Text(
+                if (allowed) ONLINE_RECOGNITION_DISCLOSURE else "Off: speech is turned into text only on your phone.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(checked = allowed, onCheckedChange = onChange)
+    }
+}
+
+/** Shown next to the switch once it is on. */
+const val ONLINE_RECOGNITION_DISCLOSURE = "Audio may be sent to your phone's speech provider (e.g. Google) to turn it into text."
+
+@Composable
+private fun VoicePicker(
+    voices: List<TtsVoice>,
+    selected: TtsVoice?,
+    onSelect: (String?) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    Column {
+        Text("Voice", style = MaterialTheme.typography.bodyLarge)
+        Box {
+            OutlinedButton(onClick = { open = true }, enabled = voices.isNotEmpty()) {
+                Text(selected?.label ?: DEFAULT_VOICE_LABEL)
+            }
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                DropdownMenuItem(text = { Text(DEFAULT_VOICE_LABEL) }, onClick = {
+                    open = false
+                    onSelect(null)
+                })
+                voices.forEach { v ->
+                    DropdownMenuItem(text = { Text(v.label) }, onClick = {
+                        open = false
+                        onSelect(v.name)
+                    })
+                }
+            }
+        }
+        if (voices.isEmpty()) {
+            Text(
+                "Only the system default voice is installed.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** Keeps the drag local and saves once on release, so DataStore isn't written every frame. */
+@Composable
+private fun SettingSlider(
+    label: String,
+    value: Float,
+    range: ClosedFloatingPointRange<Float>,
+    onCommit: (Float) -> Unit,
+) {
+    var dragging by remember { mutableStateOf(false) }
+    var local by remember { mutableFloatStateOf(value) }
+    val shown = if (dragging) local else value
+    Column {
+        Text("$label: ${String.format(Locale.US, "%.2f", shown)}x", style = MaterialTheme.typography.bodyLarge)
+        Slider(
+            value = shown,
+            onValueChange = {
+                dragging = true
+                local = it
+            },
+            onValueChangeFinished = {
+                dragging = false
+                onCommit(local)
+            },
+            valueRange = range,
+            steps = 14,
+        )
+    }
+}
+
+@Composable
+private fun MicPermissionCard(
+    status: MicPermissionStatus,
+    onRequest: () -> Unit,
+    onOpenAppSettings: () -> Unit,
+) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Microphone", style = MaterialTheme.typography.titleSmall)
+            Text(
+                "Hold the mic button and talk to her instead of typing. The mic is only on while you hold it, " +
+                    "speech is turned into text on your phone unless you allow online recognition below, " +
+                    "and we never record or upload your voice.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            when (status) {
+                MicPermissionStatus.GRANTED ->
+                    Text("Microphone allowed.", style = MaterialTheme.typography.bodySmall)
+                MicPermissionStatus.CAN_REQUEST ->
+                    Button(onClick = onRequest) { Text("Allow microphone") }
+                MicPermissionStatus.PERMANENTLY_DENIED -> {
+                    Text(
+                        "The microphone is turned off for this app. You can switch it on in App settings > Permissions.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    TextButton(onClick = onOpenAppSettings) { Text("Open app settings") }
+                }
+            }
+        }
+    }
+}
+
+private const val DEFAULT_VOICE_LABEL = "System default"
+
+internal fun appSettingsIntent(context: Context): Intent =
+    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+
+private tailrec fun Context.findActivity(): Activity? =
+    when (this) {
+        is Activity -> this
+        is ContextWrapper -> baseContext.findActivity()
+        else -> null
+    }
+
+@Preview(showBackground = true)
+@Composable
+private fun VoiceSettingsPreview() {
+    VoiceSettingsContent(
+        ui =
+            VoiceSettingsUiState(
+                voices = listOf(TtsVoice("en-us-x-tpf-local", "English (United States) · en-us-x-tpf-local", "en-US")),
+                canSpeak = true,
+                canListen = true,
+                mic = MicPermissionStatus.PERMANENTLY_DENIED,
+            ),
+        onSpeakReplies = {},
+        onSelectVoice = {},
+        onRate = {},
+        onPitch = {},
+        onPreview = {},
+        onRequestMic = {},
+        onOpenAppSettings = {},
+    )
+}
