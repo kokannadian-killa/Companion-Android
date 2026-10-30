@@ -11,6 +11,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -25,6 +26,7 @@ import com.kokannadian.companion.app.onboarding.OnboardingScreen
 import com.kokannadian.companion.app.permissions.ActivityPermissionRequester
 import com.kokannadian.companion.app.ui.theme.CompanionTheme
 import com.kokannadian.companion.core.permissions.PermissionRequester
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     /**
@@ -48,7 +50,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-/** Onboarding (first run only), then Maya's chat on the shared [ChatSession]. Used by every chat entry point. */
+/** Onboarding (first run only), then the chosen companion's chat on the shared [ChatSession]. Used by every chat entry point. */
 @Composable
 fun CompanionRoot(permissionRequester: PermissionRequester) {
     val context = LocalContext.current
@@ -62,7 +64,16 @@ fun CompanionRoot(permissionRequester: PermissionRequester) {
                 ChatScreen(viewModel<ChatViewModel>())
             } else {
                 val name by session.companionName.collectAsState()
-                OnboardingScreen(permissionRequester, companionName = name) {
+                val active by session.active.collectAsState()
+                val names by session.settings.names.collectAsState(emptyMap())
+                val scope = rememberCoroutineScope()
+                OnboardingScreen(
+                    permissionRequester,
+                    companionName = name,
+                    selectedCompanion = active.profile.id,
+                    companionNames = names,
+                    onSelectCompanion = { id -> scope.launch { session.settings.selectCompanion(id) } },
+                ) {
                     onboarding.done = true
                     onboarded = true
                 }
