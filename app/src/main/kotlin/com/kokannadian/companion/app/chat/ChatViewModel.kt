@@ -110,6 +110,18 @@ class ChatViewModel(
 
     fun takeHeldInput(): String? = _heldInput.value.also { _heldInput.value = null }
 
+    init {
+        // Held on the push-to-talk screen while the model wasn't ready: into this screen's box too.
+        viewModelScope.launch {
+            session.heldSpoken.collect { text ->
+                if (text != null) {
+                    _heldInput.value = text
+                    session.heldSpoken.value = null
+                }
+            }
+        }
+    }
+
     /** A finished voice transcript: gated and counted exactly like a typed message. */
     private fun submitSpoken(text: String) =
         session.submit(text) { decision ->

@@ -2,6 +2,7 @@ package com.kokannadian.companion.app.chat
 
 import com.kokannadian.companion.chat.ChatUiState
 import com.kokannadian.companion.chat.PendingAction
+import com.kokannadian.companion.chat.llm.ChatReadiness
 import com.kokannadian.companion.core.avatar.AvatarState
 import com.kokannadian.companion.voice.AvatarVoiceState
 import com.kokannadian.companion.voice.MicState
@@ -82,7 +83,8 @@ class ChatVoiceBridge(
         if (reply != null) {
             lastHandledId = reply.id
             if (pending != null) lastPending = pending // that turn's words were the bubble: don't read the card too
-            speak(reply.text)
+            // The not-ready line (model unloaded mid-send, #126) is status, shown as text only; the card says the rest.
+            if (reply.text != ChatReadiness.NOT_READY_REPLY) speak(reply.text)
         } else if (pending != null && pending != lastPending && !state.busy) {
             lastPending = pending
             speak(pending.prompt)
