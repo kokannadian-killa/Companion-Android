@@ -4,11 +4,11 @@ Draft by QA for the next sideloaded test APK after pre-release **v0.0.1-73691c9*
 item links the merged PR it comes from. Where the code on `main` says something different from a PR description, the
 code wins, and the note says so. How to test all of it: [TEST_APK.md](../TEST_APK.md) (smoke test plus the full run).
 
-Range: `git log v0.0.1-73691c9..origin/main` (main at `fc982eb`). That's PRs [#37], [#40] and [#46]–[#53], which merged
-just after the tag, plus every merged PR from [#54] to [#189] ([#141], [#143], [#174], [#178], [#181], [#186] and [#190] are still
+Range: `git log v0.0.1-73691c9..origin/main` (main at `f7933b7`). That's PRs [#37], [#40] and [#46]–[#53], which merged
+just after the tag, plus every merged PR from [#54] to [#192] ([#141], [#174], [#186] and [#191] are still
 open). [#126] merged as `f599e3f`, [#152] as `aa10c61`, [#153] as `a720c79`, [#155] as `430ac25`, [#156] as
 `9fd61e2`, [#157] as `8fcbd4e`, [#158] as `7a8ba12`, [#159] as `a8a815c`, [#160] as `a8fcdb4`, [#161] as `83f9046`, [#162] as `bedfd1b`, [#164] as `3ad4b5e`, [#151] as `d386b53`, [#154] as `0110cef`, [#163] as `1c0378b`, [#165] as `cc5c809`, [#166] as `3f930e1`, [#167] as `8009c0d`, [#168] as `31d1769`, [#142] as `5ea5880`, [#171] as `925b3ff`, [#169] as `06833b2`, [#172] as `e2a414f`, [#173] as `fbb1faa`, [#176] as `f171ffb`, [#170] as `c2c3da5`, [#177] as `69696bb`, [#175] as `1323e3c`, [#180] as `c64cabe`, [#182] as `7188cbe`, [#183] as `7cda8e4`,
-[#179] as `be8a0ca`, [#184] as `7654683`, [#188] as `ef53d4c`, [#185] as `36a84f6`, [#189] as `18782dd`, [#139] as `c4b829e` and [#187] as `fc982eb`. [#119] (`75d05c4`) and [#121] are both in main from
+[#179] as `be8a0ca`, [#184] as `7654683`, [#188] as `ef53d4c`, [#185] as `36a84f6`, [#189] as `18782dd`, [#139] as `c4b829e`, [#187] as `fc982eb`, [#181] as `784592d`, [#178] as `222537d`, [#190] as `318720a`, [#192] as `061fe55` and [#143] as `f7933b7`. [#119] (`75d05c4`) and [#121] are both in main from
 `3678880` on. Docs-only, test-only and build-only PRs are listed at the end.
 
 ## What's new since v0.0.1-73691c9
@@ -40,11 +40,21 @@ open). [#126] merged as `f599e3f`, [#152] as `aa10c61`, [#153] as `a720c79`, [#1
   here still work. Other messages stay in the box until Maya is ready. If you need support right now, Send still
   shows crisis lines.** **A crisis message stops a reply being generated**: Send stays on during a reply, and the
   support card shows at once (other text waits in the box). Once her words have started to appear, the card comes
-  after the last word; that's not intended and a Persona & Chat fix is planned. **Slow replies have time limits**:
+  after the last word; that's not intended and a Persona & Chat fix is planned ([K25](KNOWN-ISSUES.md#k25)). **Slow replies have time limits**:
   60 seconds to her first words, then 45 seconds. She keeps the last full sentence, or says **Sorry, that was
   taking too long on this phone, so I stopped. Could you send it again, maybe a bit shorter?** The notifications-off
   card now ends **If you do it in the next couple of minutes, I'll finish up then; after that, just ask me again.**
   (TEST_APK 10b, 10c, 10g, 65, 11h, 11j, 11k)
+- **Phone checks before the model downloads and loads** ([#143], model build only): before each download try the
+  app checks for room for what's left plus about 200 MB, and if there isn't enough it says **Free up about X GB to
+  download the chat model.** with **Try again**, instead of the old "Check your connection" message (Known issues
+  [K22](KNOWN-ISSUES.md#k22), now fixed). A phone with less than 3 GiB of memory, or an Android Go phone, shows **This
+  phone doesn't have enough memory for the on-device chat model, so Maya can't chat here. Reminders, alarms, timers
+  and notes still work.** and downloads nothing. With under 1 GiB free right now it says **Your phone is low on free
+  memory right now. Close a few apps, then try again.** The model gets a smaller context (3072 instead of 4096 tokens)
+  when less than 2 GiB is free. If the app dies twice while loading, it stops loading the model on that phone until
+  a load finishes, the app is updated, or storage is cleared. All the limits are first guesses until the phone runs.
+  (TEST_APK 11e, 11l, 11m)
 - **Meet Maya:** the app defines four adult companions (Maya, Juno, Kai and Rowan) ([#51]), but in this build only
   **Maya** can be picked: a companion appears only once its own art ships. Setup starts at **Hi, I'm Maya!** (no
   picker page), and Settings › Companion shows Maya's card only. ([#110])
@@ -152,6 +162,9 @@ open). [#126] merged as `f599e3f`, [#152] as `aa10c61`, [#153] as `a720c79`, [#1
   off, she shows a "Tap to open" bubble instead. Nothing ever opens full screen or over the lock screen. ([#81])
 
 ### Voice
+- **The voice preview in Settings sounds like your companion** ([#181]): **Preview voice** now uses the active
+  companion's voice style (pitch, speed and voice choice), the same as her spoken replies. Your sliders still show and
+  save your own values, and a voice you pick yourself still wins.
 - **Push-to-talk from the home screen:** press and hold Maya (about half a second) to open "Talk to Maya", then hold
   "Hold to talk". The microphone is on only while you hold the button on that screen. There's no background
   microphone service, and she never listens from the home screen. Actions she'd need to ask about say "Open chat to
@@ -319,7 +332,8 @@ These are in the range but change nothing in the app a tester can see:
   brief for the lawyer: P7/OPEN-1, P8, OPEN-5), [#188] (EU-AI-OUTPUT-MARKING-SPEC.md, the EU AI Act Art. 50
   output marking and disclosure spec; COUNTRY-LAUNCH-BRIEF §4.5, §5 and §7), [#185] (this draft's range to `ef53d4c`),
   [#189] (Gradle commands in README and REPORTING under the lock and disk guard; notes on the historical commands in
-  NOTICES-REVIEW and PLAY_SUBMISSION), [#190] (NEXT-APK-READINESS.md; TEST_APK step 117a for read-aloud cleanup, 4a
+  NOTICES-REVIEW and PLAY_SUBMISSION), [#192] (French AI-disclosure banner draft, docs/fr/AI-BANNER-DRAFT.md, marked NEEDS NATIVE REVIEW; not in the
+  app), [#190] (NEXT-APK-READINESS.md; TEST_APK step 117a for read-aloud cleanup, 4a
   small-screen fit and 129's LLVM licences; this draft's range to `fc982eb`) and [#169] (stale file:line refs and chat-backend
   wording in LISTING, POSITIONING, CLOSED-TEST-PLAN, IN-APP-COPY-AUDIT, PRIVACY Part A and DATA_SAFETY; site
   unchanged). [#167] is mostly docs too (Play declarations re-check);
@@ -332,6 +346,8 @@ These are in the range but change nothing in the app a tester can see:
   also add tests (the release-copy guard and a deterministic `PiperVoiceManagerTest`); their visible fixes are above.
   [#132] makes the overlay, push-to-talk, permission and onboarding tests also run on Android 8.0 (API 26) in
   Robolectric, not on a phone.
+  [#178] (SDK-level test polish: method-level `@Config` SDK levels instead of `assumeTrue` in the onboarding and
+  overlay tests, a manifest check for the dynamic-receiver permission; tests only).
   [#173] also pins `ListCancelAndSummaryTest` to `Locale.US` and adds keycap and tag-flag emoji cases to the
   calendar title-cut test; its visible change is above.
 - **Build tooling:** [#70] and [#87] (verify.sh lock plus Lifecycle 2.10.0), [#102] (TEST_APK step-ref gate; comment
@@ -494,3 +510,5 @@ These are in the range but change nothing in the app a tester can see:
 [#188]: https://github.com/kokannadian-killa/Companion-Android/pull/188
 [#189]: https://github.com/kokannadian-killa/Companion-Android/pull/189
 [#190]: https://github.com/kokannadian-killa/Companion-Android/pull/190
+[#191]: https://github.com/kokannadian-killa/Companion-Android/pull/191
+[#192]: https://github.com/kokannadian-killa/Companion-Android/pull/192
