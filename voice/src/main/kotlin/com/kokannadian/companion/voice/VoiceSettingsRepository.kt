@@ -40,9 +40,12 @@ class VoiceSettingsRepository(
 
     suspend fun setPitch(pitch: Float) = edit { it[PITCH] = VoiceSettings.clampPitch(pitch) }
 
+    /** Privacy opt-in for the system (possibly cloud) recognizer. Not touched by [resetVoice]. */
+    suspend fun setAllowOnlineRecognition(allowed: Boolean) = edit { it[ALLOW_ONLINE_RECOGNITION] = allowed }
+
     suspend fun markMicPermissionRequested() = edit { it[MIC_REQUESTED] = true }
 
-    /** Back to defaults (keeps the mic-requested flag, which reflects system state). */
+    /** Back to the default sound (keeps the mic-requested flag and the online-recognition choice). */
     suspend fun resetVoice() =
         edit {
             it.remove(SPEAK_REPLIES)
@@ -63,6 +66,7 @@ class VoiceSettingsRepository(
             speechRate = VoiceSettings.clampRate(p[SPEECH_RATE] ?: defaults.speechRate),
             pitch = VoiceSettings.clampPitch(p[PITCH] ?: defaults.pitch),
             micPermissionRequested = p[MIC_REQUESTED] ?: false,
+            allowOnlineRecognition = p[ALLOW_ONLINE_RECOGNITION] ?: false,
         )
     }
 
@@ -72,5 +76,6 @@ class VoiceSettingsRepository(
         val SPEECH_RATE = floatPreferencesKey("speech_rate")
         val PITCH = floatPreferencesKey("pitch")
         val MIC_REQUESTED = booleanPreferencesKey("mic_permission_requested")
+        val ALLOW_ONLINE_RECOGNITION = booleanPreferencesKey("allow_online_recognition")
     }
 }

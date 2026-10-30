@@ -8,7 +8,8 @@ package com.kokannadian.companion.core.avatar
  * WAVE is the greeting on app open; it loops until the caller moves on (see [WAVE_GREETING_MS]).
  * WALK_LEFT, WALK_RIGHT, STAND and SIT are full-body poses for the floating home-screen overlay:
  * walking in place facing left or right (the overlay moves the window), standing idle, and sitting
- * on the bottom edge of the screen. They use smaller 192x256 frames.
+ * on the bottom edge of the screen. HELD is the dangling loop while the user drags her on the overlay.
+ * They use smaller 192x256 frames.
  */
 enum class AvatarState {
     IDLE,
@@ -25,4 +26,5 @@ enum class AvatarState {
     WALK_RIGHT,
     SIT,
     STAND,
+    HELD,
 }

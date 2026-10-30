@@ -90,6 +90,7 @@ class PersonaLines(
     fun confirmPrompt(
         toolName: String,
         argsJson: String,
+        summary: String? = null,
     ): String {
         val a = MiniJson.parseObject(argsJson).orEmpty()
         return when (toolName) {
@@ -116,7 +117,7 @@ class PersonaLines(
                 "Want me to save $what as a note? Tap Allow."
             }
             ToolNames.OPEN_APP -> "Want me to open ${str(a["app_name"]) ?: "that app"}? Tap Allow."
-            else -> "Want me to go ahead and ${describe(toolName, a)}? Tap Allow."
+            else -> "Want me to ${summary ?: "go ahead and " + describe(toolName, a)}? Tap Allow."
         }
     }
 
@@ -143,6 +144,10 @@ class PersonaLines(
             ),
             variant,
         )
+
+    /** The approval card timed out (2 minutes): it counts as a no, nothing ran, and Maya offers to ask again. */
+    fun approvalExpired(summary: String?) =
+        "I didn't hear back in time, so I didn't ${summary ?: "do that"}. Want me to ask again? Just say yes."
 
     fun failure(
         toolName: String,
@@ -198,6 +203,7 @@ class PersonaLines(
             ToolNames.ADD_CALENDAR_EVENT to "start" -> "When is it? Give me a day and time."
             ToolNames.ADD_CALENDAR_EVENT to "title" -> "What should I call the event?"
             ToolNames.CREATE_NOTE to "body" -> "What should the note say?"
+            ToolNames.CANCEL_REMINDER to "text" -> "Sure. Which reminder should I cancel?"
             else -> "Tell me a bit more and I'll sort it out."
         }
 

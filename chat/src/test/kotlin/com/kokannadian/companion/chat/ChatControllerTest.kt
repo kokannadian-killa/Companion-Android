@@ -21,8 +21,12 @@ import com.kokannadian.companion.core.tools.ToolNames
 import com.kokannadian.companion.core.tools.ToolRegistry
 import com.kokannadian.companion.core.tools.ToolResult
 import kotlinx.coroutines.test.runTest
+import com.kokannadian.companion.core.permissions.CompanionPermission
+import com.kokannadian.companion.core.permissions.PermissionRequester
+import com.kokannadian.companion.core.permissions.PermissionStatus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -65,8 +69,11 @@ class ChatControllerTest {
     private val backend = FakeBackend()
     private val avatar = mutableListOf<AvatarState>()
 
+    private var now = 1_000_000L
+    private val registry by lazy { ToolRegistry(listOf(reminder, calendar, timer, note, alarm), clock = { now }) }
+
     private fun controller(resting: () -> AvatarState = { IDLE }) = ChatController(
-        tools = ToolRegistry(listOf(reminder, calendar, timer, note, alarm)),
+        tools = registry,
         backend = backend,
         safety = KeywordReplySafety(),
         parser = IntentParser { LocalDateTime.of(2026, 10, 29, 14, 0) },
@@ -74,6 +81,7 @@ class ChatControllerTest {
         systemPrompt = "test persona",
         restingState = resting,
         onAvatarChange = { avatar += it },
+        clock = { now },
     )
 
     @Test fun toolSuccessCelebratesThenIdles() = runTest {
@@ -419,6 +427,152 @@ class ChatControllerTest {
         assertTrue(cal.calls.isEmpty())
     }
 
+    // ---- registry approvals: read vs cancel tools, re-ask after expiry, PermissionRequester ---------------
+
+    private class ReadTool(
+        override val name: String,
+        val reply: String,
+    ) : CompanionTool {
+        override val description = "read $name"
+        override val parametersJsonSchema = """{"type":"object","properties":{}}"""
+        override val requiresConfirmation = false
+        val calls = mutableListOf<String>()
+
+        override suspend fun invoke(argsJson: String): ToolResult {
+            calls += argsJson
+            return ToolResult.success(reply)
+        }
+    }
+
+    private class FakeRequester(var answer: PermissionStatus) : PermissionRequester {
+        val asked = mutableListOf<CompanionPermission>()
+        override fun status(permission: CompanionPermission) = PermissionStatus.UNKNOWN
+        override suspend fun request(permission: CompanionPermission): PermissionStatus {
+            asked += permission
+            return answer
+        }
+    }
+
+    @Test fun readOnlyListToolsRunWithoutACardAndReadTheirResultBack() = runTest {
+        val rem = ReadTool(ToolNames.LIST_REMINDERS, "You have 1 reminder: call mom at 6 PM.")
+        val notes = ReadTool(ToolNames.LIST_NOTES, "1 note: groceries.")
+        val c = ChatController(tools = ToolRegistry(listOf(rem, notes)), backend = backend, systemPrompt = "t", reactionMs = 0)
+        assertEquals("You have 1 reminder: call mom at 6 PM.", c.send("what are my reminders?"))
+        assertNull(c.state.value.pending)
+        assertEquals("1 note: groceries.", c.send("show my notes"))
+        assertEquals(1, rem.calls.size)
+        assertEquals(1, notes.calls.size)
+        assertEquals(0, backend.calls)
+    }
+
+    @Test fun cancelReminderNeedsAllowAndOnlyThenSaysItIsCancelled() = runTest {
+        val cancel = FakeTool(
+            ToolNames.CANCEL_REMINDER,
+            requiresConfirmation = true,
+            results = ArrayDeque(listOf(ToolResult.success("Cancelled your reminder \"dentist\"."))),
+        )
+        val c = ChatController(tools = ToolRegistry(listOf(cancel)), backend = backend, systemPrompt = "t", reactionMs = 0)
+        val ask = c.send("cancel the dentist reminder")
+        assertTrue(c.state.value.pending is PendingAction.Confirm)
+        assertTrue(ask, ask.contains("Tap Allow"))
+        assertTrue(cancel.calls.isEmpty())
+        val done = c.respondToConfirmation(true)
+        assertEquals(listOf("""{"text":"dentist"}"""), cancel.calls)
+        assertTrue(done, done.contains("Cancelled"))
+    }
+
+    @Test fun expiredCardOffersToAskAgainAndYesGetsAFreshCardNotARun() = runTest {
+        val c = controller()
+        c.send("add dentist to my calendar tomorrow at 3pm")
+        val old = (c.state.value.pending as PendingAction.Confirm).request!!
+        now += 3 * 60_000
+        val late = c.respondToConfirmation(true)
+        assertTrue(late, late.contains("Want me to ask again?"))
+        assertTrue(calendar.calls.isEmpty())
+        assertNull(c.state.value.pending)
+        val again = c.send("yes")
+        val fresh = (c.state.value.pending as PendingAction.Confirm).request!!
+        assertTrue(again, again.contains("Tap Allow"))
+        assertTrue(fresh.id != old.id)
+        assertTrue(calendar.calls.isEmpty()) // the "yes" only re-asked
+        c.respondToConfirmation(true)
+        assertEquals(1, calendar.calls.size)
+    }
+
+    @Test fun expiredOfferDeclinedRunsNothing() = runTest {
+        val c = controller()
+        c.send("add dentist to my calendar tomorrow at 3pm")
+        now += 3 * 60_000
+        c.send("yes") // too late
+        val no = c.send("no")
+        assertNull(c.state.value.pending)
+        assertTrue(calendar.calls.isEmpty())
+        assertFalse(no, ActionClaims.claimsDone(no))
+    }
+
+    @Test fun permissionRequesterGrantReDispatchesWithAFreshApproval() = runTest {
+        val cal = FakeTool(
+            ToolNames.ADD_CALENDAR_EVENT,
+            requiresConfirmation = true,
+            results = ArrayDeque(listOf(ToolResult.permissionRequired("android.permission.WRITE_CALENDAR", "cal"), ToolResult.success("added"))),
+        )
+        val req = FakeRequester(PermissionStatus.GRANTED)
+        val reg = ToolRegistry(listOf(cal), clock = { now })
+        val c = ChatController(tools = reg, backend = backend, systemPrompt = "t", reactionMs = 0, clock = { now }, permissionRequester = req)
+        assertTrue(c.hasPermissionRequester)
+        c.send("add dentist to my calendar tomorrow at 3pm")
+        val approvedReq = (c.state.value.pending as PendingAction.Confirm).request!!
+        c.respondToConfirmation(true)
+        val p = c.state.value.pending as PendingAction.Permission
+        assertEquals(approvedReq.id, p.request!!.id)
+        val done = c.allowPermission()
+        assertEquals(listOf(CompanionPermission.CALENDAR), req.asked)
+        assertEquals(2, cal.calls.size)
+        assertTrue(done, ActionClaims.claimsDone(done))
+        assertNull(c.state.value.pending)
+        // Single use: the request can't be approved again after the retry.
+        assertNull(reg.approve(approvedReq.id))
+    }
+
+    @Test fun permissionGrantAfterTheApprovalWindowReAsksInsteadOfRunning() = runTest {
+        val cal = FakeTool(
+            ToolNames.ADD_CALENDAR_EVENT,
+            requiresConfirmation = true,
+            results = ArrayDeque(listOf(ToolResult.permissionRequired("android.permission.WRITE_CALENDAR", "cal"), ToolResult.success("added"))),
+        )
+        val c = ChatController(
+            tools = ToolRegistry(listOf(cal), clock = { now }),
+            backend = backend,
+            systemPrompt = "t",
+            reactionMs = 0,
+            clock = { now },
+            permissionRequester = FakeRequester(PermissionStatus.GRANTED),
+        )
+        c.send("add dentist to my calendar tomorrow at 3pm")
+        c.respondToConfirmation(true)
+        now += 5 * 60_000 // user spent 5 minutes in system settings
+        val r = c.allowPermission()
+        assertEquals(1, cal.calls.size)
+        assertTrue(r, r.contains("didn't hear back"))
+        assertFalse(r, ActionClaims.claimsDone(r))
+    }
+
+    @Test fun stubRequesterUnknownCountsAsNotGranted() = runTest {
+        val c = ChatController(
+            tools = ToolRegistry(listOf(alarm)),
+            backend = backend,
+            systemPrompt = "t",
+            reactionMs = 0,
+            permissionRequester = FakeRequester(PermissionStatus.UNKNOWN),
+        )
+        c.send("set an alarm for 7am")
+        if (c.state.value.pending is PendingAction.Confirm) c.respondToConfirmation(true)
+        assertTrue(c.state.value.pending is PendingAction.Permission)
+        val r = c.allowPermission()
+        assertNull(c.state.value.pending)
+        assertFalse(r, ActionClaims.claimsDone(r))
+    }
+
     @Test fun permissionDeniedDoesNotRetry() = runTest {
         val c = controller()
         c.send("set an alarm for 7am")
@@ -457,5 +611,103 @@ class ChatControllerTest {
         val r = c.send("Will you be my girlfriend?")
         assertFalse(r, r.contains("of course"))
         assertFalse(r, r.contains("😘"))
+    }
+
+    // ---- approval gate (registry-enforced) ----
+
+    @Test fun confirmCarriesTheRegistryRequestWithSummaryAndExpiry() = runTest {
+        val c = controller()
+        c.send("add dentist to my calendar tomorrow at 3pm")
+        val p = c.state.value.pending as PendingAction.Confirm
+        val req = p.request!!
+        assertEquals(ToolNames.ADD_CALENDAR_EVENT, req.tool)
+        assertEquals(p.argsJson, req.argsJson)
+        assertEquals(now + 120_000, req.expiresAtMillis)
+        // The registry itself refuses to run it without the card's approval.
+        assertFalse(registry.dispatch(ToolNames.ADD_CALENDAR_EVENT, p.argsJson).ok)
+        assertTrue(calendar.calls.isEmpty())
+    }
+
+    @Test fun typedYesWhileCardIsShownApproves() = runTest {
+        val c = controller()
+        c.send("add dentist to my calendar tomorrow at 3pm")
+        now += 119_000
+        c.send("yes")
+        assertEquals(1, calendar.calls.size)
+        assertNull(c.state.value.pending)
+    }
+
+    @Test fun typedYesAfterExpiryIsDeniedAndMayaSaysSo() = runTest {
+        val c = controller()
+        c.send("add dentist to my calendar tomorrow at 3pm")
+        val req = (c.state.value.pending as PendingAction.Confirm).request!!
+        now += 120_000
+        avatar.clear()
+        val r = c.send("yes")
+        assertTrue(calendar.calls.isEmpty())
+        assertNull(c.state.value.pending)
+        assertTrue(r, r.contains("didn't hear back"))
+        assertEquals(listOf(THINKING, TALKING, IDLE), avatar)
+        assertNull("expired request is gone from the registry", registry.approve(req.id))
+    }
+
+    @Test fun tappedAllowAfterExpiryIsDenied() = runTest {
+        val c = controller()
+        c.send("add dentist to my calendar tomorrow at 3pm")
+        now += 10 * 60_000
+        val r = c.respondToConfirmation(true)
+        assertTrue(calendar.calls.isEmpty())
+        assertTrue(r, r.contains("didn't hear back"))
+    }
+
+    @Test fun expiryTimerClearsTheCard() = runTest {
+        val c = controller()
+        c.send("add dentist to my calendar tomorrow at 3pm")
+        assertEquals("", c.expirePendingIfStale()) // not yet
+        assertTrue(c.state.value.pending is PendingAction.Confirm)
+        now += 120_000
+        val r = c.expirePendingIfStale()
+        assertTrue(r, r.contains("didn't hear back"))
+        assertNull(c.state.value.pending)
+        assertEquals("", c.respondToConfirmation(true))
+        c.send("yes")
+        assertTrue(calendar.calls.isEmpty())
+    }
+
+    @Test fun yesOnlyCountsForTheCardThatIsShown() = runTest {
+        val c = controller()
+        c.send("add dentist to my calendar tomorrow at 3pm")
+        val first = (c.state.value.pending as PendingAction.Confirm).request!!
+        c.send("actually, how was your day?") // dismisses the card
+        assertNull(c.state.value.pending)
+        assertNull("dismissed request can't be approved later", registry.approve(first.id))
+        c.send("yes")
+        assertTrue(calendar.calls.isEmpty())
+    }
+
+    @Test fun approvedCallThatNeedsPermissionRetriesOnceAfterGrant() = runTest {
+        val gatedAlarm = FakeTool(
+            ToolNames.SET_ALARM,
+            requiresConfirmation = true,
+            results = ArrayDeque(listOf(ToolResult.permissionRequired("p", "need it"), ToolResult.success("set"))),
+        )
+        val reg = ToolRegistry(listOf(gatedAlarm), clock = { now })
+        val c = ChatController(
+            tools = reg,
+            backend = backend,
+            parser = IntentParser { LocalDateTime.of(2026, 10, 29, 14, 0) },
+            lines = PersonaLines({ LocalDate.of(2026, 10, 29) }, Locale.US),
+            systemPrompt = "test persona",
+            clock = { now },
+        )
+        c.send("set an alarm for 7am")
+        assertTrue(gatedAlarm.calls.isEmpty())
+        c.respondToConfirmation(true)
+        val p = c.state.value.pending as PendingAction.Permission
+        assertNotNull(p.request)
+        c.onPermissionResult(granted = true)
+        assertEquals(2, gatedAlarm.calls.size)
+        assertNull(c.state.value.pending)
+        assertNull("no leftover approvable request", reg.approve(p.request!!.id))
     }
 }

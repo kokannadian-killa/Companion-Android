@@ -41,6 +41,7 @@ import com.kokannadian.companion.app.ui.theme.BubbleSender
 import com.kokannadian.companion.app.ui.theme.ChatBubble
 import com.kokannadian.companion.avatar.AvatarView
 import com.kokannadian.companion.chat.PendingAction
+import kotlinx.coroutines.delay
 
 @Composable
 fun ChatScreen(vm: ChatViewModel) {
@@ -49,6 +50,14 @@ fun ChatScreen(vm: ChatViewModel) {
     var input by remember { mutableStateOf("") }
     var showSettings by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
+
+    // An unanswered approval card expires after 2 minutes (the registry's TTL): counts as denied.
+    val card = state.pending as? PendingAction.Confirm
+    LaunchedEffect(card?.request?.id) {
+        val req = card?.request ?: return@LaunchedEffect
+        delay((req.expiresAtMillis - System.currentTimeMillis()).coerceAtLeast(0))
+        vm.expireStaleApproval()
+    }
 
     if (showSettings) {
         SettingsScreen(name, onRename = vm::rename, onResetName = vm::resetName) { showSettings = false }
@@ -138,6 +147,7 @@ private fun PendingCard(
                     }
                     is PendingAction.Permission -> {
                         Button(onClick = {
+                            if (vm.usePermissionRequester) return@Button vm.allowPermission()
                             when (val route = PermissionRoute.forPermission(context, pending.permission)) {
                                 PermissionRoute.AlreadyGranted -> vm.permissionResult(true)
                                 is PermissionRoute.Runtime -> runtime.launch(route.permissions.toTypedArray())

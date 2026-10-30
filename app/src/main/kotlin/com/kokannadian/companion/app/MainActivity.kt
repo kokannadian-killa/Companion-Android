@@ -23,19 +23,32 @@ import com.kokannadian.companion.app.onboarding.OnboardingPrefs
 import com.kokannadian.companion.app.onboarding.OnboardingScreen
 import com.kokannadian.companion.app.onboarding.StubPermissionRequester
 import com.kokannadian.companion.app.ui.theme.CompanionTheme
+import com.kokannadian.companion.core.permissions.PermissionRequester
 
 class MainActivity : ComponentActivity() {
+    /**
+     * Built as a field so any ActivityResult launcher it registers does so before STARTED.
+     * TODO(:actions, feature/onboarding-permissions): swap the stub for the real requester (one line).
+     */
+    private val permissionRequester: PermissionRequester = StubPermissionRequester()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen() // shows the face-icon splash, then switches to Theme.Companion
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { CompanionRoot() }
+        ChatSession.get(this).permissions.attach(permissionRequester) // ChatController's permissionRequester
+        setContent { CompanionRoot(permissionRequester) }
+    }
+
+    override fun onDestroy() {
+        ChatSession.get(this).permissions.detach(permissionRequester)
+        super.onDestroy()
     }
 }
 
 /** Onboarding (first run only), then Maya's chat on the shared [ChatSession]. Used by every chat entry point. */
 @Composable
-fun CompanionRoot() {
+fun CompanionRoot(permissionRequester: PermissionRequester) {
     val context = LocalContext.current
     val onboarding = remember { OnboardingPrefs(context) }
     val session = remember { ChatSession.get(context) }
@@ -47,8 +60,7 @@ fun CompanionRoot() {
                 ChatScreen(viewModel<ChatViewModel>())
             } else {
                 val name by session.companionName.collectAsState()
-                // TODO(:actions): swap the stub for the real PermissionRequester.
-                OnboardingScreen(StubPermissionRequester(), companionName = name) {
+                OnboardingScreen(permissionRequester, companionName = name) {
                     onboarding.done = true
                     onboarded = true
                 }

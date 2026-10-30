@@ -28,6 +28,7 @@ import java.time.LocalTime
  * call `ChatLauncher.openChat(context)`. Turns run in [scope], so a reply or approval in flight keeps
  * going if the chat screen closes.
  *
+ * Tools: the real Actions tools via `ToolRegistry(ActionTools.all(app))`; the registry owns approvals.
  * Backend is still [EchoLlmBackend] until the model download / native engine UI lands.
  */
 class ChatSession private constructor(
@@ -35,6 +36,9 @@ class ChatSession private constructor(
 ) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val settings = CompanionSettings(app)
+
+    /** Forwards to the visible activity's PermissionRequester (see [SessionPermissionRequester]). */
+    val permissions = SessionPermissionRequester()
 
     @Volatile private var lastInputAt = SystemClock.elapsedRealtime()
 
@@ -44,6 +48,7 @@ class ChatSession private constructor(
             backend = EchoLlmBackend(),
             systemPrompt = PersonaPrompt.load(app),
             restingState = { restingState(SystemClock.elapsedRealtime() - lastInputAt, LocalTime.now().hour) },
+            permissionRequester = permissions,
         )
 
     val companionName: StateFlow<String> =
@@ -68,6 +73,12 @@ class ChatSession private constructor(
     fun confirm(accept: Boolean) = input { controller.respondToConfirmation(accept) }
 
     fun permissionResult(granted: Boolean) = input { controller.onPermissionResult(granted) }
+
+    /** Allow on a permission card when a real requester is attached: it asks Android, then re-dispatches. */
+    fun allowPermission() = input { controller.allowPermission() }
+
+    /** The approval card's 2 minutes are up: it counts as denied and Maya offers to ask again. */
+    fun expireStaleApproval() = scope.launch { controller.expirePendingIfStale() }
 
     private fun input(block: suspend () -> Unit) {
         lastInputAt = SystemClock.elapsedRealtime()

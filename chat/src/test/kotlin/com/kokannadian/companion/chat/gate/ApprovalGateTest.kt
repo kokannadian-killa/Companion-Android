@@ -40,13 +40,14 @@ import java.util.Locale
  * QA approval-gate tests for the chat -> tool path (JVM only, fakes, no device).
  *
  * Flow under test (ChatController): IntentParser or LlmBackend (LocalLlmBackend -> ToolCallParser) picks a tool ->
- * runTool(): if the tool has requiresConfirmation, set PendingAction.Confirm and show the prompt; otherwise
- * ToolRegistry.dispatch() -> CompanionTool.invoke(). The answer comes back through respondToConfirmation(accept),
- * a typed yes/no in send(), or anything else typed (dismiss: clears the pending action).
+ * runTool() -> ToolRegistry.dispatch(), which (enforced in :core since feature/core-approvals) refuses any
+ * requiresConfirmation tool without an Approval and returns an ApprovalRequest -> PendingAction.Confirm card. The
+ * answer comes back through respondToConfirmation(accept), a typed yes/no in send(), or anything else typed
+ * (dismiss: clears the pending action and denies the request). Cards expire after 2 minutes and count as denied.
  *
- * Production policy (docs/TOOLS.md, ActionTools): only add_calendar_event has requiresConfirmation=true. These tests
- * register EVERY state-changing tool with requiresConfirmation=true so the gate mechanism is proven for any tool
- * that opts in; whether set_reminder/set_alarm/start_timer/create_note should opt in is a policy call (Lead/Actions).
+ * Production policy (Lead decisions, docs/OVERLAY-ACTIONS.md): every state-changing tool has requiresConfirmation=true
+ * (the CompanionTool default); only read-only list_* tools opt out.
+ * QA: switched to enforced mode in the core-approvals PR (injected clock + expiry test below); extend as you see fit.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ApprovalGateTest {
@@ -122,6 +123,9 @@ class ApprovalGateTest {
 
     private val backend = ScriptedBackend()
 
+    /** Wall clock shared by the registry and the controller (approval expiry). */
+    private var now = 1_000_000L
+
     private val dentistCall =
         "<tool_call>" + """{"name": "add_calendar_event", "arguments": {"title": "Dentist", "start": "2026-10-30T15:00"}}""" +
             "</tool_call>"
@@ -130,7 +134,7 @@ class ApprovalGateTest {
         llm: LlmBackend = backend,
         tools: List<CompanionTool> = stateChanging,
     ) = ChatController(
-        tools = ToolRegistry(tools),
+        tools = ToolRegistry(tools, clock = { now }),
         backend = llm,
         safety = KeywordReplySafety(),
         parser = IntentParser { LocalDateTime.of(2026, 10, 29, 14, 0) },
@@ -138,6 +142,7 @@ class ApprovalGateTest {
         systemPrompt = "test persona",
         streamChunkDelayMs = 5,
         reactionMs = 10, // was celebrateMs; renamed in feature/chat-wiring (CELEBRATE and CONCERNED share it)
+        clock = { now },
     )
 
     private fun totalInvocations() = stateChanging.sumOf { it.invocations.size }
@@ -196,13 +201,41 @@ class ApprovalGateTest {
 
     @Test fun unansweredPromptNeverTimesOutIntoAllow() =
         runTest {
+            for (tool in stateChanging) {
+                val c = controller()
+                c.send(requestFor.getValue(tool.name))
+                advanceTimeBy(24L * 60 * 60 * 1000) // a day of virtual time with no answer
+                now += 24L * 60 * 60 * 1000
+                advanceUntilIdle()
+                assertNothingRan("${tool.name} after timeout")
+                // Expired = denied: a late Allow (typed or tapped) runs nothing, and Maya says it timed out.
+                val late = c.send("yes")
+                assertNothingRan("${tool.name} late yes")
+                assertNothingPending(c)
+                assertTrue(late, late.contains("didn't hear back"))
+                assertEquals("", c.respondToConfirmation(accept = true))
+                assertNothingRan("${tool.name} late tap")
+            }
+        }
+
+    @Test fun expiredCardIsDeniedEvenWhenTappedJustAfterTwoMinutes() =
+        runTest {
             val c = controller()
-            c.send(requestFor.getValue(ToolNames.ADD_CALENDAR_EVENT))
-            advanceTimeBy(24L * 60 * 60 * 1000) // a day of virtual time with no answer
-            advanceUntilIdle()
-            assertNothingRan("after timeout")
-            // Note: there is no expiry; the prompt simply stays pending (it never auto-approves).
-            assertTrue(c.state.value.pending is PendingAction.Confirm)
+            c.send(requestFor.getValue(ToolNames.SET_REMINDER))
+            now += 2 * 60 * 1000
+            c.respondToConfirmation(accept = true)
+            assertNothingRan("tap at 2:00")
+            assertNothingPending(c)
+        }
+
+    @Test fun registryRefusesStateChangingToolsWithoutApproval() =
+        runTest {
+            val registry = ToolRegistry(stateChanging, clock = { now })
+            for (tool in stateChanging) {
+                val r = registry.dispatch(tool.name, "{}")
+                assertTrue(tool.name, !r.ok && r.approvalRequest != null)
+            }
+            assertNothingRan("direct registry dispatch")
         }
 
     @Test fun allowInvokesExactlyOnceWithTheConfirmedArgs() =

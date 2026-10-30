@@ -29,6 +29,13 @@ class ChatViewModel(
 
     fun permissionResult(granted: Boolean) = session.permissionResult(granted)
 
+    /** Whether the permission card's Allow should go through the attached PermissionRequester. */
+    val usePermissionRequester: Boolean get() = session.permissions.isReal
+
+    fun allowPermission() = session.allowPermission()
+
+    fun expireStaleApproval() = session.expireStaleApproval()
+
     /** Rename the companion; [onResult] gets false if the name was rejected. */
     fun rename(
         raw: String,

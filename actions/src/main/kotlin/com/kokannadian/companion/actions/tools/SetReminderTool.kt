@@ -6,6 +6,8 @@ import com.kokannadian.companion.actions.internal.optLongStrict
 import com.kokannadian.companion.actions.internal.optStringStrict
 import com.kokannadian.companion.actions.internal.optText
 import com.kokannadian.companion.actions.internal.parseArgs
+import com.kokannadian.companion.actions.internal.quoteForCard
+import com.kokannadian.companion.actions.internal.summaryOr
 import com.kokannadian.companion.actions.platform.AndroidPermissionNames
 import com.kokannadian.companion.actions.platform.DevicePermissions
 import com.kokannadian.companion.actions.platform.ExactAlarmPromptMemory
@@ -117,7 +119,23 @@ class SetReminderTool(
     override val name = ToolNames.SET_REMINDER
     override val description =
         "Remind the user about something with a phone notification, either at a date/time (`at`, ISO-8601 local) or in N minutes (`in_minutes`)."
-    override val requiresConfirmation = false
+    override val allowsAutoApprove = true
+
+    override fun approvalSummary(argsJson: String): String =
+        summaryOr("set a reminder") {
+            val clock = engine.clock
+            val now = clock.instant()
+            val a = SetReminderArgs.parse(argsJson, now, clock.zone)
+            val minutes = parseArgs(argsJson).optLongStrict("in_minutes")
+            val whenText =
+                if (minutes != null) {
+                    "in $minutes minute" + (if (minutes == 1L) "" else "s")
+                } else {
+                    "for " + ReminderTime.describe(a.triggerAt, now, clock.zone)
+                }
+            "set a reminder ${quoteForCard(a.text)} $whenText${ReminderTime.describeRepeat(a.repeat)}"
+        }
+
     override val parametersJsonSchema =
         """
         {"type":"object","properties":{
