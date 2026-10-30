@@ -61,6 +61,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         // Back from the Play Store with the app get_app offered installed: offer to finish the request (new card).
+        // Deduped with the process ON_START and overlay triggers in ChatSession.resume.
         ChatSession.get(this).offerPendingResume()
     }
 
