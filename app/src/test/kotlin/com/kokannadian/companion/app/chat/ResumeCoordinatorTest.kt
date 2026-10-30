@@ -31,7 +31,7 @@ class ResumeCoordinatorTest {
                     gate?.await()
                     entry
                 },
-                clear = { entry = null },
+                clear = { shown -> if (entry == shown) entry = null },
                 showCard = {
                     if (cardAccepted) cards += it
                     cardAccepted
@@ -153,5 +153,25 @@ class ResumeCoordinatorTest {
             assertEquals(Result.NONE, e.c.check())
             assertNull(e.c.hint.value)
             assertTrue(e.entry != null)
+        }
+
+    @Test fun aNewerRequestRememberedWhileTheCardShowsIsKept() =
+        runTest {
+            val newer = ResumeOffer("set_alarm", """{"time":"07:00"}""", "Clock", 2_000L)
+            val e = Env().apply { chat = true }
+            val c =
+                ResumeCoordinator(
+                    ready = { e.entry },
+                    clear = { shown -> if (e.entry == shown) e.entry = null },
+                    showCard = {
+                        e.entry = newer // get_app remembered another request in the meantime
+                        true
+                    },
+                    busy = { false },
+                    chatVisible = { true },
+                    overlayVisible = { false },
+                )
+            assertEquals(Result.CARD, c.check())
+            assertEquals("the newer request is not lost", newer, e.entry)
         }
 }

@@ -180,8 +180,7 @@ As built: `OverlayGestureClassifier` (pure Kotlin, GestureDetector semantics) fe
   move the window with the finger (clamped to screen), show the "×" stop target near the bottom centre.
 - `ACTION_UP`: no drag and no long-press → **tap**, confirmed after the double-tap timeout like `onSingleTapConfirmed`
   (plays TAP_STRIP, then → `startActivity(MainActivity, FLAG_ACTIVITY_NEW_TASK or
-  FLAG_ACTIVITY_SINGLE_TOP)`. Starting an activity from the service is allowed because the user just tapped our visible
-  window and the app holds `SYSTEM_ALERT_WINDOW` (a background-activity-start exemption). Drag ended over "×" → Stop.
+  FLAG_ACTIVITY_SINGLE_TOP)` through `OverlayLauncher` (see **1.6.1**). Drag ended over "×" → Stop.
   Otherwise drop to baseline.
 - Double-tap (second tap within 300 ms, like `GestureDetector.onDoubleTap`) → small popup in the overlay window
   (Hide / Stop Maya / Open chat). One tap each; no confirmation.
@@ -195,6 +194,27 @@ As built: `OverlayGestureClassifier` (pure Kotlin, GestureDetector semantics) fe
   recording happens. If no activity resolves yet she shows the bubble "Voice chat isn't ready yet". The overlay service never records: its FGS is `specialUse` only, and
   `scripts/check-permissions.sh` fails if it gains another type or the app declares `FOREGROUND_SERVICE_MICROPHONE`.
 - `ACTION_CANCEL` → treat as release.
+
+#### 1.6.1 Opening the app from the overlay on Android 14 and 15 (`OverlayLauncher`)
+All three launches from the service go through `OverlayLauncher`: the chat (single tap, menu "Open chat", and the
+get_app resume hint, which opens the chat with its fresh card) and the push-to-talk screen (long-press).
+- **Direct start.** `startActivity` from the touch on her visible window. The background-activity-launch (BAL) exemption
+  is `SYSTEM_ALERT_WINDOW`; on Android 15 it only counts while the app has a **visible** overlay window, so with her
+  hidden (or without the overlay permission) it doesn't try and goes straight to the fallback. No `ActivityOptions` on
+  the direct start: the BAL modes only apply to PendingIntents.
+- **Blocked.** A throw (`SecurityException`, `ActivityNotFoundException`, any `RuntimeException`) falls back at once. A
+  silent block (Android only logs "Background activity launch blocked") is caught by a **3 s watchdog**: if no activity
+  of this app reaches STARTED (`ProcessLifecycleOwner`) by then, it falls back. Already in front → no watchdog.
+- **Fallback.** A "Tap to open the chat" / "Tap to open voice chat" notification on channel `maya_open` ("Tap to open",
+  IMPORTANCE_HIGH so it shows as a heads-up), auto-cancel, gone after 60 s, cancelled as soon as any app screen starts.
+  Its tap is an immutable `PendingIntent.getActivity` for the same intent; on Android 14+ the creator opts in (15 requires it) with
+  `setPendingIntentCreatorBackgroundActivityStartMode(MODE_BACKGROUND_ACTIVITY_START_ALLOWED)`. **No full-screen
+  intent** (Android 14 limits `USE_FULL_SCREEN_INTENT` to calls and alarms; the app doesn't declare it). With
+  notifications off (or the channel blocked), a tappable "Tap to open" bubble by Maya for 8 s instead; tapping it is a
+  new touch on her window, so it retries the start.
+- Tests: `OverlayLauncherTest` and `OverlayLaunchServiceTest` on Robolectric SDK 33, 34 and 35. What only a device can
+  show: whether an OEM build blocks the direct start anyway, the watchdog timing on a slow phone (a start slower than
+  3 s posts a "Tap to open" that is then cancelled when the screen appears), and how the heads-up looks.
 - The view is `importantForAccessibility = yes` with `contentDescription = "Maya. Tap to chat, double-tap for options, drag to move."`
   and custom accessibility actions for Hide/Stop, so TalkBack users can dismiss her too.
 
@@ -376,7 +396,8 @@ When a request needs an app that isn't installed (`open_app` finds no match, or 
    `https://play.google.com/store/search?q=<name>&c=apps`.
 3. The user installs it themselves. The original request (tool, args, package) is kept for 30 minutes; when the app
    comes back to the foreground and the package is installed, Maya offers to finish it with a **new** approval card.
-   It is never run without that fresh Allow and is cleared on deny, once offered, or on expiry. See actions-spec.md.
+   It is never run without that fresh Allow and is cleared on deny, once offered, or on expiry. Clearing "once offered"
+   only clears the entry that was shown, so a newer request remembered meanwhile is kept. See actions-spec.md.
 4. **Back on the home screen** (implemented, `ResumeCoordinator`): `ProcessLifecycleOwner` `ON_START`
    (`androidx.lifecycle:lifecycle-process`), the overlay becoming visible again, or `ACTION_PACKAGE_ADDED` while she's
    up also check the entry. With no chat screen in front, Maya goes **ASKING** and says "Spotify is installed. Want me to
