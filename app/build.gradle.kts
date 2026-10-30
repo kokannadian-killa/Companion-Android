@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.oss.licenses)
 }
 
 // ---- Build info (configuration-cache friendly: providers.exec results are CC inputs) ----

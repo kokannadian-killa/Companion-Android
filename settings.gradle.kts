@@ -4,6 +4,15 @@ pluginManagement {
         mavenCentral()
         gradlePluginPortal()
     }
+    // Google's OSS licenses plugin is published to Google Maven without a plugin marker, so map its id to the module
+    // (as https://developers.google.com/android/guides/opensource shows). Build-time only; it adds no app dependency.
+    resolutionStrategy {
+        eachPlugin {
+            if (requested.id.id == "com.google.android.gms.oss-licenses-plugin") {
+                useModule("com.google.android.gms:oss-licenses-plugin:${requested.version}")
+            }
+        }
+    }
 }
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)

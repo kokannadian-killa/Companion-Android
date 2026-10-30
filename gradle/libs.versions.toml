@@ -9,6 +9,8 @@ datastore = "1.1.1"
 # sherpa-onnx >= 2.0.0 only: 1.x statically links GPL-3.0 espeak-ng (k2-fsa/sherpa-onnx#3731). See LICENSE-NOTES.md.
 sherpaOnnx = "2.0.1"
 composeBom = "2024.12.01"
+# Build-time only: collects the third_party_licenses bundled in Google AARs (Play Billing build). See LICENSE-NOTES.md.
+ossLicensesPlugin = "0.13.0"
 junit = "4.13.2"
 orgJson = "20240303"
 coreSplashscreen = "1.0.1"
@@ -61,3 +63,4 @@ kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
+oss-licenses = { id = "com.google.android.gms.oss-licenses-plugin", version.ref = "ossLicensesPlugin" }
