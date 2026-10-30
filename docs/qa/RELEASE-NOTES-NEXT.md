@@ -4,10 +4,10 @@ Draft by QA for the next sideloaded test APK after pre-release **v0.0.1-73691c9*
 item links the merged PR it comes from. Where the code on `main` says something different from a PR description, the
 code wins, and the note says so. How to test all of it: [TEST_APK.md](../TEST_APK.md) (smoke test plus the full run).
 
-Range: `git log v0.0.1-73691c9..origin/main` (main at `c2c3da5`). That's PRs [#37], [#40] and [#46]–[#53], which merged
-just after the tag, plus every merged PR from [#54] to [#176] ([#139], [#141], [#143] and [#174] are still
+Range: `git log v0.0.1-73691c9..origin/main` (main at `1323e3c`). That's PRs [#37], [#40] and [#46]–[#53], which merged
+just after the tag, plus every merged PR from [#54] to [#177] ([#139], [#141], [#143] and [#174] are still
 open). [#126] merged as `f599e3f`, [#152] as `aa10c61`, [#153] as `a720c79`, [#155] as `430ac25`, [#156] as
-`9fd61e2`, [#157] as `8fcbd4e`, [#158] as `7a8ba12`, [#159] as `a8a815c`, [#160] as `a8fcdb4`, [#161] as `83f9046`, [#162] as `bedfd1b`, [#164] as `3ad4b5e`, [#151] as `d386b53`, [#154] as `0110cef`, [#163] as `1c0378b`, [#165] as `cc5c809`, [#166] as `3f930e1`, [#167] as `8009c0d`, [#168] as `31d1769`, [#142] as `5ea5880`, [#171] as `925b3ff`, [#169] as `06833b2`, [#172] as `e2a414f`, [#173] as `fbb1faa`, [#176] as `f171ffb` and [#170] as `c2c3da5`. [#119] (`75d05c4`) and [#121] are both in main from
+`9fd61e2`, [#157] as `8fcbd4e`, [#158] as `7a8ba12`, [#159] as `a8a815c`, [#160] as `a8fcdb4`, [#161] as `83f9046`, [#162] as `bedfd1b`, [#164] as `3ad4b5e`, [#151] as `d386b53`, [#154] as `0110cef`, [#163] as `1c0378b`, [#165] as `cc5c809`, [#166] as `3f930e1`, [#167] as `8009c0d`, [#168] as `31d1769`, [#142] as `5ea5880`, [#171] as `925b3ff`, [#169] as `06833b2`, [#172] as `e2a414f`, [#173] as `fbb1faa`, [#176] as `f171ffb`, [#170] as `c2c3da5`, [#177] as `69696bb` and [#175] as `1323e3c`. [#119] (`75d05c4`) and [#121] are both in main from
 `3678880` on. Docs-only, test-only and build-only PRs are listed at the end.
 
 ## What's new since v0.0.1-73691c9
@@ -166,7 +166,11 @@ open). [#126] merged as `f599e3f`, [#152] as `aa10c61`, [#153] as `a720c79`, [#1
   crisis message still shows the support card.
 - **TalkBack on the push-to-talk button** ([#170]): TalkBack now stops once on the hold button and reads its own text
   ("Hold to talk", or "Listening…" while held) as a button. Before, it gave an unlabelled button and a separate line
-  of text. [#170] also adds an on-screen test of the push-to-talk panel (Robolectric, not on a phone).
+  of text. [#170] also adds an on-screen test of the push-to-talk panel (Robolectric, not on a phone). While
+  listening, the button's TalkBack action now reads "Stop and send" instead of "Hold to talk", because a double tap
+  there sends. TalkBack also announces "Thinking…", notices (such as "I didn't catch that…") and the held-while-loading
+  line as they appear, but not your words while it listens or her reply, which the voice reads. ([#177]; TEST_APK
+  step 110a)
 
 ### Look and feel
 - A bigger, clearer face on the app icon, a fix for Maya's hood in the asking pose, and tidier onboarding art. ([#46])
@@ -292,7 +296,8 @@ These are in the range but change nothing in the app a tester can see:
   model setup card strings for review, STORE.md OPEN-9; not in the app), [#166] (K20 fixed by #164, TEST_APK
   step 69 a normal row; this draft's range to `3ad4b5e`), [#172] (KO-DECISIONS open items refreshed at `06833b2`;
   Ko's 13+ Play target audience recorded as decided in KO-DECISIONS and STORE.md, the 13–17 in-app gate question
-  still open), [#176] (TEEN-MODE-IMPACT.md, a read-only map of what a teen setup would touch) and [#169] (stale file:line refs and chat-backend
+  still open), [#176] (TEEN-MODE-IMPACT.md, a read-only map of what a teen setup would touch), [#175] (this draft's range to
+  `c2c3da5`; TEST_APK S6, 59 and 60 for #173's English time format and 24-hour clock; K24 narrowed; K20 follow-ups) and [#169] (stale file:line refs and chat-backend
   wording in LISTING, POSITIONING, CLOSED-TEST-PLAN, IN-APP-COPY-AUDIT, PRIVACY Part A and DATA_SAFETY; site
   unchanged). [#167] is mostly docs too (Play declarations re-check);
   its visible FAQ change is above.
@@ -450,4 +455,6 @@ These are in the range but change nothing in the app a tester can see:
 [#172]: https://github.com/kokannadian-killa/Companion-Android/pull/172
 [#173]: https://github.com/kokannadian-killa/Companion-Android/pull/173
 [#174]: https://github.com/kokannadian-killa/Companion-Android/pull/174
+[#175]: https://github.com/kokannadian-killa/Companion-Android/pull/175
 [#176]: https://github.com/kokannadian-killa/Companion-Android/pull/176
+[#177]: https://github.com/kokannadian-killa/Companion-Android/pull/177
