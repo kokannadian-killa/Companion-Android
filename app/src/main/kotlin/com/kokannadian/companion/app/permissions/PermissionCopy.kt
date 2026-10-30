@@ -14,10 +14,12 @@ object PermissionCopy {
     ): String = text.replace(APP_TOKEN, appName)
 
     // ---- notifications step (API 33+) ----
+    // Only reminders use this app's notifications (AndroidReminderNotifier); start_timer and set_alarm hand off to the
+    // clock app (AlarmClock intents), which shows its own alerts. Don't promise timer notifications here.
     const val NOTIF_TITLE = "Can I send you notifications?"
     const val NOTIF_BODY =
-        "That's how your reminders and timers reach you, even when {app} is closed. " +
-            "I only notify you about things you asked for."
+        "That's how your reminders reach you, even when {app} is closed. " +
+            "Timers and alarms ring in your clock app, not here. I only notify you about things you asked for."
     const val NOTIF_ALLOW = "Allow notifications"
     const val NOTIF_OPEN_SETTINGS = "Open settings"
     const val NOTIF_BLOCKED_HINT =

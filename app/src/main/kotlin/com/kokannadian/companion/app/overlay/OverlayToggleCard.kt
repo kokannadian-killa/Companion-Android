@@ -56,7 +56,7 @@ fun OverlayToggleCard(
                     Text(label, style = MaterialTheme.typography.titleMedium)
                     Text(
                         when {
-                            on -> OverlayCopy.STATE_ON
+                            on -> OverlayCopy.fill(OverlayCopy.STATE_ON, app, companionName)
                             waiting -> OverlayCopy.STATE_WAITING
                             else -> OverlayCopy.STATE_OFF
                         },

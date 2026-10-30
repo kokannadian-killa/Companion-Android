@@ -1,13 +1,14 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- Only the crisis card (strings_crisis.xml) has a French translation so far; the rest of the app is English. -->
-    <!-- Floating home-screen overlay (OverlayService). %1$s = the companion's name (Settings, default Maya). -->
+    <!-- Floating home-screen overlay (OverlayService). %1$s = the companion's name (Settings, default Maya).
+         No she/her: the roster has no pronouns, so the copy names the companion or stays neutral. -->
     <string name="overlay_channel_name">On your home screen</string>
-    <string name="overlay_channel_description">Shown while your companion is on the home screen. Hide or stop her from here.</string>
+    <string name="overlay_channel_description">Shown while your companion is on the home screen. Hide or stop your companion from here.</string>
     <string name="overlay_notification_title">%1$s is on your home screen</string>
-    <string name="overlay_notification_text">Tap to chat. Hide or stop her any time.</string>
+    <string name="overlay_notification_text">Tap to chat. Hide or stop any time.</string>
     <!-- Hidden: the service keeps running so Show works; say so plainly (STORE.md §1.4). -->
     <string name="overlay_notification_title_hidden">%1$s is hidden</string>
-    <string name="overlay_notification_text_hidden">%1$s is hidden but still running. Tap Show to bring her back or Stop to end.</string>
+    <string name="overlay_notification_text_hidden">%1$s is hidden but still running. Tap Show to bring %1$s back or Stop to end.</string>
     <!-- Long-press when no app screen handles OverlayHooks.ACTION_PUSH_TO_TALK yet (Companion Voice ships it). -->
     <string name="overlay_voice_not_ready">Voice chat isn\'t ready yet</string>
     <!-- get_app resume on the overlay (no card yet; tapping asks for a fresh Allow card in the chat). %1$s = the app. -->

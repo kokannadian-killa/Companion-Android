@@ -284,7 +284,9 @@ class PushToTalkSession(
     companion object {
         const val NO_TRANSCRIPT_GRACE_MILLIS = 400L
 
-        const val TITLE = "Talk to Maya"
+        /** The screen title for the active companion (their chosen name), e.g. "Talk to Juno". */
+        fun title(companionName: String): String = "Talk to ${companionName.trim().ifEmpty { "your companion" }}"
+
         const val HOLD_TO_TALK = "Hold to talk"
         const val LISTENING = "Listening… let go when you're done."
         const val THINKING = "Thinking…"

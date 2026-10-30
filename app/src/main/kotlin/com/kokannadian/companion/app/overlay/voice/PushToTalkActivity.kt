@@ -210,7 +210,7 @@ internal fun PushToTalkScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(PushToTalkSession.TITLE, style = MaterialTheme.typography.headlineSmall)
+            Text(PushToTalkSession.title(companionName), style = MaterialTheme.typography.headlineSmall)
             AiLabel(companionName, Modifier.padding(start = 8.dp)) // R1, always visible
         }
         val status =

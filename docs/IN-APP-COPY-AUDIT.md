@@ -148,10 +148,10 @@ Each row is counted by its first verdict (the `OverlayCopy.kt:13` row counts as 
 - **Persona:**
   - `chat/…/persona/PersonaLines.kt:61` and `:63-64`: calendar success lines say the event was added/booked. It isn't until the user taps Save. Suggest the tool's own wording ("I opened your calendar with it filled in. Tap Save to keep it."), or let `okDraft` (`ChatController.kt:707-716`) use the tool's message for `add_calendar_event`.
 - **Android:**
-  - `app/…/overlay/voice/PushToTalkSession.kt:285` "Talk to Maya": use the selected companion's name.
-  - `strings_overlay.xml:5,7,10` and `OverlayCopy.kt:13,17,20`: "she/her" for every companion.
-  - `app/…/chat/ChatScreen.kt:150` "$name avatar" over Maya's art (with Art).
-  - `app/…/permissions/PermissionCopy.kt:17-18` "reminders and timers reach you": timers are the clock app's.
+  - ~~`app/…/overlay/voice/PushToTalkSession.kt:285` "Talk to Maya": use the selected companion's name.~~ **Fixed (`feature/companion-copy`):** `PushToTalkSession.title(companionName)`.
+  - ~~`strings_overlay.xml:5,7,10` and `OverlayCopy.kt:13,17,20`: "she/her" for every companion.~~ **Fixed (`feature/companion-copy`):** the roster has no pronouns, so the copy names the companion ("Kai never listens…", "Tap Show to bring Kai back") or is neutral ("Hide or stop any time").
+  - ~~`app/…/chat/ChatScreen.kt:150` "$name avatar" over Maya's art (with Art).~~ **Fixed (`feature/companion-copy`):** `avatarDescription()` goes through the `AvatarSets` lookup: "Kai avatar, shown with Maya's picture for now" until Kai's set ships, then "Kai avatar".
+  - ~~`app/…/permissions/PermissionCopy.kt:17-18` "reminders and timers reach you": timers are the clock app's.~~ **Fixed (`feature/companion-copy`):** "That's how your reminders reach you… Timers and alarms ring in your clock app, not here."
 - **Voice:**
   - `voice/…/settings/VoiceSettingsSection.kt:257-258` "Hold the mic button… only on while you hold it": the chat mic is tap/tap.
   - `voice/…/settings/VoiceSettingsSection.kt:134` "Read her chat replies".
