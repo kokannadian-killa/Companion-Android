@@ -9,6 +9,8 @@ package com.kokannadian.companion.core.companion
  * @property voiceHint a [VoiceHints] value for the Voice module. Unknown or blank = the default voice.
  * @property avatarSetId sprite set to draw. Falls back to Maya's set until Art ships it (see [CompanionRoster.avatarSetFor]).
  * @property vibe one-line description for the picker.
+ * @property defaultStyle where this companion's style sliders start (research §7 "Energy"/"Voice" rows and the §6 tone
+ *   notes); the user's per-companion changes override it.
  */
 data class CompanionProfile(
     val id: String,
@@ -17,6 +19,7 @@ data class CompanionProfile(
     val voiceHint: String,
     val avatarSetId: String,
     val vibe: String,
+    val defaultStyle: CompanionStyle = CompanionStyle(),
 )
 
 /**
@@ -41,4 +44,13 @@ object AvatarSets {
     const val MAYA = "maya"
 
     val BUNDLED: Set<String> = setOf(MAYA)
+
+    /**
+     * The sprite set to draw for the companion with [companionId] (a [CompanionRoster] id, e.g. the saved selection):
+     * that companion's own set if it is in [bundled], else Maya's. Unknown, blank or null ids also get Maya's set.
+     */
+    fun forCompanion(
+        companionId: String?,
+        bundled: Set<String> = BUNDLED,
+    ): String = CompanionRoster.avatarSetFor(CompanionRoster.byId(companionId), bundled)
 }

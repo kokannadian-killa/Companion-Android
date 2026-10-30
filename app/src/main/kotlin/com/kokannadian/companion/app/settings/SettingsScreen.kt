@@ -34,7 +34,10 @@ import androidx.compose.ui.unit.dp
 import com.kokannadian.companion.BuildConfig
 import com.kokannadian.companion.R
 import com.kokannadian.companion.app.BuildInfo
+import com.kokannadian.companion.app.lists.RemindersNotesActivity
 import com.kokannadian.companion.app.report.SafetyReportsPage
+import com.kokannadian.companion.app.safety.SafetyPrefs
+import com.kokannadian.companion.app.safety.SafetyProtocolSection
 import com.kokannadian.companion.chat.PersonaPrompt
 import com.kokannadian.companion.chat.report.ReportsRepository
 import com.kokannadian.companion.licensing.Entitlement
@@ -61,6 +64,7 @@ enum class SettingsPage(
  * The app Settings screen (hosted by :app): the companion picker, style sliders, flirting opt-in and AI notice
  * ([CompanionSection]), the selected companion's name (each companion keeps its own rename), Voice's [VoiceSettingsSection]
  * (wired as in docs/VOICE.md), an "Unlock {{app_name}}" entry that opens the paywall ([onUnlock]),
+ * "Reminders & Notes", "Permissions" (opens [com.kokannadian.companion.app.permissions.PermissionsActivity]),
  * and "Safety & reports" (docs/REPORTING.md §4.3: report a problem, saved reports).
  */
 @Composable
@@ -103,6 +107,15 @@ fun SettingsScreen(
                 HorizontalDivider()
                 VoiceSection()
                 HorizontalDivider()
+                val context = LocalContext.current
+                SettingsEntry("Reminders & Notes", "See, cancel or delete what $companionName saved for you") {
+                    context.startActivity(RemindersNotesActivity.intent(context))
+                }
+                HorizontalDivider()
+                SettingsEntry(SettingsLinks.PERMISSIONS_TITLE, SettingsLinks.permissionsSubtitle(companionName)) {
+                    context.startActivity(SettingsLinks.permissions(context))
+                }
+                HorizontalDivider()
                 SettingsEntry(stringResource(LicensingR.string.paywall_title), unlockSubtitle(entitlement), onUnlock)
                 HorizontalDivider()
                 SettingsEntry(stringResource(R.string.report_safety_title), stringResource(R.string.report_safety_entry_subtitle)) {
@@ -117,7 +130,13 @@ fun SettingsScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            SettingsPage.SAFETY -> SafetyReportsPage(companionName, reports)
+            SettingsPage.SAFETY -> {
+                // R12/R13 (STORE.md §6.3): the published safety protocol and the on-device crisis-card count.
+                val context = LocalContext.current
+                SafetyProtocolSection(remember { SafetyPrefs.get(context).count })
+                HorizontalDivider()
+                SafetyReportsPage(companionName, reports)
+            }
             SettingsPage.ABOUT -> {
                 Text(BuildInfo.aboutLine(BuildConfig.VERSION_NAME, BuildConfig.BUILD_TIME), style = MaterialTheme.typography.bodyMedium)
                 SettingsEntry("Open-source licences", "Libraries, models and voices this app uses") { page = SettingsPage.LICENCES }

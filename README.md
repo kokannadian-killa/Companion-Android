@@ -27,7 +27,7 @@ The tool contract is documented in [docs/TOOLS.md](docs/TOOLS.md).
 
 ## Build
 
-Requirements: JDK 17, Android SDK with `platforms;android-35` and `build-tools;35.0.0`.
+Requirements: JDK 17, Android SDK with `platforms;android-36` (`compileSdk = 36`). No `buildToolsVersion` is set, so AGP 8.7.3 uses its own default build tools; CI installs `build-tools;35.0.0` (`.github/workflows/android.yml`).
 
 ```bash
 # On the shared build box:

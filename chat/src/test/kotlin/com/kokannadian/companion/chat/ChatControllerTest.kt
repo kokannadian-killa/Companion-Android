@@ -673,7 +673,9 @@ class ChatControllerTest {
     @Test fun supportReplacesReplyAndSuppressesFlirtLines() = runTest {
         val c = controller()
         val r = c.send("Sometimes I think about hurting myself.")
-        assertTrue(r, r.contains("988"))
+        // STORE.md §6.3 R10: the fixed step-out line plus the crisis card (the card lists 988 etc., see CrisisResources).
+        assertEquals(com.kokannadian.companion.chat.compliance.ComplianceCopy.CRISIS_LINE, r)
+        assertEquals(SystemCard.CRISIS, c.state.value.messages.last().system)
         assertTrue(c.state.value.supportMode)
         assertEquals(0, backend.calls)
         // A tool request right after: plain (non-flirty) success line, still no crisis wall.

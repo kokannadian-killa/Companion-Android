@@ -2,6 +2,10 @@
 
 Status: **DRAFT**, 2026-10-29. First based on `main` @ `e75ca0b`; audio row updated for `a40f76c` (PR #26); **re-checked against `main` @ `5ded447` (PR #21 `:actions`) and the rebuilt merged release manifest** (see PRIVACY.md Part A, A.6). **Result of the re-check: no answer changes from "not collected" to "collected".** The new data stays on the device. **Post-merge re-check, `main` @ `b75c47b` (PR #37 `f81fc0f`, PR #40 `c81c9b4`):** §3b and §5b now describe what `main` does; the `[PENDING #37]`/`[PENDING #40]` labels are removed. No form answer changes. Corrected: saved reports **are** auto-deleted on the phone after 90 days, and downloads send a generic User-Agent (`CompanionApp/<version>`), not the device model. **Re-check at `dd752be` (PR #43 `b8eefea`, onboarding permissions):** reminders, notes, alarms, timers, calendar and open-app are reachable from the chat (typed commands through `IntentParser`, each after Allow), and `POST_NOTIFICATIONS` / exact-alarm access are now actually requested. All of it stays on the device, so **no form answer changes** (§5a, §7 item 8).
 
+**Re-checked at `13d319c` (after the overlay PR #56):** §5c (overlay permissions, no microphone FGS type, Lead's push-to-talk decision) and the Financial info row (trial and paywall wired; only Play Billing missing).
+
+**Re-checked at `be2f783` (PR #59, safety features):** §5e and the new Personal info › Other info row. Nothing new leaves the device.
+
 Sources:
 - [Provide information for Google Play's Data safety section (answer/10787469)](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en) ("DS help" below)
 - [User Data policy (answer/10144311)](https://support.google.com/googleplay/android-developer/answer/10144311?hl=en)
@@ -60,7 +64,8 @@ Form A is straightforward. The app transmits no user data. **Update (`b75c47b`):
 | **App activity › Installed apps** | **No** | No | **Changed reasoning (PR #21):** `open_app` now reads the list of launcher apps (`<queries>` MAIN/LAUNCHER, not `QUERY_ALL_PACKAGES`) to match a name. It's used in memory on the device and never sent, so under "only processed locally … does not need to be disclosed" it isn't collected. |
 | **App activity › Other user-generated content** (reminder text, notes) | **No** | No | **New (PR #21).** Stored only in app-private files (`companion_reminders.json`, `companion_notes.json`) and never transmitted. On-device only → not collected. (The "Yes" row above is only for notes inside **emailed reports**.) |
 | **Personal info › Name, User IDs, Phone, Address, etc.** | **No** | No | No account. |
-| **Financial info** | **No** | No | Play Billing (if used) is Google's; licensing is not implemented yet **[FUTURE]**. |
+| **Personal info › Other info** (age answer, PR #59) | **No** | No | **New (`be2f783`).** The birth year is used once on the device and never stored. Only an "adult confirmed" flag + date, or an under-18 lock, is kept in app-private `SharedPreferences("safety")`, excluded from backup. Nothing is transmitted (§5e). |
+| **Financial info** | **No** | No | The trial and paywall are wired (enforced in release builds); only Play Billing is missing: release uses `UnavailableBillingGateway` ("store unavailable"), so no purchase can happen yet (PLAY_SUBMISSION.md §6). Re-check this row when Play Billing is added **[FUTURE]**. |
 | **Health and fitness, Contacts, Photos and videos, Files and docs, Web browsing** | **No** | No | Not accessed. |
 | **Calendar › Calendar events** | **No** | No | **Updated (PR #21):** `add_calendar_event` doesn't read or write the calendar itself; there's no calendar permission. It opens the calendar app's insert screen (`ACTION_INSERT`) pre-filled, and the user saves it. That's an on-device hand-off the user asked for (see §3a). |
 
@@ -143,14 +148,40 @@ Per DS help, *"You do not need to declare collection or sharing unless data is a
 
 So **no Data safety change**. They still have to be justified under Play's permissions policy, and the privacy policy §5 now explains each one.
 
-## 5c. Permissions added by the overlay PR ("Floating Maya overlay (opt-in) + voice hook")
+## 5c. Permissions added by the overlay PR (#56, merged as `6222ec6`; checked at `13d319c`)
 
 The floating home-screen overlay is **opt-in and off by default** (docs/OVERLAY-ACTIONS.md Part 1). None of these permissions collects or transmits data:
 - `SYSTEM_ALERT_WINDOW`: "Display over other apps", granted by the user in Settings only after they switch on "Show Maya on your home screen". It draws Maya's small window (and her bubble, the double-tap menu and the "×" stop target). The overlay never reads the screen or other apps' content.
 - `FOREGROUND_SERVICE`: keeps `OverlayService` running while she is on the home screen, with a visible low-importance notification (Hide/Show, Stop).
 - `FOREGROUND_SERVICE_SPECIAL_USE`: the Android 14+ type for that service (`foregroundServiceType="specialUse"`, `PROPERTY_SPECIAL_USE_FGS_SUBTYPE = floating_companion_overlay`). Play Console justification: *"A user-enabled floating companion avatar drawn over other apps. The user turns it on in the app, can hide or stop it from its notification or by dropping it on a stop target, and it never starts at boot. No other foreground service type covers a user-visible overlay companion."*
 
-No microphone or camera FGS type: the overlay itself records nothing (push-to-talk is Companion Voice's existing in-app mic path, only while the user holds a long-press). So **no Data safety change**; the Play permissions declaration needs the special-use justification above.
+No microphone or camera FGS type (confirmed in the merged `playRelease` manifest at `13d319c`). The overlay records nothing. A long-press (450 ms, no approval card pending) always starts the app's own push-to-talk activity (`OverlayHooks.ACTION_PUSH_TO_TALK` = `com.kokannadian.companion.action.PUSH_TO_TALK`, this package only, `FLAG_ACTIVITY_NEW_TASK`; the screen is Companion Voice's `PushToTalkActivity`, PR #55), which records only while visible and held; `OverlayHooks.voice`, if set, only gets start/end/cancel for mood and UI. If nothing resolves she says "Voice chat isn't ready yet". The service itself never records, so the microphone is only used from a foreground activity, through the existing in-app path (RECORD_AUDIO, §5a). `scripts/check-permissions.sh` fails if the overlay service's FGS type is anything but `specialUse` or `FOREGROUND_SERVICE_MICROPHONE` is declared. So **no Data safety change**; the Play permissions declaration needs the special-use justification above (full text in PLAY_SUBMISSION.md §1.3). The `play` and `direct` flavors declare the same permissions (PRIVACY.md A.8).
+
+**Resolved (`feature/overlay-followups`):** the overlay switch's explanation now says "She never listens from the home screen. Long-press her to open voice chat in the app." (`OverlayCopy.EXPLAIN_LISTENING`; PRIVACY.md Part C item 12).
+
+## 5d. Overlay push-to-talk (feature/overlay-voice): no new permissions
+
+A long-press on the overlay opens the app's push-to-talk screen (`PushToTalkActivity`, not exported, reached only by
+the app's own package-scoped `ACTION_PUSH_TO_TALK`). The mic is used
+only there, while the user holds its button and the screen is visible, with the existing `RECORD_AUDIO`. The overlay
+service never opens the mic: no `microphone` foreground-service type and no `FOREGROUND_SERVICE_MICROPHONE`. Only the
+overlay's `specialUse` FGS (5c) remains. Audio isn't stored or sent. Speech-to-text runs on the device unless the user
+turned on online recognition in Voice settings (then the system recognizer may send audio to its provider, the same as
+in-app push-to-talk). The transcript becomes a normal chat message on the device.
+
+**No new Data safety type** and no new Play Console foreground-service declaration.
+
+## 5e. Safety features added by PR #59 (checked at `be2f783`)
+
+- **Stored on the device only** (`app/.../safety/SafetyPrefs.kt`, `SharedPreferences("safety")`, excluded from backup and device transfer):
+  - the age result: `age_confirmed_adult` + `age_confirmed_on`, or `age_under_18_locked` (never the birth year);
+  - `onboarding_notice_acknowledged`;
+  - `last_activity_at` and `ai_notice_last_shown_at` (timestamps, no text);
+  - `crisis_referrals_shown` (a count).
+- **Not transmitted.** None of it is sent anywhere: there's no network code in `app/.../safety/` or `chat/.../compliance/`, and none of it is in report emails. A message flagged by the crisis check is kept in memory only and kept out of reports. The answers in §3 don't change, apart from the new **No** row for the age answer.
+- **Crisis-card buttons** open the dialer (`ACTION_DIAL`), messages app (`SENDTO`) or browser (`VIEW`) with a crisis line's number or URL. Nothing about the user is passed, and it only happens when the user taps, so it's **not sharing** under the §3a reading.
+- **No new permissions:** `TelephonyManager.getSimCountryIso()` needs none; `ACTION_DIAL` needs no `CALL_PHONE`, and `SENDTO` needs no `SEND_SMS`. No new SDK.
+- **Would change the form:** sending the crisis-card count anywhere (CA/WA/OR reporting, STORE.md OPEN-2), or adding Play Age Signals (R8).
 
 ## 6. Things that would change these answers
 

@@ -80,10 +80,6 @@ special FOREGROUND_SERVICE*
 disclosure INTERNET
 "
 
-# Must NEVER be in the manifest, whatever the docs say. The overlay never opens the mic: push-to-talk records only on
-# the app's own foreground screen, so there's no microphone foreground service (docs/qa/overlay-test-plan.md O67).
-FORBIDDEN="FOREGROUND_SERVICE_MICROPHONE"
-
 find_manifest() {
   local d
   for d in merged_manifests packaged_manifests; do
@@ -139,16 +135,20 @@ done <<<"$PERMS"
 TODOS="$(grep -cE 'TODO\(Store\)' "$DOC" || true)"
 echo "Not classified as sensitive (normal/signature, not gated): ${OTHER[*]:-none}"
 
-BANNED=()
-for f in $FORBIDDEN; do
-  if grep -qxE "(android\.permission\.)?$f" <<<"$PERMS"; then BANNED+=("$f"); echo "  FORBIDDEN $f: must not be declared"; fi
-done
-# Same rule for the service attribute (only visible when reading a manifest, not aapt2 permissions).
-if [[ -n "$MANIFEST" ]] && tr '\n' ' ' <"$MANIFEST" | grep -oE 'foregroundServiceType="[^"]*"' | grep -q microphone; then
-  BANNED+=("foregroundServiceType=microphone"); echo "  FORBIDDEN foregroundServiceType=microphone on a service"
+# Overlay gate: the floating overlay records nothing, so its FGS is specialUse ONLY (no microphone/camera type) and the
+# app never asks for a microphone FGS (push-to-talk records in Companion Voice's own screen, not in the service).
+FGS_BAD=""
+if grep -qx 'android.permission.FOREGROUND_SERVICE_MICROPHONE' <<<"$PERMS"; then FGS_BAD="FOREGROUND_SERVICE_MICROPHONE is declared"; fi
+if [[ -n "$MANIFEST" ]]; then
+  OVERLAY_TAG="$(tr '\n' ' ' <"$MANIFEST" | grep -oE '<service[^>]*OverlayService[^>]*>' | head -1)"
+  if [[ -n "$OVERLAY_TAG" ]]; then
+    OVERLAY_TYPE="$(grep -oE 'android:foregroundServiceType="[^"]*"' <<<"$OVERLAY_TAG" | sed -E 's/.*="([^"]*)"/\1/')"
+    if [[ "$OVERLAY_TYPE" == "specialUse" ]]; then echo "OverlayService foregroundServiceType: specialUse (ok)"
+    else FGS_BAD="${FGS_BAD:+$FGS_BAD; }OverlayService foregroundServiceType is '${OVERLAY_TYPE}' (must be exactly specialUse)"; fi
+  fi
 fi
-if [[ ${#BANNED[@]} -gt 0 ]]; then
-  echo "RESULT: ❌ forbidden: \`$(IFS=,; echo "${BANNED[*]}")\` (the overlay must not use a microphone FGS)"
+if [[ -n "$FGS_BAD" ]]; then
+  echo "RESULT: ❌ overlay FGS: ${FGS_BAD}"
   exit 1
 fi
 
