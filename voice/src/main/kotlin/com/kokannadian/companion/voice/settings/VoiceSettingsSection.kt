@@ -96,6 +96,9 @@ fun VoiceSettingsSection(
                 onRequestRemoval = state::requestPiperRemoval,
                 onConfirmRemoval = state::confirmPendingRemoval,
                 onDismissRemoval = state::dismissPendingRemoval,
+                onRequestClearPartial = state::requestClearPartial,
+                onConfirmClearPartial = state::confirmPendingPartialClear,
+                onDismissClearPartial = state::dismissPendingPartialClear,
             ),
     )
 }

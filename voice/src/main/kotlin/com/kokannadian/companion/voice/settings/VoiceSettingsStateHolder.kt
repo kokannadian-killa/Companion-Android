@@ -7,10 +7,12 @@ import com.kokannadian.companion.voice.VoiceController
 import com.kokannadian.companion.voice.VoiceSettings
 import com.kokannadian.companion.voice.VoiceSettingsRepository
 import com.kokannadian.companion.voice.piper.DownloadRequest
+import com.kokannadian.companion.voice.piper.PartialClearRequest
 import com.kokannadian.companion.voice.piper.PiperInstallState
 import com.kokannadian.companion.voice.piper.PiperVoice
 import com.kokannadian.companion.voice.piper.PiperVoiceManager
 import com.kokannadian.companion.voice.piper.RemovalRequest
+import com.kokannadian.companion.voice.piper.partialBytes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -63,6 +65,8 @@ data class VoiceSettingsUiState(
     val pendingDownload: DownloadRequest? = null,
     /** Removal confirmation to show. */
     val pendingRemoval: RemovalRequest? = null,
+    /** "Clear partial download" confirmation to show. */
+    val pendingPartialClear: PartialClearRequest? = null,
 ) {
     /** The selected Piper voice if it is installed; otherwise Piper falls back to the system voice. */
     val activePiperVoice: PiperVoice?
@@ -78,11 +82,18 @@ data class VoiceSettingsUiState(
 data class PiperVoiceRow(
     val voice: PiperVoice,
     val state: PiperInstallState,
-)
+) {
+    /** Bytes of an unfinished download on disk (after a failure, or left from an earlier run). */
+    val partialBytes: Long get() = state.partialBytes
+
+    /** Show "Clear partial download (size)" whenever partial files exist and nothing is downloading. */
+    val canClearPartial: Boolean get() = partialBytes > 0
+}
 
 private data class PiperDialogs(
     val download: DownloadRequest? = null,
     val removal: RemovalRequest? = null,
+    val partialClear: PartialClearRequest? = null,
 )
 
 /**
@@ -132,6 +143,7 @@ class VoiceSettingsStateHolder(
                 piperVoices = piper?.voices.orEmpty().map { PiperVoiceRow(it, piperStates[it.id] ?: PiperInstallState.NotInstalled()) },
                 pendingDownload = d.download,
                 pendingRemoval = d.removal,
+                pendingPartialClear = d.partialClear,
             )
         }.stateIn(
             scope,
@@ -188,8 +200,27 @@ class VoiceSettingsStateHolder(
         dialogs.value = dialogs.value.copy(download = null)
     }
 
+    /** The user's Cancel: stops the download and deletes that voice's partial files. */
     fun cancelPiperDownload(id: String) {
         piper?.cancel(id)
+    }
+
+    /** Opens the "Clear partial download" confirmation (shows the size). Deletes nothing. */
+    fun requestClearPartial(id: String) {
+        val request = piper?.requestClearPartial(id) ?: return
+        dialogs.value = dialogs.value.copy(partialClear = request)
+    }
+
+    /** The user tapped "Clear" in the confirmation: deletes only that voice's unfinished download files. */
+    fun confirmPendingPartialClear() {
+        val request = dialogs.value.partialClear ?: return
+        dialogs.value = dialogs.value.copy(partialClear = null)
+        val manager = piper ?: return
+        scope.launch { manager.clearPartial(request.confirm()) }
+    }
+
+    fun dismissPendingPartialClear() {
+        dialogs.value = dialogs.value.copy(partialClear = null)
     }
 
     /** Opens the removal confirmation. Deletes nothing. */

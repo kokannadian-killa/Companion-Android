@@ -17,6 +17,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -95,6 +96,66 @@ class PiperSettingsTest {
             assertNull(holder.uiState.value.activePiperVoice)
             assertEquals(TtsEngineChoice.PIPER, holder.uiState.value.settings.engine) // speaks with the system voice meanwhile
         }
+
+    @Test fun partialFilesShowClearOptionWithSizeAndNeedConfirmation() =
+        runTest(UnconfinedTestDispatcher()) {
+            val dir = File(tmp.root, "piper/kristin").apply { mkdirs() }
+            File(dir, "model.onnx.part").writeBytes(ByteArray(2_500_000))
+            val (holder, manager) = setup()
+            val row =
+                holder.uiState.value.piperVoices
+                    .single()
+            assertTrue(row.canClearPartial)
+            assertEquals(2_500_000L, row.partialBytes)
+            assertEquals("Clear partial download (2.5 MB)", clearPartialLabel(row.partialBytes))
+
+            holder.requestClearPartial("kristin")
+            assertEquals(
+                2_500_000L,
+                holder.uiState.value.pendingPartialClear
+                    ?.bytes,
+            )
+            holder.dismissPendingPartialClear()
+            assertNull(holder.uiState.value.pendingPartialClear)
+            assertTrue("Keep deletes nothing", File(dir, "model.onnx.part").exists())
+
+            holder.requestClearPartial("kristin")
+            holder.confirmPendingPartialClear()
+            waitFor { !dir.exists() }
+            waitFor {
+                !holder.uiState.value.piperVoices
+                    .single()
+                    .canClearPartial
+            }
+            assertEquals(PiperInstallState.NotInstalled(), manager.states.value["kristin"])
+        }
+
+    @Test fun noClearOptionWithoutPartialsOrWhenInstalled() =
+        runTest(UnconfinedTestDispatcher()) {
+            val (holder, manager) = setup()
+            assertFalse(
+                holder.uiState.value.piperVoices
+                    .single()
+                    .canClearPartial,
+            )
+            holder.requestClearPartial("kristin")
+            assertNull(holder.uiState.value.pendingPartialClear)
+            holder.requestPiperDownload("kristin")
+            holder.approvePendingDownload()
+            waitFor { manager.isInstalled("kristin") }
+            assertFalse(
+                holder.uiState.value.piperVoices
+                    .single()
+                    .canClearPartial,
+            )
+        }
+
+    @Test fun failedStateShowsClearOption() {
+        val row = PiperVoiceRow(voiceData, PiperInstallState.Failed("HTTP 503", partialBytes = 1_000_000))
+        assertTrue(row.canClearPartial)
+        assertFalse(PiperVoiceRow(voiceData, PiperInstallState.Failed("HTTP 503")).canClearPartial)
+        assertFalse(PiperVoiceRow(voiceData, PiperInstallState.Downloading(10, 100)).canClearPartial)
+    }
 
     @Test fun cannotSelectAVoiceThatIsNotInstalled() =
         runTest(UnconfinedTestDispatcher()) {

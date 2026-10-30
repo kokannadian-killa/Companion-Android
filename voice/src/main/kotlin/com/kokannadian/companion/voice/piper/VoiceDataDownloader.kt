@@ -26,7 +26,8 @@ class OpenedDownload(
  * Resumable, cancellable download of one pinned [VoiceFile] with SHA-256 verification. Same pattern as :chat's
  * ModelDownloader (copied, not shared): writes `<name>.part`, resumes with a Range request,
  * and renames into place only after size and hash match. A mismatch deletes the partial file. Cancelling the
- * coroutine keeps the `.part` so the next approved download resumes.
+ * coroutine keeps the `.part`; PiperVoiceManager deletes it on the user's Cancel and keeps it after a failure so
+ * the next approved download resumes.
  *
  * Only voice *data* goes through here (model weights, tokens, dictionary); code is never downloaded.
  */
