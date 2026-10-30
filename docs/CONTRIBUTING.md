@@ -67,6 +67,14 @@ only the lead publishes pre-releases. `tools/release-apk.sh --check-only some.ap
 `chat/src/test/resources/pg13/cases.tsv`). If you add a case, add it to both; a test checks that the ids match. The real-layer
 tests switch on automatically once `com.kokannadian.companion.chat.safety.KeywordReplySafety` exists.
 
+## Docs: TEST_APK step numbers
+- New steps in `docs/TEST_APK.md` take the **next free number at the end**, or a **part-local insert** with one letter
+  after the step it follows (`38a`, then `38b`). References to them work like any other step reference.
+- **Never reuse a number** that's already in use, and don't add lettered or extra sections with their own numbering.
+- **Renumbering is QA's job:** ask QA. QA updates every reference and adds a row to TEST_APK Appendix B.
+- `scripts/check-test-apk-refs.sh` (in `verify.sh` and CI) fails on duplicate, missing or out-of-order steps, smoke IDs
+  and Parts, and on refs to steps that don't exist. `--self-test` checks the checker itself.
+
 ## Secrets: never commit
 No keystores, signing configs with passwords, API keys, tokens, `.env`, `google-services.json`, or model weights (`*.gguf`).
 They are in `.gitignore`; if you add a new kind of secret file, add it there too. Release signing uses CI secrets only.
