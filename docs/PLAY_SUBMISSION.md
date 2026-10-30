@@ -67,10 +67,11 @@ I built the **merged release manifest** (`./gradlew :app:processReleaseMainManif
 
 - Copied from `app/src/main/AndroidManifest.xml` and confirmed in the merged `playRelease` manifest (§0). `OverlayService` passes `FOREGROUND_SERVICE_TYPE_SPECIAL_USE` to `startForeground` on API 34+ and returns `START_NOT_STICKY`.
 - The subtype is a short tag, not a sentence. The full explanation goes in the Console text (§1.3).
-- **The overlay has no microphone.** A long-press (450 ms, no approval card pending) always starts the app's own push-to-talk activity (`OverlayHooks.ACTION_PUSH_TO_TALK` = `com.kokannadian.companion.action.PUSH_TO_TALK`, this package only, `FLAG_ACTIVITY_NEW_TASK`; the screen is Companion Voice's), which records in the foreground app; `OverlayHooks.voice`, if set, only gets start/end/cancel for mood and UI. Until that screen exists she says "Voice chat isn't ready yet". The service itself never records: it never uses `RECORD_AUDIO`, and **no `microphone` FGS type is declared** (`scripts/check-permissions.sh` enforces `specialUse` only).
+- **The overlay has no microphone.** Re-checked at `d7fe5ad` and on `feature/overlay-followups`: the overlay service never opens the mic. The only `<service>` is `OverlayService` with `foregroundServiceType="specialUse"`; the merged release manifest has `FOREGROUND_SERVICE` + `FOREGROUND_SERVICE_SPECIAL_USE` and **no `FOREGROUND_SERVICE_MICROPHONE` and no `microphone` type** (`scripts/check-permissions.sh` now enforces `specialUse` only). `RECORD_AUDIO` (from `voice`) is used only by in-app screens.
 - **Lead's decision on push-to-talk (from Lead, not Ko):** the overlay service never records audio. Long-pressing Maya opens the app's own push-to-talk screen, so the mic is only used from a foreground activity, and `specialUse` is the only FGS type needed.
-  - **Built on `feature/overlay-followups`** (above). Previously the long-press did nothing. The code's hook is an in-overlay `OverlayVoiceHook`, not "open the app"; open PR #55 (`feature/overlay-voice`, not merged, not reviewed here) is titled "mic FGS only while listening". If either were wired as an in-overlay recorder, it would contradict the decision and need a second FGS type and declaration.
-  - **Fixed (copy):** the card now says *"She never listens from the home screen. Long-press her to open voice chat in the app."* Previously the toggle card's `OverlayCopy.EXPLAIN` said *"{companion} never reads what's on your screen and only listens while you hold her down to talk"*. That describes hold-to-talk in the overlay, which neither the code nor the decision supports. Suggested: *"…never reads what's on your screen. Long-press her to open push-to-talk in the app."* (once that's built).
+  - **PR #55 merged** (`0b5abda`; `main` `d7fe5ad`). It adds `app/.../overlay/voice/PushToTalkActivity.kt` (not exported, `singleTop`, own task, intent action `com.kokannadian.companion.action.PUSH_TO_TALK`). The mic opens only while the user holds its button and the screen is visible: `onStop()` calls `session.cancel()` ("recording only while this screen is visible"); press = listen, release = send, drag off = cancel (`PushToTalkSession`). Mic permission is asked there. `voice/.../PushToTalkService.kt`, `MicForeground.kt`, `OverlayVoiceSession` and `OverlayVoiceInstaller` are marked UNUSED, aren't declared or called, and wait for Ko's yes to delete.
+  - **Wired on `feature/overlay-followups`:** a long-press (450 ms, no approval card pending) always starts `OverlayHooks.ACTION_PUSH_TO_TALK` with `setPackage(own package)` and `FLAG_ACTIVITY_NEW_TASK`, which resolves to `PushToTalkActivity`; `OverlayHooks.voice`, if set, only gets start/end/cancel for mood and UI. If nothing resolved she would say "Voice chat isn't ready yet". Previously (on `d7fe5ad`) the long-press did nothing.
+  - **Fixed (copy):** the card now says *"She never listens from the home screen. Long-press her to open voice chat in the app."* Previously the toggle card's `OverlayCopy.EXPLAIN` said *"{companion} never reads what's on your screen and only listens while you hold her down to talk"*.
 
 ### 1.3 Console declaration text **[CONSOLE?]**
 
@@ -161,8 +162,8 @@ Earlier this section listed where this doc and QA's draft test plan (PR #54, `do
 | Her menu | **Double-tap**: Open chat, Hide, Stop {companion} | Differs (long-press) | Differs (long-press › Stop Maya) |
 | Service and subtype | `.app.overlay.OverlayService`, `floating_companion_overlay` | Differs | Matches |
 | Extra justification | `START_NOT_STICKY`, no boot start, no wakelock, 12/6 fps, hidden while screen off/locked/chat open | None | Matches; battery figures (its O38–O40) need a device run |
-| Push-to-talk | None in the overlay; long-press opens the app's push-to-talk activity (`ACTION_PUSH_TO_TALK`); `specialUse` is the only FGS type | Matches the decision ("no microphone") | Differs ("in scope", open on a `microphone` type) |
-| After Stop | She returns the next time the app is opened, because the switch stays on (§1.5 GAP) | Not covered | Not covered **[UNVERIFIED]** |
+| Push-to-talk | None in the overlay. Long-press opens the app's push-to-talk screen (`PushToTalkActivity`, PR #55; launched via `ACTION_PUSH_TO_TALK` on `feature/overlay-followups`, records only while visible and held); `specialUse` is the only FGS type | Matches the decision ("no microphone") | Differs ("in scope", open on a `microphone` type) |
+| After Stop | Stays off: Stop turns the switch off and saves it (`feature/overlay-followups`, §1.5) | Not covered | Not covered **[UNVERIFIED]** |
 | Video | §1.6 (rewritten, about 40 s, ends with Stop plus a second stop path) | Ended with Hide | Same shape (8 beats, 30–40 s) |
 
 Before filing: run QA's steps on a device (once PR #54 merges) as the evidence for each shot, and close the GAPs in §1.2 and §1.5 or accept them.
@@ -201,7 +202,7 @@ Before filing: run QA's steps on a device (once PR #54 merges) as the evidence f
 
 | Requirement | Our answer | Status |
 |---|---|---|
-| Prevent restricted content | PG-13 [CONTENT_POLICY.md](CONTENT_POLICY.md), persona deflections, the `:chat` safety filter (`KeywordReplySafety`) and the PG-13 test suites (`chat/src/test/.../pg13/`) | Partly built; the real model isn't wired yet (§0) |
+| Prevent restricted content | PG-13 [CONTENT_POLICY.md](CONTENT_POLICY.md), persona deflections, the `:chat` safety filter (`KeywordReplySafety`) and the PG-13 test suites (`chat/src/test/.../pg13/`) | Partly built (re-checked at `be2f783`): `KeywordReplySafety`, plus PR #59's `SelfHarmOutputFilter` and `AiHonesty`, review every reply in `ChatController.runTurn`, and none can be switched off. They're keyword-based, and the real model isn't wired yet (§0; [LISTING.md §1.1](LISTING.md)). Crisis handling, the AI notices and the age screen: STORE.md §6.3a |
 | In-app report, without leaving the app | Long-press or ⋮ on any AI reply, then **Report this reply**; also Settings › Safety & reports ([REPORTING.md §4–5](REPORTING.md)) | **Built** (PR #40, `c81c9b4`; §0). Re-check it on the release candidate before filing |
 | Use reports to inform filtering | The triage loop in [REPORTING.md §7](REPORTING.md) | Process only |
 | Whether "report to developers" can be a user-sent email | [REPORTING.md §1 and §10](REPORTING.md) | **[UNVERIFIED reading]** |
@@ -214,7 +215,7 @@ Before filing: run QA's steps on a device (once PR #54 merges) as the evidence f
 - **What it's for.** It's for restricted parts of the app: *"If your entire app or parts of your app are restricted based on login credentials, sign in details, memberships, location, or other forms of authentication, you must provide all required details"* ([PC/9859455](https://support.google.com/googleplay/android-developer/answer/9859455)).
 - **What we answer.** The app has no login. Even so, use the **"Any other instructions"** field for the report path, the model download and the trial **[DECISION: see note]**.
 
-> No account or login. On first launch, complete the short onboarding (Next … "Let's chat", or Skip). The app then downloads its on-device language model once (about 1.1 GB, Wi-Fi recommended). After that, chat works offline.
+> No account or login. On first launch, enter a birth year at least 18 years ago on the age screen, tap "I understand" on the notice screen, then complete the short onboarding (Next … "Let's chat", or Skip). An under-18 answer locks the app until its storage is cleared (Android Settings › Apps › Storage › Clear storage). The app then downloads its on-device language model once (about 1.1 GB, Wi-Fi recommended). After that, chat works offline.
 > To report AI content: in the chat, long-press any reply from Maya (or tap the ⋮ icon on the reply) and choose "Report this reply". Pick a reason and tap "Save report". Saved reports are under Settings (top of the chat screen) › Safety & reports, where they can also be sent to us by email.
 > All features are available during the free trial (3 days or 50 messages); after that, a one-time purchase unlocks the app.
 
@@ -246,7 +247,8 @@ The full draft answers and reasoning are in [LISTING.md §2](LISTING.md). In sho
 - **Digital purchases:** **Yes** with the one-time unlock ([STORE.md](STORE.md), decision 7).
 - **AI:** disclose AI-generated text if asked.
 - **Expected result:** roughly Teen / PEGI 12 **[UNVERIFIED; IARC calculates it]**.
-- **Target audience** is a separate form: 13+ only.
+- **Target audience** is a separate form. **Ko's decision (2026-10-29): 13+**, i.e. tick "Ages 13-15", "Ages 16-17" and "Ages 18 and over" ([Target audience, answer/9867159](https://support.google.com/googleplay/android-developer/answer/9867159)). No under-13 group, so Play's Families policy doesn't apply; **Restrict Minor Access** is only offered when 18+ is the only group, so it isn't available with this answer **[CONSOLE?]**. **[KO]**
+  - **CONFLICT (open, for Lead and Persona):** Ko's answer is **13+** (his own words, 2026-10-29: "Keep the Play target audience at 13+."). The app's age gate from PR #59 (`chat/.../compliance/AgeGate.kt`, `app/.../safety/SafetyScreens.kt` `UnderAgeScreen`, `ComplianceCopy.UNDER_AGE_TITLE` "This app is for ages 18 and over") **locks out everyone under 18**, so Play's target audience and the in-app gate disagree: a 13–17-year-old could install from Play and then be locked out. Lead and Persona need to decide whether the gate moves to 13 (a code change) or Ko changes his answer. Lead's earlier advice was 18+ (STORE.md §6.7); that was Lead's, not Ko's, and Lead is confirming with Ko. Until that's settled, the docs that still say 18+ are listed in STORE.md §6.7a.
 - **Answer for the worst plausible AI output** ([REPORTING.md §10.2](REPORTING.md), step 2).
 
 ---
