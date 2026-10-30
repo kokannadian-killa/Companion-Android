@@ -42,5 +42,8 @@ secrets.properties
 # Logs
 *.log
 
+# Local art build cache
+.gradle-art/
+
 # scripts/verify.sh output
 .verify-build/
