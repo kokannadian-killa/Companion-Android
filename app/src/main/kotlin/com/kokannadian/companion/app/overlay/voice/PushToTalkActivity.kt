@@ -320,13 +320,16 @@ private fun GettingReadyStatus(
         }
         GettingReadyCopy.retrying(state)?.let { Text(it.resolve(context)) }
         // Announced once when the panel switches to this status (the mic is already closed). The status line above isn't a
-        // live region: while downloading it carries the percentage and would be re-read on every update.
-        Text(
-            GettingReadyCopy.held(companionName).resolve(context),
-            style = MaterialTheme.typography.bodySmall,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.testTag(PTT_HELD_TAG).semantics { liveRegion = LiveRegionMode.Polite },
-        )
+        // live region: while downloading it carries the percentage and would be re-read on every update. No held line on
+        // the RAM and crashed can't-run steps (GettingReadyCopy.held returns null there).
+        GettingReadyCopy.held(step, companionName)?.let {
+            Text(
+                it.resolve(context),
+                style = MaterialTheme.typography.bodySmall,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.testTag(PTT_HELD_TAG).semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
         if (step.retry == GettingReady.Retry.LOAD) {
             Button(onClick = onRetryLoad, modifier = Modifier.testTag("ptt-model-retry")) {
                 Text(context.getString(R.string.model_try_again))

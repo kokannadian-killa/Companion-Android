@@ -1,5 +1,6 @@
 package com.kokannadian.companion.app.chat
 
+import com.kokannadian.companion.chat.llm.CantRunReason
 import com.kokannadian.companion.chat.llm.ChatReadiness
 import com.kokannadian.companion.chat.llm.ModelState
 
@@ -16,15 +17,30 @@ enum class GettingReady {
     FAILED_DOWNLOAD,
     FAILED_CHECKSUM,
     FAILED_LOAD,
+
+    /** Not enough free storage ("Free up about X GB…"); Download again after freeing space, never retried on its own. */
+    FAILED_STORAGE,
+
+    /** [com.kokannadian.companion.chat.llm.RamPolicy]: low-RAM device or too little RAM. No download is offered. */
+    CANT_RUN_RAM,
+
+    /** Too little free memory right now: Try again (loads, or rechecks before the prompt). */
+    CANT_RUN_MEMORY_NOW,
+
+    /** The app died twice while loading the model ([com.kokannadian.companion.chat.llm.LoadMarker]): not tried again. */
+    CANT_RUN_CRASHED,
     UNAVAILABLE,
     ;
+
+    /** The phone can't run the model: the card says so instead of "your message stays in the box until ready". */
+    val cantRun: Boolean get() = this == CANT_RUN_RAM || this == CANT_RUN_MEMORY_NOW || this == CANT_RUN_CRASHED || this == UNAVAILABLE
 
     /** A retry the card offers: the size / Wi-Fi prompt again (download) or loading the file that's already here. */
     val retry: Retry?
         get() =
             when (this) {
-                FAILED_DOWNLOAD, FAILED_CHECKSUM -> Retry.DOWNLOAD
-                FAILED_LOAD -> Retry.LOAD
+                FAILED_DOWNLOAD, FAILED_CHECKSUM, FAILED_STORAGE -> Retry.DOWNLOAD
+                FAILED_LOAD, CANT_RUN_MEMORY_NOW -> Retry.LOAD
                 else -> null
             }
 
@@ -48,6 +64,13 @@ enum class GettingReady {
                         ModelState.Reason.DOWNLOAD -> FAILED_DOWNLOAD
                         ModelState.Reason.CHECKSUM -> FAILED_CHECKSUM
                         ModelState.Reason.LOAD -> FAILED_LOAD
+                        ModelState.Reason.STORAGE -> FAILED_STORAGE
+                    }
+                is ModelState.CantRun ->
+                    when (state.reason) {
+                        CantRunReason.LOW_RAM_DEVICE, CantRunReason.TOO_LITTLE_RAM -> CANT_RUN_RAM
+                        CantRunReason.LOW_MEMORY_NOW -> CANT_RUN_MEMORY_NOW
+                        CantRunReason.CRASHED_WHILE_LOADING -> CANT_RUN_CRASHED
                     }
                 ModelState.Unavailable -> UNAVAILABLE
             }

@@ -49,13 +49,13 @@ fun ModelSetupCard(
     val size = { bytes: Long -> Formatter.formatShortFileSize(context, bytes) }
     SetupCard {
         Text(stringResource(R.string.model_ready_title, companionName), style = MaterialTheme.typography.titleSmall)
-        // Same status lines as the push-to-talk screen (GettingReadyCopy).
+        // Same status lines as the push-to-talk screen (GettingReadyCopy), including the storage and can't-run steps.
         Text(GettingReadyCopy.status(step, state, companionName).resolve(context))
         GettingReadyCopy.progressPercent(state)?.let { pct ->
             LinearProgressIndicator(progress = { pct / 100f }, modifier = Modifier.fillMaxWidth())
         }
         GettingReadyCopy.retrying(state)?.let { Text(it.resolve(context)) }
-        Text(GettingReadyCopy.held(companionName).resolve(context), style = MaterialTheme.typography.bodySmall)
+        GettingReadyCopy.held(step, companionName)?.let { Text(it.resolve(context), style = MaterialTheme.typography.bodySmall) }
         val needsAction = step == GettingReady.NEEDS_DOWNLOAD || step.retry != null
         when {
             !needsAction -> Unit

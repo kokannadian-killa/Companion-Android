@@ -374,8 +374,8 @@ shows which build is installed). **None of them has been run yet.**
   and the 60 s first-words / 45 s rest-of-reply limits (#139), haven't been measured on a phone. They stay TBD until
   the M1–M3 phone runs. Owner: Persona & Chat; M1–M3 results are the input.
 - **Don't force a crash while loading.** After #143, two loads that never finish (the app killed while **Loading the
-  chat model…**) stop the model loading on that phone until the count is reset. Today that's Clear storage; #143 will also reset it
-  after a successful load and when an app update changes the versionCode (PENDING #143). Don't Force stop during loading.
+  chat model…**) stop the model loading on that phone until the app is updated (a new versionCode) or Clear storage. A load that
+  finishes, such as a Try again after one, clears the count. Don't Force stop during loading.
 - **French strings from #143.** Its new card lines in French go to Store & Licensing for review under STORE.md OPEN-9
   after #143 merges. The drafts (the current card strings and #143's four, marked [FUTURE – PENDING #143]) are in
   [docs/fr/MODEL-SETUP-STRINGS.md](../fr/MODEL-SETUP-STRINGS.md); they aren't in the app (`values-fr` stays crisis-only).

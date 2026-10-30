@@ -26,6 +26,14 @@
     <string name="model_failed_checksum">The downloaded file didn\'t match the expected checksum, so it was deleted and won\'t be used.</string>
     <string name="model_failed_load">The chat model couldn\'t be loaded on this phone.</string>
     <string name="model_try_again">Try again</string>
+    <!-- Not enough storage for the download (StorageCheck: what's left to fetch + about 200 MB). %1$s = GB, one decimal, e.g. 1.3. Not retried on its own. French draft: docs/STORE.md OPEN-9. -->
+    <string name="model_failed_storage">Free up about %1$s GB to download the chat model.</string>
+    <!-- RamPolicy: low-RAM device or under 3 GiB of RAM. Shown instead of the download prompt. -->
+    <string name="model_cant_run_ram">This phone doesn\'t have enough memory for the on-device chat model, so %1$s can\'t chat here. Reminders, alarms, timers and notes still work.</string>
+    <!-- RamPolicy: under 1 GiB free right now. Try again is offered. -->
+    <string name="model_cant_run_memory_now">Your phone is low on free memory right now. Close a few apps, then try again.</string>
+    <!-- LoadMarker: the app was closed twice while loading the model, so it isn't loaded again. -->
+    <string name="model_cant_run_crashed">Loading the chat model closed the app twice, so it won\'t be loaded again until the app is updated, and %1$s can\'t chat here. Reminders, alarms, timers and notes still work.</string>
     <!-- "Getting ready" state (Companion Lead, 2026-10-30): native build, model not loaded yet. %1$s = companion name -->
     <string name="model_ready_title">%1$s is getting ready</string>
     <string name="model_ready_checking">Checking for the chat model on your phone…</string>
