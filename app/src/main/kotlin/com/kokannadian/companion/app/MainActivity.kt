@@ -29,7 +29,6 @@ import com.kokannadian.companion.core.permissions.PermissionRequester
 class MainActivity : ComponentActivity() {
     /**
      * Built as a field so any ActivityResult launcher it registers does so before STARTED.
-     * TODO(:actions, feature/onboarding-permissions): swap the stub for the real requester (one line).
      */
     private val permissionRequester: PermissionRequester = ActivityPermissionRequester(this)
 

@@ -164,6 +164,12 @@ class ChatControllerTest {
         assertEquals(listOf(THINKING, TALKING, CELEBRATE, IDLE), avatar)
     }
 
+    @Test fun typedNotNowDeniesLikeTheButton() = assertEquals(false, ChatController.yesNo("Not now."))
+
+    @Test fun typedLaterDenies() = assertEquals(false, ChatController.yesNo("LATER"))
+
+    @Test fun notNowAndLaterOnlyDenyAsWholePhrases() = assertNull(ChatController.yesNo("remind me later") ?: ChatController.yesNo("not now but tonight"))
+
     @Test fun typedNoCancelsConfirmation() = runTest {
         val c = controller()
         c.send("add dentist to my calendar tomorrow at 3pm")
