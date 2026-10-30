@@ -28,7 +28,7 @@ import com.kokannadian.companion.app.ui.theme.CompanionTheme
 /**
  * Re-entry point for granting permissions later, until the app has a settings screen. Reachable from the system:
  * App info's settings gear (APPLICATION_PREFERENCES) and the app's notification settings (NOTIFICATION_PREFERENCES).
- * In-app, start it with [intent] (e.g. from a future menu or settings screen).
+ * In-app, start it with [intent]: Settings > Permissions does.
  */
 class PermissionsActivity : ComponentActivity() {
     private val permissions = ActivityPermissionRequester(this)

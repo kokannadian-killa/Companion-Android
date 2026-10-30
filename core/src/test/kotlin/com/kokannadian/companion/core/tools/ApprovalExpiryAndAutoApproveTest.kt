@@ -50,6 +50,7 @@ class ApprovalExpiryAndAutoApproveTest {
             ToolNames.ADD_CALENDAR_EVENT,
             ToolNames.OPEN_APP,
             ToolNames.CANCEL_REMINDER,
+            ToolNames.DELETE_NOTE,
         )
 
     private fun registry(
