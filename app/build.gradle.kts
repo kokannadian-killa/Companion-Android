@@ -448,7 +448,12 @@ dependencies {
     implementation(project(":avatar"))
     implementation(project(":licensing"))
     // Play Billing Library only in play release builds that opt in (see "Play Billing" above).
-    if (playBilling) add("playReleaseImplementation", project(":licensing-play"))
+    // AGP 9 creates the flavor+build-type configurations (playReleaseImplementation) only when the variants are created,
+    // after this block runs, so add the dependency once that configuration appears.
+    if (playBilling) {
+        val licensingPlay = project(":licensing-play")
+        configurations.matching { it.name == "playReleaseImplementation" }.configureEach { dependencies.add(licensingPlay) }
+    }
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)

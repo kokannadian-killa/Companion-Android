@@ -1,6 +1,7 @@
 package com.kokannadian.companion.actions.apps
 
 import android.content.Context
+import androidx.core.content.edit
 import com.kokannadian.companion.actions.platform.AppCatalog
 import com.kokannadian.companion.core.tools.GetApp
 import org.json.JSONObject
@@ -74,11 +75,11 @@ class PrefsPendingResumeStore(
                 .put("app", resume.appName)
                 .put("package", resume.packageName ?: "")
                 .put("saved_at", resume.savedAtEpochMillis)
-        prefs.edit().putString(KEY, o.toString()).apply()
+        prefs.edit { putString(KEY, o.toString()) }
     }
 
     override fun clear() {
-        prefs.edit().remove(KEY).apply()
+        prefs.edit { remove(KEY) }
     }
 
     internal companion object {
