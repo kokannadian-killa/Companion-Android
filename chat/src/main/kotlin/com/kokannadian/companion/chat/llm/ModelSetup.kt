@@ -37,9 +37,23 @@ sealed interface ModelState {
     data class Failed(
         val reason: Reason,
         val detail: String,
+        /** [Reason.STORAGE] only: bytes to free before the download can start ([StorageCheck]). */
+        val shortBytes: Long = 0L,
     ) : ModelState
 
-    enum class Reason { DOWNLOAD, CHECKSUM, LOAD }
+    /**
+     * [Reason.STORAGE]: not enough free space, found before (or during) the download; never retried on its own.
+     * [Reason.LOAD] also covers a previous load that never finished ([LoadMarker]): Try again loads it once more.
+     */
+    enum class Reason { DOWNLOAD, CHECKSUM, LOAD, STORAGE }
+
+    /**
+     * The phone can't run the model ([RamPolicy], [LoadMarker]); shown before any download prompt. Try again only when
+     * [CantRunReason.transient] (low free memory right now).
+     */
+    data class CantRun(
+        val reason: CantRunReason,
+    ) : ModelState
 }
 
 /** What the download prompt must show before anything is fetched. [approve] only from the user's "Download" tap. */
@@ -79,6 +93,12 @@ class ModelSetup(
     private val backoffMs: (Int) -> Long = { 2_000L * it * it },
     /** The app passes [ModelState.Checking] (nothing is known before [start]); tests keep the old NeedsDownload default. */
     initialState: ModelState = ModelState.NeedsDownload,
+    /** Bytes the app can use in [dir] (the app asks StorageManager, which counts clearable cache); default = no guard. */
+    private val freeBytes: (File) -> Long = { Long.MAX_VALUE },
+    /** ActivityManager's view of RAM; null = unknown (no guard). Read on every start / download / load. */
+    private val memory: () -> DeviceMemory? = { null },
+    /** BuildConfig.VERSION_CODE: an app update clears the loading marker's crash count ([LoadMarker]). */
+    appVersionCode: Long = 0L,
 ) {
     private val _state = MutableStateFlow(initialState)
     val state: StateFlow<ModelState> = _state.asStateFlow()
@@ -86,19 +106,57 @@ class ModelSetup(
 
     val file: File get() = File(dir, spec.fileName)
 
+    private val marker = LoadMarker(dir, appVersionCode)
+
     /** Present and complete. The hash was checked before the file was moved into place, so it isn't re-hashed here. */
     val isInstalled: Boolean get() = file.isFile && file.length() == spec.sizeBytes
 
-    /** On app start: load the model if it is already here, else wait for the user (no automatic download). */
+    /**
+     * On app start: load the model if it is already here, else wait for the user (no automatic download). The RAM guard
+     * and the loading marker come first, so a phone that can't run it is told so before any download prompt, and a load
+     * that killed the app last time isn't repeated on its own.
+     */
     suspend fun start() =
         lock.withLock {
             when {
                 !engineAvailable() -> _state.value = ModelState.Unavailable
                 engine.isLoaded -> _state.value = ModelState.Ready
+                cantRun() -> Unit
+                isInstalled && marker.unfinished > 0 ->
+                    _state.value =
+                        ModelState.Failed(ModelState.Reason.LOAD, "the last load didn't finish (the app was closed or ran out of memory)")
                 isInstalled -> loadLocked()
                 else -> _state.value = ModelState.NeedsDownload
             }
         }
+
+    /** The user's "Try again" (after a load failure, an unfinished load, or low memory): loads if the guards allow. */
+    suspend fun retryLoad() =
+        lock.withLock {
+            when {
+                !engineAvailable() -> _state.value = ModelState.Unavailable
+                engine.isLoaded -> _state.value = ModelState.Ready
+                cantRun() -> Unit
+                isInstalled -> loadLocked()
+                else -> _state.value = ModelState.NeedsDownload
+            }
+        }
+
+    /** Sets [ModelState.CantRun] and returns true when [RamPolicy] or [LoadMarker] says no. */
+    private fun cantRun(): Boolean {
+        val reason =
+            if (marker.unfinished >= LoadMarker.MAX_CRASHES) {
+                CantRunReason.CRASHED_WHILE_LOADING
+            } else {
+                (RamPolicy.assess(memory()) as? RamPolicy.Verdict.CantRun)?.reason
+            }
+        if (reason != null) _state.value = ModelState.CantRun(reason)
+        return reason != null
+    }
+
+    /** Bytes to free first for the rest of the download, or 0. */
+    private fun storageShort(): Long =
+        StorageCheck.shortBytes(spec, partBytes(), runCatching { freeBytes(dir) }.getOrDefault(Long.MAX_VALUE))
 
     /**
      * The prompt to show, or null if there is nothing to ask (no native engine, already here, or busy). Reads only [state]
@@ -107,6 +165,7 @@ class ModelSetup(
      */
     fun prompt(metered: Boolean): ModelDownloadPrompt? =
         when (_state.value) {
+            // STORAGE too: after freeing space the user taps Download again (the space is checked again then).
             ModelState.NeedsDownload, is ModelState.Failed -> if (!isInstalled) ModelDownloadPrompt(spec, metered) else null
             else -> null
         }
@@ -120,9 +179,17 @@ class ModelSetup(
                 _state.value = ModelState.Unavailable
                 return
             }
+            if (cantRun()) return
             if (!isInstalled) {
+                dir.mkdirs()
                 var attempt = 1
                 while (true) {
+                    // Checked before every attempt and after every failure: a full disk is never retried on its own.
+                    val short = storageShort()
+                    if (short > 0) {
+                        _state.value = ModelState.Failed(ModelState.Reason.STORAGE, "need $short more bytes free", short)
+                        return
+                    }
                     try {
                         _state.value = ModelState.Downloading(partBytes(), spec.sizeBytes, attempt)
                         downloader.download(spec, dir) { have, total -> _state.value = ModelState.Downloading(have, total, attempt) }
@@ -133,6 +200,11 @@ class ModelSetup(
                         _state.value = ModelState.Failed(ModelState.Reason.CHECKSUM, e.message.orEmpty())
                         return
                     } catch (e: Exception) {
+                        val short = storageShort()
+                        if (short > 0) {
+                            _state.value = ModelState.Failed(ModelState.Reason.STORAGE, "need $short more bytes free", short)
+                            return
+                        }
                         if (attempt >= attempts) {
                             _state.value = ModelState.Failed(ModelState.Reason.DOWNLOAD, e.message ?: e.javaClass.simpleName)
                             return
@@ -155,14 +227,24 @@ class ModelSetup(
         }
 
     private suspend fun loadLocked() {
+        val ram = RamPolicy.assess(memory())
+        if (ram is RamPolicy.Verdict.CantRun) {
+            _state.value = ModelState.CantRun(ram.reason)
+            return
+        }
+        val ctx = (ram as RamPolicy.Verdict.CanRun).contextLength
         _state.value = ModelState.Loading
+        marker.begin()
         try {
-            engine.load(config(file))
+            engine.load(config(file).let { if (it.contextLength > ctx) it.copy(contextLength = ctx) else it })
+            marker.finished()
             onReady(engine, spec)
             _state.value = ModelState.Ready
         } catch (e: CancellationException) {
+            marker.finished()
             throw e
         } catch (e: Exception) {
+            marker.finished() // a normal failure, not a crash: Try again stays possible
             onUnavailable()
             _state.value = ModelState.Failed(ModelState.Reason.LOAD, e.message ?: e.javaClass.simpleName)
         }
