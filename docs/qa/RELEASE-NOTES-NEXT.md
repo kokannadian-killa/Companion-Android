@@ -233,9 +233,9 @@ Honest list for testers and reviewers. Items marked **[KNOWN]** in TEST_APK.md a
    - **The model hasn't run on a phone yet.** The safety runs in COMPLIANCE "Real-model safety checks" used an x86_64
      computer; the arm64 phone run (`scripts/model-safety-device.sh`) is still to do. The PG-13 prompt set
      ([pg13-prompts](pg13-prompts.md)) hasn't been run against the model.
-   - Until the model is downloaded and loaded, the model build can't reply, not even to "remind me …"
-     ([K19](KNOWN-ISSUES.md#k19)). Spoken messages are held the same way ([#149]). Letting fixed phrases through
-     while the model loads is in [#139], which is still open.
+   - Until the model is downloaded and loaded, the model build can't chat ([K19](KNOWN-ISSUES.md#k19)). Since [#139]
+     the fixed phrases for reminders, alarms, timers and notes (and the approval card's typed yes/no) work before it
+     loads; other messages, typed or spoken ([#149]), are held until Maya is ready.
 2. **Resume from the overlay (O81) is implemented in [#75]/[#81], not yet seen on a real phone.** When the app is
    installed while only the overlay is showing, Maya shows a 12-second "<App> is installed…" bubble. O81 stays
    [KNOWN] until TEST_APK step 90 passes on a device; only then is the label dropped. The approval card itself only
