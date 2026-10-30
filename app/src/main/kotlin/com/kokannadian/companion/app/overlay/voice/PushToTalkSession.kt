@@ -254,14 +254,16 @@ class PushToTalkSession(
             toIdle()
             return
         }
-        val reply = turn.lastOrNull { it.isCompanionReply() } ?: return
-        sentAfterId = reply.id
+        // An approval / permission prompt has no bubble (it is shown only on the chat's card): use the card's prompt.
+        val bubble = turn.lastOrNull { it.isCompanionReply() }
+        val text = bubble?.text ?: state.pending?.prompt ?: return
+        bubble?.let { sentAfterId = it.id }
         _state.value = PushToTalkState.REPLYING
-        _reply.value = if (state.pending != null) "${reply.text}\n$CARD_WAITING" else reply.text
+        _reply.value = if (state.pending != null) "$text\n$CARD_WAITING" else text
         _openChatSuggested.value = state.pending != null
         replyJob =
             scope.launch {
-                voice.sayReply(reply.text) // respects "Speak replies"
+                voice.sayReply(text) // respects "Speak replies"
                 if (_state.value == PushToTalkState.REPLYING) toIdle()
             }
     }
@@ -282,7 +284,9 @@ class PushToTalkSession(
     companion object {
         const val NO_TRANSCRIPT_GRACE_MILLIS = 400L
 
-        const val TITLE = "Talk to Maya"
+        /** The screen title for the active companion (their chosen name), e.g. "Talk to Juno". */
+        fun title(companionName: String): String = "Talk to ${companionName.trim().ifEmpty { "your companion" }}"
+
         const val HOLD_TO_TALK = "Hold to talk"
         const val LISTENING = "Listening… let go when you're done."
         const val THINKING = "Thinking…"

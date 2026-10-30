@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -16,13 +18,20 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -33,12 +42,15 @@ object ListsTags {
     const val CARD = "lists_card"
     const val REMINDERS_EMPTY = "reminders_empty"
     const val NOTES_EMPTY = "notes_empty"
+    const val REPEAT_LABEL = "reminder_repeat_label"
+    const val EDIT_DIALOG = "reminder_edit_dialog"
 }
 
 /**
  * Reminders & Notes: upcoming reminders (text, time, exact / inexact badge) and notes (title + preview), each with an
- * empty state. Cancel and Delete only *ask*: the Allow / Not now card at the top comes from the shared ToolRegistry.
- * No edit screen yet.
+ * empty state. A repeating reminder shows its rule ("Repeats every week on Mon, Fri"). Edit (dialog: text, time,
+ * repeat), Skip next (repeating), Delete and note Delete only *ask*: the Allow / Not now card at the top comes from
+ * the shared ToolRegistry, the same approval flow as the chat (edit_reminder's card shows old → new).
  */
 @Composable
 fun RemindersNotesScreen(
@@ -46,12 +58,27 @@ fun RemindersNotesScreen(
     onRefresh: () -> Unit,
     onCancelReminder: (String) -> Unit,
     onDeleteNote: (String) -> Unit,
+    onSkipNextReminder: (String) -> Unit = {},
+    onEditReminder: (row: ReminderRow, text: String, atLocal: String, freq: String) -> Unit = { _, _, _, _ -> },
+    editTimeText: (ReminderRow) -> String = { "" },
     onAllow: () -> Unit,
     onNotNow: () -> Unit,
     onDismissCard: () -> Unit,
     onClose: () -> Unit,
 ) {
     val busy = ui.card != null && ui.card.status != ListApprovalCard.Status.EXPIRED
+    var editing by remember { mutableStateOf<ReminderRow?>(null) }
+    editing?.let { row ->
+        EditReminderDialog(
+            row = row,
+            initialTime = editTimeText(row),
+            onSave = { text, at, freq ->
+                editing = null
+                onEditReminder(row, text, at, freq)
+            },
+            onDismiss = { editing = null },
+        )
+    }
     Column(
         Modifier
             .fillMaxSize()
@@ -74,7 +101,14 @@ fun RemindersNotesScreen(
                 item { EmptyLine("No reminders set. Ask me to remind you about something.", ListsTags.REMINDERS_EMPTY) }
             }
             items(ui.reminders, key = { "r:" + it.id }) { r ->
-                ReminderItem(r, ui.exactAlarms, enabled = !busy) { onCancelReminder(r.id) }
+                ReminderItem(
+                    r,
+                    ui.exactAlarms,
+                    enabled = !busy,
+                    onEdit = { editing = r },
+                    onSkipNext = { onSkipNextReminder(r.id) },
+                    onCancel = { onCancelReminder(r.id) },
+                )
             }
             item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
             item { SectionTitle("Notes") }
@@ -125,24 +159,89 @@ private fun ReminderItem(
     r: ReminderRow,
     exact: Boolean,
     enabled: Boolean,
+    onEdit: () -> Unit,
+    onSkipNext: () -> Unit,
     onCancel: () -> Unit,
 ) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(r.text, style = MaterialTheme.typography.bodyLarge)
-            Text(r.whenLabel, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                // Exact-alarm access is app-wide: with it every reminder is armed exactly, without it inexactly.
-                AssistChip(onClick = {}, label = { Text(if (exact) "Exact" else "Inexact: may be up to ~1 h late") })
-                if (r.missed) AssistChip(onClick = {}, label = { Text("Missed: notifications were off") })
-            }
+    Column(Modifier.fillMaxWidth()) {
+        Text(r.text, style = MaterialTheme.typography.bodyLarge)
+        Text(r.whenLabel, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (r.repeating && r.repeatLabel.isNotEmpty()) {
+            Text(
+                "Repeats ${r.repeatLabel}",
+                modifier = Modifier.testTag(ListsTags.REPEAT_LABEL),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary,
+            )
         }
-        TextButton(
-            onClick = onCancel,
-            enabled = enabled,
-            modifier = Modifier.semantics { contentDescription = "Cancel reminder ${r.text}" },
-        ) { Text("Cancel") }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            // Exact-alarm access is app-wide: with it every reminder is armed exactly, without it inexactly.
+            AssistChip(onClick = {}, label = { Text(if (exact) "Exact" else "Inexact: may be up to ~1 h late") })
+            if (r.missed) AssistChip(onClick = {}, label = { Text("Missed: notifications were off") })
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            TextButton(
+                onClick = onEdit,
+                enabled = enabled,
+                modifier = Modifier.semantics { contentDescription = "Edit reminder ${r.text}" },
+            ) { Text("Edit") }
+            if (r.repeating) {
+                TextButton(
+                    onClick = onSkipNext,
+                    enabled = enabled,
+                    modifier = Modifier.semantics { contentDescription = "Skip the next reminder ${r.text}" },
+                ) { Text("Skip next") }
+            }
+            TextButton(
+                onClick = onCancel,
+                enabled = enabled,
+                modifier = Modifier.semantics { contentDescription = "Cancel reminder ${r.text}" },
+            ) { Text(if (r.repeating) "Delete all" else "Cancel") }
+        }
     }
+}
+
+/** Edit: text, time ("yyyy-MM-dd HH:mm") and repeat. Save only asks (the approval card follows); nothing changes here. */
+@Composable
+private fun EditReminderDialog(
+    row: ReminderRow,
+    initialTime: String,
+    onSave: (text: String, atLocal: String, freq: String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var text by remember(row.id) { mutableStateOf(row.text) }
+    var time by remember(row.id) { mutableStateOf(initialTime) }
+    var freq by remember(row.id) { mutableStateOf(row.freq) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        modifier = Modifier.testTag(ListsTags.EDIT_DIALOG),
+        title = { Text("Edit reminder") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(value = text, onValueChange = { text = it }, label = { Text("Remind me to") }, singleLine = false)
+                OutlinedTextField(
+                    value = time,
+                    onValueChange = { time = it },
+                    label = { Text("Next time (YYYY-MM-DD HH:MM)") },
+                    singleLine = true,
+                )
+                Text("Repeat", style = MaterialTheme.typography.labelLarge)
+                for ((wire, label) in RemindersNotesViewModel.FREQS) {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .selectable(selected = freq == wire, onClick = { freq = wire }, role = Role.RadioButton),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = freq == wire, onClick = null)
+                        Text(label, Modifier.padding(start = 8.dp))
+                    }
+                }
+            }
+        },
+        confirmButton = { Button(onClick = { onSave(text, time, freq) }, enabled = text.isNotBlank()) { Text("Save") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
 }
 
 @Composable

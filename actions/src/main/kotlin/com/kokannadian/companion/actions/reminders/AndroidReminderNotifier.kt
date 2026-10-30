@@ -6,14 +6,21 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import com.kokannadian.companion.actions.R
 import com.kokannadian.companion.actions.platform.DevicePermissions
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
 
 /** Posts reminder notifications on the high-importance "reminders" channel; tapping opens the app. */
 class AndroidReminderNotifier(
@@ -31,7 +38,14 @@ class AndroidReminderNotifier(
         )
     }
 
-    override fun show(reminder: Reminder): Boolean {
+    override fun dismiss(id: String) {
+        NotificationManagerCompat.from(app).cancel(NOTIFICATION_TAG, id.hashCode())
+    }
+
+    override fun show(
+        reminder: Reminder,
+        missed: Boolean,
+    ): Boolean {
         // A blocked "Reminders" channel would swallow the notification silently; report it as not shown so the reminder
         // is kept as missed (and retried on the next reschedule) instead of being deleted unseen.
         if (!permissions.canPostNotifications() || !permissions.notificationsEnabled() || !permissions.reminderChannelEnabled()) {
@@ -45,7 +59,7 @@ class AndroidReminderNotifier(
         val launch = app.packageManager.getLaunchIntentForPackage(app.packageName)
         val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         val contentIntent = launch?.let { PendingIntent.getActivity(app, reminder.id.hashCode(), it, flags) }
-        val n = buildNotification(app, reminder, contentIntent)
+        val n = buildNotification(app, reminder, contentIntent, missed)
         return try {
             NotificationManagerCompat.from(app).notify(NOTIFICATION_TAG, reminder.id.hashCode(), n)
             true
@@ -63,8 +77,20 @@ class AndroidReminderNotifier(
             context: Context,
             reminder: Reminder,
             contentIntent: PendingIntent? = null,
+            missed: Boolean = false,
         ): Notification {
-            val title = context.getString(R.string.actions_reminder_title)
+            val title = context.getString(if (missed) R.string.actions_reminder_missed_title else R.string.actions_reminder_title)
+            val text =
+                if (missed) {
+                    val due =
+                        DateTimeFormatter
+                            .ofLocalizedDateTime(FormatStyle.SHORT)
+                            .withLocale(Locale.getDefault())
+                            .format(Instant.ofEpochMilli(reminder.triggerAtMillis).atZone(ZoneId.systemDefault()))
+                    context.getString(R.string.actions_reminder_missed_text, reminder.text, due)
+                } else {
+                    reminder.text
+                }
             val publicVersion =
                 NotificationCompat
                     .Builder(context, CHANNEL_ID)
@@ -80,8 +106,8 @@ class AndroidReminderNotifier(
                 .setSmallIcon(NotificationIcons.SMALL)
                 .apply { NotificationIcons.LARGE?.let { setLargeIcon(BitmapFactory.decodeResource(context.resources, it)) } }
                 .setContentTitle(title)
-                .setContentText(reminder.text)
-                .setStyle(NotificationCompat.BigTextStyle().bigText(reminder.text))
+                .setContentText(text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
@@ -90,8 +116,42 @@ class AndroidReminderNotifier(
                 .setShowWhen(true)
                 .setAutoCancel(true)
                 .apply { contentIntent?.let { setContentIntent(it) } }
+                // The user's own taps on our own notification: no approval card (docs/actions-spec.md, "Snooze and Done").
+                .addAction(0, context.getString(R.string.actions_reminder_snooze), actionIntent(context, reminder, ACTION_SNOOZE))
+                .addAction(0, context.getString(R.string.actions_reminder_done), actionIntent(context, reminder, ACTION_DONE))
                 .build()
         }
+
+        /**
+         * Snooze / Done broadcast to the non-exported [ReminderActionReceiver]: explicit component, FLAG_IMMUTABLE, unique
+         * data per reminder and action (so each is its own PendingIntent). The text rides along so Snooze can bring back
+         * a one-time reminder that was removed when it was shown.
+         */
+        internal fun actionIntent(
+            context: Context,
+            reminder: Reminder,
+            action: String,
+        ): PendingIntent {
+            val scheme = if (action == ACTION_SNOOZE) SNOOZE_SCHEME else DONE_SCHEME
+            val intent =
+                Intent(context, ReminderActionReceiver::class.java)
+                    .setAction(action)
+                    .setData("$scheme://${reminder.id}".toUri())
+                    .putExtra(AlarmReminderScheduler.EXTRA_ID, reminder.id)
+                    .putExtra(EXTRA_TEXT, reminder.text)
+            return PendingIntent.getBroadcast(
+                context,
+                ("$scheme:${reminder.id}").hashCode(),
+                intent,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+        }
+
+        internal const val ACTION_SNOOZE = "com.kokannadian.companion.actions.REMINDER_SNOOZE"
+        internal const val ACTION_DONE = "com.kokannadian.companion.actions.REMINDER_DONE"
+        internal const val EXTRA_TEXT = "reminder_text"
+        private const val SNOOZE_SCHEME = "companion-reminder-snooze"
+        private const val DONE_SCHEME = "companion-reminder-done"
 
         const val CHANNEL_ID = "reminders"
         const val NOTIFICATION_TAG = "companion_reminder"

@@ -9,19 +9,29 @@ interface ReminderScheduler {
     /** @return true if an exact alarm was used, false if it fell back to an inexact one. */
     fun schedule(
         reminder: Reminder,
-        atMillis: Long = reminder.triggerAtMillis,
+        atMillis: Long = reminder.nextFireMillis,
     ): Boolean
 
     fun cancel(id: String)
 }
 
 interface ReminderNotifier {
-    /** @return false if the notification could not be posted (e.g. permission revoked since scheduling). */
-    fun show(reminder: Reminder): Boolean
+    /**
+     * @param missed it came due a while ago (phone off, alarm held back, or the last showing failed): the notification
+     *   says "Missed reminder" and when it was due, once; the series then moves on.
+     * @return false if the notification could not be posted (e.g. permission revoked since scheduling).
+     */
+    fun show(
+        reminder: Reminder,
+        missed: Boolean = false,
+    ): Boolean
+
+    /** Remove the reminder's notification, if it is showing (Snooze / Done taps). */
+    fun dismiss(id: String) {}
 }
 
 /**
- * Store + scheduler + notifier glue shared by the tool, the receivers and app start-up, so the rules live in one place.
+ * Store + scheduler + notifier glue shared by the tools, the receivers and app start-up, so the rules live in one place.
  *
  * Reliability rules (QA review of #21):
  * - Every reminder has two alarms (see [AlarmReminderScheduler]): the primary (exact when allowed) and an inexact
@@ -31,8 +41,11 @@ interface ReminderNotifier {
  *   the next [rescheduleAll] (app start, boot, time/zone change, exact-alarm grant).
  * - [rescheduleAll] is idempotent (same PendingIntents are replaced, never duplicated). Past-due reminders fire
  *   **once**, [OVERDUE_DELAY_MS] after it runs; a repeating one then moves to its next future occurrence (missed
- *   occurrences aren't replayed one by one).
+ *   occurrences aren't replayed one by one: one "Missed reminder" notification, then the series continues).
  * - Repeating reminders keep their local wall-clock time across a time-zone change; one-shots keep their instant.
+ * - Only the next occurrence (or a pending snooze) is ever armed, so a repeating reminder holds one alarm pair.
+ * - Every change (add, [replace], [skipNext], [snooze]) is all or nothing: if the alarm can't be armed the previous
+ *   state is restored (store and alarm), so there's never a saved reminder without its alarm or vice versa.
  */
 class ReminderEngine(
     val store: ReminderStore,
@@ -47,13 +60,32 @@ class ReminderEngine(
      * @return whether the alarm is exact.
      */
     @Synchronized
-    fun add(reminder: Reminder): Boolean {
-        store.upsert(reminder)
+    fun add(reminder: Reminder): Boolean = replace(store.get(reminder.id), reminder)
+
+    /**
+     * Atomically replace [old] (null = none) with [new] (same id): save, then arm (the PendingIntents are replaced in
+     * place, so the old alarm is gone the moment the new one is set). If saving or arming fails, [old] is saved and
+     * armed again (or, with no [old], the reminder and any half-armed alarm are removed) and the exception rethrown.
+     * @return whether the alarm is exact.
+     */
+    @Synchronized
+    fun replace(
+        old: Reminder?,
+        new: Reminder,
+    ): Boolean {
+        require(old == null || old.id == new.id) { "replace must keep the id" }
         try {
-            return scheduler.schedule(reminder)
+            store.upsert(new)
+            return scheduler.schedule(new)
         } catch (e: RuntimeException) {
-            runCatching { scheduler.cancel(reminder.id) } // a primary may already be armed
-            runCatching { store.remove(reminder.id) }
+            if (old == null) {
+                runCatching { scheduler.cancel(new.id) } // a primary may already be armed
+                runCatching { store.remove(new.id) }
+            } else {
+                runCatching { store.upsert(old) }
+                runCatching { scheduler.schedule(old) }
+                    .onFailure { log("reminder ${old.id}: couldn't re-arm the previous alarm; retried on the next reschedule") }
+            }
             throw e
         }
     }
@@ -74,7 +106,97 @@ class ReminderEngine(
         return removed
     }
 
-    /** Called by either alarm (primary or safety net): show the notification, then advance (repeating) or remove it. */
+    /** The occurrence after [r]'s pending one that is later than [after], as an updated reminder; null = series over. */
+    fun following(
+        r: Reminder,
+        after: Instant,
+    ): Reminder? {
+        if (!r.repeat.isRepeating) return null
+        val zone = r.zone(clock.zone)
+        val next =
+            Recurrence.advance(r.occurrenceDate(zone), r.occurrence, r.repeat, r.anchorIn(zone), zone, after)
+                ?: return null
+        return r.copy(
+            triggerAtMillis = next.at.toEpochMilli(),
+            occurrence = next.index,
+            anchor = r.anchorIn(zone),
+            zoneId = zone.id,
+        )
+    }
+
+    /** Result of [skipNext]. */
+    sealed interface SkipResult {
+        /** The series continues at [next]. */
+        data class Skipped(
+            val skipped: Reminder,
+            val next: Reminder,
+        ) : SkipResult
+
+        /** Nothing came after the skipped one (one-time, or the last of its until / count): it was cancelled. */
+        data class Ended(
+            val skipped: Reminder,
+        ) : SkipResult
+
+        data object NotFound : SkipResult
+    }
+
+    /**
+     * cancel_reminder scope "next": skip the pending occurrence (and any pending snooze), keep the series. A one-time
+     * reminder, or the last of a series, is cancelled instead. Atomic like [replace].
+     */
+    @Synchronized
+    fun skipNext(id: String): SkipResult {
+        val r = store.get(id) ?: return SkipResult.NotFound
+        val after = maxOf(clock.instant(), Instant.ofEpochMilli(r.triggerAtMillis))
+        val next = following(r, after)?.copy(snoozeAtMillis = null, missed = false)
+        if (next == null) {
+            cancel(id)
+            return SkipResult.Ended(r)
+        }
+        replace(r, next)
+        return SkipResult.Skipped(r, next)
+    }
+
+    /**
+     * The notification's Snooze button: show this reminder again in [minutes] minutes, same id. A one-time reminder
+     * (already removed when it was shown) is saved again as a one-time reminder at that time; a repeating one keeps its
+     * series and gets a one-off [Reminder.snoozeAtMillis]. [text] comes from the notification, for the one-time case.
+     */
+    @Synchronized
+    fun snooze(
+        id: String,
+        text: String,
+        minutes: Long = SNOOZE_MINUTES,
+    ): Reminder? {
+        notifier.dismiss(id)
+        val at = clock.millis() + minutes * 60_000L
+        val old = store.get(id)
+        val new =
+            when {
+                old == null ->
+                    if (text.isBlank()) return null else Reminder(id, text, at, Repeat.NONE, clock.millis(), clock.zone.id)
+                !old.repeat.isRepeating -> old.copy(triggerAtMillis = at, missed = false)
+                else -> old.copy(snoozeAtMillis = at)
+            }
+        replace(old, new)
+        return new
+    }
+
+    /**
+     * The notification's Done button: the user has seen it. Dismisses the notification and drops a pending snooze; a
+     * repeating reminder keeps its next occurrence (already armed when this one fired), a one-time one is already gone.
+     */
+    @Synchronized
+    fun done(id: String) {
+        notifier.dismiss(id)
+        val r = store.get(id) ?: return
+        if (r.snoozeAtMillis != null) replace(r, r.copy(snoozeAtMillis = null))
+    }
+
+    /**
+     * Called by either alarm (primary or safety net): show the notification, then arm the next occurrence (repeating)
+     * or remove it. A repeating reminder that is late skips to its first future occurrence and is shown once as missed.
+     */
     @Synchronized
     fun onFired(id: String) {
         val r = store.get(id)
@@ -83,22 +205,29 @@ class ReminderEngine(
             return
         }
         val now = clock.instant()
+        val nowMs = now.toEpochMilli()
         // Early delivery, or the other alarm already handled this occurrence and moved it later: re-arm, don't notify.
-        if (r.triggerAtMillis > now.toEpochMilli() + EARLY_TOLERANCE_MS) {
+        if (r.nextFireMillis > nowMs + EARLY_TOLERANCE_MS) {
             scheduler.schedule(r)
             return
         }
-        val shown =
-            try {
-                notifier.show(r)
-            } catch (e: RuntimeException) {
-                false
-            }
+        val occurrenceDue = r.triggerAtMillis <= nowMs + EARLY_TOLERANCE_MS
+        if (!occurrenceDue) {
+            // Only the snooze of a repeating reminder is due: show it, keep the series as it is.
+            val shown = showSafely(r, missed = false)
+            if (!shown) log("reminder ${r.id}: snoozed notification couldn't be shown")
+            val updated = r.copy(snoozeAtMillis = null)
+            store.upsert(updated)
+            scheduler.schedule(updated)
+            return
+        }
+        val late = r.missed || nowMs - r.triggerAtMillis > MISSED_AFTER_MS
+        val shown = showSafely(r, missed = late)
         if (!shown) log("reminder ${r.id}: notification couldn't be shown; kept as missed, retried on next reschedule")
-        val next = ReminderTime.nextOccurrence(Instant.ofEpochMilli(r.triggerAtMillis), r.repeat, now, clock.zone)
+        val next = following(r, now)
         when {
             next != null -> {
-                val updated = r.copy(triggerAtMillis = next.toEpochMilli(), missed = !shown)
+                val updated = next.copy(missed = !shown, snoozeAtMillis = null)
                 store.upsert(updated)
                 scheduler.schedule(updated) // replaces both alarms
             }
@@ -107,15 +236,26 @@ class ReminderEngine(
                 scheduler.cancel(id) // the other alarm must not fire it again
             }
             else -> {
-                store.upsert(r.copy(missed = true))
+                store.upsert(r.copy(missed = true, snoozeAtMillis = null))
                 scheduler.cancel(id) // no retry loop; the next rescheduleAll() tries again
             }
         }
     }
 
+    private fun showSafely(
+        r: Reminder,
+        missed: Boolean,
+    ): Boolean =
+        try {
+            notifier.show(r, missed)
+        } catch (e: RuntimeException) {
+            false
+        }
+
     /**
      * Re-register every stored reminder: process start, reboot, app update, exact-alarm access change, time or time-zone
-     * change. Idempotent. Past-due (and missed) reminders fire once, [OVERDUE_DELAY_MS] from now.
+     * change. Idempotent. Past-due (and missed) reminders fire once, [OVERDUE_DELAY_MS] from now; [onFired] then moves
+     * a repeating one to its first future occurrence (no burst of missed ones).
      * @return how many reminders are armed.
      */
     @Synchronized
@@ -128,7 +268,7 @@ class ReminderEngine(
             try {
                 val r = realignToZone(stored, now, zone)
                 if (r != stored) store.upsert(r)
-                scheduler.schedule(r, if (r.triggerAtMillis <= now) now + OVERDUE_DELAY_MS else r.triggerAtMillis)
+                scheduler.schedule(r, if (r.nextFireMillis <= now) now + OVERDUE_DELAY_MS else r.nextFireMillis)
             } catch (e: RuntimeException) {
                 log("reminder ${stored.id}: couldn't re-arm; retried on the next reschedule")
             }
@@ -136,24 +276,42 @@ class ReminderEngine(
         return all.size
     }
 
-    /** A repeating reminder set in another zone moves to the same local time here (daily 8 AM stays 8 AM). */
+    /**
+     * A repeating reminder set in another zone moves to the same local time here (daily 8 AM stays 8 AM), and its
+     * occurrence is recomputed under the rule. Legacy reminders without a zone adopt the current one.
+     */
     private fun realignToZone(
         r: Reminder,
         nowMillis: Long,
         zone: ZoneId,
     ): Reminder {
-        if (r.repeat == Repeat.NONE) return r
+        if (!r.repeat.isRepeating) return r
         val old = r.zoneId?.let { runCatching { ZoneId.of(it) }.getOrNull() } ?: return r.copy(zoneId = zone.id)
         if (old.normalized() == zone.normalized() || old.id == zone.id) return r
-        val local = Instant.ofEpochMilli(r.triggerAtMillis).atZone(old).toLocalDateTime()
-        var at = local.atZone(zone).toInstant()
+        val anchor = r.anchorIn(old)
+        val date = r.occurrenceDate(old)
+        val moved =
+            r.copy(
+                triggerAtMillis = Recurrence.instantOf(date, anchor.toLocalTime(), zone).toEpochMilli(),
+                anchor = anchor,
+                zoneId = zone.id,
+            )
         val now = Instant.ofEpochMilli(nowMillis)
-        if (!at.isAfter(now)) at = ReminderTime.nextOccurrence(at, r.repeat, now, zone) ?: at
-        return r.copy(triggerAtMillis = at.toEpochMilli(), zoneId = zone.id)
+        // Already past at the new local time (e.g. 8 AM here has gone by): move on to the next one, as before.
+        return if (moved.triggerAtMillis > nowMillis) moved else following(moved, now) ?: moved
     }
 
     companion object {
         const val EARLY_TOLERANCE_MS = 60_000L
         const val OVERDUE_DELAY_MS = 5_000L
+
+        /** Snooze button length. */
+        const val SNOOZE_MINUTES = 10L
+
+        /**
+         * Later than this and the occurrence is shown as "Missed reminder". Above the ~1 hour an inexact alarm may be
+         * late on Android 12+, so a reminder without exact-alarm access isn't called missed for normal batching.
+         */
+        const val MISSED_AFTER_MS = 90 * 60_000L
     }
 }
