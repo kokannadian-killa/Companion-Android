@@ -1,6 +1,6 @@
 # Overlay, approvals and expanded actions (design)
 
-Status: **DESIGN ONLY, nothing built yet.** Branch `feature/overlay-and-approvals`, based on `main` @ `7c738c5`.
+Status: **Part 1 (overlay) built in the PR "Floating Maya overlay (opt-in) + voice hook"; Part 2 (approval gate) shipped in #27/#43; Part 3 partly shipped; Part 4 deferred.** Branch `feature/overlay-and-approvals`, based on `main` @ `7c738c5`.
 Owner: Android Actions. Reviewers: Lead (all of it, and the `:core` change in Part 2 first), Persona & Chat (Part 2),
 Art & Branding (Part 1 poses).
 
@@ -50,8 +50,9 @@ The name used below is **Maya** (the avatar). The app's working name is still `A
 
 ### 1.1 What the user sees
 Maya, about 96 dp tall, walks slowly along the bottom of the screen above the navigation bar, stops, stands, sits
-and idles. She can be dragged. Tapping her opens the chat. Long-pressing her opens a small menu: **Hide**, **Stop Maya**,
-**Open chat**. Dragging her onto a "×" target that appears at the bottom centre while dragging also stops her
+and idles. She can be dragged. Tapping her opens the chat. Double-tapping her opens a small menu: **Hide**, **Stop Maya**,
+**Open chat**. Long-pressing her (450 ms) is push-to-talk only, owned by Companion Voice (`OverlayHooks.voice`), and
+does nothing while an approval card is pending. Dragging her onto a "×" target that appears at the bottom centre while dragging also stops her
 (the familiar chat-head gesture). A low-importance ongoing notification "Maya is on your screen" carries
 **Hide/Show** and **Stop** actions.
 
@@ -61,7 +62,7 @@ and idles. She can be dragged. Tapping her opens the chat. Long-pressing her ope
   answer "Not now"), plus a **Settings → "Show Maya over other apps"** switch in the app (default off).
 - Explainer copy (draft): *"Want me to hang out on your home screen? I'll walk along the bottom, and you can tap me to
   chat. Android calls this 'Display over other apps'. You can hide or stop me any time from my notification or by
-  long-pressing me."* Buttons: **Turn on** / **Not now**.
+  double-tapping me."* Buttons: **Turn on** / **Not now**.
 - **Turn on** → `Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))`. On Android 11+
   the system ignores the package URI and opens the "Display over other apps" list, so the explainer also says
   *"Find Companion in the list and switch it on."* On return (`onResume`) check `Settings.canDrawOverlays(context)`;
@@ -72,7 +73,7 @@ and idles. She can be dragged. Tapping her opens the chat. Long-pressing her ope
   `:core` PR; can ride along with it).
 - Android 13+: the FGS notification needs `POST_NOTIFICATIONS`. The overlay still works without it, but then the
   Hide/Stop notification is not visible, so the explainer requests notifications first if they are missing, and the
-  long-press menu and in-app switch remain the always-available off switches.
+  double-tap menu and in-app switch remain the always-available off switches.
 
 ### 1.3 Foreground service (Android 14+ `specialUse`)
 `OverlayService` in `:app` (package `com.kokannadian.companion.app.overlay`), `exported="false"`.
@@ -114,7 +115,7 @@ Start/stop:
 - Notification channel `maya_overlay`, `IMPORTANCE_LOW` (no sound/vibration), small icon `ic_stat_companion` (already in
   `:actions` res from the notification-art PR), content tap → `MainActivity`, actions **Hide**/**Show** and **Stop**
   (explicit `PendingIntent.getService(..., FLAG_IMMUTABLE)` to the non-exported service). On Android 14+ users can swipe
-  FGS notifications away; that does not stop Maya, and the long-press menu still offers Stop.
+  FGS notifications away; that does not stop Maya, and the double-tap menu still offers Stop.
 
 ### 1.4 Window
 ```kotlin
@@ -134,7 +135,7 @@ WindowManager.LayoutParams(
   it is showing (`WindowInsets` on the overlay view, `ime()` + `navigationBars()`), so she never covers the keyboard
   (STORE.md §1.4.1).
 - Does not look like the OS (STORE.md §1.1, MUwS): no system-styled dialogs, buttons or toasts in the overlay; the
-  long-press menu uses the app's own lavender theme and says "Maya".
+  double-tap menu uses the app's own lavender theme and says "Maya".
 
 Rendering: a plain `android.view.View` (`OverlaySpriteView`, new in `:avatar`) rather than a `ComposeView`. A
 `ComposeView` in a service window needs hand-made `LifecycleOwner`/`SavedStateRegistryOwner`/`ViewModelStoreOwner`
@@ -172,16 +173,23 @@ Moods from the chat (`CELEBRATE`, `THINKING`, `SLEEPY`, `WAVE`) can still play i
 
 ### 1.6 Touch handling
 `OnTouchListener` on `OverlaySpriteView`:
-- `ACTION_DOWN`: remember raw x/y and window x/y; start a long-press timer (`ViewConfiguration.getLongPressTimeout()`).
+As built: `OverlayGestureClassifier` (pure Kotlin, GestureDetector semantics) feeds `OverlayGestureRouter`.
+- `ACTION_DOWN`: remember raw x/y; start the 450 ms long-press timer.
 - `ACTION_MOVE`: once movement exceeds `ViewConfiguration.get(ctx).scaledTouchSlop`, cancel long-press, enter DRAGGED,
   move the window with the finger (clamped to screen), show the "×" stop target near the bottom centre.
-- `ACTION_UP`: no drag and no long-press → **tap** → `startActivity(MainActivity, FLAG_ACTIVITY_NEW_TASK or
+- `ACTION_UP`: no drag and no long-press → **tap**, confirmed after the double-tap timeout like `onSingleTapConfirmed`
+  (plays TAP_STRIP, then → `startActivity(MainActivity, FLAG_ACTIVITY_NEW_TASK or
   FLAG_ACTIVITY_SINGLE_TOP)`. Starting an activity from the service is allowed because the user just tapped our visible
   window and the app holds `SYSTEM_ALERT_WINDOW` (a background-activity-start exemption). Drag ended over "×" → Stop.
   Otherwise drop to baseline.
-- Long-press → small popup in the overlay window (Hide / Stop Maya / Open chat). One tap each; no confirmation.
+- Double-tap (second tap within 300 ms, like `GestureDetector.onDoubleTap`) → small popup in the overlay window
+  (Hide / Stop Maya / Open chat). One tap each; no confirmation.
+- Long-press (450 ms within touch slop) → push-to-talk only: `OverlayHooks.voice.onLongPressStart(anchor)`, then
+  `onLongPressEnd()` on release, or `onCancel()` if she is dragged, the touch is cancelled, or she is hidden, stopped,
+  removed or the screen turns off while held. It never opens the menu. While an approval card is pending (ASKING) a
+  long-press calls nothing at all, so speech can never approve a card.
 - `ACTION_CANCEL` → treat as release.
-- The view is `importantForAccessibility = yes` with `contentDescription = "Maya. Tap to chat, long-press for options"`
+- The view is `importantForAccessibility = yes` with `contentDescription = "Maya. Tap to chat, double-tap for options, drag to move."`
   and custom accessibility actions for Hide/Stop, so TalkBack users can dismiss her too.
 
 ### 1.7 Lifecycle and battery
@@ -214,6 +222,9 @@ build last.
 ---
 
 ## Part 2: Approval gate
+
+**Shipped in #27/#43** (registry-enforced approvals, the in-app card, 2-minute expiry owned by the registry). The overlay
+adds no Allow button: she shows ASKING while a card is pending and a tap opens the chat with the card.
 
 Rule: **every tool that changes state, leaves the app, or sends the user somewhere requires an explicit tap on an
 approval card before it runs. Nothing runs without a tap.** Read-only tools (e.g. a future `list_reminders`) may opt out.
@@ -412,7 +423,7 @@ deterministic recipes rather than open-ended LLM control. **Ping the lead before
 | Permission | Kind | Why | Module |
 |---|---|---|---|
 | `INTERNET` | normal | model download (existing); `download_file` | `:chat` (existing) |
-| `RECORD_AUDIO` | runtime | push-to-talk only, in the app (existing). The overlay never listens, so no `microphone` FGS type | `:voice` (existing) |
+| `RECORD_AUDIO` | runtime | push-to-talk (existing). The overlay only listens while the user is holding a long-press (push-to-talk, owned by Companion Voice), never while an approval card is pending; the overlay itself records nothing. No `microphone` FGS type | `:voice` (existing) |
 | `POST_NOTIFICATIONS` | runtime (33+) | reminders; overlay notification | `:actions` / `:app` |
 | `SCHEDULE_EXACT_ALARM` | special, user-granted | exact reminders, **inexact fallback if denied** | `:actions` (M1 PR) |
 | `RECEIVE_BOOT_COMPLETED` | normal | reschedule reminders (not used to start the overlay) | `:actions` (M1 PR) |

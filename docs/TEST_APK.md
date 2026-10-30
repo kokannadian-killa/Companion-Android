@@ -155,8 +155,9 @@ come back.
 
 ### Not in M1: please skip
 
-- **Walking overlay** (Maya walking around on top of other apps): **Not in M1 – overlay not wired yet (pending Lead
-  decision).** The app doesn't ask for "Display over other apps" yet, so there's nothing to test.
+- **Walking overlay** (Maya walking around on top of other apps): **Not in M1.** It's opt-in and off by default
+  ("Show Maya on your home screen" on the last onboarding page and in Permissions). If your build has that switch, its
+  phone steps are in the overlay PR; leave it off for the M1 checklist.
 - **Real conversation, personality and PG-13 replies:** the AI brain arrives in M2. For now she only repeats what you
   typed for normal chat. Don't mark this as a fail.
 - **"Don't ask again" switch:** there isn't one in the app yet. Step 26 only checks that the calendar never offers it.

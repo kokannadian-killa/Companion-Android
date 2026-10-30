@@ -10,6 +10,7 @@ import com.kokannadian.companion.chat.ChatController
 import com.kokannadian.companion.chat.EchoLlmBackend
 import com.kokannadian.companion.chat.PersonaPrompt
 import com.kokannadian.companion.core.avatar.restingState
+import com.kokannadian.companion.core.overlay.OverlayHooks
 import com.kokannadian.companion.core.tools.ToolRegistry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -24,10 +25,9 @@ import java.time.LocalTime
 /**
  * The one process-wide chat session: a single [ChatController] (conversation, pending approval card,
  * avatar state) shared by every surface that shows Maya — the chat screen in [com.kokannadian.companion.app.MainActivity],
- * the overlay route [ChatActivity], and the walking home-screen overlay itself (Actions/Avatar own it).
- *
- * Overlay usage: observe `ChatSession.get(context).controller.state` for the avatar pose, and on tap
- * call `ChatLauncher.openChat(context)`. Turns run in [scope], so a reply or approval in flight keeps
+ * the overlay route [ChatActivity], and the walking home-screen overlay
+ * ([com.kokannadian.companion.app.overlay.OverlayService], which observes [tools] for pending approvals and opens
+ * MainActivity on tap). Turns run in [scope], so a reply or approval in flight keeps
  * going if the chat screen closes.
  *
  * Tools: the real Actions tools via `ToolRegistry(ActionTools.all(app))`; the registry owns approvals.
@@ -47,16 +47,27 @@ class ChatSession private constructor(
 
     @Volatile private var lastInputAt = SystemClock.elapsedRealtime()
 
+    /** Time since the user last typed or answered a card (the sleepy rule's input). */
+    fun msSinceLastInput(): Long = SystemClock.elapsedRealtime() - lastInputAt
+
+    /**
+     * The one tool registry. It owns approvals and their expiry; the home-screen overlay observes
+     * [ToolRegistry.pendingRequests] to hold up the card (ASKING) while one is pending.
+     */
+    val tools = ToolRegistry(ActionTools.all(app), clock = SystemClock::elapsedRealtime, expiryScope = scope)
+
     val controller =
         ChatController(
             // One monotonic clock for approval expiry in both (changing the phone's time can't stretch the 2 minutes).
             // The registry owns approval expiry: its timers run in the session scope on elapsedRealtime.
-            tools = ToolRegistry(ActionTools.all(app), clock = SystemClock::elapsedRealtime, expiryScope = scope),
+            tools = tools,
             backend = EchoLlmBackend(),
             systemPrompt = PersonaPrompt.load(app),
-            // ASKING while an approval is pending comes from the registry inside the controller. overlayVisible is
-            // false until the home-screen overlay reports itself (then SLEEPY_OVERLAY instead of SLEEPY there).
-            restingState = { restingState(SystemClock.elapsedRealtime() - lastInputAt, LocalTime.now().hour, overlayVisible = false) },
+            // ASKING while an approval is pending comes from the registry inside the controller. While the home-screen
+            // overlay is showing her, sleepy is SLEEPY_OVERLAY (OverlayHooks.overlayVisible, reported by OverlayService).
+            restingState = {
+                restingState(msSinceLastInput(), LocalTime.now().hour, overlayVisible = OverlayHooks.isOverlayVisible())
+            },
             permissionRequester = permissions,
             clock = SystemClock::elapsedRealtime,
             expiryScope = scope, // observes the registry's expiries: the card goes away even with no chat screen open

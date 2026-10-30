@@ -110,6 +110,23 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
+    // ---- Distribution flavors (docs/CONTRIBUTING.md "Flavors") ----
+    // play (default): the Google Play build. direct: sideloaded test APKs / other stores. Both ship the opt-in
+    // floating overlay today (OVERLAY_ENABLED); set it to false in a flavor to hide the toggle there. The service and
+    // its permissions live in the main manifest, so compiling the overlay out of a flavor also needs a
+    // `tools:node="remove"` manifest overlay in src/<flavor>/ (not needed while both are true).
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("play") {
+            dimension = "distribution"
+            isDefault = true
+            buildConfigField("boolean", "OVERLAY_ENABLED", "true")
+        }
+        create("direct") {
+            dimension = "distribution"
+            buildConfigField("boolean", "OVERLAY_ENABLED", "true")
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -121,6 +138,14 @@ android {
 }
 
 kotlin { jvmToolchain(17) }
+
+// Unit tests run once, on the play flavor: the flavors differ only in BuildConfig today, so running the same app tests
+// for direct too would only double `./gradlew test` (and verify.sh) time. direct still compiles in assembleDebug.
+androidComponents {
+    beforeVariants(selector().withFlavor("distribution" to "direct")) { variant ->
+        variant.enableUnitTest = false
+    }
+}
 
 dependencies {
     implementation(project(":core"))

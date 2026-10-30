@@ -2,6 +2,7 @@ package com.kokannadian.companion.app.onboarding
 
 import com.kokannadian.companion.actions.permissions.PermissionRules
 import com.kokannadian.companion.actions.permissions.isSatisfied
+import com.kokannadian.companion.app.overlay.OverlayCopy
 import com.kokannadian.companion.app.permissions.PermissionCopy
 import com.kokannadian.companion.chat.PersonaPrompt
 import com.kokannadian.companion.core.avatar.AvatarState
@@ -91,6 +92,13 @@ sealed class OnboardingPage(
         PermissionCopy.EXACT_BODY,
     )
 
+    /** Opt-in "Show Maya on your home screen" (OverlayToggleCard). Off unless the user turns it on; never blocks. */
+    data object Overlay : OnboardingPage(
+        AvatarState.WALK_RIGHT,
+        OverlayCopy.PAGE_TITLE,
+        OverlayCopy.PAGE_BODY,
+    )
+
     companion object {
         /** The fixed intro pages. A getter (not a stored val): see class-init order note in git history. */
         val intro: List<OnboardingPage> get() = listOf(Hello, Abilities, Privacy)
@@ -99,8 +107,8 @@ sealed class OnboardingPage(
          * The pages for this device. Permission steps are included only where Android has that permission
          * (notifications: API 33+, exact alarms: API 31+) and it isn't already satisfied when onboarding starts.
          *
-         * @param extraSteps hook for later steps, appended after the permission steps. The overlay PR adds its
-         *   "display over other apps" step here (opt-in, off by default; docs/OVERLAY-ACTIONS.md). Not implemented yet.
+         * @param extraSteps later steps, appended after the permission steps: the app passes [Overlay] (the opt-in
+         *   home-screen toggle, off by default; docs/OVERLAY-ACTIONS.md) when BuildConfig.OVERLAY_ENABLED.
          */
         fun pagesFor(
             sdkInt: Int,
