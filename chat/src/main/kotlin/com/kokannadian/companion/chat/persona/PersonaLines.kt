@@ -4,10 +4,12 @@ import com.kokannadian.companion.chat.json.MiniJson
 import com.kokannadian.companion.core.permissions.CompanionPermission
 import com.kokannadian.companion.core.text.CalendarText
 import com.kokannadian.companion.core.text.TimerText
+import com.kokannadian.companion.core.time.IsoTime
 import com.kokannadian.companion.core.tools.ToolNames
 import com.kokannadian.companion.core.tools.ToolResult
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -23,6 +25,8 @@ import java.util.Locale
 class PersonaLines(
     private val today: () -> LocalDate = { LocalDate.now() },
     private val locale: Locale = Locale.getDefault(),
+    /** Offset / `Z` times from the tool args are shown as the wall-clock time here ([IsoTime.parseLocal]). */
+    private val zone: ZoneId = ZoneId.systemDefault(),
 ) {
     companion object {
         /**
@@ -97,16 +101,15 @@ class PersonaLines(
             }
             ToolOutcome.OPENED_FOR_YOU to ToolNames.ADD_CALENDAR_EVENT -> {
                 // ACTION_INSERT: the calendar app is open with the event filled in; nothing is saved until the user taps Save.
-                val title = str(a["title"]) ?: "your event"
-                val at = when2(str(a["start"]))
+                // Same middle as the card and the tool's result (CalendarText.details): title, "for <when>", "at <location>".
+                val d = calendarDetails(a)
                 listOf(
-                    "I opened your calendar with \"$title\" $at filled in. It's ready for you to save: tap Save to keep it.",
-                    "Your calendar's open with \"$title\", $at, filled in and ready for you to save. Tap Save to keep it.",
+                    "I opened $d. It's ready for you to save: tap Save to keep it.",
+                    "There you go, I opened $d, ready for you to save. Tap Save to keep it.",
                 ) to
                     listOf(
-                        "I opened your calendar with \"$title\" $at filled in, ready for you to save. " +
-                            "Tap Save and look at you, all organised.",
-                        "I opened your calendar: \"$title\", $at, is filled in and ready for you to save. One tap on Save and it's yours.",
+                        "I opened $d, ready for you to save. Tap Save and look at you, all organised.",
+                        "I opened $d and it's ready for you to save. One tap on Save and it's yours.",
                     )
             }
             ToolOutcome.DONE to ToolNames.CREATE_NOTE -> {
@@ -165,10 +168,8 @@ class PersonaLines(
                 "Want me to start ${TimerText.aTimer(long(a["seconds"]) ?: 0)}$lbl? Tap Allow."
             }
             // Same words as the card summary and the tool's result line (CalendarText); the calendar app shows the end time.
-            ToolNames.ADD_CALENDAR_EVENT -> {
-                val start = str(a["start"])?.let { runCatching { LocalDateTime.parse(it) }.getOrNull() }
-                CalendarText.prompt(str(a["title"]), start?.let { CalendarText.describeWhen(it, today(), locale) }, str(a["location"]))
-            }
+            ToolNames.ADD_CALENDAR_EVENT ->
+                CalendarText.prompt(str(a["title"]), calendarWhen(a), str(a["location"]))
             ToolNames.CREATE_NOTE -> {
                 val what = str(a["title"])?.let { "\"$it\"" } ?: "that"
                 "Want me to save $what as a note? Tap Allow."
@@ -325,9 +326,19 @@ class PersonaLines(
                 .format(timeFmt)
         }
 
+    /** A tool time (local, offset, `Z`, `T` or space: [IsoTime.parse], the parser the tools use) as wall-clock time in [zone]. */
+    private fun localTime(iso: String?): LocalDateTime? = iso?.let { IsoTime.parseLocal(it, zone) }
+
+    /** add_calendar_event's start in [CalendarText.describeWhen] words ("3:00 PM tomorrow"), or null. */
+    private fun calendarWhen(a: Map<String, Any?>): String? =
+        localTime(str(a["start"]))?.let { CalendarText.describeWhen(it, today(), locale) }
+
+    /** `your calendar with "Dentist" filled in for 3:00 PM tomorrow at Main St` ([CalendarText.details]). */
+    private fun calendarDetails(a: Map<String, Any?>): String = CalendarText.details(str(a["title"]), calendarWhen(a), str(a["location"]))
+
     /** "at 5:00 PM today", "at 9:00 AM tomorrow", "at 3:00 PM on Fri, Oct 30". */
     fun when2(iso: String?): String {
-        val dt = iso?.let { runCatching { LocalDateTime.parse(it) }.getOrNull() } ?: return "at the time you asked"
+        val dt = localTime(iso) ?: return "at the time you asked"
         val t = dt.toLocalTime().format(timeFmt)
         val d = dt.toLocalDate()
         return when (d) {
