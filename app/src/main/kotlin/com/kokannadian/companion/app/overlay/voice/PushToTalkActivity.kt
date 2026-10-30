@@ -297,9 +297,15 @@ private fun GettingReadyStatus(
             LinearProgressIndicator(progress = { pct / 100f }, modifier = Modifier.fillMaxWidth())
         }
         GettingReadyCopy.retrying(state)?.let { Text(it.resolve(context)) }
-        Text(GettingReadyCopy.held(companionName).resolve(context), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+        Text(
+            GettingReadyCopy.held(companionName).resolve(context),
+            style = MaterialTheme.typography.bodySmall,
+            textAlign = TextAlign.Center,
+        )
         if (step.retry == GettingReady.Retry.LOAD) {
-            Button(onClick = onRetryLoad, modifier = Modifier.testTag("ptt-model-retry")) { Text(context.getString(R.string.model_try_again)) }
+            Button(onClick = onRetryLoad, modifier = Modifier.testTag("ptt-model-retry")) {
+                Text(context.getString(R.string.model_try_again))
+            }
         }
     }
 }

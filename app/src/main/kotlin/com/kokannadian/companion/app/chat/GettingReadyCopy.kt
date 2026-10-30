@@ -50,7 +50,9 @@ object GettingReadyCopy {
 
     /** "Connection dropped, resuming (try 2 of 3)" while a download retries, else null. */
     fun retrying(state: ModelState): Line? =
-        (state as? ModelState.Downloading)?.takeIf { it.attempt > 1 }?.let { Line(R.string.model_retrying, listOf(it.attempt, MAX_ATTEMPTS)) }
+        (state as? ModelState.Downloading)
+            ?.takeIf { it.attempt > 1 }
+            ?.let { Line(R.string.model_retrying, listOf(it.attempt, MAX_ATTEMPTS)) }
 
     /** Download progress 0..100 for [ModelState.Downloading], else null (no bar). */
     fun progressPercent(state: ModelState): Int? = (state as? ModelState.Downloading)?.let(::percent)
