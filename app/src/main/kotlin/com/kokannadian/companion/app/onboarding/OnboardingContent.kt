@@ -6,6 +6,7 @@ import com.kokannadian.companion.app.overlay.OverlayCopy
 import com.kokannadian.companion.app.permissions.PermissionCopy
 import com.kokannadian.companion.chat.PersonaPrompt
 import com.kokannadian.companion.core.avatar.AvatarState
+import com.kokannadian.companion.core.companion.CompanionRoster
 import com.kokannadian.companion.core.permissions.CompanionPermission
 import com.kokannadian.companion.core.permissions.PermissionStatus
 
@@ -124,7 +125,17 @@ sealed class OnboardingPage(
         const val AI_NOTICE = "Just so you know: I'm an AI companion, not a person."
 
         /** The fixed intro pages. A getter (not a stored val): see class-init order note in git history. */
-        val intro: List<OnboardingPage> get() = listOf(ChooseCompanion, Hello, Abilities, Privacy)
+        val intro: List<OnboardingPage> get() = introFor(CompanionRoster.selectable.size)
+
+        /**
+         * The intro pages when [selectableCompanions] companions can be picked: the [ChooseCompanion] page only when
+         * there is a choice (roster gate: Maya alone today, so onboarding starts at [Hello]).
+         */
+        fun introFor(selectableCompanions: Int): List<OnboardingPage> =
+            buildList {
+                if (selectableCompanions > 1) add(ChooseCompanion)
+                addAll(listOf(Hello, Abilities, Privacy))
+            }
 
         /**
          * The pages for this device. Permission steps are included only where Android has that permission
@@ -132,15 +143,17 @@ sealed class OnboardingPage(
          *
          * @param extraSteps later steps, appended after the permission steps: the app passes [Overlay] (the opt-in
          *   home-screen toggle, off by default; docs/OVERLAY-ACTIONS.md) when BuildConfig.OVERLAY_ENABLED.
+         * @param selectableCompanions how many companions can be picked; the picker page is left out when it's one.
          */
         fun pagesFor(
             sdkInt: Int,
             notifications: PermissionStatus,
             exactAlarms: PermissionStatus,
             extraSteps: List<OnboardingPage> = emptyList(),
+            selectableCompanions: Int = CompanionRoster.selectable.size,
         ): List<OnboardingPage> =
             buildList {
-                addAll(intro)
+                addAll(introFor(selectableCompanions))
                 if (PermissionRules.hasNotificationStep(sdkInt) && !notifications.isSatisfied) add(Notifications)
                 if (PermissionRules.hasExactAlarmStep(sdkInt) && !exactAlarms.isSatisfied) add(ExactAlarms)
                 addAll(extraSteps)

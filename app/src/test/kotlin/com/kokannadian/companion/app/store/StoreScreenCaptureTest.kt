@@ -233,13 +233,14 @@ class StoreScreenCaptureTest {
         c.pause().stop().destroy()
     }
 
-    /** Frame 07: opening an app from the chat: one opened after Allow, then the next open-app approval card. */
+    /**
+     * Frame 07: opening an app from the chat: "open the Calculator app" and its open-app approval card. One exchange,
+     * so the request stays in view under the avatar (a second exchange scrolled it off the top).
+     */
     @Test fun chatOpenApp() {
         val c = Robolectric.buildActivity(ChatActivity::class.java).setup()
         settle(800)
         say("open the Calculator app")
-        allow()
-        say("open the Camera app")
         snap(c.get(), "chat-open-app.png")
         c.pause().stop().destroy()
     }
@@ -260,13 +261,15 @@ class StoreScreenCaptureTest {
         c.pause().stop().destroy()
     }
 
-    /** Frames 03 and 04: onboarding Hello (page 2) and Abilities (page 3); the picker page itself is not captured. */
+    /**
+     * Frames 03 and 04: onboarding Hello and Abilities. With Maya the only selectable companion (roster gate) there is
+     * no picker page, so Hello is page 1 and Abilities page 2.
+     */
     @Test fun onboardingPages() {
         val c = Robolectric.buildActivity(ComponentActivity::class.java).setup()
         c.get().setContent { CompanionTheme(darkTheme = false) { Surface { OnboardingScreen(StubPermissionRequester(), sdkInt = 34) {} } } }
         settle(800)
         val next = { tap(c.get(), 540f, 2184f - 48f - 78f) } // the full-width Next button: 16dp margin, 52dp tall
-        next()
         snap(c.get(), "onboarding-hello.png")
         next()
         snap(c.get(), "onboarding-abilities.png")

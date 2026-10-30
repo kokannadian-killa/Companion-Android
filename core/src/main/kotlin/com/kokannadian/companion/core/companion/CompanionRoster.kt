@@ -3,6 +3,10 @@ package com.kokannadian.companion.core.companion
 /**
  * The four companions the app ships, all adults (docs/PERSONAS.md, from research/COMPANION-ROSTER-RESEARCH.md §6).
  * [MAYA] stays the default. Default names other than Maya are TODO: Ko to confirm (suggestions in docs/PERSONAS.md).
+ *
+ * Roster gate: only companions with [CompanionProfile.hasOwnArt] are [selectable] (today: Maya only). Juno, Kai and
+ * Rowan stay defined here (persona prompts, voices, styles) but can't be picked or come back from a saved pref
+ * until their own art is approved and shipped; then flip their flag (and add their sprite set, see [AvatarSets]).
  */
 object CompanionRoster {
     const val MAYA = "maya"
@@ -22,6 +26,7 @@ object CompanionRoster {
                 avatarSetId = AvatarSets.MAYA,
                 vibe = "Bright and playful. Teases you, then cheers you on.",
                 defaultStyle = CompanionStyle(concise = 55, calm = 25), // research §6.1 short sentences; §7 energy high, playful
+                hasOwnArt = true, // the shipped sprites, onboarding spots and face
             ),
             CompanionProfile(
                 id = ADULT_WOMAN,
@@ -57,8 +62,19 @@ object CompanionRoster {
     /** The companion with [id], or null if unknown. */
     fun find(id: String?): CompanionProfile? = all.firstOrNull { it.id == id }
 
-    /** The companion with [id], or [default] for an unknown/blank id (e.g. a stale pref). */
+    /** The companion with [id], or [default] for an unknown/blank id (e.g. a stale pref). Not gated: see [selectableById]. */
     fun byId(id: String?): CompanionProfile = find(id) ?: default
+
+    /** Companions the user can pick: only those with their own art (roster gate; Maya only for now). */
+    val selectable: List<CompanionProfile> get() = all.filter(::isSelectable)
+
+    fun isSelectable(profile: CompanionProfile): Boolean = profile.hasOwnArt
+
+    /** The selectable companion with [id], or null if unknown or gated (no own art yet). */
+    fun findSelectable(id: String?): CompanionProfile? = find(id)?.takeIf(::isSelectable)
+
+    /** The selectable companion with [id], or [default] (Maya) for an unknown, blank or gated id, e.g. a tester's old pick. */
+    fun selectableById(id: String?): CompanionProfile = findSelectable(id) ?: default
 
     /** The sprite set to draw: the companion's own if bundled, else Maya's. */
     fun avatarSetFor(
