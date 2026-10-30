@@ -6,6 +6,8 @@ Status: **DRAFT**, not legal advice. First written 2026-10-29 against `main` @ `
 
 **2026-10-29 addendum (branch `feature/privacy-link`, merged with `main` @ `393f423`):** A.5 now reflects the backup and data-extraction rules in `main` (commit `8c9134c`), and the in-app privacy-policy link exists (Settings › Privacy policy, shown once a real URL is set).
 
+**2026-10-29 overlay re-check (`main` @ `13d319c`; PR #56 merged as `6222ec6`):** A.1 (overlay permissions and service), A.4 (overlay preference, voice settings), new A.8 (overlay and the `play`/`direct` flavors), Part B §1 and §5, and Part C items 5, 11 and 12. Merged `playRelease` and `directRelease` manifests rebuilt.
+
 Placeholders to fill before publishing:
 
 | Placeholder | Value |
@@ -26,7 +28,7 @@ Labels:
 ### A.1 Manifests
 
 Source manifests:
-- `app/src/main/AndroidManifest.xml`: `allowBackup="false"`, no permissions. **At `dd752be` it has three activities:** the launcher `.app.MainActivity`; `.app.permissions.PermissionsActivity` (PR #43; `exported=true` with `APPLICATION_PREFERENCES` and `NOTIFICATION_PREFERENCES` intent filters, so Android's App info and the app's notification settings can open it; it shows only this app's Notifications and Alarms & reminders state); and `.app.chat.ChatActivity` (`exported=false`).
+- `app/src/main/AndroidManifest.xml`: `allowBackup="false"`. **Since PR #56 (`6222ec6`)** it declares `SYSTEM_ALERT_WINDOW`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` and the overlay service (A.8); before that it had no permissions. **At `dd752be` it has three activities:** the launcher `.app.MainActivity`; `.app.permissions.PermissionsActivity` (PR #43; `exported=true` with `APPLICATION_PREFERENCES` and `NOTIFICATION_PREFERENCES` intent filters, so Android's App info and the app's notification settings can open it; it shows only this app's Notifications and Alarms & reminders state); and `.app.chat.ChatActivity` (`exported=false`).
 - `chat/src/main/AndroidManifest.xml`: `INTERNET`. The comment says it's "needed ONLY by ModelDownloader".
 - `voice/src/main/AndroidManifest.xml`: `RECORD_AUDIO`, plus `<queries>` for `android.speech.RecognitionService` and `android.intent.action.TTS_SERVICE`.
 - `actions/src/main/AndroidManifest.xml` (**new in PR #21**): `POST_NOTIFICATIONS`, `SCHEDULE_EXACT_ALARM`, `RECEIVE_BOOT_COMPLETED`, `com.android.alarm.permission.SET_ALARM`, a `<queries>` entry for launcher apps (MAIN/LAUNCHER), and two non-exported receivers (A.6).
@@ -45,6 +47,9 @@ Source manifests:
 | `provider .ActionsStartup` (`exported=false`) | `:actions` | Re-arms saved reminders and re-checks exact-alarm access on each process start (`ActionsGraph.ensureStarted`). Serves no data |
 | `uses-permission INTERNET` | `:chat` | Used by the optional Piper voice downloads (PR #37, A.7). `ModelDownloader` is still not called (A.2) |
 | `uses-permission RECORD_AUDIO` | `:voice` | Requested on the first Mic tap or from Settings › Voice (PR #34, A.3) |
+| `uses-permission SYSTEM_ALERT_WINDOW` | `:app` (PR #56) | "Display over other apps". Special access the user grants on Android's own page, only after turning on the overlay switch (A.8) |
+| `uses-permission FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` | `:app` (PR #56) | For the overlay service only (A.8) |
+| `service .app.overlay.OverlayService` (`exported=false`, `foregroundServiceType="specialUse"`, subtype `floating_companion_overlay`) | `:app` (PR #56) | Started only from the app, never at boot; `START_NOT_STICKY`. The only foreground service; no `microphone` type (A.8) |
 | `queries` for the RecognitionService and TTS_SERVICE intents | `:voice` | Package visibility for the system speech services |
 | `permission` + `uses-permission` `…DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (signature) | androidx.core | Internal, signature-level. Not a user-facing permission |
 | `provider androidx.startup.InitializationProvider` (emoji2, lifecycle-process, profileinstaller initializers), `exported=false` | androidx | No network code of its own |
@@ -91,13 +96,14 @@ The `releaseRuntimeClasspath` dependency tree has only AndroidX, Compose, Kotlin
 | What | Where | In current build? |
 |---|---|---|
 | Onboarding done flag | `SharedPreferences("onboarding")`, `MODE_PRIVATE` | Yes |
-| Voice settings (rate, pitch, voice name, etc.) | Preferences DataStore `voice_settings` | Code exists, but it's not reached from the UI (voice not wired) |
+| Voice settings (rate, pitch, voice name, etc.) | Preferences DataStore `voice_settings` (`VoiceSettingsDataStore.kt`) | **Yes** (Settings › Voice, PR #34; re-checked at `13d319c`) |
 | Chat messages | **In memory only** (`ChatController.messages`, held by the process-wide `ChatSession`). Lost when the app process ends | Yes. **Persistent chat history is [FUTURE – not in current build]** |
 | Downloaded model | `ModelDownloader` writes `<dir>/<file>.part`, then renames it | **[FUTURE]**: not called yet. The target dir is chosen by the caller |
 | Saved reports (`ChatReport`, PR #40) | `filesDir/reports/<id>.json` (app-private, excluded from backup), one file per report: id, created time, category, optional note (≤500 chars), the reply, the user's previous message (unless unticked), safety verdict, model id, app version, and when an email or share app was opened. At most **200** (`ReportStore.MAX_REPORTS`): at the cap, saving is refused and nothing old is dropped. **Auto-delete after 90 days** (`ReportStore.RETENTION_DAYS`): `ReportsRepository` deletes reports whose `createdAtMillis` is more than 90 days before now, when the chat session starts (first app use after the process starts) and before each save. It uses the phone's clock; damaged files with no readable date are kept. Also Delete, Delete all, Clear storage, uninstall | **Yes** (REPORTING.md) |
 | Reminders (`set_reminder`) | `filesDir/companion_reminders.json` (app-private): id, reminder text, trigger time, repeat (none/daily/weekly), created time. Written atomically (temp file + rename). One-off reminders are removed after they fire; repeating ones are moved to the next time | **Yes.** Typed requests ("remind me in 10 minutes to stretch") go through `IntentParser` (`chat/.../intent/IntentParser.kt`) in `ChatController.draftFor`, before the echo backend (since PR #24). `set_reminder` runs only after **Allow** on a card. "What are my reminders?" runs `list_reminders` (read-only, no card); "cancel the … reminder" runs `cancel_reminder` after Allow |
 | Notes (`create_note`) | `filesDir/companion_notes.json` (app-private): id, optional title, body, created time | **Yes**, the same way: `create_note` after Allow; `list_notes` ("show my notes") is read-only. **No delete:** `NoteStore` has only `add` and `all` |
 | Exact-alarm bookkeeping | `SharedPreferences("companion_actions")`: two booleans (`exact_alarm_prompted`, `exact_alarm_last_known`) | **Yes** on Android 12+: `ActionsGraph.ensureStarted()` (from `ActionsStartup` at process start) runs `ExactAccessWatcher.check()` and records the access state |
+| Overlay switch (PR #56) | `SharedPreferences("overlay")`: `enabled_v1` (the "Show {companion} on your home screen" choice) and `pending_grant` (waiting for "Display over other apps") (`OverlayPrefs`) | **Yes**. Off by default. Nothing about the screen or other apps is stored |
 | Permission-prompt bookkeeping (PR #43) | `SharedPreferences("permission_requests")`: one boolean, `notifications_asked` (`ActivityPermissionRequester`), so the app knows whether Android's notification dialog can still appear | **Yes** |
 | Alarms and timers (`set_alarm`, `start_timer`) | Not stored by us. Handed to the phone's clock app (`AlarmClock.ACTION_SET_ALARM` / `ACTION_SET_TIMER`), which keeps them | **Yes**, via `IntentParser`, after Allow |
 | Calendar events (`add_calendar_event`) | Not stored by us. Opens the calendar app's "new event" screen pre-filled (`ACTION_INSERT`); the user saves it there. No calendar permission is declared | **Yes**, via `IntentParser`, after Allow |
@@ -197,6 +203,21 @@ So the hosts a phone talks to are **huggingface.co, Hugging Face's CDN (`*.hf.co
 - **CMUdict: BSD-style (2-clause).** [`LICENSE` at the pinned commit](https://github.com/cmusphinx/cmudict/blob/74790861f652b15e4ac49015a90074ad62a27690/LICENSE): "Copyright (C) 1993-2015 Carnegie Mellon University". Redistribution in binary form must reproduce the copyright notice, conditions and disclaimer in the documentation or other materials. The app downloads it, converts it and keeps it, so the notice must be shown in-app. **Done:** Settings › About › Open-source licences lists `cmudict` (`app/src/main/assets/licences/index.tsv`, full text in `texts/cmudict.txt`) and the three voices (`piper-voices`, `texts/piper-voices.txt`); `LicenceNoticesTest` fails if an offered voice or CMUdict has no row.
 - `LICENSE-NOTES.md` on `main` has the rows from PR #37: sherpa-onnx, ONNX Runtime, Eigen, CMUdict, the three voices, `tokens.txt` and the not-offered voices, with the same pins as `PiperVoiceCatalog`.
 
+### A.8 Floating overlay and distribution flavors (PR #56, `6222ec6`; checked at `13d319c`)
+
+**Overlay** (`app/src/main/kotlin/com/kokannadian/companion/app/overlay/`):
+- **Opt-in, off by default.** The switch "Show {companion} on your home screen" is on an onboarding page and in `PermissionsActivity`. Turning it on without the permission opens `Settings.ACTION_MANAGE_OVERLAY_PERMISSION` for this package; the choice is finished on the next resume (`OverlayController`).
+- **What it does.** `OverlayService` (a `specialUse` foreground service) draws Maya in small `TYPE_APPLICATION_OVERLAY` windows (not focusable) over other apps, with an ongoing notification (Hide/Show, Stop). It registers non-exported receivers only for screen off/on, unlock and Battery Saver changes, to hide or slow her. It never starts at boot and holds no wakelock.
+- **What it doesn't do.** No network, no screen reading, no accessibility service, and no microphone: a long-press calls `OverlayHooks.voice`, which nothing in the app sets, so it does nothing. No `microphone` FGS type is declared. **Gap:** the switch's explanation says she "only listens while you hold her down to talk" (Part C item 12).
+- **Stored:** only the `overlay` preferences (A.4).
+
+**Flavors** (`app/build.gradle.kts`): `play` (default) and `direct`.
+- **Today they differ only in name.** Both set `OVERLAY_ENABLED = true`; neither has its own source set or manifest; runtime dependencies come from `playReleaseRuntimeClasspath` for both. The merged `playRelease` and `directRelease` manifests, rebuilt at `13d319c` with `./gradlew --max-workers=2 :app:processPlayReleaseMainManifest :app:processDirectReleaseMainManifest`, are identical.
+- **Billing:** no difference. Both use `UnavailableBillingGateway` in release; there's no Play Billing library.
+- **INTERNET:** no difference. Both declare it (from `:chat`).
+- **Install source:** no difference. Nothing checks the installer (no `getInstallSourceInfo` call) **[UNVERIFIED beyond a code search]**.
+- "Release uses `play`" is a team convention; Gradle doesn't enforce it (`isDefault` only sets the default variant). CI uploads the debug APKs of both flavors (`.github/workflows/android.yml`: `app/build/outputs/apk/*/debug/*.apk`); README points testers at `apk/play/debug/app-play-debug.apk`.
+
 ---
 
 ## Part B: Privacy policy (publishable text)
@@ -218,7 +239,9 @@ This Privacy Policy explains how {{app_name}} (the "App"), published on Google P
 - Your messages and the character's replies aren't sent to us or to any server to produce replies.
 - Chat history is stored only in the App's private storage on your device. [FUTURE – not in current build: the current build keeps chats in memory only, and they're cleared when the App closes.]
 
-**Settings.** Small preferences, such as onboarding completed, voice speed or voice choice, whether you've allowed on-time alarms, and whether the App has already asked you about notifications, are stored only on your device.
+**Settings.** Small preferences, such as onboarding completed, voice speed or voice choice, whether you've allowed on-time alarms, whether the App has already asked you about notifications, and whether you've turned on the character on your home screen, are stored only on your device.
+
+**Character on your home screen (optional, off by default).** If you turn on "Show {companion} on your home screen", the App shows the character in a small window over other apps, using Android's "Display over other apps" permission, which you grant on Android's own settings page. While she's there, a notification lets you hide her or stop her. She can't see or read your screen or other apps, doesn't use the microphone, and sends nothing anywhere.
 
 **Reminders and notes.**
 - You ask in the chat, for example "remind me in 10 minutes to stretch". Nothing is saved until you tap **Allow** on the card that shows what will happen.
@@ -281,6 +304,8 @@ This Privacy Policy explains how {{app_name}} (the "App"), published on Google P
 | Alarms & reminders (exact alarms) | So reminders go off on time. On Android 12+ the App explains this during setup (you can skip it), and once more the first time you set a reminder without it, then opens Android's **Alarms & reminders** page, where you decide. If you don't allow it, reminders still work but may be up to about an hour late. You can change it in Android Settings › Apps › Special app access › Alarms & reminders. |
 | Run at startup | After your phone restarts, the App quietly re-sets the reminders saved on your device, because Android clears them on restart. It does nothing else at startup and uses no network. |
 | Set alarms | Lets the App ask your clock app to set an alarm or a timer for you. |
+| Display over other apps | Only if you turn on "Show {companion} on your home screen". Android's settings page asks you; you can turn it off there or in the App at any time. |
+| Run in the foreground (special use) | Keeps the character on your home screen while you use other apps, with a notification so you always know. Stop it from the notification, from her menu, or by turning the setting off. |
 | Microphone | Only when you tap **Mic** to talk (§1). Android asks the first time you tap Mic or turn on the microphone in Settings › Voice. You can deny or revoke it in Android Settings; typing still works. |
 
 ## 6. Deleting your information
@@ -350,10 +375,11 @@ Source: [User Data policy, Play Console Help (answer/10144311)](https://support.
 2. **Done (PR #34, `1387265`):** the chat mic is wired (tap Mic to start, Done to finish), and `RECORD_AUDIO` is requested on the first Mic tap or from Settings › Voice (A.3). Keep removing each remaining [FUTURE] label as features land.
 3. **Resolved by PR #26:** online speech recognition is now the opt-in setting "Allow online speech recognition" (`VoiceSettings.allowOnlineRecognition`, DataStore key `allow_online_recognition`), off by default. §1 describes it. Since PR #34 the voice settings, mic and spoken replies are reachable in the app: the switch is in Settings › Voice (shown when the phone has a recognizer), and the chat mic follows it (re-checked at `b75c47b`, A.3). If Ko later removes the setting, delete the "Optional" bullet in §1.
 4. **Done (PR #43, `b8eefea`):** `ActivityPermissionRequester` requests `POST_NOTIFICATIONS` and opens the `ACTION_REQUEST_SCHEDULE_EXACT_ALARM` screen, from onboarding, the chat card and `PermissionsActivity` (A.6). §5 updated.
-5. **Partly done:** reminders can be listed and cancelled from the chat (`list_reminders`, `cancel_reminder`, A.6). **Still open (code, Actions):** notes can be listed but not deleted (`NoteStore` has no delete). Add a note delete, or keep the [FUTURE] notes bullet in §6 before publishing.
+5. **Partly done** (note delete **handed to Actions**, 2026-10-29)**:** reminders can be listed and cancelled from the chat (`list_reminders`, `cancel_reminder`, A.6). **Still open (code, Actions):** notes can be listed but not deleted (`NoteStore` has no delete). Add a note delete, or keep the [FUTURE] notes bullet in §6 before publishing.
 6. **Done (PR #43):** reminder notifications use `VISIBILITY_PRIVATE` with a public version titled "Reminder" (`AndroidReminderNotifier.buildNotification`). §1 now says so. Check it on a phone with a secure lock screen **[UNVERIFIED on a device]**.
 7. **Done (PR #37):** both downloaders send `User-Agent: CompanionApp/<versionName>` instead of `Dalvik/…` (A.2, A.7); §2 now says so. Remaining: whoever wires `ModelDownloader` should pass `BuildConfig.VERSION_NAME` (its default constructor sends `CompanionApp/unknown`). The UA uses the fixed token `CompanionApp`, not the final store name; fine for privacy.
 8. **Done (PR #37):** Settings › About › Open-source licences, with CMUdict's notice and the voices' public-domain statements bundled offline (A.7).
 9. **Done (this update):** the [PENDING #37] labels are removed and A.2, A.4 and A.7 re-checked against `main` @ `b75c47b`.
 10. **(Voice, code issue)** A cancelled or failed partial Piper download can't be deleted in the app. `PiperVoiceSection` shows **Remove** only for an installed voice; a cancelled download keeps its `.part` files on purpose (for resume), so up to ~114 MB of public voice data (plus a partial `shared/cmudict.dict.part`) stays until the user resumes, clears storage or uninstalls (A.7). Suggested fix for Voice: show **Remove** (or "Delete partial download") whenever `partialBytes > 0` or the state is `Failed`. `requestRemoval` already works whenever the voice folder exists. No user data is involved, so this is about storage and honest wording, not privacy.
-11. **(Actions/app, code issue)** `PermissionsActivity` has no in-app entry point: nothing in the app starts it (`PermissionsActivity.intent` has no callers), so after skipping onboarding the user can only reach it through Android (App info, or the app's notification settings) or, for notifications, through the chat card that appears again when a reminder needs them. Consider a link from Settings. Until then, §5 points to Android Settings only.
+11. **(Actions/app, code issue; handed to Actions, 2026-10-29)** `PermissionsActivity` has no in-app entry point: nothing in the app starts it (`PermissionsActivity.intent` has no callers), so after skipping onboarding the user can only reach it through Android (App info, or the app's notification settings) or, for notifications, through the chat card that appears again when a reminder needs them. Consider a link from Settings. Until then, §5 points to Android Settings only. Since PR #56 this also hides the overlay switch after onboarding (A.8).
+12. **(Overlay copy, code issue)** The overlay switch's explanation (`OverlayCopy.EXPLAIN`) says she "only listens while you hold her down to talk", but the overlay never uses the microphone (A.8), and Lead's decision is that a long-press opens the app's own push-to-talk screen. Fix the copy before publishing so it doesn't describe a microphone use that doesn't exist.

@@ -53,10 +53,15 @@ No store reviews these permissions, but Android itself still adds friction:
 
 ### 1.4 Recommended design (stays approvable on Play)
 
-1. **Maya overlay:** opt-in, **off by default**. The user enables it from an in-app screen that explains why, then the system "display over other apps" setting.
-   - Maya is small, draggable and easy to dismiss (long-press to tuck away), and she never covers system dialogs or the keyboard.
-   - She runs in a `specialUse` FGS with a persistent notification and a **Stop** action. The service stops whenever the user hides Maya. *(Drafts disagree on whether Hide stops the service or only Stop does; see [PLAY_SUBMISSION.md §1.7](PLAY_SUBMISSION.md). No overlay code is on `main` yet.)*
-   - File the FGS declaration and video. As a fallback if Play rejects `specialUse`, Maya lives in the app and sends notifications, with no permanent overlay.
+1. **Maya overlay:** opt-in, **off by default**. The user turns on "Show {companion} on your home screen" (onboarding page or `PermissionsActivity`; the card explains it), then grants Android's "display over other apps" setting.
+   - Maya is small and draggable. Tap her to chat; double-tap for a menu (Open chat, Hide, Stop); drop her on the × to stop. She's hidden while the screen is off or locked and while the app's chat is open. Her windows are `TYPE_APPLICATION_OVERLAY` and not focusable, so she shouldn't take the keyboard; that she never covers system dialogs is **[UNVERIFIED on a device]**.
+   - She runs in a `specialUse` FGS with a persistent notification offering **Hide**/**Show** and **Stop**. **Hide keeps the service running; only Stop ends it** (Lead's decision, from Lead, not Ko).
+   - File the FGS declaration and video ([PLAY_SUBMISSION.md §1](PLAY_SUBMISSION.md)). As a fallback if Play rejects `specialUse`, Maya lives in the app and sends notifications, with no permanent overlay.
+   - **On `main` since PR #56 (`6222ec6`; re-checked at `13d319c`):** built this way (`app/.../app/overlay/`; subtype `floating_companion_overlay`; never started at boot; `START_NOT_STICKY`). Hide matches the decision: `ACTION_HIDE` keeps the service and notification; Stop, the menu's Stop and the × call `stopSelf`. Gaps ([PLAY_SUBMISSION.md §1.2, §1.4, §1.5](PLAY_SUBMISSION.md)):
+     - the hidden notification says "Hidden for now. Tap Show to bring her back." under the title "{companion} is on your home screen", not that she's still running;
+     - Stop doesn't turn the switch off, so she comes back the next time the app is opened;
+     - after onboarding the switch is only in `PermissionsActivity`, which has no in-app entry point (handed to Actions);
+     - long-press does nothing yet; Lead's decision is that it opens the app's push-to-talk screen (the overlay never records), but the card copy says she "only listens while you hold her down to talk".
 2. **Actions are intents, not accessibility:**
    - `set_alarm`/`start_timer` → `AlarmClock`
    - `add_calendar_event` → `CalendarContract` insert intent
@@ -72,7 +77,7 @@ No store reviews these permissions, but Android itself still adds friction:
 - Installing APKs and self-updating via `REQUEST_INSTALL_PACKAGES`.
 - `USE_EXACT_ALARM` and `QUERY_ALL_PACKAGES`.
 
-If Ko wants these, keep them in a separate `direct` product flavor so they never appear in the Play manifest. A "deceptive or undeclared" use can get the Play developer account terminated ([AccessibilityService help](https://support.google.com/googleplay/android-developer/answer/10964491?hl=en)).
+If Ko wants these, keep them in a separate `direct` product flavor so they never appear in the Play manifest. Since PR #56 the `play` (default) and `direct` flavors exist, but today they differ only in name: same manifest, same dependencies, overlay on in both (`OVERLAY_ENABLED`), and no billing, network or install-source difference ([PRIVACY.md](PRIVACY.md) A.8). A "deceptive or undeclared" use can get the Play developer account terminated ([AccessibilityService help](https://support.google.com/googleplay/android-developer/answer/10964491?hl=en)).
 
 ---
 
