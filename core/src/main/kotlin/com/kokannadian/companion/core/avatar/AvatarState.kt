@@ -10,4 +10,19 @@ package com.kokannadian.companion.core.avatar
  * walking in place facing left or right (the overlay moves the window), standing idle, and sitting
  * on the bottom edge of the screen. They use smaller 192x256 frames.
  */
-enum class AvatarState { IDLE, LISTENING, THINKING, TALKING, HAPPY, CONFUSED, CELEBRATE, CONCERNED, SLEEPY, WAVE, WALK_LEFT, WALK_RIGHT, SIT, STAND }
+enum class AvatarState {
+    IDLE,
+    LISTENING,
+    THINKING,
+    TALKING,
+    HAPPY,
+    CONFUSED,
+    CELEBRATE,
+    CONCERNED,
+    SLEEPY,
+    WAVE,
+    WALK_LEFT,
+    WALK_RIGHT,
+    SIT,
+    STAND,
+}

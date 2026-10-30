@@ -25,20 +25,13 @@ import com.kokannadian.companion.core.avatar.AvatarState
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
-<<<<<<< HEAD
 /** One horizontal sprite strip in assets/sprites; [frameW] x [frameH] is the size of one frame. */
-=======
-/** One horizontal sprite strip in assets/sprites. */
->>>>>>> origin/main
 internal data class SpriteStrip(
     val asset: String,
     val frames: Int,
     val fps: Int,
-<<<<<<< HEAD
     val frameW: Int = FRAME_W,
     val frameH: Int = FRAME_H,
-=======
->>>>>>> origin/main
 )
 
 /** Frame size of the half-body chat strips (see assets/sprites/avatar_sprites.json). */
@@ -69,31 +62,13 @@ internal val TURN_STRIP = bodyStrip("sprites/avatar_turn.png", frames = 3, fps =
 /** Ledge line in the sit frame (px from the top of a 256 px frame): align it with the screen edge she sits on. */
 internal const val SIT_SEAT_Y = 155
 
-private fun bodyStrip(asset: String, frames: Int, fps: Int) =
-    SpriteStrip(asset, frames, fps, frameW = BODY_FRAME_W, frameH = BODY_FRAME_H)
+private fun bodyStrip(
+    asset: String,
+    frames: Int,
+    fps: Int,
+) = SpriteStrip(asset, frames, fps, frameW = BODY_FRAME_W, frameH = BODY_FRAME_H)
 
 /** Picks the loop for a state. States without their own art yet fall back to idle. */
-<<<<<<< HEAD
-internal fun stripFor(state: AvatarState): SpriteStrip = when (state) {
-    AvatarState.TALKING -> TALK_STRIP
-    AvatarState.THINKING -> THINK_STRIP
-    AvatarState.CELEBRATE, AvatarState.HAPPY -> CELEBRATE_STRIP
-    AvatarState.CONCERNED, AvatarState.CONFUSED -> CONCERNED_STRIP
-    AvatarState.SLEEPY -> SLEEPY_STRIP
-    AvatarState.WAVE -> WAVE_STRIP
-    AvatarState.IDLE, AvatarState.LISTENING -> IDLE_STRIP
-    AvatarState.WALK_LEFT -> WALK_LEFT_STRIP
-    AvatarState.WALK_RIGHT -> WALK_RIGHT_STRIP
-    AvatarState.STAND -> STAND_STRIP
-    AvatarState.SIT -> SIT_STRIP
-}
-
-/** Every strip shipped in assets/sprites, including the stateless [TURN_STRIP]. */
-internal val ALL_STRIPS: List<SpriteStrip>
-    get() = (AvatarState.entries.map(::stripFor) + TURN_STRIP).distinct()
-
-private fun loadStrip(context: Context, strip: SpriteStrip): ImageBitmap? =
-=======
 internal fun stripFor(state: AvatarState): SpriteStrip =
     when (state) {
         AvatarState.TALKING -> TALK_STRIP
@@ -103,13 +78,20 @@ internal fun stripFor(state: AvatarState): SpriteStrip =
         AvatarState.SLEEPY -> SLEEPY_STRIP
         AvatarState.WAVE -> WAVE_STRIP
         AvatarState.IDLE, AvatarState.LISTENING -> IDLE_STRIP
+        AvatarState.WALK_LEFT -> WALK_LEFT_STRIP
+        AvatarState.WALK_RIGHT -> WALK_RIGHT_STRIP
+        AvatarState.STAND -> STAND_STRIP
+        AvatarState.SIT -> SIT_STRIP
     }
+
+/** Every strip shipped in assets/sprites, including the stateless [TURN_STRIP]. */
+internal val ALL_STRIPS: List<SpriteStrip>
+    get() = (AvatarState.entries.map(::stripFor) + TURN_STRIP).distinct()
 
 private fun loadStrip(
     context: Context,
     strip: SpriteStrip,
 ): ImageBitmap? =
->>>>>>> origin/main
     runCatching {
         context.assets
             .open(strip.asset)
