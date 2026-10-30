@@ -46,6 +46,7 @@ import com.kokannadian.companion.voice.android.voiceSettingsRepository
 import com.kokannadian.companion.voice.settings.VoiceSettingsLoaderSection
 import com.kokannadian.companion.voice.settings.VoiceSettingsSection
 import com.kokannadian.companion.voice.settings.VoiceSettingsStateHolder
+import kotlinx.coroutines.flow.map
 
 /** Sub-pages of the app Settings screen. */
 enum class SettingsPage(
@@ -103,7 +104,7 @@ fun SettingsScreen(
                 }
                 NameSection(companionName, defaultName, onRename, onResetName)
                 HorizontalDivider()
-                VoiceSection()
+                VoiceSection(companion)
                 HorizontalDivider()
                 val context = LocalContext.current
                 SettingsEntry("Reminders & Notes", "See, cancel or delete what $companionName saved for you") {
@@ -184,11 +185,15 @@ private fun NameSection(
     }
 }
 
-/** Voice settings, wired per docs/VOICE.md; the controller lives as long as this section is shown. */
+/**
+ * Voice settings, wired per docs/VOICE.md; the controller lives as long as this section is shown. The preview follows
+ * the active companion's voice hint (from [companion]), like chat replies do; without [companion] it uses the plain settings.
+ */
 @Composable
-private fun VoiceSection() {
+private fun VoiceSection(companion: CompanionSettings?) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val hints = remember(companion) { companion?.active?.map { it.profile.voiceHint } }
     // Bounded: resolves to the section, or an error with Retry, even if the TTS engine never answers.
     VoiceSettingsLoaderSection(create = { VoiceFactory.create(context, scope) }) { v ->
         val holder =
@@ -199,6 +204,7 @@ private fun VoiceSection() {
                     scope,
                     hasMicPermission = { VoiceFactory.hasMicPermission(context) },
                     piper = PiperVoices.manager(context), // downloadable Piper voices (shown only when the catalog is non-empty)
+                    voiceHints = hints,
                 )
             }
         VoiceSettingsSection(holder)
