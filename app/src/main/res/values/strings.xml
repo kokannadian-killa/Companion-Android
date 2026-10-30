@@ -1,4 +1,5 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <!-- Only the crisis card (strings_crisis.xml) has a French translation so far; the rest of the app is English. -->
     <!-- Working name; final store name TBD by Ko -->
     <string name="app_name">Companion</string>
     <!-- Approval card buttons (lead decision): "Not now" is the deny path. Also used on permission cards. -->
@@ -84,15 +85,18 @@
     <string name="companion_not_selected">Not selected</string>
     <string name="companion_switched_note">You\'re now chatting with %1$s. Your earlier messages are still here.</string>
     <string name="companion_ai_notice">%1$s is an AI companion, not a person.</string>
-    <string name="companion_ai_label">AI</string>
-    <string name="companion_ai_label_description">%1$s is an AI companion</string>
+    <string name="companion_ai_label">AI companion · not a human</string>
+    <string name="companion_ai_label_description">%1$s is an AI companion, not a human</string>
     <string name="companion_style_title">Chat style</string>
+    <string name="companion_style_for">How %1$s chats with you. Each companion keeps its own style.</string>
+    <string name="companion_style_hint">Playful means jokes and banter, not flirting. Safety rules stay the same at every setting.</string>
+    <string name="companion_style_reset">Reset to %1$s\'s default</string>
     <string name="companion_style_chatty">Chatty</string>
     <string name="companion_style_concise">Concise</string>
     <string name="companion_style_playful">Playful</string>
     <string name="companion_style_calm">Calm</string>
     <string name="companion_style_slider_label">%1$s to %2$s</string>
     <string name="companion_style_slider_state">%1$d of 100</string>
-    <string name="companion_flirting_title">Playful flirting</string>
+    <string name="companion_flirting_title">Light flirting</string>
     <string name="companion_flirting_subtitle">Off by default. When on, light flirting only if you start it, always PG-13.</string>
 </resources>

@@ -85,6 +85,8 @@ spotless {
             "chat/src/main/kotlin/com/kokannadian/companion/chat/intent/TimeExpressions.kt",
             "chat/src/main/kotlin/com/kokannadian/companion/chat/llm/ModelCatalog.kt",
             "chat/src/main/kotlin/com/kokannadian/companion/chat/safety/KeywordReplySafety.kt",
+            "chat/src/main/kotlin/com/kokannadian/companion/chat/safety/CrisisDetector.kt",
+            "chat/src/test/kotlin/com/kokannadian/companion/chat/compliance/StoreComplianceTest.kt",
             "chat/src/test/kotlin/com/kokannadian/companion/chat/ChatControllerTest.kt",
             "chat/src/test/kotlin/com/kokannadian/companion/chat/persona/PersonaLinesSafetyTest.kt",
         ).forEach { file ->

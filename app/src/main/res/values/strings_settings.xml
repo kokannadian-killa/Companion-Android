@@ -1,4 +1,5 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <!-- Only the crisis card (strings_crisis.xml) has a French translation so far; the rest of the app is English. -->
     <!-- Settings › Privacy policy (docs/PRIVACY.md Part B). The URL is BuildConfig.PRIVACY_POLICY_URL. -->
     <string name="settings_privacy_policy">Privacy policy</string>
     <string name="settings_privacy_policy_subtitle">How %1$s handles your information</string>

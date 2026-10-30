@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.kokannadian.companion.voice.TtsEngineChoice
 import com.kokannadian.companion.voice.piper.DownloadRequest
+import com.kokannadian.companion.voice.piper.PartialClearRequest
 import com.kokannadian.companion.voice.piper.PiperInstallState
 import com.kokannadian.companion.voice.piper.RemovalRequest
 import java.util.Locale
@@ -36,6 +37,9 @@ data class PiperActions(
     val onRequestRemoval: (String) -> Unit = {},
     val onConfirmRemoval: () -> Unit = {},
     val onDismissRemoval: () -> Unit = {},
+    val onRequestClearPartial: (String) -> Unit = {},
+    val onConfirmClearPartial: () -> Unit = {},
+    val onDismissClearPartial: () -> Unit = {},
 )
 
 internal fun formatMb(bytes: Long): String = String.format(Locale.US, "%.1f MB", bytes / 1_000_000.0)
@@ -74,6 +78,7 @@ internal fun EngineChoice(
     }
     ui.pendingDownload?.let { DownloadApprovalDialog(it, actions) }
     ui.pendingRemoval?.let { RemovalDialog(it, actions) }
+    ui.pendingPartialClear?.let { ClearPartialDialog(it, actions) }
 }
 
 @Composable
@@ -120,8 +125,11 @@ private fun PiperVoiceList(
                 }
                 when (val s = row.state) {
                     is PiperInstallState.NotInstalled ->
-                        OutlinedButton(onClick = { actions.onRequestDownload(v.id) }) {
-                            Text(if (s.partialBytes > 0) "Resume download" else "Download")
+                        Column {
+                            OutlinedButton(onClick = { actions.onRequestDownload(v.id) }) {
+                                Text(if (s.partialBytes > 0) "Resume download" else "Download")
+                            }
+                            ClearPartialButton(row, actions)
                         }
                     is PiperInstallState.Downloading -> {
                         LinearProgressIndicator(progress = { s.fraction }, modifier = Modifier.fillMaxWidth())
@@ -145,12 +153,48 @@ private fun PiperVoiceList(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                         )
-                        OutlinedButton(onClick = { actions.onRequestDownload(v.id) }) { Text("Try again") }
+                        Column {
+                            OutlinedButton(onClick = { actions.onRequestDownload(v.id) }) { Text("Try again") }
+                            ClearPartialButton(row, actions)
+                        }
                     }
                 }
             }
         }
     }
+}
+
+/** "Clear partial download (X MB)" whenever an unfinished download left files for this voice. */
+@Composable
+private fun ClearPartialButton(
+    row: PiperVoiceRow,
+    actions: PiperActions,
+) {
+    if (!row.canClearPartial) return
+    TextButton(onClick = { actions.onRequestClearPartial(row.voice.id) }) {
+        Text(clearPartialLabel(row.partialBytes))
+    }
+}
+
+internal fun clearPartialLabel(bytes: Long): String = "Clear partial download (${formatMb(bytes)})"
+
+@Composable
+private fun ClearPartialDialog(
+    request: PartialClearRequest,
+    actions: PiperActions,
+) {
+    AlertDialog(
+        onDismissRequest = actions.onDismissClearPartial,
+        title = { Text("Clear partial download?") },
+        text = {
+            Text(
+                "This deletes the unfinished download of ${request.voice.displayName} (${formatMb(request.bytes)}) from " +
+                    "your phone. Installed voices aren't touched. A new download starts from the beginning.",
+            )
+        },
+        confirmButton = { TextButton(onClick = actions.onConfirmClearPartial) { Text("Clear") } },
+        dismissButton = { TextButton(onClick = actions.onDismissClearPartial) { Text("Keep") } },
+    )
 }
 
 /** Nothing is downloaded until the user taps "Download" here. */

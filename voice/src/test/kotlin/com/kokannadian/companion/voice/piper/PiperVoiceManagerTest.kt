@@ -1,6 +1,10 @@
 package com.kokannadian.companion.voice.piper
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -12,6 +16,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.util.concurrent.Executor
+import java.util.concurrent.LinkedBlockingDeque
+import java.util.concurrent.TimeUnit
 
 class PiperVoiceManagerTest {
     @get:Rule val tmp = TemporaryFolder()
@@ -112,7 +119,7 @@ class PiperVoiceManagerTest {
             assertNull(m.installedFiles(v.id))
         }
 
-    @Test fun cancelStopsTheDownloadAndKeepsThePartial() =
+    @Test fun cancelStopsTheDownloadAndDeletesThePartial() =
         runTest {
             val v = fakeVoice(server, model = ByteArray(5000) { 1 })
             val m = managerWithInstalledLexicon(v)
@@ -141,11 +148,119 @@ class PiperVoiceManagerTest {
             val m2 = PiperVoiceManager(File(tmp.root, "piper"), backgroundScope, gated, listOf(v))
             val job = m2.download(m2.requestDownload(v.id)!!.approve())!!
             reached.await()
-            m2.cancel(v.id)
+            assertTrue("a partial is on disk while downloading", File(tmp.root, "piper/${v.id}/model.onnx.part").exists())
+            assertEquals(job, m2.cancel(v.id))
             job.join()
-            val state = m2.states.value[v.id]
-            assertTrue(state.toString(), state is PiperInstallState.NotInstalled && state.partialBytes > 0)
+            assertEquals(PiperInstallState.NotInstalled(), m2.states.value[v.id])
+            assertFalse("user Cancel deletes the partial and temp files", File(tmp.root, "piper/${v.id}").exists())
+            assertTrue("shared lexicon untouched", File(tmp.root, "piper/shared/${PiperVoiceManager.LEXICON_FILE}").exists())
             assertNull(m.installedFiles(v.id))
+            assertNull(m2.requestClearPartial(v.id)) // nothing left to clear
+        }
+
+    /** Serves the model, then fails on the tokens file (a network error after part of the voice arrived). */
+    private fun failingOnTokens(): VoiceDataDownloader =
+        VoiceDataDownloader { url, from ->
+            if (url.endsWith(PiperVoice.TOKENS_FILE)) throw VoiceDownloadException("Download failed: HTTP 503")
+            server.open(url, from)
+        }
+
+    @Test fun failureKeepsThePartialAndOffersClearWithSize() =
+        runTest {
+            val v = fakeVoice(server, model = ByteArray(5000) { 1 })
+            managerWithInstalledLexicon(v)
+            val m = PiperVoiceManager(File(tmp.root, "piper"), backgroundScope, failingOnTokens(), listOf(v))
+            m.download(m.requestDownload(v.id)!!.approve())!!.join()
+
+            val state = m.states.value[v.id]
+            assertTrue(state.toString(), state is PiperInstallState.Failed)
+            assertEquals(5000L, (state as PiperInstallState.Failed).partialBytes)
+            assertTrue("kept for resume", File(tmp.root, "piper/${v.id}/model.onnx").exists())
+
+            val clear = m.requestClearPartial(v.id)!!
+            assertEquals(5000L, clear.bytes)
+            assertTrue("asking deletes nothing", File(tmp.root, "piper/${v.id}/model.onnx").exists())
+            assertTrue(m.clearPartial(clear.confirm()))
+            assertFalse(File(tmp.root, "piper/${v.id}").exists())
+            assertEquals(PiperInstallState.NotInstalled(), m.states.value[v.id])
+            assertTrue(File(tmp.root, "piper/shared/${PiperVoiceManager.LEXICON_FILE}").exists())
+        }
+
+    @Test fun failedDownloadResumesFromThePartial() =
+        runTest {
+            val v = fakeVoice(server, model = ByteArray(5000) { 1 })
+            managerWithInstalledLexicon(v)
+            val failing = PiperVoiceManager(File(tmp.root, "piper"), backgroundScope, failingOnTokens(), listOf(v))
+            failing.download(failing.requestDownload(v.id)!!.approve())!!.join()
+            server.requests.clear()
+            val m = PiperVoiceManager(File(tmp.root, "piper"), backgroundScope, VoiceDataDownloader(server.open), listOf(v))
+            assertEquals(PiperInstallState.NotInstalled(5000L), m.states.value[v.id]) // shown after a restart too
+            m.download(m.requestDownload(v.id)!!.approve())!!.join()
+            assertEquals(PiperInstallState.Installed, m.states.value[v.id])
+            assertEquals("model not fetched again", listOf(v.files[1].url), server.requests.map { it.first })
+        }
+
+    @Test fun clearPartialNeverTouchesInstalledOrOtherVoices() =
+        runTest {
+            val a = fakeVoice(server, "a", model = ByteArray(3000) { 2 })
+            val b = fakeVoice(server, "b", model = ByteArray(4000) { 3 })
+            val m = managerWithInstalledLexicon(a, b)
+            m.download(m.requestDownload("a")!!.approve())!!.join()
+            assertTrue(m.isInstalled("a"))
+            assertNull("installed voice: nothing to clear", m.requestClearPartial("a"))
+
+            // b: an unfinished download, plus a link that points at a's installed model.
+            val bDir = File(tmp.root, "piper/b").apply { mkdirs() }
+            File(bDir, "model.onnx.part").writeBytes(ByteArray(1234))
+            val aModel = File(tmp.root, "piper/a/model.onnx")
+            java.nio.file.Files
+                .createSymbolicLink(File(bDir, "linked.onnx").toPath(), aModel.toPath())
+            val nested = File(bDir, "nested").apply { mkdirs() }
+            File(nested, "keep.txt").writeText("not ours to delete")
+            val unrelated = File(tmp.root, "keep-me.txt").apply { writeText("user data") }
+
+            val again = PiperVoiceManager(File(tmp.root, "piper"), backgroundScope, VoiceDataDownloader(server.open), listOf(a, b))
+            val clear = again.requestClearPartial("b")!!
+            assertEquals("regular files only, links not followed", 1234L, clear.bytes)
+            assertTrue(again.clearPartial(clear.confirm()))
+
+            assertFalse(File(bDir, "model.onnx.part").exists())
+            assertFalse(
+                "the link itself is removed",
+                java.nio.file.Files
+                    .exists(File(bDir, "linked.onnx").toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS),
+            )
+            assertTrue("its target, a's installed model, is kept", aModel.isFile)
+            assertTrue(again.isInstalled("a"))
+            assertTrue("no sub-folders deleted", File(nested, "keep.txt").exists())
+            assertTrue(File(tmp.root, "piper/shared/${PiperVoiceManager.LEXICON_FILE}").exists())
+            assertTrue(unrelated.exists())
+        }
+
+    @Test fun idsThatCouldEscapeTheVoiceFolderAreRefused() =
+        runTest {
+            val outside = File(tmp.root, "outside").apply { mkdirs() }
+            val victim = File(outside, "victim.bin").apply { writeBytes(ByteArray(10)) }
+            File(tmp.root, "piper/shared").mkdirs()
+            val shared = File(tmp.root, "piper/shared/${PiperVoiceManager.LEXICON_FILE}").apply { writeText("x") }
+            val evil = listOf("../outside", "shared", "a/../../outside", ".").map { fakeVoice(server, it) }
+            val m = PiperVoiceManager(File(tmp.root, "piper"), backgroundScope, VoiceDataDownloader(server.open), evil)
+            evil.forEach { v -> assertNull(v.id, m.requestClearPartial(v.id)) }
+            assertTrue(victim.exists())
+            assertTrue(shared.exists())
+        }
+
+    @Test fun clearPartialFromAnotherManagerIsRefused() =
+        runTest {
+            val v = fakeVoice(server)
+            managerWithInstalledLexicon(v)
+            File(tmp.root, "piper/${v.id}").mkdirs()
+            File(tmp.root, "piper/${v.id}/model.onnx.part").writeBytes(ByteArray(7))
+            val m = PiperVoiceManager(File(tmp.root, "piper"), backgroundScope, VoiceDataDownloader(server.open), listOf(v))
+            val other = PiperVoiceManager(File(tmp.root, "piper"), backgroundScope, VoiceDataDownloader(server.open), listOf(v))
+            val foreign = other.requestClearPartial(v.id)!!.confirm()
+            assertFalse(m.clearPartial(foreign))
+            assertTrue(File(tmp.root, "piper/${v.id}/model.onnx.part").exists())
         }
 
     @Test fun removalNeedsConfirmationAndDeletesOnlyThatVoice() =
@@ -179,5 +294,153 @@ class PiperVoiceManagerTest {
             m.download(m.requestDownload(v.id)!!.approve())!!.join()
             val again = PiperVoiceManager(File(tmp.root, "piper"), backgroundScope, VoiceDataDownloader(server.open), listOf(v))
             assertEquals(PiperInstallState.Installed, again.states.value[v.id])
+        }
+
+    // --- shared dictionary partial (shared/cmudict.dict.part) -------------------------------------------------------
+
+    private val sharedPart get() = File(tmp.root, "piper/shared/cmudict.dict.part")
+    private val sharedDict get() = File(tmp.root, "piper/shared/cmudict.dict")
+
+    /** An unfinished dictionary download left by an earlier attempt. No lexicon yet, so every download needs it. */
+    private fun sharedPartialOnDisk() {
+        File(tmp.root, "piper/shared").mkdirs()
+        sharedPart.writeBytes(ByteArray(321) { 7 })
+    }
+
+    /** Serves slowly; completes `reached[id]` when voice `id` starts receiving bytes. */
+    private fun slowDownloader(reached: Map<String, CompletableDeferred<Unit>>): VoiceDataDownloader =
+        VoiceDataDownloader { url, from ->
+            val o = server.open(url, from)
+            val gate = reached.entries.firstOrNull { url.contains("/${it.key}/") }?.value
+            OpenedDownload(
+                object : java.io.InputStream() {
+                    override fun read() = o.stream.read()
+
+                    override fun read(
+                        b: ByteArray,
+                        off: Int,
+                        len: Int,
+                    ): Int {
+                        if (gate != null && !gate.isCompleted) gate.complete(Unit) else Thread.sleep(20)
+                        return o.stream.read(b, off, len.coerceAtMost(100))
+                    }
+                },
+                o.offset,
+            )
+        }
+
+    @Test fun cancelDeletesTheSharedPartialWhenNoOtherDownloadNeedsIt() =
+        runTest {
+            dictionaryServed()
+            sharedPartialOnDisk()
+            val a = fakeVoice(server, "a", model = ByteArray(50_000) { 1 })
+            val reached = mapOf("a" to CompletableDeferred<Unit>())
+            val m = PiperVoiceManager(File(tmp.root, "piper"), backgroundScope, slowDownloader(reached), listOf(a))
+            val request = m.requestDownload("a")!!
+            assertTrue("needs the dictionary", PiperVoiceCatalog.DICTIONARY in request.files)
+            val job = m.download(request.approve())!!
+            reached.getValue("a").await()
+            m.cancel("a")
+            job.join()
+            assertFalse("idle: the shared partial goes too", sharedPart.exists())
+            assertFalse(File(tmp.root, "piper/a").exists())
+        }
+
+    @Test fun sharedPartialIsKeptWhileAnotherDownloadIsActive() =
+        runTest {
+            dictionaryServed()
+            sharedPartialOnDisk()
+            val a = fakeVoice(server, "a", model = ByteArray(50_000) { 1 })
+            val b = fakeVoice(server, "b", model = ByteArray(50_000) { 2 })
+            val reached = mapOf("a" to CompletableDeferred<Unit>(), "b" to CompletableDeferred())
+            val m = PiperVoiceManager(File(tmp.root, "piper"), backgroundScope, slowDownloader(reached), listOf(a, b))
+            val jobA = m.download(m.requestDownload("a")!!.approve())!!
+            val jobB = m.download(m.requestDownload("b")!!.approve())!!
+            reached.getValue("a").await()
+            reached.getValue("b").await()
+
+            m.cancel("a")
+            jobA.join()
+            assertTrue("b is downloading and still needs it", sharedPart.exists())
+            assertFalse("a's own partial is gone", File(tmp.root, "piper/a").exists())
+
+            m.cancel("b")
+            jobB.join()
+            assertFalse("last download cancelled: now it goes", sharedPart.exists())
+        }
+
+    /** Runs coroutine steps only when the test says so, so a download can sit queued (launched, not started). */
+    private class ManualExecutor : Executor {
+        val queue = LinkedBlockingDeque<Runnable>()
+
+        override fun execute(command: Runnable) = queue.put(command)
+
+        fun runNext() = requireNotNull(queue.poll(5, TimeUnit.SECONDS)) { "a step was due" }.run()
+
+        fun awaitQueued(n: Int) {
+            val until = System.currentTimeMillis() + 5_000
+            while (queue.size < n) {
+                assertTrue("timed out waiting for $n queued steps", System.currentTimeMillis() < until)
+                Thread.sleep(5)
+            }
+        }
+    }
+
+    @Test fun sharedPartialIsKeptWhileAnotherDownloadIsQueued() {
+        dictionaryServed()
+        sharedPartialOnDisk()
+        val a = fakeVoice(server, "a", model = ByteArray(50_000) { 1 })
+        val b = fakeVoice(server, "b", model = ByteArray(50_000) { 2 })
+        val reached = mapOf("a" to CompletableDeferred<Unit>(), "b" to CompletableDeferred())
+        val exec = ManualExecutor()
+        val scope = CoroutineScope(SupervisorJob() + exec.asCoroutineDispatcher())
+        try {
+            val m = PiperVoiceManager(File(tmp.root, "piper"), scope, slowDownloader(reached), listOf(a, b))
+            val jobA = m.download(m.requestDownload("a")!!.approve())!!
+            exec.runNext() // a starts and hands the transfer to Dispatchers.IO
+            val start = System.currentTimeMillis()
+            while (!reached.getValue("a").isCompleted) {
+                assertTrue(System.currentTimeMillis() - start < 5_000)
+                Thread.sleep(5)
+            }
+            m.cancel("a")
+            exec.awaitQueued(1) // a's cancelled transfer is back, waiting to run its cleanup
+            val jobB = m.download(m.requestDownload("b")!!.approve())!! // queued behind it: launched, not started
+            exec.awaitQueued(2)
+            exec.runNext() // a's cleanup (it hops to IO, then queues its last step after b's start)
+            exec.awaitQueued(2)
+            assertFalse("b hasn't started", reached.getValue("b").isCompleted)
+            assertTrue(jobB.isActive)
+            assertTrue("b is queued and needs it", sharedPart.exists())
+            assertFalse(File(tmp.root, "piper/a").exists())
+            assertTrue(jobA.isActive || jobA.isCancelled)
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test fun completedDictionaryIsNeverDeleted() =
+        runTest {
+            dictionaryServed()
+            File(tmp.root, "piper/shared").mkdirs()
+            sharedDict.writeText("hello HH AH0 L OW1\n") // finished download, lexicon not built yet
+            val a = fakeVoice(server, "a", model = ByteArray(50_000) { 1 })
+            val b = fakeVoice(server, "b")
+            val reached = mapOf("a" to CompletableDeferred<Unit>())
+            val m = PiperVoiceManager(File(tmp.root, "piper"), backgroundScope, slowDownloader(reached), listOf(a, b))
+            val job = m.download(m.requestDownload("a")!!.approve())!!
+            reached.getValue("a").await()
+            m.cancel("a")
+            job.join()
+            assertTrue("Cancel keeps the finished dictionary", sharedDict.exists())
+
+            // Remove with another voice still on disk: only the partial would go, never the dictionary.
+            File(tmp.root, "piper/a").mkdirs()
+            File(tmp.root, "piper/a/model.onnx").writeBytes(ByteArray(3))
+            File(tmp.root, "piper/b").mkdirs()
+            sharedPart.writeBytes(ByteArray(5))
+            assertTrue(m.remove(m.requestRemoval("a")!!.confirm()))
+            assertTrue("Remove keeps the finished dictionary", sharedDict.exists())
+            assertFalse("Remove deletes the shared partial when nothing needs it", sharedPart.exists())
         }
 }

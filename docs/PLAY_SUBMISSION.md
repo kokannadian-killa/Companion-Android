@@ -1,6 +1,6 @@
 # PLAY_SUBMISSION.md: Play Console declarations and submission checklist
 
-Owner: Store/Policy. Status: draft for Ko (via Companion Lead). Grounded in `main` @ `63a0020` (PR #24 merged after #32). **Re-checked at `dd752be`:** the §0 permission, exact-alarm and Target SDK rows, §2, and the §5–§7 SDK items (merged release manifest rebuilt). §1.7 adds a cross-check with QA's draft overlay test plan (PR #54, not merged).
+Owner: Store/Policy. Status: draft for Ko (via Companion Lead). Grounded in `main` @ `63a0020` (PR #24 merged after #32). **Re-checked at `dd752be`:** the §0 permission, exact-alarm and Target SDK rows, §2, and the §5–§7 SDK items (merged release manifest rebuilt). **Re-checked at `13d319c`** (after the overlay PR #56, `6222ec6`): §0, §1 (no longer [FUTURE]; rewritten from the merged code, with the gaps against Lead's decisions marked **GAP**), §3 and §7 (the report flow from PR #40 is built). Merged `playRelease` and `directRelease` manifests rebuilt.
 Checked against public Play Console Help on 2026-10-29, about 20:40 UTC-6 (America/Edmonton).
 
 How to read this:
@@ -16,12 +16,13 @@ I built the **merged release manifest** (`./gradlew :app:processReleaseMainManif
 
 | Check | Result |
 |---|---|
-| **`specialUse` foreground service** | **Doesn't exist.** There's no `<service>` element, no `FOREGROUND_SERVICE*` permission and no `PROPERTY_SPECIAL_USE_FGS_SUBTYPE`. Library manifests don't add one either. The FGS declaration in §1 is **[FUTURE]**. |
-| Overlay (`SYSTEM_ALERT_WINDOW`) | **Not declared.** There's no overlay code: `OverlayVoice.kt` is a voice decorator, not a window. |
-| Permissions in the merged manifest | `POST_NOTIFICATIONS`, `SCHEDULE_EXACT_ALARM`, `RECEIVE_BOOT_COMPLETED`, `com.android.alarm.permission.SET_ALARM`, `INTERNET`, `RECORD_AUDIO`, and AndroidX's own `…DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. |
-| `USE_EXACT_ALARM` | **Not declared** (§2). Still true in the merged release manifest rebuilt at `dd752be`, which also has the same permission list as the row above. |
+| **`specialUse` foreground service** | **Exists since PR #56 (`6222ec6`).** `.app.overlay.OverlayService`, `exported="false"`, `foregroundServiceType="specialUse"`, `PROPERTY_SPECIAL_USE_FGS_SUBTYPE` = `floating_companion_overlay`, with `FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_SPECIAL_USE` (`app/src/main/AndroidManifest.xml`). It's the only FGS; there's **no `microphone` (or any other) FGS type**. The declaration in §1 is now due if the overlay ships. |
+| Overlay (`SYSTEM_ALERT_WINDOW`) | **Declared since PR #56.** Opt-in and off by default; the user grants "Display over other apps" on Android's own page (§1.4). It needs the Console's permission declaration only if Play asks; we found no Console form specific to `SYSTEM_ALERT_WINDOW` **[CONSOLE?]**. |
+| Flavors | **`play` (default) and `direct`** (`app/build.gradle.kts`). Today they differ only in name: both set `OVERLAY_ENABLED = true`, and the merged `playRelease` and `directRelease` manifests were identical. Upload `playRelease` (`bundlePlayRelease`). Since `feature/overlay-followups`, `directRelease` is disabled (`androidComponents.beforeVariants`), so `playRelease` is the only release variant. |
+| Permissions in the merged manifest | Rebuilt at `13d319c` (`:app:processPlayReleaseMainManifest`): `POST_NOTIFICATIONS`, `SCHEDULE_EXACT_ALARM`, `RECEIVE_BOOT_COMPLETED`, `com.android.alarm.permission.SET_ALARM`, `INTERNET`, `RECORD_AUDIO`, `SYSTEM_ALERT_WINDOW`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE`, and AndroidX's own `…DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. |
+| `USE_EXACT_ALARM` | **Not declared** (§2). Still true in the merged `playRelease` manifest rebuilt at `13d319c` (the only match is a comment). |
 | When notifications and exact alarms are asked | Since PR #43 (`b8eefea`): skippable onboarding pages, **Allow** on the chat card when a reminder needs them, and `PermissionsActivity` (`ActivityPermissionRequester`; PRIVACY.md A.6). |
-| Report button (AI policy) | **Not built.** Settings › "Safety & reports" shows a stub: "Reporting a reply from the chat is coming soon." (`SettingsScreen.kt`). It's **required before any public release** (§3). |
+| Report button (AI policy) | **Built (PR #40, `c81c9b4`).** Long-press or ⋮ on a finished AI reply › **Report this reply** (`app/.../report/ReportableBubble.kt`, `BubbleMenu.kt`); reports are saved in app-private `filesDir/reports` and only leave the phone if the user taps **Send to developer…**, which opens their own email app (`ReportSender.kt`, `ACTION_SENDTO`). Settings › **Safety & reports** lists, sends and deletes them (`ReportUi.kt`). See §3. |
 | Chat model | Still `EchoLlmBackend` (`ChatSession.kt`). |
 | Trial and paywall | Wired into `:app` (feature/licensing-wiring): enforced in release, off in debug (§6). Release has **no working store yet**: Unlock and Restore report "store unavailable" until Play Billing is added. |
 | **Target SDK** | ✅ **`targetSdk = 36`, `compileSdk = 36`** (`app/build.gradle.kts`; PR #47, `071faa1`). Every library module's `compileSdk` and the root lint `targetSdk` (`build.gradle.kts`) are 36 too, and the merged release manifest at `dd752be` has `targetSdkVersion="36"`. This meets *"Starting August 31, 2026: New apps and app updates must target Android 16 (API level 36) or higher to be submitted to Google Play"* ([PC/11926878](https://support.google.com/googleplay/android-developer/answer/11926878?hl=en)). |
@@ -29,9 +30,9 @@ I built the **merged release manifest** (`./gradlew :app:processReleaseMainManif
 
 ---
 
-## 1. `specialUse` foreground service for Maya's overlay **[FUTURE]**
+## 1. `specialUse` foreground service for Maya's overlay
 
-**Today:** no FGS exists (§0). Everything below is the planned declaration for the opt-in walking overlay ([STORE.md §1.4](STORE.md), decision 2). If Ko picks the in-app-only fallback instead, skip this section.
+**On `main` since PR #56 (`6222ec6`; re-checked at `13d319c`).** §1.2–§1.6 now describe the merged code: `app/src/main/kotlin/com/kokannadian/companion/app/overlay/` (`OverlayService`, `OverlayController`, `OverlayToggleCard`, `OverlayCopy`, `OverlayPrefs`) and `res/values/strings_overlay.xml`. Lead's decisions (from Lead, not Ko) are labelled; where the code doesn't match them yet it says **GAP**. Whether to ship the overlay at all is still §7 item 5; if Ko picks the in-app-only fallback ([STORE.md §1.4](STORE.md)), skip this section and turn the overlay off in `play`.
 
 ### 1.1 Rules it has to meet
 
@@ -47,7 +48,7 @@ I built the **merged release manifest** (`./gradlew :app:processReleaseMainManif
 - **Manifest property.** `specialUse` needs `FOREGROUND_SERVICE_SPECIAL_USE` and a `<property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" …/>` inside the `<service>`. *"These values … are reviewed when you submit your app in the Google Play Console"* ([FGS types](https://developer.android.com/develop/background-work/services/fgs/service-types)).
 - **Review friction.** An overlay that stays on all the time is the weakest fit for "runs only as long as necessary"; expect friction ([STORE.md §1.1](STORE.md)).
 
-### 1.2 Manifest (planned, for a future `:overlay` module or `:app`)
+### 1.2 Manifest (on `main`)
 
 ```xml
 <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
@@ -55,61 +56,71 @@ I built the **merged release manifest** (`./gradlew :app:processReleaseMainManif
 <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
 <service
-    android:name=".overlay.MayaOverlayService"
+    android:name=".app.overlay.OverlayService"
     android:exported="false"
     android:foregroundServiceType="specialUse">
     <property
         android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-        android:value="Opt-in on-screen companion: keeps the user's animated character in a small, draggable overlay window (SYSTEM_ALERT_WINDOW) over other apps while the user has turned it on. Started only by the user from in-app settings; shows an ongoing notification with a Hide action; stops as soon as the user hides the character." />
+        android:value="floating_companion_overlay" />
 </service>
 ```
 
-- The `FOREGROUND_SERVICE` line follows the base-permission example in [Declare foreground services](https://developer.android.com/develop/background-work/services/fgs/declare).
-- The overlay has no microphone. Push-to-talk stays inside the app, so we don't need the `microphone` FGS type or `while-in-use` rules here. Adding voice to the overlay later would need its own FGS type and declaration **[DECISION, later]**.
+- Copied from `app/src/main/AndroidManifest.xml` and confirmed in the merged `playRelease` manifest (§0). `OverlayService` passes `FOREGROUND_SERVICE_TYPE_SPECIAL_USE` to `startForeground` on API 34+ and returns `START_NOT_STICKY`.
+- The subtype is a short tag, not a sentence. The full explanation goes in the Console text (§1.3).
+- **The overlay has no microphone.** Re-checked at `d7fe5ad` and on `feature/overlay-followups`: the overlay service never opens the mic. The only `<service>` is `OverlayService` with `foregroundServiceType="specialUse"`; the merged release manifest has `FOREGROUND_SERVICE` + `FOREGROUND_SERVICE_SPECIAL_USE` and **no `FOREGROUND_SERVICE_MICROPHONE` and no `microphone` type** (`scripts/check-permissions.sh` now enforces `specialUse` only). `RECORD_AUDIO` (from `voice`) is used only by in-app screens.
+- **Lead's decision on push-to-talk (from Lead, not Ko):** the overlay service never records audio. Long-pressing Maya opens the app's own push-to-talk screen, so the mic is only used from a foreground activity, and `specialUse` is the only FGS type needed.
+  - **PR #55 merged** (`0b5abda`; `main` `d7fe5ad`). It adds `app/.../overlay/voice/PushToTalkActivity.kt` (not exported, `singleTop`, own task, intent action `com.kokannadian.companion.action.PUSH_TO_TALK`). The mic opens only while the user holds its button and the screen is visible: `onStop()` calls `session.cancel()` ("recording only while this screen is visible"); press = listen, release = send, drag off = cancel (`PushToTalkSession`). Mic permission is asked there. `voice/.../PushToTalkService.kt`, `MicForeground.kt`, `OverlayVoiceSession` and `OverlayVoiceInstaller` are marked UNUSED, aren't declared or called, and wait for Ko's yes to delete.
+  - **Wired on `feature/overlay-followups`:** a long-press (450 ms, no approval card pending) always starts `OverlayHooks.ACTION_PUSH_TO_TALK` with `setPackage(own package)` and `FLAG_ACTIVITY_NEW_TASK`, which resolves to `PushToTalkActivity`; `OverlayHooks.voice`, if set, only gets start/end/cancel for mood and UI. If nothing resolved she would say "Voice chat isn't ready yet". Previously (on `d7fe5ad`) the long-press did nothing.
+  - **Fixed (copy):** the card now says *"She never listens from the home screen. Long-press her to open voice chat in the app."* Previously the toggle card's `OverlayCopy.EXPLAIN` said *"{companion} never reads what's on your screen and only listens while you hold her down to talk"*.
 
-### 1.3 Console declaration text **[FUTURE]** **[CONSOLE?]**
+### 1.3 Console declaration text **[CONSOLE?]**
 
 Field labels are paraphrased from [PC/13392821](https://support.google.com/googleplay/android-developer/answer/13392821?hl=en); the live form may word them differently.
 
 - **Foreground service type:** Special use.
-- **Use case:** none of the pre-set use cases fits, so enter it manually: *"On-screen companion overlay (user-enabled)"*.
+- **Use case:** none of the pre-set use cases fits, so enter it manually: *"Floating companion overlay (user-enabled)"*.
 - **Description of the functionality:**
-  > {{app_name}} is an AI companion app. Users can optionally turn on "Show Maya on screen", which displays their animated companion character in a small, draggable bubble over other apps (display-over-other-apps permission, granted by the user in system settings). The foreground service keeps that overlay window alive while the user is in other apps. It starts only when the user turns the feature on inside the app. While it runs, an ongoing notification ("Maya is on your screen") offers Open and Hide. It stops immediately when the user taps Hide, drags Maya onto the close target, turns the setting off, or revokes the overlay permission. It doesn't record audio, read the screen, or act inside other apps.
+  > {{app_name}} is an AI companion app. Users can optionally turn on "Show {{companion}} on your home screen" (off by default). That displays their animated companion character in a small window over other apps that they can tap to chat, drag, or drop on a × to stop. It uses the display-over-other-apps permission, which the user grants on Android's own settings page. The foreground service keeps that window alive while the user is in other apps. It starts only from the app while the user is using it, never at boot, and the system doesn't restart it. While it runs, an ongoing low-priority notification offers Hide (or Show) and Stop, and tapping it opens the chat. Hide removes the character but leaves the service and notification running; Stop, the character's own Stop menu item, dropping it on the ×, or turning the setting off ends the service. The character is hidden while the screen is off or locked and while the app's chat is open; nothing is drawn while hidden, animation is capped at 12 fps (6 in Battery Saver) and no wakelock is held. The service doesn't record audio, read the screen, or act inside other apps.
 - **User impact if deferred:**
-  > The companion doesn't appear on screen until the service starts. Nothing is lost; the user just doesn't see Maya yet.
+  > The companion doesn't appear until the service starts. Nothing is lost; the user just doesn't see the character yet.
 - **User impact if interrupted:**
-  > The companion disappears from the screen mid-use. The overlay is the feature itself, so the user loses it until they reopen the app and turn it back on. No data is lost.
+  > The companion disappears mid-use. The overlay is the feature itself, so the user loses it until they open the app again, which brings it back if the setting is still on. No data is lost.
 - **Video link:** the unlisted YouTube URL from §1.6.
 
 ### 1.4 What triggers it
 
-1. Settings › **Show Maya on screen** (off by default). The user turns it on.
-2. An in-app explainer appears, with the copy below. Tapping **Continue** opens the system "Display over other apps" page (`Settings.ACTION_MANAGE_OVERLAY_PERMISSION`). This follows Play's guidance to *"Direct users to the system settings page for approval of special permissions (for example, SYSTEM_ALERT_WINDOW)"* ([STORE.md §1.1](STORE.md)).
-
-   > "Maya can stay on your screen while you use other apps. She sits in a small bubble you can drag anywhere. Android will ask you to allow 'Display over other apps'. You can hide her any time from the bubble or the notification."
-3. The user returns with the permission granted. The app calls `startForegroundService` **while it is in the foreground** (no start from boot, from a background broadcast or from an alarm), and Maya appears.
-4. **No auto-start after a reboot.** The user reopens the app to bring her back. This keeps every start user-initiated.
+1. **The switch.** "Show {companion} on your home screen" (`OverlayCopy.TOGGLE_LABEL`, `OverlayToggleCard`), off by default (`OverlayPrefs`, SharedPreferences `overlay`, key `enabled_v1`). It appears in two places:
+   - an onboarding page, "Want me on your home screen?" (`OverlayCopy.PAGE_TITLE`; shown when `BuildConfig.OVERLAY_ENABLED`), and
+   - the Permissions section of `PermissionsActivity`.
+   - **Fixed:** Settings › **Permissions** opens `PermissionsActivity`. Previously: it wasn't on the in-app Settings screen, and `PermissionsActivity` had no in-app entry point ([PRIVACY.md](PRIVACY.md) Part C item 11, handed to Actions). After onboarding, the only way back to the switch is Android's App info › app settings **[UNVERIFIED on a device]**.
+2. **The explanation is on the card**, under the switch; there's no separate dialog or Continue button. It reads *"Android calls this "Display over other apps". On the next screen, find {app}, turn it on, then come back. …"* plus *"After a restart she stays off the home screen until you open {app} again."* (`OverlayCopy.EXPLAIN`, `NOTE_REBOOT`; see the copy GAP in §1.2).
+3. **Permission.** Turning the switch on without the permission opens `Settings.ACTION_MANAGE_OVERLAY_PERMISSION` for this package (`OverlayController.setEnabled`). This follows Play's guidance to *"Direct users to the system settings page for approval of special permissions (for example, SYSTEM_ALERT_WINDOW)"* ([STORE.md §1.1](STORE.md)).
+4. **Start.** Back in the app, `OverlayController.onResume` re-checks `Settings.canDrawOverlays`, saves the choice and starts the service from the foreground UI. If the permission is missing the service stops itself at once.
+5. **No start at boot.** There's no boot receiver for the overlay. `MainActivity` calls `OverlayController.onAppOpened()`, which starts the service whenever the app is opened with the switch on and the permission granted.
 
 ### 1.5 Notification and how the user stops it
 
-- **Channel:** "Maya on screen", low importance, silent, no badge.
+- **Channel:** `maya_overlay`, named "On your home screen", low importance, no badge. The notification is ongoing, silent, `CATEGORY_SERVICE`, shown immediately (`OverlayService`, `strings_overlay.xml`).
 - **Notification:**
-  - Title "Maya is on your screen".
-  - Text "Tap to open chat. Hide to put her away."
-  - Actions **Open** and **Hide**.
-  - Tapping the body opens the chat.
-- **Ways to stop it.** Each one stops the service (`stopSelf`) and removes the window:
-  1. **Hide** in the notification.
-  2. Long-press Maya, then **Hide**.
-  3. Drag Maya onto the ✕ target at the bottom of the screen.
-  4. Turn off Settings › Show Maya on screen.
-  5. Revoke "Display over other apps" in system settings. The service checks `Settings.canDrawOverlays` and stops.
-  6. The system Task Manager's Stop button (Android 13+). Handle it as described in [Handle user-initiated stopping](https://developer.android.com/develop/background-work/services/fgs/handle-user-stopping).
-- **Dismissed notification.** On Android 14+, users can dismiss ongoing FGS notifications ([Android 14 behaviour changes](https://developer.android.com/about/versions/14/behavior-changes-all)). Maya stays visible on screen, so the service stays user-perceptible. The other stop paths still work.
+  - Title "{companion} is on your home screen".
+  - Text "Tap to chat. Hide or stop her any time." When hidden: title "{companion} is hidden", text "{companion} is hidden but still running. Tap Show to bring her back or Stop to end."
+  - Actions **Hide** (or **Show** when hidden) and **Stop**. Tapping the body opens the chat (`MainActivity`).
+- **Hide keeps the service; only Stop ends it.** This matches Lead's decision (from Lead, not Ko). `ACTION_HIDE` removes Maya's window and stops drawing, but the service and notification stay, and the notification switches to Show. Double-tap Maya › **Hide** does the same.
+  - **Fixed (copy):** the hidden notification now says she is hidden *and still running* (above).
+- **Ways to stop it** (each calls `stopSelf` and removes the windows):
+  1. **Stop** in the notification.
+  2. Double-tap Maya › **Stop {companion}**.
+  3. Drag Maya onto the × target ("Drop here to stop").
+  4. Turn the switch off (`OverlayController.setEnabled(false)`).
+  5. Revoke "Display over other apps": the app turns the switch off and stops the service the next time it resumes; the service also stops if it starts without the permission. It doesn't watch for a revoke while running **[UNVERIFIED on a device]** what Android does to the window then.
+  6. The system Task Manager's Stop button (Android 13+): not handled specially; `START_NOT_STICKY` means no restart **[UNVERIFIED on a device]**. See [Handle user-initiated stopping](https://developer.android.com/develop/background-work/services/fgs/handle-user-stopping).
+  - **Fixed (Lead's decision):** paths 1–3 also turn the switch off and save it (`OverlayService.switchOff`), so she stays off until the user turns her back on.
+- **Pauses.** She's hidden and nothing is drawn while the screen is off, while locked, or while the app's chat is in front. Drawing is capped at 12 fps, 6 fps with no walking in Battery Saver, and there are no wakelocks (`OverlayService`, `OverlayRunPolicy`).
+- **Dismissed notification.** On Android 14+, users can dismiss ongoing FGS notifications ([Android 14 behaviour changes](https://developer.android.com/about/versions/14/behavior-changes-all)). Maya stays visible, so the service stays user-perceptible. The other stop paths still work.
 
-### 1.6 Demo video **[FUTURE]**: requirements and shot list
+### 1.6 Demo video: requirements and shot list
 
-> QA's draft overlay test plan (PR #54, not merged) has its own video order, tied to its test steps. The two differ; see §1.7 before recording.
+> The shot list follows the merged code (§1.4–§1.5). QA's draft overlay test plan (PR #54, still open) maps a similar order to its test steps; see §1.7.
 
 **What Play says about the video:**
 - **Content.** The video *"should demonstrate the steps the user needs to take in your app in order to trigger the feature"* ([PC/13392821](https://support.google.com/googleplay/android-developer/answer/13392821?hl=en)).
@@ -128,35 +139,34 @@ Field labels are paraphrased from [PC/13392821](https://support.google.com/googl
 
 | Time | On screen | Caption / narration |
 |---|---|---|
-| 0:00–0:03 | The app opens on the chat screen with Maya idle | "Maya on screen is optional and off by default." |
-| 0:03–0:07 | Tap **Settings** (top of the chat screen), then scroll to **Show Maya on screen** (off) | "The user turns it on in Settings." |
-| 0:07–0:11 | Toggle on; the in-app explainer appears; tap **Continue** | "We explain what it does before asking." |
-| 0:11–0:16 | System "Display over other apps" page: allow it, then press Back | "Android's own setting grants the overlay permission." |
-| 0:16–0:19 | Back in the app, Maya's bubble appears; the status bar shows the notification icon | "The service starts only now, from the user's action." |
-| 0:19–0:24 | Press Home, then open the Clock app; Maya waves in her bubble over it; drag her to a corner | "She stays visible over other apps. That's the feature the service keeps running." |
-| 0:24–0:27 | Tap Maya; the chat opens | "Tapping her opens the chat." |
-| 0:27–0:31 | Press Home and pull down the notification shade: "Maya is on your screen" with **Open / Hide** | "An ongoing notification shows it's running." |
-| 0:31–0:34 | Tap **Hide**; Maya disappears and the notification goes away | "Hide stops the service immediately." |
-| 0:34–0:38 | Reopen the app, long-press Maya, then **Hide**; alternatively drag her to ✕ | "She can also be hidden from the bubble or turned off in Settings." |
+| 0:00–0:04 | Fresh install, `playRelease` candidate. Go through onboarding to "Want me on your home screen?"; the switch is **Off** | "Showing her on the home screen is optional and off by default." |
+| 0:04–0:08 | Turn the switch on; Android's "Display over other apps" page opens | "Android's own setting grants the overlay permission." |
+| 0:08–0:12 | Allow the app, press Back; the card says "On"; the notification icon appears | "The service starts only now, from the user's action." |
+| 0:12–0:18 | Finish onboarding, press Home, open the Clock app; Maya walks along the bottom over it; drag her | "She stays visible over other apps. That's what the service keeps running." |
+| 0:18–0:21 | Tap Maya; the chat opens and she's hidden while it's open | "Tapping her opens the chat." |
+| 0:21–0:25 | Press Home, pull down the shade: "Maya is on your home screen" with **Hide** and **Stop** | "An ongoing notification shows it's running." |
+| 0:25–0:29 | Tap **Hide**: Maya disappears; the notification stays, now "{companion} is hidden but still running…" with **Show** and **Stop** | "Hide only puts her away; the service is still running." |
+| 0:29–0:32 | Tap **Stop**: Maya and the notification are gone | "Stop ends the service." |
+| 0:32–0:40 | Reopen the app (she returns because the switch is still on), press Home, double-tap her › **Stop Maya**; or drag her onto the × | "She can also be stopped from her own menu or by dropping her on the ×." |
 
-### 1.7 Cross-check with QA's draft overlay test plan (PR #54, **not merged**)
+### 1.7 Settled against the merged code (was: cross-check with QA's draft, PR #54)
 
-QA's `docs/qa/overlay-test-plan.md` (PR #54, open on 2026-10-29, branch `feature/qa-overlay-test-plan` @ `a2e5383`) has a "Play `specialUse` evidence" part: a video order and justification points. It follows `docs/OVERLAY-ACTIONS.md` on the unmerged branch `feature/overlay-and-approvals`, not §1.2–§1.6 here. **None of it is on `main`, and `main` has no overlay code (§0).** The table only lists where the drafts disagree; it doesn't make either one fact.
+Earlier this section listed where this doc and QA's draft test plan (PR #54, `docs/qa/overlay-test-plan.md`, still **open** at `a2e5383`) disagreed. With PR #56 merged, the code decides. QA's draft isn't on `main`, so it's only cited, not treated as fact.
 
-| Topic | This doc (§1.2–§1.6) | QA draft (PR #54) |
-|---|---|---|
-| In-app switch | "Show Maya on screen" | "Show Maya over other apps" |
-| Explainer buttons | **Continue** | **Turn on** / **Not now** |
-| Notification actions | **Open**, **Hide** | **Hide**/**Show**, **Stop** |
-| What Hide does | Stops the service | Only hides Maya; **Stop** (notification, long-press › **Stop Maya**, drag to ✕) stops it |
-| Service and subtype | `.overlay.MayaOverlayService`; a one-sentence `PROPERTY_SPECIAL_USE_FGS_SUBTYPE` | `OverlayService`; subtype `floating_companion_overlay` |
-| Extra justification | None | `START_NOT_STICKY`; drawing pauses with the screen off; no wakelock; Battery saver stops the walking; battery numbers from its steps O38–O40 |
-| Push-to-talk from the overlay | Not in the overlay; push-to-talk stays in the app, so no `microphone` FGS type (§1.2, **[DECISION, later]**) | "In scope (Lead decision on #54)" per the draft, with an "open the app" fallback; it leaves open whether a `microphone` FGS type and a second declaration are needed. That decision isn't in any merged doc, so it's **[UNVERIFIED]** here. If it holds, §1.2 and §1.3 need a second FGS type and declaration |
-| Video | 10 shots, about 38 s; ends with Hide | 8 beats, 30–40 s, each mapped to a test step (O3–O29); ends with Stop plus a second stop path |
+| Topic | On `main` (`13d319c`) | Old §1 draft | QA draft (PR #54) |
+|---|---|---|---|
+| In-app switch | "Show {companion} on your home screen", on an onboarding page and in `PermissionsActivity` (§1.4) | Differs ("Show Maya on screen", in Settings) | Differs ("Show Maya over other apps") |
+| Explainer | Text on the card; the switch opens the system page directly | Differs (dialog with **Continue**) | Differs (**Turn on** / **Not now**) |
+| Notification actions | **Hide**/**Show**, **Stop** | Differs (Open/Hide) | Matches |
+| What Hide does | Hides her; the service keeps running; only Stop ends it (Lead's decision) | Differs (Hide stopped it) | Matches |
+| Her menu | **Double-tap**: Open chat, Hide, Stop {companion} | Differs (long-press) | Differs (long-press › Stop Maya) |
+| Service and subtype | `.app.overlay.OverlayService`, `floating_companion_overlay` | Differs | Matches |
+| Extra justification | `START_NOT_STICKY`, no boot start, no wakelock, 12/6 fps, hidden while screen off/locked/chat open | None | Matches; battery figures (its O38–O40) need a device run |
+| Push-to-talk | None in the overlay. Long-press opens the app's push-to-talk screen (`PushToTalkActivity`, PR #55; launched via `ACTION_PUSH_TO_TALK` on `feature/overlay-followups`, records only while visible and held); `specialUse` is the only FGS type | Matches the decision ("no microphone") | Differs ("in scope", open on a `microphone` type) |
+| After Stop | Stays off: Stop turns the switch off and saves it (`feature/overlay-followups`, §1.5) | Not covered | Not covered **[UNVERIFIED]** |
+| Video | §1.6 (rewritten, about 40 s, ends with Stop plus a second stop path) | Ended with Hide | Same shape (8 beats, 30–40 s) |
 
-QA's plan flags the naming difference itself (its open question 1) and says the video and declaration should use whatever ships.
-
-**When the overlay PR merges:** rewrite §1.2–§1.6 to match the merged code (names, actions, Hide vs Stop, subtype), and use QA's plan as the rehearsal and evidence for each shot, if PR #54 has merged by then. Until then nothing in §1 gets filed.
+Before filing: run QA's steps on a device (once PR #54 merges) as the evidence for each shot, and close the GAPs in §1.2 and §1.5 or accept them.
 
 ---
 
@@ -192,21 +202,21 @@ QA's plan flags the naming difference itself (its open question 1) and says the 
 
 | Requirement | Our answer | Status |
 |---|---|---|
-| Prevent restricted content | PG-13 [CONTENT_POLICY.md](CONTENT_POLICY.md), persona deflections, the `:chat` safety filter (`KeywordReplySafety`) and the PG-13 test suites (`chat/src/test/.../pg13/`) | Partly built; the real model isn't wired yet (§0) |
-| In-app report, without leaving the app | Long-press or ⋮ on any AI reply, then **Report this reply**; also Settings › Safety & reports ([REPORTING.md §4–5](REPORTING.md)) | **Not built.** The Settings entry is a stub. **Blocks public release.** |
+| Prevent restricted content | PG-13 [CONTENT_POLICY.md](CONTENT_POLICY.md), persona deflections, the `:chat` safety filter (`KeywordReplySafety`) and the PG-13 test suites (`chat/src/test/.../pg13/`) | Partly built (re-checked at `be2f783`): `KeywordReplySafety`, plus PR #59's `SelfHarmOutputFilter` and `AiHonesty`, review every reply in `ChatController.runTurn`, and none can be switched off. They're keyword-based, and the real model isn't wired yet (§0; [LISTING.md §1.1](LISTING.md)). Crisis handling, the AI notices and the age screen: STORE.md §6.3a |
+| In-app report, without leaving the app | Long-press or ⋮ on any AI reply, then **Report this reply**; also Settings › Safety & reports ([REPORTING.md §4–5](REPORTING.md)) | **Built** (PR #40, `c81c9b4`; §0). Re-check it on the release candidate before filing |
 | Use reports to inform filtering | The triage loop in [REPORTING.md §7](REPORTING.md) | Process only |
 | Whether "report to developers" can be a user-sent email | [REPORTING.md §1 and §10](REPORTING.md) | **[UNVERIFIED reading]** |
 
 **Console AI question.** We found no public Help page for an App content question about AI behaviour. Follow [REPORTING.md §10.2](REPORTING.md), step 1 **[CONSOLE?]**.
 
-### 3.2 Reviewer access instructions **[FUTURE until the report flow and model ship]**
+### 3.2 Reviewer access instructions **[FUTURE until the model ships]**
 
 - **Section name.** The Help page now calls this section **"Sign-in details"** (*Policy and programs › App content*). The older name was "App access" **[CONSOLE?]**.
 - **What it's for.** It's for restricted parts of the app: *"If your entire app or parts of your app are restricted based on login credentials, sign in details, memberships, location, or other forms of authentication, you must provide all required details"* ([PC/9859455](https://support.google.com/googleplay/android-developer/answer/9859455)).
 - **What we answer.** The app has no login. Even so, use the **"Any other instructions"** field for the report path, the model download and the trial **[DECISION: see note]**.
 
-> No account or login. On first launch, complete the short onboarding (Next … "Let's chat", or Skip). The app then downloads its on-device language model once (about 1.1 GB, Wi-Fi recommended). After that, chat works offline.
-> To report AI content: in the chat, long-press any reply from Maya (or tap the ⋮ icon on the reply) and choose "Report this reply". Pick a reason and tap Save. Saved reports are under Settings (top of the chat screen) › Safety & reports, where they can also be sent to us by email.
+> No account or login. On first launch, enter a birth year at least 18 years ago on the age screen, tap "I understand" on the notice screen, then complete the short onboarding (Next … "Let's chat", or Skip). An under-18 answer locks the app until its storage is cleared (Android Settings › Apps › Storage › Clear storage). The app then downloads its on-device language model once (about 1.1 GB, Wi-Fi recommended). After that, chat works offline.
+> To report AI content: in the chat, long-press any reply from Maya (or tap the ⋮ icon on the reply) and choose "Report this reply". Pick a reason and tap "Save report". Saved reports are under Settings (top of the chat screen) › Safety & reports, where they can also be sent to us by email.
 > All features are available during the free trial (3 days or 50 messages); after that, a one-time purchase unlocks the app.
 
 **Note [DECISION].** A reviewer who passes 50 messages hits the paywall.
@@ -237,7 +247,8 @@ The full draft answers and reasoning are in [LISTING.md §2](LISTING.md). In sho
 - **Digital purchases:** **Yes** with the one-time unlock ([STORE.md](STORE.md), decision 7).
 - **AI:** disclose AI-generated text if asked.
 - **Expected result:** roughly Teen / PEGI 12 **[UNVERIFIED; IARC calculates it]**.
-- **Target audience** is a separate form: 13+ only.
+- **Target audience** is a separate form. **Ko's decision (2026-10-29): 13+**, i.e. tick "Ages 13-15", "Ages 16-17" and "Ages 18 and over" ([Target audience, answer/9867159](https://support.google.com/googleplay/android-developer/answer/9867159)). No under-13 group, so Play's Families policy doesn't apply; **Restrict Minor Access** is only offered when 18+ is the only group, so it isn't available with this answer **[CONSOLE?]**. **[KO]**
+  - **CONFLICT (open, for Lead and Persona):** Ko's answer is **13+** (his own words, 2026-10-29: "Keep the Play target audience at 13+."). The app's age gate from PR #59 (`chat/.../compliance/AgeGate.kt`, `app/.../safety/SafetyScreens.kt` `UnderAgeScreen`, `ComplianceCopy.UNDER_AGE_TITLE` "This app is for ages 18 and over") **locks out everyone under 18**, so Play's target audience and the in-app gate disagree: a 13–17-year-old could install from Play and then be locked out. Lead and Persona need to decide whether the gate moves to 13 (a code change) or Ko changes his answer. Lead's earlier advice was 18+ (STORE.md §6.7); that was Lead's, not Ko's, and Lead is confirming with Ko. Until that's settled, the docs that still say 18+ are listed in STORE.md §6.7a.
 - **Answer for the worst plausible AI output** ([REPORTING.md §10.2](REPORTING.md), step 2).
 
 ---
@@ -263,10 +274,10 @@ The full draft answers and reasoning are in [LISTING.md §2](LISTING.md). In sho
 6. **[DECISION]** Ko picks the final name, then sets the **final `applicationId`**, which is permanent ([PC/9859152](https://support.google.com/googleplay/android-developer/answer/9859152?hl=en)).
 7. **Code:**
    - ~~Target **API 36**~~ ✅ **Done (code):** PR #47 (`071faa1`), §0.
-   - Wire the real model, the report flow ([REPORTING.md](REPORTING.md)) and real Play Billing for the paywall (§6).
+   - Wire the real model and real Play Billing for the paywall (§6). ~~The report flow~~ ✅ **Done (code):** PR #40 (`c81c9b4`), §0.
    - Add the real Play Billing gateway with product `full_unlock`.
    - ~~Add the privacy-policy link inside the app~~ ✅ **Done (code):** Settings › Privacy policy (`feature/privacy-link`). It's hidden until the release is built with `-PprivacyPolicyUrl=https://…` (https only). **Pending: the real URL** ([LISTING.md §3](LISTING.md)).
-8. **[KO] Create an upload key** with Android Studio or `keytool` and keep it off the repo and off this box. For new apps, the app is *"automatically enrolled"* in Play App Signing with Google-generated keys; the upload key must be RSA 2048-bit or more ([PC/9842756](https://support.google.com/googleplay/android-developer/answer/9842756?hl=en)). Build a signed release **AAB** (`bundleRelease`).
+8. **[KO] Create an upload key** with Android Studio or `keytool` and keep it off the repo and off this box. For new apps, the app is *"automatically enrolled"* in Play App Signing with Google-generated keys; the upload key must be RSA 2048-bit or more ([PC/9842756](https://support.google.com/googleplay/android-developer/answer/9842756?hl=en)). Build a signed release **AAB** (`bundlePlayRelease`; since PR #56 plain `bundleRelease` builds both the `play` and `direct` flavors).
 
 ### C. Create the app
 
@@ -320,7 +331,7 @@ GitHub pre-release APKs and Play internal or closed test builds shouldn't stop t
 |---|---|---|---|
 | `assembleDebug` (default) | `false` | always `Unlocked` (`AlwaysUnlockedEntitlementRepository`) | `FakeBillingGateway` (debug source set) |
 | `assembleDebug -PenforceLicensing=true` | `true` | real trial (`TrialEntitlementRepository`, DataStore) | `FakeBillingGateway`: try the paywall and a fake purchase with no money involved |
-| `assembleRelease` / `bundleRelease` (default) | `true` | real trial | `UnavailableBillingGateway`: Unlock and Restore show "store unavailable" (TODO: Play Billing) |
+| `assemblePlayRelease` / `bundlePlayRelease` (default) | `true` | real trial | `UnavailableBillingGateway`: Unlock and Restore show "store unavailable" (TODO: Play Billing) |
 | `assembleRelease -PforceUnlocked=true` | `false` (`FORCE_UNLOCKED = true`) | always `Unlocked` | `UnavailableBillingGateway` |
 
 - **Tester APKs:** build release with `-PforceUnlocked=true`. **Production AABs must be built without it.** Guarded: `app/build.gradle.kts` fails any `bundle*Release` task when `-PforceUnlocked=true` ("Refusing to build an app bundle with -PforceUnlocked=true…"); `assembleRelease -PforceUnlocked=true` still works.
@@ -335,9 +346,9 @@ GitHub pre-release APKs and Play internal or closed test builds shouldn't stop t
 
 0. ⛔ **HARD GATE (code):** no production release until the real Play Billing gateway replaces `UnavailableBillingGateway` (§6, §5 before step 25).
 1. ~~**Code:** target API 36 before any upload (§0).~~ ✅ Done in PR #47 (`071faa1`).
-2. **Code:** build the report flow; it blocks release (§3).
+2. ~~**Code:** build the report flow; it blocks release (§3).~~ ✅ Done in PR #40 (`c81c9b4`); re-test it on the release candidate.
 3. **[DECISION]** Final name and `applicationId` before the first upload (§5.6).
 4. **[DECISION]** Personal or organization account. With personal, the address is shown for a paid app (§5.1).
-5. **[DECISION]** Whether to ship the overlay. If yes, file §1 and record the §1.6 video.
+5. **[DECISION]** Whether to ship the overlay (it's on `main` since PR #56, in both flavors). If yes, close or accept the §1 GAPs, file §1 and record the §1.6 video; if no, set `OVERLAY_ENABLED` false and remove the service in `play`.
 6. **[DECISION]** Reviewer access past the trial (§3.2) and unlocking tester builds (§6).
 7. **[KO]** Confirm commercial rights for the GenerateImage art (§3.3).

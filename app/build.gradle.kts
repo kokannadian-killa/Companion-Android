@@ -109,6 +109,9 @@ android {
     // downloads only its own ABI's libraries, so -PallAbis costs Play users nothing extra.
     bundle {
         abi { enableSplit = true }
+        // The crisis card follows the language of the message that triggered it (values-fr), whatever the device
+        // language, so every language's strings must ship to every device (STORE.md §6.3 R10/R11).
+        language { enableSplit = false }
     }
 
     buildTypes {
@@ -205,6 +208,8 @@ tasks.withType<Test>().configureEach {
 
 // Unit tests run once, on the play flavor: the flavors differ only in BuildConfig today, so running the same app tests
 // for direct too would only double `./gradlew test` (and verify.sh) time. direct still compiles in assembleDebug.
+// Release: only playRelease exists. directRelease is disabled until direct actually differs from play (its own
+// OVERLAY_ENABLED, manifest or dependencies); re-enable it here then. So assembleRelease/bundleRelease build play only.
 androidComponents {
     beforeVariants(selector().withFlavor("distribution" to "direct")) { variant ->
         // AGP 9: the builder is a plain VariantBuilder here; host (unit) tests are switched off via HasHostTestsBuilder.
@@ -212,6 +217,9 @@ androidComponents {
             ?.hostTests
             ?.get(com.android.build.api.variant.HostTestBuilder.UNIT_TEST_TYPE)
             ?.enable = false
+    }
+    beforeVariants(selector().withFlavor("distribution" to "direct").withBuildType("release")) { variant ->
+        variant.enable = false
     }
 }
 
@@ -238,6 +246,7 @@ dependencies {
     debugImplementation(libs.compose.ui.tooling)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.org.json) // real org.json for the Reminders & Notes ViewModel test (android.jar has stubs)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
 
