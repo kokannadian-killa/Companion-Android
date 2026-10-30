@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.material3.Surface
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -222,6 +223,9 @@ class PushToTalkPanelUiTest {
             .getOrNull(SemanticsActions.OnClick)
             ?.label
 
+    private fun liveRegion(node: SemanticsNodeInteraction): LiveRegionMode? =
+        node.fetchSemanticsNode().config.getOrNull(SemanticsProperties.LiveRegion)
+
     @Test fun idleShowsTheTitleTheAiLabelAndALabelledHoldButton() {
         val s = show()
         assertEquals(PushToTalkState.IDLE, s.state.value)
@@ -248,6 +252,8 @@ class PushToTalkPanelUiTest {
         assertEquals(PushToTalkState.LISTENING, s.state.value)
         assertTrue("mic open only while held", recognizer.open)
         hold().assertTextEquals(PushToTalkSession.LISTENING).assertAccessibleButton()
+        assertEquals("a double tap now sends", PushToTalkSession.STOP_AND_SEND, clickLabel(hold()))
+        assertEquals("the partial transcript isn't announced into the open mic", null, liveRegion(compose.onNodeWithTag(PTT_STATUS_TAG)))
         // The status line under the title says it too (no partial transcript yet).
         compose.onAllNodesWithText(PushToTalkSession.LISTENING).assertCountEquals(2)
         assertTrue("nothing sent while still held", sent.isEmpty())
@@ -258,7 +264,9 @@ class PushToTalkPanelUiTest {
         compose.onNodeWithText(reply("how was your day")).assertIsDisplayed()
         assertEquals(listOf(reply("how was your day")), speaker.spoken)
         hold().assertTextEquals(PushToTalkSession.HOLD_TO_TALK)
+        assertEquals(PushToTalkSession.HOLD_TO_TALK, clickLabel(hold()))
         compose.onNodeWithText(PushToTalkSession.LISTENING).assertDoesNotExist()
+        assertEquals("the reply is read by the voice, not announced twice", null, liveRegion(compose.onNodeWithTag(PTT_STATUS_TAG)))
     }
 
     @Test fun talkBackDoubleTapStartsListeningAndASecondOneSends() {
@@ -267,6 +275,8 @@ class PushToTalkPanelUiTest {
         compose.waitForIdle()
         assertEquals(PushToTalkState.LISTENING, s.state.value)
         hold().assertTextEquals(PushToTalkSession.LISTENING)
+        // TalkBack says "Double-tap to stop and send", not "to hold to talk", since that's what the tap does now.
+        assertEquals(PushToTalkSession.STOP_AND_SEND, clickLabel(hold()))
         hold().performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
         assertEquals(listOf("how was your day"), sent)
@@ -288,6 +298,7 @@ class PushToTalkPanelUiTest {
         compose.onNodeWithText(text(R.string.model_ready_title, NAME)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.model_loading)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.model_ready_held, NAME)).assertIsDisplayed()
+        assertEquals("TalkBack announces the held line", LiveRegionMode.Polite, liveRegion(compose.onNodeWithTag(PTT_HELD_TAG)))
         compose.onNodeWithText(PushToTalkSession.MODEL_NOT_READY).assertDoesNotExist()
         compose.onNodeWithTag("ptt-model-retry").assertDoesNotExist() // loading: nothing to retry
         compose.onNodeWithText(PushToTalkSession.OPEN_CHAT).assertAccessibleButton().performClick()
@@ -348,6 +359,19 @@ class PushToTalkPanelUiTest {
         compose.onNodeWithText(first).assertDoesNotExist()
         assertEquals("the first reply isn't resumed", listOf(first, second), speaker.spoken)
         assertEquals(2, recognizer.listens)
+    }
+
+    @Test fun aNoticeIsAnnouncedByTalkBackAndTheButtonGoesBackToHoldToTalk() {
+        decision = SendGate.Decision.PAYWALL
+        val s = show()
+        pressHold()
+        letGo()
+        assertEquals(PushToTalkState.IDLE, s.state.value)
+        val status = compose.onNodeWithTag(PTT_STATUS_TAG)
+        status.assertTextEquals(PushToTalkSession.PAYWALL)
+        assertEquals(LiveRegionMode.Polite, liveRegion(status))
+        assertEquals(PushToTalkSession.HOLD_TO_TALK, clickLabel(hold()))
+        assertTrue("a notice is never spoken by the voice", speaker.spoken.isEmpty())
     }
 
     @Test fun everyClickableControlOnThePanelIsAtLeast48dp() {
