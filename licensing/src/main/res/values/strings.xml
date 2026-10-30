@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Paywall copy. {{app_name}} is a placeholder until Ko picks the name (docs/LISTING.md); keep the tone calm and factual. -->
+<!-- Paywall copy. Keep the tone calm and factual. No unresolved {{placeholders}}: ReleaseCopyCheckTest fails on them. -->
 <resources>
-  <string name="paywall_title">Unlock {{app_name}}</string>
+  <!-- %1$s = the app name: the installed launcher label, i.e. :app's @string/app_name (paywallTitle()). -->
+  <string name="paywall_title">Unlock %1$s</string>
   <string name="paywall_body">Your trial includes every feature. The full unlock is a one-time purchase, not a subscription.</string>
   <plurals name="paywall_trial_days_left">
     <item quantity="one">%1$d day left in your trial</item>
@@ -17,7 +18,7 @@
   <!-- %1$s = the price exactly as the store formats it. -->
   <string name="paywall_unlock_button">Unlock for %1$s</string>
   <!-- Shown until the store returns the real price. -->
-  <string name="paywall_price_placeholder">{{price}}</string>
+  <string name="paywall_price_placeholder">…</string>
   <string name="paywall_restore_button">Restore purchase</string>
   <string name="paywall_not_now">Not now</string>
   <string name="paywall_store_unavailable">The store isn\'t available right now. Please try again later.</string>
