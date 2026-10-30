@@ -17,10 +17,27 @@ class FakeStoreBillingClient : StoreBillingClient {
     var launches = 0
     val acknowledged = mutableListOf<String>()
     private var listener: (StoreCode, List<StorePurchase>) -> Unit = { _, _ -> }
+    private var connectionListener: (StoreCode) -> Unit = {}
+
+    /** Each owned-purchase query (for tests that count store round trips). */
+    var queries = 0
 
     override suspend fun connect(): StoreCode {
         connects++
-        return (connectResults.removeFirstOrNull() ?: StoreCode.OK).also { isReady = it == StoreCode.OK }
+        return (connectResults.removeFirstOrNull() ?: StoreCode.OK).also {
+            isReady = it == StoreCode.OK
+            connectionListener(it) // like onBillingSetupFinished, after isReady is updated
+        }
+    }
+
+    override fun setConnectionListener(listener: (StoreCode) -> Unit) {
+        connectionListener = listener
+    }
+
+    /** The service dropped and Play reconnected it on its own: what a later onBillingSetupFinished(OK) delivers. */
+    fun reconnect() {
+        isReady = true
+        connectionListener(StoreCode.OK)
     }
 
     override suspend fun queryProduct(productId: String) = product
@@ -35,11 +52,16 @@ class FakeStoreBillingClient : StoreBillingClient {
     }
 
     override suspend fun queryPurchases(): PurchasesQuery {
+        queries++
         if (queryCode == StoreCode.SERVICE_DISCONNECTED) isReady = false
         return PurchasesQuery(queryCode, if (queryCode == StoreCode.OK) owned.toList() else emptyList())
     }
 
+    /** Every acknowledgePurchase call, successful or not. */
+    var ackCalls = 0
+
     override suspend fun acknowledge(token: String): StoreCode {
+        ackCalls++
         val code = ackResults.removeFirstOrNull() ?: StoreCode.OK
         if (code == StoreCode.OK) {
             acknowledged += token
