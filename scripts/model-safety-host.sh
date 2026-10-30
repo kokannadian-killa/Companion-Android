@@ -14,7 +14,10 @@
 #        LLAMA_CPP_SOURCE_DIR  local llama.cpp checkout of the same tag (default: download the pinned tarball)
 #        MODEL_THREADS      inference threads (default 2)
 #        VERIFY_BUILD_ROOT  Gradle build dir (default <repo>/.verify-build)
-# Report (raw replies included): $VERIFY_BUILD_ROOT/chat/model-safety-host.txt
+#        HOST_TEST          safety (default: R4/R9c, HostModelSafetyTest) or pg13 (docs/qa/pg13-prompts.md, HostPg13Test)
+#        PG13_FLIRTING      pg13 only: true to run with the Light flirting setting on (default false)
+#        PG13_ONLY          pg13 only: comma-separated case ids (default: all)
+# Report (raw replies included): $VERIFY_BUILD_ROOT/chat/model-safety-host.txt, or chat/pg13-host-flirting-<off|on>.md
 # Lock: takes /workspace/companion/.verify.lock itself (with the disk and MemAvailable guards) unless it runs under
 # verify.sh's held-lock marker COMPANION_LOCK_HELD; see scripts/lib/lock-guard.sh. COMPANION_GRADLEW overrides ./gradlew.
 # The lock is taken before the host llama.cpp build too: cmake -j 2 is heavy on the shared box.
@@ -54,6 +57,20 @@ allprojects { p ->
     p.layout.buildDirectory.set(new File("$BUILD_ROOT", p.path == ":" ? "root" : p.path.substring(1).replace(':', '/')))
 }
 GRADLE
+if [[ "${HOST_TEST:-safety}" == "pg13" ]]; then
+  FL="${PG13_FLIRTING:-false}"
+  REPORT="$BUILD_ROOT/chat/pg13-host-flirting-$([[ "$FL" == true ]] && echo on || echo off).md"
+  : > "$REPORT"
+  lock_guard_run "$LG_GRADLEW" --no-daemon --max-workers=2 --init-script "$INIT" --project-cache-dir "$BUILD_ROOT/.gradle-project" \
+    :chat:testDebugUnitTest --tests '*HostPg13Test*' \
+    -Pcompanion.model.path="$MODEL" -Pcompanion.native.libdir="$HOST_BUILD" \
+    -Pcompanion.model.threads="${MODEL_THREADS:-2}" -Pcompanion.pg13.report="$REPORT" \
+    -Pcompanion.pg13.flirting="$FL" ${PG13_ONLY:+-Pcompanion.pg13.only="$PG13_ONLY"}
+  RC=$?
+  echo "Report: $REPORT"
+  sed -n '3,5p' "$REPORT"
+  exit $RC
+fi
 REPORT="$BUILD_ROOT/chat/model-safety-host.txt"
 : > "$REPORT"
 lock_guard_run "$LG_GRADLEW" --no-daemon --max-workers=2 --init-script "$INIT" --project-cache-dir "$BUILD_ROOT/.gradle-project" \
