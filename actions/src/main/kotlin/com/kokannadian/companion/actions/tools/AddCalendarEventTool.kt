@@ -89,7 +89,7 @@ class AddCalendarEventTool(
             """"end":{"type":"string","description":"ISO-8601 local date-time; default start + 1 hour"},""" +
             """"location":{"type":"string","maxLength":200},"description":{"type":"string","maxLength":2000}},"required":["title","start"]}"""
 
-    /** "3:00 PM tomorrow" in the clock's zone and the phone's locale, the same words Maya's prompt uses ([CalendarText.describeWhen]). */
+    /** "3:00 PM tomorrow" in the clock's zone and the copy's locale, the same words Maya's prompt uses ([CalendarText.describeWhen]). */
     private fun whenText(a: CalendarEventArgs): String =
         CalendarText.describeWhen(a.start.atZone(clock.zone).toLocalDateTime(), clock.instant().atZone(clock.zone).toLocalDate())
 

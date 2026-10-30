@@ -102,7 +102,7 @@ Retiré de la fiche le 2026-10-30, comme en anglais (LISTING.md §1.4a, avec les
 - « Votre compagnon se souvient de la conversation » et « L'historique… vous pouvez l'effacer en tout temps » : aucun historique n'est enregistré.
 - « Demandez simplement, dans vos propres mots » : seules les formulations reconnues par `IntentParser` fonctionnent.
 - « deux femmes et deux hommes… Chacun a de petites cornes… » et « Chaque personnage animé » : seule Maya a ses dessins.
-- « Le contenu reste de niveau PG-13 » : aucun contenu n'est encore généré.
+- « Le contenu reste de niveau PG-13 » : ~~aucun contenu n'est encore généré.~~ **Mis à jour à `925b3ff` :** la version de publication génère des réponses depuis #126, mais la série de cas PG-13 n'a pas été testée sur un appareil avec le modèle **[NON VÉRIFIÉ sur un appareil]** (LISTING.md §2) ; le filtre par mots-clés n'est qu'un plancher.
 - **Corrigé (c'était faux) :** « Maintenez le bouton de parole enfoncé… » ; dans la conversation, c'est **Mic** puis **Done**. Le maintien du bouton existe seulement sur l'écran de parole ouvert depuis l'écran d'accueil.
 
 ## Comptage
