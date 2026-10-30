@@ -74,6 +74,7 @@ class LicenceNoticesTest {
         val native =
             listOf("onnxruntime", "eigen", "eigen-onnxruntime", "kaldi-native-fbank", "kaldi-decoder", "openfst", "simple-sentencepiece")
                 .plus(listOf("nlohmann-json", "utf8proc", "hclust-cpp", "libsherpa-onnx-jni.so", "llama.cpp"))
+                .plus(listOf("libc++_shared.so", "libomp.so")) // NDK runtimes that libcompanion_llama.so needs (readelf NEEDED)
                 .map { "native:$it" }
         assertEquals(emptyList<String>(), missing(native))
         val eigen = notices.single { it.id == "eigen" }

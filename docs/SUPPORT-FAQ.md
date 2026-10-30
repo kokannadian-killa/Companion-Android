@@ -23,6 +23,21 @@ It needs a 64-bit phone: the app is built for 64-bit phones only.
      chat/build.gradle.kts llama.cpp 64-bit only (docs/BUILD-ABIS.md). Onboarding pages:
      app/.../onboarding/OnboardingContent.kt, OnboardingScreen.kt; age question: docs/SAFETY.md "Age". -->
 
+### Why does my companion need a download before it can chat?
+
+Your companion's replies come from an AI chat model that runs on your device, so your chats aren't sent to a server to get a reply. The model is a one-time download of about 1.1 GB from Hugging Face. It starts only when you tap **Download** on the card in the chat, and Wi-Fi is recommended (on mobile data, the card warns you first). Until it's done, your companion can't reply to messages. If the download stops, it picks up where it left off. After that, chatting works without an internet connection.
+
+If your copy shows a "Test build" notice, it has no AI model: its replies are a placeholder.
+
+<!-- Sources (re-checked at a760f76): release builds always have the on-device model (chat/build.gradle.kts:10-14,
+     :30-38). Card: app/.../chat/ModelSetupCard.kt:97-122, app/src/main/res/values/strings_model.xml:7-14 (size,
+     "from Hugging Face", Wi-Fi recommended, mobile-data warning); download only from the tap
+     (app/.../chat/ChatViewModel.kt:166-168; chat/.../llm/ModelSetup.kt:24, :90-99); size chat/.../llm/ModelCatalog.kt:29;
+     resume ModelDownloader.kt:33-43, ModelSetup.kt:76-77, strings_model.xml:18-20; held until loaded
+     chat/.../llm/ChatReadiness.kt:21-22, app/.../chat/ChatSubmitPolicy.kt:16-21 (crisis messages still get the crisis card); replies on
+     the phone: ChatSession.kt:175-178, chat/src/main/cpp/llama_bridge.cpp:6 (docs/DATA_SAFETY.md §5). "Test build":
+     ComplianceCopy.kt:19 PLACEHOLDER_NOTICE (debug builds without the native model, docs/TEST_APK.md). -->
+
 ## Permissions
 
 ### Which permissions does the app ask for, and why?
@@ -36,7 +51,7 @@ It needs a 64-bit phone: the app is built for 64-bit phones only.
 | Microphone | Only to hear you when you talk instead of typing. | The first time you tap **Mic** in the chat (or press the talk button after long-pressing your companion on the home screen), or tap **Allow microphone** in **Settings › Voice**. |
 | Run at startup | After your phone restarts, the app re-sets the reminders saved on your phone, because Android clears them on restart. | Nothing to approve. |
 | Set alarms | Lets the app ask your clock app to set an alarm or timer for you. | Nothing to approve; you still approve each alarm or timer in the app. |
-| Internet | Only to download optional voices when you ask. The app never sends your chats over the internet. Buying the full version goes through Google Play, and links you tap open in the Play Store or your browser. If you turn on online speech recognition (off by default), your phone's speech service may send what you say to its provider. | Nothing to approve. |
+| Internet | Only to download the chat model and optional voices when you ask. The app never sends your chats over the internet. Buying the full version goes through Google Play, and links you tap open in the Play Store or your browser. If you turn on online speech recognition (off by default), your phone's speech service may send what you say to its provider. | Nothing to approve. |
 
 You can change any of these later in Android **Settings › Apps › {{app_name}}**, or in the app under **Settings › Permissions**. If you say no, typing and chatting still work.
 
@@ -46,8 +61,8 @@ You can change any of these later in Android **Settings › Apps › {{app_name}
      RECEIVE_BOOT_COMPLETED, com.android.alarm.permission.SET_ALARM; USE_EXACT_ALARM deliberately not declared);
      voice/src/main/AndroidManifest.xml (RECORD_AUDIO); chat/src/main/AndroidManifest.xml (INTERNET, "needed ONLY by
      ModelDownloader"; the Piper voice downloads also use it, docs/PRIVACY.md Part B §2 and §5).
-     Internet: the AI model download is not wired in the current build (PRIVACY.md §2 [FUTURE]), so only voices are
-     mentioned. Billing, links and online recognition aren't the app's own connections: docs/LISTING.md §2 "Every network use".
+     Internet: the chat model download (release builds, only after the user taps Download; docs/DATA_SAFETY.md §5,
+     re-checked at a760f76) and voices. The INTERNET comment's "when it's wired up" is out of date since #126. Billing, links and online recognition aren't the app's own connections: docs/LISTING.md §2 "Every network use".
      Notification/exact-alarm copy: app/.../permissions/PermissionCopy.kt; ask-once on first reminder:
      actions/.../tools/SetReminderTool.kt:182. Mic: ChatScreen.kt MicButton (NEEDS_PERMISSION -> permission request,
      granting starts listening), VoiceController.kt:186-197, PushToTalkSession/PushToTalkActivity,
@@ -195,7 +210,8 @@ On your phone only. Your messages aren't sent to us or to any AI server. In this
   - **Reminders and notes:** **Settings › Reminders & Notes**, then **Cancel** a reminder or **Delete** a note (you confirm each one).
   - **Saved reports:** **Settings › Safety & reports**, then **Delete** or **Delete all reports**. Saved reports are also deleted automatically after 90 days.
   - **Downloaded voices:** **Settings › Voice › Remove**.
-- **Everything at once:** Android **Settings › Apps › {{app_name}} › Storage › Clear storage**. This deletes all the app's data, including settings, reminders, notes, reports, downloaded voices and your age answer.
+  - **The chat model:** there's no separate remove button yet; use **Clear storage** or uninstall (below).
+- **Everything at once:** Android **Settings › Apps › {{app_name}} › Storage › Clear storage**. This deletes all the app's data, including settings, reminders, notes, reports, downloaded voices, the chat model and your age answer.
 - **Uninstall** the app. Android deletes all of its data. The app is left out of cloud backups and device-to-device transfers, so nothing comes back if you reinstall.
 
 Alarms and timers you set, and calendar events you filled in and saved, live in your clock and calendar apps; delete them there. Reports you emailed to us: write to {{contact_email}} to have them deleted. Your purchase stays with your Google account.
