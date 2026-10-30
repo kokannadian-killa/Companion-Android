@@ -49,7 +49,9 @@ Reports: `<build dir>/app/reports/androidTests/connected/`. Paste the pass/fail 
 APKs / other stores). They differ only in BuildConfig today: `OVERLAY_ENABLED` (the opt-in home-screen overlay) is
 true in both. Task names carry the flavor (`assemblePlayDebug`, `lintPlayDebug`, `testPlayDebugUnitTest`);
 `assembleDebug` builds both APKs (`app/outputs/apk/play/debug/app-play-debug.apk`, `…/direct/debug/…`). App unit tests
-run on `play` only (`direct` variants have unit tests disabled in app/build.gradle.kts). verify.sh, the permissions
+run on `play` only (`direct` variants have unit tests disabled in app/build.gradle.kts). Only `playRelease` exists:
+`directRelease` is disabled in `androidComponents.beforeVariants` until `direct` actually differs, so
+`assembleRelease`/`bundleRelease` build play only. verify.sh, the permissions
 gate and release-apk.sh use the play debug APK / merged manifest.
 
 ## Packaging a test APK

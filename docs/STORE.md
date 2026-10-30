@@ -58,10 +58,10 @@ No store reviews these permissions, but Android itself still adds friction:
    - She runs in a `specialUse` FGS with a persistent notification offering **Hide**/**Show** and **Stop**. **Hide keeps the service running; only Stop ends it** (Lead's decision, from Lead, not Ko).
    - File the FGS declaration and video ([PLAY_SUBMISSION.md §1](PLAY_SUBMISSION.md)). As a fallback if Play rejects `specialUse`, Maya lives in the app and sends notifications, with no permanent overlay.
    - **On `main` since PR #56 (`6222ec6`; re-checked at `13d319c`):** built this way (`app/.../app/overlay/`; subtype `floating_companion_overlay`; never started at boot; `START_NOT_STICKY`). Hide matches the decision: `ACTION_HIDE` keeps the service and notification; Stop, the menu's Stop and the × call `stopSelf`. Gaps ([PLAY_SUBMISSION.md §1.2, §1.4, §1.5](PLAY_SUBMISSION.md)):
-     - the hidden notification says "Hidden for now. Tap Show to bring her back." under the title "{companion} is on your home screen", not that she's still running;
-     - Stop doesn't turn the switch off, so she comes back the next time the app is opened;
-     - after onboarding the switch is only in `PermissionsActivity`, which has no in-app entry point (handed to Actions);
-     - long-press does nothing yet; Lead's decision is that it opens the app's push-to-talk screen (the overlay never records), but the card copy says she "only listens while you hold her down to talk".
+     - **Fixed on `feature/overlay-followups`:** the hidden notification says "{companion} is hidden but still running. Tap Show to bring her back or Stop to end." with **Show** and **Stop**;
+     - **Fixed:** Stop (notification, menu, ×) turns the switch off and saves it, so she stays off until the user turns her back on;
+     - **Fixed:** Settings › Permissions opens `PermissionsActivity`, which has the switch;
+     - **Fixed:** a long-press always opens the app's push-to-talk activity (`OverlayHooks.ACTION_PUSH_TO_TALK`, Companion Voice's screen; "Voice chat isn't ready yet" until it ships), and the card says "She never listens from the home screen. Long-press her to open voice chat in the app."
 2. **Actions are intents, not accessibility:**
    - `set_alarm`/`start_timer` → `AlarmClock`
    - `add_calendar_event` → `CalendarContract` insert intent

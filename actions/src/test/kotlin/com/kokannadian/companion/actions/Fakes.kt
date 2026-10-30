@@ -164,6 +164,8 @@ class InMemoryNoteStore : NoteStore {
     }
 
     override fun all() = notes.toList()
+
+    override fun remove(id: String): Note? = notes.firstOrNull { it.id == id }?.also { notes.remove(it) }
 }
 
 /** A full graph of fakes, as ActionsGraph.get(context) builds with real Android pieces. */
