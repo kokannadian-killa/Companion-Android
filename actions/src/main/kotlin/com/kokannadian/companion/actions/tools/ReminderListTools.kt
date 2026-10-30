@@ -10,6 +10,7 @@ import com.kokannadian.companion.actions.internal.summaryOr
 import com.kokannadian.companion.actions.reminders.Reminder
 import com.kokannadian.companion.actions.reminders.ReminderEngine
 import com.kokannadian.companion.actions.reminders.ReminderTime
+import com.kokannadian.companion.core.tools.ApprovalBinding
 import com.kokannadian.companion.core.tools.CompanionTool
 import com.kokannadian.companion.core.tools.ToolNames
 import com.kokannadian.companion.core.tools.ToolResult
@@ -64,6 +65,11 @@ class ListRemindersTool(
  * cancel_reminder: by `id` (from list_reminders / set_reminder data), or by matching `text` (case-insensitive
  * substring) and/or `at` (same minute). Needs Allow; the card names the reminder. Cancels the alarm and removes the
  * stored reminder. Zero or several matches change nothing and come back as not_found / ambiguous.
+ *
+ * The match is resolved *before* the approval card exists ([bindForApproval]): the request is bound to that one
+ * reminder's `{"id":...}`, the card shows its text and time, and Allow cancels exactly that id. If it went off or was
+ * removed in the meantime, the run fails cleanly with not_found. No match / several matches / bad args are answered
+ * straight away, without a card.
  */
 class CancelReminderTool(
     private val engine: ReminderEngine,
@@ -120,6 +126,28 @@ class CancelReminderTool(
         }
     }
 
+    override fun bindForApproval(argsJson: String): ApprovalBinding =
+        try {
+            when (val m = resolve(argsJson)) {
+                is Match.One -> ApprovalBinding.Bind(JSONObject().put("id", m.reminder.id).toString())
+                else -> ApprovalBinding.Reject(noUniqueMatch(m))
+            }
+        } catch (e: InvalidArgsException) {
+            ApprovalBinding.Reject(Results.invalidArgs(e))
+        } catch (e: RuntimeException) {
+            ApprovalBinding.Bind(argsJson) // store trouble: let the approved run report it
+        }
+
+    private fun noUniqueMatch(m: Match): ToolResult =
+        when (m) {
+            is Match.Many ->
+                Results.error(
+                    "ambiguous",
+                    "A few reminders match: ${m.candidates.joinToString("; ") { engine.describe(it) }}. Which one?",
+                ) { put("candidates", JSONArray(m.candidates.map { it.toJson(engine.clock.zone) })) }
+            else -> Results.error("not_found", "I couldn't find that reminder. It may have already gone off.")
+        }
+
     override fun approvalSummary(argsJson: String): String =
         summaryOr("cancel a reminder") {
             when (val m = resolve(argsJson)) {
@@ -142,12 +170,7 @@ class CancelReminderTool(
                 return Results.error("internal", "I couldn't read your reminders.", e.message)
             }
         return when (match) {
-            Match.None -> Results.error("not_found", "I couldn't find that reminder. It may have already gone off.")
-            is Match.Many ->
-                Results.error(
-                    "ambiguous",
-                    "A few reminders match: ${match.candidates.joinToString("; ") { engine.describe(it) }}. Which one?",
-                ) { put("candidates", JSONArray(match.candidates.map { it.toJson(engine.clock.zone) })) }
+            Match.None, is Match.Many -> noUniqueMatch(match)
             is Match.One -> {
                 val r = match.reminder
                 val described = engine.describe(r)

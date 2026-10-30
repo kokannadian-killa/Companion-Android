@@ -124,7 +124,7 @@ Before this section, open the app once after installing. A freshly installed app
 |---|---|---|
 | 5.7.1 | Set a reminder 5 min out. Settings → Apps → Companion → **Force stop**. | Android **clears all of the app's alarms** by design (`dumpsys alarm` shows none). |
 | 5.7.2 | Don't open the app. Wait past the time. | No notification. That's expected from the OS, not a Fail. |
-| 5.7.3 | **[KNOWN]** Open the app again before or after the time. | **Current behavior (#21):** opening the app does **not** re-arm stored reminders. They come back only after a reboot or app update, because the next-open check only reschedules when exact-alarm access changed. **Desired:** re-armed on open, with past-due ones fired. Record what you see: Pass if re-armed, Fail if not. |
+| 5.7.3 | Open the app again, once **before** the time (separate run) and once **after** it. | Opening the app starts a new process, which re-arms every stored reminder (`ActionsStartup`, #hardening). Before the time: it fires on time (`dumpsys alarm` shows it again). After the time: it fires **once**, about 5 s after opening. Fail if it never fires. |
 
 ## 6. Notification and exact-alarm permission flows [WIRING]
 
@@ -166,7 +166,7 @@ Defaults on a fresh install (targetSdk 35):
 
 | # | Do | Expect |
 |---|---|---|
-| 6.3 | With access **off** (after 6.2.3), set reminders 5 min and 2 h out. Record actual fire times. | Both fire. Note the lateness: Android may deliver an inexact alarm up to about 1 h late (more in Doze). **[KNOWN]** The message says "may be a few minutes late"; Fail it if the real delay is much larger. |
+| 6.3 | With access **off** (after 6.2.3), set reminders 5 min and 2 h out. Record actual fire times. | Both fire. Note the lateness: Android may deliver an inexact alarm up to about 1 h late (more in Doze). The message says it "may be up to about an hour late"; Fail it if the real delay is larger than ~1 h. |
 | 6.4 | Calendar | No calendar permission is requested at all (insert intent). Pass if no calendar prompt ever appears. |
 | 6.5 | No clock app (Clock disabled), ask for an alarm. | "I couldn't find a clock app…" (`unavailable`). No crash. |
 
@@ -195,7 +195,7 @@ state-changing tool (`set_reminder`, `set_alarm`, `start_timer`, `create_note`, 
 |---|---|---|
 | 9.1 | Ask for each gated tool in turn. | A card shows what will happen in plain words, with your own text and time (e.g. `set a reminder "stretch" in 2 minutes`) before anything happens. `dumpsys alarm` and Clock are unchanged until you answer. |
 | 9.2 | Tap **Allow** (or type "yes" while **that** card is shown). | It runs **once**. Double-tapping Allow quickly still creates one reminder, alarm or note. The result matches the card. |
-| 9.3 | Ask again and tap **Deny** (or type something else, which dismisses the card). | Nothing is created. A later "yes" doesn't revive it. |
+| 9.3 | Ask again and tap **Not now** (or type something else, which dismisses the card). | Nothing is created. A later "yes" doesn't revive it. |
 | 9.4 | Ask again. Wait **2 min 10 s** without answering. | **[KNOWN]** (#27 review): the card may still be on screen (no timer yet). Tap **Allow**: nothing is created, and she says "I didn't hear back in time, so I didn't …". Pass if nothing runs. Note whether the card cleared by itself. |
 | 9.5 | Ask again, rotate the phone and press Home, then come back within 2 min. | The card is still there and works once. Repeat, but swipe the app away before answering: on reopen there's no card, and nothing ever runs. |
 | 9.6 | "What reminders do I have?" / "What notes do I have?" | Answered directly, with no card (read-only). |

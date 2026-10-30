@@ -127,7 +127,9 @@ class ExactAlarmAccessTest {
         w.t.store.upsert(reminder("a", -5))
         assertTrue(RescheduleBroadcast.handle(RescheduleBroadcast.ACTION_BOOT_COMPLETED, w.engine, w.graph.exactAccess))
         assertEquals(listOf("a" to true), sch.calls)
-        assertFalse(RescheduleBroadcast.handle("android.intent.action.TIME_SET", w.engine, w.graph.exactAccess))
+        // TIME_SET / TIMEZONE_CHANGED now re-arm too (hardening); unrelated actions are still ignored.
+        assertTrue(RescheduleBroadcast.handle("android.intent.action.TIME_SET", w.engine, w.graph.exactAccess))
+        assertFalse(RescheduleBroadcast.handle("android.intent.action.SCREEN_ON", w.engine, w.graph.exactAccess))
         assertFalse(RescheduleBroadcast.handle(null, w.engine, w.graph.exactAccess))
     }
 }

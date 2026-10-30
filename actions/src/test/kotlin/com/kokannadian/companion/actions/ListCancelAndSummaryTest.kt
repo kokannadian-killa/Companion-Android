@@ -216,4 +216,50 @@ class ListCancelAndSummaryTest {
             assertEquals("cancel a reminder", t.approvalSummary("{}"))
             assertEquals("cancel your reminder \"dentist\"", t.approvalSummary("""{"text":"dentist"}"""))
         }
+
+    // ---- cancel_reminder: resolved before the card, bound to the id ----
+
+    @Test fun cancelCardIsBoundToTheResolvedId() =
+        runBlocking {
+            addReminder("r1", "call mom", 240)
+            val reg = ToolRegistry(g.graph.tools)
+            val req = reg.dispatch(ToolNames.CANCEL_REMINDER, """{"text":"mom"}""").approvalRequest!!
+            assertEquals("r1", req.argsJson.json().getString("id"))
+            assertEquals("cancel your reminder \"call mom\" at 6:00 PM today", req.summary)
+            // A second "call mom" added after the card appeared must not make Allow cancel the wrong one (or none).
+            addReminder("r2", "call mom", 300)
+            val done = reg.dispatch(ToolNames.CANCEL_REMINDER, """{"text":"mom"}""", reg.approve(req.id))
+            assertTrue(done.message, done.ok)
+            assertEquals(listOf("r2"), g.store.all().map { it.id })
+        }
+
+    @Test fun cancelFailsCleanlyIfTheBoundReminderIsGone() =
+        runBlocking {
+            addReminder("r1", "call mom", 240)
+            val reg = ToolRegistry(g.graph.tools)
+            val req = reg.dispatch(ToolNames.CANCEL_REMINDER, """{"text":"mom"}""").approvalRequest!!
+            g.engine.cancel("r1") // went off / removed while the card was up
+            addReminder("r3", "call mom later", 360) // a different match now exists; it must not be touched
+            val done = reg.dispatch(ToolNames.CANCEL_REMINDER, """{"text":"mom"}""", reg.approve(req.id))
+            assertFalse(done.ok)
+            assertEquals("not_found", error(done))
+            assertEquals(listOf("r3"), g.store.all().map { it.id })
+        }
+
+    @Test fun cancelWithNoOrSeveralMatchesAnswersWithoutACard() =
+        runBlocking {
+            addReminder("r1", "call mom", 240)
+            addReminder("r2", "call mom", 300)
+            val reg = ToolRegistry(g.graph.tools)
+            val none = reg.dispatch(ToolNames.CANCEL_REMINDER, """{"text":"dentist"}""")
+            assertNull(none.approvalRequest)
+            assertEquals("not_found", error(none))
+            val many = reg.dispatch(ToolNames.CANCEL_REMINDER, """{"text":"call mom"}""")
+            assertNull(many.approvalRequest)
+            assertEquals("ambiguous", error(many))
+            val bad = reg.dispatch(ToolNames.CANCEL_REMINDER, "{}")
+            assertNull(bad.approvalRequest)
+            assertEquals("invalid_args", error(bad))
+            assertEquals(2, g.store.all().size)
+        }
 }
