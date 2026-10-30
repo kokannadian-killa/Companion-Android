@@ -2,6 +2,11 @@ package com.kokannadian.companion.app.overlay.voice
 
 import android.app.Application
 import android.os.Looper
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.ProcessLifecycleOwner
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import androidx.test.core.app.ApplicationProvider
 import com.kokannadian.companion.app.chat.ChatSession
 import com.kokannadian.companion.app.chat.ChatViewModel
@@ -98,6 +103,7 @@ class VoiceK19ChatSessionTest {
     private val speaker = FakeSpeaker()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val held = mutableListOf<String>()
+    private val viewModels = ViewModelStore()
     private val session get() = ChatSession.get(app)
 
     @Before fun setUp() {
@@ -106,6 +112,14 @@ class VoiceK19ChatSessionTest {
             c.getDeclaredField("instance").apply { isAccessible = true }.set(null, null)
         }
         ChatSession.nativeOverrideForTests = true
+        // ChatSession's init adds its ON_START observer before `resume` is set; built while the process is already
+        // STARTED (left so by an earlier Robolectric test), that observer fires at once and hits a null `resume`.
+        // Build it stopped, then put the process back as it was.
+        val life = ProcessLifecycleOwner.get().lifecycle as LifecycleRegistry
+        val wasStarted = life.currentState.isAtLeast(Lifecycle.State.STARTED)
+        if (wasStarted) life.handleLifecycleEvent(Lifecycle.Event.ON_STOP)
+        session.controller // build it now
+        if (wasStarted) life.handleLifecycleEvent(Lifecycle.Event.ON_START)
         SafetyPrefs.get(app).apply {
             ageConfirmedAdult = true
             confirmedOn = "2026-10-29"
@@ -116,21 +130,34 @@ class VoiceK19ChatSessionTest {
     }
 
     @After fun tearDown() {
+        viewModels.clear() // the view model's own voice and coroutines stop, as when its screen closes
         scope.cancel()
         settle()
         ChatSession.nativeOverrideForTests = null
     }
 
-    private fun settle() = repeat(40) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(250)) }
+    /**
+     * Runs the main looper (her reaction delay, the reply) until [done], for up to 10 s of real time: the send gate
+     * reads the entitlement from DataStore on its own IO thread (release builds enforce licensing), so virtual time
+     * alone doesn't wait for it.
+     */
+    private fun settle(done: () -> Boolean = { true }) {
+        val end = System.currentTimeMillis() + if (done()) 0 else 10_000
+        repeat(40) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(250)) }
+        while (!done() && System.currentTimeMillis() < end) {
+            Thread.sleep(20)
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(250))
+        }
+        repeat(20) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(250)) }
+    }
 
     private fun messages(): List<UiMessage> = session.controller.state.value.messages
 
-    private fun assertNoModelCall() =
-        assertTrue("the model was never asked", messages().none { it.text == ChatReadiness.NOT_READY_REPLY })
+    private fun assertNoModelCall() = assertTrue("the model was never asked", messages().none { it.text == ChatReadiness.NOT_READY_REPLY })
 
     private fun assertTimerCard() {
         val pending = session.controller.state.value.pending
-        assertTrue(pending.toString(), pending is PendingAction.Confirm)
+        assertTrue("$pending ${messages()}", pending is PendingAction.Confirm)
         pending as PendingAction.Confirm
         assertEquals(ToolNames.START_TIMER, pending.toolName)
         assertEquals(300, JSONObject(pending.argsJson).getInt("seconds"))
@@ -170,12 +197,12 @@ class VoiceK19ChatSessionTest {
         recognizer.heard = text
         press()
         release()
-        settle()
+        settle { state.value != PushToTalkState.THINKING }
     }
 
     /** ChatViewModel's wiring: the bridge sends to the view model's own submitSpoken. */
     private fun chatMic(): Pair<ChatViewModel, (String) -> Unit> {
-        val vm = ChatViewModel(app)
+        val vm = ViewModelProvider(viewModels, ViewModelProvider.AndroidViewModelFactory.getInstance(app))[ChatViewModel::class.java]
         settle()
         val submitSpoken = ChatViewModel::class.java.getDeclaredMethod("submitSpoken", String::class.java).apply { isAccessible = true }
         val mic = FakeMic()
@@ -188,8 +215,9 @@ class VoiceK19ChatSessionTest {
         return vm to { text: String ->
             mic.next = CompletableDeferred()
             voice.toggleMic()
+            val before = messages().size
             mic.next.complete(text)
-            settle()
+            settle { vm.heldInput.value != null || messages().size > before }
         }
     }
 
@@ -199,10 +227,12 @@ class VoiceK19ChatSessionTest {
         s.say(recognizer, TIMER)
         assertTrue("not held", held.isEmpty())
         assertNull("no getting-ready status: it was sent", s.gettingReady.value)
-        assertTrue(messages().any { it.fromUser && it.text == TIMER })
+        assertTrue(messages().toString(), messages().any { it.fromUser && it.text == TIMER })
         assertTimerCard()
         assertNoModelCall()
-        val prompt = session.controller.state.value.pending!!.prompt
+        val prompt =
+            session.controller.state.value.pending!!
+                .prompt
         assertEquals("the card's own prompt is shown, and Open chat", "$prompt\n${PushToTalkSession.CARD_WAITING}", s.reply.value)
         assertTrue(s.openChatSuggested.value)
         assertEquals(listOf(prompt), speaker.spoken)
@@ -222,10 +252,16 @@ class VoiceK19ChatSessionTest {
         val (vm, speak) = chatMic()
         speak(TIMER)
         assertNull("sent, not moved into the input box", vm.heldInput.value)
-        assertTrue(messages().any { it.fromUser && it.text == TIMER })
+        assertTrue(messages().toString(), messages().any { it.fromUser && it.text == TIMER })
         assertTimerCard()
         assertNoModelCall()
-        assertEquals(listOf(session.controller.state.value.pending!!.prompt), speaker.spoken)
+        assertEquals(
+            listOf(
+                session.controller.state.value.pending!!
+                    .prompt,
+            ),
+            speaker.spoken,
+        )
     }
 
     @Test fun anOrdinaryUtteranceIsStillHeldOnBothPaths() {
