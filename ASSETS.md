@@ -47,5 +47,6 @@ No Lillith-Desktop-Avatar assets are used (they're CC BY-NC 4.0 and a project de
 | Asset | Source | Rights |
 |---|---|---|
 | design/roster/{maya-v2,juno,kai,rowan}/raw/fullbody-front-raw.jpg, portrait-raw.jpg | GenerateImage (8 images), Maya's base and full-body art as style reference; Juno, Kai and Rowan are new original adult characters (placeholder names); Maya v2 is an adult-read redesign proposal (smaller eyes, fitted jacket). See design/ART-LICENSES.md | Pending Ko's commercial-use decision on GenerateImage art |
-| design/roster/{maya-v2,juno,kai,rowan}/<id>-front-192x256.png | Static 192x256 front bodies built by design/scripts/make_roster_sheet.py. Maya v2 does not replace any shipped sprite until Ko approves | Same as above |
-| design/previews/roster-sheet.jpg | Review sheet by make_roster_sheet.py (Poppins, SIL OFL 1.1) | Same as above |
+| design/roster/{maya-v2,juno,kai,rowan}/raw/fullbody-front-raw-v2.jpg, portrait-raw-v2.jpg (fix pass) | GenerateImage (8 kept of 12 calls), Maya's shipped art as style reference: stronger Maya v2 face change, Juno at ~7.5 heads in Maya's style, Rowan with low back-curling horns and a slimmer build, Kai more mature with tan skin. The v1 raws stay alongside for history. See design/ART-LICENSES.md | Pending Ko's commercial-use decision on GenerateImage art |
+| design/roster/{maya-v2,juno,kai,rowan}/<id>-front-192x256.png | Static 192x256 front bodies built by design/scripts/make_roster_sheet.py (now from the -v2 raws). Maya v2 does not replace any shipped sprite until Ko approves | Same as above |
+| design/previews/roster-sheet.jpg (v1), roster-sheet-v2.jpg (fix pass, current) | Review sheets by make_roster_sheet.py (Poppins, SIL OFL 1.1) | Same as above |
