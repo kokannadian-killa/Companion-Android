@@ -88,9 +88,10 @@ class ToolDenialsTest {
         g.permissions.channel = false
         val r = run(ToolNames.SET_REMINDER, remind)
         assertFriendlyFailure(r)
-        assertEquals(AndroidPermissionNames.APP_NOTIFICATION_SETTINGS, r.needsPermission)
-        assertEquals("notifications_disabled", r.error())
-        assertTrue(r.message, r.message.contains("Reminder notifications are turned off"))
+        assertEquals(AndroidPermissionNames.CHANNEL_NOTIFICATION_SETTINGS, r.needsPermission)
+        assertEquals("reminders_channel_disabled", r.error())
+        assertTrue(r.message, r.message.contains("Reminder notifications are switched off"))
+        assertTrue(r.message, r.message.contains("Nothing was saved"))
         assertTrue(g.store.map.isEmpty())
         assertConsistent()
     }

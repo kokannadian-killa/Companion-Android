@@ -149,7 +149,7 @@ Each row is counted by its first verdict (the `OverlayCopy.kt:13` row counts as 
 ### False today, by owner (fix before the closed test)
 
 - **Persona:**
-  - `chat/…/persona/PersonaLines.kt:61` and `:63-64`: calendar success lines say the event was added/booked. It isn't until the user taps Save. Suggest the tool's own wording ("I opened your calendar with it filled in. Tap Save to keep it."), or let `okDraft` (`ChatController.kt:707-716`) use the tool's message for `add_calendar_event`.
+  - **Fixed** by #126 (merge `f599e3f`; [K18](qa/KNOWN-ISSUES.md#k18) closed). Was: `PersonaLines.kt:61` and `:63-64`, calendar success lines that said the event was added or booked before the user tapped Save. On `main` they're keyed to `ToolOutcome.OPENED_FOR_YOU` (`chat/…/persona/PersonaLines.kt:98-111`) and say it's open and ready to save, for example "I opened your calendar with \"$title\" $at filled in. It's ready for you to save: tap Save to keep it." `PersonaLines.success` (`:46-59`) shows the tool's own message instead if a line would claim more than the result.
 - **Android:**
   - ~~`app/…/overlay/voice/PushToTalkSession.kt:285` "Talk to Maya": use the selected companion's name.~~ **Fixed (`feature/companion-copy`):** `PushToTalkSession.title(companionName)`.
   - ~~`strings_overlay.xml:5,7,10` and `OverlayCopy.kt:13,17,20`: "she/her" for every companion.~~ **Fixed (`feature/companion-copy`):** the roster has no pronouns, so the copy names the companion ("Kai never listens…", "Tap Show to bring Kai back") or is neutral ("Hide or stop any time").
