@@ -70,8 +70,8 @@ def chat_screen(c,pose,fi,msgs,card=None,approval=None):
     d.rounded_rectangle((PW-150,PH-150,PW-36,PH-60),radius=45,fill=c['pri']); d.text((PW-128,PH-128),'Send',font=F('Medium',32),fill=c['onpri'])
     return scr
 def approval_card(d,c,y,title,detail,note,deny,allow):
-    """In-chat approval card for a tool with requiresConfirmation (add_calendar_event): title, details, note, buttons."""
-    x0,x1=36,PW-36; h=330
+    """In-chat approval card (core ApprovalRequest): title, details, the "Maya wants to: <approvalSummary>" line, Deny-style and Allow buttons."""
+    x0,x1=36,PW-36; nf=F('Regular',30); nl=wrap(d,note,nf,x1-x0-72); h=290+len(nl)*42
     d.rounded_rectangle((x0,y,x1,y+h),radius=36,fill=c['her'],outline=c['outline'],width=2)
     # calendar glyph
     gx,gy=72,y+40
@@ -81,7 +81,7 @@ def approval_card(d,c,y,title,detail,note,deny,allow):
         for r in range(2): d.rounded_rectangle((gx+12+k*20,gy+36+r*18,gx+24+k*20,gy+46+r*18),radius=3,fill=c['onpri'])
     d.text((176,y+34),title,font=F('SemiBold',40),fill=c['onher'])
     d.text((176,y+92),detail,font=F('Regular',34),fill=c['onher'])
-    d.text((72,y+150),note,font=F('Regular',28),fill=c['onher'])
+    for i,ln in enumerate(nl): d.text((72,y+150+i*42),ln,font=nf,fill=c['onher'])
     by=y+h-110; bh=80; f=F('Medium',34)
     aw=d.textlength(allow,font=f)+90; dw=d.textlength(deny,font=f)+70
     ax=x1-36-aw; dx=ax-24-dw
@@ -116,7 +116,7 @@ shots=[
  ('03-abilities.png','Reminders, alarms, timers, notes and more',lambda: abilities_screen(LIGHT)),
  ('04-onboarding.png','Say hi to your new little companion',lambda: onboarding_screen(LIGHT)),
  ('05-dark.png','A cozy dark theme for late-night chats',lambda: chat_screen(DARK,'think',8,[('me','Add dentist on Friday at 3pm to my calendar'),('her','Sure, I can add that for you!')],
-   approval=('Add calendar event?','Dentist · Fri, 3:00 PM','Opens your calendar app so you can save it.','Not now','Allow'))),
+   approval=('Add calendar event?','Dentist · Fri, 3:00 PM','Maya wants to: add "Dentist" to your calendar at 3:00 PM on Fri, Oct 30','Not now','Allow'))),
 ]
 for fn,cap,mk in shots:
     img=backdrop(); caption(img,cap); place(img,mk()); img.convert('RGB').save(f'{R}/design/store/{fn}',optimize=True)
