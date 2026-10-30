@@ -1,6 +1,6 @@
 # Play Data safety form: answers
 
-Status: **DRAFT**, 2026-10-29. First based on `main` @ `e75ca0b`; **re-checked against `main` @ `5ded447` (PR #21 `:actions`) and the rebuilt merged release manifest** (see PRIVACY.md Part A, A.6). **Result of the re-check: no answer changes from "not collected" to "collected".** The new data stays on the device.
+Status: **DRAFT**, 2026-10-29. First based on `main` @ `e75ca0b`; audio row updated for `a40f76c` (PR #26); **re-checked against `main` @ `5ded447` (PR #21 `:actions`) and the rebuilt merged release manifest** (see PRIVACY.md Part A, A.6). **Result of the re-check: no answer changes from "not collected" to "collected".** The new data stays on the device.
 
 Sources:
 - [Provide information for Google Play's Data safety section (answer/10787469)](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en) ("DS help" below)
@@ -48,7 +48,7 @@ Form A is straightforward. The app transmits nothing: no network call is reachab
 | **App activity › Other user-generated content** | **Yes**, *only via emailed reports* (cautious) | No | The user's free-text note on a report. You could fold it into "Other in-app messages" instead; pick one and keep it consistent with the privacy policy §3. **[UNVERIFIED which label reviewers expect]** |
 | **Personal info › Email address** | **Yes**, *only via emailed reports* **[UNVERIFIED]** | No | The sender's address arrives with the email. Strictly, our app doesn't transmit it (the mail app does), but we do receive and keep it. Cautious answer: Yes, optional. |
 | **App info and performance › Diagnostics / Other app performance data** | **Yes**, *only via emailed reports* (if the report includes app and model version) | No | REPORTING.md §3 includes app version, model id and safety outcome. If only version strings are sent, this could be argued as not user data **[UNVERIFIED]**. Cautious: Yes, optional. |
-| **Audio › Voice or sound recordings** | **No** | No | Push-to-talk audio goes to the on-device recognizer. With the **system-recognizer fallback**, audio may leave the device, but it's sent by the system speech service (not our app or an SDK in our app) under that provider's terms. Our code never receives or sends raw audio. **[UNVERIFIED]**: if Ko wants zero ambiguity, set `allowSystemFallback = false` (VOICE.md Q3). |
+| **Audio › Voice or sound recordings** | **No** | No | **Updated for PR #26 (`a40f76c`).** By default, push-to-talk audio goes **only** to the on-device recognizer and never leaves the device. Only if the user turns on **"Allow online speech recognition"** (`VoiceSettings.allowOnlineRecognition`, DataStore key `allow_online_recognition`, **off by default**) can the system speech service be used, and then only when there's no on-device recognizer or it lacks the language. In that case audio may leave the device, but it's sent by the system speech service (not our app or an SDK in our app) under that provider's terms, after an on-screen disclosure. Our code never receives or sends raw audio. **[UNVERIFIED]** whether Play would treat the opt-in route as collection; the default build sends nothing. |
 | **Messages › Other in-app messages** (normal chatting) | **No** | No | On-device inference only. Not transmitted. |
 | **Location › Approximate** (via IP at the download host) | **No** **[UNVERIFIED]** | No | Our app doesn't collect or use the IP. The download host sees it as part of any HTTPS connection, and we never infer location. See §5. |
 | **Device or other IDs** | **No** | No | No IMEI, Android ID, advertising ID or install ID is read or sent. The User-Agent (Android version and model) isn't an identifier in Play's definition **[UNVERIFIED]**. |
@@ -104,7 +104,7 @@ So **no Data safety change**. They still have to be justified under Play's permi
 ## 6. Things that would change these answers
 
 - Adding any SDK (analytics, crash reporting, ads, Firebase, Play Integrity, etc.), a direct HTTPS report submit (REPORTING.md §1 fallback), cloud STT or TTS of our own, or accounts.
-- Turning on the system-recognizer fallback vs. on-device only: no form change under our reading, but it does change privacy policy §1.
+- Changing the "Allow online speech recognition" default (`allow_online_recognition`) to on, or removing the setting: no form change under our reading, but it does change privacy policy §1.
 - Changing report contents (REPORTING.md §3). Keep §3 of this file in sync.
 - Syncing or backing up reminders or notes to any server (including adding cloud backup), sending the installed-apps list to a server, or using a cloud model that receives reminder or note text.
 
@@ -113,7 +113,7 @@ So **no Data safety change**. They still have to be justified under Play's permi
 1. **Emailed reports as "collected":** this is the cautious reading (REPORTING.md §10.3). The strict reading is "No data collected". Ko decides (REPORTING.md decision 4).
 2. **Encryption-in-transit badge** for email: depends on the mail providers. Recommend **No** unless confirmed.
 3. **Email address** and **app-version diagnostics** inside reports: declared cautiously.
-4. **System STT fallback audio:** not declared, because it's sent by a system service rather than our app or its SDKs.
+4. **Opt-in online speech recognition audio** ("Allow online speech recognition", off by default): not declared, because it's sent by a system service rather than our app or its SDKs, and only after the user opts in.
 5. **IP and User-Agent at the download host:** not declared (§5).
 6. `RECORD_AUDIO` and `INTERNET` are declared but unused in the current build. That's fine for Data safety ("permission but does not actually collect"), but Play's permissions policy expects permissions to be used. Wire push-to-talk or drop the permission before production.
 7. **On-device hand-offs** (clock, calendar, Play Store): treated as user-initiated, not sharing (§3a).

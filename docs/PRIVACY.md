@@ -1,6 +1,6 @@
 # Privacy policy (draft for Google Play) + build audit
 
-Status: **DRAFT**, not legal advice. First written 2026-10-29 against `main` @ `e75ca0b`. **Re-audited 2026-10-29 against `main` @ `5ded447`**, which adds PR #21 (`:actions`: reminders, alarms, timers, calendar, notes, open app). The merged release manifest was rebuilt for this re-audit; see A.6 for the delta.
+Status: **DRAFT**, not legal advice. First written 2026-10-29 against `main` @ `e75ca0b`. **Re-audited 2026-10-29 against `main` @ `5ded447`, then updated for `a40f76c` (PR #26, voice: on-device-only STT by default; §A.3 and §1)**. `5ded447` adds PR #21 (`:actions`: reminders, alarms, timers, calendar, notes, open app). The merged release manifest was rebuilt for this re-audit; see A.6 for the delta. PR #25 (avatar art) and PR #26 (voice) change no manifest, Gradle file or dependency (`git diff 5ded447 a40f76c -- '*AndroidManifest.xml' '*.gradle.kts' gradle/` is empty), so the merged manifest is unchanged at `a40f76c`.
 
 Placeholders to fill before publishing:
 
@@ -63,8 +63,10 @@ The `releaseRuntimeClasspath` dependency tree has only AndroidX, Compose, Kotlin
 
 `AndroidRecognizerEngine` (`:voice`):
 - Prefers `SpeechRecognizer.createOnDeviceSpeechRecognizer` (Android 12+, when `isOnDeviceRecognitionAvailable`).
-- Otherwise it falls back (`allowSystemFallback = true` by default) to `SpeechRecognizer.createSpeechRecognizer`, the **device's default system recognition service**, with `EXTRA_PREFER_OFFLINE = true`.
-- The fallback service belongs to the phone's speech provider, often Google's speech services **[UNVERIFIED per device]**. It **may send audio to that provider under its own terms**, even though our code never transmits audio.
+- **On-device only by default (PR #26, `main` @ `a40f76c`).** The **device's default system recognition service** (`SpeechRecognizer.createSpeechRecognizer`, with `EXTRA_PREFER_OFFLINE = true`) is used only when the user has turned on **"Allow online speech recognition"** in Voice settings. That's `VoiceSettings.allowOnlineRecognition`, stored in the `voice_settings` DataStore under the key `allow_online_recognition`, **default `false`**. The engine takes it as `AndroidRecognizerEngine(context, allowOnline: () -> Boolean = { false })`, and `VoiceFactory` passes the live setting.
+- Routing is in `SpeechInputPolicy.kt` (`chooseSpeechInputRoute`): use the on-device recognizer whenever there is one; use the online route only if `allowOnline` is true **and** there's no on-device recognizer. The engine also retries once on the system recognizer when the on-device one lacks the language pack, but **only if `allowOnline()` is true**. If the user turns the setting off, an existing system recognizer is destroyed before the next listen.
+- With the setting off and no on-device recognizer, the mic is unavailable and Maya says so (`MicUnavailableReason.ONLINE_RECOGNITION_OFF`: "Typing works just as well! Or you can allow online speech recognition in Voice settings."). Nothing is sent.
+- When the setting is on, the system service belongs to the phone's speech provider, often Google's speech services **[UNVERIFIED per device]**. It **may send audio to that provider under its own terms**, even though our code never transmits audio. The switch shows this disclosure when on: "Audio may be sent to your phone's speech provider (e.g. Google) to turn it into text." (`ONLINE_RECOGNITION_DISCLOSURE`); when off: "Off: speech is turned into text only on your phone."
 - There's **no cloud STT of our own** and no third-party STT SDK.
 
 `AndroidTtsEngine`:
@@ -159,8 +161,8 @@ This Privacy Policy explains how {{app_name}} (the "App"), published on Google P
 
 **Microphone (push-to-talk only).** [FUTURE – not in current build]
 - The App uses the microphone **only while you press and hold the talk button**. It never listens in the background.
-- Speech is converted to text using your phone's **on-device** speech recognizer when one is available.
-- If your phone has no on-device recognizer, the App uses your phone's **default system speech recognition service** (on many phones that's Google's speech service). That service is provided by your phone's maker or Google, not by us. It may process audio on its own servers under its own privacy policy.
+- By default, speech is converted to text **only on your phone**, using its **on-device** speech recognizer. If your phone doesn't have one, push-to-talk is unavailable and you can type instead. Nothing is sent anywhere.
+- **Optional: "Allow online speech recognition"** (Voice settings, **off by default**). Only if you turn this on, and your phone has no on-device recognizer (or it doesn't support your language), the App uses your phone's **default system speech recognition service** (on many phones that's Google's speech service). That service is provided by your phone's maker or Google, not by us, and it may send your audio to its own servers under its own privacy policy. You can turn the setting off at any time.
 - We don't receive, store or transmit your voice recordings. The App keeps only the resulting text, as part of your chat.
 
 **Spoken replies.** [FUTURE – not in current build] Replies are read aloud by your phone's built-in text-to-speech engine. The App offers only voices that the engine reports as working without a network connection.
@@ -248,7 +250,7 @@ Source: [User Data policy, Play Console Help (answer/10144311)](https://support.
 | Requirement (quoted or closely paraphrased from the policy) | How it's met | Status |
 |---|---|---|
 | "Developer information and a privacy point of contact or a mechanism to submit inquiries" | Header and §10: `{{developer_name}}`, `{{contact_email}}` | Fill placeholders |
-| "Disclosing the types of personal and sensitive user data your app accesses, collects, uses, and shares; and any parties with which any personal or sensitive user data is shared" | §1 (chats, settings, reminders and notes, hand-offs to the clock/calendar/Play Store apps, microphone/STT incl. the system recognizer fallback), §2 (IP and user-agent seen by Hugging Face), §3 (emailed reports), §4 (none shared) | OK |
+| "Disclosing the types of personal and sensitive user data your app accesses, collects, uses, and shares; and any parties with which any personal or sensitive user data is shared" | §1 (chats, settings, reminders and notes, hand-offs to the clock/calendar/Play Store apps, microphone/STT incl. the opt-in "Allow online speech recognition" setting), §2 (IP and user-agent seen by Hugging Face), §3 (emailed reports), §4 (none shared) | OK |
 | "Secure data handling procedures for personal and sensitive user data" | §8 | OK |
 | "The developer's data retention and deletion policy" | §3 (90-day report retention), §6 | OK; Ko to confirm 90 days (REPORTING.md decision 2) |
 | "Clear labeling as a privacy policy (for example, listed as "privacy policy" in title)" | Title "{{app_name}} Privacy Policy" | OK |
@@ -257,13 +259,13 @@ Source: [User Data policy, Play Console Help (answer/10144311)](https://support.
 | "available on an active, publicly accessible and non-geofenced URL (no PDFs) and is non-editable" | Host as static HTML (e.g. GitHub Pages or the developer site) | **TODO (Ko): hosting** |
 | "a privacy policy link or text within the app itself" | Settings › Privacy policy link | **[FUTURE – not in current build]** |
 | Data safety must be "consistent with the disclosures made in the app's privacy policy" | Matches docs/DATA_SAFETY.md | OK |
-| Prominent disclosure and consent where use "may not be within the reasonable expectation of the user" | Mic use is foreground push-to-talk, and the report send is explicit. Neither is unexpected, so no separate consent screen should be needed beyond the runtime permission **[UNVERIFIED reading]** | OK |
+| Prominent disclosure and consent where use "may not be within the reasonable expectation of the user" | Mic use is foreground push-to-talk, online speech recognition is an off-by-default opt-in with an on-screen disclosure (`ONLINE_RECOGNITION_DISCLOSURE`), and the report send is explicit. Neither is unexpected, so no separate consent screen should be needed beyond the runtime permission **[UNVERIFIED reading]** | OK |
 | Account deletion requirement | No accounts, so not applicable | N/A |
 
 **Things to fix before publishing (not doc text):**
 1. Add `dataExtractionRules` so the D2D transfer matches "no backup" (A.5).
 2. Either wire push-to-talk or remove `RECORD_AUDIO` from the shipped build. Play asks for permissions to be used, and the policy describes the mic. Also remove each [FUTURE] label as features land.
-3. Ko decides on `allowSystemFallback` (VOICE.md Q3). If it's set to `false`, delete the fallback sentence in §1.
+3. **Resolved by PR #26:** online speech recognition is now the opt-in setting "Allow online speech recognition" (`VoiceSettings.allowOnlineRecognition`, DataStore key `allow_online_recognition`), off by default. §1 describes it. Remaining: voice still isn't wired into `MainActivity`, so the setting isn't reachable yet. If Ko later removes the setting, delete the "Optional" bullet in §1.
 4. **(PR #21)** Wire a real `PermissionRequester`: nothing requests `POST_NOTIFICATIONS` or opens the `ACTION_REQUEST_SCHEDULE_EXACT_ALARM` screen yet, so reminders can't work end to end (A.6).
 5. **(PR #21)** Add a way to list and cancel reminders and delete notes in the App, or remove the [FUTURE] bullets in §1 and §6 before publishing (A.6).
 6. **(PR #21)** Decide whether reminder notifications should use `VISIBILITY_PRIVATE` with a public version ("Reminder") so the text stays off the lock screen. If not, keep the lock-screen sentence in §1.
