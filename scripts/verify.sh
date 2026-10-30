@@ -216,7 +216,7 @@ APK="$(find "$BUILD_ROOT" \( -path '*outputs/apk/play/debug/*.apk' -o -path '*ou
 APK_LINE="none produced"
 if [[ -n "$APK" ]]; then
   APK_BYTES="$(stat -c %s "$APK" 2>/dev/null || wc -c < "$APK")"
-  APK_LINE="\`${APK#"$ROOT"/}\` ($(du -h "$APK" | cut -f1); ${APK_BYTES} bytes, $(awk -v b="$APK_BYTES" 'BEGIN { printf "%.1f", b / 1048576 }') MB)"
+  APK_LINE="\`${APK#"$ROOT"/}\` ($(du -h "$APK" | cut -f1); ${APK_BYTES} bytes, $(awk -v b="$APK_BYTES" 'BEGIN { printf "%.1f", b / 1048576 }') MiB)"
 fi
 [[ $TESTS_ONLY -eq 1 ]] && APK_LINE="not built (--tests-only)"
 
@@ -242,7 +242,7 @@ if [[ $FAST -eq 0 ]]; then
       h="${x%.xml}.html"; m="${x#"$BUILD_ROOT"/}"; m="${m%%/reports/*}"
       if grep -qE 'severity="(Error|Fatal)"' "$x"; then LINT_DETAILS+=$'\n'"- :$m lint report: \`${h#"$ROOT"/}\`"; fi
     done
-    [[ -z "$LINT_DETAILS" ]] && LINT_DETAILS=$'\n'"- Lint HTML reports: \`${BUILD_ROOT#"$ROOT"/}/<module>/reports/lint-results-debug.html\` (app: \`lint-results-playDebug.html\`)\`"
+    [[ -z "$LINT_DETAILS" ]] && LINT_DETAILS=$'\n'"- Lint HTML reports: \`${BUILD_ROOT#"$ROOT"/}/<module>/reports/lint-results-debug.html\` (app: \`lint-results-playDebug.html\`)"
   fi
 fi
 
