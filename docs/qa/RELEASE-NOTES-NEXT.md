@@ -1,0 +1,205 @@
+# Release notes: next test APK (draft)
+
+Draft by QA for the next sideloaded test APK after pre-release **v0.0.1-73691c9**. Nothing here is published. Every
+item links the merged PR it comes from. Where the code on `main` says something different from a PR description, the
+code wins, and the note says so. How to test all of it: [TEST_APK.md](../TEST_APK.md) (smoke test plus the full run).
+
+Range: `git log v0.0.1-73691c9..origin/main` (main at `2f2f448`). That's PRs [#37], [#40] and [#46]–[#53], which merged
+just after the tag, plus [#54]–[#96]. Docs-only and build-only PRs are listed at the end.
+
+## What's new since v0.0.1-73691c9
+
+### Companions and chat
+- **Four companions to choose from:** Maya, Juno, Kai and Rowan, all adults. You pick one on the first welcome page
+  and can switch any time in Settings › Companion. Switching keeps your chat history. ([#51])
+- **The AI is always labelled.** "AI companion · not a human" sits under the name, a one-time AI notice shows in
+  onboarding, and a "You're chatting with an AI" banner appears at the start of a chat and again every 2 h 45 min of
+  continuous chatting. ([#51], [#59], [#68])
+- **Chat style per companion:** Chatty ↔ Concise and Playful ↔ Calm sliders, with "Reset to <name>'s default". Each
+  companion keeps its own style. ([#63])
+- **Light flirting is opt-in:** off by default, PG-13 only, and only if you start it. ([#51], [#63])
+- **Report a reply:** long-press a message (or tap ⋮) › Report this reply. Reports are saved on the phone only, and are
+  sent only if you choose "Send to developer…" (it opens your email app with the exact text). Saved reports can be
+  viewed and deleted in Settings › Safety & reports, and are deleted automatically after 90 days. ([#40])
+
+### Safety
+- **Age check before the first chat:** the app asks for your birth year and locks the chat for anyone under 18.
+  ([#59])
+- **"Before you chat" notice:** a short screen that says what the app is and isn't (not therapy or a crisis service).
+  ([#59])
+- **Crisis support card:** if you mention suicide or self-harm, Maya steps out of the chat and shows crisis lines for
+  your region (988 in the US, 9-8-8 in Canada, Samaritans in the UK and Ireland, or findahelpline.com). Flirting turns
+  off for the rest of the session. There's a French version of the card. ([#59], [#68])
+- **Settings › Safety & reports** shows the published safety protocol and how many crisis cards were shown on this
+  phone (a count only). ([#59])
+
+### Reminders, notes and actions
+- **Reminders & Notes screen** (Settings › Reminders & Notes): see upcoming reminders (each marked Exact or Inexact,
+  or Missed if notifications were off), see your notes, and cancel or delete them. It always asks first. ([#62])
+- **Reminders without "Alarms & reminders":** if you say Not now to exact alarms, or come back from Settings with them
+  still off, the reminder is still set. It may arrive up to about an hour late, and she says so. Before, this ended in
+  "Permission denied". ([#81])
+- **Friendlier "I couldn't" answers:** when notifications are off or blocked, a permission is revoked, or the Clock or
+  Calendar app is missing, she says in plain words what didn't happen and what to do, and never claims it worked.
+  Reminders are all-or-nothing, and a reminder that fires while notifications are off is kept as "missed" and shown
+  later. ([#85])
+- **Getting a missing app:** ask to open an app you don't have (for example Spotify) and she offers its Play Store
+  page on an Allow card. Unknown names get a Play Store search. Nothing installs by itself. If you install it within
+  30 minutes, she offers to finish what you asked, on a fresh card. ([#71])
+- **Finishing from the home screen:** when the app gets installed while only Maya's overlay is showing, she shows a
+  short "<App> is installed. Want me to finish what you asked?" bubble. Tapping it opens the chat with the card.
+  Approving still happens only in the chat. (Not yet confirmed on a phone; see Known gaps.) ([#75], [#81])
+
+### Maya on your home screen (overlay)
+- **Opt-in walking overlay:** "Show Maya on your home screen" (last onboarding page, and Settings › Permissions) lets
+  her walk along the bottom of the screen. It's off by default, she never starts by herself after a restart, and a
+  notification lets you Hide or Stop her. ([#56], [#62])
+- **Gestures:** tap to open the chat, double-tap for a small menu (Open chat / Hide / Stop), drag to move her, or drop
+  her on ✕ to stop her. ([#56])
+- **She takes it easy:** she pauses while the screen is off or while Companion is open, slows down on Battery saver,
+  and goes sleepy after 2 minutes without chat input or between 23:00 and 06:00. While an Allow card is waiting, she
+  shows the asking pose. ([#56], [#73])
+- **Android 14 and 15:** if Android blocks opening the app from the home screen, she leaves a "Tap to open the chat"
+  (or "Tap to open voice chat") notification within about 3 seconds instead of doing nothing. If notifications are
+  off, she shows a "Tap to open" bubble instead. Nothing ever opens full screen or over the lock screen. ([#81])
+
+### Voice
+- **Push-to-talk from the home screen:** press and hold Maya (about half a second) to open "Talk to Maya", then hold
+  "Hold to talk". The microphone is on only while you hold the button on that screen. There's no background
+  microphone service, and she never listens from the home screen. Actions she'd need to ask about say "Open chat to
+  see the card." Crisis cards are shown, not spoken. The same age check and AI notice apply as in the chat. ([#55],
+  [#62], [#64], [#66])
+- **Optional Piper voices:** downloadable natural voices that run on the phone: Kristin (US, about 64 MB), LJ Speech
+  (US) and Cori (UK). Every download asks first. You can Cancel (the partial download is deleted), Clear a partial
+  download, or Remove a voice. ([#37], [#61], [#64])
+
+### Look and feel
+- A bigger, clearer face on the app icon, a fix for Maya's hood in the asking pose, and tidier onboarding art. ([#46])
+
+### Settings, licences and the Play version
+- **Settings › About › Open-source licences** lists the libraries, models, voices and data the app uses, each with its
+  licence text. ([#37]) Play billing builds also list the notices bundled in Google's Play libraries. ([#74])
+- **Play billing groundwork:** the Play build can sell one "full unlock" through Google Play Billing, with retry if
+  acknowledging a purchase fails. It's only in Play builds made with billing turned on. The sideloaded test APK has no
+  billing and is always unlocked. ([#69], [#82], [#74])
+
+### Platform
+- Targets **Android 16** (targetSdk 36): edge-to-edge screens and predictive Back. ([#47])
+- The APK is **64-bit ARM only** (arm64-v8a) by default, which makes it smaller. ([#53])
+- Build tools updated (AGP 9.5.0, Gradle 9.6.0, Kotlin 2.2.10, Lifecycle 2.10.0). Nothing should look different.
+  ([#70], [#87])
+
+### Outside the app
+- Public privacy, safety and support pages, generated from the docs, with a user FAQ ([#65], [#83]). French (Canada)
+  drafts of the listing, FAQ and privacy policy ([#84]). Store screenshots now show only shipped features ([#91]).
+
+## Known gaps
+
+Honest list for testers and reviewers. Items marked **[KNOWN]** in TEST_APK.md are recorded, not failed.
+
+1. **Chat replies are a placeholder.** `main` still wires `EchoLlmBackend` into the chat
+   (`app/.../chat/ChatSession.kt`, `backend = EchoLlmBackend()`). Normal chat answers
+   `You said: "…". (My real brain arrives in M2.)` plus a few fixed lines. The llama.cpp engine, the Qwen model
+   catalogue and the downloader are in `:chat`, but only tests use them, and `ChatSession.localEngine` stays `null`.
+   As a result:
+   - The four companions differ only in name, voice and picker text, and the style sliders don't change replies yet.
+   - The onboarding page "Our chats stay on your phone" says the chat model runs on the device, but this build has no
+     model.
+   - The crisis check's second opinion (meant for borderline phrases) has no model, so it always shows the card. It
+     fails safe, but it can over-trigger.
+   - Actions (reminders, alarms, timers, notes, calendar, open app, get app) come from the built-in phrase parser, not
+     a model.
+2. **Resume from the overlay alone (O81) is still a known gap.** [#75] added a 12-second "<App> is installed…" bubble
+   on the overlay when the app is installed. The overlay test plan still marks O81 [KNOWN], and nobody has seen it on a
+   phone yet. The approval card itself only appears in the chat. (TEST_APK step 79.)
+3. **The chat can't set repeating reminders.** The reminder tool supports daily and weekly repeats, but
+   `IntentParser` never sets one: only one-time reminders come from chat. (TEST_APK step 29.)
+4. **No chat command to delete a note.** Notes can only be deleted from Settings › Reminders & Notes, and that always
+   asks first.
+5. **The phone checklist hasn't been run on a real phone.** Every PR was checked with unit and Robolectric tests only.
+   Things only a device can show:
+   - how often Android 14/15 blocks the overlay's taps, and the 3-second fallback timing on slow phones ([#81]);
+   - how late inexact reminders really are, and OEM battery savers ([#81], [#85]);
+   - OEM clock or calendar apps that ignore the extras, and channel settings hidden by OEM skins ([#85]);
+   - the overlay above or behind the keyboard ([#56]);
+   - install-while-visible and returning from the Play Store ([#75]).
+6. **The APK is a debug build and not for the store.** It's signed only with the standard debug key (no release key),
+   always unlocked, and 64-bit ARM only. Don't share it outside the test group or upload it anywhere.
+7. **Billing uses a placeholder product.** The product ID is still `TODO_KO_full_unlock`, and billing bundles refuse
+   to build with it. The real ID waits on Ko ([KO-DECISIONS](../KO-DECISIONS.md) C11). Test APKs have no billing.
+8. **Other open items from the docs:**
+   - **Companion art and names:** Juno, Kai and Rowan use Maya's art in the chat and on the overlay (overlay plan
+     O9b), and their names still need Ko's OK ([KO-DECISIONS](../KO-DECISIONS.md) P3, [PERSONAS](../PERSONAS.md)).
+   - **Who the app is for:** the app locks out under-18s, but Ko said 13+ earlier. Ko still has to choose 18+ only or
+     13+ with a teen mode ([KO-DECISIONS](../KO-DECISIONS.md) C1).
+   - **Overlay:** she may sit behind the keyboard on some phones (O18). She isn't hidden on banking or other secure
+     screens, except where Android or the app hides overlays itself (overlay plan "Still open" 1). If notifications
+     are refused, she can run with no visible notification (overlay plan "Still open" 2).
+   - **Reports:** the developer email address isn't set in this build (`report_email` is empty), so "Send to
+     developer…" opens your email app without a recipient.
+   - **Privacy policy hosting:** where the policy is hosted is still a TODO for Ko ([PRIVACY](../PRIVACY.md), the
+     hosting row).
+   - **Licences list:** the Licences screen's Kotlin row says 2.0.21, but the build uses Kotlin 2.2.10 ([#70]). Store
+     owns the licence notes; to be confirmed there.
+
+## Docs-only and build-only PRs (no change a tester can see)
+
+These are in the range but change nothing in the app a tester can see:
+- **Docs and plans:** [#48], [#49], [#50], [#52], [#54], [#57], [#58], [#60], [#67], [#72], [#76], [#77], [#78],
+  [#79], [#80], [#86], [#88], [#89], [#90], [#92], [#93], [#94], [#95], [#96].
+- **Test-only:** [#73], the overlay clock injection. Its night-time behaviour is described above.
+- **Build tooling:** [#70] and [#87] (verify.sh lock plus Lifecycle 2.10.0).
+
+[#37]: https://github.com/kokannadian-killa/Companion-Android/pull/37
+[#40]: https://github.com/kokannadian-killa/Companion-Android/pull/40
+[#46]: https://github.com/kokannadian-killa/Companion-Android/pull/46
+[#47]: https://github.com/kokannadian-killa/Companion-Android/pull/47
+[#48]: https://github.com/kokannadian-killa/Companion-Android/pull/48
+[#49]: https://github.com/kokannadian-killa/Companion-Android/pull/49
+[#50]: https://github.com/kokannadian-killa/Companion-Android/pull/50
+[#51]: https://github.com/kokannadian-killa/Companion-Android/pull/51
+[#52]: https://github.com/kokannadian-killa/Companion-Android/pull/52
+[#53]: https://github.com/kokannadian-killa/Companion-Android/pull/53
+[#54]: https://github.com/kokannadian-killa/Companion-Android/pull/54
+[#55]: https://github.com/kokannadian-killa/Companion-Android/pull/55
+[#56]: https://github.com/kokannadian-killa/Companion-Android/pull/56
+[#57]: https://github.com/kokannadian-killa/Companion-Android/pull/57
+[#58]: https://github.com/kokannadian-killa/Companion-Android/pull/58
+[#59]: https://github.com/kokannadian-killa/Companion-Android/pull/59
+[#60]: https://github.com/kokannadian-killa/Companion-Android/pull/60
+[#61]: https://github.com/kokannadian-killa/Companion-Android/pull/61
+[#62]: https://github.com/kokannadian-killa/Companion-Android/pull/62
+[#63]: https://github.com/kokannadian-killa/Companion-Android/pull/63
+[#64]: https://github.com/kokannadian-killa/Companion-Android/pull/64
+[#65]: https://github.com/kokannadian-killa/Companion-Android/pull/65
+[#66]: https://github.com/kokannadian-killa/Companion-Android/pull/66
+[#67]: https://github.com/kokannadian-killa/Companion-Android/pull/67
+[#68]: https://github.com/kokannadian-killa/Companion-Android/pull/68
+[#69]: https://github.com/kokannadian-killa/Companion-Android/pull/69
+[#70]: https://github.com/kokannadian-killa/Companion-Android/pull/70
+[#71]: https://github.com/kokannadian-killa/Companion-Android/pull/71
+[#72]: https://github.com/kokannadian-killa/Companion-Android/pull/72
+[#73]: https://github.com/kokannadian-killa/Companion-Android/pull/73
+[#74]: https://github.com/kokannadian-killa/Companion-Android/pull/74
+[#75]: https://github.com/kokannadian-killa/Companion-Android/pull/75
+[#76]: https://github.com/kokannadian-killa/Companion-Android/pull/76
+[#77]: https://github.com/kokannadian-killa/Companion-Android/pull/77
+[#78]: https://github.com/kokannadian-killa/Companion-Android/pull/78
+[#79]: https://github.com/kokannadian-killa/Companion-Android/pull/79
+[#80]: https://github.com/kokannadian-killa/Companion-Android/pull/80
+[#81]: https://github.com/kokannadian-killa/Companion-Android/pull/81
+[#82]: https://github.com/kokannadian-killa/Companion-Android/pull/82
+[#83]: https://github.com/kokannadian-killa/Companion-Android/pull/83
+[#84]: https://github.com/kokannadian-killa/Companion-Android/pull/84
+[#85]: https://github.com/kokannadian-killa/Companion-Android/pull/85
+[#86]: https://github.com/kokannadian-killa/Companion-Android/pull/86
+[#87]: https://github.com/kokannadian-killa/Companion-Android/pull/87
+[#88]: https://github.com/kokannadian-killa/Companion-Android/pull/88
+[#89]: https://github.com/kokannadian-killa/Companion-Android/pull/89
+[#90]: https://github.com/kokannadian-killa/Companion-Android/pull/90
+[#91]: https://github.com/kokannadian-killa/Companion-Android/pull/91
+[#92]: https://github.com/kokannadian-killa/Companion-Android/pull/92
+[#93]: https://github.com/kokannadian-killa/Companion-Android/pull/93
+[#94]: https://github.com/kokannadian-killa/Companion-Android/pull/94
+[#95]: https://github.com/kokannadian-killa/Companion-Android/pull/95
+[#96]: https://github.com/kokannadian-killa/Companion-Android/pull/96
