@@ -3,6 +3,7 @@ package com.kokannadian.companion.chat.llm
 import com.kokannadian.companion.core.llm.ChatMessage
 import com.kokannadian.companion.core.llm.LlmBackend
 import com.kokannadian.companion.core.llm.LlmReply
+import com.kokannadian.companion.core.llm.ToolCall
 import kotlinx.coroutines.flow.fold
 
 /**
@@ -27,7 +28,9 @@ class LocalLlmBackend(
                 .fold(StringBuilder()) { sb, d -> sb.append(d) }
                 .toString()
         val parsed = ToolCallParser.parse(raw)
-        return LlmReply(parsed.visibleText, parsed.calls)
+        // Unparseable blocks become placeholder calls so ChatController knows a tool was attempted.
+        val invalid = List(parsed.invalidCalls) { ToolCall(ToolCallParser.INVALID_CALL, "{}") }
+        return LlmReply(parsed.visibleText, parsed.calls + invalid)
     }
 
     companion object {

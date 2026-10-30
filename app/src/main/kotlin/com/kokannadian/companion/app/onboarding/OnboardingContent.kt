@@ -3,9 +3,16 @@ package com.kokannadian.companion.app.onboarding
 import com.kokannadian.companion.actions.permissions.PermissionRules
 import com.kokannadian.companion.actions.permissions.isSatisfied
 import com.kokannadian.companion.app.permissions.PermissionCopy
+import com.kokannadian.companion.chat.PersonaPrompt
 import com.kokannadian.companion.core.avatar.AvatarState
 import com.kokannadian.companion.core.permissions.CompanionPermission
 import com.kokannadian.companion.core.permissions.PermissionStatus
+
+/** Default companion name ("Maya"); the user can rename her in Settings. The *app* name is @string/app_name. */
+const val COMPANION_DEFAULT_NAME = PersonaPrompt.DEFAULT_COMPANION_NAME
+
+/** Token for the companion's (user-chosen) name in onboarding copy. */
+internal const val COMPANION_TOKEN = "{companion}"
 
 data class Capability(
     val emoji: String,
@@ -14,21 +21,27 @@ data class Capability(
 
 /**
  * One onboarding screen. [pose] reuses the avatar sprite strips, so the screens add no new image assets.
- * [title] / [body] may contain [PermissionCopy.APP_TOKEN] (`{app}`), filled from @string/app_name at render time;
- * the app name is never hardcoded. Copy is placeholder English; move it to strings.xml when localization starts.
+ * [title] / [body] may contain [PermissionCopy.APP_TOKEN] (`{app}`), filled from @string/app_name at render time
+ * (the app name is never hardcoded), and [COMPANION_TOKEN] (`{companion}`), the companion's chosen name. Copy is placeholder English; move it to strings.xml when localization starts.
  */
 sealed class OnboardingPage(
     val pose: AvatarState,
     val title: String,
     val body: String,
 ) {
-    fun titleFor(appName: String) = PermissionCopy.fill(title, appName)
+    fun titleFor(
+        appName: String,
+        companionName: String = COMPANION_DEFAULT_NAME,
+    ) = PermissionCopy.fill(title, appName).replace(COMPANION_TOKEN, companionName)
 
-    fun bodyFor(appName: String) = PermissionCopy.fill(body, appName)
+    fun bodyFor(
+        appName: String,
+        companionName: String = COMPANION_DEFAULT_NAME,
+    ) = PermissionCopy.fill(body, appName).replace(COMPANION_TOKEN, companionName)
 
     data object Hello : OnboardingPage(
         AvatarState.WAVE,
-        "Hi, I'm {app}!",
+        "Hi, I'm {companion}!",
         "I'm here to chat, keep you company, and help with the little things in your day.",
     )
 
@@ -42,7 +55,7 @@ sealed class OnboardingPage(
                 Capability("⏰", "Set reminders"),
                 Capability("🔔", "Set alarms"),
                 Capability("⏱️", "Start timers"),
-                Capability("📅", "Check and add calendar events"),
+                Capability("📅", "Add events to your calendar"),
                 Capability("📝", "Take notes"),
                 Capability("📱", "Open your apps"),
             )

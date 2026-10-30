@@ -57,6 +57,7 @@ import com.kokannadian.companion.app.permissions.rememberPermissionStatus
 @Composable
 fun OnboardingScreen(
     requester: PermissionRequester,
+    companionName: String = COMPANION_DEFAULT_NAME,
     sdkInt: Int = Build.VERSION.SDK_INT,
     onDone: () -> Unit,
 ) {
@@ -84,7 +85,7 @@ fun OnboardingScreen(
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             if (!last) TextButton(onClick = onDone) { Text("Skip") } else Spacer(Modifier.height(48.dp))
         }
-        HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth()) { i -> PageContent(pages[i], requester) }
+        HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth()) { i -> PageContent(pages[i], requester, companionName) }
         PageDots(count = pages.size, current = pager.currentPage)
         Spacer(Modifier.height(16.dp))
         Button(
@@ -106,6 +107,7 @@ fun OnboardingScreen(
 private fun PageContent(
     page: OnboardingPage,
     requester: PermissionRequester,
+    companionName: String,
 ) {
     val app = appName()
     Column(
@@ -113,12 +115,12 @@ private fun PageContent(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(Modifier.semantics { contentDescription = "$app avatar" }) {
+        Box(Modifier.semantics { contentDescription = "$companionName avatar" }) {
             AvatarView(page.pose, size = if (page is OnboardingPage.Hello) 260.dp else 180.dp)
         }
-        Text(page.titleFor(app), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+        Text(page.titleFor(app, companionName), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
         Text(
-            page.bodyFor(app),
+            page.bodyFor(app, companionName),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,

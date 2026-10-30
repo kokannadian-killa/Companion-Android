@@ -106,7 +106,8 @@ data class SetReminderArgs(
  * Permission order (each returned via [ToolResult.needsPermission], nothing scheduled):
  * 1. POST_NOTIFICATIONS on API 33+ if not granted (a reminder you can't see is useless).
  * 2. SCHEDULE_EXACT_ALARM on API 31+ if exact alarms aren't allowed, **only the first time** ([ExactAlarmPromptMemory]).
- *    After that (granted or not) we schedule: exact if allowed, else inexact with a "may be a few minutes late" note.
+ *    After that (granted or not) we schedule: exact if allowed, else inexact with a "may be up to about an hour late" note
+ *    (an inexact setAndAllowWhileIdle alarm can be deferred up to ~1 h on Android 12+, more in Doze).
  */
 class SetReminderTool(
     private val engine: ReminderEngine,
@@ -185,7 +186,15 @@ class SetReminderTool(
                 "Allow alarms & reminders so your reminder goes off right on time.",
             )
         }
-        val reminder = Reminder(newId(), args.text, args.triggerAt.toEpochMilli(), args.repeat, now.toEpochMilli())
+        val reminder =
+            Reminder(
+                newId(),
+                args.text,
+                args.triggerAt.toEpochMilli(),
+                args.repeat,
+                now.toEpochMilli(),
+                zoneId = if (args.repeat == Repeat.NONE) null else clock.zone.id,
+            )
         val exact =
             try {
                 withContext(io) { engine.add(reminder) }
@@ -198,7 +207,10 @@ class SetReminderTool(
             buildString {
                 append("Reminder set: \"").append(args.text).append("\" at ").append(whenText)
                 append(ReminderTime.describeRepeat(args.repeat)).append('.')
-                if (!exact) append(" It may be a few minutes late: turn on Alarms & reminders for ${appName()} in Settings to make it exact.")
+                if (!exact) {
+                    append(" Without the Alarms & reminders permission it may be up to about an hour late: turn it on for ")
+                    append(appName()).append(" in Settings to make it on time.")
+                }
             }
         return Results.success(msg, reminder.toJson(clock.zone).put("exact", exact))
     }

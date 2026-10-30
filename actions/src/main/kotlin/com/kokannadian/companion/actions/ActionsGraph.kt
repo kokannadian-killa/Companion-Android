@@ -1,6 +1,7 @@
 package com.kokannadian.companion.actions
 
 import android.content.Context
+import android.util.Log
 import com.kokannadian.companion.actions.notes.JsonFileNoteStore
 import com.kokannadian.companion.actions.notes.NoteStore
 import com.kokannadian.companion.actions.platform.AndroidAppCatalog
@@ -43,7 +44,7 @@ class ActionsGraph(
     val apps: AppCatalog,
     val notes: NoteStore,
     val clock: Clock = DeviceClock,
-    /** User-facing app name for tool messages: the app's launcher label (@string/app_name). */
+    /** The launcher label (:app's @string/app_name), for user-facing text. */
     val appName: () -> String = { "this app" },
 ) {
     /** Re-arms reminders when exact-alarm access is granted or (noticed) revoked. */
@@ -64,17 +65,34 @@ class ActionsGraph(
         )
     }
 
+    private var started = false
+
+    /**
+     * Once per process (from [ActionsStartup] on every process start, and from the boot / package-replaced receiver):
+     * record the exact-alarm access state and re-arm every stored reminder. AlarmManager loses alarms on reboot, update,
+     * **Force stop** (no broadcast at all; the next launch starts a new process) and an exact-access revoke, so the only
+     * reliable moment is process start. Idempotent: same PendingIntents, so nothing is ever armed twice.
+     */
+    @Synchronized
+    fun ensureStarted() {
+        if (started) return
+        started = true
+        runCatching { exactAccess.check(reschedule = false) }
+        reminderEngine.rescheduleAll()
+    }
+
     companion object {
         @Volatile private var instance: ActionsGraph? = null
 
         fun get(context: Context): ActionsGraph =
             instance ?: synchronized(this) {
-                instance ?: create(context.applicationContext).also {
-                    instance = it
-                    // A revoke kills the process and drops exact alarms silently; notice it on the next start.
-                    runCatching { it.exactAccess.check() }
-                }
+                instance ?: create(context.applicationContext).also { instance = it }
             }
+
+        /** Robolectric tests only: forget the process-wide instance (each test gets a fresh Application). */
+        internal fun resetForTests() {
+            synchronized(this) { instance = null }
+        }
 
         private fun create(context: Context): ActionsGraph {
             val permissions = AndroidDevicePermissions(context)
@@ -85,6 +103,7 @@ class ActionsGraph(
                     scheduler = AlarmReminderScheduler(context),
                     notifier = notifier,
                     clock = DeviceClock,
+                    log = { Log.w("CompanionReminders", it) },
                 )
             return ActionsGraph(
                 reminderEngine = engine,
@@ -99,11 +118,9 @@ class ActionsGraph(
     }
 }
 
-/** The application label from the manifest, i.e. :app's @string/app_name. */
+/** The installed app's launcher label (from :app's @string/app_name), never a hardcoded name. */
 internal fun appLabel(context: Context): String =
-    runCatching { context.applicationInfo.loadLabel(context.packageManager).toString() }
-        .getOrNull()
-        ?.takeIf { it.isNotBlank() } ?: "this app"
+    runCatching { context.applicationInfo.loadLabel(context.packageManager).toString() }.getOrNull()?.ifBlank { null } ?: "this app"
 
 /** System clock that follows the device's *current* time zone (Clock.systemDefaultZone() freezes it). */
 internal object DeviceClock : Clock() {

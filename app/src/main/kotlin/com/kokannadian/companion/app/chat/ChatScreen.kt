@@ -1,0 +1,213 @@
+package com.kokannadian.companion.app.chat
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.kokannadian.companion.BuildConfig
+import com.kokannadian.companion.R
+import com.kokannadian.companion.app.BuildInfo
+import com.kokannadian.companion.app.settings.SettingsScreen
+import com.kokannadian.companion.app.ui.theme.BubbleSender
+import com.kokannadian.companion.app.ui.theme.ChatBubble
+import com.kokannadian.companion.avatar.AvatarView
+import com.kokannadian.companion.chat.PendingAction
+import com.kokannadian.companion.voice.MicState
+import com.kokannadian.companion.voice.android.VoiceFactory
+
+@Composable
+fun ChatScreen(vm: ChatViewModel) {
+    val state by vm.state.collectAsState()
+    val name by vm.companionName.collectAsState()
+    var input by remember { mutableStateOf("") }
+    var showSettings by remember { mutableStateOf(false) }
+    val listState = rememberLazyListState()
+    val chatVoice by vm.voice.collectAsState()
+
+    // An unanswered approval card expires after 2 minutes. The ToolRegistry owns that timer; this screen just renders
+    // the state (the card disappears and Maya's "didn't hear back" line appears). No per-screen timer.
+
+    if (showSettings) {
+        SettingsScreen(name, onRename = vm::rename, onResetName = vm::resetName) { showSettings = false }
+        return
+    }
+
+    LaunchedEffect(
+        state.messages.size,
+        state.messages
+            .lastOrNull()
+            ?.text
+            ?.length,
+    ) {
+        if (state.messages.isNotEmpty()) listState.animateScrollToItem(state.messages.lastIndex)
+    }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .safeDrawingPadding()
+            .imePadding()
+            .padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(name, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+            TextButton(onClick = { showSettings = true }) { Text("Settings") }
+        }
+        // LISTENING while the mic is open, TALKING while she reads a reply aloud, otherwise the chat's pose.
+        val avatar =
+            chatVoice
+                ?.bridge
+                ?.avatar
+                ?.collectAsState()
+                ?.value ?: state.avatar
+        AvatarView(avatar, Modifier.semantics { contentDescription = "$name avatar" })
+        LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = listState) {
+            if (state.messages.isEmpty()) {
+                item { ChatBubble("Hi! I'm $name. What's on your mind?", BubbleSender.COMPANION) }
+            }
+            items(state.messages, key = { it.id }) { m ->
+                ChatBubble(m.text, if (m.fromUser) BubbleSender.USER else BubbleSender.COMPANION)
+            }
+        }
+        state.pending?.let { PendingCard(it, vm) }
+        chatVoice?.let { MicNotice(it) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(input, { input = it }, Modifier.weight(1f), placeholder = { Text("Say something") })
+            chatVoice?.let { MicButton(it, Modifier.padding(start = 8.dp)) }
+            Button(
+                onClick = {
+                    val text = input.trim()
+                    if (text.isEmpty()) return@Button
+                    input = ""
+                    vm.send(text)
+                },
+                enabled = !state.busy,
+                modifier = Modifier.padding(start = 8.dp),
+            ) { Text("Send") }
+        }
+        Text(
+            BuildInfo.aboutLine(BuildConfig.VERSION_NAME, BuildConfig.BUILD_TIME),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** Allow / Not now approval card for state-changing tools (Not now = deny); same labels for Android permission prompts. */
+@Composable
+private fun PendingCard(
+    pending: PendingAction,
+    vm: ChatViewModel,
+) {
+    val context = LocalContext.current
+    val runtime =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { res ->
+            vm.permissionResult(res.isNotEmpty() && res.values.all { it })
+        }
+    val exactAlarm =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            vm.permissionResult(canScheduleExactAlarms(context))
+        }
+    Card(
+        Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(pending.prompt, color = MaterialTheme.colorScheme.onSecondaryContainer)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                when (pending) {
+                    is PendingAction.Confirm -> {
+                        Button(onClick = { vm.confirm(true) }) { Text(stringResource(R.string.approval_allow)) }
+                        OutlinedButton(onClick = { vm.confirm(false) }) { Text(stringResource(R.string.approval_not_now)) }
+                    }
+                    is PendingAction.Permission -> {
+                        Button(onClick = {
+                            if (vm.usePermissionRequester) return@Button vm.allowPermission()
+                            when (val route = PermissionRoute.forPermission(context, pending.permission)) {
+                                PermissionRoute.AlreadyGranted -> vm.permissionResult(true)
+                                is PermissionRoute.Runtime -> runtime.launch(route.permissions.toTypedArray())
+                                PermissionRoute.ExactAlarmSettings -> exactAlarm.launch(exactAlarmSettingsIntent(context))
+                            }
+                        }) { Text(stringResource(R.string.approval_allow)) }
+                        OutlinedButton(onClick = { vm.permissionResult(false) }) { Text(stringResource(R.string.approval_not_now)) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Tap to talk, tap again to finish; the transcript is sent as a chat message (see [ChatVoiceBridge]). */
+@Composable
+private fun MicButton(
+    voice: ChatVoice,
+    modifier: Modifier = Modifier,
+) {
+    val controller = voice.controller
+    val mic by controller.micState.collectAsState()
+    val permission =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            controller.onMicPermissionResult(granted) // granting starts listening right away
+        }
+    val label = micButtonLabel(mic)
+    OutlinedButton(
+        onClick = {
+            if (mic == MicState.NEEDS_PERMISSION) {
+                permission.launch(VoiceFactory.MIC_PERMISSION)
+            } else {
+                controller.toggleMic() // UNAVAILABLE: re-checks, then Maya explains on micNotices
+            }
+        },
+        modifier = modifier.semantics { contentDescription = label },
+    ) { Text(if (mic == MicState.LISTENING) "Done" else "Mic") }
+}
+
+/** Maya's "typing works" line when the mic can't listen, plus the live transcript while listening. */
+@Composable
+private fun MicNotice(voice: ChatVoice) {
+    val mic by voice.controller.micState.collectAsState()
+    val notice by voice.bridge.notice.collectAsState()
+    val partial by voice.controller.partialTranscript.collectAsState()
+    val text =
+        when {
+            mic == MicState.LISTENING -> partial.ifBlank { "Listening…" }
+            else -> notice
+        } ?: return
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (mic != MicState.LISTENING) TextButton(onClick = voice.bridge::dismissNotice) { Text("OK") }
+    }
+}

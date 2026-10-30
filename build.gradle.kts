@@ -56,6 +56,8 @@ val spotlessExcludes =
     listOf(
         "**/build/**",
         ".verify-build/**",
+        ".verify-native-build/**",
+        "**/_deps/**", // CMake FetchContent sources (llama.cpp)
         "**/.gradle/**",
         "build-*/**",
         "**/.cxx/**",

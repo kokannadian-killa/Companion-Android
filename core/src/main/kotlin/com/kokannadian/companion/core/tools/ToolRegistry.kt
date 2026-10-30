@@ -1,6 +1,16 @@
 package com.kokannadian.companion.core.tools
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import java.util.UUID
 
 /**
@@ -14,14 +24,35 @@ import java.util.UUID
  * the approved run then uses those bound args. An approved call that stops at an Android permission may be approved
  * once more (same request, identical args, inside the original 2-minute window) after the grant.
  *
- * @param clock epoch millis; injectable for tests.
+ * Expiry (lead decision): pending approvals expire **here**, on their own. With an [expiryScope], the registry starts a
+ * timer per card; at [ApprovalRequest.expiresAtMillis] the request is removed (counts as denied) and published on
+ * [expired]. Every surface (chat now, overlay later) just observes that; no screen runs its own timer.
+ *
+ * @param clock monotonic millis for approval expiry (default [MonotonicClock.now]; the app passes
+ *   `SystemClock::elapsedRealtime`), so changing the phone's time can't stretch or cut the 2-minute window. Use the
+ *   same clock for the ChatController. Injectable for tests.
+ * @param expiryScope where the expiry timers run (the app's long-lived session scope). null = no timers: requests are
+ *   still refused once expired, but nothing is published until someone touches them.
  */
 class ToolRegistry(
     tools: Iterable<CompanionTool> = emptyList(),
-    private val clock: () -> Long = System::currentTimeMillis,
+    private val clock: () -> Long = MonotonicClock::now,
     private val autoApprove: AutoApproveStore = InMemoryAutoApproveStore(),
     private val newId: () -> String = { UUID.randomUUID().toString() },
+    private val expiryScope: CoroutineScope? = null,
 ) {
+    private val _expired = MutableSharedFlow<ApprovalRequest>(extraBufferCapacity = 64)
+
+    /** Requests whose 2 minutes ran out unanswered (already removed, i.e. denied). Observe to update the UI. */
+    val expired: SharedFlow<ApprovalRequest> = _expired.asSharedFlow()
+
+    private val _pendingRequests = MutableStateFlow<List<ApprovalRequest>>(emptyList())
+
+    /** Cards currently waiting for an answer (approvable). A card that leaves this list unanswered has expired. */
+    val pendingRequests: StateFlow<List<ApprovalRequest>> = _pendingRequests.asStateFlow()
+
+    private val timers = HashMap<String, Job>()
+
     private val tools = LinkedHashMap<String, CompanionTool>()
 
     /**
@@ -68,9 +99,43 @@ class ToolRegistry(
         return Approval(p.request.id, p.request.tool, p.request.argsJson, nonce)
     }
 
-    /** The user tapped Deny, dismissed the card or it timed out. @return whether it was still pending. */
+    /** The user tapped Not now (deny), dismissed the card or it timed out. @return whether it was still pending. */
     @Synchronized
-    fun deny(requestId: String): Boolean = pending.remove(requestId) != null
+    fun deny(requestId: String): Boolean = (pending.remove(requestId) != null).also { changed(requestId) }
+
+    /** After any change to [pending]: publish the list, and stop the timer of a request that's no longer pending. */
+    private fun changed(requestId: String? = null) {
+        _pendingRequests.value = pending.values.map { it.request }
+        if (requestId != null && requestId !in pending) timers.remove(requestId)?.cancel()
+    }
+
+    @Synchronized
+    private fun startTimer(request: ApprovalRequest) {
+        val scope = expiryScope ?: return
+        timers[request.id]?.cancel()
+        timers[request.id] =
+            scope.launch {
+                delay((request.expiresAtMillis - clock()).coerceAtLeast(0))
+                expireIfDue(request.id)
+            }
+    }
+
+    /** Timer fired: if the request is still unanswered and past its window, remove it and publish it on [expired]. */
+    private fun expireIfDue(requestId: String) {
+        val gone =
+            synchronized(this) {
+                val p = pending[requestId] ?: return
+                if (!p.request.isExpired(clock())) {
+                    startTimer(p.request) // clock not there yet (shouldn't happen with a monotonic clock): wait again
+                    return
+                }
+                pending.remove(requestId)
+                timers.remove(requestId)
+                _pendingRequests.value = pending.values.map { it.request }
+                p.request
+            }
+        _expired.tryEmit(gone)
+    }
 
     /** Whether "don't ask again" may be offered for [name] at all. */
     @Synchronized
@@ -157,6 +222,7 @@ class ToolRegistry(
         if (isAutoApproved(tool.name)) return null
         val now = clock()
         pending.values.removeAll { it.request.isExpired(now) }
+        timers.keys.retainAll(pending.keys) // their jobs are a no-op now
         val summary =
             try {
                 tool.approvalSummary(argsJson).trim().ifEmpty { "use ${tool.name}" }
@@ -165,6 +231,8 @@ class ToolRegistry(
             }
         val request = ApprovalRequest(newId(), tool.name, argsJson, summary, now, now + ApprovalRequest.TTL_MILLIS)
         pending[request.id] = Pending(request, callerArgs)
+        changed()
+        startTimer(request)
         return ToolResult(
             ok = false,
             message = "Waiting for your OK to $summary.",
@@ -185,6 +253,7 @@ class ToolRegistry(
             return Redeemed.Refused(refusal(ApprovalErrors.INVALID, "That approval was already used or cancelled, so I didn't do it."))
         }
         pending.remove(approval.requestId) // single use, whatever happens next
+        changed(approval.requestId)
         val r = p.request
         val sameArgs = argsJson == r.argsJson || argsJson == p.callerArgs
         if (approval.tool != name || r.tool != name || approval.argsJson != r.argsJson || !sameArgs) {
@@ -211,6 +280,8 @@ class ToolRegistry(
     private fun rearm(spent: Pending) {
         if (spent.rearmed || spent.request.isExpired(clock())) return
         pending[spent.request.id] = Pending(spent.request, spent.callerArgs, rearmed = true)
+        changed()
+        startTimer(spent.request) // same original deadline
     }
 
     private suspend fun run(
