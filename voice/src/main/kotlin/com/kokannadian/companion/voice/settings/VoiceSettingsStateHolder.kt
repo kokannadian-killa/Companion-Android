@@ -1,5 +1,6 @@
 package com.kokannadian.companion.voice.settings
 
+import com.kokannadian.companion.voice.MicUnavailableReason
 import com.kokannadian.companion.voice.TtsVoice
 import com.kokannadian.companion.voice.VoiceController
 import com.kokannadian.companion.voice.VoiceSettings
@@ -47,6 +48,8 @@ data class VoiceSettingsUiState(
     val canListen: Boolean = false,
     val mic: MicPermissionStatus = MicPermissionStatus.CAN_REQUEST,
     val previewing: Boolean = false,
+    /** Why the mic can't listen right now (null when it can). */
+    val micUnavailableReason: MicUnavailableReason? = null,
 ) {
     /** Label of the selected voice, falling back to default if the saved voice was uninstalled. */
     val selectedVoice: TtsVoice? get() = voices.firstOrNull { it.name == settings.voiceName }
@@ -76,16 +79,28 @@ class VoiceSettingsStateHolder(
     }
 
     val uiState: StateFlow<VoiceSettingsUiState> =
-        combine(repository.settings, voices, granted, rationale, previewing) { s, v, g, r, p ->
-            VoiceSettingsUiState(
-                settings = s,
-                voices = v,
-                canSpeak = voice.canSpeak,
-                canListen = voice.canListen,
-                mic = micPermissionStatus(g, s.micPermissionRequested, r),
-                previewing = p,
+        combine(
+            combine(repository.settings, voices, granted, rationale, previewing) { s, v, g, r, p ->
+                VoiceSettingsUiState(
+                    settings = s,
+                    voices = v,
+                    canSpeak = voice.canSpeak,
+                    canListen = voice.canListen,
+                    mic = micPermissionStatus(g, s.micPermissionRequested, r),
+                    previewing = p,
+                )
+            },
+            voice.micUnavailableReason,
+        ) { state, reason -> state.copy(micUnavailableReason = reason) }
+            .stateIn(
+                scope,
+                SharingStarted.Eagerly,
+                VoiceSettingsUiState(
+                    canSpeak = voice.canSpeak,
+                    canListen = voice.canListen,
+                    micUnavailableReason = voice.micUnavailableReason.value,
+                ),
             )
-        }.stateIn(scope, SharingStarted.Eagerly, VoiceSettingsUiState(canSpeak = voice.canSpeak, canListen = voice.canListen))
 
     fun setSpeakReplies(enabled: Boolean) = write { repository.setSpeakReplies(enabled) }
 
@@ -95,6 +110,9 @@ class VoiceSettingsStateHolder(
     fun setSpeechRate(rate: Float) = write { repository.setSpeechRate(rate) }
 
     fun setPitch(pitch: Float) = write { repository.setPitch(pitch) }
+
+    /** "Allow online speech recognition" (off by default). The UI shows the disclosure next to the switch. */
+    fun setAllowOnlineRecognition(allowed: Boolean) = write { repository.setAllowOnlineRecognition(allowed) }
 
     fun resetToDefaults() = write { repository.resetVoice() }
 
@@ -136,6 +154,7 @@ class VoiceSettingsStateHolder(
 
     /** Call when the screen (re)appears, e.g. back from App settings. */
     fun refreshMicPermission(shouldShowRationale: Boolean) {
+        voice.refreshSpeechInput()
         granted.value = hasMicPermission()
         rationale.value = shouldShowRationale
         voice.onMicPermissionResultWithoutListening(granted.value)

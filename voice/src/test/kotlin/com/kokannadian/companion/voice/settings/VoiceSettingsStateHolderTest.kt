@@ -5,6 +5,8 @@ import com.kokannadian.companion.voice.FakePushToTalk
 import com.kokannadian.companion.voice.FakeTtsEngine
 import com.kokannadian.companion.voice.InMemoryPreferencesDataStore
 import com.kokannadian.companion.voice.MicState
+import com.kokannadian.companion.voice.MicUnavailableReason
+import com.kokannadian.companion.voice.RecognizerAvailability
 import com.kokannadian.companion.voice.TtsVoice
 import com.kokannadian.companion.voice.VoiceController
 import com.kokannadian.companion.voice.VoiceSettingsRepository
@@ -91,4 +93,26 @@ class VoiceSettingsStateHolderTest {
             micPermissionStatus(false, requestedBefore = true, shouldShowRationale = false),
         )
     }
+
+    @Test fun onlineRecognitionToggleIsOffByDefaultAndUpdatesTheMic() =
+        runTest(UnconfinedTestDispatcher()) {
+            granted = true
+            val voice =
+                VoiceController(
+                    EventedSpeechSynthesizer(engine),
+                    FakePushToTalk(),
+                    backgroundScope,
+                    hasMicPermission = { granted },
+                    speechInput = { RecognizerAvailability(onDevice = false, online = true) },
+                )
+            val holder = VoiceSettingsStateHolder(repo, voice, backgroundScope, hasMicPermission = { granted })
+            assertFalse(holder.uiState.value.settings.allowOnlineRecognition)
+            assertEquals(MicUnavailableReason.ONLINE_RECOGNITION_OFF, holder.uiState.value.micUnavailableReason)
+            assertEquals(MicState.UNAVAILABLE, voice.micState.value)
+
+            holder.setAllowOnlineRecognition(true)
+            assertTrue(holder.uiState.value.settings.allowOnlineRecognition)
+            assertNull(holder.uiState.value.micUnavailableReason)
+            assertEquals(MicState.IDLE, voice.micState.value)
+        }
 }
