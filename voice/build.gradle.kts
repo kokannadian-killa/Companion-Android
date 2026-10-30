@@ -101,3 +101,16 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 }
+
+// VoiceSettingsCopyTest reads repo files Gradle can't see (app/voice/core sources and resources, docs/, site/).
+// With org.gradle.caching=true an undeclared read means a stale FROM-CACHE pass (see chat/build.gradle.kts, 4cc51f6).
+tasks.withType<Test>().configureEach {
+    inputs
+        .files(
+            fileTree(rootDir) {
+                include("app/src/main/**", "voice/src/main/**", "core/src/main/**", "docs/**", "site/**")
+                exclude("**/build/**", "**/.gradle/**", "**/.cxx/**")
+            },
+        ).withPropertyName("repoFilesReadByTests")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}
