@@ -139,9 +139,9 @@ Formal *vous*, Canadian French ("courriel", "téléphone", "magasin Google Play"
 - **Engagement.** Google may ask for more testing for *"insufficient tester engagement"* (same page), so daily use matters.
 
 **How to report (checked on `main` @ `482f47c`).**
-- Reply menu: **Report this reply** (`app/src/main/res/values/strings.xml:18`), reached by a long-press or **⋮** on Maya's reply (`app/…/report/BubbleMenu.kt:10`; TEST_APK step 111).
+- Reply menu: **Report this reply** (`app/src/main/res/values/strings.xml:18`), reached by a long-press or **⋮** on Maya's reply (`app/…/report/BubbleMenu.kt:10`; TEST_APK step 122).
 - Settings › **Safety & reports** (`strings.xml:60`; `SettingsScreen.kt:58`) › **Report a problem** (`strings.xml:63`).
-- **Send to developer…** (`strings.xml:41`) opens the email app. While `report_email` is empty (`strings.xml:14`), the preview says *"The developer address isn't set in this test build yet…"* (`strings.xml:53`; TEST_APK step 113). So the invite gives `{{contact_email}}` (C4) as a `mailto:` link too.
+- **Send to developer…** (`strings.xml:41`) opens the email app. While `report_email` is empty (`strings.xml:14`), the preview says *"The developer address isn't set in this test build yet…"* (`strings.xml:53`; TEST_APK step 124). So the invite gives `{{contact_email}}` (C4) as a `mailto:` link too.
 - Fill C4 into `report_email` before the test build if possible, so both routes reach the same inbox (REPORTING §11 decision 1).
 - Play's private feedback path: Profile › Manage apps & devices › Beta › the app › *"Private feedback to developer"* › **Write feedback**. A star rating and text are both required ([Google Play Help 7003180](https://support.google.com/googleplay/answer/7003180?hl=en), fetched 2026-10-30).
 

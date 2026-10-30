@@ -111,10 +111,12 @@ Honest list for testers and reviewers. Items marked **[KNOWN]** in TEST_APK.md a
      a model.
 2. **Resume from the overlay (O81) is implemented in [#75]/[#81], not yet seen on a real phone.** When the app is
    installed while only the overlay is showing, Maya shows a 12-second "<App> is installed…" bubble. O81 stays
-   [KNOWN] until TEST_APK step 79 passes on a device; only then is the label dropped. The approval card itself only
-   appears in the chat. (TEST_APK step 79.)
-3. **The chat can't set repeating reminders.** The reminder tool supports daily and weekly repeats, but
-   `IntentParser` never sets one: only one-time reminders come from chat. (TEST_APK step 29.)
+   [KNOWN] until TEST_APK step 90 passes on a device; only then is the label dropped. The approval card itself only
+   appears in the chat. (TEST_APK step 90.)
+3. **The chat can't set repeating reminders.** Repeating reminders work (every day, every weekday, every week or every
+   month, set from Settings › Reminders & Notes › Edit, with Skip next and Snooze / Done on the notification), but
+   `IntentParser` never sets a repeat: only one-time reminders come from chat. (TEST_APK step 29; Settings way: TEST_APK
+   steps 38–48.)
 4. **No chat command to delete a note.** Notes can only be deleted from Settings › Reminders & Notes, and that always
    asks first.
 5. **The phone checklist hasn't been run on a real phone.** Every PR was checked with unit and Robolectric tests only.
