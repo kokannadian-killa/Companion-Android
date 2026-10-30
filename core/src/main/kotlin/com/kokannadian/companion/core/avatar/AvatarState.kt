@@ -9,7 +9,9 @@ package com.kokannadian.companion.core.avatar
  * WALK_LEFT, WALK_RIGHT, STAND and SIT are full-body poses for the floating home-screen overlay:
  * walking in place facing left or right (the overlay moves the window), standing idle, and sitting
  * on the bottom edge of the screen. HELD is the dangling loop while the user drags her on the overlay.
- * They use smaller 192x256 frames.
+ * ASKING is the overlay pose while an approval card is pending (she holds up a small card, hopeful).
+ * SLEEPY_OVERLAY is the overlay's resting doze, sitting on the same edge as SIT; it is the overlay
+ * counterpart of SLEEPY. They use smaller 192x256 frames.
  */
 enum class AvatarState {
     IDLE,
@@ -27,4 +29,6 @@ enum class AvatarState {
     SIT,
     STAND,
     HELD,
+    ASKING,
+    SLEEPY_OVERLAY,
 }

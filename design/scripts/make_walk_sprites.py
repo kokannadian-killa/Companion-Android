@@ -1,4 +1,4 @@
-"""Full-body overlay strips for Maya: walk left/right, turn, stand, sit.
+"""Full-body overlay strips for Maya: walk left/right, turn, stand, sit, tap, held, asking, sleepy_overlay.
 
 Cut-out (puppet) animation from three GenerateImage references made from our own
 half-body base (design/raw/base-open-raw.jpg):
@@ -6,7 +6,9 @@ half-body base (design/raw/base-open-raw.jpg):
   design/raw/fullbody-front-raw.jpg  front view, source of stand + middle turn frame
   design/raw/sit-front-raw.jpg       sitting on an edge, source of sit (with a small alternating leg swing)
   design/raw/threequarter-left-raw.jpg / threequarter-right-raw.jpg  turn in-betweens
-  design/raw/held-front-raw.jpg      lifted by the hood, source of the HELD dangle loop
+  design/raw/held-toes-raw.jpg       lifted by the hood, source of the HELD dangle loop (shoes re-drawn toes-down)
+  design/raw/asking-front-raw.jpg    holding a small blank card, source of ASKING (a '?' is drawn on the card)
+  design/raw/sleepy-sit-raw.jpg      dozing on the edge (same pose as sit), source of SLEEPY_OVERLAY
 The side view is matted, split into body / near arm / thighs / shins / feet, and posed per
 frame (legs with hip, knee and ankle joints, arms counter-swinging, ground-locked bob).
 WALK_RIGHT uses the same puppet mirrored, but with the star patch painted out first: walking right we see her
@@ -238,10 +240,13 @@ def height_of(rgba):
 
 front = load('fullbody-front-raw.jpg')
 REF_H = height_of(front)
-def load_norm(name):
-    """Load a reference and rescale it so the figure is as tall as the front view."""
-    im = load(name); k = REF_H / height_of(im)
+def norm(im):
+    """Rescale a matted reference so the figure is as tall as the front view."""
+    k = REF_H / height_of(im)
     return im if abs(k - 1) < 0.01 else im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+
+def load_norm(name):
+    return norm(load(name))
 
 FRONT_EYES = [(308, 150, 342, 175), (378, 148, 415, 173)]
 fcx = cx_of(front)
@@ -331,7 +336,38 @@ for i in range(N_SIT):
 SEAT_Y = int(round((GROUND - (sit_bottom - 625)) * S))   # top of the ledge (hands rest at ~y 625 of the ref)
 
 # ---------------------------------------------------------------- held: lifted by the hood, dangling sway
-held = load_norm('held-front-raw.jpg')
+def point_feet(rgba, shoe_top, split_x, stretch=1.25, taper=0.72, turn_in=5):
+    """Toes-down dangling feet, seen from the front: each shoe below shoe_top is stretched downward
+    (we now see the top of the foot, laces running down to the toe) and tapers towards the toe."""
+    a = np.asarray(rgba).copy(); h, w = a.shape[:2]
+    out = a.copy(); out[shoe_top:, :, 3] = 0
+    for side, (x0, x1) in enumerate(((0, split_x), (split_x, w))):
+        part = a[shoe_top:, x0:x1].copy()
+        cols = np.where(part[..., 3].max(axis=0) > 128)[0]
+        if not len(cols): continue
+        cx = (cols.min() + cols.max()) / 2
+        sh = part.shape[0]; nh = int(round(sh * stretch))
+        tall = np.asarray(Image.fromarray(part, 'RGBA').resize((part.shape[1], nh), Image.LANCZOS))
+        res = np.zeros((nh, part.shape[1], 4), 'uint8')
+        for y in range(nh):
+            t = y / max(1, nh - 1); k = 1 - (1 - taper) * t * t       # narrows smoothly towards the toe
+            row = Image.fromarray(tall[y:y + 1], 'RGBA')
+            nw = max(1, int(round(part.shape[1] * k)))
+            row = np.asarray(row.resize((nw, 1), Image.LANCZOS))
+            off = int(round(cx - cx * k))
+            res[y, off:off + nw] = row[0, :min(nw, part.shape[1] - off)]
+        y1 = min(h, shoe_top + nh)
+        layer = np.zeros_like(a); layer[shoe_top:y1, x0:x1] = res[:y1 - shoe_top]
+        lim = Image.fromarray(layer, 'RGBA').rotate(turn_in if side == 0 else -turn_in, resample=Image.BICUBIC,
+                                                     center=(x0 + cx, shoe_top))   # toes turn in slightly, relaxed
+        layer = np.asarray(lim)
+        out = np.asarray(Image.alpha_composite(Image.fromarray(out, 'RGBA'), Image.fromarray(layer, 'RGBA'))).copy()
+    return Image.fromarray(out, 'RGBA')
+
+held_raw = load('held-toes-raw.jpg')
+held_k = REF_H / height_of(held_raw)                # scale from the flat-footed ref, so longer feet don't shrink her
+held_raw = point_feet(held_raw, 1072, int(cx_of(held_raw)))
+held = held_raw.resize((round(held_raw.width * held_k), round(held_raw.height * held_k)), Image.LANCZOS)
 ha = np.asarray(held).astype(int); hH, hW = ha.shape[:2]
 hR, hG, hB, hA = ha[..., 0], ha[..., 1], ha[..., 2], ha[..., 3] > 0
 hnavy = (hR < 120) & (hB > hR + 15) & hA
@@ -367,6 +403,51 @@ for i in range(N_HELD):
     c = c.rotate(sway, resample=Image.BICUBIC, center=(gx, gy))
     heldf.append(to_frame(c))
 
+# ---------------------------------------------------------------- asking: holds up a small card while an approval is pending
+QF = '/usr/share/fonts/truetype/sand-box/google/Poppins/Poppins-Bold.ttf'
+from PIL import ImageFont
+ask_raw = load('asking-front-raw.jpg')
+CARD = (313, 319, 404, 378)                       # blank card on the reference (inside the outline)
+dq = ImageDraw.Draw(ask_raw); qf = ImageFont.truetype(QF, 46)
+qx = (CARD[0] + CARD[2]) / 2 - dq.textlength('?', font=qf) / 2
+dq.text((qx, CARD[1] - 6), '?', font=qf, fill=(107, 79, 168, 255))     # simple icon, no words
+ask = norm(ask_raw); ak = REF_H / height_of(ask_raw)
+ASK_EYES = [tuple(int(v * ak) for v in e) for e in [(306, 146, 344, 176), (375, 144, 412, 173)]]
+acx = cx_of(ask)
+N_ASK = 8
+askf = []
+for i in range(N_ASK):
+    ph = 2 * math.pi * i / N_ASK
+    im = blink(ask, ASK_EYES) if i == 5 else ask
+    im = breathe(im, int(640 * ak), 7 * (0.5 - 0.5 * math.cos(ph)))         # hopeful little bob of the upper body
+    askf.append(to_frame(place(im, CW / 2, GROUND, acx)))
+
+# ---------------------------------------------------------------- sleepy on the edge (same seat line as SIT)
+slp = load('sleepy-sit-raw.jpg')
+def hand_row(rgba):
+    a = np.asarray(rgba).astype(int); R_, G_, B_ = a[..., 0], a[..., 1], a[..., 2]
+    sk = (R_ > 215) & (G_ > 170) & (B_ > 140) & (R_ > B_ + 25) & (a[..., 3] > 0)
+    return np.where(sk[:, :250].any(axis=1))[0].max()
+SIT_HAND = hand_row(sit); SLP_HAND = hand_row(slp)
+ZF = [ImageFont.truetype(QF, sz) for sz in (60, 80, 104)]
+def zzz(c, t, x0, y0):
+    d = ImageDraw.Draw(c)
+    for k, fnt in enumerate(ZF):
+        ph = (t + k / 3) % 1.0
+        x = x0 + k * 55 + int(20 * ph); y = y0 - k * 80 - int(60 * ph)
+        al = int(255 * min(1, 2 * (1 - ph)))
+        d.text((x, y), 'z', font=fnt, fill=(150, 120, 220, al), stroke_width=5, stroke_fill=(255, 255, 255, al))
+N_SLP = 12
+slpf = []
+sit_off_y = GROUND - sit_bottom                                  # SIT places its ref with this offset
+for i in range(N_SLP):
+    ph = 2 * math.pi * i / N_SLP
+    im = breathe(slp, 560, 6 * (0.5 - 0.5 * math.cos(ph)))       # slow, deep breaths
+    c = Image.new('RGBA', (CW, CH), (0, 0, 0, 0))
+    c.alpha_composite(im, (int(round(CW / 2 - cx_of(slp))), int(round(sit_off_y + SIT_HAND - SLP_HAND))))
+    zzz(c, i / N_SLP, CW / 2 + 150, 230)
+    slpf.append(to_frame(c))
+
 # ---------------------------------------------------------------- write
 def strip(frames, name):
     s = Image.new('RGBA', (FW * len(frames), FH), (0, 0, 0, 0))
@@ -382,12 +463,14 @@ STRIPS = {
     'sit': (sitf, 'avatar_sit.png', 6),
     'tap': (tap, 'avatar_tap.png', 12),
     'held': (heldf, 'avatar_held.png', 8),
+    'asking': (askf, 'avatar_asking.png', 8),
+    'sleepy_overlay': (slpf, 'avatar_sleepy_overlay.png', 4),
 }
 for key, (fr, name, fps) in STRIPS.items(): strip(fr, name)
 print(json.dumps({k: {'file': v[1], 'frames': len(v[0]), 'fps': v[2]} for k, v in STRIPS.items()}))
 print('seatY', SEAT_Y, 'grab', GRAB_X, GRAB_Y)
 
-# preview gif (design/previews/avatar-walk.gif): walk, turn, walk back, tap, stand, sit, held
+# preview gif (design/previews/avatar-walk.gif): walk, turn, walk back, tap, stand, sit, held, asking, sleepy
 prev = os.path.join(ROOT, 'design/previews'); os.makedirs(prev, exist_ok=True)
 GW = 480; gif, durs = [], []
 def bgf(): return Image.new('RGBA', (GW, FH), (246, 240, 255, 255))
@@ -403,18 +486,25 @@ for f in tap: add(f, x, 83)
 for f in stand: add(f, x, 125)
 for f in sitf * 2: add(f, x, 166, seat=True)
 for f in heldf * 2: add(f, x, 125)
+for f in askf: add(f, x, 125)
+for f in slpf: add(f, x, 250, seat=True)
 pal = [g.convert('RGB').convert('P', palette=Image.ADAPTIVE, colors=64) for g in gif]
 pal[0].save(os.path.join(prev, 'avatar-walk.gif'), save_all=True, append_images=pal[1:], duration=durs, loop=0, optimize=True)
 
 if SHEET:   # contact sheet of key frames
-    rows = [walk_left, walk_right, turn + tap[:1] + tap[2:3] + tap[4:5] + stand[7:8], sitf[0:12:2] + heldf[0:8:2]]
+    rows = [walk_left, walk_right, turn + tap[:1] + tap[2:3] + tap[4:5] + stand[7:8], sitf[0:12:2] + heldf[0:8:2],
+            askf + [slpf[0], slpf[4]], slpf[6:12] + [sitf[0]] + heldf[1:8:2][:3]]
     sh = Image.new('RGB', (FW * N_WALK, FH * len(rows)), (246, 240, 255))
+    dr = ImageDraw.Draw(sh)
+    seat_cols = {3: range(0, 6), 4: range(8, 10), 5: range(0, 7)}
     for r, fr in enumerate(rows):
-        if r == 3:
-            ImageDraw.Draw(sh).rectangle((0, r * FH + SEAT_Y, FW * 6, r * FH + FH), fill=(220, 210, 240))
+        for c in seat_cols.get(r, []):
+            dr.rectangle((c * FW, r * FH + SEAT_Y, c * FW + FW - 1, r * FH + FH), fill=(220, 210, 240))
         for c, f in enumerate(fr): sh.paste(f, (c * FW, r * FH), f)
-        if r == 3:
-            for k in range(4):
-                gx = (6 + k) * FW + GRAB_X; gy = r * FH + GRAB_Y
-                ImageDraw.Draw(sh).ellipse((gx - 4, gy - 4, gx + 4, gy + 4), outline=(220, 60, 120), width=2)
+        for c in seat_cols.get(r, []):                           # seat line check
+            dr.line((c * FW, r * FH + SEAT_Y, c * FW + FW - 1, r * FH + SEAT_Y), fill=(120, 90, 200), width=1)
+    for r, cols in ((3, range(6, 10)), (5, range(7, 10))):
+        for c in cols:
+            gx = c * FW + GRAB_X; gy = r * FH + GRAB_Y
+            dr.ellipse((gx - 4, gy - 4, gx + 4, gy + 4), outline=(220, 60, 120), width=2)
     sh.save(SHEET)

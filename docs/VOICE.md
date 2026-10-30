@@ -130,3 +130,17 @@ The floating Maya overlay belongs to Android Actions, and `:voice` does not buil
 | `transcripts` | One finished, non-blank transcript per press |
 
 Call it from the main thread. Speaking replies still goes through `VoiceController.sayReply()`.
+
+## Chat screen hookup (`:app`, `ChatVoiceBridge`)
+
+`ChatViewModel` builds a `VoiceController` (`VoiceFactory.create`) bound to the saved voice settings, and a
+`ChatVoiceBridge` that wires it to the shared `ChatSession`:
+
+- **Mic button** (next to Send): tap to talk, tap "Done" to finish. Needs-permission asks for `RECORD_AUDIO` and starts
+  listening when granted. The finished transcript is sent with `ChatSession.send` (the same path as typing, so tools
+  stay gated by the approval card). The live partial transcript shows above the input while listening.
+- **Mic unavailable:** the tap shows Maya's line from `micNotices` ("… Typing works just as well!") with an OK button.
+- **Spoken replies:** each new, finished assistant bubble goes to `VoiceController.sayReply`, which respects
+  "Speak replies". Bubbles already on screen when the chat opens are not read. Opening the mic stops speech.
+- **Avatar:** LISTENING while the mic is open, TALKING while a reply is spoken, otherwise the chat's own pose.
+- Settings already embeds `VoiceSettingsSection` (Persona & Chat's `SettingsScreen.VoiceSection`); unchanged here.
