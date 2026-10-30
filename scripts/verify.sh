@@ -5,23 +5,52 @@
 # merged manifest vs docs/DATA_SAFETY.md), the public pages gate (scripts/check-site.sh, site/ vs docs), the bundled
 # notices gate (scripts/check-bundled-notices.sh, Play Billing build), then prints a Markdown summary to paste into PRs.
 #
-# Usage: scripts/verify.sh [--out FILE] [--fast] [extra gradle args...]
+# Usage: scripts/verify.sh [--out FILE] [--fast] [--no-wait] [extra gradle args...]
 #   --fast             skip Android Lint (format check, build and unit tests still run)
+#   --no-wait          exit 75 at once if another verify holds the machine-wide lock, instead of waiting
 #   VERIFY_BUILD_ROOT  where build outputs go (default: <repo>/.verify-build)
 #   Source /workspace/companion/env.sh first on the shared box (JDK, SDK, Gradle cache).
+#
+# One verify at a time per machine: every worktree takes an flock on the same absolute path
+# (/workspace/companion/.verify.lock), and a second run waits for the first to finish (two full builds at once have
+# run the 16 GB box out of memory). The holder (worktree, PID, start time) is written to .verify.lock.holder so a
+# waiting run can say who it is waiting for. The lock is a file descriptor, so the kernel releases it however this
+# script ends; the EXIT/INT/TERM traps also stop our own Gradle and clear the holder line.
+# No daemons are left behind: Gradle runs with --no-daemon and Kotlin compiles in-process (no KotlinCompileDaemon).
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT" || exit 2
 
-OUT=""; FAST=0
+OUT=""; FAST=0; NO_WAIT=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --out)  OUT="${2:?--out needs a file}"; shift 2 ;;
     --fast) FAST=1; shift ;;
+    --no-wait) NO_WAIT=1; shift ;;
     *) break ;;
   esac
 done
+
+# ---- Machine-wide lock (shared by every worktree: an absolute path, never relative to the repo) ----
+LOCK_FILE="/workspace/companion/.verify.lock"
+LOCK_HOLDER="$LOCK_FILE.holder"
+exec 9>>"$LOCK_FILE"
+if ! flock -n 9; then
+  HOLDER="$(cat "$LOCK_HOLDER" 2>/dev/null)"; HOLDER="${HOLDER:-unknown holder}"
+  if [[ $NO_WAIT -eq 1 ]]; then
+    echo "verify.sh: another verify is running ($HOLDER); --no-wait, giving up." >&2
+    exit 75
+  fi
+  echo "verify.sh: another verify is running ($HOLDER); waiting…" >&2
+  WAIT_START=$(date +%s)
+  flock 9
+  echo "verify.sh: lock acquired after $(( $(date +%s) - WAIT_START ))s." >&2
+fi
+MY_HOLDER="worktree $ROOT, PID $$, since $(date '+%Y-%m-%d %H:%M:%S %Z')"
+printf '%s\n' "$MY_HOLDER" > "$LOCK_HOLDER"
+echo "verify.sh: holding $LOCK_FILE ($MY_HOLDER)" >&2
+
 TASKS=(assembleDebug test spotlessCheck)
 # :app has play/direct flavors, so its lint task is lintPlayDebug (lintDebug covers the library modules).
 [[ $FAST -eq 1 ]] || TASKS+=(lintDebug :app:lintPlayDebug)
@@ -44,8 +73,19 @@ if [[ -f /workspace/companion/env.sh && -z "${JAVA_HOME:-}" ]]; then
 fi
 
 GRADLE_PID=""
-cleanup() { [[ -n "$GRADLE_PID" ]] && kill "$GRADLE_PID" 2>/dev/null; }
-trap cleanup INT TERM
+# Stop only the Gradle client this script started, clear our holder line (the file stays), release the lock.
+release_lock() {
+  [[ "$(cat "$LOCK_HOLDER" 2>/dev/null)" == "$MY_HOLDER" ]] && : > "$LOCK_HOLDER"
+  flock -u 9 2>/dev/null
+}
+cleanup() {
+  [[ -n "$GRADLE_PID" ]] && kill "$GRADLE_PID" 2>/dev/null && wait "$GRADLE_PID" 2>/dev/null
+  GRADLE_PID=""
+  release_lock
+}
+trap cleanup EXIT
+trap 'echo "verify.sh: interrupted" >&2; cleanup; exit 130' INT
+trap 'echo "verify.sh: terminated" >&2; cleanup; exit 143' TERM
 
 SHA="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
 BRANCH="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknown)"
@@ -56,9 +96,13 @@ START=$(date +%s)
 find "$BUILD_ROOT" -type d -name test-results -prune -exec rm -rf {} + 2>/dev/null
 find "$BUILD_ROOT" \( -path '*/reports/lint-results-debug.*' -o -path '*/reports/lint-results-playDebug.*' \) -delete 2>/dev/null
 
+# fd 9 (the lock) is closed for Gradle so nothing it forks can keep holding the lock after we exit.
+# kotlin.compiler.execution.strategy=in-process: compile Kotlin inside the single-use Gradle JVM, so no
+# KotlinCompileDaemon is started (or reused from another agent) and none outlives the run.
 ./gradlew --no-daemon --max-workers=2 --init-script "$INIT" \
   --project-cache-dir "$BUILD_ROOT/.gradle-project" --continue \
-  "${TASKS[@]}" "$@" >"$LOG" 2>&1 &
+  -Pkotlin.compiler.execution.strategy=in-process \
+  "${TASKS[@]}" "$@" >"$LOG" 2>&1 9>&- &
 GRADLE_PID=$!
 wait "$GRADLE_PID"; RC=$?
 GRADLE_PID=""
@@ -111,17 +155,17 @@ if [[ $FAST -eq 0 ]]; then
 fi
 
 # Permissions release gate: sensitive permissions in the merged manifest must be named in docs/DATA_SAFETY.md.
-PERM_OUT="$(VERIFY_BUILD_ROOT="$BUILD_ROOT" "$ROOT/scripts/check-permissions.sh" 2>&1)"; PERM_RC=$?
+PERM_OUT="$(VERIFY_BUILD_ROOT="$BUILD_ROOT" "$ROOT/scripts/check-permissions.sh" 2>&1 9>&-)"; PERM_RC=$?
 PERM_LINE="$(printf '%s\n' "$PERM_OUT" | sed -n 's/^RESULT: //p' | tail -1)"
 [[ -z "$PERM_LINE" ]] && PERM_LINE="❌ check-permissions.sh produced no result (exit $PERM_RC)"
 
 # Public pages gate: the committed site/ must match what scripts/build-site.py makes from the docs.
-SITE_OUT="$("$ROOT/scripts/check-site.sh" 2>&1)"; SITE_RC=$?
+SITE_OUT="$("$ROOT/scripts/check-site.sh" 2>&1 9>&-)"; SITE_RC=$?
 SITE_LINE="$(printf '%s\n' "$SITE_OUT" | sed -n 's/^RESULT: //p' | tail -1)"
 [[ -z "$SITE_LINE" ]] && SITE_LINE="❌ check-site.sh produced no result (exit $SITE_RC)"
 
 # Bundled notices gate: every third_party_licenses notice in the Play Billing build's libraries must ship in the app.
-NOTICE_OUT="$(VERIFY_BUILD_ROOT="$BUILD_ROOT" "$ROOT/scripts/check-bundled-notices.sh" 2>&1)"; NOTICE_RC=$?
+NOTICE_OUT="$(VERIFY_BUILD_ROOT="$BUILD_ROOT" "$ROOT/scripts/check-bundled-notices.sh" 2>&1 9>&-)"; NOTICE_RC=$?
 NOTICE_LINE="$(printf '%s\n' "$NOTICE_OUT" | sed -n 's/^RESULT: //p' | tail -1)"
 [[ -z "$NOTICE_LINE" ]] && NOTICE_LINE="❌ check-bundled-notices.sh produced no result (exit $NOTICE_RC)"
 

@@ -21,7 +21,8 @@ allprojects { p ->
 GRADLE
 
 OUT="$(env -u COMPANION_BUILD_DIR ./gradlew --no-daemon --max-workers=2 --init-script "$INIT" \
-  --project-cache-dir "$BUILD_ROOT/.gradle-project" -PplayBilling=true :app:checkBundledLicenceNotices 2>&1)"; RC=$?
+  --project-cache-dir "$BUILD_ROOT/.gradle-project" -PplayBilling=true \
+  -Pkotlin.compiler.execution.strategy=in-process :app:checkBundledLicenceNotices 2>&1)"; RC=$?
 REPORT="$BUILD_ROOT/app/licences/bundled-notices-check.txt"
 if [[ $RC -eq 0 && -f "$REPORT" ]]; then
   cat "$REPORT"
