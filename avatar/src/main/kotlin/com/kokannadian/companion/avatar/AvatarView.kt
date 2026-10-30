@@ -52,15 +52,23 @@ internal val WALK_LEFT_STRIP = bodyStrip("sprites/avatar_walk_left.png", frames 
 internal val WALK_RIGHT_STRIP = bodyStrip("sprites/avatar_walk_right.png", frames = 10, fps = 12)
 internal val STAND_STRIP = bodyStrip("sprites/avatar_stand.png", frames = 12, fps = 8)
 internal val SIT_STRIP = bodyStrip("sprites/avatar_sit.png", frames = 12, fps = 6)
+internal val HELD_STRIP = bodyStrip("sprites/avatar_held.png", frames = 8, fps = 8)
+
+/** One-shot tap reaction (a little hop with sparkles). Not tied to a state: play it once, then return to the current one. */
+internal val TAP_STRIP = bodyStrip("sprites/avatar_tap.png", frames = 6, fps = 12)
 
 /**
- * Turn-around between walk directions: frame 0 faces left, 1 faces the viewer, 2 faces right.
- * Play it forward for left to right and backwards for right to left. Not tied to a state.
+ * Turn-around between walk directions: 0 faces left, 1 three-quarter left, 2 faces the viewer, 3 three-quarter right,
+ * 4 faces right. Play it forward for left to right and backwards for right to left. Not tied to a state.
  */
-internal val TURN_STRIP = bodyStrip("sprites/avatar_turn.png", frames = 3, fps = 8)
+internal val TURN_STRIP = bodyStrip("sprites/avatar_turn.png", frames = 5, fps = 10)
 
 /** Ledge line in the sit frame (px from the top of a 256 px frame): align it with the screen edge she sits on. */
 internal const val SIT_SEAT_Y = 155
+
+/** Point the finger holds in every HELD frame (back of the hood collar), px in a 192x256 frame. The sway pivots here. */
+internal const val HELD_GRAB_X = 96
+internal const val HELD_GRAB_Y = 48
 
 private fun bodyStrip(
     asset: String,
@@ -82,11 +90,12 @@ internal fun stripFor(state: AvatarState): SpriteStrip =
         AvatarState.WALK_RIGHT -> WALK_RIGHT_STRIP
         AvatarState.STAND -> STAND_STRIP
         AvatarState.SIT -> SIT_STRIP
+        AvatarState.HELD -> HELD_STRIP
     }
 
-/** Every strip shipped in assets/sprites, including the stateless [TURN_STRIP]. */
+/** Every strip shipped in assets/sprites, including the stateless [TURN_STRIP] and [TAP_STRIP]. */
 internal val ALL_STRIPS: List<SpriteStrip>
-    get() = (AvatarState.entries.map(::stripFor) + TURN_STRIP).distinct()
+    get() = (AvatarState.entries.map(::stripFor) + TURN_STRIP + TAP_STRIP).distinct()
 
 private fun loadStrip(
     context: Context,
@@ -101,7 +110,7 @@ private fun loadStrip(
 
 /**
  * Animated SFW companion avatar. Loops the strip for [state]: idle, talk, think, celebrate, concerned, sleepy or wave,
- * or the full-body overlay poses (walk left/right, stand, sit). [size] is the height; width follows the strip's frame.
+ * or the full-body overlay poses (walk left/right, stand, sit, held). [size] is the height; width follows the strip's frame.
  * Art is original (see design/ART-LICENSES.md).
  */
 @Composable
