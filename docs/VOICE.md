@@ -169,9 +169,44 @@ Call it from the main thread. Speaking replies still goes through `VoiceControll
   stay gated by the approval card). The live partial transcript shows above the input while listening.
 - **Mic unavailable:** the tap shows Maya's line from `micNotices` ("… Typing works just as well!") with an OK button.
 - **Spoken replies:** each new, finished assistant bubble goes to `VoiceController.sayReply`, which respects
-  "Speak replies". Bubbles already on screen when the chat opens are not read. Opening the mic stops speech.
+  "Speak replies". Bubbles already on screen when the chat opens are not read. Opening the mic, sending a new
+  message (typed or spoken) or switching companions (`VoiceController.bindCompanion`) stops speech and drops the rest
+  of the reply. See "What is read aloud" below.
 - **Avatar:** LISTENING while the mic is open, TALKING while a reply is spoken, otherwise the chat's own pose.
 - Settings already embeds `VoiceSettingsSection` (Persona & Chat's `SettingsScreen.VoiceSection`); unchanged here.
+
+## What is read aloud (`SpeechText`, chunking, stopping)
+
+On-device models (chat-native, #126) reply with markdown, roleplay actions and emoji. The bubble shows the reply as
+written; `VoiceController.sayReply` reads `SpeechText.clean(reply)`, a pure function in `:voice`
+(`SpeechTextTest`). Chat has no sanitizer of its own, so this is the only one. It applies to the chat screen and the
+push-to-talk screen, and to both the system voice and Piper.
+
+| Reply contains | Read as |
+|---|---|
+| `**bold**`, `*italic*`, `_italic_`, `~~strike~~`, `` `code` ``, code fences | The words, without the markers or fence lines |
+| `## Heading`, `- item`, `1. item`, `> quote`, `---` | The words; headings and list items get a "." pause; rules are dropped |
+| `[text](url)`, `![alt](url)` / bare or `<…>` URL | The text / "link" |
+| Table | "cell, cell." per row; divider rows are dropped |
+| `*smiles*`, `*leans in*` standing apart (line start or end, between sentences) | **Skipped** (see below) |
+| `I *really* mean it` (between words) | Emphasis: "really" is read |
+| Emoji and pictographs, ZWJ sequences, skin tones, flags, keycaps, variation selectors | Skipped; no gap before punctuation |
+| French, accents, `'` `’`, `… : ; « » — ?` | Unchanged |
+
+**Roleplay actions are skipped, not read.** A stage direction read aloud ("smiles. Hey you!") sounds like
+narration, and the action is already visible in the bubble. Emphasis between two words is
+kept, because dropping it would drop meaning. An action in the middle of a sentence ("okay *leans in* so…") can't
+be told apart from emphasis, so it is read.
+
+**Long replies** are split at sentence ends (`. ! ? …` or a line break, then a space, then a hard cut) by
+`chunkForTts` and spoken in order as separate utterances. Each chunk has its own Started/Done, so TALKING and
+lip-sync follow every chunk, and `isSpeaking` stays on between chunks (no avatar flicker). The system voice uses
+`TextToSpeech.getMaxSpeechInputLength()`. While Piper speaks, chunks are at most `RoutingTtsEngine.PIPER_MAX_CHUNK`
+(400 chars), because Piper synthesizes a whole chunk before it plays. `stop()` drops every queued chunk.
+
+**Streaming:** only finished bubbles (`streaming = false`) are read, once each by id. The partial tokens streaming in
+are never spoken. System cards (AI notice, crisis card), centred notes and hidden replies are never spoken (#66,
+STORE.md §6.3 R10).
 
 ## Overlay push-to-talk (`:app` `app.overlay.voice`)
 
@@ -247,6 +282,43 @@ sent. If a reply creates a card, the screen adds "Open chat to see the card." an
 
 **Speech out.** Replies are read with system TTS via `VoiceController.sayReply` (which respects "Speak replies").
 A new press stops her (barge-in).
+
+## Voice while the chat model gets ready (#126)
+
+While the on-device chat model is checking, downloading, loading or has failed (`ChatReadiness.NOT_READY`), voice
+does exactly what typed text does. **Choice: hold, not queue and not disable.** The text UI doesn't send during
+loading: the message stays in the box and the "getting ready" card shows. Voice keeps listening, for two reasons:
+crisis messages still go through (Send shows crisis lines), and tool commands still work (K19, below). So:
+
+- **Same policy.** Every transcript goes through `ChatSession.submit` (`ChatSubmitPolicy`), like typed text. An
+  ordinary turn gets `MODEL_NOT_READY`: not sent, not counted, nothing spoken.
+- **Chat mic.** The words go into the input box (`ChatViewModel.submitSpoken`) and the card shows. Nothing is
+  sent on its own once the model is ready; the user taps Send.
+- **Push-to-talk.** The words go into the chat's box too (`ChatSession.heldSpoken`), and the screen shows the card's
+  own lines (`GettingReadyCopy`, shared with `ModelSetupCard`): the title, the status, live download progress and
+  the "Retrying" line, the held line, and Open chat. A failed load shows the card's **Try again**
+  (`ChatSession.retryModelLoad`). A failed download or checksum points to Open chat, where the card asks about size
+  and Wi-Fi again, just like text. The status clears once the model is ready.
+- **Never spoken:** status or loading lines, `ChatReadiness.NOT_READY_REPLY` (the bubble from a send that raced an
+  unload), partial streams, or a "Thinking" bubble. The bridge and the push-to-talk screen only speak finished
+  companion bubbles.
+- **K19 (#139).** A spoken tool command ("set a timer for ten minutes") uses the same `submit` as typing. Once
+  #139's `ChatSubmitPolicy` lets tool intents through while the model isn't ready, the command routes right away and
+  the model never gets it. `VoiceWhileModelLoadingTest` models that policy.
+- **No new strings.** Every line comes from `strings_model.xml`, the card's own copy.
+
+| State | `GettingReady` | Shown (card and push-to-talk) | Retry | Spoken |
+|---|---|---|---|---|
+| Checking | `CHECKING` | `model_ready_checking` | none | nothing |
+| Needs download | `NEEDS_DOWNLOAD` | `model_ready_needs_download` | Open chat (card's prompt) | nothing |
+| Downloading | `DOWNLOADING` | `model_downloading` + progress bar, `model_retrying` | none | nothing |
+| Loading | `LOADING` | `model_loading` | none | nothing |
+| Failed download / checksum | `FAILED_DOWNLOAD` / `FAILED_CHECKSUM` | `model_failed_download` / `model_failed_checksum` | Open chat (card's prompt) | nothing |
+| Failed load | `FAILED_LOAD` | `model_failed_load` | `model_try_again` | nothing |
+| Unavailable | `UNAVAILABLE` | `model_ready_unavailable` | none | nothing |
+| Ready | null | no status | none | the reply, as usual |
+
+All rows also show `model_ready_title` and `model_ready_held`.
 
 ## Piper voices (`:voice`, `piper/` + `android/PiperTtsEngine`)
 

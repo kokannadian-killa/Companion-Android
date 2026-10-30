@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -39,6 +41,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
@@ -46,18 +50,26 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
+import com.kokannadian.companion.R
 import com.kokannadian.companion.app.chat.ChatSession
+import com.kokannadian.companion.app.chat.GettingReady
+import com.kokannadian.companion.app.chat.GettingReadyCopy
 import com.kokannadian.companion.app.companion.AiLabel
 import com.kokannadian.companion.app.overlay.OverlayService
 import com.kokannadian.companion.app.safety.SystemCardItem
 import com.kokannadian.companion.app.ui.theme.CompanionTheme
 import com.kokannadian.companion.chat.SystemCard
+import com.kokannadian.companion.chat.llm.ModelState
 import com.kokannadian.companion.core.overlay.OverlayHooks
 import com.kokannadian.companion.voice.VoiceController
 import com.kokannadian.companion.voice.android.VoiceFactory
 import com.kokannadian.companion.voice.android.voiceSettingsRepository
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
@@ -92,6 +104,7 @@ class PushToTalkActivity : ComponentActivity() {
             val v = VoiceFactory.create(applicationContext, lifecycleScope).also { voice = it }
             v.bindSettings(applicationContext.voiceSettingsRepository().settings)
             v.bindVoiceHint(chat.active.map { it.profile.voiceHint }) // same companion voice style as chat
+            v.bindCompanion(chat.active.map { it.profile.id }) // switching companions stops speech
             session =
                 PushToTalkSession(
                     voice = v,
@@ -103,6 +116,14 @@ class PushToTalkActivity : ComponentActivity() {
                     scope = lifecycleScope,
                     gatePassed = { PushToTalkGate.passed(applicationContext) },
                     onGateRequired = ::openOnboarding,
+                    // The chat card's step, so a held turn shows the same status text shows (#126 model setup).
+                    modelStatus =
+                        combine(chat.readiness, chat.model.state) { r, m -> GettingReady.of(r, m) }
+                            .stateIn(lifecycleScope, SharingStarted.Eagerly, GettingReady.of(chat.readiness.value, chat.model.state.value)),
+                    onHeld = { text ->
+                        chat.heldSpoken.value = text // into the chat's input box, like a spoken message held there
+                        chat.modelPromptDismissed.value = false // and the card's details come back, as in chat
+                    },
                 )
         }
         setContent {
@@ -110,10 +131,13 @@ class PushToTalkActivity : ComponentActivity() {
                 Surface(Modifier.fillMaxSize()) {
                     session?.let { s ->
                         CloseAfterReply(s) { finish() }
-                        val name by ChatSession.get(applicationContext).companionName.collectAsState()
+                        val chat = ChatSession.get(applicationContext)
+                        val name by chat.companionName.collectAsState()
                         PushToTalkScreen(
                             s,
                             companionName = name,
+                            model = chat.model.state,
+                            onRetryLoad = { chat.retryModelLoad() },
                             onCancel = {
                                 s.cancel()
                                 finish()
@@ -191,6 +215,8 @@ private fun CloseAfterReply(
 internal fun PushToTalkScreen(
     session: PushToTalkSession,
     companionName: String,
+    model: StateFlow<ModelState>? = null,
+    onRetryLoad: () -> Unit = {},
     onCancel: () -> Unit,
     onOpenChat: () -> Unit,
     onOpenAppInfo: () -> Unit,
@@ -226,7 +252,13 @@ internal fun PushToTalkScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             cards.forEach { SystemCardItem(it) } // R2/R3 AI notice, R10 crisis card: system UI, never spoken
-            Text(status, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+            val step by session.gettingReady.collectAsState()
+            val ready = step
+            if (ready != null && state == PushToTalkState.IDLE && model != null) {
+                GettingReadyStatus(ready, model, companionName, onRetryLoad)
+            } else {
+                Text(status, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+            }
         }
         if (state == PushToTalkState.REPLYING || state == PushToTalkState.IDLE) {
             notice?.takeIf { reply != null }?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
@@ -235,6 +267,48 @@ internal fun PushToTalkScreen(
         if (blocked) OutlinedButton(onClick = onOpenAppInfo) { Text(PushToTalkSession.OPEN_APP_INFO) }
         if (openChat) OutlinedButton(onClick = onOpenChat) { Text(PushToTalkSession.OPEN_CHAT) }
         TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text(PushToTalkSession.CANCEL) }
+    }
+}
+
+/**
+ * A held turn while the model isn't ready: the chat card's own lines (GettingReadyCopy: status, download progress,
+ * "resuming", "stays in the box") and, for a failed load, its Try again. A failed download's Try again is the size /
+ * Wi-Fi prompt, which lives on the chat card: Open chat (shown with this) goes there. Text only, never spoken.
+ */
+@Composable
+private fun GettingReadyStatus(
+    step: GettingReady,
+    model: StateFlow<ModelState>,
+    companionName: String,
+    onRetryLoad: () -> Unit,
+) {
+    val context = LocalContext.current
+    val state by model.collectAsState()
+    Column(
+        Modifier.fillMaxWidth().testTag("ptt-getting-ready"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(context.getString(R.string.model_ready_title, companionName), style = MaterialTheme.typography.titleSmall)
+        Text(
+            GettingReadyCopy.status(step, state, companionName).resolve(context),
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center,
+        )
+        GettingReadyCopy.progressPercent(state)?.let { pct ->
+            LinearProgressIndicator(progress = { pct / 100f }, modifier = Modifier.fillMaxWidth())
+        }
+        GettingReadyCopy.retrying(state)?.let { Text(it.resolve(context)) }
+        Text(
+            GettingReadyCopy.held(companionName).resolve(context),
+            style = MaterialTheme.typography.bodySmall,
+            textAlign = TextAlign.Center,
+        )
+        if (step.retry == GettingReady.Retry.LOAD) {
+            Button(onClick = onRetryLoad, modifier = Modifier.testTag("ptt-model-retry")) {
+                Text(context.getString(R.string.model_try_again))
+            }
+        }
     }
 }
 
