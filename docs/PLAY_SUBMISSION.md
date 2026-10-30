@@ -201,7 +201,7 @@ Before filing: run QA's steps on a device (once PR #54 merges) as the evidence f
 
 | Requirement | Our answer | Status |
 |---|---|---|
-| Prevent restricted content | PG-13 [CONTENT_POLICY.md](CONTENT_POLICY.md), persona deflections, the `:chat` safety filter (`KeywordReplySafety`) and the PG-13 test suites (`chat/src/test/.../pg13/`) | Partly built (re-checked at `48a93a0`): the filter reviews every reply in `ChatController.runTurn` and can't be switched off, but it's keyword-only and the real model isn't wired yet (§0; [LISTING.md §1.1](LISTING.md)) |
+| Prevent restricted content | PG-13 [CONTENT_POLICY.md](CONTENT_POLICY.md), persona deflections, the `:chat` safety filter (`KeywordReplySafety`) and the PG-13 test suites (`chat/src/test/.../pg13/`) | Partly built (re-checked at `be2f783`): `KeywordReplySafety`, plus PR #59's `SelfHarmOutputFilter` and `AiHonesty`, review every reply in `ChatController.runTurn`, and none can be switched off. They're keyword-based, and the real model isn't wired yet (§0; [LISTING.md §1.1](LISTING.md)). Crisis handling, the AI notices and the age screen: STORE.md §6.3a |
 | In-app report, without leaving the app | Long-press or ⋮ on any AI reply, then **Report this reply**; also Settings › Safety & reports ([REPORTING.md §4–5](REPORTING.md)) | **Built** (PR #40, `c81c9b4`; §0). Re-check it on the release candidate before filing |
 | Use reports to inform filtering | The triage loop in [REPORTING.md §7](REPORTING.md) | Process only |
 | Whether "report to developers" can be a user-sent email | [REPORTING.md §1 and §10](REPORTING.md) | **[UNVERIFIED reading]** |
@@ -214,7 +214,7 @@ Before filing: run QA's steps on a device (once PR #54 merges) as the evidence f
 - **What it's for.** It's for restricted parts of the app: *"If your entire app or parts of your app are restricted based on login credentials, sign in details, memberships, location, or other forms of authentication, you must provide all required details"* ([PC/9859455](https://support.google.com/googleplay/android-developer/answer/9859455)).
 - **What we answer.** The app has no login. Even so, use the **"Any other instructions"** field for the report path, the model download and the trial **[DECISION: see note]**.
 
-> No account or login. On first launch, complete the short onboarding (Next … "Let's chat", or Skip). The app then downloads its on-device language model once (about 1.1 GB, Wi-Fi recommended). After that, chat works offline.
+> No account or login. On first launch, enter a birth year at least 18 years ago on the age screen, tap "I understand" on the notice screen, then complete the short onboarding (Next … "Let's chat", or Skip). An under-18 answer locks the app until its storage is cleared (Android Settings › Apps › Storage › Clear storage). The app then downloads its on-device language model once (about 1.1 GB, Wi-Fi recommended). After that, chat works offline.
 > To report AI content: in the chat, long-press any reply from Maya (or tap the ⋮ icon on the reply) and choose "Report this reply". Pick a reason and tap "Save report". Saved reports are under Settings (top of the chat screen) › Safety & reports, where they can also be sent to us by email.
 > All features are available during the free trial (3 days or 50 messages); after that, a one-time purchase unlocks the app.
 
@@ -246,7 +246,7 @@ The full draft answers and reasoning are in [LISTING.md §2](LISTING.md). In sho
 - **Digital purchases:** **Yes** with the one-time unlock ([STORE.md](STORE.md), decision 7).
 - **AI:** disclose AI-generated text if asked.
 - **Expected result:** roughly Teen / PEGI 12 **[UNVERIFIED; IARC calculates it]**.
-- **Target audience** is a separate form: 13+ only.
+- **Target audience** is a separate form. The old plan was 13+ only. Since PR #59 (`be2f783`) the app itself blocks under-18s (age screen, STORE.md §6.3 R6), so the form must say **18 and over only, with Restrict Minor Access** (R7; LISTING.md §4 item 7) **[KO]**.
 - **Answer for the worst plausible AI output** ([REPORTING.md §10.2](REPORTING.md), step 2).
 
 ---

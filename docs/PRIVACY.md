@@ -8,6 +8,8 @@ Status: **DRAFT**, not legal advice. First written 2026-10-29 against `main` @ `
 
 **2026-10-29 overlay re-check (`main` @ `13d319c`; PR #56 merged as `6222ec6`):** A.1 (overlay permissions and service), A.4 (overlay preference, voice settings), new A.8 (overlay and the `play`/`direct` flavors), Part B §1 and §5, and Part C items 5, 11 and 12. Merged `playRelease` and `directRelease` manifests rebuilt.
 
+**2026-10-29 safety re-check (`main` @ `be2f783`; PR #59):** A.4 (the new `safety` preferences and crisis-message handling) and Part B §1, §6 and §7 (age screen; the App is now 18+).
+
 Placeholders to fill before publishing:
 
 | Placeholder | Value |
@@ -105,6 +107,8 @@ The `releaseRuntimeClasspath` dependency tree has only AndroidX, Compose, Kotlin
 | Exact-alarm bookkeeping | `SharedPreferences("companion_actions")`: two booleans (`exact_alarm_prompted`, `exact_alarm_last_known`) | **Yes** on Android 12+: `ActionsGraph.ensureStarted()` (from `ActionsStartup` at process start) runs `ExactAccessWatcher.check()` and records the access state |
 | Overlay switch (PR #56) | `SharedPreferences("overlay")`: `enabled_v1` (the "Show {companion} on your home screen" choice) and `pending_grant` (waiting for "Display over other apps") (`OverlayPrefs`) | **Yes**. Off by default. Nothing about the screen or other apps is stored |
 | Permission-prompt bookkeeping (PR #43) | `SharedPreferences("permission_requests")`: one boolean, `notifications_asked` (`ActivityPermissionRequester`), so the app knows whether Android's notification dialog can still appear | **Yes** |
+| Safety flags (PR #59, checked at `be2f783`) | `SharedPreferences("safety")` (`app/.../safety/SafetyPrefs.kt`), app-private and excluded from backup and device transfer: `age_confirmed_adult` (boolean) + `age_confirmed_on` (ISO date), or `age_under_18_locked` (boolean). The **birth year typed on the age screen is never stored** (`AgeGate.record`; the field is plain Compose state). Also `onboarding_notice_acknowledged` (boolean), `last_activity_at` and `ai_notice_last_shown_at` (two wall-clock timestamps for the AI-notice timing, no text), and `crisis_referrals_shown` (a number: how many crisis cards were shown, no content or times) | **Yes**. None of it leaves the device: there's no network code in `app/.../safety/` or `chat/.../compliance/`, and none of it goes into reports. Tapping a button on the crisis card hands a phone number or URL to the dialer, messages app or browser (`ACTION_DIAL`/`SENDTO`/`VIEW`), and only when the user taps |
+| Flagged crisis messages (PR #59) | **In memory only**, on screen until the app process ends, marked `sensitive`: kept out of the model history, report context and recent-turns window (`ChatController.crisisTurn`) | Yes |
 | Alarms and timers (`set_alarm`, `start_timer`) | Not stored by us. Handed to the phone's clock app (`AlarmClock.ACTION_SET_ALARM` / `ACTION_SET_TIMER`), which keeps them | **Yes**, via `IntentParser`, after Allow |
 | Calendar events (`add_calendar_event`) | Not stored by us. Opens the calendar app's "new event" screen pre-filled (`ACTION_INSERT`); the user saves it there. No calendar permission is declared | **Yes**, via `IntentParser`, after Allow |
 | Piper voice data (optional) | `noBackupFilesDir/piper/<voiceId>/{model.onnx, tokens.txt, .installed}` and `noBackupFilesDir/piper/shared/lexicon.txt` (app-private), plus `*.part` files while downloading and `shared/cmudict.dict` until it's converted. Voice data only; no user content (A.7) | **Yes**, once the user downloads a voice (PR #37) |
@@ -241,7 +245,9 @@ This Privacy Policy explains how {{app_name}} (the "App"), published on Google P
 
 **Settings.** Small preferences, such as onboarding completed, voice speed or voice choice, whether you've allowed on-time alarms, whether the App has already asked you about notifications, and whether you've turned on the character on your home screen, are stored only on your device.
 
-**Character on your home screen (optional, off by default).** If you turn on "Show {companion} on your home screen", the App shows the character in a small window over other apps, using Android's "Display over other apps" permission, which you grant on Android's own settings page. While she's there, a notification lets you hide her or stop her. She can't see or read your screen or other apps, doesn't use the microphone, and sends nothing anywhere.
+**Safety and age (on your device only).** Before your first chat the App asks for your birth year. It uses the year once to check that you're 18 or over and **doesn't store it**. It keeps only a yes/no "adult confirmed" flag and the date you answered, or, if you're under 18, a flag that keeps the chat locked. It also keeps when it last showed you the "You're chatting with an AI" notice and when you last chatted (two times, no text), and a count of how many times it has shown you crisis lines (a number, no messages or times). If you mention suicide, self-harm or an eating disorder, that message stays on your screen only until the App closes and isn't used for replies or reports. None of this is sent to us or anyone else. If you tap a crisis line on the card, the App opens your phone, messages or browser app with that number or website filled in.
+
+**Character on your home screen (optional, off by default). If you turn on "Show {companion} on your home screen", the App shows the character in a small window over other apps, using Android's "Display over other apps" permission, which you grant on Android's own settings page. While she's there, a notification lets you hide her or stop her. She can't see or read your screen or other apps, doesn't use the microphone, and sends nothing anywhere.
 
 **Reminders and notes.**
 - You ask in the chat, for example "remind me in 10 minutes to stretch". Nothing is saved until you tap **Allow** on the card that shows what will happen.
@@ -320,6 +326,7 @@ This Privacy Policy explains how {{app_name}} (the "App"), published on Google P
   - Or use **Clear storage** (above), which deletes all of them and cancels pending reminders.
   - **Uninstalling the App deletes them.** They're kept in the App's private storage, which Android removes on uninstall, and they aren't in cloud backups, so they don't come back if you reinstall.
   - Alarms, timers and calendar events you created live in your clock and calendar apps. Delete them there.
+- **Safety and age answers:** **Clear storage** or uninstalling deletes the adult flag, the under-18 lock, the notice times and the crisis-card count. You'll then be asked your birth year again.
 - **Downloaded model and voice files:** remove a downloaded voice in **Settings › Voice › Remove**. Clear storage or uninstalling deletes all downloaded files.
 - **Saved reports on your device:** deleted automatically 90 days after you create them. Delete them sooner in **Settings › Safety & reports** (Delete, or Delete all reports), with Clear storage, or by uninstalling.
 - **Cloud backup is turned off** for the App, so your chats aren't copied to Google Drive backups. The App also tells Android to leave all of its data out when you move to a new phone with Android's device-to-device transfer.
@@ -327,9 +334,9 @@ This Privacy Policy explains how {{app_name}} (the "App"), published on Google P
 
 ## 7. Children
 
-- The App is intended for users **13 and older** and is designed for teen-appropriate (PG-13) content.
-- It's **not directed at children under 13**, and we don't knowingly collect personal information from them.
-- If you think a child under 13 has emailed us a report, contact {{contact_email}} and we'll delete it.
+- The App is for users **18 and older**. Before the first chat it asks for your birth year; if you're under 18, the chat stays locked. The birth year isn't stored (§1). [KO: matches the code since PR #59; confirm together with the Play target-audience change, LISTING.md §4 item 7.]
+- It's **not directed at children or teens**, and we don't knowingly collect personal information from anyone under 18.
+- If you think someone under 18 has emailed us a report, contact {{contact_email}} and we'll delete it.
 
 ## 8. Security
 
