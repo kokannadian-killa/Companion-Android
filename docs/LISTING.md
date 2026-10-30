@@ -8,6 +8,7 @@ Conventions (same as STORE.md / PRIVACY.md):
 - **[UNVERIFIED]** marks anything I couldn't confirm from a primary source or from the code.
 - **[PLANNED v1 – not in current build]** marks a feature that `docs/PLAN.md` plans for v1 but that a user can't reach in the app on `main` today.
 - Placeholders: `{{app_name}}` (the name isn't chosen yet; STORE.md §2.2), `{{contact_email}}`, `{{privacy_url}}`.
+- **Positioning:** the draft positioning line, value props and taglines are in [POSITIONING.md](POSITIONING.md) (DRAFT for Ko, not approved). The copy here may only use its **(a) true today** claims (§1.0).
 
 ---
 
