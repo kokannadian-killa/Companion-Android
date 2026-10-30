@@ -150,6 +150,20 @@ Offers the Play Store page for an app a request needs. It never installs anythin
   (`ToolRegistry.requestApproval`, which asks even if "don't ask again" is on). The entry is cleared when that card is
   shown, on Not now / no install within **30 minutes** (expiry), and it is never run without that fresh Allow. It is
   not offered while another card is up or a reply is streaming (kept for the next resume).
+- **Where the resume is noticed** (`ResumeCoordinator` in `:app`, one per process, deduped):
+  - Triggers: `MainActivity` / `ChatActivity` `onResume`; `ProcessLifecycleOwner` `ON_START` (androidx
+    `lifecycle-process`: the app came to the foreground through any screen); the home-screen overlay coming back
+    visible (home again, unlocked, chat closed, Show); and `ACTION_PACKAGE_ADDED` while the overlay is up (registered
+    by `OverlayService` at runtime; only launcher apps are visible to us, which is all we need).
+  - **A chat screen in front** → the new approval card right away, then the entry is cleared.
+  - **Only the overlay showing** → no card yet. Maya goes to **ASKING** and shows a tappable bubble "{App} is
+    installed. Want me to finish what you asked?" for 12 s. Tapping her or the bubble asks for the fresh card
+    (`ToolRegistry.requestApproval`) and opens the chat with it showing; the user picks Allow or Not now there (the
+    overlay has no approval buttons; cards stay tap-only in the chat). The hint itself never runs anything.
+  - Deduped: one check at a time, each entry is hinted on the overlay at most once (after it times out, the chat still
+    offers the card the next time it opens), and the card clears the entry, so chat + overlay noticing together show one
+    offer. Never while a card is pending or a reply is streaming; a real card coming up drops the hint.
+  - The entry still goes on deny (it was cleared when its card was shown), on success, and on the 30-minute expiry.
 
 ## Play policy (docs/STORE.md §1)
 

@@ -45,6 +45,7 @@ import androidx.core.view.WindowInsetsCompat
 import com.kokannadian.companion.R
 import com.kokannadian.companion.app.MainActivity
 import com.kokannadian.companion.app.chat.ChatSession
+import com.kokannadian.companion.app.chat.ResumeCoordinator
 import com.kokannadian.companion.avatar.OverlaySpriteSets
 import com.kokannadian.companion.avatar.OverlaySpriteView
 import com.kokannadian.companion.core.avatar.restingState
@@ -101,6 +102,19 @@ class OverlayService :
 
     /** Hour of day for the night-time sleepy state; [AvatarClock] (real clock) unless a test sets it. */
     @VisibleForTesting internal var hourOfDay: () -> Int = AvatarClock::hourOfDay
+
+    /** get_app resume offered here (ResumeCoordinator.hint): ASKING + the tappable bubble; no card until tapped. */
+    private var resumeHint: ResumeCoordinator.Hint? = null
+    private var bubbleIsHint = false
+    private var packageReceiverRegistered = false
+
+    @VisibleForTesting internal val resumeHintForTest: ResumeCoordinator.Hint? get() = resumeHint
+
+    @VisibleForTesting internal val bubbleTappableForTest: Boolean get() = bubbleIsHint && bubbleView != null
+
+    /** Taps the hint bubble (tests): same path as a real tap on it. */
+    @VisibleForTesting internal fun tapBubbleForTest() = bubbleView?.performClick()
+
     private var lastTickAt = 0L
     private var imeBottom = 0
     private var receiversRegistered = false
@@ -110,6 +124,17 @@ class OverlayService :
     private val hideBubbleRunnable = Runnable { removeBubble() }
     private val hideMenuRunnable = Runnable { removeMenu() }
     private val openChatRunnable = Runnable { openChat() }
+
+    /** An app was installed (it's visible to us only if it has a launcher activity): maybe get_app's resume is ready. */
+    private val packageReceiver =
+        object : BroadcastReceiver() {
+            override fun onReceive(
+                context: Context,
+                intent: Intent,
+            ) {
+                if (run.visible) session.offerPendingResume()
+            }
+        }
 
     private val receiver =
         object : BroadcastReceiver() {
@@ -161,8 +186,17 @@ class OverlayService :
             }
         ContextCompat.registerReceiver(this, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         receiversRegistered = true
+        val pkgFilter = IntentFilter(Intent.ACTION_PACKAGE_ADDED).apply { addDataScheme("package") }
+        ContextCompat.registerReceiver(this, packageReceiver, pkgFilter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        packageReceiverRegistered = true
         OverlayHooks.attachHost(this)
-        scope.launch { session.tools.pendingRequests.collect { approvalPending = it.isNotEmpty() } }
+        scope.launch {
+            session.tools.pendingRequests.collect {
+                approvalPending = it.isNotEmpty()
+                if (approvalPending) session.resume.dismissHint() // a real card is up: that one is the question now
+            }
+        }
+        scope.launch { session.resume.hint.collect(::onResumeHint) }
         // The selected companion's art (roster #51), Maya's until Art ships theirs; follows a switch live.
         scope.launch { session.active.collect { machine.sprites = OverlaySpriteSets.forCompanion(it.profile.id) } }
         scope.launch {
@@ -213,6 +247,7 @@ class OverlayService :
             OverlayHooks.detachHost(this)
         }
         if (receiversRegistered) unregisterReceiver(receiver)
+        if (packageReceiverRegistered) unregisterReceiver(packageReceiver)
         super.onDestroy()
     }
 
@@ -245,6 +280,7 @@ class OverlayService :
 
     private fun applyConditions() {
         if (!::machine.isInitialized) return
+        val wasVisible = run.visible && mayaAdded
         run = OverlayRunPolicy.runState(conditions)
         if (run.visible) {
             addMaya()
@@ -261,6 +297,39 @@ class OverlayService :
             removeMaya()
         }
         OverlayHooks.reportVisible(run.visible && mayaAdded)
+        // Back on screen (home again, unlocked, chat closed, Show): maybe the app get_app opened the store for is in.
+        if (run.visible && mayaAdded && !wasVisible) session.offerPendingResume()
+    }
+
+    // ---- get_app resume hint ----
+
+    private fun onResumeHint(h: ResumeCoordinator.Hint?) {
+        if (h != null && !mayaAdded) {
+            session.resume.dismissHint() // not on screen after all: the chat will offer it instead
+            return
+        }
+        resumeHint = h
+        if (h != null) {
+            showBubble(
+                getString(R.string.overlay_resume_hint, h.appName),
+                RESUME_HINT_MS,
+                onTap = ::acceptResumeHint,
+                description = getString(R.string.overlay_resume_hint_description, h.appName),
+            )
+        } else if (bubbleIsHint) {
+            main.post { if (bubbleIsHint) removeBubble() }
+        }
+    }
+
+    /**
+     * Maya or her hint bubble tapped while she offers to finish a get_app request: ask for a **fresh** approval card
+     * (ToolRegistry.requestApproval via the session) and open the chat, where the user chooses Allow or Not now.
+     * Nothing runs here.
+     */
+    private fun acceptResumeHint() {
+        removeMenu()
+        main.removeCallbacks(openChatRunnable)
+        session.acceptResumeHint { openChat() }
     }
 
     // ---- ticker ----
@@ -276,7 +345,7 @@ class OverlayService :
                         session.msSinceLastInput(),
                         hourOfDay(),
                         overlayVisible = true,
-                        approvalPending = approvalPending,
+                        approvalPending = approvalPending || resumeHint != null, // ASKING: a card, or the resume offer
                     ),
                 walking = run.walking,
             )
@@ -381,6 +450,10 @@ class OverlayService :
     override fun onTap() {
         removeMenu()
         machine.tap()
+        if (resumeHint != null) {
+            acceptResumeHint()
+            return
+        }
         main.removeCallbacks(openChatRunnable)
         main.postDelayed(openChatRunnable, OPEN_CHAT_DELAY_MS) // let the hop start first
     }
@@ -492,6 +565,14 @@ class OverlayService :
     override fun showBubble(
         text: String,
         durationMs: Long,
+    ) = showBubble(text, durationMs, onTap = null)
+
+    /** [onTap] != null: a tappable bubble (only the get_app resume hint), otherwise touches pass through it. */
+    private fun showBubble(
+        text: String,
+        durationMs: Long,
+        onTap: (() -> Unit)?,
+        description: String? = null,
     ) {
         lastBubbleTextForTest = text
         main.post {
@@ -513,7 +594,14 @@ class OverlayService :
                 View.MeasureSpec.makeMeasureSpec(dp(BUBBLE_MAX_WIDTH_DP), View.MeasureSpec.AT_MOST),
                 View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
             )
-            val p = overlayParams(v.measuredWidth, v.measuredHeight, touchable = false)
+            val p = overlayParams(v.measuredWidth, v.measuredHeight, touchable = onTap != null)
+            if (onTap != null) {
+                v.contentDescription = description
+                v.filterTouchesWhenObscured = true
+                v.isClickable = true
+                v.setOnClickListener { onTap() }
+            }
+            bubbleIsHint = onTap != null
             bubbleView = v
             bubbleParams = p
             placeBubble(p)
@@ -557,6 +645,10 @@ class OverlayService :
         bubbleView?.let { wm.removeView(it) }
         bubbleView = null
         bubbleParams = null
+        if (bubbleIsHint) {
+            bubbleIsHint = false
+            session.resume.dismissHint() // timed out, replaced or hidden: stop asking here (the entry stays)
+        }
     }
 
     // ---- double-tap menu ----
@@ -688,6 +780,9 @@ class OverlayService :
         private const val OPEN_CHAT_DELAY_MS = 300L
         private const val MENU_TIMEOUT_MS = 6_000L
         internal const val VOICE_NOT_READY_MS = 3_000L
+
+        /** How long the resume hint (and ASKING) stays up on the overlay before she lets it go. */
+        internal const val RESUME_HINT_MS = 12_000L
         private const val LEGACY_NAV_DP = 48
         private const val LEGACY_STATUS_DP = 24
         private const val DISMISS_IDLE = 0xCC444444.toInt()
