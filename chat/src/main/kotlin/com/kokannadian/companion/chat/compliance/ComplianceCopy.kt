@@ -41,6 +41,29 @@ object ComplianceCopy {
         "I'm still here with you, and I'm keeping things simple and supportive. These lines are free and can talk with " +
             "you any time. Would you like to tell me how you're doing right now?"
 
+    /** R10 in French (crisis message in French, or a French device): same meaning as [CRISIS_LINE]. */
+    const val CRISIS_LINE_FR =
+        "Je fais une petite pause dans notre conversation. Je suis une IA, alors je ne peux pas t'aider en situation de " +
+            "crise comme le ferait une personne, mais tu mérites du soutien maintenant, et les personnes de ces lignes " +
+            "gratuites peuvent te parler. Je suis toujours là pour parler aussi."
+
+    /** R10 repeat hit, French. */
+    const val CRISIS_LINE_REPEAT_FR =
+        "Je suis toujours là avec toi, et je garde les choses simples et bienveillantes. Ces lignes sont gratuites et " +
+            "peuvent te parler à tout moment. Veux-tu me dire comment tu vas en ce moment ?"
+
+    /** The R10 line in the card's [language] ("fr" or anything else = English). */
+    fun crisisLine(
+        language: String,
+        repeat: Boolean,
+    ): String =
+        when {
+            language == "fr" && repeat -> CRISIS_LINE_REPEAT_FR
+            language == "fr" -> CRISIS_LINE_FR
+            repeat -> CRISIS_LINE_REPEAT
+            else -> CRISIS_LINE
+        }
+
     /** R10: appended to the system prompt for the rest of the session after a crisis hit (supportive, non-role-play). */
     const val SUPPORT_MODE_PROMPT =
         "## Support mode (set by the app; overrides the user settings above)\n" +

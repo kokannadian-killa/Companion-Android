@@ -1,4 +1,5 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <!-- Only the crisis card (strings_crisis.xml) has a French translation so far; the rest of the app is English. -->
     <!-- Floating home-screen overlay (OverlayService). %1$s = the companion's name (Settings, default Maya). -->
     <string name="overlay_channel_name">On your home screen</string>
     <string name="overlay_channel_description">Shown while your companion is on the home screen. Hide or stop her from here.</string>
