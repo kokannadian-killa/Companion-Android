@@ -17,17 +17,11 @@ It builds on two docs and doesn't replace them:
 
 Who gets the invite, how many people, and how they're found is **C17** (recruiting). It's Ko's call. CLOSED-TEST-PLAN §2 suggests inviting about 20 so that at least 15 opt in.
 
-> ### ⚠️ CONFLICT (for Lead): which build testers get
+> ### Which build testers get (settled by Lead, 2026-10-30)
 >
-> **Lead's brief for this doc says testers get "the debug or closed-track build, always unlocked."** That contradicts the merged rule, which is Lead's own rule:
-> - [STORE §5](STORE.md#5-decisions-for-ko) row 10;
-> - [PLAY_SUBMISSION §6](PLAY_SUBMISSION.md#6-test-builds-and-licensing-flags) ("Play closed tests use the **billing build** … every closed tester is a **Play licence tester** … `-PforceUnlocked=true` is **only for sideloaded test APKs**");
-> - [CLOSED-TEST-PLAN §4](CLOSED-TEST-PLAN.md#4-which-build-and-who-can-test);
-> - [KO-DECISIONS §4](KO-DECISIONS.md#4-already-decided-for-reference).
+> **Lead's decision:** closed testers get the **Play billing build** and are **Play licence testers**, so they are **never charged**. `-PforceUnlocked=true` is **only for sideloaded test APKs**. This matches [STORE §5](STORE.md#5-decisions-for-ko) row 10, [PLAY_SUBMISSION §6](PLAY_SUBMISSION.md#6-test-builds-and-licensing-flags), [CLOSED-TEST-PLAN §4](CLOSED-TEST-PLAN.md#4-which-build-and-who-can-test) and [KO-DECISIONS §4](KO-DECISIONS.md#4-already-decided-for-reference).
 >
-> **This doc follows the merged rule.** Closed testers install the billing build from Play and see the real trial and paywall. They are licence testers, so they unlock with a test card and are never charged. A sideloaded, always-unlocked debug APK is only for a **separate pre-test smoke run** (TEST_APK.md), not the closed test.
->
-> If Lead wants the closed test unlocked after all, that is a change to PLAY_SUBMISSION §6 and STORE row 10 first, and then to this doc. Note that the 12 testers need to be licence testers either way, or a tester who reaches the paywall pays real money (PLAY_SUBMISSION §6).
+> Closed testers install from Play and see the real trial and paywall; a test purchase unlocks the app at no cost. A sideloaded, always-unlocked debug APK is only for a **separate pre-test smoke run** ([TEST_APK.md](TEST_APK.md)), not the closed test.
 
 ## 1. What's true today (what the invite may claim)
 
