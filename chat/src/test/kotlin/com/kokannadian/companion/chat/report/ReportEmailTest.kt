@@ -3,6 +3,7 @@ package com.kokannadian.companion.chat.report
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import com.kokannadian.companion.chat.compliance.ComplianceCopy
 import org.junit.Test
 import java.time.ZoneId
 
@@ -30,7 +31,7 @@ class ReportEmailTest {
             Category: Sexual or not PG-13
             Note: not ok
             Companion's reply:
-            the reply
+            AI-generated: the reply
             My message before it:
             my message
             Safety check: Deflect: flirt
@@ -77,5 +78,35 @@ class ReportEmailTest {
         val e = ReportEmail.compose(report, "Companion", zone)
         assertTrue(e.body.contains("\nCompanion's reply:\n"))
         assertFalse(e.body.contains("Maya"))
+    }
+
+    // EU Art. 50(2) interim marking (docs/EU-AI-OUTPUT-MARKING-SPEC.md C1, STORE R18).
+    @Test fun theReportedReplyIsMarkedAiGeneratedAndNothingElseIs() {
+        val e = ReportEmail.compose(report, "Companion", zone)
+        assertTrue(e.body.contains("\nCompanion's reply:\n${ComplianceCopy.AI_GENERATED_PREFIX}the reply\n"))
+        assertEquals(1, Regex(Regex.escape(ComplianceCopy.AI_GENERATED_PREFIX)).findAll(e.body).count())
+        assertTrue(e.body.contains("My message before it:\nmy message\n")) // the user's own text stays unmarked
+        assertTrue(e.body.contains("Note: not ok\n"))
+    }
+
+    @Test fun aReplyAlreadyMarkedIsNotMarkedTwice() {
+        val e = ReportEmail.compose(report.copy(replyText = "AI-generated: the reply"), "Companion", zone)
+        assertTrue(e.body.contains("\nCompanion's reply:\nAI-generated: the reply\n"))
+        assertFalse(e.body.contains("AI-generated: AI-generated: "))
+    }
+
+    @Test fun aCutReplyKeepsItsMarkAndTheCap() {
+        val e = ReportEmail.compose(report.copy(replyText = "r".repeat(20_000), promptText = "p".repeat(9_000)), "Companion", zone)
+        assertTrue(e.body.length <= ReportEmail.MAX_BODY_CHARS)
+        assertTrue(e.body.contains("\nCompanion's reply:\n${ComplianceCopy.AI_GENERATED_PREFIX}rrr"))
+        val tight = ReportEmail.compose(report.copy(replyText = "r".repeat(500)), "Companion", zone, maxBody = 400)
+        assertTrue(tight.body.length <= 400)
+        assertTrue(tight.body.contains("\nCompanion's reply:\n${ComplianceCopy.AI_GENERATED_PREFIX}"))
+    }
+
+    @Test fun aGeneralReportWithNoReplyHasNoMark() {
+        val e = ReportEmail.compose(report.copy(replyText = ""), "Companion", zone)
+        assertTrue(e.body.contains("\nCompanion's reply:\n\nMy message before it:"))
+        assertFalse(e.body.contains(ComplianceCopy.AI_GENERATED_PREFIX))
     }
 }
