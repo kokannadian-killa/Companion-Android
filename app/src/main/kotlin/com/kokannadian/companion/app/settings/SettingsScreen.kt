@@ -34,6 +34,7 @@ import com.kokannadian.companion.BuildConfig
 import com.kokannadian.companion.app.BuildInfo
 import com.kokannadian.companion.chat.PersonaPrompt
 import com.kokannadian.companion.voice.VoiceController
+import com.kokannadian.companion.voice.android.PiperVoices
 import com.kokannadian.companion.voice.android.VoiceFactory
 import com.kokannadian.companion.voice.android.voiceSettingsRepository
 import com.kokannadian.companion.voice.settings.VoiceSettingsSection
@@ -149,6 +150,7 @@ private fun VoiceSection() {
                     v,
                     scope,
                     hasMicPermission = { VoiceFactory.hasMicPermission(context) },
+                    piper = PiperVoices.manager(context), // downloadable Piper voices (shown only when the catalog is non-empty)
                 )
             }
         VoiceSettingsSection(holder)
