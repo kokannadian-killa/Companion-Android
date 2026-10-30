@@ -92,6 +92,8 @@ tests switch on automatically once `com.kokannadian.companion.chat.safety.Keywor
   file:line, on French forms of the in-app banned phrases (`ReleaseCopyCheckTest`) anywhere in `docs/fr` or a
   `values-fr*/strings*.xml`, on the `docs/LISTING.md` §1.6 words inside the copy blocks of `docs/fr/LISTING.md`, and on
   unknown `{{placeholders}}`. Matching ignores case and accents. It skips HTML comments, inline code and tagged fences.
+- AI claims follow EN. « IA sur l'appareil » / « IA embarquée » ("on-device AI") and « fonctionne sur votre cellulaire »
+  ("runs on your phone") fail until `ALLOW_AI_CLAIMS=true`. « fonctionne sur votre appareil » passes, like "runs on your device".
 - A line that quotes a banned phrase on purpose gets `<!-- fr-copy: quoted -->`; real copy owned elsewhere goes in its
   `KNOWN_PENDING` with an owner. Both are printed on every run, and stale ones fail. `--self-test` checks the checker.
 

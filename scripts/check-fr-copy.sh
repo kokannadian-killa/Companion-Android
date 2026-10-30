@@ -51,7 +51,8 @@ XML_GOOD = """<resources>
 """
 # name, files to write {relpath: text} (appended to the good LISTING copy if key is "copy"), args, expect fail, regex
 BAD_COPY = [
-    ("ai-on-device", "Une IA qui fonctionne sur votre cellulaire."), ("ai-runs-on-phone", "Tout roule entièrement sur votre téléphone."),
+    ("ai-on-device", "Une IA embarquée."), ("ai-on-device", "L'intelligence artificielle sur votre appareil."),
+    ("ai-runs-on-phone", "Tout roule entièrement sur votre téléphone."), ("ai-runs-on-phone", "Une IA qui fonctionne sur votre cellulaire."),
     ("booked", "C'est RÉSERVÉ !"), ("added-to-calendar", "Rendez-vous ajouté à ton calendrier."),
     ("on-your-calendar", "Le souper est maintenant dans votre agenda."), ("secrets-safe", "Vos secrets restent bien gardés."),
     ("talk-to-maya", "Clavardez avec Maya."), ("reminders-reach-you", "Les rappels et minuteries vous parviennent."),
@@ -71,6 +72,9 @@ for fam, text in BAD_COPY:
 CASES += [
     ("overclaim in prose, not only copy", {"docs/fr/FAQ.md": FAQ_GOOD + "Vos secrets sont en sécurité.\n"}, [], True,
      r"docs/fr/FAQ\.md:3: .*\[secrets-safe\]"),
+    ("'fonctionne sur votre appareil' and variants stay allowed (EN allows 'runs on your device')",
+     {"copy": "L'application fonctionne sur votre appareil. L'IA fonctionne directement sur votre appareil. "
+      "Tout s'exécute localement sur l'appareil. Le clavardage tourne sur vos appareils."}, [], False, r"RESULT: ✅"),
     ("§1.6 word outside listing copy passes", {"docs/fr/FAQ.md": FAQ_GOOD + "Le meilleur moyen.\n"}, [], False, r"RESULT: ✅"),
     ("ALLOW_AI_CLAIMS=true allows AI claims", {"copy": "IA sur l'appareil."}, ["ALLOW_AI_CLAIMS=true"], False, r"RESULT: ✅"),
     ("ALLOW_AI_CLAIMS=true still bans the rest", {"copy": "Réservé."}, ["ALLOW_AI_CLAIMS=true"], True, r"\[booked\]"),
@@ -144,12 +148,13 @@ def norm(s):
 
 D = r"(?:votre|ton|ta|le|la|l')\s?"  # determiner before a noun ("l'" has no space after it)
 DEV = r"(?:appareil|cellulaire|telephone|mobile)s?"
+PHONE = r"(?:cellulaire|telephone|mobile)s?"  # EN bans "runs on your phone", not "runs on your device" (ReleaseCopyCheckTest)
 # id: (scope, ai claim?, EN source, [regexes on normalised text]); scope "all" or "listing" (§1.6, listing copy only)
 FAMILIES = {
-    "ai-on-device": ("all", True, '"on-device AI"', [rf"\bia (?:\S+ ){{0,2}}?(?:sur|dans) {D}{DEV}\b",
-        r"\bia (?:embarquee|locale)s?\b", rf"\bintelligence artificielle (?:\S+ ){{0,2}}?(?:sur|dans) {D}{DEV}\b"]),
+    "ai-on-device": ("all", True, '"on-device AI"', [rf"\b(?:ia|intelligence artificielle) (?:sur|dans) {D}{DEV}\b",
+        r"\bia (?:embarquee|locale)s?\b"]),  # the noun phrase only: "l'IA fonctionne sur votre appareil" stays allowed
     "ai-runs-on-phone": ("all", True, '"runs on your phone"', [r"\b(?:fonctionne|tourne|roule|s'execute)n?t? "
-        rf"(?:(?:entierement|directement|seulement|uniquement|localement|tout) )?(?:sur|dans) {D}{DEV}\b"]),
+        rf"(?:(?:entierement|directement|seulement|uniquement|localement|tout) )?(?:sur|dans) {D}{PHONE}\b"]),
     "booked": ("all", False, '"Booked"', [r"(?<!espaces )(?<!espace )(?<!droits )\breserve(?:e|s|es)?\b(?! aux?\b| a\b)",
         r"\brendez-vous (?:est )?(?:pris|confirme)\b"]),
     "added-to-calendar": ("all", False, '"Added to your calendar"',
