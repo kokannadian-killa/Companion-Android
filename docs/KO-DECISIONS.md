@@ -79,7 +79,11 @@ Play needs the app set up before a closed test can start ("You can start a close
 - Ko kept the "slightly flirty" line in CONTENT_POLICY ([LISTING §4](LISTING.md#4-decisions-for-ko-via-companion-lead) item 5). CONTENT_POLICY is unchanged.
 - Four selectable adult companions ("Ko wants four selectable companions", [STORE §6.7](STORE.md#67-roster-four-adult-companions-and-what-changes-for-the-store)).
 
+**Ko's decisions as reported by Lead (not in Ko's own words)**
+- **CI is not running; keep merging on local builds.** GitHub Actions hasn't run on `main` for at least 30 commits, from `48a93a0` to `71a0d7f`: every Android CI job ended "failure" before its first step. GitHub's annotation says *"The job was not started because recent account payments have failed or your spending limit needs to be increased"* (job 123930116617; [PLAY_SUBMISSION status table](PLAY_SUBMISSION.md#status-at-a-glance) row G3). As reported by Lead, Ko has chosen to keep merging on local builds. Fixing CI billing is Ko's call. Until then, `check-site.sh`, the unit tests and `check-bundled-notices.sh` only run when someone runs them locally.
+
 **Lead's decisions (Lead's, not Ko's)**
+- Owners in the [PLAY_SUBMISSION status table](PLAY_SUBMISSION.md#status-at-a-glance) (per Companion Lead, 2026-10-30): **QA** runs the copyleft check on the real `playRelease` billing build (G4), after QA's flaky-test audit. **QA** records the overlay demo video (step 18) from a real phone run once Persona's chat-native work lands, and **Art** supplies the title card.
 - Closed tests use the real billing build, and every closed tester is a licence tester. `forceUnlocked` is only for sideloaded APKs ([PLAY_SUBMISSION §6](PLAY_SUBMISSION.md#6-test-builds-and-licensing-flags), [PRICING §4](PRICING.md#4-closed-tests-licence-testers-or-forceunlocked)).
 - Overlay: `specialUse` foreground service only, no microphone type. Hide keeps the service running and only Stop ends it. A long-press opens the in-app push-to-talk screen ([STORE §1.4](STORE.md#14-recommended-design-stays-approvable-on-play), [PLAY_SUBMISSION §1](PLAY_SUBMISSION.md#1-specialuse-foreground-service-for-mayas-overlay)).
 - Saved reports on the phone are deleted after 90 days ([REPORTING §11](REPORTING.md#11-decisions-for-ko) decision 2b).
