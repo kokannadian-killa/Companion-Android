@@ -91,3 +91,5 @@ Ces quatre textes n'existent que sur la branche de la PR #143 (`feature/model-de
 
 - « zone de texte » pour « the box » (`model_ready_held`) : gardé tel quel; à confirmer à l'écran.
 - « Échec de la vérification du fichier téléchargé » (`model_failed_checksum`) : assez clair?
+
+Voir aussi : le brouillon français de la bannière et des étiquettes « IA » ([AI-BANNER-DRAFT.md](AI-BANNER-DRAFT.md)), mêmes conventions.
