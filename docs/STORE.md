@@ -454,7 +454,7 @@ That file is outside the repo, so the corrections live here.
 - **OPEN-6. Secondary-only states:** confirm the primary text for HI, CT, RI, CO, GA, ID, IA and NE. Check Colorado's age-estimation duty (live since 2026-08-12 per the tracker) and whether *X.AI v. Weiser* stays it.
 - **OPEN-7. Watch list** (no action now): UK OSA s.216A regulations (2027), Canada Bill C-34, and the 2026 amendment to Utah 13-72a.
 - **OPEN-8 (Ko).** Should the corrections in §6.5 also go into `research/COMPANION-ROSTER-RESEARCH.md`?
-- **OPEN-9 (Ko, no lawyer needed). French crisis copy needs native-speaker review:** the French crisis card and lines (`values-fr/strings_crisis.xml`, `ComplianceCopy.CRISIS_LINE_FR` / `CRISIS_LINE_REPEAT_FR`) were written without a native French speaker. Have one check them, ideally a Québec speaker since the numbers are Canadian, before selling in Quebec or France.
+- **OPEN-9 (Ko, no lawyer needed). French crisis copy needs native-speaker review:** the French crisis card and lines (`values-fr/strings_crisis.xml`, `ComplianceCopy.CRISIS_LINE_FR` / `CRISIS_LINE_REPEAT_FR`, and the French R4 correction `AiHonesty.HONEST_ANSWER_FR`) were written without a native French speaker. Have one check them, ideally a Québec speaker since the numbers are Canadian, before selling in Quebec or France.
 
 ### 6.7 Roster: four adult companions and what changes for the store
 
