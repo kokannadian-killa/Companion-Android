@@ -84,8 +84,8 @@
     <string name="companion_not_selected">Not selected</string>
     <string name="companion_switched_note">You\'re now chatting with %1$s. Your earlier messages are still here.</string>
     <string name="companion_ai_notice">%1$s is an AI companion, not a person.</string>
-    <string name="companion_ai_label">AI</string>
-    <string name="companion_ai_label_description">%1$s is an AI companion</string>
+    <string name="companion_ai_label">AI companion · not a human</string>
+    <string name="companion_ai_label_description">%1$s is an AI companion, not a human</string>
     <string name="companion_style_title">Chat style</string>
     <string name="companion_style_chatty">Chatty</string>
     <string name="companion_style_concise">Concise</string>

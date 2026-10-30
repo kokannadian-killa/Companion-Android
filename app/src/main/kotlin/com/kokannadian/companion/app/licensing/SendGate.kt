@@ -22,12 +22,18 @@ class SendGate(
         PAYWALL,
     }
 
-    suspend fun admit(): Decision =
-        when (entitlements.entitlement.first()) {
+    /**
+     * [crisis] = the on-device crisis check flagged this message (STORE.md §6.3 R10): it is always sent, never blocked by
+     * the paywall, and never counted against the trial or any message limit.
+     */
+    suspend fun admit(crisis: Boolean = false): Decision {
+        if (crisis) return Decision.SEND
+        return when (entitlements.entitlement.first()) {
             is Entitlement.Expired -> Decision.PAYWALL
             is Entitlement.Trial, Entitlement.Unlocked -> {
                 entitlements.recordMessage() // no-op once unlocked
                 Decision.SEND
             }
         }
+    }
 }
