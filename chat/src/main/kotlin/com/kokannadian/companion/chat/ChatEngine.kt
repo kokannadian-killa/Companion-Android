@@ -8,17 +8,19 @@ import com.kokannadian.companion.core.tools.ToolRegistry
 /** Persona + conversation loop. Calls the LLM, runs any tool calls through the registry, returns the reply. */
 interface ChatEngine {
     suspend fun send(userText: String): String
+
     val history: List<ChatMessage>
 }
 
 /** PG-13 persona prompt placeholder. Must follow docs/CONTENT_POLICY.md. */
 object Persona {
     const val NAME = PersonaPrompt.DEFAULT_COMPANION_NAME // "Maya", picked by Ko; renamable in Settings
-    val systemPrompt = """
+    val systemPrompt =
+        """
         You are $NAME, a warm, playful phone companion. You can be lightly flirty but never explicit or sexual.
         You help with real tasks using the tools provided (reminders, alarms, timers, calendar, notes, opening apps).
         Keep replies short and friendly.
-    """.trimIndent()
+        """.trimIndent()
 }
 
 class SimpleChatEngine(
@@ -31,11 +33,12 @@ class SimpleChatEngine(
     override suspend fun send(userText: String): String {
         messages += ChatMessage(ChatMessage.Role.USER, userText)
         val reply = backend.complete(messages, toolsJsonSchema = null)
-        val toolNotes = reply.toolCalls.map { call ->
-            val result = tools.dispatch(call.name, call.argsJson)
-            messages += ChatMessage(ChatMessage.Role.TOOL, result.message, toolName = call.name)
-            result.message
-        }
+        val toolNotes =
+            reply.toolCalls.map { call ->
+                val result = tools.dispatch(call.name, call.argsJson)
+                messages += ChatMessage(ChatMessage.Role.TOOL, result.message, toolName = call.name)
+                result.message
+            }
         val text = (listOf(reply.text) + toolNotes).filter { it.isNotBlank() }.joinToString("\n")
         messages += ChatMessage(ChatMessage.Role.ASSISTANT, text)
         return text
@@ -45,7 +48,11 @@ class SimpleChatEngine(
 /** Offline placeholder backend so the app runs before a real model is wired in. */
 class EchoLlmBackend : LlmBackend {
     override val id = "echo"
-    override suspend fun complete(messages: List<ChatMessage>, toolsJsonSchema: String?): LlmReply {
+
+    override suspend fun complete(
+        messages: List<ChatMessage>,
+        toolsJsonSchema: String?,
+    ): LlmReply {
         val last = messages.lastOrNull { it.role == ChatMessage.Role.USER }?.content.orEmpty()
         return LlmReply("You said: \"$last\". (My real brain arrives in M2.)")
     }

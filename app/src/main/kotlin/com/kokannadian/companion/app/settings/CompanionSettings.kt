@@ -13,7 +13,9 @@ import kotlinx.coroutines.flow.map
 private val Context.companionSettingsStore: DataStore<Preferences> by preferencesDataStore(name = "companion_settings")
 
 /** User settings persisted with Preferences DataStore. */
-class CompanionSettings(private val store: DataStore<Preferences>) {
+class CompanionSettings(
+    private val store: DataStore<Preferences>,
+) {
     constructor(context: Context) : this(context.applicationContext.companionSettingsStore)
 
     /** The companion's name; "Maya" until the user renames her. Invalid stored values fall back to the default. */

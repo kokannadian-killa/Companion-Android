@@ -11,7 +11,9 @@ import kotlinx.coroutines.launch
  * Screen-side handle on the shared [ChatSession]: the conversation lives in the session (so the
  * overlay and every chat screen see the same Maya), this just greets on open and forwards input.
  */
-class ChatViewModel(app: Application) : AndroidViewModel(app) {
+class ChatViewModel(
+    app: Application,
+) : AndroidViewModel(app) {
     private val session = ChatSession.get(app)
 
     val state: StateFlow<ChatUiState> = session.controller.state
@@ -22,11 +24,16 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun send(text: String) = session.send(text)
+
     fun confirm(accept: Boolean) = session.confirm(accept)
+
     fun permissionResult(granted: Boolean) = session.permissionResult(granted)
 
     /** Rename the companion; [onResult] gets false if the name was rejected. */
-    fun rename(raw: String, onResult: (Boolean) -> Unit) {
+    fun rename(
+        raw: String,
+        onResult: (Boolean) -> Unit,
+    ) {
         viewModelScope.launch { onResult(session.settings.setCompanionName(raw) != null) }
     }
 

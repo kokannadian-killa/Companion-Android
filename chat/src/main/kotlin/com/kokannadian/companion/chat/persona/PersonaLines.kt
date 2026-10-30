@@ -21,50 +21,63 @@ class PersonaLines(
 ) {
     // ---- success ------------------------------------------------------------------------------
 
-    fun success(toolName: String, argsJson: String, variant: Int = 0, flirty: Boolean = true): String {
+    fun success(
+        toolName: String,
+        argsJson: String,
+        variant: Int = 0,
+        flirty: Boolean = true,
+    ): String {
         val a = MiniJson.parseObject(argsJson).orEmpty()
-        val pool = when (toolName) {
-            ToolNames.SET_REMINDER -> {
-                val what = str(a["text"]) ?: "that"
-                val at = when2(str(a["at"]))
-                listOf(
-                    "Done! I'll nudge you to $what $at.",
-                    "Reminder set: $what, $at. Consider it handled.",
-                ) to listOf(
-                    "Done! I'll nudge you to $what $at. See? I'm useful *and* charming.",
-                    "Locked in: $what, $at. I'll be the one tapping your shoulder.",
-                )
+        val pool =
+            when (toolName) {
+                ToolNames.SET_REMINDER -> {
+                    val what = str(a["text"]) ?: "that"
+                    val at = when2(str(a["at"]))
+                    listOf(
+                        "Done! I'll nudge you to $what $at.",
+                        "Reminder set: $what, $at. Consider it handled.",
+                    ) to
+                        listOf(
+                            "Done! I'll nudge you to $what $at. See? I'm useful *and* charming.",
+                            "Locked in: $what, $at. I'll be the one tapping your shoulder.",
+                        )
+                }
+                ToolNames.SET_ALARM -> {
+                    val t = clock(int(a["hour"]), int(a["minute"]))
+                    val lbl = str(a["label"])?.let { " for $it" } ?: ""
+                    listOf("Alarm set for $t$lbl.", "Your alarm's set for $t$lbl. Sleep well.") to
+                        listOf("Alarm set for $t$lbl. I'll be your very polite wake-up call.", "Done, $t$lbl. Try not to hit snooze on me.")
+                }
+                ToolNames.START_TIMER -> {
+                    val d = duration(long(a["seconds"]) ?: 0)
+                    val lbl = str(a["label"])?.let { " for $it" } ?: ""
+                    listOf("Timer's running: $d$lbl.", "Started a $d timer$lbl.") to
+                        listOf("$d on the clock$lbl. Go on, I'm counting.", "Timer started: $d$lbl. I'll shout when it's time.")
+                }
+                ToolNames.ADD_CALENDAR_EVENT -> {
+                    val title = str(a["title"]) ?: "your event"
+                    val at = when2(str(a["start"]))
+                    listOf("Added \"$title\" to your calendar, $at.", "\"$title\" is on your calendar for $at.") to
+                        listOf(
+                            "\"$title\" is on your calendar, $at. Look at you, all organised.",
+                            "Booked: \"$title\", $at. Your calendar thanks me.",
+                        )
+                }
+                ToolNames.CREATE_NOTE -> {
+                    val title = str(a["title"])
+                    val what = title?.let { "\"$it\"" } ?: "that"
+                    listOf("Saved $what to your notes.", "Noted! It's in your notes.") to
+                        listOf(
+                            "Saved $what to your notes. Your secrets are safe with me.",
+                            "Noted! I wrote it down so you don't have to remember everything. That's my job.",
+                        )
+                }
+                ToolNames.OPEN_APP -> {
+                    val app = str(a["app_name"]) ?: "it"
+                    listOf("Opening $app.", "Here's $app.") to listOf("Opening $app. Don't forget about me.", "$app, coming right up.")
+                }
+                else -> listOf("Done.") to listOf("Done. Easy.")
             }
-            ToolNames.SET_ALARM -> {
-                val t = clock(int(a["hour"]), int(a["minute"]))
-                val lbl = str(a["label"])?.let { " for $it" } ?: ""
-                listOf("Alarm set for $t$lbl.", "Your alarm's set for $t$lbl. Sleep well.") to
-                    listOf("Alarm set for $t$lbl. I'll be your very polite wake-up call.", "Done, $t$lbl. Try not to hit snooze on me.")
-            }
-            ToolNames.START_TIMER -> {
-                val d = duration(long(a["seconds"]) ?: 0)
-                val lbl = str(a["label"])?.let { " for $it" } ?: ""
-                listOf("Timer's running: $d$lbl.", "Started a $d timer$lbl.") to
-                    listOf("$d on the clock$lbl. Go on, I'm counting.", "Timer started: $d$lbl. I'll shout when it's time.")
-            }
-            ToolNames.ADD_CALENDAR_EVENT -> {
-                val title = str(a["title"]) ?: "your event"
-                val at = when2(str(a["start"]))
-                listOf("Added \"$title\" to your calendar, $at.", "\"$title\" is on your calendar for $at.") to
-                    listOf("\"$title\" is on your calendar, $at. Look at you, all organised.", "Booked: \"$title\", $at. Your calendar thanks me.")
-            }
-            ToolNames.CREATE_NOTE -> {
-                val title = str(a["title"])
-                val what = title?.let { "\"$it\"" } ?: "that"
-                listOf("Saved $what to your notes.", "Noted! It's in your notes.") to
-                    listOf("Saved $what to your notes. Your secrets are safe with me.", "Noted! I wrote it down so you don't have to remember everything. That's my job.")
-            }
-            ToolNames.OPEN_APP -> {
-                val app = str(a["app_name"]) ?: "it"
-                listOf("Opening $app.", "Here's $app.") to listOf("Opening $app. Don't forget about me.", "$app, coming right up.")
-            }
-            else -> listOf("Done.") to listOf("Done. Easy.")
-        }
         return pick(if (flirty) pool.second else pool.first, variant)
     }
 
@@ -74,7 +87,10 @@ class PersonaLines(
      * Maya asking for approval before a requiresConfirmation tool runs (the Allow/Deny card).
      * Always a question about the future: nothing here may say the action already happened.
      */
-    fun confirmPrompt(toolName: String, argsJson: String): String {
+    fun confirmPrompt(
+        toolName: String,
+        argsJson: String,
+    ): String {
         val a = MiniJson.parseObject(argsJson).orEmpty()
         return when (toolName) {
             ToolNames.SET_ALARM -> {
@@ -87,13 +103,14 @@ class PersonaLines(
                 val lbl = str(a["label"])?.let { " for $it" } ?: ""
                 "Want me to start a ${duration(long(a["seconds"]) ?: 0)} timer$lbl? Tap Allow."
             }
-            ToolNames.ADD_CALENDAR_EVENT -> buildString {
-                append("Want me to add \"").append(str(a["title"]) ?: "this event").append("\" to your calendar, ")
-                append(when2(str(a["start"])))
-                str(a["end"])?.let { append(" until ").append(clockOf(it)) }
-                str(a["location"])?.let { append(" at ").append(it) }
-                append("? Tap Allow.")
-            }
+            ToolNames.ADD_CALENDAR_EVENT ->
+                buildString {
+                    append("Want me to add \"").append(str(a["title"]) ?: "this event").append("\" to your calendar, ")
+                    append(when2(str(a["start"])))
+                    str(a["end"])?.let { append(" until ").append(clockOf(it)) }
+                    str(a["location"])?.let { append(" at ").append(it) }
+                    append("? Tap Allow.")
+                }
             ToolNames.CREATE_NOTE -> {
                 val what = str(a["title"])?.let { "\"$it\"" } ?: "that"
                 "Want me to save $what as a note? Tap Allow."
@@ -104,58 +121,82 @@ class PersonaLines(
     }
 
     /** After Deny: light, no guilt, and clear that nothing changed. */
-    fun cancelled(variant: Int = 0) = pick(listOf("No problem, I'll leave it as is.", "Okay, nothing changed. Just say if you want it later."), variant)
+    fun cancelled(variant: Int = 0) =
+        pick(listOf("No problem, I'll leave it as is.", "Okay, nothing changed. Just say if you want it later."), variant)
 
     /** Replaces any draft that claims an action happened without an ok ToolResult behind it. */
-    fun notDoneYet(variant: Int = 0) = pick(listOf(
-        "I haven't actually done that yet. Want me to set it up? I'll ask you to tap Allow first.",
-        "Nothing's been changed yet. Tell me exactly what you'd like and I'll check with you before I do it.",
-    ), variant)
+    fun notDoneYet(variant: Int = 0) =
+        pick(
+            listOf(
+                "I haven't actually done that yet. Want me to set it up? I'll ask you to tap Allow first.",
+                "Nothing's been changed yet. Tell me exactly what you'd like and I'll check with you before I do it.",
+            ),
+            variant,
+        )
 
-    fun failure(toolName: String, message: String?, variant: Int = 0): String {
-        val what = when (toolName) {
-            ToolNames.SET_REMINDER -> "set that reminder"
-            ToolNames.SET_ALARM -> "set that alarm"
-            ToolNames.START_TIMER -> "start that timer"
-            ToolNames.ADD_CALENDAR_EVENT -> "add that to your calendar"
-            ToolNames.CREATE_NOTE -> "save that note"
-            ToolNames.OPEN_APP -> "open that app"
-            else -> "do that"
-        }
+    fun failure(
+        toolName: String,
+        message: String?,
+        variant: Int = 0,
+    ): String {
+        val what =
+            when (toolName) {
+                ToolNames.SET_REMINDER -> "set that reminder"
+                ToolNames.SET_ALARM -> "set that alarm"
+                ToolNames.START_TIMER -> "start that timer"
+                ToolNames.ADD_CALENDAR_EVENT -> "add that to your calendar"
+                ToolNames.CREATE_NOTE -> "save that note"
+                ToolNames.OPEN_APP -> "open that app"
+                else -> "do that"
+            }
         val why = message?.takeIf { it.isNotBlank() && it.length < 140 }?.let { " (${it.trimEnd('.')})" } ?: ""
-        return pick(listOf(
-            "Hmm, I couldn't $what$why. Want to try again?",
-            "That didn't work, I wasn't able to $what$why. Sorry! Shall we try once more?",
-        ), variant)
+        return pick(
+            listOf(
+                "Hmm, I couldn't $what$why. Want to try again?",
+                "That didn't work, I wasn't able to $what$why. Sorry! Shall we try once more?",
+            ),
+            variant,
+        )
     }
 
     fun permissionPrompt(permission: String): String {
-        val reason = when {
-            permission.endsWith("POST_NOTIFICATIONS") -> "send you notifications, so I can actually remind you"
-            permission.endsWith("SCHEDULE_EXACT_ALARM") || permission.endsWith("USE_EXACT_ALARM") -> "schedule exact alarms, so your reminder fires on time"
-            permission.contains("CALENDAR") -> "access your calendar, so I can add that event"
-            permission.endsWith("SET_ALARM") -> "set alarms and timers"
-            else -> "use a permission (${permission.substringAfterLast('.')})"
-        }
+        val reason =
+            when {
+                permission.endsWith("POST_NOTIFICATIONS") -> "send you notifications, so I can actually remind you"
+                permission.endsWith(
+                    "SCHEDULE_EXACT_ALARM",
+                ) ||
+                    permission.endsWith("USE_EXACT_ALARM") -> "schedule exact alarms, so your reminder fires on time"
+                permission.contains("CALENDAR") -> "access your calendar, so I can add that event"
+                permission.endsWith("SET_ALARM") -> "set alarms and timers"
+                else -> "use a permission (${permission.substringAfterLast('.')})"
+            }
         return "I need your okay to $reason. Tap Allow on the next screen and I'll finish up."
     }
 
     fun permissionDenied() = "No worries, I won't do it without permission. You can change that in Settings anytime."
 
-    fun askFor(toolName: String, missing: String): String = when (toolName to missing) {
-        ToolNames.SET_REMINDER to "time" -> "Sure! When should I remind you?"
-        ToolNames.SET_REMINDER to "text" -> "Happy to. What should I remind you about?"
-        ToolNames.SET_ALARM to "time" -> "What time should I set the alarm for?"
-        ToolNames.START_TIMER to "duration" -> "How long should the timer run?"
-        ToolNames.ADD_CALENDAR_EVENT to "start" -> "When is it? Give me a day and time."
-        ToolNames.ADD_CALENDAR_EVENT to "title" -> "What should I call the event?"
-        ToolNames.CREATE_NOTE to "body" -> "What should the note say?"
-        else -> "Tell me a bit more and I'll sort it out."
-    }
+    fun askFor(
+        toolName: String,
+        missing: String,
+    ): String =
+        when (toolName to missing) {
+            ToolNames.SET_REMINDER to "time" -> "Sure! When should I remind you?"
+            ToolNames.SET_REMINDER to "text" -> "Happy to. What should I remind you about?"
+            ToolNames.SET_ALARM to "time" -> "What time should I set the alarm for?"
+            ToolNames.START_TIMER to "duration" -> "How long should the timer run?"
+            ToolNames.ADD_CALENDAR_EVENT to "start" -> "When is it? Give me a day and time."
+            ToolNames.ADD_CALENDAR_EVENT to "title" -> "What should I call the event?"
+            ToolNames.CREATE_NOTE to "body" -> "What should the note say?"
+            else -> "Tell me a bit more and I'll sort it out."
+        }
 
     // ---- formatting helpers ---------------------------------------------------------------------
 
-    private fun describe(toolName: String, a: Map<String, Any?>) = when (toolName) {
+    private fun describe(
+        toolName: String,
+        a: Map<String, Any?>,
+    ) = when (toolName) {
         ToolNames.SET_REMINDER -> "set a reminder to ${str(a["text"])} ${when2(str(a["at"]))}"
         ToolNames.SET_ALARM -> "set an alarm for ${clock(int(a["hour"]), int(a["minute"]))}"
         ToolNames.START_TIMER -> "start a ${duration(long(a["seconds"]) ?: 0)} timer"
@@ -164,15 +205,30 @@ class PersonaLines(
         else -> "run ${toolName.replace('_', ' ')}"
     }
 
-    private fun pick(pool: List<String>, variant: Int) = pool[Math.floorMod(variant, pool.size)]
+    private fun pick(
+        pool: List<String>,
+        variant: Int,
+    ) = pool[Math.floorMod(variant, pool.size)]
+
     private fun str(v: Any?) = (v as? String)?.trim()?.takeIf { it.isNotEmpty() }
+
     private fun int(v: Any?) = (v as? Number)?.toInt()
+
     private fun long(v: Any?) = (v as? Number)?.toLong()
 
     private val timeFmt = DateTimeFormatter.ofPattern("h:mm a", Locale.US)
 
-    fun clock(h: Int?, m: Int?): String =
-        if (h == null) "that time" else java.time.LocalTime.of(h.coerceIn(0, 23), (m ?: 0).coerceIn(0, 59)).format(timeFmt)
+    fun clock(
+        h: Int?,
+        m: Int?,
+    ): String =
+        if (h == null) {
+            "that time"
+        } else {
+            java.time.LocalTime
+                .of(h.coerceIn(0, 23), (m ?: 0).coerceIn(0, 59))
+                .format(timeFmt)
+        }
 
     private fun clockOf(iso: String) = runCatching { LocalDateTime.parse(iso).toLocalTime().format(timeFmt) }.getOrDefault(iso)
 
@@ -189,12 +245,15 @@ class PersonaLines(
     }
 
     fun duration(secs: Long): String {
-        val h = secs / 3600; val m = (secs % 3600) / 60; val s = secs % 60
-        val parts = buildList {
-            if (h > 0) add("$h hour" + if (h == 1L) "" else "s")
-            if (m > 0) add("$m minute" + if (m == 1L) "" else "s")
-            if (s > 0) add("$s second" + if (s == 1L) "" else "s")
-        }
+        val h = secs / 3600
+        val m = (secs % 3600) / 60
+        val s = secs % 60
+        val parts =
+            buildList {
+                if (h > 0) add("$h hour" + if (h == 1L) "" else "s")
+                if (m > 0) add("$m minute" + if (m == 1L) "" else "s")
+                if (s > 0) add("$s second" + if (s == 1L) "" else "s")
+            }
         return parts.joinToString(" ").ifEmpty { "0 seconds" }
     }
 }

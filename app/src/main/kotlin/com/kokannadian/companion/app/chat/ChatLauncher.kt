@@ -16,12 +16,17 @@ object ChatLauncher {
     const val EXTRA_SOURCE = "com.kokannadian.companion.extra.SOURCE"
     const val SOURCE_OVERLAY = "overlay"
 
-    fun intent(context: Context, source: String = SOURCE_OVERLAY): Intent =
+    fun intent(
+        context: Context,
+        source: String = SOURCE_OVERLAY,
+    ): Intent =
         Intent(context, ChatActivity::class.java)
             .setAction(ACTION_OPEN_CHAT)
             .putExtra(EXTRA_SOURCE, source)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
 
-    fun openChat(context: Context, source: String = SOURCE_OVERLAY) = context.startActivity(intent(context, source))
-
+    fun openChat(
+        context: Context,
+        source: String = SOURCE_OVERLAY,
+    ) = context.startActivity(intent(context, source))
 }

@@ -51,12 +51,22 @@ fun ChatScreen(vm: ChatViewModel) {
     var showSettings by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
 
-    LaunchedEffect(state.messages.size, state.messages.lastOrNull()?.text?.length) {
+    LaunchedEffect(
+        state.messages.size,
+        state.messages
+            .lastOrNull()
+            ?.text
+            ?.length,
+    ) {
         if (state.messages.isNotEmpty()) listState.animateScrollToItem(state.messages.lastIndex)
     }
 
     Column(
-        Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(16.dp),
+        Modifier
+            .fillMaxSize()
+            .safeDrawingPadding()
+            .imePadding()
+            .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -99,14 +109,19 @@ fun ChatScreen(vm: ChatViewModel) {
 
 /** Allow/Deny approval card for state-changing tools; Allow/Not now for Android permission prompts. */
 @Composable
-private fun PendingCard(pending: PendingAction, vm: ChatViewModel) {
+private fun PendingCard(
+    pending: PendingAction,
+    vm: ChatViewModel,
+) {
     val context = LocalContext.current
-    val runtime = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { res ->
-        vm.permissionResult(res.isNotEmpty() && res.values.all { it })
-    }
-    val exactAlarm = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        vm.permissionResult(canScheduleExactAlarms(context))
-    }
+    val runtime =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { res ->
+            vm.permissionResult(res.isNotEmpty() && res.values.all { it })
+        }
+    val exactAlarm =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            vm.permissionResult(canScheduleExactAlarms(context))
+        }
     Card(
         Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
@@ -136,7 +151,11 @@ private fun PendingCard(pending: PendingAction, vm: ChatViewModel) {
 }
 
 @Composable
-private fun SettingsDialog(current: String, vm: ChatViewModel, onClose: () -> Unit) {
+private fun SettingsDialog(
+    current: String,
+    vm: ChatViewModel,
+    onClose: () -> Unit,
+) {
     var text by remember { mutableStateOf(current) }
     var error by remember { mutableStateOf<String?>(null) }
     AlertDialog(
@@ -147,12 +166,18 @@ private fun SettingsDialog(current: String, vm: ChatViewModel, onClose: () -> Un
                 Text("Companion name", style = MaterialTheme.typography.labelLarge)
                 OutlinedTextField(
                     text,
-                    { text = it; error = null },
+                    {
+                        text = it
+                        error = null
+                    },
                     singleLine = true,
                     isError = error != null,
                     supportingText = { Text(error ?: "Up to ${PersonaPrompt.MAX_NAME_LENGTH} letters.") },
                 )
-                TextButton(onClick = { vm.resetName(); onClose() }) { Text("Reset to ${PersonaPrompt.DEFAULT_COMPANION_NAME}") }
+                TextButton(onClick = {
+                    vm.resetName()
+                    onClose()
+                }) { Text("Reset to ${PersonaPrompt.DEFAULT_COMPANION_NAME}") }
             }
         },
         confirmButton = {

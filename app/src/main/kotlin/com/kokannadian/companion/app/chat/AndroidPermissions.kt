@@ -19,13 +19,20 @@ sealed interface PermissionRoute {
     data object AlreadyGranted : PermissionRoute
 
     /** Normal runtime permission dialog. */
-    data class Runtime(val permissions: List<String>) : PermissionRoute
+    data class Runtime(
+        val permissions: List<String>,
+    ) : PermissionRoute
 
     /** SCHEDULE_EXACT_ALARM (API 31+) is a special app-op: open the system settings page. */
     data object ExactAlarmSettings : PermissionRoute
 
     companion object {
-        fun forPermission(permission: String, sdkInt: Int, isGranted: (String) -> Boolean, canScheduleExact: () -> Boolean): PermissionRoute =
+        fun forPermission(
+            permission: String,
+            sdkInt: Int,
+            isGranted: (String) -> Boolean,
+            canScheduleExact: () -> Boolean,
+        ): PermissionRoute =
             when (permission) {
                 Manifest.permission.SCHEDULE_EXACT_ALARM, "android.permission.USE_EXACT_ALARM" ->
                     if (sdkInt < Build.VERSION_CODES.S || canScheduleExact()) AlreadyGranted else ExactAlarmSettings
@@ -38,12 +45,16 @@ sealed interface PermissionRoute {
                 else -> if (isGranted(permission)) AlreadyGranted else Runtime(listOf(permission))
             }
 
-        fun forPermission(context: Context, permission: String): PermissionRoute = forPermission(
-            permission,
-            Build.VERSION.SDK_INT,
-            isGranted = { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED },
-            canScheduleExact = { canScheduleExactAlarms(context) },
-        )
+        fun forPermission(
+            context: Context,
+            permission: String,
+        ): PermissionRoute =
+            forPermission(
+                permission,
+                Build.VERSION.SDK_INT,
+                isGranted = { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED },
+                canScheduleExact = { canScheduleExactAlarms(context) },
+            )
     }
 }
 

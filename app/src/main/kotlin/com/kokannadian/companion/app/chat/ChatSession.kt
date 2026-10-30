@@ -30,18 +30,21 @@ import java.time.LocalTime
  *
  * Backend is still [EchoLlmBackend] until the model download / native engine UI lands.
  */
-class ChatSession private constructor(app: Context) {
+class ChatSession private constructor(
+    app: Context,
+) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val settings = CompanionSettings(app)
 
     @Volatile private var lastInputAt = SystemClock.elapsedRealtime()
 
-    val controller = ChatController(
-        tools = ToolRegistry(ActionTools.all(app)),
-        backend = EchoLlmBackend(),
-        systemPrompt = PersonaPrompt.load(app),
-        restingState = { restingState(SystemClock.elapsedRealtime() - lastInputAt, LocalTime.now().hour) },
-    )
+    val controller =
+        ChatController(
+            tools = ToolRegistry(ActionTools.all(app)),
+            backend = EchoLlmBackend(),
+            systemPrompt = PersonaPrompt.load(app),
+            restingState = { restingState(SystemClock.elapsedRealtime() - lastInputAt, LocalTime.now().hour) },
+        )
 
     val companionName: StateFlow<String> =
         settings.companionName.stateIn(scope, SharingStarted.Eagerly, PersonaPrompt.DEFAULT_COMPANION_NAME)
