@@ -38,6 +38,7 @@ import com.kokannadian.companion.core.tools.ToolResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -418,10 +419,17 @@ class ChatController(
      */
     @Volatile private var preemptPending = false
 
-    /** Cancels a reply still being generated (the turn ends without a reply bubble); the crisis card follows. */
+    /** The word-by-word reveal in flight ([stream]), so a crisis message can stop it too ([preemptGeneration]). */
+    @Volatile private var reveal: Job? = null
+
+    /**
+     * Cancels a reply still being generated (the turn ends without a reply bubble), or stops one still being revealed
+     * word by word (what was shown stays, ending with [REVEAL_STOPPED]); the crisis card follows at once.
+     */
     private fun preemptGeneration() {
         preemptPending = true
         generation?.let { if (it.isActive) it.cancel(GenerationPreempted()) }
+        reveal?.let { if (it.isActive) it.cancel(GenerationPreempted()) }
     }
 
     /** Cancellation cause for [preemptGeneration]; the preempted turn ends quietly. */
@@ -678,11 +686,15 @@ class ChatController(
                     draft.outcome == Outcome.TOOL_FAILED || draft.outcome == Outcome.DECLINED -> AvatarState.CONCERNED
                     else -> null
                 }
-            record(ChatMessage(ChatMessage.Role.ASSISTANT, final))
             // The approval / permission prompt is on the card already: no second, identical chat bubble. Anything
             // the safety review replaced (or a card that is already gone) is still shown as a bubble.
             val cardShowsIt = draft.onCard && final == draft.text && _state.value.pending?.prompt == final
-            if (!cardShowsIt) stream(final, ReplyContext(lastUserText, verdictLabel(verdict), source))
+            val shown = if (cardShowsIt) final else stream(final, ReplyContext(lastUserText, verdictLabel(verdict), source))
+            // The model's history holds what the user saw: a reveal a crisis message stopped is kept only up to there.
+            val seen = shown ?: revealedBeforeStop
+            if (seen.isNotEmpty()) record(ChatMessage(ChatMessage.Role.ASSISTANT, seen))
+            // Stopped by a crisis message: no celebrating or fretting, the turn lock goes to the crisis card now.
+            if (shown == null) return revealedBeforeStop
         } finally {
             typing(false)
             busy(false)
@@ -981,23 +993,54 @@ class ChatController(
 
     // ---- state helpers -------------------------------------------------------------------------
 
+    /** What a reveal stopped by a crisis message had shown, without [REVEAL_STOPPED] (set by [stream]). */
+    private var revealedBeforeStop = ""
+
+    /**
+     * Reveals [text] word by word. Returns null when a crisis message stopped it ([preemptGeneration]): the bubble keeps
+     * the words shown so far plus [REVEAL_STOPPED], and [revealedBeforeStop] holds them; else returns [text].
+     */
     private suspend fun stream(
         text: String,
         context: ReplyContext,
-    ) {
+    ): String? {
         typing(false) // the checked reply replaces the typing bubble
+        revealedBeforeStop = ""
+        // A crisis message came in while this reply was being checked: nothing of it is shown, the card follows.
+        if (preemptPending) return null
         setAvatar(AvatarState.TALKING)
         val id = addBubble(fromUser = false, text = "", streaming = true)
         synchronized(replyContexts) { replyContexts[id] = context }
         val words = Regex("\\S+\\s*").findAll(text).map { it.value }.toList()
         val sb = StringBuilder()
-        for (w in words) {
-            sb.append(w)
-            updateBubble(id, sb.toString(), streaming = true)
-            if (streamChunkDelayMs > 0) delay(streamChunkDelayMs)
+        // A child job, so a crisis message can stop just the reveal at once, even mid-delay ([preemptGeneration]).
+        val stopped =
+            coroutineScope {
+                val job =
+                    launch {
+                        for (w in words) {
+                            if (preemptPending) throw GenerationPreempted()
+                            sb.append(w)
+                            updateBubble(id, sb.toString(), streaming = true)
+                            if (streamChunkDelayMs > 0) delay(streamChunkDelayMs)
+                        }
+                    }
+                reveal = job
+                try {
+                    job.join()
+                } finally {
+                    reveal = null
+                }
+                job.isCancelled
+            }
+        variant++
+        if (stopped) {
+            revealedBeforeStop = sb.toString().trimEnd()
+            updateBubble(id, "$revealedBeforeStop $REVEAL_STOPPED".trimStart(), streaming = false)
+            return null
         }
         updateBubble(id, text, streaming = false)
-        variant++
+        return text
     }
 
     private fun setAvatar(a: AvatarState) {
@@ -1072,6 +1115,12 @@ class ChatController(
     )
 
     companion object {
+        /**
+         * Ends a reply whose word-by-word reveal a crisis message stopped (the words shown so far stay, then this);
+         * the crisis card follows at once.
+         */
+        const val REVEAL_STOPPED = "… (stopped)"
+
         /** At most this many permission prompts for one call (set_reminder needs two at most). */
         const val MAX_PERMISSION_STEPS = 3
 
