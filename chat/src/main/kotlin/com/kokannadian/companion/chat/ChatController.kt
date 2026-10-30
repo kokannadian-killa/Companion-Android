@@ -259,7 +259,10 @@ class ChatController(
             record(toolMessage(p.toolName, ToolResult.failure("Permission denied")))
             return Draft(lines.permissionDenied(), Outcome.TOOL_FAILED)
         }
-        // Fresh single-use approval for the same (re-armed) request; null if it was never gated.
+        // Approval reuse (Lead, on #27's registry): the approved call that stopped at needsPermission is re-dispatched
+        // ONCE after the grant with no second card. The registry re-armed the same request (same id, same exact args,
+        // still inside its 2-minute window), so approve(id) here is that one re-dispatch, not a new user approval. The
+        // registry itself refuses it as EXPIRED (window over) or MISMATCH (args changed). Null if never gated.
         val approval = p.request?.let { tools.approve(it.id) }
         if (p.request != null && approval == null) return reAsk(p.toolName, p.argsJson, p.request.summary)
         val r = dispatch(p.toolName, p.argsJson, approval)
@@ -268,11 +271,14 @@ class ChatController(
         return when {
             r.ok -> okDraft(p.toolName, p.argsJson, r)
             errorOf(r) == ApprovalErrors.EXPIRED -> reAsk(p.toolName, p.argsJson, p.request?.summary)
+            errorOf(r) == ApprovalErrors.MISMATCH || errorOf(r) == ApprovalErrors.INVALID -> freshCard(p)
             r.approvalRequest != null -> confirmCard(p.toolName, p.argsJson, r.approvalRequest!!)
             next != null && next !in asked && asked.size < MAX_PERMISSION_STEPS -> {
-                // The registry re-armed the same request; keep it for the next grant.
+                // The one approval-free retry is spent: a second retry needs a fresh Allow card after this grant, so
+                // drop the re-armed request (request = null -> the next dispatch gets a new card from the registry).
+                p.request?.let { tools.deny(it.id) }
                 val prompt = lines.permissionPrompt(next)
-                setPending(PendingAction.Permission(p.toolName, p.argsJson, next, prompt, p.request, asked))
+                setPending(PendingAction.Permission(p.toolName, p.argsJson, next, prompt, null, asked))
                 Draft(prompt)
             }
             else -> {
@@ -295,6 +301,20 @@ class ChatController(
         record(toolMessage(name, ToolResult.failure("Approval expired after 2 minutes; nothing was done")))
         reOffer = name to argsJson
         return Draft(lines.approvalExpired(summary))
+    }
+
+    /** The re-armed approval no longer matches (args changed / already used): ask the registry for a brand-new card. */
+    private suspend fun freshCard(p: PendingAction.Permission): Draft {
+        val r = dispatch(p.toolName, p.argsJson, null)
+        val req = r.approvalRequest
+        return if (r.ok) {
+            okDraft(p.toolName, p.argsJson, r) // only if the user turned on "don't ask again" for it
+        } else if (req != null) {
+            confirmCard(p.toolName, p.argsJson, req)
+        } else {
+            setPending(null)
+            Draft(lines.failure(p.toolName, r.message, variant), Outcome.TOOL_FAILED)
+        }
     }
 
     private fun confirmCard(

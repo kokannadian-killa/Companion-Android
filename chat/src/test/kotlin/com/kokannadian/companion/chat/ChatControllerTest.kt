@@ -27,6 +27,7 @@ import com.kokannadian.companion.core.permissions.PermissionStatus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -555,6 +556,78 @@ class ChatControllerTest {
         assertEquals(1, cal.calls.size)
         assertTrue(r, r.contains("didn't hear back"))
         assertFalse(r, ActionClaims.claimsDone(r))
+    }
+
+    // ---- approval reuse after a permission grant (Lead decision on #27's registry) ----------------------------
+
+    private fun gatedReminder(vararg results: ToolResult) =
+        FakeTool(ToolNames.SET_REMINDER, requiresConfirmation = true, results = ArrayDeque(results.toList()))
+
+    @Test fun grantWithinTheWindowReDispatchesOnceWithNoSecondCard() = runTest {
+        val rem = gatedReminder(
+            ToolResult.permissionRequired("android.permission.POST_NOTIFICATIONS", "notifs"),
+            ToolResult.success("Reminder set"),
+        )
+        val reg = ToolRegistry(listOf(rem), clock = { now })
+        val c = ChatController(tools = reg, backend = backend, systemPrompt = "t", reactionMs = 0, clock = { now })
+        c.send("remind me to call mom in 10 minutes")
+        val card = (c.state.value.pending as PendingAction.Confirm).request!!
+        c.respondToConfirmation(true)
+        assertTrue(c.state.value.pending is PendingAction.Permission)
+        now += 60_000 // a minute in the system dialog: still inside the 2-minute window
+        val done = c.onPermissionResult(granted = true)
+        assertNull(c.state.value.pending) // no second Allow card
+        assertEquals(2, rem.calls.size)
+        assertEquals(rem.calls[0], rem.calls[1]) // identical args
+        assertTrue(done, ActionClaims.claimsDone(done))
+        assertNull(reg.approve(card.id)) // the one re-dispatch is spent
+    }
+
+    @Test fun grantAfterTheWindowReAsksAndYesGetsAFreshCard() = runTest {
+        val rem = gatedReminder(
+            ToolResult.permissionRequired("android.permission.POST_NOTIFICATIONS", "notifs"),
+            ToolResult.success("Reminder set"),
+        )
+        val c = ChatController(tools = ToolRegistry(listOf(rem), clock = { now }), backend = backend, systemPrompt = "t", reactionMs = 0, clock = { now })
+        c.send("remind me to call mom in 10 minutes")
+        val first = (c.state.value.pending as PendingAction.Confirm).request!!
+        c.respondToConfirmation(true)
+        now += 3 * 60_000 // window over
+        val r = c.onPermissionResult(granted = true)
+        assertEquals(1, rem.calls.size) // nothing re-ran
+        assertTrue(r, r.contains("didn't hear back"))
+        assertFalse(r, ActionClaims.claimsDone(r))
+        assertNull(c.state.value.pending)
+        c.send("yes")
+        val fresh = (c.state.value.pending as PendingAction.Confirm).request!!
+        assertNotEquals(first.id, fresh.id)
+        assertEquals(1, rem.calls.size)
+        c.respondToConfirmation(true)
+        assertEquals(2, rem.calls.size)
+    }
+
+    @Test fun secondRetryNeedsAFreshCard() = runTest {
+        val rem = gatedReminder(
+            ToolResult.permissionRequired("android.permission.POST_NOTIFICATIONS", "notifs"),
+            ToolResult.permissionRequired("android.permission.SCHEDULE_EXACT_ALARM", "exact"),
+            ToolResult.success("Reminder set"),
+        )
+        val c = ChatController(tools = ToolRegistry(listOf(rem), clock = { now }), backend = backend, systemPrompt = "t", reactionMs = 0, clock = { now })
+        c.send("remind me to call mom in 10 minutes")
+        val first = (c.state.value.pending as PendingAction.Confirm).request!!
+        c.respondToConfirmation(true)
+        c.onPermissionResult(granted = true) // retry #1: reuses the approval
+        val p2 = c.state.value.pending as PendingAction.Permission
+        assertEquals("android.permission.SCHEDULE_EXACT_ALARM", p2.permission)
+        assertEquals(2, rem.calls.size)
+        val ask = c.onPermissionResult(granted = true) // retry #2: needs a new Allow
+        val card = (c.state.value.pending as PendingAction.Confirm).request!!
+        assertNotEquals(first.id, card.id)
+        assertEquals(2, rem.calls.size)
+        assertFalse(ask, ActionClaims.claimsDone(ask))
+        val done = c.respondToConfirmation(true)
+        assertEquals(3, rem.calls.size)
+        assertTrue(done, ActionClaims.claimsDone(done))
     }
 
     @Test fun stubRequesterUnknownCountsAsNotGranted() = runTest {
