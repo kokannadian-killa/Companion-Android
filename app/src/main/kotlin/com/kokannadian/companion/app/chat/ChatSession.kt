@@ -44,11 +44,14 @@ class ChatSession private constructor(
 
     val controller =
         ChatController(
-            tools = ToolRegistry(ActionTools.all(app)),
+            // One monotonic clock for approval expiry in both (changing the phone's time can't stretch the 2 minutes).
+            tools = ToolRegistry(ActionTools.all(app), clock = SystemClock::elapsedRealtime),
             backend = EchoLlmBackend(),
             systemPrompt = PersonaPrompt.load(app),
             restingState = { restingState(SystemClock.elapsedRealtime() - lastInputAt, LocalTime.now().hour) },
             permissionRequester = permissions,
+            clock = SystemClock::elapsedRealtime,
+            expiryScope = scope, // the card expires at 2 minutes even with no chat screen open
         )
 
     val companionName: StateFlow<String> =
@@ -69,16 +72,13 @@ class ChatSession private constructor(
 
     fun send(text: String) = input { controller.send(text) }
 
-    /** Allow ([accept]=true) or Deny on the approval card. */
+    /** Allow ([accept]=true) or Not now on the approval card. */
     fun confirm(accept: Boolean) = input { controller.respondToConfirmation(accept) }
 
     fun permissionResult(granted: Boolean) = input { controller.onPermissionResult(granted) }
 
     /** Allow on a permission card when a real requester is attached: it asks Android, then re-dispatches. */
     fun allowPermission() = input { controller.allowPermission() }
-
-    /** The approval card's 2 minutes are up: it counts as denied and Maya offers to ask again. */
-    fun expireStaleApproval() = scope.launch { controller.expirePendingIfStale() }
 
     private fun input(block: suspend () -> Unit) {
         lastInputAt = SystemClock.elapsedRealtime()

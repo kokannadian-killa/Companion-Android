@@ -56,7 +56,7 @@ sealed class OnboardingPage(val pose: AvatarState, val title: String, val body: 
     ) {
         val explainers = listOf(
             PermissionExplainer(CompanionPermission.NOTIFICATIONS, "Notifications", "So your reminders and timers can actually reach you."),
-            PermissionExplainer(CompanionPermission.EXACT_ALARMS, "Alarms & reminders", "So alarms and reminders go off right on time, not a few minutes late."),
+            PermissionExplainer(CompanionPermission.EXACT_ALARMS, "Alarms & reminders", "So alarms and reminders go off right on time, not up to an hour late."),
             PermissionExplainer(CompanionPermission.CALENDAR, "Calendar", "So I can tell you what's coming up and add events you ask for."),
         )
     }

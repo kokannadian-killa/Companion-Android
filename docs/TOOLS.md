@@ -50,7 +50,7 @@ class ToolRegistry(
     fun setAutoApprove(name: String, enabled: Boolean): Boolean // false if not allowed for that tool
 }
 
-data class ApprovalRequest(id, tool, argsJson, summary, createdAtMillis, expiresAtMillis /* +2 min */)
+data class ApprovalRequest(id, tool, argsJson, summary, createdAtMillis, expiresAtMillis /* +2 min, monotonic clock */)
 
 object ToolNames {
     SET_REMINDER, SET_ALARM, START_TIMER, ADD_CALENDAR_EVENT, CREATE_NOTE, OPEN_APP,
@@ -64,14 +64,25 @@ Defaults to **`true`**. Only purely read-only tools may override it to `false`. 
 `dispatch(name, args)` without an approval does **not** run the tool: it returns `ok=false`,
 `data={"error":"needs_approval","request_id","summary"}` and `approvalRequest` (exact args, `approvalSummary`,
 2-minute expiry). The UI shows the summary on a card; only an explicit Allow (tap, or typed/spoken "yes" while that
-card is shown) calls `approve(request.id)` and re-dispatches with the returned `Approval`.
+card is shown) calls `approve(request.id)` and re-dispatches with the returned `Approval`. The card's buttons are
+**Allow** / **Not now** (`@string/approval_allow` / `@string/approval_not_now`); Not now is the deny path.
 
 - An `Approval` is single-use and bound to the request id **and** the exact `argsJson` string; other args or another
   tool → `approval_mismatch` (the request is burned). Only the registry can mint one.
 - After 2 minutes the request counts as denied: `approval_expired`, and the message is a line Maya can say.
+  - The 2 minutes run on a **monotonic** clock (`MonotonicClock` on the JVM, `SystemClock.elapsedRealtime` in the app,
+    passed to both `ToolRegistry` and `ChatController`), so changing the phone's time can't stretch or cut it.
+  - **An expiry timer is required.** The registry only notices expiry when someone calls it, so an unanswered card
+    would sit there forever. `ChatController(expiryScope = …)` starts a timer for each card that calls
+    `expirePendingIfStale()` at `expiresAtMillis`: the card disappears and Maya says it expired, with no tap needed.
+    Any other host of the registry must do the same.
 - "No" / dismissing the card → `deny(request.id)`.
-- If an approved call returns `needsPermission`, the same request is re-armed once (fresh 2-minute window) so the
-  UI can retry after the permission grant without asking again.
+- If an approved call returns `needsPermission`, the same request is re-armed **once** so the UI can retry after the
+  permission grant without asking again. The retry needs the **identical** args and must happen inside the **original**
+  2-minute window (no fresh window); otherwise the user gets a new card.
+- Tools may bind the approval to a resolved target (`bindForApproval`): `cancel_reminder` resolves its query to one
+  reminder id before the card is shown, so the card names that reminder and only that id can be cancelled. No match or
+  several matches → answered without a card.
 - "Don't ask again": per tool, off by default, revocable (`setAutoApprove`). Only tools with
   `allowsAutoApprove = true` qualify, and never `ToolNames.NEVER_AUTO_APPROVE` (downloads, dialing calls, calendar
   writes), whatever the store says.
@@ -96,10 +107,10 @@ permissions themselves and never crash with a `SecurityException`.
 
 | name | args (JSON) | Android mechanism | confirm? | permissions |
 |---|---|---|---|---|
-| `set_reminder` | `text`, `at` (ISO local) | AlarmManager exact alarm → notification; reschedule on BOOT_COMPLETED | **yes** | POST_NOTIFICATIONS (33+), SCHEDULE_EXACT_ALARM / USE_EXACT_ALARM |
+| `set_reminder` | `text`, `at` / `in_minutes`, `repeat?` | AlarmManager alarm (exact if allowed, else inexact: may be up to about an hour late) + an inexact safety-net alarm → notification; re-armed on every process start, boot, update, time/zone change | **yes** | POST_NOTIFICATIONS (33+), SCHEDULE_EXACT_ALARM (31+, optional). **Never** USE_EXACT_ALARM |
 | `set_alarm` | `hour`, `minute`, `label?` | `AlarmClock.ACTION_SET_ALARM` (with `EXTRA_SKIP_UI`) | **yes** | com.android.alarm.permission.SET_ALARM (normal) |
 | `start_timer` | `seconds`, `label?` | `AlarmClock.ACTION_SET_TIMER` | **yes** | com.android.alarm.permission.SET_ALARM (normal) |
-| `add_calendar_event` | `title`, `start`, `end?`, `location?` | `CalendarContract` insert (direct with WRITE_CALENDAR, else `ACTION_INSERT` intent) | **yes** | READ/WRITE_CALENDAR (direct insert only) |
+| `add_calendar_event` | `title`, `start`, `end?`, `location?` | `ACTION_INSERT` intent only: the calendar app opens prefilled and the user saves it there | **yes** | none (no calendar permission is declared) |
 | `create_note` | `title?`, `body` | Local on-device store (Room or JSON file) in app storage | **yes** | none |
 | `open_app` | `app_name` | PackageManager launcher query, fuzzy label match, `getLaunchIntentForPackage` | **yes** | `<queries>` for LAUNCHER intent in manifest |
 

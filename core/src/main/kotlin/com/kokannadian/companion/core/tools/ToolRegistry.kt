@@ -14,11 +14,13 @@ import java.util.UUID
  * the approved run then uses those bound args. An approved call that stops at an Android permission may be approved
  * once more (same request, identical args, inside the original 2-minute window) after the grant.
  *
- * @param clock epoch millis; injectable for tests.
+ * @param clock monotonic millis for approval expiry (default [MonotonicClock.now]; the app passes
+ *   `SystemClock::elapsedRealtime`), so changing the phone's time can't stretch or cut the 2-minute window. Must be the
+ *   same clock source as the ChatController's. Injectable for tests.
  */
 class ToolRegistry(
     tools: Iterable<CompanionTool> = emptyList(),
-    private val clock: () -> Long = System::currentTimeMillis,
+    private val clock: () -> Long = MonotonicClock::now,
     private val autoApprove: AutoApproveStore = InMemoryAutoApproveStore(),
     private val newId: () -> String = { UUID.randomUUID().toString() },
 ) {
@@ -68,7 +70,7 @@ class ToolRegistry(
         return Approval(p.request.id, p.request.tool, p.request.argsJson, nonce)
     }
 
-    /** The user tapped Deny, dismissed the card or it timed out. @return whether it was still pending. */
+    /** The user tapped Not now (deny), dismissed the card or it timed out. @return whether it was still pending. */
     @Synchronized
     fun deny(requestId: String): Boolean = pending.remove(requestId) != null
 

@@ -5,6 +5,8 @@ package com.kokannadian.companion.core.tools
  * by [ToolRegistry.dispatch]; the UI shows [summary] on a card ("Maya wants to: set a reminder for 6 PM").
  *
  * @param argsJson the exact args that will run if approved (byte-for-byte; nothing is re-parsed or merged).
+ * @param createdAtMillis on the registry's monotonic clock ([MonotonicClock] / elapsedRealtime), **not** epoch time.
+ * @param expiresAtMillis same clock; compare only with that clock (e.g. the ChatController's expiry timer).
  */
 data class ApprovalRequest(
     val id: String,

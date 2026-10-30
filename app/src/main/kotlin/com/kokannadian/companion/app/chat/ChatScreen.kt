@@ -31,17 +31,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.kokannadian.companion.BuildConfig
+import com.kokannadian.companion.R
 import com.kokannadian.companion.app.BuildInfo
 import com.kokannadian.companion.app.settings.SettingsScreen
 import com.kokannadian.companion.app.ui.theme.BubbleSender
 import com.kokannadian.companion.app.ui.theme.ChatBubble
 import com.kokannadian.companion.avatar.AvatarView
 import com.kokannadian.companion.chat.PendingAction
-import kotlinx.coroutines.delay
 
 @Composable
 fun ChatScreen(vm: ChatViewModel) {
@@ -51,13 +52,8 @@ fun ChatScreen(vm: ChatViewModel) {
     var showSettings by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
 
-    // An unanswered approval card expires after 2 minutes (the registry's TTL): counts as denied.
-    val card = state.pending as? PendingAction.Confirm
-    LaunchedEffect(card?.request?.id) {
-        val req = card?.request ?: return@LaunchedEffect
-        delay((req.expiresAtMillis - System.currentTimeMillis()).coerceAtLeast(0))
-        vm.expireStaleApproval()
-    }
+    // An unanswered approval card expires after 2 minutes: ChatController's own timer (session scope) handles it,
+    // so it expires on time even when this screen isn't showing.
 
     if (showSettings) {
         SettingsScreen(name, onRename = vm::rename, onResetName = vm::resetName) { showSettings = false }
@@ -118,7 +114,7 @@ fun ChatScreen(vm: ChatViewModel) {
     }
 }
 
-/** Allow/Deny approval card for state-changing tools; Allow/Not now for Android permission prompts. */
+/** Allow / Not now approval card for state-changing tools (Not now = deny); same labels for Android permission prompts. */
 @Composable
 private fun PendingCard(
     pending: PendingAction,
@@ -142,8 +138,8 @@ private fun PendingCard(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 when (pending) {
                     is PendingAction.Confirm -> {
-                        Button(onClick = { vm.confirm(true) }) { Text("Allow") }
-                        OutlinedButton(onClick = { vm.confirm(false) }) { Text("Deny") }
+                        Button(onClick = { vm.confirm(true) }) { Text(stringResource(R.string.approval_allow)) }
+                        OutlinedButton(onClick = { vm.confirm(false) }) { Text(stringResource(R.string.approval_not_now)) }
                     }
                     is PendingAction.Permission -> {
                         Button(onClick = {
@@ -153,8 +149,8 @@ private fun PendingCard(
                                 is PermissionRoute.Runtime -> runtime.launch(route.permissions.toTypedArray())
                                 PermissionRoute.ExactAlarmSettings -> exactAlarm.launch(exactAlarmSettingsIntent(context))
                             }
-                        }) { Text("Allow") }
-                        OutlinedButton(onClick = { vm.permissionResult(false) }) { Text("Not now") }
+                        }) { Text(stringResource(R.string.approval_allow)) }
+                        OutlinedButton(onClick = { vm.permissionResult(false) }) { Text(stringResource(R.string.approval_not_now)) }
                     }
                 }
             }

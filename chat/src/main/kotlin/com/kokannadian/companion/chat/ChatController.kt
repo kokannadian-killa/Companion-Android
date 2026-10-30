@@ -18,15 +18,19 @@ import com.kokannadian.companion.core.permissions.PermissionStatus
 import com.kokannadian.companion.core.tools.Approval
 import com.kokannadian.companion.core.tools.ApprovalErrors
 import com.kokannadian.companion.core.tools.ApprovalRequest
+import com.kokannadian.companion.core.tools.MonotonicClock
 import com.kokannadian.companion.core.tools.ToolNames
 import com.kokannadian.companion.core.tools.ToolRegistry
 import com.kokannadian.companion.core.tools.ToolResult
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -46,10 +50,10 @@ sealed interface PendingAction {
 
     /**
      * Approval card: the [ToolRegistry] refused to run a gated tool without approval and returned [request].
-     * Show [prompt] (Maya asking, e.g. "Want me to set an alarm for 6:00 AM? Tap Allow.") with Allow/Deny, then
+     * Show [prompt] (Maya asking, e.g. "Want me to set an alarm for 6:00 AM? Tap Allow.") with Allow / Not now, then
      * call [ChatController.respondToConfirmation]. A typed "yes"/"allow" counts only while this card is pending.
-     * Nothing has happened yet. After [ApprovalRequest.expiresAtMillis] it counts as denied
-     * (call [ChatController.expirePendingIfStale] when the timer runs out).
+     * Nothing has happened yet. After [ApprovalRequest.expiresAtMillis] it counts as denied: the controller's
+     * expiry timer (its `expiryScope`) calls [ChatController.expirePendingIfStale] then.
      */
     data class Confirm(
         override val toolName: String,
@@ -112,10 +116,20 @@ class ChatController(
     private val restingState: () -> AvatarState = { AvatarState.IDLE },
     private val supportTurns: Int = 6,
     private val onAvatarChange: (AvatarState) -> Unit = {},
-    /** Epoch millis, for approval-card expiry. Injectable for tests. */
-    private val clock: () -> Long = System::currentTimeMillis,
+    /**
+     * Monotonic millis for approval-card expiry: must be the [ToolRegistry]'s clock (the app passes
+     * `SystemClock::elapsedRealtime` to both), so a wall-clock change can't stretch or cut the 2 minutes.
+     */
+    private val clock: () -> Long = MonotonicClock::now,
     /** Asks Android for a tool's missing permission (Actions' real one, or the app's stub); null = the UI asks. */
     private val permissionRequester: PermissionRequester? = null,
+    /**
+     * Runs the approval-card expiry timer: when a card is shown, a job waits until its
+     * [ApprovalRequest.expiresAtMillis] and calls [expirePendingIfStale], so the card disappears on time and Maya
+     * says it expired even if nobody touches the screen. The app passes its long-lived session scope. null = no
+     * timer (the caller must call [expirePendingIfStale] itself).
+     */
+    private val expiryScope: CoroutineScope? = null,
 ) : ChatEngine {
     private val _state = MutableStateFlow(ChatUiState())
     val state: StateFlow<ChatUiState> = _state.asStateFlow()
@@ -193,7 +207,7 @@ class ChatController(
             runTurn(text) { draftFor(text) }
         }
 
-    /** User tapped Allow ([accept]=true) or Deny on a [PendingAction.Confirm] approval card. */
+    /** User tapped Allow ([accept]=true) or Not now (deny) on a [PendingAction.Confirm] approval card. */
     suspend fun respondToConfirmation(accept: Boolean): String =
         lock.withLock {
             val p = _state.value.pending as? PendingAction.Confirm ?: return@withLock ""
@@ -201,7 +215,7 @@ class ChatController(
         }
 
     /**
-     * Call when the pending card's [ApprovalRequest.expiresAtMillis] has passed (e.g. from a UI timer): the card is
+     * Called by the expiry timer when the pending card's [ApprovalRequest.expiresAtMillis] has passed: the card is
      * removed, counts as denied, and Maya says so. Returns "" if there is nothing (yet) to expire.
      */
     suspend fun expirePendingIfStale(): String =
@@ -554,7 +568,26 @@ class ChatController(
 
     private fun busy(b: Boolean) = _state.update { it.copy(busy = b) }
 
-    private fun setPending(p: PendingAction?) = _state.update { it.copy(pending = p) }
+    private var expiryJob: Job? = null
+
+    private fun setPending(p: PendingAction?) {
+        _state.update { it.copy(pending = p) }
+        val req = (p as? PendingAction.Confirm)?.request
+        synchronized(this) {
+            expiryJob?.cancel() // the old card is gone (answered, dismissed, replaced); a running expiry has cleared this
+            expiryJob = null
+            val scope = expiryScope ?: return
+            if (req == null) return
+            var self: Job? = null
+            self =
+                scope.launch {
+                    delay((req.expiresAtMillis - clock()).coerceAtLeast(0))
+                    synchronized(this@ChatController) { if (expiryJob === self) expiryJob = null } // don't cancel itself
+                    expirePendingIfStale()
+                }
+            expiryJob = self
+        }
+    }
 
     private fun addBubble(
         fromUser: Boolean,
