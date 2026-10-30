@@ -35,8 +35,8 @@ class PersonaLines(
 
         /** The card when only the Reminders channel is switched off (the app's notifications are on). Placeholder wording. */
         const val REMINDERS_CHANNEL_OFF =
-            "Reminder notifications are switched off for me, so I can't ping you. " +
-                "Tap Open settings, switch Reminders on, then ask me again."
+            "Reminder notifications are switched off, so I can't ping you. " +
+                "Tap Open settings, turn on Reminders, then ask me again."
     }
 
     // ---- success ------------------------------------------------------------------------------
