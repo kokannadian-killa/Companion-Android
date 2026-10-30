@@ -117,8 +117,8 @@ if [[ -f /workspace/companion/env.sh && -z "${JAVA_HOME:-}" ]]; then
 fi
 if declare -F companion_disk_ok >/dev/null; then companion_disk_ok || exit 2
 else  # same rule as env.sh's companion_disk_ok, for runs that set JAVA_HOME without sourcing env.sh
-  FREE_G="$(df --output=avail -B1G / | tail -1 | tr -d ' ')"
-  [[ "$FREE_G" -ge 8 ]] || { echo "LOW DISK ${FREE_G}G (<8G) - stop" >&2; exit 2; }
+  FREE_M="$(df --output=avail -B1M / | tail -1 | tr -d ' ')"  # MiB, not -B1G: -B1G rounds up (7.2G read as 8)
+  [[ "$FREE_M" -ge 8192 ]] || { echo "LOW DISK ${FREE_M}M (<8192M) - stop" >&2; exit 2; }
 fi
 
 # 1) Verify (assembleDebug + unit tests, own build dir, 2 workers).
