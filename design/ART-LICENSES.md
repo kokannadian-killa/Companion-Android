@@ -15,3 +15,6 @@ Everything here is **original art made for this app**. Nothing is copied, croppe
 | app/src/main/res/drawable-nodpi/ic_launcher_face_fg.png / _bg.png, design/ic_launcher_play_512.png, design/adaptive-preview.png | Face crop of the matted base image plus a lavender-to-mint gradient, by `design/scripts/make_icon.py`. | 2026-10-29 |
 | design/previews/avatar.gif | Preview of the two sprite loops (`make_sprites.py`). | 2026-10-29 |
 | design/previews/avatar-states.gif | Preview of the think and celebrate loops (`make_sprites.py`). | 2026-10-29 |
+| design/play_feature_graphic_1024x500.png | Play feature graphic: avatar matte over a lavender-to-mint gradient with stars and thought dots, by `design/scripts/make_feature_graphic.py`. No text (name not final). | 2026-10-29 |
+| design/previews/theme-preview.png | Review mock of splash and chat bubbles, light and dark (`make_theme_preview.py`, Poppins font, OFL). Not shipped. | 2026-10-29 |
+| app/src/main/res/drawable/splash_face.xml | Splash icon; reuses `ic_launcher_face_fg.png`. | 2026-10-29 |

@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -29,6 +28,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import com.kokannadian.companion.app.ui.theme.BubbleSender
+import com.kokannadian.companion.app.ui.theme.ChatBubble
+import com.kokannadian.companion.app.ui.theme.CompanionTheme
 import com.kokannadian.companion.actions.ActionTools
 import com.kokannadian.companion.avatar.AvatarView
 import com.kokannadian.companion.chat.EchoLlmBackend
@@ -39,16 +42,19 @@ import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen() // shows the face-icon splash, then switches to Theme.Companion
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val engine = SimpleChatEngine(EchoLlmBackend(), ToolRegistry(ActionTools.all(this)))
         setContent {
-            MaterialTheme {
+            CompanionTheme {
                 Surface(Modifier.fillMaxSize()) { ChatScreen(engine) }
             }
         }
     }
 }
+
+private const val USER_PREFIX = "You: "
 
 @Composable
 private fun ChatScreen(engine: SimpleChatEngine) {
@@ -64,7 +70,13 @@ private fun ChatScreen(engine: SimpleChatEngine) {
     ) {
         AvatarView(avatar)
         LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
-            items(lines) { Text(it, Modifier.padding(vertical = 4.dp)) }
+            items(lines) { line ->
+                val fromUser = line.startsWith(USER_PREFIX)
+                ChatBubble(
+                    text = if (fromUser) line.removePrefix(USER_PREFIX) else line,
+                    sender = if (fromUser) BubbleSender.USER else BubbleSender.COMPANION,
+                )
+            }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(input, { input = it }, Modifier.weight(1f), placeholder = { Text("Say something") })
@@ -73,7 +85,7 @@ private fun ChatScreen(engine: SimpleChatEngine) {
                     val text = input.trim()
                     if (text.isEmpty()) return@Button
                     input = ""
-                    lines += "You: $text"
+                    lines += "$USER_PREFIX$text"
                     scope.launch {
                         avatar = AvatarState.THINKING
                         val reply = engine.send(text)
