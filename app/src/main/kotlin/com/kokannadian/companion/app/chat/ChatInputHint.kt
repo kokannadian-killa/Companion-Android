@@ -2,8 +2,9 @@ package com.kokannadian.companion.app.chat
 
 /**
  * The hint under the chat input while a reply is in progress (QA, 2026-10-30). Send stays enabled then, so a crisis
- * message always goes through and stops the reply (ChatController.send); any other typed text stays in the box until the
- * reply is done ([ChatSession.submit] with holdWhileBusy). The hint says so, instead of a Send that seems to do nothing.
+ * message always goes through and stops the reply (ChatController.send); any other typed text is held and sends by itself
+ * once the reply is done ([ChatSession.submit] with holdWhileBusy, [HeldSend]). The hint says so ("Sends when Maya's
+ * done"), instead of a Send that seems to do nothing.
  */
 object ChatInputHint {
     const val TEST_TAG = "chat-held-hint"

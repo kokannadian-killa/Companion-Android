@@ -111,8 +111,8 @@
     <string name="companion_flirting_subtitle_placeholder">Off by default. In this test build it only changes a few fixed lines, like the one after an alarm is set. Always PG-13.</string>
     <!-- Onboarding Hello page: matches the real default (CompanionSettings.flirting is false until turned on). -->
     <string name="onboarding_flirting_opt_in">Flirting is off unless you turn it on in Settings.</string>
-    <!-- Chat input, while a reply is still being generated or shown (ChatInputHint): a non-crisis Send keeps the text in
-         the box (ChatSession.submit, holdWhileBusy), so say so. Send stays enabled: a crisis message always goes through
-         and stops the reply. -->
-    <string name="chat_held_while_replying">%1$s is still replying. Your message stays here: tap Send again once the reply is done. If you need support right now, Send still shows crisis lines.</string>
+    <!-- Chat input, while a reply is still being generated or shown (ChatInputHint): a non-crisis Send is held and sends
+         by itself once the reply is done (ChatSession.submit, HeldSend). Send stays enabled: a crisis message always
+         goes through at once and stops the reply. -->
+    <string name="chat_held_while_replying">Sends when %1$s\'s done. If you need support right now, Send still shows crisis lines straight away.</string>
 </resources>

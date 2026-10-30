@@ -216,13 +216,14 @@ fun ChatScreen(vm: ChatViewModel) {
                     val text = input.trim()
                     if (text.isEmpty()) return@Button
                     // Cleared only once sent; if the trial is over (paywall) or the model isn't ready (card) the text stays.
-                    vm.submit(text) { input = "" }
+                    // Held during a reply, it sends when she's done; if the box was edited meanwhile, the edit stays.
+                    vm.submit(text) { if (input.trim() == text) input = "" }
                 },
-                // Enabled during a reply too, so a crisis message can interrupt it; other text waits (ChatSession.submit).
+                // Enabled during a reply too, so a crisis message can interrupt it; other text is held (ChatSession.submit).
                 modifier = Modifier.padding(start = 8.dp),
             ) { Text("Send") }
         }
-        // A reply is in progress: other text stays in the box until it's done, so say so (Send stays enabled for a crisis).
+        // A reply is in progress: other text is held and sends when she's done, so say so (Send stays enabled for a crisis).
         if (ChatInputHint.showHeld(state.busy, input)) {
             Text(
                 stringResource(R.string.chat_held_while_replying, name),

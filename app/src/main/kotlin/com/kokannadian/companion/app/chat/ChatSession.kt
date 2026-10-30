@@ -341,6 +341,9 @@ class ChatSession private constructor(
         }
     }
 
+    /** The one Send held while a reply is in progress ([submit] with holdWhileBusy); see [HeldSend]. */
+    private val heldSend = HeldSend(controller.state.map { it.busy })
+
     /**
      * A message the user typed or spoke. [ChatSubmitPolicy] decides: [SendGate.Decision.SEND] counts it once and sends
      * it; [SendGate.Decision.PAYWALL] sends and counts nothing; [SendGate.Decision.MODEL_NOT_READY] (native build, model
@@ -353,11 +356,13 @@ class ChatSession private constructor(
         holdWhileBusy: Boolean = false,
         onDecision: (SendGate.Decision) -> Unit,
     ) {
+        val ticket = heldSend.ticket()
         scope.launch {
             val crisis = controller.isCrisis(text)
             // Send stays enabled during a reply so a crisis message can interrupt it (ChatController.send cancels the
-            // generation). Any other typed message waits in the input box until the reply is done ([onDecision] not called).
-            if (holdWhileBusy && !crisis && controller.state.value.busy) return@launch
+            // generation and the word reveal). Any other typed message stays in the input box and sends by itself once
+            // the reply is done (QA item 2, [HeldSend]), unless a newer Send replaced it ([onDecision] not called then).
+            if (holdWhileBusy && !crisis && controller.state.value.busy && !heldSend.awaitReplyDone(ticket)) return@launch
             // K19: reminders, alarms, timers, notes and calendar typed in chat work without the model.
             val toolIntent = controller.handlesWithoutModel(text)
             val decision = ChatSubmitPolicy.decide(crisis, readinessNow(), toolIntent) { licensing.sendGate.admit(it) }
