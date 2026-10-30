@@ -4,10 +4,10 @@ Draft by QA for the next sideloaded test APK after pre-release **v0.0.1-73691c9*
 item links the merged PR it comes from. Where the code on `main` says something different from a PR description, the
 code wins, and the note says so. How to test all of it: [TEST_APK.md](../TEST_APK.md) (smoke test plus the full run).
 
-Range: `git log v0.0.1-73691c9..origin/main` (main at `06833b2`). That's PRs [#37], [#40] and [#46]–[#53], which merged
-just after the tag, plus every merged PR from [#54] to [#171] ([#139], [#141], [#143] and [#170] are still
+Range: `git log v0.0.1-73691c9..origin/main` (main at `fbb1faa`). That's PRs [#37], [#40] and [#46]–[#53], which merged
+just after the tag, plus every merged PR from [#54] to [#173] ([#139], [#141], [#143] and [#170] are still
 open). [#126] merged as `f599e3f`, [#152] as `aa10c61`, [#153] as `a720c79`, [#155] as `430ac25`, [#156] as
-`9fd61e2`, [#157] as `8fcbd4e`, [#158] as `7a8ba12`, [#159] as `a8a815c`, [#160] as `a8fcdb4`, [#161] as `83f9046`, [#162] as `bedfd1b`, [#164] as `3ad4b5e`, [#151] as `d386b53`, [#154] as `0110cef`, [#163] as `1c0378b`, [#165] as `cc5c809`, [#166] as `3f930e1`, [#167] as `8009c0d`, [#168] as `31d1769`, [#142] as `5ea5880`, [#171] as `925b3ff` and [#169] as `06833b2`. [#119] (`75d05c4`) and [#121] are both in main from
+`9fd61e2`, [#157] as `8fcbd4e`, [#158] as `7a8ba12`, [#159] as `a8a815c`, [#160] as `a8fcdb4`, [#161] as `83f9046`, [#162] as `bedfd1b`, [#164] as `3ad4b5e`, [#151] as `d386b53`, [#154] as `0110cef`, [#163] as `1c0378b`, [#165] as `cc5c809`, [#166] as `3f930e1`, [#167] as `8009c0d`, [#168] as `31d1769`, [#142] as `5ea5880`, [#171] as `925b3ff`, [#169] as `06833b2`, [#172] as `e2a414f` and [#173] as `fbb1faa`. [#119] (`75d05c4`) and [#121] are both in main from
 `3678880` on. Docs-only, test-only and build-only PRs are listed at the end.
 
 ## What's new since v0.0.1-73691c9
@@ -77,11 +77,13 @@ open). [#126] merged as `f599e3f`, [#152] as `aa10c61`, [#153] as `a720c79`, [#1
   The card summary, Maya's card question and the calendar tool's result line now use one phrasing, which also keeps
   the location: `open your calendar with "Dentist" filled in for 3:00 PM tomorrow at Riverside Clinic`. The card
   question no longer repeats the end time; the calendar app shows it. ([#157])
-  The card and her question now write the time in the phone's language and region (`3:00 PM` in English (US),
-  `3:00 p.m.` in English (Canada), `15 h 00` in French (Canada)); the rest of the sentence stays in English, and
-  her reply after Allow still says `3:00 PM` (Known issues [K24](KNOWN-ISSUES.md#k24)). A long title is cut without
-  splitting an emoji, a title that's already in quotes isn't quoted twice, and when the details can't be read the
-  card says "open your calendar with a new event filled in". ([#168])
+  A long title is cut without splitting an emoji, a title that's already in quotes isn't quoted twice, and when the
+  details can't be read the card says "open your calendar with a new event filled in". ([#168]) The card, her
+  question and the tool's result line write the date and time in the language of the sentence, which is English, on
+  every phone: French (Canada) and Korean phones also read `3:00 PM on Mon, Nov 2`. With the phone's 24-hour clock
+  on, they read `15:00 on Mon, Nov 2`. ([#173], replacing #168's "phone's language" format.) Her reply after Allow
+  still says `3:00 PM` on a 24-hour phone, and for a day after tomorrow writes the day and month the phone's way
+  (Known issues [K24](KNOWN-ISSUES.md#k24)).
 - **Timer wording:** "a 10-minute timer", not "a timer for 10 minutes" or "10 minutes timer". ([#101])
 - **Notifications permission text:** now says timers and alarms ring in your clock app, not through Companion.
   ([#108])
@@ -111,7 +113,10 @@ open). [#126] merged as `f599e3f`, [#152] as `aa10c61`, [#153] as `a720c79`, [#1
   back.**). This fixes Known issues [K20](KNOWN-ISSUES.md#k20). If you come back with the app's notifications on but
   Reminders still off, she asks once more with the Reminders card. If no settings page can open at all, she says
   **I couldn't open Settings on this phone, so I haven't set it. You can turn on Reminders for Companion in your
-  phone's Settings, then ask me again.** and nothing is set. Not yet run on a phone.
+  phone's Settings, then ask me again.** and nothing is set. Not yet run on a phone. Pending, not in this APK:
+  Persona & Chat's next copy PR adds a line for coming back with Reminders still off, a separate "couldn't open
+  Settings" line for the app-wide notifications page, and a new card ending ("If you're back within two minutes of
+  tapping Allow…") (Known issues [K20](KNOWN-ISSUES.md#k20)).
 - **Getting a missing app:** ask to open an app you don't have (for example Spotify) and she offers its Play Store
   page on an Allow card. Unknown names get a Play Store search. Nothing installs by itself. If you install it within
   30 minutes, she offers to finish what you asked, on a fresh card. ([#71])
@@ -282,7 +287,9 @@ These are in the range but change nothing in the app a tester can see:
   notifications-off card; TOOL-DENIALS shows the card's prompt), [#163] (Play "What's new" text for the first closed
   test, EN and FR, placeholder and model-build versions; not entered in the Console), [#165] (French drafts of the
   model setup card strings for review, STORE.md OPEN-9; not in the app), [#166] (K20 fixed by #164, TEST_APK
-  step 69 a normal row; this draft's range to `3ad4b5e`) and [#169] (stale file:line refs and chat-backend
+  step 69 a normal row; this draft's range to `3ad4b5e`), [#172] (KO-DECISIONS open items refreshed at `06833b2`;
+  Ko's 13+ Play target audience recorded as decided in KO-DECISIONS and STORE.md, the 13–17 in-app gate question
+  still open) and [#169] (stale file:line refs and chat-backend
   wording in LISTING, POSITIONING, CLOSED-TEST-PLAN, IN-APP-COPY-AUDIT, PRIVACY Part A and DATA_SAFETY; site
   unchanged). [#167] is mostly docs too (Play declarations re-check);
   its visible FAQ change is above.
@@ -294,6 +301,8 @@ These are in the range but change nothing in the app a tester can see:
   also add tests (the release-copy guard and a deterministic `PiperVoiceManagerTest`); their visible fixes are above.
   [#132] makes the overlay, push-to-talk, permission and onboarding tests also run on Android 8.0 (API 26) in
   Robolectric, not on a phone.
+  [#173] also pins `ListCancelAndSummaryTest` to `Locale.US` and adds keycap and tag-flag emoji cases to the
+  calendar title-cut test; its visible change is above.
 - **Build tooling:** [#70] and [#87] (verify.sh lock plus Lifecycle 2.10.0), [#102] (TEST_APK step-ref gate; comment
   fixes only), [#105] (release-apk.sh `--dist` and APK checks), [#114] (step numbering checks), [#115] (disk guard in
   MiB), [#118] and [#120] (doc link checker, in verify.sh and CI), [#124] (verify.sh ignores `COMPANION_BUILD_DIR`), [#127] (French copy gate `check-fr-copy.sh`, in
@@ -435,3 +444,5 @@ These are in the range but change nothing in the app a tester can see:
 [#169]: https://github.com/kokannadian-killa/Companion-Android/pull/169
 [#170]: https://github.com/kokannadian-killa/Companion-Android/pull/170
 [#171]: https://github.com/kokannadian-killa/Companion-Android/pull/171
+[#172]: https://github.com/kokannadian-killa/Companion-Android/pull/172
+[#173]: https://github.com/kokannadian-killa/Companion-Android/pull/173

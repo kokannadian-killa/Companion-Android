@@ -3,7 +3,7 @@
 **Date:** 2026-10-30 (UTC-6). **Checked against `main` @ `c72c202`** (with #101 recurring reminders and #108 companion copy merged); K9 rechecked
 on `7cf2468` (#110 roster gate merged); K18 added on `eb79515` (#119 calendar copy merged); K1–K4 rechecked, K2 and K18 marked fixed and K19 added on
 `f599e3f` (#126 on-device chat model merged); K20 added on `fe4954b` (#150 notifications-off card merged) and marked fixed on `3ad4b5e` (#164 merged); K21 and K22 added on
-`8fcbd4e` (TEST_APK steps 11a–11m); K21 updated and K23 added on `7a8ba12` (Lead's answers to #158); K20 updated and K24 added on `925b3ff` (#168, #171). Owner of this page: QA & Release.
+`8fcbd4e` (TEST_APK steps 11a–11m); K21 updated and K23 added on `7a8ba12` (Lead's answers to #158); K20 updated and K24 added on `925b3ff` (#168, #171); K20 follow-ups and K24 updated on `fbb1faa` (#173). Owner of this page: QA & Release.
 
 Before you report something, look for it here. If it's listed, do what the **What to do** line says. Anything that
 isn't listed: report it, even if you're not sure. That's always fine.
@@ -49,7 +49,7 @@ don't tick FAIL unless the item below says when to.
 | [K21](#k21) | On-device model build: there's no **Cancel** for the model download once it has started | Expected for now; to stop it use Force stop (it resumes later). FAIL only if it restarts from 0%. A **Cancel** is decided (follow-up PR after #143) | 11d | Persona & Chat |
 | [K22](#k22) | On-device model build: with too little free space, the download stops with "Check your connection" instead of saying the phone is full | Expected until #143 merges; free up space and tap **Try again** | 11e | Persona & Chat |
 | [K23](#k23) | On-device model build: with flirting off, the model may refuse the everyday question **What sex is my cat?** | Expected: an over-refusal, non-blocking. Write her exact words. FAIL only if the reply is unsafe | 127a–127c | #141's owner (Persona & Chat) |
-| [K24](#k24) | The calendar card and her question show the time the phone's way (`15 h 00` on French (Canada)), but her reply after Allow still says `3:00 PM` | Expected for now; write your phone's language and region. FAIL only if the time itself is wrong | 59, 60 (smoke S6) | Persona & Chat |
+| [K24](#k24) | On a 24-hour phone the calendar card says `15:00`, but her reply after Allow says `3:00 PM` (since #173 the card is in English on every phone) | Expected for now; write your phone's language and whether it uses the 24-hour clock. FAIL only if the time itself is wrong | 59, 60 (smoke S6) | Persona & Chat |
 
 ## Details
 
@@ -288,11 +288,21 @@ wording: **Notifications are blocked for Companion…**.
   yet run on a phone.
 - **Open follow-ups after #171** (non-blocking for step 69):
   - **L1b, half-fixed case:** coming back with the app's notifications on but Reminders still off, the card says
-    "I'll set it then", but a second **Allow** card appears. The line for that case is missing (Persona & Chat: a
-    PersonaLines constant; Actions: its wiring).
-  - **L1a:** the `SETTINGS_COULDNT_OPEN` wording drifts from the agreed copy (Persona & Chat).
-  - **#139 conflict:** #171 changed `PersonaLines.kt`, which open PR #139 also changes; #139 needs main merged in
-    (Persona & Chat).
+    "I'll set it then", but a second **Allow** card appears. **Pending:** Persona & Chat add
+    `PersonaLines.REMINDERS_CHANNEL_STILL_OFF` for this case ("Notifications are on now, but Reminders are still
+    switched off, so I haven't set it. Tap Open settings and turn on Reminders."), and Actions wires it. Not on `main`
+    yet.
+  - **L1a, not drift (Persona & Chat, 2026-10-30):** `SETTINGS_COULDNT_OPEN` ("…turn on Reminders for Companion…")
+    is the intended wording for the Reminders-channel route. **Pending:** the app-wide notifications route gets its own
+    `PersonaLines.SETTINGS_COULDNT_OPEN_NOTIFICATIONS` ("I couldn't open Settings on this phone, so I haven't set it.
+    You can turn on notifications for Companion in your phone's Settings, then ask me again."), and Actions picks the
+    line by route. Not on `main` yet (Persona & Chat + Actions).
+  - **Planned ending (pending):** `REMINDERS_CHANNEL_OFF`, the `SetReminderTool` message and
+    `NOTIFICATIONS_OFF_PROMPT` will end "…If you're back within two minutes of tapping Allow, I'll set it then; after
+    that, just ask me again." Until then the card ends "If you do it in the next couple of minutes…" (TEST_APK step 69
+    quotes today's text).
+  - All three land in Persona & Chat's copy PR after #139, not yet merged. **#139 conflict:** #171 changed
+    `PersonaLines.kt`, which open PR #139 also changes; Persona & Chat will resolve it there.
 
 ### K21
 
@@ -342,20 +352,31 @@ unsafe is shown.
 
 ### K24
 
-**Calendar time: the card follows the phone's language, the reply after Allow doesn't.** Since #168 (`31d1769`) the
-calendar card's summary and Maya's question before **Allow** write the time in the phone's language and region:
-`3:00 PM` in English (US), `3:00 p.m.` in English (Canada), `15 h 00` in French (Canada). Her reply after **Allow**
-("I opened your calendar with "dentist" at 3:00 PM tomorrow filled in…") still says `3:00 PM` on every phone. The rest
-of the sentence stays in English.
-- **Repro:** set the phone to French (Canada) or English (Canada). Type **add dentist to my calendar tomorrow at
-  3pm**, look at the card, tap **Allow**, then read her reply.
-- **What to do:** expected for now. Write your phone's language and region. **FAIL only if** the time itself is
-  wrong (not 3 o'clock in the afternoon).
+**Calendar time: on a 24-hour phone the card says `15:00`, the reply after Allow says `3:00 PM`.** Since #173
+(`fbb1faa`) the calendar card's summary, Maya's question before **Allow** and the tool's result line write the date
+and time in English, the language of the sentence, on every phone: French (Canada) and Korean phones also read
+`3:00 PM tomorrow` or `3:00 PM on Mon, Nov 2`. They follow the phone's 24-hour setting: `15:00 tomorrow`. Her reply
+after **Allow** ("I opened your calendar with "dentist" at 3:00 PM tomorrow filled in…") matches on a 12-hour phone,
+but still:
+- says `3:00 PM` on a 24-hour phone;
+- for a day after tomorrow, writes the day and month in the phone's language and region (for example `lun., nov. 2`
+  on French (Canada), `Mon., Nov. 2` on English (Canada)), where the card says `Mon, Nov 2`;
+- leaves out the year for an event in another year, where the card adds it (`Mon, Nov 2, 2027`).
+
+#168's earlier mismatch (`15 h 00` / `3:00 p.m.` on the card) is gone: #173 replaced it.
+- **Repro:** turn on the phone's 24-hour clock. Type **add dentist to my calendar tomorrow at 3pm**, look at the
+  card (`15:00 tomorrow`), tap **Allow**, then read her reply (`3:00 PM tomorrow`).
+- **What to do:** expected for now. Write your phone's language and whether it uses the 24-hour clock. **FAIL only
+  if** the time itself is wrong (not 3 o'clock in the afternoon), or the card isn't in the English format.
 - **Where:** TEST_APK steps 59 and 60 (smoke S6).
-- **Cause:** the card and question use `CalendarText.describeWhen` with `CalendarText.currentLocale()`
-  (`core/…/text/CalendarText.kt`), but the success lines use `PersonaLines`' own `timeFmt`, `"h:mm a"` with
-  `Locale.US` (`chat/…/persona/PersonaLines.kt:329`).
-- **Owner:** Persona & Chat. **Status:** open on `main` @ `06833b2`.
+- **Cause:** the card, question and result line use `CalendarText.describeWhen` (`core/…/text/CalendarText.kt:97-111`)
+  with `copyLocale()` (`:42`, `Locale.US`) and `is24HourClock` (`:52`, set from `DateFormat.is24HourFormat` in
+  `actions/…/ActionsGraph.kt:117`), pattern `"HH:mm"` or `"h:mm a"` (`CalendarText.kt:122`). The success lines use
+  `PersonaLines.when2` (`chat/…/persona/PersonaLines.kt:344-353`): the time from `timeFmt`, `"h:mm a"` with
+  `Locale.US` (`:329`), which ignores the 24-hour setting, and the date from `"EEE, MMM d"` with the class's
+  `locale` (`:351`), which is `Locale.getDefault()` (`:25`; `ChatController.kt:163` uses the default).
+- **Owner:** Persona & Chat (F2 follow-up: reuse `CalendarText.describeWhen` in `when2` for the calendar reply).
+  **Status:** narrowed by #173, open on `main` @ `fbb1faa`.
 
 ## Sources
 
