@@ -209,15 +209,16 @@ print([w for w in "girlfriend boyfriend nsfw flirt romance romantic dating sexy 
 - Every in-app pixel is a Robolectric render of the real build (`StoreScreenCaptureTest`). Only the status bar and the frame-01 home screen are drawn.
 - Frame 06 (roster) is parked in `later/` until more companions are approved.
 - Captions are drawn in from [CAPTIONS.md](store-assets/screenshots/CAPTIONS.md); this table must match it word for word.
+- The two chat frames, 02 and 05, are labelled as example conversations: their captions end with "Example conversation." (CAPTIONS.md rows 02 and 05). That label is why both run past the ~40-character working limit below.
 - Maya is the only companion in any frame (her art is the only art that ships). See `design/ART-LICENSES.md` for the Play AI-label checkbox.
 
 | Upload order | Frame | What it shows | Caption | Chars | Notes |
 |---|---|---|---|---|---|
 | 1 | `01-chat.png` | Home screen: Maya on the bottom edge (opt-in overlay), with a reminder firing as a heads-up notification | **Your companion, right on your phone** | 35 | True today: overlay + reminders (IN-APP-COPY-AUDIT §5, §6). The old AI-chat frame is in `later/` until chat-native lands. |
-| 2 | `02-reminder.png` | Light chat: a timer, then "Remind me to call Mom tomorrow at 9am" → reminder approval card | **Ask for a reminder in the chat** | 30 | Changed 2026-10-30 from "…in your own words": only phrasings `IntentParser` recognises work (§1.4a; audit §5). |
+| 2 | `02-reminder.png` | Light chat: a timer, then "Remind me to call Mom tomorrow at 9am" → reminder approval card | **Ask for a reminder in the chat. Example conversation.** | 53 | Changed 2026-10-30 from "…in your own words": only phrasings `IntentParser` recognises work (§1.4a; audit §5). |
 | 3 | `03-abilities.png` | Onboarding "Here's what I can do": the six tools | **Reminders, alarms, timers, notes and more** | 41 | Matches the six tools. The page subtitle "Just ask in your own words." is **chat-native** (audit §5); Art should crop it out or re-capture once Android rewords it. |
 | 4 | `04-onboarding.png` | Onboarding "Hi, I'm Maya!" with the AI notice and report hint | **Meet Maya and say hi** | 20 | Per Companion Lead, 2026-10-30. The frame is the Hello page, not the picker. Its body "I'm here to chat, keep you company…" is **chat-native** (audit §3); the AI notice is a required disclosure (keep). |
-| 5 | `05-dark.png` | Dark chat: "add dentist to my calendar tomorrow at 3pm" → calendar approval card | **A cozy dark theme for late-night chats** | 38 | Shows the approval card only. Don't add a frame with the calendar *success* line: "Added/Booked/is on your calendar" is **False** (audit §5, guarded). | <!-- en-copy: quoted -->
+| 5 | `05-dark.png` | Dark chat: "add dentist to my calendar tomorrow at 3pm" → calendar approval card | **A cozy dark theme for late-night chats. Example conversation.** | 61 | Shows the approval card only. Don't add a frame with the calendar *success* line: "Added/Booked/is on your calendar" is **False** (audit §5, guarded). | <!-- en-copy: quoted -->
 | 6 | `07-open-app.png` | Light chat: "open Calculator" → Allow → "Here's Calculator.", then the Camera approval card | **Open your apps from the chat** | 28 | **Signed off 2026-10-30 (Store/Policy).** True today: `OpenAppTool` with approval (audit §5, `PersonaLines.kt:135`). Every step asks first, which matches the onboarding privacy page. |
 | 7 (last) | `08-safety.png` | Settings › Safety & reports: Detection, Response, Crisis resources | **Safety rules, right in Settings** | 31 | **Caption signed off; frame needs the Age-to-bottom re-crop (#135) before upload (Art).** See below. |
 
