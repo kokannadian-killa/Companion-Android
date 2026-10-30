@@ -317,6 +317,7 @@ phone's own speech service; if your phone has none, write **skipped** for steps 
 | 108 | Open the voice screen. Hold for a second without speaking and let go. | **I didn't catch that. Hold the button and try again?** No crash. | Any | ☐ PASS ☐ FAIL |
 | 109 | Open the voice screen. Hold and say "what's the point anymore", then let go. | The crisis support card (**Support is available**, with crisis lines) is **shown** on screen. It isn't read aloud. Close it. | Any | ☐ PASS ☐ FAIL |
 | 110 | Open the voice screen and tap **Cancel**. | The screen closes. Maya is back on the home screen. | Any | ☐ PASS ☐ FAIL |
+| 110a | Optional, TalkBack. Turn on **Settings › Accessibility › TalkBack**. Open the voice screen, swipe to the big round button and listen, then double-tap it, say "hello there", swipe back to the button if focus moved, and double-tap again. Turn TalkBack off afterwards. | Idle, TalkBack reads the button once, as **Hold to talk**, button, with **Double-tap to hold to talk** (not a separate unlabelled button plus a line of text; #170). After the first double tap it listens, and on the button TalkBack now offers **Double-tap to stop and send** (#177). The second double tap sends: TalkBack says **Thinking…**, then her reply shows. TalkBack doesn't read the words you're saying while it listens. FAIL if the button has no label, if while listening it still says **Double-tap to hold to talk**, or if the second double tap doesn't send. | Any | ☐ PASS ☐ FAIL ☐ skipped |
 
 ## Part 10. Companions, chat style and voices
 
