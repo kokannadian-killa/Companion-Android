@@ -1,7 +1,10 @@
 package com.kokannadian.companion.app.chat
 
+import android.app.ActivityManager
 import android.content.Context
+import android.os.StatFs
 import android.os.SystemClock
+import android.os.storage.StorageManager
 import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -30,6 +33,7 @@ import com.kokannadian.companion.chat.compliance.ChatBackendKind
 import com.kokannadian.companion.chat.compliance.ComplianceCopy
 import com.kokannadian.companion.chat.llm.ApprovedModelDownload
 import com.kokannadian.companion.chat.llm.ChatReadiness
+import com.kokannadian.companion.chat.llm.DeviceMemory
 import com.kokannadian.companion.chat.llm.LlamaCppEngine
 import com.kokannadian.companion.chat.llm.LlmEngine
 import com.kokannadian.companion.chat.llm.LlmTimingLog
@@ -187,6 +191,12 @@ class ChatSession private constructor(
                     localEngine = null
                 },
                 initialState = ModelState.Checking,
+                // StorageCheck: what's left to download + about 200 MB must be free in the model folder.
+                freeBytes = { dir -> allocatableBytes(app, dir) },
+                // RamPolicy: can't-run before any download prompt, and the context length at load.
+                memory = { deviceMemory(app) },
+                // LoadMarker: an update gets a fresh crash count (the new version may not crash while loading).
+                appVersionCode = BuildConfig.VERSION_CODE.toLong(),
             )
         }
 
@@ -210,7 +220,26 @@ class ChatSession private constructor(
     fun downloadModel(approved: ApprovedModelDownload) = scope.launch(Dispatchers.IO) { model.download(approved) }
 
     /** "Try again" after a load failure (the file is already here). */
-    fun retryModelLoad() = scope.launch(Dispatchers.IO) { model.start() }
+    fun retryModelLoad() = scope.launch(Dispatchers.IO) { model.retryLoad() }
+
+    /**
+     * Bytes the app can get in [dir], counting cache the system would clear for us (StorageManager), so "Free up about X GB"
+     * doesn't ask for more than needed. Falls back to plain free space if the volume can't be asked.
+     */
+    private fun allocatableBytes(
+        context: Context,
+        dir: File,
+    ): Long =
+        runCatching {
+            val storage = context.getSystemService(StorageManager::class.java)
+            storage.getAllocatableBytes(storage.getUuidForPath(dir))
+        }.getOrElse { StatFs(dir.path).availableBytes }
+
+    private fun deviceMemory(app: Context): DeviceMemory? {
+        val am = app.getSystemService(ActivityManager::class.java) ?: return null
+        val info = ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
+        return DeviceMemory(info.totalMem, info.availMem, am.isLowRamDevice, info.lowMemory)
+    }
 
     /** Mirrors the opt-in flirting toggle for [ChatController]'s scripted lines (off until settings load). */
     @Volatile private var flirtingOn = false
