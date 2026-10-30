@@ -77,7 +77,13 @@ Frame 06 ("Meet your companions", roster) is **parked**: `later/06-roster.png`, 
 Rebuild (no emulator needed; Robolectric native graphics renders the real Composables):
 
 ```sh
-STORE_CAPTURES_OUT=/abs/cap ./gradlew --max-workers=2 :app:testDebugUnitTest --tests '*StoreScreenCaptureTest*'
+# Start only when disk and memory allow: companion_disk_ok (>= 8192 MiB free) and MemAvailable >= 4096 MiB (4 GB).
+source /workspace/companion/env.sh && companion_disk_ok && scripts/verify.sh --mem-check
+# BR = your own build root (verify-init.gradle comes from a VERIFY_BUILD_ROOT=$BR scripts/verify.sh run); see RETAKE-NATIVE.md.
+flock /workspace/companion/.verify.lock env STORE_CAPTURES_OUT=/abs/cap ./gradlew --no-daemon --max-workers=2 \
+  --init-script "$BR/verify-init.gradle" --project-cache-dir "$BR/.gradle-project" \
+  -Pkotlin.compiler.execution.strategy=in-process \
+  :app:testPlayDebugUnitTest --tests '*StoreScreenCaptureTest*'
 python3 design/scripts/make_store_captures.py /abs/cap docs/store-assets/screenshots/screens
 cd docs/store-assets/screenshots
 python3 compose.py 01 screens/01-home-overlay-screen.png -o final/01-chat.png --caption
