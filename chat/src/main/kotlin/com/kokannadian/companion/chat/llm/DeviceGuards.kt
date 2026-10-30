@@ -111,16 +111,28 @@ object RamPolicy {
  * returns (success or a normal failure). If the process is killed mid-load (low-memory killer, native crash) the count
  * survives, so the next start doesn't load again on its own: after one such death it waits for the user's Try again,
  * after [MAX_CRASHES] it is [CantRunReason.CRASHED_WHILE_LOADING] and the app stops trying (no crash loop).
- * The file is overwritten, never deleted; reading it never throws.
+ *
+ * The count is cleared by a load that finishes (a Try again that works after one death), by Clear storage (the file is
+ * in app storage), and by an app update: the file records the [appVersionCode] that wrote it ("count@versionCode"),
+ * and a count written by another version (or by a build before the version was recorded) reads as 0, so an update
+ * that may fix the crash gets one more automatic try. The file is overwritten, never deleted; reading it never throws.
  */
 class LoadMarker(
     dir: File,
+    /** The app's versionCode (BuildConfig.VERSION_CODE); 0 = unknown, which only matches a file written with 0. */
+    private val appVersionCode: Long = 0L,
 ) {
     private val file = File(dir, FILE_NAME)
 
-    /** Loads that started and never finished. */
+    /** Loads that started and never finished under this app version. */
     val unfinished: Int
-        get() = runCatching { file.readText().trim().toInt() }.getOrDefault(0).coerceAtLeast(0)
+        get() =
+            runCatching {
+                val text = file.readText().trim()
+                val count = text.substringBefore('@').toInt()
+                val version = if ('@' in text) text.substringAfter('@').toLong() else null
+                if (version == appVersionCode) count.coerceAtLeast(0) else 0
+            }.getOrDefault(0)
 
     fun begin() = write(unfinished + 1)
 
@@ -130,7 +142,7 @@ class LoadMarker(
         runCatching {
             file.parentFile?.mkdirs()
             java.io.FileOutputStream(file).use {
-                it.write(n.toString().toByteArray())
+                it.write("$n@$appVersionCode".toByteArray())
                 it.fd.sync() // on disk before the native load starts, so a kill right after still counts
             }
         }

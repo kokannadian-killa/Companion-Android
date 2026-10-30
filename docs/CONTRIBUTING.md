@@ -30,6 +30,15 @@ source /workspace/companion/env.sh && companion_disk_ok && scripts/verify.sh --m
   `COMPANION_MIN_MEM_MIB` changes the 4096 threshold. `tools/release-apk.sh` checks both before it starts and shows
   them in `--dry-run`. `scripts/verify.sh --self-test` covers the memory guard on fake meminfo files (below, at and
   above 4096 MiB, and with the field missing).
+- **Helper scripts take the lock themselves:** `scripts/check-native-release-default.sh`,
+  `scripts/check-bundled-notices.sh` and `scripts/model-safety-host.sh` source `scripts/lib/lock-guard.sh`, so run them
+  bare (no `flock` around them): standalone they run the same disk and memory guards, take
+  `/workspace/companion/.verify.lock`, and check again after the wait (exit 3 on a stop). Under `scripts/verify.sh`
+  they don't flock again (that would deadlock on verify.sh's own lock): verify.sh exports `COMPANION_LOCK_HELD=<its PID>`
+  once it holds the lock, and a helper trusts it only while that PID is alive, is the helper's ancestor and has the
+  lock file open; any other value is ignored with a warning and the helper takes the lock. A new helper that runs
+  Gradle should do the same (`lock_guard_enter`, then Gradle through `lock_guard_run "$LG_GRADLEW" ...`).
+  `bash scripts/lib/lock-guard.sh --self-test` checks it with a stub gradlew and a temp lock (no real Gradle).
 - Always use **your own build dir** (`COMPANION_BUILD_DIR`) and **`--max-workers=2`** (and `-j 2` / `NINJA_JOBS=2` for anything native).
 - `scripts/verify.sh` ignores `COMPANION_BUILD_DIR` (it warns once and runs Gradle under `env -u COMPANION_BUILD_DIR`):
   set `VERIFY_BUILD_ROOT` for its build dir instead. `scripts/verify.sh --self-test` checks that guard without Gradle.
@@ -126,6 +135,25 @@ tests switch on automatically once `com.kokannadian.companion.chat.safety.Keywor
   and the §1.6 words from `docs/LISTING.md` §1.6 (copy blocks only). Placeholders, `ALLOW_AI_CLAIMS`, `KNOWN_PENDING` and
   quoting work as in the French gate, with `<!-- en-copy: quoted -->` as the marker. `--self-test` checks the checker.
 
+## Docs: release notes
+- `scripts/check-release-notes.sh` reads the Range line of `docs/qa/RELEASE-NOTES-NEXT.md` (``main at `<sha>` ``) and lists
+  every PR merged to `origin/main` after that sha: first-parent commits whose subject is `Merge pull request #N from …`
+  or a squash merge ending in `(#N)`. It exits 1 and prints each PR that has no `[#N]:` link ref in the file, and exits
+  2 if the file, the Range line, the sha or the ref is missing or unknown to git. A Range sha that isn't an ancestor of
+  main only warns. Local git only: `--ref HEAD` (or `RELEASE_NOTES_REF`) checks another ref, and `--fetch` runs
+  `git fetch` first (off by default). `--self-test` checks the checker in a throwaway repo.
+- `--full` checks the other end: every PR on main's first-parent line from a start point up to and including the Range
+  sha needs a `[#N]:` ref. The start point (printed on every run) is `--since REV` if given, else the latest tag
+  reachable from the Range sha, else `REV` from the Range line's `` `git log REV..` ``, else the root commit.
+  `--both` runs both checks with one combined RESULT; exit codes stay 0 / 1 / 2.
+- A PR left out on purpose goes in a `<!-- notes-skip: #57 #61 -->` comment in the notes file (or `--skip 57`). Exempt
+  PRs are printed on their own `exempt` line and counted apart, in both modes.
+- In `verify.sh` it runs as `--both` and is **report only**: main moves past the Range sha with every merge, so notes
+  that lag show ⚠️ in the summary and never fail verify (only its self-test failing does). The `full:` part only changes
+  when the notes do, so ⚠️ there means a real gap. CI runs the self-test only (shallow checkout).
+- When QA catches the notes up, run it before moving the Range line (every PR it lists needs its entry and link ref),
+  then run `--full` after: it must pass.
+
 ## Secrets: never commit
 No keystores, signing configs with passwords, API keys, tokens, `.env`, `google-services.json`, or model weights (`*.gguf`).
 They are in `.gitignore`; if you add a new kind of secret file, add it there too. Release signing uses CI secrets only.
@@ -180,3 +208,17 @@ git diff <module>/lint-baseline.xml   # must only REMOVE entries
 The baseline must only shrink. Adding entries to hide a new finding defeats the gate: fix it, or use a targeted
 `@SuppressLint("Id")`/`tools:ignore` with a comment explaining why, and call it out in the PR. A PR that grows a baseline needs
 the Lead's explicit OK.
+
+## Troubleshooting
+
+- **`Unresolved reference` after a killed build.** If a Gradle run died mid-compile (out of memory, or killed), the next
+  run can fail with Kotlin `e: ... Unresolved reference ...` on code that is fine: the Kotlin incremental cache is stale.
+  `scripts/verify.sh` spots this (failed run plus `Unresolved reference` in its log) and prints a hint, on stderr and in
+  the summary/`--out` file. Re-run once with incremental compilation off; extra args after the options go to Gradle:
+
+  ```bash
+  scripts/verify.sh --no-build-cache -Pkotlin.incremental=false
+  ```
+
+  It isn't on by default because it recompiles every module from scratch (slower, more memory). If the error is still
+  there with `-Pkotlin.incremental=false`, the hint says so: it's a real compile error.

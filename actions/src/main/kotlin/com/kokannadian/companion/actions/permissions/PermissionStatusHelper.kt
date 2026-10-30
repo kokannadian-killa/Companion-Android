@@ -103,8 +103,13 @@ class PermissionStatusHelper(
 ) {
     val sdkInt: Int get() = device.sdkInt
 
-    fun notifications(): PermissionStatus =
-        PermissionRules.notifications(device.sdkInt, device.canPostNotifications(), device.notificationsEnabled())
+    /** Off in Settings counts the app's switch and its Reminders channel (the one our notifications post to). */
+    fun notifications(): PermissionStatus = PermissionRules.notifications(device.sdkInt, device.canPostNotifications(), enabledInSettings())
+
+    private fun enabledInSettings(): Boolean = device.notificationsEnabled() && device.reminderChannelEnabled()
+
+    /** The app's notifications are on but its Reminders channel is switched off (open that channel's settings). */
+    fun remindersChannelOnlyOff(): Boolean = device.notificationsEnabled() && !device.reminderChannelEnabled()
 
     fun exactAlarms(): PermissionStatus = PermissionRules.exactAlarms(device.sdkInt, device.canScheduleExactAlarms())
 
@@ -125,7 +130,7 @@ class PermissionStatusHelper(
         PermissionRules.notificationAsk(
             device.sdkInt,
             device.canPostNotifications(),
-            device.notificationsEnabled(),
+            enabledInSettings(),
             askedBefore,
             showRationale,
         )

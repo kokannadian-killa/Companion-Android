@@ -27,8 +27,6 @@ import com.kokannadian.companion.R
 import com.kokannadian.companion.chat.llm.ChatReadiness
 import com.kokannadian.companion.chat.llm.ModelDownloadPrompt
 import com.kokannadian.companion.chat.llm.ModelState
-import com.kokannadian.companion.chat.llm.StorageCheck
-import java.util.Locale
 
 /**
  * The "getting ready" card above the input (Companion Lead, 2026-10-30). Shown only while [readiness] is
@@ -57,34 +55,15 @@ fun ModelSetupCard(
     val size = { bytes: Long -> Formatter.formatShortFileSize(context, bytes) }
     SetupCard {
         Text(stringResource(R.string.model_ready_title, companionName), style = MaterialTheme.typography.titleSmall)
-        when (step) {
-            GettingReady.CHECKING -> Text(stringResource(R.string.model_ready_checking))
-            GettingReady.NEEDS_DOWNLOAD -> Text(stringResource(R.string.model_ready_needs_download, companionName))
-            GettingReady.DOWNLOADING -> {
-                val d = state as ModelState.Downloading
-                val pct = if (d.total > 0) (d.bytes * 100 / d.total).toInt().coerceIn(0, 100) else 0
-                Text(stringResource(R.string.model_downloading, pct, size(d.bytes), size(d.total)))
-                LinearProgressIndicator(progress = { pct / 100f }, modifier = Modifier.fillMaxWidth())
-                if (d.attempt > 1) Text(stringResource(R.string.model_retrying, d.attempt, MAX_ATTEMPTS))
-                CancelDownloadButton(onCancelDownload)
-            }
-            GettingReady.LOADING -> Text(stringResource(R.string.model_loading))
-            GettingReady.FAILED_DOWNLOAD -> Text(stringResource(R.string.model_failed_download))
-            GettingReady.FAILED_CHECKSUM -> Text(stringResource(R.string.model_failed_checksum))
-            GettingReady.FAILED_LOAD -> Text(stringResource(R.string.model_failed_load))
-            GettingReady.FAILED_STORAGE -> {
-                val gb = StorageCheck.freeUpGbText((state as ModelState.Failed).shortBytes, Locale.getDefault())
-                Text(stringResource(R.string.model_failed_storage, gb))
-            }
-            GettingReady.CANT_RUN_RAM -> Text(stringResource(R.string.model_cant_run_ram, companionName))
-            GettingReady.CANT_RUN_MEMORY_NOW -> Text(stringResource(R.string.model_cant_run_memory_now))
-            GettingReady.CANT_RUN_CRASHED -> Text(stringResource(R.string.model_cant_run_crashed, companionName))
-            GettingReady.UNAVAILABLE -> Text(stringResource(R.string.model_ready_unavailable, companionName))
+        // Same status lines as the push-to-talk screen (GettingReadyCopy), including the storage and can't-run steps.
+        Text(GettingReadyCopy.status(step, state, companionName).resolve(context))
+        GettingReadyCopy.progressPercent(state)?.let { pct ->
+            LinearProgressIndicator(progress = { pct / 100f }, modifier = Modifier.fillMaxWidth())
         }
-        // "Stays in the box until ready" would be untrue when the model can't run here.
-        if (!step.cantRun || step == GettingReady.CANT_RUN_MEMORY_NOW) {
-            Text(stringResource(R.string.model_ready_held, companionName), style = MaterialTheme.typography.bodySmall)
-        }
+        GettingReadyCopy.retrying(state)?.let { Text(it.resolve(context)) }
+        // K21: Cancel only while downloading.
+        if (step == GettingReady.DOWNLOADING) CancelDownloadButton(onCancelDownload)
+        GettingReadyCopy.held(step, companionName)?.let { Text(it.resolve(context), style = MaterialTheme.typography.bodySmall) }
         val needsAction = step == GettingReady.NEEDS_DOWNLOAD || step.retry != null
         when {
             !needsAction -> Unit
@@ -174,6 +153,3 @@ const val CANCEL_DOWNLOAD_TAG = "model-download-cancel"
 
 /** Smallest touch target for the card's buttons (Android accessibility guideline). */
 private val MIN_TOUCH = 48.dp
-
-/** Same as ModelSetup's default attempts. */
-private const val MAX_ATTEMPTS = 3

@@ -66,6 +66,7 @@ class ChatViewModel(
             val controller = VoiceFactory.create(app, viewModelScope)
             controller.bindSettings(app.voiceSettingsRepository().settings) // speak replies, rate, voice, online opt-in
             controller.bindVoiceHint(session.active.map { it.profile.voiceHint }) // companion's pitch/rate/voice style
+            controller.bindCompanion(session.active.map { it.profile.id }) // switching companions stops speech
             _voice.value = ChatVoice(controller, ChatVoiceBridge(controller, state, ::submitSpoken, viewModelScope))
         }
     }
@@ -95,7 +96,7 @@ class ChatViewModel(
     fun submit(
         text: String,
         onSent: () -> Unit,
-    ) = session.submit(text) { decision ->
+    ) = session.submit(text, holdWhileBusy = true) { decision ->
         when (decision) {
             SendGate.Decision.SEND -> onSent()
             SendGate.Decision.PAYWALL -> openPaywall()
@@ -109,6 +110,18 @@ class ChatViewModel(
     val heldInput: StateFlow<String?> = _heldInput.asStateFlow()
 
     fun takeHeldInput(): String? = _heldInput.value.also { _heldInput.value = null }
+
+    init {
+        // Held on the push-to-talk screen while the model wasn't ready: into this screen's box too.
+        viewModelScope.launch {
+            session.heldSpoken.collect { text ->
+                if (text != null) {
+                    _heldInput.value = text
+                    session.heldSpoken.value = null
+                }
+            }
+        }
+    }
 
     /** A finished voice transcript: gated and counted exactly like a typed message. */
     private fun submitSpoken(text: String) =
@@ -203,7 +216,13 @@ class ChatViewModel(
 
     fun confirm(accept: Boolean) = session.confirm(accept)
 
-    fun permissionResult(granted: Boolean) = session.permissionResult(granted)
+    fun permissionResult(
+        granted: Boolean,
+        backFromSettings: Boolean = false,
+    ) = session.permissionResult(granted, backFromSettings)
+
+    /** The card's Open settings found no Settings screen on this phone (settings_unavailable). */
+    fun settingsUnavailable() = session.settingsUnavailable()
 
     /** Whether the permission card's Allow should go through the attached PermissionRequester. */
     val usePermissionRequester: Boolean get() = session.permissions.isReal

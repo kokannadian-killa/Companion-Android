@@ -4,6 +4,7 @@ import com.kokannadian.companion.actions.platform.AndroidPermissionNames
 import com.kokannadian.companion.actions.platform.LaunchOutcome
 import com.kokannadian.companion.actions.reminders.Reminder
 import com.kokannadian.companion.actions.reminders.Repeat
+import com.kokannadian.companion.chat.persona.PersonaLines
 import com.kokannadian.companion.core.tools.GetApp
 import com.kokannadian.companion.core.tools.ToolNames
 import com.kokannadian.companion.core.tools.ToolResult
@@ -74,7 +75,11 @@ class ToolDenialsTest {
         g.permissions.enabled = false
         val r = run(ToolNames.SET_REMINDER, remind)
         assertFriendlyFailure(r)
-        assertNull("a runtime grant can't fix this", r.needsPermission)
+        assertEquals(
+            "no runtime grant fixes this: the card opens the app's notification settings",
+            AndroidPermissionNames.APP_NOTIFICATION_SETTINGS,
+            r.needsPermission,
+        )
         assertEquals("notifications_disabled", r.error())
         assertTrue(r.message, r.message.contains("Settings"))
         assertTrue(g.store.map.isEmpty())
@@ -84,9 +89,9 @@ class ToolDenialsTest {
         g.permissions.channel = false
         val r = run(ToolNames.SET_REMINDER, remind)
         assertFriendlyFailure(r)
-        assertNull(r.needsPermission)
-        assertEquals("notifications_disabled", r.error())
-        assertTrue(r.message, r.message.contains("Reminder notifications are turned off"))
+        assertEquals(AndroidPermissionNames.CHANNEL_NOTIFICATION_SETTINGS, r.needsPermission)
+        assertEquals("reminders_channel_disabled", r.error())
+        assertEquals(PersonaLines.REMINDERS_CHANNEL_OFF, r.message) // the card and the tool say the same thing
         assertTrue(g.store.map.isEmpty())
         assertConsistent()
     }

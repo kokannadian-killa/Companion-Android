@@ -37,7 +37,7 @@
     <!-- RamPolicy: under 1 GiB free right now. Try again is offered. -->
     <string name="model_cant_run_memory_now">Your phone is low on free memory right now. Close a few apps, then try again.</string>
     <!-- LoadMarker: the app was closed twice while loading the model, so it isn't loaded again. -->
-    <string name="model_cant_run_crashed">Loading the chat model closed the app twice, so it won\'t be loaded again on this phone and %1$s can\'t chat here. Reminders, alarms, timers and notes still work.</string>
+    <string name="model_cant_run_crashed">Loading the chat model closed the app twice, so it won\'t be loaded again until the app is updated, and %1$s can\'t chat here. Reminders, alarms, timers and notes still work.</string>
     <!-- "Getting ready" state (Companion Lead, 2026-10-30): native build, model not loaded yet. %1$s = companion name -->
     <string name="model_ready_title">%1$s is getting ready</string>
     <string name="model_ready_checking">Checking for the chat model on your phone…</string>
@@ -45,7 +45,8 @@
     <string name="model_ready_needs_download">%1$s can\'t reply until the chat model is downloaded to your phone.</string>
     <!-- %1$s = companion name -->
     <string name="model_ready_unavailable">The chat model can\'t run on this phone, so %1$s can\'t reply here.</string>
-    <!-- %1$s = companion name. Ordinary messages are held (not sent, not counted); crisis messages still go through. -->
-    <string name="model_ready_held">Your message stays in the box until %1$s is ready. If you need support right now, Send still shows crisis lines.</string>
+    <!-- %1$s = companion name. Ordinary chat is held (not sent, not counted); commands the offline parser knows (K19)
+         and crisis messages still go through. -->
+    <string name="model_ready_held">Reminders, alarms, timers and notes you type here still work. Other messages stay in the box until %1$s is ready. If you need support right now, Send still shows crisis lines.</string>
     <string name="model_ready_set_up">Set up</string>
 </resources>

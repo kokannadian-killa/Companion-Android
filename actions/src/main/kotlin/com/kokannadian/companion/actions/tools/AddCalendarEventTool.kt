@@ -5,12 +5,12 @@ import com.kokannadian.companion.actions.internal.InvalidArgsException
 import com.kokannadian.companion.actions.internal.Results
 import com.kokannadian.companion.actions.internal.optText
 import com.kokannadian.companion.actions.internal.parseArgs
-import com.kokannadian.companion.actions.internal.quoteForCard
 import com.kokannadian.companion.actions.internal.summaryOr
 import com.kokannadian.companion.actions.platform.IntentLauncher
 import com.kokannadian.companion.actions.platform.IntentSpec
 import com.kokannadian.companion.actions.platform.LaunchOutcome
 import com.kokannadian.companion.actions.reminders.ReminderTime
+import com.kokannadian.companion.core.text.CalendarText
 import com.kokannadian.companion.core.tools.CompanionTool
 import com.kokannadian.companion.core.tools.ToolNames
 import com.kokannadian.companion.core.tools.ToolResult
@@ -77,9 +77,10 @@ class AddCalendarEventTool(
 
     override fun approvalSummary(argsJson: String): String =
         // "open … filled in", never "add": ACTION_INSERT only opens the calendar app; the user taps Save there.
-        summaryOr("open your calendar with the event filled in") {
+        // Args it can't read get the same words as Maya's prompt for them: "open your calendar with a new event filled in".
+        summaryOr(CalendarText.summary(null, null, null)) {
             val a = CalendarEventArgs.parse(argsJson, clock)
-            "open your calendar with ${quoteForCard(a.title)} filled in for ${ReminderTime.describe(a.start, clock.instant(), clock.zone)}"
+            CalendarText.summary(a.title, whenText(a), a.location)
         }
 
     override val parametersJsonSchema =
@@ -87,6 +88,10 @@ class AddCalendarEventTool(
             """"start":{"type":"string","description":"ISO-8601 local date-time"},""" +
             """"end":{"type":"string","description":"ISO-8601 local date-time; default start + 1 hour"},""" +
             """"location":{"type":"string","maxLength":200},"description":{"type":"string","maxLength":2000}},"required":["title","start"]}"""
+
+    /** "3:00 PM tomorrow" in the clock's zone and the copy's locale, the same words Maya's prompt uses ([CalendarText.describeWhen]). */
+    private fun whenText(a: CalendarEventArgs): String =
+        CalendarText.describeWhen(a.start.atZone(clock.zone).toLocalDateTime(), clock.instant().atZone(clock.zone).toLocalDate())
 
     override suspend fun invoke(argsJson: String): ToolResult {
         val a =
@@ -97,9 +102,8 @@ class AddCalendarEventTool(
             }
         return when (launcher.launch(spec(a))) {
             LaunchOutcome.LAUNCHED -> {
-                val whenText = ReminderTime.describe(a.start, clock.instant(), clock.zone)
                 Results.success(
-                    "Opened your calendar with \"${a.title}\" at $whenText filled in. Tap Save to keep it.",
+                    CalendarText.result(a.title, whenText(a), a.location),
                     JSONObject()
                         .put("title", a.title)
                         .put(

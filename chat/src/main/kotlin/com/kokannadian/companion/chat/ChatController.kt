@@ -6,7 +6,9 @@ import com.kokannadian.companion.chat.intent.Intent
 import com.kokannadian.companion.chat.intent.IntentParser
 import com.kokannadian.companion.chat.json.MiniJson
 import com.kokannadian.companion.chat.llm.ChatReadiness
+import com.kokannadian.companion.chat.llm.GenerationTimeoutException
 import com.kokannadian.companion.chat.llm.ModelNotReadyException
+import com.kokannadian.companion.chat.llm.SwitchableLlmBackend
 import com.kokannadian.companion.chat.llm.ToolCallParser
 import com.kokannadian.companion.chat.persona.PersonaLines
 import com.kokannadian.companion.chat.report.ReplyContext
@@ -35,6 +37,9 @@ import com.kokannadian.companion.core.tools.ToolRegistry
 import com.kokannadian.companion.core.tools.ToolResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -202,6 +207,12 @@ class ChatController(
      * active backend's id): the fixed copy then mustn't promise a model (the R4 honest answer, the PG-13 deflections).
      */
     private val placeholderReplies: () -> Boolean = { backend.id == EchoLlmBackend.ID },
+    /**
+     * No chat model can answer a follow-up right now (K19): the Echo placeholder (a build without native code) or a
+     * native build whose model isn't loaded ([SwitchableLlmBackend.NOT_READY_ID]). Then a command missing a detail asks
+     * for the whole command in one message, because the follow-up ("at 5") would need the model to understand it.
+     */
+    private val noChatModel: () -> Boolean = { backend.id == EchoLlmBackend.ID || backend.id == SwitchableLlmBackend.NOT_READY_ID },
 ) : ChatEngine {
     private val _state = MutableStateFlow(ChatUiState())
     val state: StateFlow<ChatUiState> = _state.asStateFlow()
@@ -340,12 +351,21 @@ class ChatController(
     }
 
     /** Handle one typed message; returns the final (safety-reviewed) reply text. */
-    override suspend fun send(userText: String): String =
-        lock.withLock {
-            val text = userText.trim()
-            if (text.isEmpty()) return@withLock ""
-            // R9/R10: crisis detection runs first, before tools, approvals and the LLM. The message is never recorded.
-            if (isCrisis(text)) return@withLock crisisTurn(text)
+    override suspend fun send(userText: String): String {
+        val text = userText.trim()
+        if (text.isEmpty()) return ""
+        // R9/R10: crisis detection runs first, before tools, approvals and the LLM. The message is never recorded.
+        // It runs before taking the turn lock, so it never waits behind a reply being generated: the keyword check is
+        // instant and the second check fails closed at once while the model is busy (LlmYesNoCrisisCheck.onDevice).
+        // A generation still running is cancelled so the crisis card shows now, not after that reply.
+        if (isCrisis(text)) {
+            preemptGeneration()
+            return lock.withLock {
+                preemptPending = false
+                crisisTurn(text)
+            }
+        }
+        return lock.withLock {
             addBubble(fromUser = true, text = text)
             lastUserText = text
             record(ChatMessage(ChatMessage.Role.USER, text))
@@ -373,6 +393,39 @@ class ChatController(
 
             runTurn(text) { draftFor(text) }
         }
+    }
+
+    /**
+     * K19: [text] can be answered without the chat model, so the app may send it while the model isn't ready (or can't
+     * run on this phone): a command the offline [IntentParser] recognises (reminders, alarms, timers, notes, calendar,
+     * open/get an app, list/cancel/edit; a complete call or one missing a detail), or a typed yes/no answering the
+     * approval card or the "want me to ask again?" offer. Pure read of the parser and the pending card; nothing runs.
+     */
+    fun handlesWithoutModel(userText: String): Boolean {
+        val text = userText.trim()
+        if (text.isEmpty()) return false
+        if (parser.parse(text) !is Intent.Unrecognised) return true
+        if (yesNo(text) == null) return false
+        return _state.value.pending is PendingAction.Confirm || reOffer != null
+    }
+
+    /** The chat generation in flight ([llmDraft]), so a crisis message can cancel it ([preemptGeneration]). */
+    @Volatile private var generation: Deferred<*>? = null
+
+    /**
+     * A crisis message is waiting for the turn lock: a generation that starts before it gets the lock is cancelled at
+     * once ([llmDraft]), so the card never waits for a whole reply. Cleared when the crisis turn runs.
+     */
+    @Volatile private var preemptPending = false
+
+    /** Cancels a reply still being generated (the turn ends without a reply bubble); the crisis card follows. */
+    private fun preemptGeneration() {
+        preemptPending = true
+        generation?.let { if (it.isActive) it.cancel(GenerationPreempted()) }
+    }
+
+    /** Cancellation cause for [preemptGeneration]; the preempted turn ends quietly. */
+    private class GenerationPreempted : CancellationException("preempted by a crisis message")
 
     /** User tapped Allow ([accept]=true) or Not now (deny) on a [PendingAction.Confirm] approval card. */
     suspend fun respondToConfirmation(accept: Boolean): String =
@@ -407,11 +460,26 @@ class ChatController(
      * (set_reminder's exact alarms): the tool works without it, so a "no" continues exactly like a grant (the same one approval-free
      * re-dispatch) and set_reminder returns ok with its "may be up to about an hour late" note.
      */
-    suspend fun onPermissionResult(granted: Boolean): String =
+    suspend fun onPermissionResult(
+        granted: Boolean,
+        backFromSettings: Boolean = false,
+    ): String =
         lock.withLock {
             val p = _state.value.pending as? PendingAction.Permission ?: return@withLock ""
             setPending(null)
-            runTurn("") { permissionAnswered(p, granted) }
+            runTurn("") { permissionAnswered(p, granted, backFromSettings) }
+        }
+
+    /**
+     * The card had to open a Settings screen and none opened on this phone (UI path without a requester; the
+     * requester path gets [PermissionStatus.SETTINGS_UNAVAILABLE] from [allowPermission]). Nothing runs, the re-armed
+     * approval is dropped so no 2-minute retry is waiting, and Maya says [PersonaLines.SETTINGS_COULDNT_OPEN].
+     */
+    suspend fun onSettingsUnavailable(): String =
+        lock.withLock {
+            val p = _state.value.pending as? PendingAction.Permission ?: return@withLock ""
+            setPending(null)
+            runTurn("") { settingsUnavailable(p) }
         }
 
     /** Whether a [PermissionRequester] is wired in, so the UI should call [allowPermission] on the card's Allow. */
@@ -429,26 +497,62 @@ class ChatController(
             runTurn("") {
                 val group = CompanionPermission.fromAndroidName(p.permission)
                 val status = if (group == null) PermissionStatus.UNKNOWN else requester.request(group)
-                permissionAnswered(p, status == PermissionStatus.GRANTED || status == PermissionStatus.NOT_REQUIRED)
+                if (status == PermissionStatus.SETTINGS_UNAVAILABLE) return@runTurn settingsUnavailable(p)
+                permissionAnswered(
+                    p,
+                    status == PermissionStatus.GRANTED || status == PermissionStatus.NOT_REQUIRED,
+                    backFromSettings = CompanionPermission.isNotificationSettings(p.permission),
+                )
             }
         }
+
+    /** No Settings screen opened: a distinct outcome (`settings_unavailable`), never the 2-minute retry. */
+    private fun settingsUnavailable(p: PendingAction.Permission): Draft {
+        p.request?.let { tools.deny(it.id) } // nothing re-armed: no retry is waiting for the user
+        record(
+            toolMessage(
+                p.toolName,
+                ToolResult(
+                    false,
+                    PersonaLines.SETTINGS_COULDNT_OPEN,
+                    data = """{"error":"${CompanionPermission.SETTINGS_UNAVAILABLE_ERROR}"}""",
+                ),
+            ),
+        )
+        return Draft(PersonaLines.SETTINGS_COULDNT_OPEN, Outcome.TOOL_FAILED)
+    }
+
+    private fun denied(p: PendingAction.Permission): Draft {
+        p.request?.let { tools.deny(it.id) }
+        record(toolMessage(p.toolName, ToolResult.failure("Permission denied")))
+        return Draft(lines.permissionDenied(), Outcome.TOOL_FAILED)
+    }
 
     private suspend fun permissionAnswered(
         p: PendingAction.Permission,
         granted: Boolean,
+        backFromSettings: Boolean = false,
     ): Draft {
-        if (!granted && !optionalPermission(p.toolName, p.permission)) {
-            p.request?.let { tools.deny(it.id) }
-            record(toolMessage(p.toolName, ToolResult.failure("Permission denied")))
-            return Draft(lines.permissionDenied(), Outcome.TOOL_FAILED)
-        }
+        // Half fixed: back from the app's notification settings with the app switch on but the Reminders channel still
+        // off reads as "not granted". Re-dispatch once so the tool can say which: reminders_channel_disabled gets the
+        // channel card (REMINDERS_CHANNEL_OFF) below; anything else is the plain denial. The channel step is never
+        // retried this way (it's in `asked` after this), so there is no loop, and a blocked tool saves nothing.
+        val halfFixedCheck =
+            !granted &&
+                backFromSettings &&
+                p.permission == CompanionPermission.NOTIFICATION_SETTINGS &&
+                CompanionPermission.CHANNEL_NOTIFICATION_SETTINGS !in p.asked
+        if (!granted && !halfFixedCheck && !optionalPermission(p.toolName, p.permission)) return denied(p)
         // Approval reuse (Lead, on #27's registry): the approved call that stopped at needsPermission is re-dispatched
         // ONCE after the grant with no second card. The registry re-armed the same request (same id, same exact args,
         // still inside its 2-minute window), so approve(id) here is that one re-dispatch, not a new user approval. The
         // registry itself refuses it as EXPIRED (window over) or MISMATCH (args changed). Null if never gated.
         val approval = p.request?.let { tools.approve(it.id) }
-        if (p.request != null && approval == null) return reAsk(p.toolName, p.argsJson, p.request.summary)
+        if (p.request != null && approval == null) {
+            return if (halfFixedCheck) denied(p) else reAsk(p.toolName, p.argsJson, p.request.summary)
+        }
         val r = dispatch(p.toolName, p.argsJson, approval)
+        if (halfFixedCheck && !r.ok && r.needsPermission != CompanionPermission.CHANNEL_NOTIFICATION_SETTINGS) return denied(p)
         val asked = p.asked + p.permission
         val next = r.needsPermission
         return when {
@@ -533,10 +637,14 @@ class ChatController(
                     try {
                         produce()
                     } catch (e: CancellationException) {
-                        throw e
+                        if (e !is GenerationPreempted) throw e
+                        return ""
                     } catch (_: ModelNotReadyException) {
                         // Native build, model not loaded (Echo may not answer): say so honestly, never a placeholder reply.
                         Draft(ChatReadiness.NOT_READY_REPLY)
+                    } catch (_: GenerationTimeoutException) {
+                        // The wall-clock limit stopped a slow generation with nothing usable: say so, honestly.
+                        Draft(GENERATION_TIMEOUT_REPLY)
                     } catch (e: Exception) {
                         Draft("Sorry, my brain hiccuped there. Could you say that again?")
                     }
@@ -595,14 +703,29 @@ class ChatController(
             }
             is Intent.NeedsDetail -> {
                 turnSource = ReplyContext.MODEL_INTENT
-                Draft(lines.askFor(intent.toolName, intent.missing))
+                // Without a chat model the follow-up ("at 5") can't be understood (K19): ask for it all in one message.
+                val ask = if (noChatModel()) lines::askForWhole else lines::askFor
+                Draft(ask(intent.toolName, intent.missing))
             }
             Intent.Unrecognised -> llmDraft()
         }
 
     private suspend fun llmDraft(): Draft {
         val all = tools.all()
-        val reply = backend.complete(modelHistory(), if (all.isEmpty()) null else ToolCallParser.toolsJson(all))
+        val history = modelHistory()
+        val toolsJson = if (all.isEmpty()) null else ToolCallParser.toolsJson(all)
+        // A child job, so a crisis message can cancel just this generation ([preemptGeneration]) without the turn's caller.
+        val reply =
+            coroutineScope {
+                val job = async { backend.complete(history, toolsJson) }
+                generation = job
+                if (preemptPending) job.cancel(GenerationPreempted())
+                try {
+                    job.await()
+                } finally {
+                    generation = null
+                }
+            }
         val call = reply.toolCalls.firstOrNull { tools.get(it.name) != null }
         if (call != null) {
             record(
@@ -964,6 +1087,10 @@ class ChatController(
             tool: String,
             permission: String,
         ): Boolean = permission in OPTIONAL_PERMISSIONS[tool].orEmpty()
+
+        /** Shown when [GenerationTimeoutException] stopped a reply that produced nothing usable (slow phone). */
+        const val GENERATION_TIMEOUT_REPLY =
+            "Sorry, that was taking too long on this phone, so I stopped. Could you send it again, maybe a bit shorter?"
 
         private val RESULT_TEXT_TOOLS =
             setOf(

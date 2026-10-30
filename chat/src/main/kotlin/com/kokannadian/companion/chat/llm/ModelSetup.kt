@@ -100,6 +100,8 @@ class ModelSetup(
     private val freeBytes: (File) -> Long = { Long.MAX_VALUE },
     /** ActivityManager's view of RAM; null = unknown (no guard). Read on every start / download / load. */
     private val memory: () -> DeviceMemory? = { null },
+    /** BuildConfig.VERSION_CODE: an app update clears the loading marker's crash count ([LoadMarker]). */
+    appVersionCode: Long = 0L,
 ) {
     private val _state = MutableStateFlow(initialState)
     val state: StateFlow<ModelState> = _state.asStateFlow()
@@ -107,7 +109,7 @@ class ModelSetup(
 
     val file: File get() = File(dir, spec.fileName)
 
-    private val marker = LoadMarker(dir)
+    private val marker = LoadMarker(dir, appVersionCode)
 
     /** The fetch part of [download] (attempts, backoff and resume), while it runs: what [cancelDownload] stops. */
     @Volatile private var fetchJob: Job? = null

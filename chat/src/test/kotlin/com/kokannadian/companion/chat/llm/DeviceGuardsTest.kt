@@ -84,4 +84,25 @@ class DeviceGuardsTest {
         File(dir, LoadMarker.FILE_NAME).writeText("garbage")
         assertEquals(0, LoadMarker(dir).unfinished)
     }
+
+    @Test fun `loading marker - a finished load clears it, and an app update starts the count again`() {
+        val dir = tmp.newFolder()
+        val v1 = LoadMarker(dir, appVersionCode = 41)
+        v1.begin()
+        v1.begin()
+        assertEquals(2, LoadMarker(dir, appVersionCode = 41).unfinished) // same version: still can't run
+        assertEquals(0, LoadMarker(dir, appVersionCode = 42).unfinished) // updated: the count is gone
+        assertEquals(2, LoadMarker(dir, appVersionCode = 41).unfinished) // reading doesn't rewrite the file
+
+        val v2 = LoadMarker(dir, appVersionCode = 42)
+        v2.begin() // the update's first load counts from 0, not from the old 2
+        assertEquals(1, LoadMarker(dir, appVersionCode = 42).unfinished)
+        v2.finished()
+        assertEquals(0, LoadMarker(dir, appVersionCode = 42).unfinished)
+
+        File(dir, LoadMarker.FILE_NAME).writeText("2") // written by a build before the version was recorded
+        assertEquals(0, LoadMarker(dir, appVersionCode = 42).unfinished)
+        File(dir, LoadMarker.FILE_NAME).writeText("2@x")
+        assertEquals(0, LoadMarker(dir, appVersionCode = 42).unfinished)
+    }
 }

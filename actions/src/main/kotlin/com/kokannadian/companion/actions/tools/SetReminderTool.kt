@@ -191,17 +191,23 @@ class SetReminderTool(
                 "I need permission to show notifications so your reminder can pop up.",
             )
         }
+        // Switched off in Settings (any API level, incl. 26-32 where there's no runtime permission): no dialog can fix it,
+        // so needsPermission names the app's notification settings page; the chat card opens it and retries once.
         if (!permissions.notificationsEnabled()) {
-            return Results.error(
-                "notifications_disabled",
-                "Notifications are turned off for this app in Settings, so I can't show reminders.",
+            return Results.needsPermission(
+                AndroidPermissionNames.APP_NOTIFICATION_SETTINGS,
+                "Notifications are turned off for this app in Settings, so I can't show reminders. Nothing was saved.",
+                error = "notifications_disabled",
             )
         }
+        // Only the Reminders channel is off (the app's switch is on): point at that channel's own settings page.
         if (!permissions.reminderChannelEnabled()) {
-            return Results.error(
-                "notifications_disabled",
-                "Reminder notifications are turned off for this app in Settings, so I can't show reminders. " +
-                    "Turn on the Reminders notifications and ask me again.",
+            return Results.needsPermission(
+                AndroidPermissionNames.CHANNEL_NOTIFICATION_SETTINGS,
+                // Same words as PersonaLines.REMINDERS_CHANNEL_OFF (pinned by NotificationsRetryCopyTest); nothing was saved.
+                "Reminder notifications are switched off, so I can't ping you. Tap Open settings and turn on Reminders. " +
+                    "If you do it in the next couple of minutes, I'll set it then; after that, just ask me again.",
+                error = "reminders_channel_disabled",
             )
         }
         if (permissions.sdkInt >= AndroidPermissionNames.API_S && !permissions.canScheduleExactAlarms() && !exactPrompt.alreadyAsked()) {

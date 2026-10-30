@@ -58,6 +58,7 @@ import com.kokannadian.companion.chat.PendingAction
 import com.kokannadian.companion.chat.UiMessage
 import com.kokannadian.companion.chat.compliance.ChatBuild
 import com.kokannadian.companion.chat.report.ReplyContext
+import com.kokannadian.companion.core.permissions.CompanionPermission
 import com.kokannadian.companion.licensing.Entitlement
 import com.kokannadian.companion.licensing.paywall.PaywallScreen
 import com.kokannadian.companion.voice.MicState
@@ -218,7 +219,7 @@ fun ChatScreen(vm: ChatViewModel) {
                     // Cleared only once sent; if the trial is over (paywall) or the model isn't ready (card) the text stays.
                     vm.submit(text) { input = "" }
                 },
-                enabled = !state.busy,
+                // Enabled during a reply too, so a crisis message can interrupt it; other text waits (ChatSession.submit).
                 modifier = Modifier.padding(start = 8.dp),
             ) { Text("Send") }
         }
@@ -290,6 +291,10 @@ private fun PendingCard(
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
             vm.permissionResult(canScheduleExactAlarms(context))
         }
+    val notifSettings =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            vm.permissionResult(notificationsOn(context), backFromSettings = true)
+        }
     Card(
         Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
@@ -309,8 +314,18 @@ private fun PendingCard(
                                 PermissionRoute.AlreadyGranted -> vm.permissionResult(true)
                                 is PermissionRoute.Runtime -> runtime.launch(route.permissions.toTypedArray())
                                 PermissionRoute.ExactAlarmSettings -> exactAlarm.launch(exactAlarmSettingsIntent(context))
+                                PermissionRoute.NotificationSettings, PermissionRoute.ChannelNotificationSettings ->
+                                    // No settings screen on this device at all: settings_unavailable, no retry waiting.
+                                    openNotificationSettings(
+                                        notificationSettingsIntents(context, route),
+                                        { notifSettings.launch(it) },
+                                        { vm.settingsUnavailable() },
+                                    )
                             }
-                        }) { Text(stringResource(R.string.approval_allow)) }
+                        }) {
+                            val opensSettings = CompanionPermission.isNotificationSettings(pending.permission)
+                            Text(stringResource(if (opensSettings) R.string.approval_open_settings else R.string.approval_allow))
+                        }
                         OutlinedButton(onClick = { vm.permissionResult(false) }) { Text(stringResource(R.string.approval_not_now)) }
                     }
                 }

@@ -20,6 +20,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Locale
 
 /** list_notes, list_reminders, cancel_reminder, plus every tool's approval-card summary. */
 class ListCancelAndSummaryTest {
@@ -43,6 +44,17 @@ class ListCancelAndSummaryTest {
     // ---- approval summaries ----
 
     @Test fun summariesNameWhatWillHappen() {
+        // QA #168 F5: pin the phone's locale so these strings never depend on the host's; put it back after.
+        val saved = Locale.getDefault()
+        Locale.setDefault(Locale.US)
+        try {
+            summariesNameWhatWillHappenInEnUs()
+        } finally {
+            Locale.setDefault(saved)
+        }
+    }
+
+    private fun summariesNameWhatWillHappenInEnUs() {
         assertEquals(
             "set a reminder \"call mom\" for 6:00 PM today",
             tool(ToolNames.SET_REMINDER).approvalSummary("""{"text":"call mom","at":"2026-10-29T18:00"}"""),
@@ -268,7 +280,8 @@ class ListCancelAndSummaryTest {
         val tool = AddCalendarEventTool(g.launcher, g.clock)
         val good = tool.approvalSummary("""{"title":"Dentist","start":"2026-10-30T15:00"}""")
         val bad = tool.approvalSummary("""{"title":""}""")
-        assertEquals("open your calendar with the event filled in", bad)
+        // F4: the same words as Maya's prompt for args it can't read (CalendarText.summary(null, null, null)).
+        assertEquals("open your calendar with a new event filled in", bad)
         listOf(good, bad).forEach {
             assertTrue(it, it.startsWith("open your calendar with "))
             assertTrue(it, "filled in" in it)

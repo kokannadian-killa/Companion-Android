@@ -13,8 +13,32 @@ enum class CompanionPermission(
     ;
 
     companion object {
+        /**
+         * Not a permission: the Settings action a tool names in ToolResult.needsPermission when the app's notifications
+         * (or its Reminders channel) are switched off in Settings. No dialog can fix that, so the chat card's button opens
+         * ACTION_APP_NOTIFICATION_SETTINGS for this app instead, then the call is retried once. Requests no manifest permission.
+         */
+        const val NOTIFICATION_SETTINGS = "android.settings.APP_NOTIFICATION_SETTINGS"
+
+        /**
+         * Not a permission: like [NOTIFICATION_SETTINGS], but only the Reminders channel ([REMINDERS_CHANNEL_ID]) is
+         * switched off while the app's notifications are on. The card opens ACTION_CHANNEL_NOTIFICATION_SETTINGS for that
+         * channel (falling back to the app's notification settings, then app details). Requests no manifest permission.
+         */
+        const val CHANNEL_NOTIFICATION_SETTINGS = "android.settings.CHANNEL_NOTIFICATION_SETTINGS"
+
+        /** The notification channel reminders post to (AndroidReminderNotifier.CHANNEL_ID). */
+        const val REMINDERS_CHANNEL_ID = "reminders"
+
+        /** Error key when no Settings screen could be opened at all ([PermissionStatus.SETTINGS_UNAVAILABLE]). */
+        const val SETTINGS_UNAVAILABLE_ERROR = "settings_unavailable"
+
+        /** True for either "open notification settings" value above (the card's button reads "Open settings"). */
+        fun isNotificationSettings(name: String): Boolean = name == NOTIFICATION_SETTINGS || name == CHANNEL_NOTIFICATION_SETTINGS
+
         /** Maps an Android permission name (e.g. from ToolResult.needsPermission) back to its group, or null. */
-        fun fromAndroidName(name: String): CompanionPermission? = entries.firstOrNull { name in it.androidNames }
+        fun fromAndroidName(name: String): CompanionPermission? =
+            if (isNotificationSettings(name)) NOTIFICATIONS else entries.firstOrNull { name in it.androidNames }
     }
 }
 
@@ -27,6 +51,12 @@ enum class PermissionStatus {
 
     /** Not checked yet, or no real requester is wired in. */
     UNKNOWN,
+
+    /**
+     * The request had to open a Settings screen and none opened on this device (every fallback threw). Not a "no":
+     * the chat says so (error [CompanionPermission.SETTINGS_UNAVAILABLE_ERROR]) and does not wait to retry.
+     */
+    SETTINGS_UNAVAILABLE,
 }
 
 /**

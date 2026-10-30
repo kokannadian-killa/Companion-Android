@@ -38,6 +38,89 @@ If your copy shows a "Test build" notice, it has no AI model: its replies are a 
      the phone: ChatSession.kt:175-178, chat/src/main/cpp/llama_bridge.cpp:6 (docs/DATA_SAFETY.md §5). "Test build":
      ComplianceCopy.kt:19 PLACEHOLDER_NOTICE (debug builds without the native model, docs/TEST_APK.md). -->
 
+## The chat model
+
+<!-- Maintainer note: lines starting with [FUTURE – PENDING #NNN] describe behaviour from an open PR (the repo's
+     [PENDING #37] convention, inside a [FUTURE …] marker so the site shows it as a draft note). Not true of `main` yet:
+     when the PR merges, drop the marker, re-check the numbers and replace its head-SHA citations with `main` lines.
+     #143 = feature/model-device-guards @ 57de7f9 (free-space check, RAM guard, load marker);
+     #139 = feature/chat-tool-routing @ c6aac5f (tools without the model, generation time limits). Checked 2026-10-30. -->
+
+### How big is the download, and how much space does it need?
+
+The chat model is about 1.1 GB, and it's saved in the app's own storage on your phone, so you need at least that much free space. If your phone runs out of space during the download, the download stops: free up some space, then tap **Try again**.
+
+[FUTURE – PENDING #143] Before each download try, the app checks for room for what's still left to download plus about 200 MB, so your phone isn't left completely full. If there isn't enough, the card says "Free up about … GB to download the chat model." and nothing downloads until you free up space and tap **Try again**.
+
+### Do I need Wi-Fi?
+
+Wi-Fi is recommended, not required. On mobile data the card tells you first: "You're on mobile data. Wi-Fi is recommended: this download uses about 1.1 GB of your data." You can still tap **Download**. Nothing downloads until you tap it, and **Not now** puts it off.
+
+### Will it work on a phone with little memory?
+
+If the chat model can't be loaded on your phone, the card says "The chat model couldn't be loaded on this phone." and offers **Try again**. If the phone can't run the model at all, the card says so. Your companion can't chat until the model is loaded.
+
+[FUTURE – PENDING #143] The app checks the phone's memory (RAM) first. On phones that Android marks as low-RAM, or that have less than about 3 GB of memory, the model isn't offered: the card says the phone doesn't have enough memory for it. If less than about 1 GB is free at that moment, the card asks you to close a few apps, then try again. If loading the model closes the app twice, the app stops loading it on that phone.
+
+### Why are replies slow at first?
+
+Each time the app starts, it loads the chat model from your phone's storage into memory. Until that's done, the card shows "Loading the chat model…" and your message waits in the box. The first reply after that takes longer too, because the model first reads your companion's instructions and the conversation so far. Later replies reuse that work, so they usually come faster. Replies are generated on your phone, so a slower phone means slower replies.
+
+[FUTURE – PENDING #139] If no reply has started after 60 seconds, or a reply is still going 45 seconds after it started, it's stopped. Any complete sentences so far are kept.
+
+### What can my companion do while the model is getting ready?
+
+Until the chat model is downloaded and loaded, your companion can't reply to chat messages. Your message stays in the box (it isn't sent and doesn't count toward the trial) until your companion is ready. If you need support right now, **Send** still works for a message about a crisis: you get the crisis card with crisis lines, which doesn't need the model.
+
+[FUTURE – PENDING #139] Reminders, alarms, timers and notes you type in the chat still work, with the usual approval card.
+
+### How do I remove the chat model?
+
+There's no **Remove** button for the chat model in the app yet. To remove it, use Android **Settings › Apps › {{app_name}} › Storage › Clear storage**.
+
+**Warning:** Clear storage deletes all of the app's data, not just the model. That includes your **reminders and notes**, settings, saved reports, downloaded voices and your age answer. Uninstalling the app also removes the model, along with all of the app's data. To chat again afterwards, you'll need to download the model again.
+
+### What if the download fails?
+
+- **The connection drops:** the app tries again on its own, up to 3 tries in all, and carries on from where it stopped ("Connection dropped, resuming (try 2 of 3)"). If it still can't finish, the card says "The download stopped. Check your connection and try again; what's downloaded so far is kept." Tap **Try again** when your connection is back.
+- **The file doesn't match:** the download is checked (SHA-256) before it's used. If it doesn't match, the card says "The downloaded file didn't match the expected checksum, so it was deleted and won't be used." Tap **Try again** to download it again from the start.
+- **Not enough space:** free up some space, then tap **Try again**. [FUTURE – PENDING #143] The app checks the space before every try and after a failure, says how much to free up, and doesn't try again on its own.
+
+<!-- Sources (all `main` @ aa10c61 unless a PR head is named):
+     Size: chat/.../llm/ModelCatalog.kt:29 sizeBytes = 1_117_320_736 (shown with Formatter.formatShortFileSize,
+     app/.../chat/ModelSetupCard.kt:49, :87); stored in app-private noBackupFilesDir/models (app/.../chat/ChatSession.kt:163,
+     :170); the .part is renamed in the same folder (chat/.../llm/ModelDownloader.kt:33, :64). Out of space today: a
+     write error is a normal download failure (ModelSetup.kt:135-141) -> FAILED_DOWNLOAD -> Try again
+     (GettingReady.kt:26, ModelSetupCard.kt:71-76, :110).
+     #143 @ 57de7f94b1aa90974fbbfe6e24c901db86b57266: chat/.../llm/DeviceGuards.kt:13-14 MARGIN_BYTES = 200_000_000,
+     :16-19 what's left + margin, :28-29 "Free up about X GB"; ModelSetup.kt:186-190 checked before every try, :201-205
+     after a failure (never retried on its own), :166 the user taps again; strings_model.xml:30 model_failed_storage;
+     GettingReady.kt:42 FAILED_STORAGE -> Retry.DOWNLOAD.
+     Wi-Fi: strings_model.xml:16 model_prompt_metered (%1$s = the 1.1 GB size), :17 model_prompt_wifi "Wi-Fi recommended.",
+     :18-19 Download / Not now; ModelSetupCard.kt:88-96 (metered line), :108-113 (buttons); download only from the tap:
+     ChatViewModel.kt:166-168, ModelSetup.kt:92-101 (start never downloads), ChatSession.kt:253.
+     Memory today: strings_model.xml:27 model_failed_load, :35 model_ready_unavailable; GettingReady.kt:27 FAILED_LOAD ->
+     Retry.LOAD, ModelSetupCard.kt:66-70 (Try again).
+     #143 @ 57de7f9: DeviceGuards.kt:50-60 reasons, :69-73 + :80-82 MIN_TOTAL_BYTES 3 GiB, MIN_AVAIL_BYTES 1 GiB,
+     :97-105 assess (low-RAM device / total / free now); :141 MAX_CRASHES = 2, :110-114 marker; ModelSetup.kt:144-153;
+     strings_model.xml:32 model_cant_run_ram, :34 model_cant_run_memory_now, :36 model_cant_run_crashed.
+     Slow at first: ChatSession.kt:253 (model.start() on every app start; ModelSetup.kt:98 loads an installed model),
+     strings_model.xml:24 model_loading; weights read from storage (LlmEngine.kt:41 useMmap); prompt prefix reused across
+     turns (chat/src/main/cpp/llama_bridge.cpp:3, :155-164); replies on the phone ChatSession.kt:175-178.
+     #139 @ c6aac5f203d30b5b680d9c0d701cb4cd7e6798d9: chat/.../llm/LocalLlmBackend.kt:18-21, :104 FIRST_TOKEN_TIMEOUT_MS =
+     60_000, :107 GENERATION_TIMEOUT_MS = 45_000 (after the first text); usable text cut back to the last full sentence.
+     While getting ready: chat/.../llm/ChatReadiness.kt:10-13, :21-22 admits(crisis); app/.../chat/ChatSubmitPolicy.kt:9-14
+     (held, not counted, text kept; crisis -> crisis card), :16-21; strings_model.xml:37 model_ready_held.
+     #139 @ c6aac5f: ChatReadiness.kt:23-30 admits(crisis, toolIntent); strings_model.xml:38 model_ready_held
+     "Reminders, alarms, timers and notes you type here still work."; ChatSubmitPolicy.kt:11-14, :23-25 (toolIntent, K19, approval card).
+     Remove: no in-app control, ModelSetup.kt:149-155 unload() keeps the file (docs/KO-DECISIONS.md L9 open;
+     docs/DATA_SAFETY.md §8); what Clear storage deletes: "How do I delete my data?" below (PRIVACY Part B §6).
+     Download failures: ModelSetup.kt:78-79 attempts = 3, backoff 2 s x n²; :114, :124-143 (retry + resume, checksum stops at
+     once); GettingReadyCopy.kt:52-56, :66 MAX_ATTEMPTS = 3; strings_model.xml:23 model_retrying, :25 model_failed_download,
+     :26 model_failed_checksum; ModelDownloader.kt:13-16, :33-43 (resume from .part with Range), :57-63 (short read keeps
+     the .part; wrong size/hash deletes it), :96-97 timeouts; GettingReady.kt:26 FAILED_DOWNLOAD/FAILED_CHECKSUM ->
+     Retry.DOWNLOAD. -->
+
 ## Permissions
 
 ### Which permissions does the app ask for, and why?
@@ -51,12 +134,14 @@ If your copy shows a "Test build" notice, it has no AI model: its replies are a 
 | Microphone | Only to hear you when you talk instead of typing. | The first time you tap **Mic** in the chat (or press the talk button after long-pressing your companion on the home screen), or tap **Allow microphone** in **Settings › Voice**. |
 | Run at startup | After your phone restarts, the app re-sets the reminders saved on your phone, because Android clears them on restart. | Nothing to approve. |
 | Set alarms | Lets the app ask your clock app to set an alarm or timer for you. | Nothing to approve; you still approve each alarm or timer in the app. |
+| Network status | Only to check whether you're on mobile data, so the app can recommend Wi-Fi before the chat model download. Nothing is sent. | Nothing to approve. |
 | Internet | Only to download the chat model and optional voices when you ask. The app never sends your chats over the internet. Buying the full version goes through Google Play, and links you tap open in the Play Store or your browser. If you turn on online speech recognition (off by default), your phone's speech service may send what you say to its provider. | Nothing to approve. |
 
 You can change any of these later in Android **Settings › Apps › {{app_name}}**, or in the app under **Settings › Permissions**. If you say no, typing and chatting still work.
 
 <!-- Sources (merged manifests): app/src/main/AndroidManifest.xml (SYSTEM_ALERT_WINDOW, FOREGROUND_SERVICE,
-     FOREGROUND_SERVICE_SPECIAL_USE; OverlayService foregroundServiceType="specialUse", subtype
+     FOREGROUND_SERVICE_SPECIAL_USE; ACCESS_NETWORK_STATE at :13, only the metered check in
+     app/.../chat/ChatViewModel.kt:196-199, row added at cc5c809; OverlayService foregroundServiceType="specialUse", subtype
      floating_companion_overlay); actions/src/main/AndroidManifest.xml (POST_NOTIFICATIONS, SCHEDULE_EXACT_ALARM,
      RECEIVE_BOOT_COMPLETED, com.android.alarm.permission.SET_ALARM; USE_EXACT_ALARM deliberately not declared);
      voice/src/main/AndroidManifest.xml (RECORD_AUDIO); chat/src/main/AndroidManifest.xml (INTERNET, "needed ONLY by
@@ -64,7 +149,7 @@ You can change any of these later in Android **Settings › Apps › {{app_name}
      Internet: the chat model download (release builds, only after the user taps Download; docs/DATA_SAFETY.md §5,
      re-checked at a760f76) and voices. The INTERNET comment was updated at bca7e89 to say so. Billing, links and online recognition aren't the app's own connections: docs/LISTING.md §2 "Every network use".
      Notification/exact-alarm copy: app/.../permissions/PermissionCopy.kt; ask-once on first reminder:
-     actions/.../tools/SetReminderTool.kt:182. Mic: ChatScreen.kt MicButton (NEEDS_PERMISSION -> permission request,
+     actions/.../tools/SetReminderTool.kt:212-218 (after the notifications-off checks at :194-211, #150/#164). Mic: ChatScreen.kt MicButton (NEEDS_PERMISSION -> permission request,
      granting starts listening), VoiceController.kt:186-197, PushToTalkSession/PushToTalkActivity,
      voice/.../settings/VoiceSettingsSection.kt "Allow microphone". Permissions screen: PermissionsActivity
      (also opened from App info's settings gear) with OverlayToggleCard (PermissionUi.kt:157). -->
@@ -155,7 +240,8 @@ Speech is turned into text on your phone. If your phone has no on-device speech 
      voice/.../VoiceSettings.kt:6 speakReplies = true, :17 allowOnlineRecognition = false;
      voice/.../settings/VoiceSettingsSection.kt ("Speak replies", "Allow online speech recognition", disclosure "Audio may
      be sent to your phone's speech provider (e.g. Google) to turn it into text.", "System voice: Your phone's
-     text-to-speech. Nothing to download.", "This phone has no text-to-speech engine, so she can only reply in text.");
+     text-to-speech. Nothing to download."; NO_TTS at :186, shown at :126:
+     "This phone has no text-to-speech engine, so replies are shown as text only.");
      voice/.../piper/PiperVoiceCatalog.kt:99,121,143 (names), sizes 63_531_507 / 114_199_139 / 114_219_480, dictionary
      3_618_488; SHA-256 check text in the download dialog; voice/.../SpeechInputPolicy.kt:32-37 (ONLINE_RECOGNITION_OFF,
      NO_RECOGNIZER messages). -->

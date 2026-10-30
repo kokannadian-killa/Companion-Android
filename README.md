@@ -30,9 +30,11 @@ The tool contract is documented in [docs/TOOLS.md](docs/TOOLS.md).
 Requirements: JDK 17, Android SDK with `platforms;android-36` (`compileSdk = 36`). No `buildToolsVersion` is set, so AGP 8.7.3 uses its own default build tools; CI installs `build-tools;35.0.0` (`.github/workflows/android.yml`).
 
 ```bash
-# On the shared build box:
-source /workspace/companion/env.sh
-COMPANION_BUILD_DIR=/workspace/companion/build-<you> ./gradlew --max-workers=2 assembleDebug test
+# On the shared build box: every Gradle run holds the lock; start only when companion_disk_ok passes and MemAvailable >= 4 GB
+# (docs/CONTRIBUTING.md, "Worktrees on the shared build box"). Or run scripts/verify.sh, which takes the lock itself.
+source /workspace/companion/env.sh && companion_disk_ok && scripts/verify.sh --mem-check &&
+  flock /workspace/companion/.verify.lock env COMPANION_BUILD_DIR=/workspace/companion/build-<you> \
+  ./gradlew --no-daemon --max-workers=2 assembleDebug test
 # APK: $COMPANION_BUILD_DIR/app/outputs/apk/play/debug/app-play-debug.apk (play flavor; direct: apk/direct/debug/)
 # (without COMPANION_BUILD_DIR: app/build/outputs/apk/play/debug/app-play-debug.apk)
 ```

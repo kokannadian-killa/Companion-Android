@@ -29,6 +29,9 @@ import kotlinx.coroutines.withContext
 interface PermissionRequestHints {
     /** True if [PermissionRequester.request] will open a Settings screen rather than show a system dialog. */
     fun willOpenSettings(permission: CompanionPermission): Boolean
+
+    /** True if notifications are on for the app but its Reminders channel is switched off (channel-specific copy). */
+    fun remindersChannelOnlyOff(): Boolean
 }
 
 /**
@@ -42,7 +45,9 @@ interface PermissionRequestHints {
  * - CALENDAR: runtime READ/WRITE_CALENDAR only if the merged manifest declares them; otherwise NOT_REQUIRED
  *   (add_calendar_event uses the Calendar app's own insert screen).
  *
- * [request] suspends until the user is back from the dialog or the Settings screen, then returns the real state.
+ * [request] suspends until the user is back from the dialog or the Settings screen, then returns the real state. If a
+ * notification Settings screen was needed and none of the fallbacks opened (each threw ActivityNotFoundException or
+ * SecurityException), it returns [PermissionStatus.SETTINGS_UNAVAILABLE] at once instead of waiting.
  * Overlapping calls are safe: a second call for a permission already being asked for waits for, and returns, that
  * same result (no second dialog); calls for different permissions run one after another.
  *
@@ -52,10 +57,14 @@ interface PermissionRequestHints {
  * ```
  * Nothing touches the Context until the first call, so field-init time is fine.
  */
-class ActivityPermissionRequester(
+class ActivityPermissionRequester internal constructor(
     private val activity: ComponentActivity,
+    /** Starts one Settings screen; tests swap in one that throws. */
+    private val startSettings: (Intent) -> Unit,
 ) : PermissionRequester,
     PermissionRequestHints {
+    constructor(activity: ComponentActivity) : this(activity, { activity.startActivity(it) })
+
     private val helper by lazy { PermissionStatusHelper.from(activity) }
     private val prefs by lazy { activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
 
@@ -131,7 +140,8 @@ class ActivityPermissionRequester(
                         prefs.edit { putBoolean(KEY_NOTIF_ASKED, true) }
                         awaitDialog(arrayOf(AndroidPermissionNames.POST_NOTIFICATIONS))
                     }
-                    NotificationAsk.OPEN_SETTINGS -> openSettings(notificationSettingsIntent())
+                    NotificationAsk.OPEN_SETTINGS ->
+                        if (!openSettings(notificationSettingsIntent())) return PermissionStatus.SETTINGS_UNAVAILABLE
                 }
             CompanionPermission.EXACT_ALARMS ->
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && status(permission) == PermissionStatus.DENIED) {
@@ -163,8 +173,11 @@ class ActivityPermissionRequester(
         }
     }
 
-    /** Opens [intents] (first one that resolves) and waits until the user comes back. */
-    private suspend fun openSettings(intents: List<Intent>) {
+    /**
+     * Opens the first of [intents] that starts and waits until the user comes back. False, without waiting, if none
+     * started (every one threw ActivityNotFoundException or SecurityException).
+     */
+    internal suspend fun openSettings(intents: List<Intent>): Boolean {
         val back = CompletableDeferred<Unit>()
         awayResult = back
         leftForSettings = false
@@ -172,7 +185,7 @@ class ActivityPermissionRequester(
             val opened =
                 intents.any { intent ->
                     try {
-                        activity.startActivity(intent)
+                        startSettings(intent)
                         true
                     } catch (_: ActivityNotFoundException) {
                         false
@@ -181,6 +194,7 @@ class ActivityPermissionRequester(
                     }
                 }
             if (opened) back.await()
+            return opened
         } finally {
             awayResult = null
             leftForSettings = false
@@ -191,8 +205,18 @@ class ActivityPermissionRequester(
 
     private fun appDetailsIntent() = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri())
 
-    private fun notificationSettingsIntent(): List<Intent> =
-        listOf(
+    override fun remindersChannelOnlyOff(): Boolean = helper.remindersChannelOnlyOff()
+
+    /** Only the Reminders channel off: that channel's page first. Then the app's notification settings, then app details. */
+    internal fun notificationSettingsIntent(): List<Intent> =
+        listOfNotNull(
+            if (remindersChannelOnlyOff()) {
+                Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, activity.packageName)
+                    .putExtra(Settings.EXTRA_CHANNEL_ID, CompanionPermission.REMINDERS_CHANNEL_ID)
+            } else {
+                null
+            },
             Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, activity.packageName),
             appDetailsIntent(),
         )

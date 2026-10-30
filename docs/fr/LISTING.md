@@ -102,7 +102,7 @@ Retiré de la fiche le 2026-10-30, comme en anglais (LISTING.md §1.4a, avec les
 - « Votre compagnon se souvient de la conversation » et « L'historique… vous pouvez l'effacer en tout temps » : aucun historique n'est enregistré.
 - « Demandez simplement, dans vos propres mots » : seules les formulations reconnues par `IntentParser` fonctionnent.
 - « deux femmes et deux hommes… Chacun a de petites cornes… » et « Chaque personnage animé » : seule Maya a ses dessins.
-- « Le contenu reste de niveau PG-13 » : aucun contenu n'est encore généré.
+- « Le contenu reste de niveau PG-13 » : ~~aucun contenu n'est encore généré.~~ **Mis à jour à `925b3ff` :** la version de publication génère des réponses depuis #126, mais la série de cas PG-13 n'a pas été testée sur un appareil avec le modèle **[NON VÉRIFIÉ sur un appareil]** (LISTING.md §2) ; le filtre par mots-clés n'est qu'un plancher.
 - **Corrigé (c'était faux) :** « Maintenez le bouton de parole enfoncé… » ; dans la conversation, c'est **Mic** puis **Done**. Le maintien du bouton existe seulement sur l'écran de parole ouvert depuis l'écran d'accueil.
 
 ## Comptage
@@ -126,12 +126,42 @@ Résultat (2026-10-30, après la synchronisation avec `a760f76`) :
 
 Les espaces réservés comptent tels qu'écrits : `{{app_name}}` (12), `{{contact_email}}` (17), `{{privacy_url}}` (15). La longueur finale change de (nom − 12) + (courriel − 17) + (URL − 15).
 
+## Notes de version (« Nouveautés ») du premier test fermé
+
+**Choisissez la version selon la version compilée, pas selon la date : toute version compilée à partir de `main` utilise (B)** (chaque tâche de publication compile le modèle sur le téléphone, LISTING.md §1.0). (A) ne sert qu'à une version sans le modèle.
+
+<!-- Maintainer note (English): mirror of docs/LISTING.md §1.8 (sources, Play's 500-character limit, how counted).
+     Same sources as the English. (B) leaves out #139 and #143 (pending), like the English. Pronoun-free on purpose
+     (no "elle"). Needs native review. -->
+
+Limite : « Note: You can enter release notes using up to 500 Unicode characters per language. » ([PC/9859348](https://support.google.com/googleplay/android-developer/answer/9859348?hl=en), consultée le 2026-10-30). Balise de langue : `<fr-CA>` … `</fr-CA>`, hors du texte. Comptage : comme LISTING.md §1.8 (Python `len()`, 2 sauts de ligne comptés pour 1 chacun).
+
+**(A) Version provisoire (Echo)** (470 / 500 caractères)
+
+```
+Premier test fermé. Le clavardage est provisoire : pour une conversation ordinaire, Maya répète ce que vous avez écrit, avec une note fixe. C'est normal.
+À tester : rappels, notes, alarmes et minuteries (après Allow), voix (Mic, puis Done), Maya sur l'écran d'accueil (à activer vous-même) et écran de déverrouillage avec un achat test après l'essai (3 jours ou 50 messages).
+Commentaires : appui long sur une réponse › Report this reply, ou Settings › Safety & reports.
+```
+
+**Test fermé seulement :** les lignes « À tester » et « Commentaires » doivent être retirées avant la production. Google : "Do not use release notes for promotional purposes or to solicit user actions." ([answer/9859348](https://support.google.com/googleplay/android-developer/answer/9859348?hl=en))
+
+**(B) Première version native (modèle sur le téléphone). À utiliser seulement après la sortie du premier APK de test natif** (493 / 500 caractères)
+
+```
+Le clavardage demande un téléchargement unique du modèle de Maya (environ 1,1 Go, de Hugging Face), uniquement si vous touchez Download. Wi-Fi recommandé. Maya ne répond qu'une fois le modèle téléchargé et chargé ; puis les réponses sont générées sur votre téléphone, pas par un serveur.
+À tester : clavardage, rappels, cartes Allow, voix, Maya sur l'écran d'accueil, déverrouillage par achat test.
+Commentaires : appui long sur une réponse › Report this reply, ou Settings › Safety & reports.
+```
+
+**Test fermé seulement :** les lignes « À tester » et « Commentaires » doivent être retirées avant la production. Google : "Do not use release notes for promotional purposes or to solicit user actions." ([answer/9859348](https://support.google.com/googleplay/android-developer/answer/9859348?hl=en))
+
 ## Points à vérifier
 
 - **Langue de l'application :** l'application n'est pas traduite ; seule la carte de crise existe en français (`app/src/main/res/values-fr/strings_crisis.xml`). Le libellé « Report this reply » reste donc en anglais, avec sa traduction entre parenthèses. Une fiche en français pour une interface en anglais pourrait décevoir des utilisateurs ; à décider par Ko **[UNVERIFIED: aucune règle Play trouvée à ce sujet]**.
 - **Tutoiement :** cette fiche vouvoie, et la carte de crise de l'application tutoie (« Si tu es en danger immédiat… »), selon la note de ton en haut de page. L'exemple « rappelle-moi… » est ce que la personne dit à son compagnon, donc au « tu ».
 - **Fidèle à l'anglais :** la fiche suit la version anglaise de `main` @ `0cb5b22`, plus les lignes du modèle de `a760f76` (LISTING.md §1.4, tableau des sources). « Mic », « Done » et « Allow » restent en anglais parce que l'application est en anglais.
 - **Quatre compagnons (barrière de la liste, 2026-10-30) :** comme en anglais, la description courte et la première phrase parlent de quatre compagnons et du changement de compagnon. Le tableau des sources de LISTING.md §1.4 marque cette ligne **« Not claimable today »** : seule Maya peut être choisie tant que Juno, Kai et Rowan n'ont pas leurs propres dessins (`CompanionRoster.selectable`). Le texte français reste identique à l'anglais ; à corriger dans les deux langues en même temps, quand l'anglais sera réécrit ou quand les dessins seront livrés.
-- **Légendes des captures d'écran (LISTING.md §1.7) :** elles sont dessinées en anglais dans les images ; il n'en existe pas de version française. À traduire seulement si Ko publie la fiche en français (P16 ci-dessous).
+- **Légendes des captures d'écran (LISTING.md §1.7) :** elles sont dessinées en anglais dans les images ; il n'en existe pas de version française. À traduire seulement si Ko publie la fiche en français (P16 ci-dessous). Les deux cadres de discussion, 02 et 05, se terminent par « Example conversation. » ; en français, ce serait « Exemple de conversation. ».
 - **Publier en français ?** Voir [KO-DECISIONS.md](../KO-DECISIONS.md) P16 (C17 est maintenant le recrutement des testeurs).
 - **Âge :** « Pour les 18 ans et plus » suit l'anglais et la barrière d'âge actuelle ; Ko a choisi 13+ pour Play. [KO DECISION: audience 13+ or 18+, C1] (CONFLICT, STORE.md §6.7a).
