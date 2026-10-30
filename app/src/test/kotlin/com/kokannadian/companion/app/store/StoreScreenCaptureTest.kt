@@ -260,13 +260,15 @@ class StoreScreenCaptureTest {
         c.pause().stop().destroy()
     }
 
-    /** Frames 03 and 04: onboarding Hello (page 2) and Abilities (page 3); the picker page itself is not captured. */
+    /**
+     * Frames 03 and 04: onboarding Hello and Abilities. With Maya the only selectable companion (roster gate) there is
+     * no picker page, so Hello is page 1 and Abilities page 2.
+     */
     @Test fun onboardingPages() {
         val c = Robolectric.buildActivity(ComponentActivity::class.java).setup()
         c.get().setContent { CompanionTheme(darkTheme = false) { Surface { OnboardingScreen(StubPermissionRequester(), sdkInt = 34) {} } } }
         settle(800)
         val next = { tap(c.get(), 540f, 2184f - 48f - 78f) } // the full-width Next button: 16dp margin, 52dp tall
-        next()
         snap(c.get(), "onboarding-hello.png")
         next()
         snap(c.get(), "onboarding-abilities.png")

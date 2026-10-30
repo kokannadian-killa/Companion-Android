@@ -35,13 +35,20 @@ data class ActiveCompanion(
  * until [migrateLegacyName] (called at app start) or a new Maya rename moves it to `companion_name_maya`.
  * Before per-companion styles, one pair of sliders (`style_concise` / `style_calm`) applied to everyone;
  * [migrateLegacyStyle] gives those values to the companion selected at that time and drops the old keys.
+ *
+ * Roster gate: only companions [canSelect] allows (default [CompanionRoster.isSelectable]: their own art ships; Maya
+ * only today) can be selected, and a saved selection that isn't selectable (a tester who picked Juno, Kai or Rowan
+ * before the gate) reads as Maya. The stored id is left as is; it simply isn't honoured while that companion is gated.
+ *
+ * @param canSelect the gate; tests pass `{ true }` to exercise per-companion storage as if every companion's art shipped.
  */
 class CompanionSettings(
     private val store: DataStore<Preferences>,
+    private val canSelect: (CompanionProfile) -> Boolean = CompanionRoster::isSelectable,
 ) {
     constructor(context: Context) : this(context.applicationContext.companionSettingsStore)
 
-    /** The selected companion; Maya until the user picks another. Unknown stored ids fall back to Maya. */
+    /** The selected companion; Maya until the user picks another. Unknown or gated stored ids fall back to Maya. */
     val selectedCompanion: Flow<CompanionProfile> = store.data.map { selected(it) }.distinctUntilChanged()
 
     /** The selected companion's name (its default until the user renames it). Invalid stored values fall back. */
@@ -74,9 +81,9 @@ class CompanionSettings(
                 ActiveCompanion(profile, nameOf(p, profile), styleOf(p, profile), p[FLIRTING] ?: false)
             }.distinctUntilChanged()
 
-    /** Selects a companion. Returns false (nothing saved) for an id that isn't in the roster. */
+    /** Selects a companion. Returns false (nothing saved) for an id that isn't in the roster or isn't selectable (gated). */
     suspend fun selectCompanion(id: String): Boolean {
-        val profile = CompanionRoster.find(id) ?: return false
+        val profile = CompanionRoster.find(id)?.takeIf(canSelect) ?: return false
         store.edit { it[SELECTED] = profile.id }
         return true
     }
@@ -169,7 +176,7 @@ class CompanionSettings(
         }
     }
 
-    private fun selected(p: Preferences) = CompanionRoster.byId(p[SELECTED])
+    private fun selected(p: Preferences) = CompanionRoster.find(p[SELECTED])?.takeIf(canSelect) ?: CompanionRoster.default
 
     private fun nameOf(
         p: Preferences,

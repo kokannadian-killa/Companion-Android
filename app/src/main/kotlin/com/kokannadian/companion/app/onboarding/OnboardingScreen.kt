@@ -47,7 +47,6 @@ import com.kokannadian.companion.app.permissions.appName
 import com.kokannadian.companion.app.permissions.rememberPermissionStatus
 import com.kokannadian.companion.app.ui.theme.CompanionTheme
 import com.kokannadian.companion.avatar.AvatarView
-import com.kokannadian.companion.core.companion.AvatarSets
 import com.kokannadian.companion.core.companion.CompanionRoster
 import com.kokannadian.companion.core.permissions.CompanionPermission
 import com.kokannadian.companion.core.permissions.PermissionRequester
@@ -127,7 +126,8 @@ private fun PageContent(
     onSelectCompanion: (String) -> Unit,
 ) {
     val app = appName()
-    val spot = page.spot?.takeIf { CompanionRoster.avatarSetFor(CompanionRoster.byId(selectedCompanion)) == AvatarSets.MAYA }
+    // The spots are Maya's own art: only on Maya's pages (a gated id reads as Maya, see CompanionRoster.selectableById).
+    val spot = page.spot?.takeIf { CompanionRoster.selectableById(selectedCompanion).id == CompanionRoster.MAYA }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
