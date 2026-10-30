@@ -31,6 +31,7 @@ again" for that tool (`allowsAutoApprove`, off by default, revocable). Calendar 
 | `list_notes` | `query` (≤100, case-insensitive substring of title/body), `limit` 1–50 (default 10) | reads `companion_notes.json` | none | no (read-only) | n/a |
 | `list_reminders` | none | reads `companion_reminders.json` | none | no (read-only) | n/a |
 | `cancel_reminder` | `id` *or* `text` and/or `at` (ISO, matched to the minute) | `AlarmManager.cancel` + remove from store | none | **yes** | no |
+| `delete_note` | **id** (from `list_notes`) | remove from `companion_notes.json` | none | **yes** | never |
 
 ### set_reminder
 
@@ -71,6 +72,7 @@ and cut to 60 chars. Unparseable args fall back to a generic line (never throws)
 | `create_note` | `save a note "Groceries"` (or the body when there is no title) |
 | `open_app` | `open "Spotify"` |
 | `cancel_reminder` | `cancel your reminder "call mom" at 6:00 PM today` (resolved from the store when the card is built) |
+| `delete_note` | `delete your note "groceries"` (the title, else the body's first line; resolved when the card is built) |
 
 ### list_notes / list_reminders
 
@@ -85,6 +87,26 @@ Resolves the reminder by `id` if given, else by `text` (case-insensitive substri
 scheduled alarm and removes the stored reminder (`ReminderEngine.cancel`), returning the reminder JSON plus
 `"cancelled":true`. Text/time matching runs again at invoke time, so the card names what will actually be cancelled
 only if the store didn't change in between; an `id` is stable.
+
+### delete_note
+
+Deletes one note by `id` (as returned by `list_notes`; no text matching). `requiresConfirmation = true` and
+`allowsAutoApprove = false`, so it always shows a card and "Don't ask again" can never skip it. `bindForApproval`
+looks the note up before the card is shown: unknown id → `not_found` with no card; missing/blank id → `invalid_args`.
+The approval is bound to that id, so an Allow can't be redeemed for another note (`approval_mismatch`). If the note
+is gone by the time Allow is tapped (deleted from chat or the screen meanwhile), it answers `not_found` and deletes
+nothing. On success it returns the note JSON plus `"deleted":true`; other notes (and unreadable entries) are kept.
+
+## Reminders & Notes screen
+
+Settings → **Reminders & Notes** (`RemindersNotesActivity`, not exported). Lists upcoming reminders (text, when,
+an Exact / Inexact badge from the current exact-alarm access, and "Missed" if the last notification couldn't be
+shown) and notes (title + one-line preview), each with an empty state. It refreshes when it comes to the front and
+on **Refresh**. **Cancel** / **Delete** dispatch `cancel_reminder` / `delete_note` (`{"id":…}`) through the app's one
+`ToolRegistry` (`ChatSession.tools`), the same approval path as chat: the registry's `ApprovalRequest` is shown as an
+Allow / Not now card on the screen; nothing changes without Allow. The screen runs no timer: it observes the
+registry's `pendingRequests` / `expired`, and an unanswered card turns into "expired, nothing changed". Leaving the
+screen with a card up denies it. No edit screen yet.
 
 ### add_calendar_event
 
@@ -113,4 +135,4 @@ It never declares `USE_EXACT_ALARM`, `QUERY_ALL_PACKAGES`, `REQUEST_INSTALL_PACK
 ## Not in M1 / follow-ups
 
 - An onboarding permission screen (`PermissionRequester`). For now permissions are requested on demand through `PendingAction.Permission`.
-- Notes and reminders can be listed by voice/chat (`list_notes`, `list_reminders`) but there is no dedicated screen yet.
+- Reminders & Notes has no edit screen and no paging (first 50 notes, then "and N more").

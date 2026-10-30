@@ -47,11 +47,16 @@ class ChatSession private constructor(
 
     @Volatile private var lastInputAt = SystemClock.elapsedRealtime()
 
+    /**
+     * The one registry, and so the one approval path, for every surface: the chat and the Reminders & Notes screen
+     * dispatch through it, and it owns the 2-minute expiry (timers in the session scope, on elapsedRealtime).
+     */
+    val tools = ToolRegistry(ActionTools.all(app), clock = SystemClock::elapsedRealtime, expiryScope = scope)
+
     val controller =
         ChatController(
             // One monotonic clock for approval expiry in both (changing the phone's time can't stretch the 2 minutes).
-            // The registry owns approval expiry: its timers run in the session scope on elapsedRealtime.
-            tools = ToolRegistry(ActionTools.all(app), clock = SystemClock::elapsedRealtime, expiryScope = scope),
+            tools = tools,
             backend = EchoLlmBackend(),
             systemPrompt = PersonaPrompt.load(app),
             // ASKING while an approval is pending comes from the registry inside the controller. overlayVisible is

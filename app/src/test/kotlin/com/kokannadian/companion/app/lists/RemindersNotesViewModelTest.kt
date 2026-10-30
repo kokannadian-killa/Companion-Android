@@ -1,0 +1,298 @@
+package com.kokannadian.companion.app.lists
+
+import com.kokannadian.companion.core.tools.ApprovalBinding
+import com.kokannadian.companion.core.tools.ApprovalRequest
+import com.kokannadian.companion.core.tools.CompanionTool
+import com.kokannadian.companion.core.tools.ToolNames
+import com.kokannadian.companion.core.tools.ToolRegistry
+import com.kokannadian.companion.core.tools.ToolResult
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneId
+
+/**
+ * The screen's list / cancel / delete flows against a real [ToolRegistry] (the chat's approval path) with fake tools:
+ * nothing changes without Allow, Not now changes nothing, and the registry's own 2-minute expiry turns the card into
+ * "expired" with no timer in the ViewModel.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class RemindersNotesViewModelTest {
+    private val zone = ZoneId.of("America/Edmonton")
+    private val now = Instant.parse("2026-10-29T20:00:00Z") // 2:00 PM local
+    private val wall = Clock.fixed(now, zone)
+
+    private val reminders = linkedMapOf<String, Pair<String, Long>>()
+    private val notes = linkedMapOf<String, Pair<String?, String>>()
+    private val calls = mutableListOf<String>()
+
+    @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @After fun tearDown() = Dispatchers.resetMain()
+
+    private inner class ListReminders : CompanionTool {
+        override val name = ToolNames.LIST_REMINDERS
+        override val description = "list"
+        override val parametersJsonSchema = "{}"
+        override val requiresConfirmation = false
+
+        override suspend fun invoke(argsJson: String): ToolResult {
+            val arr = JSONArray()
+            reminders.forEach { (id, v) ->
+                arr.put(
+                    JSONObject()
+                        .put("id", id)
+                        .put("text", v.first)
+                        .put("at_epoch_ms", v.second)
+                        .put("repeat", "none"),
+                )
+            }
+            return ToolResult.success("ok", JSONObject().put("reminders", arr).toString())
+        }
+    }
+
+    private inner class ListNotes : CompanionTool {
+        override val name = ToolNames.LIST_NOTES
+        override val description = "list"
+        override val parametersJsonSchema = "{}"
+        override val requiresConfirmation = false
+
+        override suspend fun invoke(argsJson: String): ToolResult {
+            val arr = JSONArray()
+            notes.forEach { (id, v) -> arr.put(JSONObject().put("id", id).put("title", v.first ?: JSONObject.NULL).put("body", v.second)) }
+            return ToolResult.success("ok", JSONObject().put("notes", arr).put("total", notes.size).toString())
+        }
+    }
+
+    /** cancel_reminder / delete_note stand-ins: bound to the id, gone → answered without a card. */
+    private inner class RemoveById(
+        override val name: String,
+        private val store: MutableMap<String, *>,
+        private val what: String,
+    ) : CompanionTool {
+        override val description = "remove"
+        override val parametersJsonSchema = "{}"
+
+        private fun id(args: String) = JSONObject(args).getString("id")
+
+        override fun bindForApproval(argsJson: String): ApprovalBinding =
+            if (id(argsJson) in store) {
+                ApprovalBinding.Bind(argsJson)
+            } else {
+                ApprovalBinding.Reject(ToolResult(false, "I couldn't find that $what.", """{"error":"not_found"}"""))
+            }
+
+        override fun approvalSummary(argsJson: String) = "delete your $what \"${id(argsJson)}\""
+
+        override suspend fun invoke(argsJson: String): ToolResult {
+            calls += "$name ${id(argsJson)}"
+            return if (store.remove(id(argsJson)) != null) {
+                ToolResult.success("Done: $what ${id(argsJson)}.")
+            } else {
+                ToolResult(false, "It's already gone.", """{"error":"not_found"}""")
+            }
+        }
+    }
+
+    private fun TestScope.setup(): Pair<RemindersNotesViewModel, ToolRegistry> {
+        val reg =
+            ToolRegistry(
+                listOf(
+                    ListReminders(),
+                    ListNotes(),
+                    RemoveById(ToolNames.CANCEL_REMINDER, reminders, "reminder"),
+                    RemoveById(ToolNames.DELETE_NOTE, notes, "note"),
+                ),
+                clock = { testScheduler.currentTime }, // the registry's monotonic clock = virtual time
+                expiryScope = backgroundScope,
+            )
+        val vm = RemindersNotesViewModel(reg, exactAlarms = { false }, clock = wall, io = Dispatchers.Main)
+        vm.refresh()
+        return vm to reg
+    }
+
+    private fun seed() {
+        reminders["r1"] = "call mom" to now.plusSeconds(4 * 3600).toEpochMilli() // 6:00 PM today
+        reminders["r2"] = "dentist" to now.plusSeconds(20 * 3600).toEpochMilli() // 8:00 AM tomorrow
+        notes["n1"] = "groceries" to "milk, eggs"
+        notes["n2"] = null to "call the plumber\nabout the sink"
+    }
+
+    @Test fun listsRemindersAndNotesWithLabelsAndBadgeState() =
+        runTest {
+            seed()
+            val (vm, _) = setup()
+            val ui = vm.ui.value
+            assertFalse(ui.loading)
+            assertEquals(listOf("call mom", "dentist"), ui.reminders.map { it.text })
+            assertEquals(listOf("Today, 6:00 PM", "Tomorrow, 8:00 AM"), ui.reminders.map { it.whenLabel })
+            assertFalse("no exact-alarm access -> inexact badge", ui.exactAlarms)
+            assertEquals(listOf(NoteRow("n1", "groceries", "milk, eggs"), NoteRow("n2", "call the plumber", "about the sink")), ui.notes)
+        }
+
+    @Test fun emptyStates() =
+        runTest {
+            val (vm, _) = setup()
+            assertFalse(vm.ui.value.loading)
+            assertTrue(
+                vm.ui.value.reminders
+                    .isEmpty(),
+            )
+            assertTrue(
+                vm.ui.value.notes
+                    .isEmpty(),
+            )
+        }
+
+    @Test fun deleteNoteShowsTheRegistryCardAndOnlyDeletesAfterAllow() =
+        runTest {
+            seed()
+            val (vm, reg) = setup()
+            vm.deleteNote("n1")
+            val card = assertCard(vm, ListApprovalCard.Status.PENDING)
+            assertEquals("delete your note \"n1\"", card.request.summary)
+            assertEquals("the card is the registry's pending request", listOf(card.request.id), reg.pendingRequests.value.map { it.id })
+            assertTrue("nothing deleted before Allow", calls.isEmpty())
+            assertEquals(2, vm.ui.value.notes.size)
+
+            vm.allow()
+            assertEquals(listOf("delete_note n1"), calls)
+            assertNull(vm.ui.value.card)
+            assertEquals("Done: note n1.", vm.ui.value.message)
+            assertEquals(
+                "list refreshed",
+                listOf("n2"),
+                vm.ui.value.notes
+                    .map { it.id },
+            )
+            assertTrue(reg.pendingRequests.value.isEmpty())
+        }
+
+    @Test fun cancelReminderAfterAllowCancelsExactlyThatOne() =
+        runTest {
+            seed()
+            val (vm, _) = setup()
+            vm.cancelReminder("r2")
+            assertCard(vm, ListApprovalCard.Status.PENDING)
+            vm.allow()
+            assertEquals(listOf("cancel_reminder r2"), calls)
+            assertEquals(
+                listOf("r1"),
+                vm.ui.value.reminders
+                    .map { it.id },
+            )
+        }
+
+    @Test fun notNowDeniesInTheRegistryAndChangesNothing() =
+        runTest {
+            seed()
+            val (vm, reg) = setup()
+            vm.cancelReminder("r1")
+            val req = assertCard(vm, ListApprovalCard.Status.PENDING).request
+            vm.notNow()
+            assertNull(vm.ui.value.card)
+            assertTrue(calls.isEmpty())
+            assertEquals(2, vm.ui.value.reminders.size)
+            assertNull("denied: can't be approved any more", reg.approve(req.id))
+            assertTrue(reg.pendingRequests.value.isEmpty())
+        }
+
+    @Test fun registryExpiryTurnsTheCardExpiredWithoutAnyTapAndAllowThenDoesNothing() =
+        runTest {
+            seed()
+            val (vm, reg) = setup()
+            vm.deleteNote("n1")
+            assertCard(vm, ListApprovalCard.Status.PENDING)
+            advanceTimeBy(ApprovalRequest.TTL_MILLIS - 1)
+            runCurrent()
+            assertCard(vm, ListApprovalCard.Status.PENDING)
+            advanceTimeBy(2)
+            runCurrent()
+            assertCard(vm, ListApprovalCard.Status.EXPIRED)
+            assertTrue(reg.pendingRequests.value.isEmpty())
+            vm.allow() // the button isn't shown any more; even if it were, nothing runs
+            assertTrue(calls.isEmpty())
+            assertEquals(2, notes.size)
+            vm.dismissCard()
+            assertNull(vm.ui.value.card)
+        }
+
+    @Test fun goneBeforeTheCardIsAnsweredWithoutOne() =
+        runTest {
+            seed()
+            val (vm, reg) = setup()
+            notes.remove("n1") // deleted from chat meanwhile
+            vm.deleteNote("n1")
+            assertNull(vm.ui.value.card)
+            assertEquals("I couldn't find that note.", vm.ui.value.message)
+            assertTrue(reg.pendingRequests.value.isEmpty())
+            assertEquals(
+                listOf("n2"),
+                vm.ui.value.notes
+                    .map { it.id },
+            )
+        }
+
+    @Test fun goneAfterTheCardFailsCleanly() =
+        runTest {
+            seed()
+            val (vm, _) = setup()
+            vm.deleteNote("n1")
+            notes.remove("n1")
+            vm.allow()
+            assertNull(vm.ui.value.card)
+            assertEquals("It's already gone.", vm.ui.value.message)
+            assertEquals(listOf("n2"), notes.keys.toList())
+        }
+
+    @Test fun oneCardAtATime() =
+        runTest {
+            seed()
+            val (vm, reg) = setup()
+            vm.deleteNote("n1")
+            vm.deleteNote("n2")
+            vm.cancelReminder("r1")
+            assertEquals(1, reg.pendingRequests.value.size)
+            assertEquals(
+                "delete your note \"n1\"",
+                vm.ui.value.card!!
+                    .request.summary,
+            )
+        }
+
+    @Test fun repeatLabels() =
+        runTest {
+            val (vm, _) = setup()
+            val in2Days = now.plusSeconds(2 * 86_400).toEpochMilli()
+            assertEquals("Sat, Oct 31, 2:00 PM, every week", vm.whenLabel(in2Days, "weekly"))
+            assertEquals("Today, 2:00 PM, every day", vm.whenLabel(now.toEpochMilli(), "daily"))
+        }
+
+    private fun assertCard(
+        vm: RemindersNotesViewModel,
+        status: ListApprovalCard.Status,
+    ): ListApprovalCard {
+        val card = vm.ui.value.card
+        assertNotNull("expected a $status card", card)
+        assertEquals(status, card!!.status)
+        return card
+    }
+}

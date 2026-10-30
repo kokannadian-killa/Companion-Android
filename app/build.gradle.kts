@@ -133,6 +133,7 @@ dependencies {
     debugImplementation(libs.compose.ui.tooling)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.org.json) // real org.json for the Reminders & Notes ViewModel test (android.jar has stubs)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
 

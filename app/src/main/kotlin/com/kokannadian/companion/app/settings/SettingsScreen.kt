@@ -33,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.kokannadian.companion.BuildConfig
 import com.kokannadian.companion.app.BuildInfo
+import com.kokannadian.companion.app.lists.RemindersNotesActivity
 import com.kokannadian.companion.chat.PersonaPrompt
 import com.kokannadian.companion.licensing.Entitlement
 import com.kokannadian.companion.voice.VoiceController
@@ -82,6 +83,11 @@ fun SettingsScreen(
                 NameSection(companionName, onRename, onResetName)
                 HorizontalDivider()
                 VoiceSection()
+                HorizontalDivider()
+                val context = LocalContext.current
+                SettingsEntry("Reminders & Notes", "See, cancel or delete what $companionName saved for you") {
+                    context.startActivity(RemindersNotesActivity.intent(context))
+                }
                 HorizontalDivider()
                 SettingsEntry(stringResource(LicensingR.string.paywall_title), unlockSubtitle(entitlement), onUnlock)
                 HorizontalDivider()

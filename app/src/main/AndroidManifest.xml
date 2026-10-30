@@ -39,6 +39,11 @@
             </intent-filter>
         </activity>
 
+        <!-- Reminders & Notes (Settings > Reminders & Notes). Not exported: in-app only. -->
+        <activity
+            android:name=".app.lists.RemindersNotesActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Companion" />
         <!-- In-app chat route for the home-screen overlay (ChatLauncher.openChat). Not exported:
              only this app can open it. -->
         <activity
