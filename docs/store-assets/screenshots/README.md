@@ -51,6 +51,49 @@ names, numbers or notifications; `adb exec-out screencap -p > chat.png`. Turn on
 Re-render the templates (overwrites the 6 PNGs and templates.json):
 `python3 design/scripts/make_screenshot_templates.py` (needs numpy + Pillow and Poppins).
 
+## Upload set: `final/` (shipped features only, 2026-10-30)
+
+`final/01-chat.png` … `final/06-roster.png` are the upload-ready frames (1080x1920, 24-bit RGB, no
+alpha), in CAPTIONS.md order with its captions exactly (`compose.py --caption`). Every in-app pixel is a
+real render of the current build; only the status bar and the frame-01 home screen are drawn (system
+chrome, not app UI). Chat text comes only from the deterministic intent parser and PersonaLines tool
+flows (no AI replies), and only Maya (shipped art) appears.
+
+| Frame | Caption | Shows | Grounded in |
+|---|---|---|---|
+| 01 | Your companion, right on your phone | Home screen: Maya on the bottom edge as the opt-in overlay draws her (72x96 dp window, stand pose), the reminder from 02 firing as a heads-up notification ("Companion · now", "Reminder", "call Mom") | `OverlaySpriteView` + `OverlayStateMachine` start position + `OverlayService.MAYA_W_DP/H_DP`; `AndroidReminderNotifier.buildNotification` (`actions_reminder_title`, reminder text, `ic_notification_large_face`) |
+| 02 | Ask for a reminder in the chat | Light chat: "set a 10 min timer for pasta" → approval → "Started a 10 minutes timer for pasta.", then "Remind me to call Mom tomorrow at 9am" → the reminder approval card (Allow / Not now) | Real `ChatActivity` → `ChatSession` → `IntentParser` → `ToolRegistry` approval, PersonaLines confirm/success lines, `ChatScreen` PendingCard |
+| 03 | Reminders, alarms, timers, notes and more | Onboarding "Here's what I can do" (reminders, alarms, timers, calendar, notes, open your apps) | Real `OnboardingScreen`, page 3 (`OnboardingPage.Abilities`) |
+| 04 | Choose your companion and say hi | Onboarding "Hi, I'm Maya!" with the waving spot art and the AI notice | Real `OnboardingScreen`, page 2 (`OnboardingPage.Hello`); the picker page (page 1) is not captured |
+| 05 | A cozy dark theme for late-night chats | Dark chat: "add dentist to my calendar tomorrow at 3pm" → calendar approval card (Allow / Not now) | Same real chat path, `+night` qualifier |
+| 06 | Meet your companions | Roster template: Maya in slot 1, slots 2-4 empty | `compose.py 06 --slot-name 1=Maya` (CAPTIONS row 06) |
+
+Rebuild (no emulator needed; Robolectric native graphics renders the real Composables):
+
+```sh
+STORE_CAPTURES_OUT=/abs/cap ./gradlew --max-workers=2 :app:testDebugUnitTest --tests '*StoreScreenCaptureTest*'
+python3 design/scripts/make_store_captures.py /abs/cap docs/store-assets/screenshots/screens
+cd docs/store-assets/screenshots
+python3 compose.py 01 screens/01-home-overlay-screen.png -o final/01-chat.png --caption
+python3 compose.py 02 screens/02-reminder-screen.png -o final/02-reminder.png --caption
+python3 compose.py 03 screens/03-abilities-screen.png -o final/03-abilities.png --caption
+python3 compose.py 04 screens/04-onboarding-screen.png -o final/04-onboarding.png --caption
+python3 compose.py 05 screens/05-dark-screen.png -o final/05-dark.png --caption
+python3 compose.py 06 -o final/06-roster.png --caption --slot-name 1=Maya
+```
+
+- `app/src/test/.../store/StoreScreenCaptureTest.kt` is opt-in: without `STORE_CAPTURES_OUT` it skips,
+  so `verify.sh` never writes files. It renders 1080x2184 app windows (360x728 dp, xxhdpi) and Maya's
+  overlay sprite with her window position.
+- `design/scripts/make_store_captures.py` adds an 84 px status bar ("9:00", signal, wifi, battery) to
+  make 1080x2268 phone screens in `screens/`, and draws the brand-free home screen for frame 01.
+- The chat footer is the real `BuildInfo.aboutLine` (version + commit + build time); capture from a
+  clean tree so it doesn't read `-dirty`, and re-capture from the release build before upload.
+- "tomorrow" is relative to the day you run it; the cards print "9:00 AM tomorrow" / "3:00 PM tomorrow"
+  so the frames don't date.
+
+`later/` holds frames set aside until chat-native lands (the old AI-chat frame 01); see its README.
+
 ## Manual fallback (any image editor)
 
 1. Open the template PNG (1080x1920).
