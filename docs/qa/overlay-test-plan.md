@@ -1,12 +1,9 @@
 # Walking overlay (M2): phone test plan
 
-> Matches the overlay as merged in **#56** (`docs/OVERLAY-ACTIONS.md`, `docs/PLAY_SUBMISSION.md` §1). Push-to-talk
-> (Part 10) follows the Lead's latest design and Companion Voice's **#55** (`PushToTalkActivity`); the quoted text is
-> copied from #55's source (unchanged on main at 9a2deff). If what you see differs only in wording, write a note, not a
-> FAIL. Rows marked **[NEEDS overlay-followups]** need Actions' `feature/overlay-followups`, which opens the screen
-> from a long-press: it merged as **#62** (9fe75d6), so they run on any build from main at or after 9fe75d6 (on an
-> older build a long-press does nothing). Rows marked **[PENDING LEAD]** record a design question; rows marked **[KNOWN]** are known
-limitations (record what you see, don't FAIL them).
+> Matches main at **32a8ca3**: the overlay from **#56**, Actions' overlay follow-ups **#62**, Companion Voice's
+> push-to-talk screen **#55** (quoted text copied from its source), and Actions' missing-app flow `get_app` **#71**
+> (`docs/OVERLAY-ACTIONS.md`, `docs/PLAY_SUBMISSION.md` §1). If what you see differs only in wording, write a note, not
+> a FAIL. Rows marked **[KNOWN]** are known limitations (record what you see, don't FAIL them).
 
 Same style as [TEST_APK.md](../TEST_APK.md): do each step, compare with **What you should see**, then tick PASS or
 FAIL. Steps are numbered **O1, O2, …** so they don't clash with TEST_APK's numbers. Send results back the same way as
@@ -27,7 +24,7 @@ FAIL. Steps are numbered **O1, O2, …** so they don't clash with TEST_APK's num
   - The in-app switch: **Show Maya on your home screen**, on its own onboarding page and on the **Permissions** screen.
     With another companion picked, the name in the text follows the companion (see O9b).
   - The Android page: **Display over other apps**.
-  - The notification: **"Maya is on your screen"**, with **Hide/Show** and **Stop** buttons.
+  - The notification: **"Maya is on your home screen"**, with **Hide/Show** and **Stop** buttons.
 
 ---
 
@@ -43,7 +40,7 @@ FAIL. Steps are numbered **O1, O2, …** so they don't clash with TEST_APK's num
 | O5 | Tap **Not now**. | The explanation closes. The switch is back **off**. No Android settings page opened, and no Maya. | ☐ PASS ☐ FAIL |
 | O6 | If notifications are off for Companion (see TEST_APK step 39), turn the switch on again. | She asks for notifications first (so her Hide/Stop notification can show), then shows the explanation. | ☐ PASS ☐ FAIL |
 | O7 | Turn the switch on again and tap **Turn on**. | Android's **Display over other apps** page opens (on newer phones it's a list; find **Companion**). | ☐ PASS ☐ FAIL |
-| O8 | Switch **Companion** on there, then press Back until you're in Companion. | Maya appears in a small bubble near the bottom of the screen. A **"Maya is on your screen"** notification appears. The switch on the Permissions screen is **on**. | ☐ PASS ☐ FAIL |
+| O8 | Switch **Companion** on there, then press Back until you're in Companion. | Maya appears in a small bubble near the bottom of the screen. A **"Maya is on your home screen"** notification appears ("Tap to chat. Hide or stop her any time."). The switch on the Permissions screen is **on**. | ☐ PASS ☐ FAIL |
 | O9 | Look at Maya while the Companion chat is open in front. | There's only **one** Maya: the overlay hides while the chat is open. Press Home: the overlay Maya appears. | ☐ PASS ☐ FAIL |
 | O9b | **[KNOWN]** In Companion, pick a **different companion** (roster, #51). Press Home. | The text (switch, notification) uses the new companion's name, but the overlay **still draws Maya's art**. That's a known limitation until each companion has overlay art. Write what you see; not a FAIL. | ☐ SEEN |
 
@@ -77,10 +74,12 @@ FAIL. Steps are numbered **O1, O2, …** so they don't clash with TEST_APK's num
 | O23 | **Double-tap** Maya (two quick taps). | A small menu in the app's own colours with **Hide**, **Stop Maya** and **Open chat**. It doesn't look like an Android system dialog. The chat does **not** open (a double-tap isn't a single tap). | ☐ PASS ☐ FAIL |
 | O23b | With the menu open, tap somewhere else on the screen. Double-tap her again and wait 6 seconds without touching. Double-tap again and tap **Open chat**. | An outside tap closes the menu. Left alone, it closes after about 6 s. **Open chat** opens the Companion chat. | ☐ PASS ☐ FAIL |
 | O23c | **Long-press** Maya (hold still about half a second). | The menu does **not** open. A long-press is push-to-talk only (Part 10). | ☐ PASS ☐ FAIL |
-| O24 | Double-tap her and tap **Hide**. | She disappears. The notification is still there but now offers **Show** and **Stop**. | ☐ PASS ☐ FAIL |
-| O24b | **[PENDING LEAD]** While she's hidden (O24), look at the notification shade and Quick Settings' **active apps** list. Then tap **Stop** in the notification and look again. | As built in #56: **Hide keeps the service running** (the notification stays, so you can **Show** her again), and only **Stop** ends it (the notification and the active-apps entry go away). This conflicts with STORE.md §1.4 ("the service stops when the user hides Maya"); the Lead will decide which is right. Record what you see; PASS if it matches the #56 behaviour. | ☐ PASS ☐ FAIL |
+| O24 | Double-tap her and tap **Hide**. | She disappears. The notification is still there and now reads **Maya is hidden** / **Maya is hidden but still running. Tap Show to bring her back or Stop to end.**, with **Show** and **Stop**. **Show** brings her back where she was. | ☐ PASS ☐ FAIL |
+| O24b | While she's hidden (O24), look at the notification shade and Quick Settings' **active apps** list. Then tap **Stop** in the notification and look again. | Lead decision (STORE.md §1.4): **Hide keeps the service running** (the hidden notification above stays, and Companion is in active apps), and only **Stop** ends it (the notification and the active-apps entry go away). | ☐ PASS ☐ FAIL |
+| O24c | After **Stop** (O24b), open Companion from the launcher, use the chat, then press Home. Repeat after force-closing Companion from recents. | She stays **off**: Stop turned the switch off, so reopening the app does not bring her back. **Show Maya on your home screen** (Settings › Permissions) is off. | ☐ PASS ☐ FAIL |
+| O24d | Open Companion's **Settings › Permissions**. | The **Show Maya on your home screen** switch is there and works (on starts her after the explainer, off stops her), same as in onboarding. | ☐ PASS ☐ FAIL |
 | O25 | In the notification, tap **Show**. | She's back. | ☐ PASS ☐ FAIL |
-| O26 | Pull down the notification shade and look at her notification. | **"Maya is on your screen"**. It's quiet: no sound and no vibration when it first appeared. It has **Hide** and **Stop**. Tapping the body of the notification opens the chat. | ☐ PASS ☐ FAIL |
+| O26 | Pull down the notification shade and look at her notification. | **"Maya is on your home screen"**. It's quiet: no sound and no vibration when it first appeared. It has **Hide** and **Stop**. Tapping the body of the notification opens the chat. | ☐ PASS ☐ FAIL |
 | O27 | In the notification, tap **Stop**. | She disappears, the notification goes away and the Companion switch is **off**. | ☐ PASS ☐ FAIL |
 | O28 | Turn her on. Double-tap her, then **Stop Maya**. | Same as O27. | ☐ PASS ☐ FAIL |
 | O29 | Turn her on. In Companion's Permissions screen, turn **Show Maya on your home screen** **off**. Press Home. | She's gone and so is the notification. | ☐ PASS ☐ FAIL |
@@ -149,9 +148,8 @@ recording happens **only there**: only while you hold its button **and** the scr
 foreground service: `specialUse` is the overlay's only FGS type (checked statically in O67). All the text below is on
 the push-to-talk screen, not in Maya's bubble, except O60b.
 
-**[NEEDS overlay-followups]:** the overlay side that opens the screen is Actions' `feature/overlay-followups`
-(merged as #62, 9fe75d6). On a build from before that, a long-press does nothing: mark O60–O66 as **not run**, not
-FAIL. Check the build's commit in Settings › About (versionName `<base>+<sha>`).
+Needs a build from main at or after #62 (9fe75d6), which wires the long-press to this screen (check the commit in
+Settings › About, versionName `<base>+<sha>`). On an older build a long-press does nothing.
 
 Run this part on an **Android 14** phone and on an **Android 15** phone, and tick the column for each. A crash,
 nothing happening, or the mic turning on while you're **not** holding the button on the push-to-talk screen are all
@@ -160,23 +158,23 @@ nothing happening, or the mic turning on while you're **not** holding the button
 | # | What to do | What you should see | Result (A14) | Result (A15) |
 |---|---|---|---|---|
 | O59 | Turn the overlay on and open another app (for example Clock), so Companion is in the background and Maya is walking. Make sure Companion has the microphone permission (Settings › Apps › Companion › Permissions › Microphone › Allow only while using the app). | Maya is on screen; Companion isn't open in front. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
-| O60 | **[NEEDS overlay-followups]** **Long-press** Maya (hold still about half a second). | The **push-to-talk screen** opens in front, titled **Talk to Maya** with the AI label next to the title, and a big round **Hold to talk** button and **Cancel** at the bottom. The double-tap menu does **not** open. The green mic dot does **not** appear yet (nothing records until you hold the button). | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
-| O60b | **[NEEDS overlay-followups]** Only on a build where nothing handles the push-to-talk action (no push-to-talk screen; the shipped app always has it, so this is a developer build only). Long-press Maya. | Maya's own bubble says **Voice chat isn't ready yet** (this comes from the overlay, from Actions, not from Voice). No crash, no mic dot. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
-| O60c | **[NEEDS overlay-followups]** On a fresh install, turn the overlay on **without** finishing the age screen, AI notice or onboarding (if your build lets you), then long-press Maya. | The push-to-talk screen does **not** record: it opens the main app at the age screen / AI notice / onboarding instead, and closes. No mic dot. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
-| O61 | **[NEEDS overlay-followups]** On that screen, **hold** the Hold to talk button, say "remind me in 5 minutes to stretch", then **let go**. Have **Speak replies** on (Voice settings). | While you hold: the button turns red, the mic dot shows, and it says **Listening… let go when you're done.** (your words may appear as you speak). When you let go: **Thinking…**, the mic dot goes away, then Maya's reply shows **on this screen** and is **spoken**. About **3 s** after she finishes, the screen closes by itself. The message and reply are also in the chat. If it's an action, see O63d. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
-| O61b | **[NEEDS overlay-followups]** Turn **Speak replies** off and repeat O60–O61. | The reply shows on the screen but is **not** spoken. The screen still closes about 3 s later. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
-| O62 | **[NEEDS overlay-followups]** Repeat O60. Hold the button, say something, then **slide your finger off the button** before letting go. Then hold again, let go without speaking, and tap **Cancel**. | Sliding off cancels: nothing is sent (no new message in the chat, no reply, no card) and the mic dot goes away. **Cancel** closes the screen and sends nothing. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
-| O62b | **[NEEDS overlay-followups]** Repeat O60. Hold the button and start talking, and while still holding, press **Home** with your other hand (or let the screen turn off). | Leaving the screen cancels: the mic dot goes away at once and nothing is sent. Coming back shows no reply for that attempt. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
-| O62c | **[NEEDS overlay-followups]** Repeat O60, hold the button, **say nothing** for a couple of seconds, and let go. | **I didn't catch that. Hold the button and try again?** Nothing is sent. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
-| O63 | **[NEEDS overlay-followups]** In Android **Settings › Apps › Companion › Permissions › Microphone**, choose **Don't allow**. Go back to Clock, long-press Maya, and **hold** the button. | Nothing records (no mic dot). The screen says **I need the microphone to hear you. Tap Allow, then hold the button and talk.** and Android asks for the microphone. Tap **Allow**: it says **Thanks! Now hold the button and talk.** and still nothing records (granting does **not** start listening) until you hold the button again. No crash. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
-| O63b | **[NEEDS overlay-followups]** Set the microphone to **Don't allow** again, then on the push-to-talk screen hold the button and tap **Don't allow** on Android's prompt **twice** (each time holding the button again), until Android stops asking. | First refusal: the **I need the microphone…** line again. Once Android stops asking: **The microphone is off for this app. Turn it on in App info › Permissions, then come back.** and an **Open App info** button, which opens Companion's App info page. Nothing records. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
-| O63c | **[NEEDS overlay-followups]** Check it's **out of recents**: after O61, open the recent-apps view. | The push-to-talk screen is **not** listed as its own entry in recents. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
-| O63d | **[NEEDS overlay-followups]** On the push-to-talk screen, ask for something that needs approval ("remind me in 2 minutes to drink water"). | Maya's reply shows with **Open chat to see the card.** under it, and an **Open chat** button. The screen does **not** close by itself while Open chat is shown. **Open chat** opens the chat with the **Allow** card; approving happens only there. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
-| O63f | **[NEEDS overlay-followups]** On the push-to-talk screen, hold the button and say something that should trigger the crisis response (STORE.md §6.3 R10; use the phrase your safety test sheet gives), then let go. | A **crisis card** ("Support is available") with its call/text buttons appears on the screen, Maya says **nothing** aloud, and the screen does **not** close by itself while the card is up. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
-| O63e | **[NEEDS overlay-followups]** Only with a used-up free tier (see TEST_APK.md paywall steps): hold the button, say something, let go. | **You've used your free messages. Open the app to unlock more.** and an **Open chat** button. Nothing extra is sent. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
-| O64 | **[NEEDS overlay-followups]** Start something that needs approval in the chat, **don't** tap Allow, and press Home. Maya holds up her card (ASKING). **Long-press** her, then **tap** her. | The long-press does **nothing**: no push-to-talk screen, no menu, no mic dot. Tapping her opens the chat, where the card is waiting. Approving still happens only in the app. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
-| O65 | **[NEEDS overlay-followups]** Long-press her, and as the push-to-talk screen opens, press Home straight away. Lock and unlock the phone, then long-press again. | No mic dot after you leave the screen. The second long-press opens the screen as in O60. No crash. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
-| O66 | **[NEEDS overlay-followups]** Repeat O60–O61 five times in a row, quickly. | Same as O60–O61 every time: no "Companion keeps stopping", no stuck mic dot, and no second Maya or second push-to-talk screen. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
+| O60 | **Long-press** Maya (hold still about half a second). | The **push-to-talk screen** opens in front, titled **Talk to Maya** with the AI label next to the title, and a big round **Hold to talk** button and **Cancel** at the bottom. The double-tap menu does **not** open. The green mic dot does **not** appear yet (nothing records until you hold the button). | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
+| O60b | Only on a build where nothing handles the push-to-talk action (no push-to-talk screen; the shipped app always has it, so this is a developer build only). Long-press Maya. | Maya's own bubble says **Voice chat isn't ready yet** (this comes from the overlay, from Actions, not from Voice). No crash, no mic dot. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
+| O60c | On a fresh install, turn the overlay on **without** finishing the age screen, AI notice or onboarding (if your build lets you), then long-press Maya. | The push-to-talk screen does **not** record: it opens the main app at the age screen / AI notice / onboarding instead, and closes. No mic dot. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
+| O61 | On that screen, **hold** the Hold to talk button, say "remind me in 5 minutes to stretch", then **let go**. Have **Speak replies** on (Voice settings). | While you hold: the button turns red, the mic dot shows, and it says **Listening… let go when you're done.** (your words may appear as you speak). When you let go: **Thinking…**, the mic dot goes away, then Maya's reply shows **on this screen** and is **spoken**. About **3 s** after she finishes, the screen closes by itself. The message and reply are also in the chat. If it's an action, see O63d. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
+| O61b | Turn **Speak replies** off and repeat O60–O61. | The reply shows on the screen but is **not** spoken. The screen still closes about 3 s later. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
+| O62 | Repeat O60. Hold the button, say something, then **slide your finger off the button** before letting go. Then hold again, let go without speaking, and tap **Cancel**. | Sliding off cancels: nothing is sent (no new message in the chat, no reply, no card) and the mic dot goes away. **Cancel** closes the screen and sends nothing. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
+| O62b | Repeat O60. Hold the button and start talking, and while still holding, press **Home** with your other hand (or let the screen turn off). | Leaving the screen cancels: the mic dot goes away at once and nothing is sent. Coming back shows no reply for that attempt. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
+| O62c | Repeat O60, hold the button, **say nothing** for a couple of seconds, and let go. | **I didn't catch that. Hold the button and try again?** Nothing is sent. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
+| O63 | In Android **Settings › Apps › Companion › Permissions › Microphone**, choose **Don't allow**. Go back to Clock, long-press Maya, and **hold** the button. | Nothing records (no mic dot). The screen says **I need the microphone to hear you. Tap Allow, then hold the button and talk.** and Android asks for the microphone. Tap **Allow**: it says **Thanks! Now hold the button and talk.** and still nothing records (granting does **not** start listening) until you hold the button again. No crash. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
+| O63b | Set the microphone to **Don't allow** again, then on the push-to-talk screen hold the button and tap **Don't allow** on Android's prompt **twice** (each time holding the button again), until Android stops asking. | First refusal: the **I need the microphone…** line again. Once Android stops asking: **The microphone is off for this app. Turn it on in App info › Permissions, then come back.** and an **Open App info** button, which opens Companion's App info page. Nothing records. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
+| O63c | Check it's **out of recents**: after O61, open the recent-apps view. | The push-to-talk screen is **not** listed as its own entry in recents. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
+| O63d | On the push-to-talk screen, ask for something that needs approval ("remind me in 2 minutes to drink water"). | Maya's reply shows with **Open chat to see the card.** under it, and an **Open chat** button. The screen does **not** close by itself while Open chat is shown. **Open chat** opens the chat with the **Allow** card; approving happens only there. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
+| O63f | On the push-to-talk screen, hold the button and say something that should trigger the crisis response (STORE.md §6.3 R10; use the phrase your safety test sheet gives), then let go. | A **crisis card** ("Support is available") with its call/text buttons appears on the screen, Maya says **nothing** aloud, and the screen does **not** close by itself while the card is up. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
+| O63e | Only with a used-up free tier (see TEST_APK.md paywall steps): hold the button, say something, let go. | **You've used your free messages. Open the app to unlock more.** and an **Open chat** button. Nothing extra is sent. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
+| O64 | Start something that needs approval in the chat, **don't** tap Allow, and press Home. Maya holds up her card (ASKING). **Long-press** her, then **tap** her. | The long-press does **nothing**: no push-to-talk screen, no menu, no mic dot. Tapping her opens the chat, where the card is waiting. Approving still happens only in the app. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
+| O65 | Long-press her, and as the push-to-talk screen opens, press Home straight away. Lock and unlock the phone, then long-press again. | No mic dot after you leave the screen. The second long-press opens the screen as in O60. No crash. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
+| O66 | Repeat O60–O61 five times in a row, quickly. | Same as O60–O61 every time: no "Companion keeps stopping", no stuck mic dot, and no second Maya or second push-to-talk screen. | ☐ PASS ☐ FAIL | ☐ PASS ☐ FAIL |
 
 **Static check (no phone needed):**
 
@@ -189,6 +187,32 @@ nothing happening, or the mic turning on while you're **not** holding the button
 `adb shell dumpsys activity activities | grep -i resumed`).
 
 ---
+
+## Part 11. Overlay follow-ups (#62): notes, Reminders & Notes, release flavor
+
+| # | What to do | What you should see | Result |
+|---|---|---|---|
+| O68 | In the chat, say "save a note: buy milk", tap **Allow**. Then say "delete my buy milk note". | Deleting shows an **Allow** card. Tap **Allow**: the note is gone. | ☐ PASS ☐ FAIL |
+| O69 | Save two more notes and ask to delete each one. If the card offers "don't ask again" or auto-approve for other actions, look for it on the delete card. | **delete_note needs Allow every time**: every delete shows a fresh card, and there's no way to turn on auto-approve for it. | ☐ PASS ☐ FAIL |
+| O70 | Open **Settings › Reminders & Notes** (subtitle "See, cancel or delete what Maya saved for you"). | The **Reminders & Notes** screen lists **Upcoming reminders** and your notes. With no reminders it says **No reminders set. Ask me to remind you about something.** | ☐ PASS ☐ FAIL |
+| O71 | On that screen, cancel a reminder and delete a note. | Each one asks for **Allow** first (same card as in chat). After Allow, it disappears from the list; after Not now, it stays. | ☐ PASS ☐ FAIL |
+| O72 | (Static, no phone.) `./gradlew :app:tasks --all \| grep -i assemble.*Release` | Only **playRelease** exists (`assemblePlayRelease`); there is no directRelease. Debug builds still have both `playDebug` and `directDebug`; the tester APK is **app-play-debug.apk**. | ☐ PASS ☐ FAIL |
+
+## Part 12. Missing apps: Play Store offer (`get_app`, #71)
+
+Nothing is ever installed by Companion: Allow only opens a store page, and you install it yourself.
+
+| # | What to do | What you should see | Result |
+|---|---|---|---|
+| O73 | Make sure **Spotify** is **not** installed. In the chat say "open Spotify". | A card: **I need Spotify for that. Open its Play Store page? Tap Allow.** (Allow / Not now; Maya holds up her card). Nothing opens yet. | ☐ PASS ☐ FAIL |
+| O74 | Tap **Allow**. | The **Play Store app** opens on Spotify's page. Maya says something like "Here's Spotify in the Play Store. Once it's installed, I'll offer to finish what you asked." Nothing installs by itself. | ☐ PASS ☐ FAIL |
+| O75 | On a phone or emulator image **without the Play Store app** (or with it disabled in Settings › Apps), repeat O73–O74. | The **browser** opens `play.google.com/store/apps/details?id=com.spotify.music` instead. No crash. | ☐ PASS ☐ FAIL |
+| O76 | Ask to open an app that isn't in Companion's list and isn't installed (for example "open Duolingo"). | A get_app card for it. Allow opens a **Play Store search** for the name (or the web search page if there's no Play Store), not a details page. | ☐ PASS ☐ FAIL |
+| O77 | With no clock app that can set alarms (disable Clock in Settings › Apps), say "set an alarm for 7 am". | Maya says she couldn't find a clock app and offers **Clock** with a get_app card. Allow opens Clock's Play Store page. | ☐ PASS ☐ FAIL |
+| O78 | Do O73–O74, **install Spotify**, then come back to Companion's chat within **30 minutes**. | A **new** card: **Spotify is installed now.** followed by the normal question for opening Spotify, with Allow / Not now. Spotify opens only after you tap Allow. | ☐ PASS ☐ FAIL |
+| O79 | Repeat O78 but wait **more than 30 minutes** before going back to the chat (or change the phone's clock forward). | **No** offer appears. | ☐ PASS ☐ FAIL |
+| O80 | Repeat O78 and tap **Not now** on the "is installed now" card. Leave the chat and come back. | The offer does **not** come back: Not now cleared the saved request. | ☐ PASS ☐ FAIL |
+| O81 | **[KNOWN]** Do O73–O74, install the app, then go back to the **home screen with Maya on the overlay** without opening the chat. | Nothing is offered yet; the offer appears only when Companion's own screen (chat or main app) comes back to the front. Record what you see. | ☐ PASS ☐ FAIL |
 
 ## Play `specialUse` evidence (for the Store team and the Lead)
 
@@ -207,7 +231,7 @@ declaration text are in `docs/PLAY_SUBMISSION.md` §1.3 and §1.6.
 4. **The service starts only now**, from that tap. Maya appears, and the status bar shows her notification icon (O8).
 5. **The overlay is visibly in use.** Press Home, open another app (for example Clock). Maya walks along the bottom
    over it. Drag her to a new spot and she snaps to the edge (O14–O16). Tap her and the chat opens (O21).
-6. **It's user-perceptible.** Pull down the shade: **"Maya is on your screen"** with **Hide** and **Stop** (O26).
+6. **It's user-perceptible.** Pull down the shade: **"Maya is on your home screen"** with **Hide** and **Stop** (O26).
 7. **How to stop it.** Tap **Stop** in the notification. Maya and the notification are gone (O27). Then show at least
    one other way: double-tap › **Stop Maya** (O28) or drag to **✕** (O20). Optionally, the in-app switch off (O29).
 8. *(Optional caption.)* "She doesn't start after a restart, and pauses while the screen is off."
@@ -253,25 +277,25 @@ Replace `PKG` with the app id (today `com.kokannadian.companion`).
 
 ## Open questions
 
-Settled by #56 (removed from this list):
-- **Names** (was question 1): the switch is **Show Maya on your home screen** (onboarding page and Permissions
-  screen), and the notification has **Hide/Show** and **Stop**. Steps above use these names.
-- **After a restart** (was question 2): she never starts at boot (no BOOT_COMPLETED receiver, START_NOT_STICKY).
-  Opening the app with the switch still on brings her back (`OverlayController.onAppOpened()`). O36–O37 are now a strict
-  PASS/FAIL: not back before the app is opened, back after.
-- **Push-to-talk** (was question 4): in scope. Lead's latest design: a long-press opens the app's push-to-talk
-  screen, the overlay never opens the mic, and there's no microphone FGS type (Part 10, O67).
-- **Push-to-talk screen text** (was the last open question): copied from Voice's #55 into Part 10.
+Settled (removed from this list):
+- **Names** (#56): the switch is **Show Maya on your home screen** (onboarding page and Settings › Permissions), and
+  the notification has **Hide/Show** and **Stop**. Steps above use these names.
+- **After a restart** (#56): she never starts at boot (no BOOT_COMPLETED receiver, START_NOT_STICKY). Opening the app
+  with the switch still on brings her back (`OverlayController.onAppOpened()`); after **Stop** the switch is off, so she
+  stays off (O24c). O36–O37 are a strict PASS/FAIL.
+- **Push-to-talk** (#55/#62): a long-press opens the app's push-to-talk screen, the overlay never opens the mic, and
+  there's no microphone FGS type (Part 10, O67). The screen text is copied from #55.
+- **Hide vs Stop** (Lead decision, STORE.md §1.4 updated): Hide keeps the service and says so in the notification
+  (#62); only Stop ends it (O24, O24b).
+- **Part 10 build:** `feature/overlay-followups` merged as #62, so Part 10 runs on any build from main at or after
+  9fe75d6.
 
 Still open:
-1. **Hide vs Stop [PENDING LEAD] (O24b).** #56 keeps the service running while she's hidden (so **Show** works), and
-   only **Stop** ends it. STORE.md §1.4 says the service stops when she's hidden. One of them needs to change, and
-   the Play declaration video should match.
-2. **Banking and other secure screens (O48).** Android only hides app overlays on its own sensitive screens and in
-   apps that ask for it. #56 doesn't hide her anywhere else. Should it? This is still an observation, not a
+1. **Banking and other secure screens (O48).** Android only hides app overlays on its own sensitive screens and in
+   apps that ask for it. The overlay doesn't hide her anywhere else. Should it? This is still an observation, not a
    requirement.
-3. **Notifications refused (O6).** If the user refuses notifications, she can still run with no visible notification
-   (double-tap › Stop, drag to ✕ and the switch are still stop paths). #56 doesn't say whether that's intended.
-   Please confirm the Play reviewer is OK with it, or block the overlay until notifications are on.
-4. **Part 10 build check [NEEDS overlay-followups].** `feature/overlay-followups` merged as #62 (9fe75d6), so Part 10
-   runs on main builds at or after it. Please make sure the test APK Ko gets is from 9fe75d6 or later.
+2. **Notifications refused (O6).** If the user refuses notifications, she can still run with no visible notification
+   (double-tap › Stop, drag to ✕ and the switch are still stop paths). Please confirm the Play reviewer is OK with it,
+   or block the overlay until notifications are on.
+3. **get_app resume from the overlay (O81) [KNOWN].** The "is installed now" offer appears only when Companion's own
+   screen comes back to the front, not when the user returns to the home screen with Maya. Is that the intended v1?
