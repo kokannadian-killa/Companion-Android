@@ -1,6 +1,6 @@
 # Play Data safety form: answers
 
-Status: **DRAFT**, 2026-10-29. First based on `main` @ `e75ca0b`; audio row updated for `a40f76c` (PR #26); **re-checked against `main` @ `5ded447` (PR #21 `:actions`) and the rebuilt merged release manifest** (see PRIVACY.md Part A, A.6). **Result of the re-check: no answer changes from "not collected" to "collected".** The new data stays on the device. **Post-merge re-check, `main` @ `b75c47b` (PR #37 `f81fc0f`, PR #40 `c81c9b4`):** §3b and §5b now describe what `main` does; the `[PENDING #37]`/`[PENDING #40]` labels are removed. No form answer changes. Corrected: saved reports **are** auto-deleted on the phone after 90 days, and downloads send a generic User-Agent (`CompanionApp/<version>`), not the device model.
+Status: **DRAFT**, 2026-10-29. First based on `main` @ `e75ca0b`; audio row updated for `a40f76c` (PR #26); **re-checked against `main` @ `5ded447` (PR #21 `:actions`) and the rebuilt merged release manifest** (see PRIVACY.md Part A, A.6). **Result of the re-check: no answer changes from "not collected" to "collected".** The new data stays on the device. **Post-merge re-check, `main` @ `b75c47b` (PR #37 `f81fc0f`, PR #40 `c81c9b4`):** §3b and §5b now describe what `main` does; the `[PENDING #37]`/`[PENDING #40]` labels are removed. No form answer changes. Corrected: saved reports **are** auto-deleted on the phone after 90 days, and downloads send a generic User-Agent (`CompanionApp/<version>`), not the device model. **Re-check at `dd752be` (PR #43 `b8eefea`, onboarding permissions):** reminders, notes, alarms, timers, calendar and open-app are reachable from the chat (typed commands through `IntentParser`, each after Allow), and `POST_NOTIFICATIONS` / exact-alarm access are now actually requested. All of it stays on the device, so **no form answer changes** (§5a, §7 item 8).
 
 Sources:
 - [Provide information for Google Play's Data safety section (answer/10787469)](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en) ("DS help" below)
@@ -139,6 +139,8 @@ Per DS help, *"You do not need to declare collection or sharing unless data is a
 - `RECEIVE_BOOT_COMPLETED`: re-arms local reminders after a reboot.
 - `SET_ALARM`: hand-off to the clock app.
 
+**Update (`dd752be`):** since PR #43 the first two are actually requested (onboarding, the chat card, `PermissionsActivity`; PRIVACY.md A.6), and the tools are reachable from the chat. That changes nothing here: requesting a permission doesn't transmit anything.
+
 So **no Data safety change**. They still have to be justified under Play's permissions policy, and the privacy policy §5 now explains each one.
 
 ## 5c. Permissions added by the overlay PR ("Floating Maya overlay (opt-in) + voice hook")
@@ -167,4 +169,4 @@ No microphone or camera FGS type: the overlay itself records nothing (push-to-ta
 5. **IP and generic User-Agent at the download hosts** (Hugging Face for the model and voices, GitHub for CMUdict, PR #37): not declared (§5, §5b).
 6. `RECORD_AUDIO` and `INTERNET` were declared but unused when this list was written. **Update (`b75c47b`):** `INTERNET` is now used by the optional Piper voice downloads (PR #37). `RECORD_AUDIO` is used too: PR #34 wired the chat Mic button, which requests it on first tap (PRIVACY.md A.3). Both permissions are now used, so the permissions-policy concern is resolved.
 7. **On-device hand-offs** (clock, calendar, Play Store): treated as user-initiated, not sharing (§3a).
-8. **Unused permissions, PR #21:** `POST_NOTIFICATIONS` and `SCHEDULE_EXACT_ALARM` are declared, but nothing requests them yet (`StubPermissionRequester`). Wire them up before production (PRIVACY.md Part C, fix 4).
+8. **Resolved (PR #43, `b8eefea`):** `POST_NOTIFICATIONS` and `SCHEDULE_EXACT_ALARM` used to be declared but never requested. `ActivityPermissionRequester` now requests both (PRIVACY.md A.6, Part C item 4).
