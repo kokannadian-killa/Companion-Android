@@ -26,8 +26,15 @@ class AlarmReminderScheduler(
     private val app = context.applicationContext
     private val alarmManager = app.getSystemService(AlarmManager::class.java)
 
-    private fun canScheduleExact(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
+    private fun canScheduleExact(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+            try {
+                alarmManager.canScheduleExactAlarms()
+            } catch (_: RuntimeException) {
+                false
+            }
 
+    /** Throws if AlarmManager refuses (e.g. the per-app alarm limit): [ReminderEngine.add] then rolls the reminder back. */
     override fun schedule(
         reminder: Reminder,
         atMillis: Long,

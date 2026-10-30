@@ -103,6 +103,6 @@ class OpenAppTool(
             LaunchOutcome.LAUNCHED ->
                 Results.success("Opening $label.", JSONObject().put("app_name", label).put("package", packageName))
             LaunchOutcome.NO_HANDLER -> Results.error("unavailable", "$label can't be opened from here.")
-            LaunchOutcome.FAILED -> Results.error("internal", "$label didn't open.")
+            LaunchOutcome.FAILED -> Results.error("internal", "$label didn't open. Try opening it from your home screen.")
         }
 }

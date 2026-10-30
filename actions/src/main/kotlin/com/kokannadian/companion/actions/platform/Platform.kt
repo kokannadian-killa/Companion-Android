@@ -16,6 +16,12 @@ interface DevicePermissions {
 
     /** AlarmManager.canScheduleExactAlarms() (always true below API 31). */
     fun canScheduleExactAlarms(): Boolean
+
+    /**
+     * The "Reminders" notification channel isn't blocked in Settings (channels exist from API 26, so this applies at every
+     * supported level). A channel that hasn't been created yet counts as enabled: it is created at high importance.
+     */
+    fun reminderChannelEnabled(): Boolean = true
 }
 
 /**

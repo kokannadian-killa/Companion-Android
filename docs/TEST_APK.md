@@ -207,6 +207,25 @@ if one is blocked, Maya should leave you a "Tap to open" notification instead of
 | 64 | Type **remind me in 10 minutes to drink water**, tap **Allow**. | It's set straight away with the same "may be up to about an hour late" note; you aren't asked about Alarms & reminders again. | ☐ PASS ☐ FAIL |
 | 65 | Turn **Alarms & reminders** back **on** (step 12), then set one more 2-minute reminder. | Set with no "late" note, and it arrives on time. | ☐ PASS ☐ FAIL |
 
+## E. When she can't do it: denied permissions and missing apps
+
+Any Android version (8 to 15). About 15 minutes. Each step checks that Maya explains what didn't happen in plain words,
+never crashes, and never says something worked when it didn't. Steps 66–68 need **Android 13 or newer**; on older
+phones write **skipped (Android 12 or older)**. Full table of expected messages: docs/TOOL-DENIALS.md.
+
+| # | What to do | What you should see | Result |
+|---|---|---|---|
+| 66 | Android 13+: **Settings → Apps → Companion → Notifications** off (or **Permissions → Notifications → Don't allow**). In the chat type **remind me in 5 minutes to stretch** and tap **Allow**. | She asks for notification permission (a system dialog, or a card that takes you to Settings). Tap **Don't allow** / back out. Then type **what are my reminders?**: "stretch" is **not** listed. | ☐ PASS ☐ FAIL ☐ skipped |
+| 67 | Android 13+: Turn notifications back **on**. Type **remind me in 5 minutes to stretch**. When the **Allow** card shows, **don't tap it yet**: pull down the shade, open Settings, turn Companion's notifications **off**, come back and tap **Allow**. | She says she needs notifications (asks for the permission or offers the setting) instead of saying it's set. Turn them back on and ask again: the reminder is set, and **what are my reminders?** lists it **once**. | ☐ PASS ☐ FAIL ☐ skipped |
+| 68 | Android 13+: Deny the notification permission twice in a row (tap **Don't allow** each time), then ask for a reminder a third time. | No crash. The system dialog no longer appears; instead she takes you (or offers to take you) to Companion's notification settings. Turn them back on afterwards. | ☐ PASS ☐ FAIL ☐ skipped |
+| 69 | Any version: **Settings → Apps → Companion → Notifications**, leave notifications on but turn **only the Reminders** category off. Ask **remind me in 5 minutes to stretch**, **Allow**. | She says reminder notifications are turned off in Settings and to turn on Reminders. **what are my reminders?** doesn't list it. Turn Reminders back on. | ☐ PASS ☐ FAIL |
+| 70 | Any version: with notifications **off** and Alarms & reminders **off** (Android 12+), type **what are my reminders?**, then **cancel the** (any) **reminder**, then **make a note: test**, **what notes do I have?**, **delete the test note**. | All of these work normally: none of them needs notifications or alarms. | ☐ PASS ☐ FAIL |
+| 71 | Disable the Clock app (**Settings → Apps → Clock → Disable**; if it can't be disabled, write **skipped**). Type **set an alarm for 7am** and **set a timer for 1 minute**, **Allow** each. | For each she says she couldn't find a clock app and offers to get one from the Play Store. She does **not** say the alarm or timer was set. Re-enable Clock. | ☐ PASS ☐ FAIL ☐ skipped |
+| 72 | Disable the Calendar app the same way (or write **skipped**). Type **add dentist to my calendar tomorrow at 3pm**, **Allow**. | She says she couldn't find a calendar app and offers the Play Store. Nothing was added. Re-enable Calendar. | ☐ PASS ☐ FAIL ☐ skipped |
+| 73 | With Calendar enabled, check **Settings → Apps → Companion → Permissions**: there is **no** Calendar permission. Do step 72 again. | The calendar opens with the event filled in; she never asks for a calendar permission. | ☐ PASS ☐ FAIL |
+| 74 | Type **open** + an app you don't have (for example **open Duolingo**). | She says it isn't installed and offers its Play Store page. No crash. | ☐ PASS ☐ FAIL |
+| 75 | Android 14/15: on a fresh install (or after turning **Alarms & reminders** off), ask for a reminder, tap **Allow**, then **Not now** on the Alarms & reminders question. Type **what are my reminders?** | It's listed **once**, with the "may be up to about an hour late" note when it was set; it still arrives (within an hour). | ☐ PASS ☐ FAIL |
+
 ## How to send results back
 
 1. Copy this list, fill in PASS or FAIL for every number you did, and write **skipped** for any you didn't:

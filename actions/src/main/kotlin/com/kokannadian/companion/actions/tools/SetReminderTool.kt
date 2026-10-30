@@ -179,6 +179,13 @@ class SetReminderTool(
                 "Notifications are turned off for this app in Settings, so I can't show reminders.",
             )
         }
+        if (!permissions.reminderChannelEnabled()) {
+            return Results.error(
+                "notifications_disabled",
+                "Reminder notifications are turned off for this app in Settings, so I can't show reminders. " +
+                    "Turn on the Reminders notifications and ask me again.",
+            )
+        }
         if (permissions.sdkInt >= AndroidPermissionNames.API_S && !permissions.canScheduleExactAlarms() && !exactPrompt.alreadyAsked()) {
             exactPrompt.markAsked()
             return Results.needsPermission(
@@ -200,7 +207,8 @@ class SetReminderTool(
                 withContext(io) { engine.add(reminder) }
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
-                return Results.error("internal", "Something went wrong saving that reminder.", e.message)
+                // engine.add is all-or-nothing: nothing was saved or scheduled.
+                return Results.error("internal", "I couldn't schedule that reminder, so I didn't save it. Please try again.", e.message)
             }
         val whenText = ReminderTime.describe(args.triggerAt, now, clock.zone)
         val msg =
