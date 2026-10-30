@@ -72,7 +72,7 @@ Still open, **not blocking a test APK** (needed before a public release):
 
 | Work | Owner | State | Head | Conflicts with `main` | What it changes for users | Steps it unblocks |
 |---|---|---|---|---|---|---|
-| [#196](https://github.com/kokannadian-killa/Companion-Android/pull/196) `feature/ai-written-label` (EU-AI-OUTPUT-MARKING-SPEC E1) | Actions, with Persona's EN copy | open | `527698f` | none at `b4d52ef` (`git merge-tree`) | Model-written reminders and notes get an AI-written label in **Settings › Reminders & Notes** and on their notification | None is PENDING; QA adds steps next to 24 and 54 when it lands |
+| [#196](https://github.com/kokannadian-killa/Companion-Android/pull/196) `feature/ai-written-label` (EU-AI-OUTPUT-MARKING-SPEC E1) | Actions, with Persona's EN copy | open | `527698f` | none at `adb6ae3` (`git merge-tree`) | Reminders and notes made from the chat get a **Written by Maya (AI)** label in **Settings › Reminders & Notes**, and a reminder's notification gets **Maya · AI companion**; no setting | TEST_APK 24a–24d and 54a, marked **PENDING #196** (`feature/qa-steps-196`, to merge after #196) |
 
 ## 4. Building the candidate
 
