@@ -1,11 +1,14 @@
 [NEEDS NATIVE REVIEW]
 
+Ton : vouvoiement (« vous ») pour les textes de la boutique, juridiques et de soutien ; tutoiement (« tu ») dans l'application.
+
 # Fiche Google Play : français (Canada)
 
 <!-- Maintainer note (English): French (Canada, fr-CA) translation of the short and full descriptions in docs/LISTING.md
-     §1.3 and §1.4 (main @ 53d4172). Translation by the docs agent, not a native speaker: needs native review before
-     upload. The same release gate applies (LISTING.md §1.0): the copy describes v1 as planned, and rows marked
-     "Planned" in LISTING.md §1.1 must work in the uploaded build, or the matching bullet must go, in both languages.
+     §1.3 and §1.4, mirrored from the 2026-10-30 rewrite (main @ 3ed82d6) that claims only what the build does.
+     Translation by the docs agent, not a native speaker: needs native review before upload. Unbuilt features are
+     in LISTING.md §1.4a ("Coming soon") and in "Bientôt disponible" below; add one back in both languages only
+     when it works in the uploaded build.
      Counts are checked with the script in "Comptage" below; re-run it after any edit. -->
 
 Statut : **brouillon**, rien n'a été saisi dans la Play Console. Source : `docs/LISTING.md` §1.3 et §1.4. Variante : français canadien (fr-CA) : « clavarder », « courriel », « cellulaire ».
@@ -27,60 +30,71 @@ Page en français, citée telle quelle : « Le nombre maximal de caractères s'a
 ## Description courte (limite 80)
 
 ```
-Quatre compagnons IA qui clavardent et gèrent vos rappels, sur votre cellulaire.
+Choisissez un de quatre compagnons animés qui gèrent rappels, alarmes et notes.
 ```
 
-Variante plus courte, si Ko préfère garder « choisir » : `Choisissez parmi quatre compagnons IA pour clavarder et gérer vos rappels.`
+Variante : `Quatre compagnons animés pour régler vos rappels, alarmes, minuteries et notes.`
 
 ## Description complète (limite 4 000)
 
 ```
-Voici {{app_name}} : choisissez parmi quatre compagnons IA, deux femmes et deux hommes, tous des adultes dans la vingtaine ou la trentaine. Chacun a de petites cornes, un sourire chaleureux et une pointe d'espièglerie. Votre compagnon clavarde avec vous, vous tient compagnie et vous aide avec les petites choses de votre journée, directement sur votre cellulaire.
+Voici {{app_name}} : choisissez parmi quatre compagnons qui vivent sur votre cellulaire et vous aident avec les petites choses de la journée. Vous pouvez changer de compagnon en tout temps.
 
 CONFIDENTIALITÉ DÈS LA CONCEPTION
-• Les réponses viennent d'un modèle d'IA qui fonctionne sur votre appareil. Vos conversations ne sont pas envoyées à un serveur pour obtenir des réponses.
 • Aucun compte, aucune connexion, aucune publicité, aucune analytique et aucun pistage.
-• L'historique des conversations reste sur votre cellulaire, et vous pouvez l'effacer en tout temps.
-• Après un téléchargement unique du modèle (environ 1,1 Go; Wi-Fi recommandé), le clavardage fonctionne hors ligne.
-
-UN COMPAGNON AMICAL
-• Choisissez le compagnon qui vous convient. Vous pourrez en changer plus tard.
-• Parlez de votre journée, réfléchissez à voix haute ou dites simplement bonjour.
-• Chaleureux, enjoué et un brin taquin, mais toujours bienveillant.
-• Chaque personnage animé réagit pendant que vous parlez : il vous salue, réfléchit et célèbre quand vous terminez quelque chose.
-• Votre compagnon se souvient de la conversation quand vous revenez.
-• Un thème clair et un thème sombre, assortis à votre cellulaire.
+• Les rappels et les notes sont enregistrés seulement sur votre cellulaire.
+• Les conversations restent sur votre cellulaire et sont effacées quand vous fermez l'application.
+• Fonctionne sans connexion Internet. Internet sert seulement si vous choisissez de télécharger une voix facultative.
 
 DE L'AIDE POUR LES PETITES CHOSES
-Demandez simplement, dans vos propres mots :
-• Rappels : « rappelle-moi d'appeler maman à 18 h »
+Demandez-le dans la conversation, par exemple « rappelle-moi d'appeler maman à 18 h » :
+• Rappels
 • Alarmes et minuteries
 • Événements d'agenda, ouverts dans votre application d'agenda pour que vous les enregistriez
 • Notes rapides, gardées sur votre appareil
 • Ouverture de vos applications par leur nom
-Votre compagnon vous dit clairement ce qu'il a fait, et vous demande d'abord quand quelque chose nécessite votre confirmation.
+Avant de modifier quoi que ce soit, votre compagnon vous montre exactement ce qu'il va faire et attend que vous touchiez Allow (Autoriser).
 
-LA VOIX, QUAND VOUS LE VOULEZ
-• Maintenez le bouton de parole enfoncé pour parler. Le micro n'est utilisé que pendant que vous le maintenez.
+UN COMPAGNON AMICAL
+• Votre compagnon animé réagit au fil de la conversation : il vous salue, réfléchit et célèbre quand une tâche est terminée.
+• Facultatif : gardez votre compagnon sur votre écran d'accueil. Touchez-le pour clavarder, et masquez-le ou arrêtez-le en tout temps à partir de sa notification.
+• Un thème clair et un thème sombre, assortis à votre cellulaire.
+
+LA VOIX
+• Touchez Mic pour parler, puis Done pour envoyer. Le micro n'est actif que pendant l'écoute.
+• Sur votre écran d'accueil, appuyez longuement sur votre compagnon, puis maintenez le bouton de parole enfoncé pendant que vous parlez.
 • La parole est reconnue sur votre appareil lorsque votre cellulaire le permet.
-• Les réponses peuvent être lues à voix haute avec les voix de synthèse vocale de votre cellulaire.
+• Les réponses sont lues à voix haute avec la synthèse vocale de votre cellulaire ou une voix facultative à télécharger. Vous pouvez désactiver cette option.
 
 SÉCURITAIRE ET HONNÊTE
-• Votre compagnon est une IA, pas une personne. L'application le dit quand vous commencez à clavarder et vous le rappelle régulièrement.
-• Toutes les réponses sont générées par l'IA. Elles peuvent parfois être fausses ou étranges; ne vous y fiez donc pas pour des décisions médicales, juridiques, financières ou d'urgence. Ce n'est pas une application de thérapie ni de santé mentale.
-• Le contenu reste de niveau PG-13. Les demandes explicites sont poliment refusées.
-• Si une réponse vous semble inappropriée, appuyez longuement dessus et choisissez « Report this reply » (Signaler cette réponse). Les signalements sont enregistrés sur votre appareil, et c'est vous qui décidez de nous en envoyer un par courriel.
+• Votre compagnon n'est pas une personne. L'application le dit quand vous commencez à clavarder et vous le rappelle régulièrement.
+• Ce n'est pas une application de thérapie ou de santé mentale.
+• Les demandes explicites sont poliment refusées.
+• Si une réponse vous semble inappropriée, appuyez longuement dessus et choisissez « Report this reply » (Signaler cette réponse). Les signalements sont enregistrés sur votre appareil, et c'est vous qui décidez si vous nous en envoyez un par courriel.
 • Si vous mentionnez le suicide ou l'automutilation, l'application met la conversation en pause et affiche des lignes de crise que vous pouvez appeler ou texter, comme le 988 aux États-Unis et le 9-8-8 au Canada.
 • Pour les 18 ans et plus. Les robots conversationnels de compagnie peuvent ne pas convenir à certains mineurs.
 
 DES AUTORISATIONS SEULEMENT AU BESOIN
 • Notifications et alarmes : pour que les rappels arrivent à l'heure.
-• Micro : seulement pour parler à votre compagnon.
-• Internet : seulement pour télécharger le modèle d'IA quand vous le demandez.
-Vous pouvez refuser chacune de ces autorisations et continuer à clavarder par écrit.
+• Micro : seulement quand vous parlez à votre compagnon.
+• Affichage par-dessus d'autres applications : seulement si vous activez le compagnon sur l'écran d'accueil.
+• Internet : seulement pour télécharger des voix facultatives quand vous le demandez.
+Vous pouvez refuser chacune de ces autorisations et continuer d'utiliser l'application par écrit.
 
 Des questions ou des commentaires? Écrivez-nous par courriel à {{contact_email}}. Politique de confidentialité : {{privacy_url}}.
 ```
+
+## Bientôt disponible (hors fiche)
+
+Retiré de la fiche le 2026-10-30, comme en anglais (LISTING.md §1.4a, avec les sources dans le code) : la version actuelle ne le fait pas encore. À remettre dans les deux langues seulement quand c'est dans la version téléversée.
+
+- Réponses d'un modèle d'IA sur l'appareil (« IA » dans la description courte ; « Toutes les réponses sont générées par l'IA… » ; « Parlez de votre journée… » ; « Chaleureux, enjoué et un brin taquin… »). Aujourd'hui, `EchoLlmBackend` répond « You said: … ».
+- Téléchargement unique du modèle (environ 1,1 Go) et clavardage hors ligne ; « Internet : seulement pour télécharger le modèle d'IA ».
+- « Votre compagnon se souvient de la conversation » et « L'historique… vous pouvez l'effacer en tout temps » : aucun historique n'est enregistré.
+- « Demandez simplement, dans vos propres mots » : seules les formulations reconnues par `IntentParser` fonctionnent.
+- « deux femmes et deux hommes… Chacun a de petites cornes… » et « Chaque personnage animé » : seule Maya a ses dessins.
+- « Le contenu reste de niveau PG-13 » : aucun contenu n'est encore généré.
+- **Corrigé (c'était faux) :** « Maintenez le bouton de parole enfoncé… » ; dans la conversation, c'est **Mic** puis **Done**. Le maintien du bouton existe seulement sur l'écran de parole ouvert depuis l'écran d'accueil.
 
 ## Comptage
 
@@ -93,19 +107,20 @@ for b in blocks[:2]:
     print(len(b), len(b.encode("utf-16-le")) // 2)
 ```
 
-Résultat (2026-10-30) :
+Résultat (2026-10-30, après la réécriture) :
 
 | Texte | Caractères | Limite | Marge |
 |---|---|---|---|
-| Description courte | 80 | 80 | 0 |
-| Variante courte | 74 | 80 | 6 |
-| Description complète | 3683 | 4 000 | 317 |
+| Description courte | 79 | 80 | 1 |
+| Variante | 79 | 80 | 1 |
+| Description complète | 3374 | 4 000 | 626 |
 
 Les espaces réservés comptent tels qu'écrits : `{{app_name}}` (12), `{{contact_email}}` (17), `{{privacy_url}}` (15). La longueur finale change de (nom − 12) + (courriel − 17) + (URL − 15).
 
 ## Points à vérifier
 
 - **Langue de l'application :** l'application n'est pas traduite ; seule la carte de crise existe en français (`app/src/main/res/values-fr/strings_crisis.xml`). Le libellé « Report this reply » reste donc en anglais, avec sa traduction entre parenthèses. Une fiche en français pour une interface en anglais pourrait décevoir des utilisateurs ; à décider par Ko **[UNVERIFIED: aucune règle Play trouvée à ce sujet]**.
-- **Tutoiement :** cette fiche vouvoie, alors que la carte de crise de l'application tutoie (« Si tu es en danger immédiat… »). À harmoniser lors de la révision.
-- **Fidèle à l'anglais, y compris ses écarts :** « Maintenez le bouton de parole enfoncé » traduit « Hold the talk button » ; dans la conversation, le bouton **Mic** fonctionne par toucher puis **Done** (LISTING.md §1.1). L'historique conservé, le modèle sur l'appareil et son téléchargement sont **[PLANNED v1 – not in current build]** (LISTING.md §1.1).
+- **Tutoiement :** cette fiche vouvoie, et la carte de crise de l'application tutoie (« Si tu es en danger immédiat… »), selon la note de ton en haut de page. L'exemple « rappelle-moi… » est ce que la personne dit à son compagnon, donc au « tu ».
+- **Fidèle à l'anglais :** la fiche suit la version anglaise du 2026-10-30 (LISTING.md §1.4, tableau des sources). « Mic », « Done » et « Allow » restent en anglais parce que l'application est en anglais.
+- **Publier en français ?** Voir [KO-DECISIONS.md](../KO-DECISIONS.md) C17.
 - **Âge :** « Pour les 18 ans et plus » suit l'anglais et la barrière d'âge actuelle ; Ko a choisi 13+ pour Play. [KO DECISION: audience 13+ or 18+, C1] (CONFLICT, STORE.md §6.7a).

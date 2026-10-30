@@ -15,9 +15,9 @@ Conventions (same as STORE.md / PRIVACY.md):
 
 ### 1.0 Release gate (read first)
 
-Play's metadata policy forbids misleading metadata ([answer/9898842](https://support.google.com/googleplay/android-developer/answer/9898842)). Play's preview-assets help also says the short description should "Reflect the latest state of your app" ([answer/9866151](https://support.google.com/googleplay/android-developer/answer/9866151)). The copy below describes **v1 as planned in `docs/PLAN.md`**. Today's build on `main` is still a skeleton: chat uses `EchoLlmBackend`, which replies "You said: …".
+Play's metadata policy forbids misleading metadata ([answer/9898842](https://support.google.com/googleplay/android-developer/answer/9898842)). Play's preview-assets help also says the short description should "Reflect the latest state of your app" ([answer/9866151](https://support.google.com/googleplay/android-developer/answer/9866151)). **Since 2026-10-30 the copy below describes only what the build on `main` @ `3ed82d6` does**; planned v1 features are parked in §1.4a. Chat still uses `EchoLlmBackend`, which replies "You said: …", so a store listing for today's build has no AI chat in it.
 
-**Don't publish this copy until each row marked "Planned" in §1.1 works in the build you upload. Otherwise, delete the matching bullet before you publish.**
+**Before you publish, re-check every claim in the §1.4 table against the build you upload. Add a §1.4a item back only when it works in that build.**
 
 ### 1.1 Feature status (what the copy claims vs what `main` does)
 
@@ -32,7 +32,7 @@ Play's metadata policy forbids misleading metadata ([answer/9898842](https://sup
 | Remembers the conversation when you come back | M2 ("memory survives restart") | **[PLANNED v1 – not in current build]**. Chat is in memory only. |
 | Delete chat history at any time | (PRIVACY.md §5) | **[PLANNED v1 – not in current build]**. No control exists yet. |
 | Light and dark theme | M0 | **Built.** `Theme.kt` uses `darkColorScheme` and `isSystemInDarkTheme`. |
-| Push-to-talk, on-device speech recognition where supported | M3 | **Built (PR #34, `1387265`; re-checked at `13d319c`).** Tap **Mic** in the chat, then **Done**. On-device recognition by default; online recognition is an off-by-default opt-in in Settings › Voice ([PRIVACY.md](PRIVACY.md) A.3, Part B §1). Push-to-talk from the floating overlay isn't built ([PLAY_SUBMISSION.md §1.2](PLAY_SUBMISSION.md)). |
+| Push-to-talk, on-device speech recognition where supported | M3 | **Built (PR #34, `1387265`; re-checked at `3ed82d6`).** Tap **Mic** in the chat, then **Done** (`ChatScreen.kt:291-313`); on the home screen, long-press the companion, then **Hold to talk** (`PushToTalkActivity.kt:240-272`). The copy said "hold" for the chat too; fixed 2026-10-30. On-device recognition by default; online recognition is an off-by-default opt-in in Settings › Voice ([PRIVACY.md](PRIVACY.md) A.3, Part B §1). Push-to-talk from the floating overlay isn't built ([PLAY_SUBMISSION.md §1.2](PLAY_SUBMISSION.md)). |
 | Reads replies aloud (system TTS) | M3 | **Built (PR #34; re-checked at `13d319c`).** Replies are read aloud by default (Settings › Voice › **Speak replies** turns it off), with the system TTS or an optional downloaded Piper voice (PR #37, `f81fc0f`; [PRIVACY.md](PRIVACY.md) A.7). |
 | Long-press → "Report this reply" | REPORTING.md | **Built (PR #40, `c81c9b4`; re-checked at `13d319c`).** Long-press or ⋮ on a reply › **Report this reply**; Settings › Safety & reports lists, sends and deletes saved reports ([PLAY_SUBMISSION.md §0, §3](PLAY_SUBMISSION.md)). Play's AI-generated content policy requires it. |
 | PG-13 content filter; declines explicit requests | M2 (output filter + red-team suite, CONTENT_POLICY.md) | **Partly built (re-checked at `be2f783`).** `KeywordReplySafety` (`chat/.../chat/safety/KeywordReplySafety.kt`) is a fixed keyword/regex layer, with no model and no network. `ChatController.runTurn` reviews the user's message and the draft with it before **every** assistant reply (typed messages, Allow/Not now answers, permission results, expired cards). Strongest verdict wins: Support > Refuse (minors or young-seeming content in a romantic or sexual frame, age-play) > Deflect (explicit requests, jailbreak wording, explicit words in the draft) > Allow. Replacements are fixed lines. PR #59 adds two more checks on every reply: `SelfHarmOutputFilter` (self-harm how-to or encouragement → crisis card) and `AiHonesty` (no "I'm human"). **It can't be turned off:** no setting reaches it, and the opt-in flirting switch only picks scripted lines. QA's PG-13 cases (`chat/src/test/resources/pg13/cases.tsv`) run against it. **Missing:** the real model (replies still come from `EchoLlmBackend`), so it has never filtered generated text. It's "a floor, not a moderation model" (its KDoc). |
@@ -52,77 +52,120 @@ Play's metadata policy forbids misleading metadata ([answer/9898842](https://sup
 ### 1.3 Short description (limit 80)
 
 ```
-Choose from four AI companions who chat, keep reminders and live on your phone.
+Choose one of four animated companions who set reminders, alarms and notes.
 ```
 
-**Count: 79 / 80 characters** (Python `len()`; the same in UTF-16 code units). Limit: "Short description … 80 characters" ([answer/9859152](https://support.google.com/googleplay/android-developer/answer/9859152); [answer/9866151](https://support.google.com/googleplay/android-developer/answer/9866151)).
+**Count: 75 / 80 characters** (Python `len()`; the same in UTF-16 code units). Limit: "Short description … 80 characters" ([answer/9859152](https://support.google.com/googleplay/android-developer/answer/9859152), re-read 2026-10-30; [answer/9866151](https://support.google.com/googleplay/android-developer/answer/9866151)).
 
-Changed for the four-companion roster (STORE.md §6.7). "Cute" was dropped so the copy doesn't frame the characters as young.
+**Changed 2026-10-30 (`main` @ `3ed82d6`):** the old line ("…four AI companions who chat, keep reminders and live on your phone") promised AI chat, which the build doesn't have yet (§1.4a). The new line names only what works today. "Cute" stays out so the copy doesn't frame the characters as young.
 
 ### 1.4 Full description (limit 4000)
 
+**Rewritten 2026-10-30 to claim only what the build on `main` @ `3ed82d6` does.** Unbuilt features moved to §1.4a ("Coming soon"); they are **not** in the copy, and each one goes back in only when it works in the uploaded build. Persona's chat-native work hadn't landed: `ChatSession.kt:113` still wires `EchoLlmBackend()`.
+
 ```
-Meet {{app_name}}: choose one of four AI companions, two women and two men, all grown-ups in their twenties or thirties. Each has small horns, a warm smile and a hint of mischief. Your companion chats with you, keeps you company, and helps with the small stuff in your day, all on your own phone.
+Meet {{app_name}}: choose one of four companions who live on your own phone and help with the small stuff in your day. You can switch companions any time.
 
 PRIVATE BY DESIGN
-• Replies come from an AI model that runs on your device. Your chats aren't sent to a server to get answers.
 • No account, no sign-in, no ads, no analytics and no tracking.
-• Chat history stays on your phone, and you can delete it at any time.
-• After a one-time model download (about 1.1 GB; Wi-Fi recommended), chatting works offline.
-
-A FRIENDLY COMPANION
-• Pick the companion that suits you. You can switch later.
-• Talk about your day, think out loud, or just say hi.
-• Warm, playful and a little teasing, and always kind.
-• Each animated character reacts as you talk: waving hello, thinking, celebrating when you finish something.
-• Your companion remembers the conversation when you come back.
-• A light and a dark theme to match your phone.
+• Reminders and notes are saved only on your phone.
+• Chats stay on your phone and are cleared when you close the app.
+• Works without an internet connection. The internet is only used if you choose to download an optional voice.
 
 HELP WITH LITTLE THINGS
-Just ask in your own words:
-• Reminders: "remind me to call Mom at 6pm"
+Ask in the chat, for example "remind me to call Mom at 6pm":
+• Reminders
 • Alarms and timers
 • Calendar events, opened in your calendar app for you to save
 • Quick notes, kept on your device
 • Opening your apps by name
-Your companion tells you plainly what it did, and asks first when something needs your confirmation.
+Before it changes anything, your companion shows you exactly what it will do and waits for you to tap Allow.
 
-PUSH-TO-TALK VOICE
-• Hold the talk button to speak. The microphone is only used while you hold it.
+A FRIENDLY COMPANION
+• Your animated companion reacts as you go: waving hello, thinking, and celebrating when a task is done.
+• Optional: keep your companion on your home screen. Tap to chat, and hide or stop it any time from its notification.
+• A light and a dark theme to match your phone.
+
+VOICE
+• Tap Mic to talk, then tap Done to send. The microphone is only on while it's listening.
+• On your home screen, long-press your companion and hold the talk button while you speak.
 • Speech is recognized on your device where your phone supports it.
-• Replies can be read aloud using your phone's text-to-speech voices.
+• Replies are read aloud with your phone's text-to-speech voice or an optional downloadable voice. You can turn this off.
 
 SAFE AND HONEST
-• Your companion is an AI, not a person. The app says so when you start chatting and reminds you regularly.
-• All replies are generated by AI. They can be wrong or odd sometimes, so please don't rely on them for medical, legal, financial or emergency decisions. This is not a therapy or mental-health app.
-• Content stays PG-13. Explicit requests are politely declined.
+• Your companion is not a person. The app says so when you start chatting and reminds you regularly.
+• This is not a therapy or mental-health app.
+• Explicit requests are politely declined.
 • If a reply ever seems off, long-press it and choose "Report this reply". Reports are saved on your device, and you decide whether to email one to us.
 • If you mention suicide or self-harm, the app pauses the chat and shows crisis lines you can call or text, such as 988 in the US and 9-8-8 in Canada.
 • For ages 18 and over. Companion chatbots may not be suitable for some minors.
 
 PERMISSIONS, ONLY WHEN NEEDED
 • Notifications and alarms: so reminders arrive on time.
-• Microphone: only for push-to-talk.
-• Internet: only to download the AI model when you start it.
-You can say no to any of these and still chat by typing.
+• Microphone: only when you talk to your companion.
+• Display over other apps: only if you turn on the home-screen companion.
+• Internet: only to download optional voices when you ask.
+You can say no to any of these and still use the app by typing.
 
 Questions or feedback? Contact us at {{contact_email}}. Privacy policy: {{privacy_url}}.
 ```
 
-**Count: 2749 / 4000 characters** with the placeholders as written. Limit: "Full description … 4,000 characters" ([answer/9859152](https://support.google.com/googleplay/android-developer/answer/9859152)).
+**Count: 2508 / 4000 characters** with the placeholders as written. Limit: "Full description … 4,000 characters" ([answer/9859152](https://support.google.com/googleplay/android-developer/answer/9859152), re-read 2026-10-30).
 
-The final length grows by (name length − 12) for `{{app_name}}`, plus (email − 17) and (URL − 15) for the other two placeholders. That leaves more than 1,200 characters of headroom.
+The final length grows by (name length − 12) for `{{app_name}}`, plus (email − 17) and (URL − 15) for the other two placeholders. That leaves more than 1,400 characters of headroom.
+
+**Age line:** "For ages 18 and over" matches the in-app age gate. **CONFLICT:** Ko chose 13+ for Play's target audience; see [KO-DECISIONS.md](KO-DECISIONS.md) C1 and STORE.md §6.7a. Change this line only when C1 is settled.
+
+**Where each claim comes from (checked on `main` @ `3ed82d6`):**
+
+| Copy | Code |
+|---|---|
+| Four companions, switch any time | `core/.../companion/CompanionRoster.kt` (Maya, Juno, Kai, Rowan; three names `TODO(Ko)`); picker in onboarding and Settings › Companion (`CompanionPicker`) |
+| No account, ads, analytics or tracking | PRIVACY.md Part A (no such SDKs) |
+| Reminders and notes only on the phone; chats cleared on close | PRIVACY.md Part B §1; no chat store exists (chat is in memory, `ChatSession`) |
+| Works offline; internet only for optional voices | `ModelDownloader` is never called (PRIVACY.md A.2); `voice/.../piper/VoiceDataDownloader.kt` |
+| Reminders, alarms, timers, calendar, notes, open apps, asked in the chat | `:actions` tools via `IntentParser` in `ChatController` (§1.1) |
+| Shows what it will do, waits for Allow | `CompanionTool.requiresConfirmation` default true; Allow / Not now card (`ChatScreen`) |
+| Waving, thinking, celebrating | `ChatController.kt:230` (WAVE on open), `:501` (THINKING), `:539` (CELEBRATE on `TOOL_OK`) |
+| Home-screen companion, hide or stop from its notification | `app/.../overlay/OverlayService.kt`, `OverlayCopy.kt`, `strings_overlay.xml` (Hide / Show / Stop). Depends on [KO-DECISIONS](KO-DECISIONS.md) C13 (ship the overlay); delete the bullet and the "Display over other apps" line if Ko drops it |
+| Light and dark theme | `Theme.kt` (`darkColorScheme`, `isSystemInDarkTheme`) |
+| Tap Mic, then Done | `app/.../chat/ChatScreen.kt:291-313` (`MicButton`: "Mic", "Done" while listening; `toggleMic()`; permission on first tap) |
+| Home screen: long-press, hold the talk button | `app/.../overlay/voice/PushToTalkActivity.kt:240-272` (`HoldToTalkButton`: press = listen, release = send, drag off = cancel); `PushToTalkSession.kt:286` "Hold to talk"; long-press → `OverlayService.onPushToTalk()`; activity registered in `AndroidManifest.xml:77` |
+| On-device recognition where supported | `voice/.../VoiceSettings.kt` `allowOnlineRecognition = false`; `SpeechInputPolicy.kt` |
+| Replies read aloud, optional voice, can turn off | `VoiceSettings.kt` `speakReplies = true`; Piper voices (`PiperVoiceCatalog.kt`) |
+| Not a person; notice at start and regularly | `AiDisclosure.kt` (R1 label), `AiNoticeSchedule` (R2/R3) |
+| Explicit requests declined | `chat/.../safety/KeywordReplySafety.kt` (Deflect) |
+| Report this reply | REPORTING.md; PR #40 |
+| Crisis lines 988 / 9-8-8 | `chat/.../safety/CrisisResources.kt` |
+| 18+ | `chat/.../compliance/AgeGate.kt`; `ComplianceCopy.UNDER_AGE_TITLE` (CONFLICT above) |
+| Permissions | merged manifests (SUPPORT-FAQ.md "Permissions" sources) |
+
+### 1.4a Coming soon (not in the copy)
+
+Moved out of the copy on 2026-10-30 because the build on `main` @ `3ed82d6` doesn't do them. Play's metadata policy forbids misleading metadata ([answer/9898842](https://support.google.com/googleplay/android-developer/answer/9898842)), so I removed them from the store text instead of listing them as "coming soon" there **[UNVERIFIED whether Play accepts a "coming soon" section in a description; not tried]**. Add each one back, with the old wording below, only when it works in the uploaded build.
+
+| Removed claim (old wording) | Why it's out | Code on `main` @ `3ed82d6` |
+|---|---|---|
+| "Replies come from an AI model that runs on your device"; "All replies are generated by AI…"; "Talk about your day, think out loud"; "Warm, playful and a little teasing"; "AI" in the short description | No model answers: replies are `"You said: …"` plus scripted lines | `app/.../chat/ChatSession.kt:113` `EchoLlmBackend()`; `chat/.../ChatEngine.kt:49-58`. `LocalLlmBackend` exists but only tests use it |
+| "After a one-time model download (about 1.1 GB; Wi-Fi recommended), chatting works offline"; "Internet: only to download the AI model" | The model download isn't wired | `chat/.../llm/ModelDownloader.kt` has no caller (PRIVACY.md A.2) |
+| "Your companion remembers the conversation when you come back" | No chat history is stored | No chat persistence in `chat/` or `app/` (PRIVACY.md Part B §1 [FUTURE]) |
+| "Chat history stays on your phone, and you can delete it at any time" | No delete-history control (there's nothing to delete) | PRIVACY.md Part B §6 [FUTURE] |
+| "Just ask in your own words" | Only phrasings `IntentParser` recognises work; free-form requests need model tool calling | `ChatController` → `IntentParser` (§1.1) |
+| "two women and two men… Each has small horns, a warm smile…"; "Each animated character reacts" | Only Maya has art; Juno, Kai and Rowan use Maya's sprites | `AvatarSets.BUNDLED` = `maya` only (`avatarSetFor`) |
+| "Content stays PG-13" | Nothing is generated yet, so there's no generated content to keep PG-13; the keyword filter is a floor | `KeywordReplySafety.kt` (§1.1 PG-13 row) |
+| "Hold the talk button to speak. The microphone is only used while you hold it." | **Wrong, not just unbuilt:** in the chat the Mic button is tap, then Done. Hold-to-talk exists only on the home-screen talk screen, so the copy now describes both | `ChatScreen.kt:291-313`; `PushToTalkActivity.kt:240-272` |
+
 
 ### 1.5 How the counts were made
 
-The exact strings in §1.3/§1.4 were saved to files (trailing newline stripped) and counted:
+Re-run 2026-10-30 on the rewritten copy. The exact strings in §1.3/§1.4 were saved to files (trailing newline stripped) and counted:
 
 ```python
 for f in ["short.txt", "full.txt"]:
     s = open(f, encoding="utf-8").read().rstrip("\n")
     print(f, len(s), len(s.encode("utf-16-le")) // 2)
-# short.txt 79 79
-# full.txt 2749 2749
+# short.txt 75 75
+# full.txt 2508 2508
 ```
 
 Play's exact counting method (code points vs UTF-16 units, and how "•" and line breaks count) is **[UNVERIFIED]**. All characters used here are in the Basic Multilingual Plane, so both methods give the same number. Line breaks are counted as 1 each.
@@ -139,14 +182,14 @@ Policy: [Metadata policy, answer/9898842](https://support.google.com/googleplay/
 | No emojis or ALL CAPS in the title | ✅ Section headers in the full description are caps. That's common, but if a reviewer objects, change them to Title Case **[UNVERIFIED whether caps headers in the description are ever flagged]**. |
 | Short description not repeated word-for-word in the full description | ✅ |
 | No "girlfriend", "NSFW", "flirty", "romance", "dating" or sexual framing | ✅ Checked with a script (see below). |
-| Suitable for a general audience | ✅ "warm, playful and a little teasing, and always kind". The age line says "For ages 18 and over" without the word "adult". |
-| No youthful framing of the characters (STORE.md §6.7) | ✅ "cute" and "little companion" removed; the copy says the four are "grown-ups in their twenties or thirties". Also checked for `cute, teen, kid, young, little companion`: 0 hits. |
+| Suitable for a general audience | ✅ The age line says "For ages 18 and over" without the word "adult". |
+| No youthful framing of the characters (STORE.md §6.7) | ✅ "cute" and "little companion" removed. The 2026-10-30 copy no longer describes looks or ages, because only Maya has art (§1.4a); put "grown-ups in their twenties or thirties" back with the new art. Checked for `cute, teen, kid, young, little companion`: 0 hits. |
 | Required notices (STORE.md §6.3) | ✅ AI-not-a-person notice, crisis-line behaviour, "not a therapy or mental-health app", and "Companion chatbots may not be suitable for some minors" (Cal. Bus. & Prof. Code §22604). |
-| Doesn't claim features the build lacks | ⚠ Only true once the §1.0 gate is met. |
-| States that replies are AI-generated and can be reported in the app | ✅ "SAFE AND HONEST" section. |
+| Doesn't claim features the build lacks | ✅ Since 2026-10-30 the copy claims only what `main` @ `3ed82d6` does (§1.4 claim table); unbuilt features are in §1.4a. Re-check against the build you upload. |
+| States that replies are AI-generated and can be reported in the app | ⚠ Reporting: ✅. "AI-generated" comes back with the model (§1.4a); today the copy says "not a person". |
 | No "free" / "no ads" in the title | ✅ "no ads" appears only in the description body, as a fact. The best-practices page warns against it in **titles** (answer/13393723). |
 
-Banned-word check (case-insensitive substring search of short + full): `girlfriend, boyfriend, nsfw, flirt, romance, romantic, dating, sexy, sexual, adult, 18+, #1, best, free, top-rated`. Result: **0 hits**.
+Banned-word check (case-insensitive substring search of short + full; re-run 2026-10-30): `girlfriend, boyfriend, nsfw, flirt, romance, romantic, dating, sexy, sexual, adult, 18+, #1, best, free, top-rated` plus `cute, teen, kid, young`. Result: **0 hits**.
 
 ```python
 s = (short + full).lower()
@@ -160,10 +203,10 @@ All 5 are **1080×1920 mock compositions, not device captures**. Each carries a 
 
 | Frame | What it shows | New caption | Chars | Notes |
 |---|---|---|---|---|
-| `01-chat.png` | Light theme. Maya in her talk pose. Maya: "Hey! How was your day?" → User: "Long, but good. Lots of meetings." → Maya: "Sounds busy! Want me to keep track of anything for tomorrow?" Input box "Say something" and a Send button. | **Chat about your day, right on your phone** | 40 | On-device chat = M2 **[PLANNED v1]**. |
-| `02-reminder.png` | Celebrate pose with sparkles. User: "Remind me to call Mom at 6pm" → Maya: "Done! I'll remind you at 6:00 PM." plus a "Reminder set — Call Mom · Today, 6:00 PM" card with a check mark. | **Ask for a reminder in your own words** | 36 | The tool is built (PR #21); reaching it from chat is **[PLANNED v1]**. |
+| `01-chat.png` | Light theme. Maya in her talk pose. Maya: "Hey! How was your day?" → User: "Long, but good. Lots of meetings." → Maya: "Sounds busy! Want me to keep track of anything for tomorrow?" Input box "Say something" and a Send button. | **Your companion, right on your phone** | 35 | Changed 2026-10-30: the old caption "Chat about your day, right on your phone" (40) promised AI chat, which is in §1.4a. The mock's replies are model replies, which `EchoLlmBackend` can't produce, so re-shoot this frame from the real build or leave it out until the model ships. |
+| `02-reminder.png` | Celebrate pose with sparkles. User: "Remind me to call Mom at 6pm" → Maya: "Done! I'll remind you at 6:00 PM." plus a "Reminder set — Call Mom · Today, 6:00 PM" card with a check mark. | **Ask for a reminder in the chat** | 30 | Changed 2026-10-30 from "…in your own words" (36): only phrasings `IntentParser` recognises work (§1.4a). Reaching the tool from the chat is built (`ChatController` → `IntentParser`). Whether Maya's mock line matches the real confirmation text is **[UNVERIFIED]**; capture it from the build. |
 | `03-abilities.png` | Celebrate pose. "Here's what I can help with": Reminders, Alarms, Timers, Calendar events, Notes, Opening your apps. | **Reminders, alarms, timers, notes and more** | 41 | Matches the six M1 tools exactly. |
-| `04-onboarding.png` | Waving pose, "Skip", "Hi there!", "I'm here to chat, keep you company, and help with the little things in your day.", 4 page dots, Next button. | **Choose your companion and say hi** | 32 | Onboarding is built. I dropped the old "in seconds" because the first run includes a ~1.1 GB model download. |
+| `04-onboarding.png` | Waving pose, "Skip", "Hi there!", "I'm here to chat, keep you company, and help with the little things in your day.", 4 page dots, Next button. | **Choose your companion and say hi** | 32 | Onboarding is built. I dropped the old "in seconds" because the planned first run includes a ~1.1 GB model download (not in today's build, §1.4a). |
 | `05-dark.png` | Dark theme. Thinking pose. User: "Add dentist on Friday at 3pm to my calendar" → Maya: "Sure, I can add that for you!" Then an approval card: "Add calendar event?", Dentist · Fri, 3:00 PM, with Not now / Allow buttons (PR #30). | **A cozy dark theme for late-night chats** | 38 | ✅ Shows adding an event with approval, which matches v1's `add_calendar_event`. |
 
 **Roster changes (STORE.md §6.7):**

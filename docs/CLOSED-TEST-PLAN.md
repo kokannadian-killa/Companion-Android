@@ -72,7 +72,7 @@ Both work for the closed test **and** for licence testing (PC/9845334, PC/606277
 >
 > {{app_name}} is an AI companion app for adults (18+). You chat with Maya, an AI character who can set reminders, talk by voice, and sit on your home screen. Her replies are made by software **on your phone**. The app has no accounts and no ads, and your chats stay on your phone.
 >
-> **What you need:** an Android phone, the Google account you use for Play, about 2 GB free space and Wi-Fi. On first run the app downloads its AI model, about 1.1 GB.
+> **What you need:** an Android phone, the Google account you use for Play, about 2 GB free space and Wi-Fi. On first run the app downloads its AI model, about 1.1 GB. [FUTURE – not in current build: the model download isn't wired (`ModelDownloader` has no caller), and chat uses `EchoLlmBackend`; keep this line only if the model ships before the test, per §4 "Chat model".]
 >
 > **Please stay signed up for at least 14 days in a row.** Google counts only testers who stay in for 14 days without a break. If you leave and rejoin, your count starts again. Keep the app installed and don't tap **Leave the program** on the test page.
 >

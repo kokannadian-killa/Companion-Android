@@ -1,5 +1,7 @@
 [NEEDS NATIVE REVIEW]
 
+Ton : vouvoiement (« vous ») pour les textes de la boutique, juridiques et de soutien ; tutoiement (« tu ») dans l'application.
+
 <!-- Maintainer note (English, not published): French (Canada) translation of docs/PRIVACY.md Part B (the text
      published as site/privacy.html), at main @ 53d4172. Not a native-speaker translation, and not legal advice: the
      English Part B is the reference; if they differ, the English wins until a reviewed French version is approved.
@@ -20,7 +22,7 @@ Cette politique explique comment {{app_name}} (l'« Application »), publiée su
 ## 1. Les renseignements que l'Application traite, et où ils restent
 
 **Conversations avec le personnage.**
-- Les réponses sont générées par un modèle d'IA qui fonctionne **sur votre appareil**.
+- Les réponses sont générées par un modèle d'IA qui fonctionne **sur votre appareil**. [FUTURE – pas dans la version actuelle : aucun modèle d'IA n'est encore branché; les réponses viennent d'un module provisoire qui répète votre message.]
 - Vos messages et les réponses du personnage ne sont envoyés ni à nous ni à aucun serveur pour produire les réponses.
 - L'historique des conversations est stocké seulement dans le stockage privé de l'Application, sur votre appareil. [FUTURE – pas dans la version actuelle : la version actuelle garde les conversations en mémoire seulement, et elles sont effacées à la fermeture de l'Application.]
 

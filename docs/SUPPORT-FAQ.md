@@ -17,7 +17,7 @@ Install it from Google Play on an Android phone running Android 8.0 or newer. [K
 
 ### Does it work on every phone?
 
-It needs a 64-bit phone, because the chat model runs on your phone.
+It needs a 64-bit phone: the app is built for 64-bit phones only.
 
 <!-- Sources: app/build.gradle.kts minSdk = 26 (Android 8.0), targetSdk = 36; app abiFilters default arm64-v8a only and
      chat/build.gradle.kts llama.cpp 64-bit only (docs/BUILD-ABIS.md). Onboarding pages:
@@ -186,7 +186,7 @@ Rules may differ where you live (for example in the EEA and UK); see [Google Pla
 
 ### Where are my chats stored?
 
-On your phone only. The chat model runs on your phone, and your messages aren't sent to us or to any AI server. In this version, chats are kept only while the app is open and are cleared when it closes. There are no accounts, analytics or ads.
+On your phone only. Your messages aren't sent to us or to any AI server. In this version, chats are kept only while the app is open and are cleared when it closes. There are no accounts, analytics or ads.
 
 ### How do I delete my data?
 
