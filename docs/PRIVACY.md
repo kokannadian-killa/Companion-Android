@@ -309,7 +309,7 @@ This Privacy Policy explains how {{app_name}} (the "App"), published on Google P
 - No analytics, crash reporting, advertising, or advertising ID.
 - No tracking across apps or websites.
 - No sale or sharing of personal information. No third-party SDKs that collect data.
-- No access to your contacts, location, photos, files or calendar (calendar events are added through your calendar app, which you control).
+- No access to your contacts, location, photos, files or calendar (calendar events open in your calendar app with the event filled in, and you save them there; you control that app).
 
 ## 5. Permissions
 

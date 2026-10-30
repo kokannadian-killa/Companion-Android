@@ -82,7 +82,7 @@ She pauses while the app itself is open. After your phone restarts she stays off
 
 ### Will the app change things on my phone without asking?
 
-No. Before it sets a reminder, alarm or timer, adds a calendar event, opens or finds an app, or saves, changes, cancels or deletes a reminder or note, it shows a card that says exactly what it will do, with **Allow** and **Not now**. Nothing happens until you tap **Allow**. (The **Snooze 10 min** and **Done** buttons on a reminder notification work straight away: they're your own tap, and only snooze or dismiss that reminder.)
+No. Before it sets a reminder, alarm or timer, opens your calendar with the event filled in, opens or finds an app, or saves, changes, cancels or deletes a reminder or note, it shows a card that says exactly what it will do, with **Allow** and **Not now**. Nothing happens until you tap **Allow**. (The **Snooze 10 min** and **Done** buttons on a reminder notification work straight away: they're your own tap, and only snooze or dismiss that reminder.)
 
 Showing your reminders or notes doesn't change anything, so it doesn't ask.
 
@@ -198,7 +198,7 @@ On your phone only. Your messages aren't sent to us or to any AI server. In this
 - **Everything at once:** Android **Settings › Apps › {{app_name}} › Storage › Clear storage**. This deletes all the app's data, including settings, reminders, notes, reports, downloaded voices and your age answer.
 - **Uninstall** the app. Android deletes all of its data. The app is left out of cloud backups and device-to-device transfers, so nothing comes back if you reinstall.
 
-Alarms, timers and calendar events you added live in your clock and calendar apps; delete them there. Reports you emailed to us: write to {{contact_email}} to have them deleted. Your purchase stays with your Google account.
+Alarms and timers you set, and calendar events you filled in and saved, live in your clock and calendar apps; delete them there. Reports you emailed to us: write to {{contact_email}} to have them deleted. Your purchase stays with your Google account.
 
 <!-- Sources: docs/PRIVACY.md Part B §1, §3, §6 (published privacy policy); no chat-history store exists on main
      (no persistence class in chat/ or app/; PRIVACY §1 [FUTURE] "chats in memory only"); there is no in-app
