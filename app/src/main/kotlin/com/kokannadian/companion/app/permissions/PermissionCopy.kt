@@ -23,11 +23,11 @@ object PermissionCopy {
     const val NOTIF_ALLOW = "Allow notifications"
     const val NOTIF_OPEN_SETTINGS = "Open settings"
     const val NOTIF_BLOCKED_HINT =
-        "Notifications are blocked for {app}. Tap Open settings, switch them on, then come back."
+        "Notifications are blocked for {app}. Tap Open settings, turn them on, then come back."
 
     /** Only the Reminders channel is switched off (the app's notifications are on). */
     const val NOTIF_CHANNEL_BLOCKED_HINT =
-        "Reminder notifications are switched off for {app}. Tap Open settings, switch Reminders on, then come back."
+        "Reminder notifications are switched off for {app}. Tap Open settings, turn on Reminders, then come back."
     const val NOTIF_GRANTED = "Notifications are on ✓"
     const val NOTIF_SKIP_NOTE = "If you skip this, reminders can't pop up. You can turn notifications on later in {app}'s settings."
 

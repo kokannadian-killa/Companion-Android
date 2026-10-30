@@ -30,6 +30,9 @@ enum class CompanionPermission(
         /** The notification channel reminders post to (AndroidReminderNotifier.CHANNEL_ID). */
         const val REMINDERS_CHANNEL_ID = "reminders"
 
+        /** Error key when no Settings screen could be opened at all ([PermissionStatus.SETTINGS_UNAVAILABLE]). */
+        const val SETTINGS_UNAVAILABLE_ERROR = "settings_unavailable"
+
         /** True for either "open notification settings" value above (the card's button reads "Open settings"). */
         fun isNotificationSettings(name: String): Boolean = name == NOTIFICATION_SETTINGS || name == CHANNEL_NOTIFICATION_SETTINGS
 
@@ -48,6 +51,12 @@ enum class PermissionStatus {
 
     /** Not checked yet, or no real requester is wired in. */
     UNKNOWN,
+
+    /**
+     * The request had to open a Settings screen and none opened on this device (every fallback threw). Not a "no":
+     * the chat says so (error [CompanionPermission.SETTINGS_UNAVAILABLE_ERROR]) and does not wait to retry.
+     */
+    SETTINGS_UNAVAILABLE,
 }
 
 /**
