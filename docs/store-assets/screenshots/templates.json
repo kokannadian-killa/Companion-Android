@@ -143,6 +143,54 @@
         20
       ]
     },
+    "07-open-app": {
+      "file": "07-open-app.png",
+      "kind": "phone",
+      "theme": "light",
+      "caption": [
+        70,
+        96,
+        940,
+        260
+      ],
+      "screen": [
+        200,
+        410,
+        680,
+        1428
+      ],
+      "screen_radius": 56,
+      "camera_pill": [
+        480,
+        424,
+        120,
+        20
+      ]
+    },
+    "08-safety": {
+      "file": "08-safety.png",
+      "kind": "phone",
+      "theme": "light",
+      "caption": [
+        70,
+        96,
+        940,
+        260
+      ],
+      "screen": [
+        200,
+        410,
+        680,
+        1428
+      ],
+      "screen_radius": 56,
+      "camera_pill": [
+        480,
+        424,
+        120,
+        20
+      ]
+    },
     "06-roster": {
       "file": "06-roster.png",
       "kind": "roster",
