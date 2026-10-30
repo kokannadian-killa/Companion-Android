@@ -42,7 +42,7 @@ How to read this:
 | 15. Data safety | Blocked | **C9** (emailed reports) and **C8** (retention); [DATA_SAFETY.md](DATA_SAFETY.md) | Ko |
 | 16. Advertising ID: No | To do | Answer ready: no `AD_ID` in the merged manifest (§0) | Ko |
 | 17. Remaining declarations | To do | Answers in step 17 and §3.1; Console wording **[CONSOLE?]** | Ko |
-| 18. Foreground-service declaration | Blocked | **C13** (ship the overlay). Then close or accept the §1 GAPs and record the §1.6 video (§7 item 5) | Ko (C13). Unclear who records the video: the repo doesn't name an owner (§1.7 points to QA's steps) |
+| 18. Foreground-service declaration | Blocked | **C13** (ship the overlay). Then close or accept the §1 GAPs and record the §1.6 video (§7 item 5) | Ko (C13). Video: **QA**, recorded from a real phone run once Persona's chat-native work lands (7c), with **Art** supplying the title card (per Companion Lead, 2026-10-30) |
 | 19. Listing copy | Blocked | Copy now claims only built features: PR #86 (`71a0d7f`). Still has placeholders: **C2** (`{{app_name}}`), **C4** (`{{contact_email}}`), **C7** (`{{privacy_url}}`). A French listing is optional (**P16**) | Ko; Store updates the copy |
 | 20. Graphics and AI label | Blocked | Art's screenshot recapture: [LISTING §1.7](LISTING.md) says to re-shoot frame 01 from the real build, and the committed PNGs still have the old captions ([CAPTIONS.md](store-assets/screenshots/CAPTIONS.md)). Also **C15** (re-render Maya), **P2** (art for the other three companions), **P1** (rights to the art), and the AI label (§3.3, §7 item 7) | Art; Ko (C15, P1, AI label) |
 | 21. Category and contact email | Blocked | **C4** (must match `REPORT_EMAIL`) | Ko |
@@ -54,7 +54,7 @@ How to read this:
 | G1. Real Play Billing gateway in the uploaded AAB | Blocked | Code is in `main` (PR #69, #82). A default build still uses `UnavailableBillingGateway` (§6 table). Needs `-PplayBilling=true` with the real ID (**C11**) | Ko (C11), Android |
 | G2. Licence-tester purchase, restore and refund on a real phone | Blocked | Needs the Console product (step 23: **C10**, **C11**) and the billing AAB on Play | Ko, QA |
 | G3. `scripts/check-bundled-notices.sh` passes | Unclear | The last recorded pass is in PR #74's description (at `f58ce19`: 142 notices, 0 missing). Since then, CI hasn't run this step (`.github/workflows/android.yml:43`). Every Android CI run on `main`, up to `71a0d7f`, ended "failure" before starting; GitHub's annotation says *"The job was not started because recent account payments have failed or your spending limit needs to be increased"*. It wasn't re-run here (no Gradle in a docs task) | QA re-runs it; Ko fixes GitHub Actions billing |
-| G4. Copyleft check of the real `playRelease` billing build | Blocked | Needs the real billing AAB (**C11**, step 8); [NOTICES-REVIEW §3](NOTICES-REVIEW.md#3-does-any-copyleft-code-ship-checked-2026-10-29); **P12** | Unclear: the repo doesn't name who runs it |
+| G4. Copyleft check of the real `playRelease` billing build | Blocked | Needs the real billing AAB (**C11**, step 8); [NOTICES-REVIEW §3](NOTICES-REVIEW.md#3-does-any-copyleft-code-ship-checked-2026-10-29); **P12** | **QA**, after QA's flaky-test audit (per Companion Lead, 2026-10-30) |
 
 ---
 
