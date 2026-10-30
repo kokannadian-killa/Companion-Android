@@ -22,6 +22,9 @@ enum class AvatarVoiceState { IDLE, LISTENING, TALKING }
  * - [stopPushToTalk] ends capture and keeps what was said. It does nothing unless listening.
  * - [cancelPushToTalk] drops the session with no transcript (e.g. the finger slid off the bubble).
  *
+ * - If the mic is [MicState.UNAVAILABLE] (no on-device recognizer and online recognition off, or no recognizer),
+ *   [startPushToTalk] does not listen and emits Maya's explanation on [micNotices]; [micUnavailableReason] says why.
+ *
  * Render [avatarVoiceState]: LISTENING while the mic is open, TALKING while a reply is spoken, else IDLE.
  * Call from the main thread.
  */
@@ -32,6 +35,12 @@ interface OverlayVoice {
 
     /** One finished, non-blank transcript per push-to-talk press. */
     val transcripts: SharedFlow<String>
+
+    /** Why the mic is unavailable, or null when it can listen. */
+    val micUnavailableReason: StateFlow<MicUnavailableReason?>
+
+    /** A user-facing line (e.g. "Typing works just as well!") each time a press can't listen. */
+    val micNotices: SharedFlow<String>
 
     fun startPushToTalk()
 

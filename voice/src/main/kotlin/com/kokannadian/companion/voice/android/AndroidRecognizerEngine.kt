@@ -10,19 +10,21 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import com.kokannadian.companion.voice.RecognitionFailure
+import com.kokannadian.companion.voice.RecognizerAvailability
 import com.kokannadian.companion.voice.RecognizerEngine
 
 /**
  * [RecognizerEngine] backed by android.speech.SpeechRecognizer.
  *
- * Prefers the on-device recognizer (Android 12+, when the device has one). Otherwise it uses the
- * default system recognizer with EXTRA_PREFER_OFFLINE. Our app never needs INTERNET for this: any
- * network use is the system recognizer service's own (see docs/VOICE.md, "Questions for Ko").
+ * On-device only by default: it uses the on-device recognizer (Android 12+, when the device has one).
+ * The default system recognizer, which may send audio to its provider (e.g. Google), is used only while
+ * [allowOnline] returns true, i.e. the user turned on "Allow online speech recognition". Our own code never
+ * sends audio anywhere; any network use is the system recognizer service's own (see docs/VOICE.md).
  * All SpeechRecognizer calls are posted to the main thread, as Android requires.
  */
 class AndroidRecognizerEngine(
     context: Context,
-    private val allowSystemFallback: Boolean = true,
+    private val allowOnline: () -> Boolean = { false },
 ) : RecognizerEngine {
     private val appContext = context.applicationContext
     private val main = Handler(Looper.getMainLooper())
@@ -36,6 +38,11 @@ class AndroidRecognizerEngine(
     override fun start(callback: RecognizerEngine.Callback) =
         onMain {
             val id = ++session
+            // The user may have turned online recognition off since this recognizer was created.
+            if (recognizer != null && !usingOnDevice && !allowOnline()) {
+                recognizer?.destroy()
+                recognizer = null
+            }
             val r = recognizer ?: createRecognizer() ?: return@onMain callback.onFailure(RecognitionFailure.ENGINE_ERROR)
             r.setRecognitionListener(Listener(id, callback))
             r.startListening(intent())
@@ -65,7 +72,7 @@ class AndroidRecognizerEngine(
                     usingOnDevice = true
                     SpeechRecognizer.createOnDeviceSpeechRecognizer(appContext)
                 }
-                allowSystemFallback && SpeechRecognizer.isRecognitionAvailable(appContext) -> {
+                allowOnline() && SpeechRecognizer.isRecognitionAvailable(appContext) -> {
                     usingOnDevice = false
                     SpeechRecognizer.createSpeechRecognizer(appContext)
                 }
@@ -117,8 +124,9 @@ class AndroidRecognizerEngine(
 
         override fun onError(error: Int) {
             if (!live) return
-            // The on-device recognizer may lack this language pack: retry once on the system recognizer.
-            if (usingOnDevice && allowSystemFallback && error in LANGUAGE_ERRORS) {
+            // The on-device recognizer may lack this language pack: retry once on the system recognizer,
+            // but only if the user allowed online recognition.
+            if (usingOnDevice && allowOnline() && error in LANGUAGE_ERRORS) {
                 recognizer?.destroy()
                 recognizer = null
                 val fallback = createRecognizer(preferOnDevice = false)
@@ -142,9 +150,16 @@ class AndroidRecognizerEngine(
         // SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED / ERROR_LANGUAGE_UNAVAILABLE (API 31).
         private val LANGUAGE_ERRORS = setOf(12, 13)
 
-        fun isAvailable(context: Context): Boolean =
-            SpeechRecognizer.isRecognitionAvailable(context) ||
-                (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && SpeechRecognizer.isOnDeviceRecognitionAvailable(context))
+        /** True if any recognizer exists (whether or not the user allows the online one). */
+        fun isAvailable(context: Context): Boolean = availability(context).let { it.onDevice || it.online }
+
+        fun availability(context: Context): RecognizerAvailability =
+            RecognizerAvailability(
+                onDevice =
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                        SpeechRecognizer.isOnDeviceRecognitionAvailable(context),
+                online = SpeechRecognizer.isRecognitionAvailable(context),
+            )
 
         internal fun failureFor(error: Int): RecognitionFailure =
             when (error) {
