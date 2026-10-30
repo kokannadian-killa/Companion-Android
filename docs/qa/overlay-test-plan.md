@@ -138,9 +138,10 @@ app that isn't open in front (the "while-in-use" rule). So there are two good ou
 **or** Maya clearly tells you to open the app. A crash, nothing happening, or the mic icon never turning on with no
 message are all **FAIL**.
 
-Do this only if the build has a talk option in Maya's long-press menu. If it doesn't, write **skipped – no talk in
-overlay** for O59–O66. The design (OVERLAY-ACTIONS §1.1, PLAY_SUBMISSION §1.2) keeps push-to-talk inside the app for
-now.
+Push-to-talk from the overlay is **in scope** (Lead decision on #54). Voice provides it through Actions'
+`OverlayVoiceHook`, and the fallback is **"open the app"**. So every build with the overlay should have a talk
+option in Maya's long-press menu. If it's missing, write **FAIL – no talk option** for O60 and still run O59 and
+O61–O66 where you can.
 
 | # | What to do | What you should see | Result (A14) | Result (A15) |
 |---|---|---|---|---|
@@ -231,9 +232,10 @@ Replace `PKG` with the app id (today `com.kokannadian.companion`).
    behaviour needs pinning down so O37 can be a strict PASS/FAIL.
 3. **Banking and other secure screens (O48).** Android only hides overlays on its own sensitive screens and in apps
    that ask for it. Should Maya also hide in other cases? This is currently an observation, not a requirement.
-4. **Push-to-talk from the overlay (Part 10).** Is there a talk option in the overlay's long-press menu, and what does it
-   do when Android refuses the microphone in the background (fallback text and where it leads)? If it ships, it needs a
-   `microphone` FGS type and a second Play declaration.
+4. **Push-to-talk from the overlay (Part 10). Resolved:** in scope. Voice provides it through Actions'
+   `OverlayVoiceHook`. When Android refuses the microphone in the background, the fallback is **"open the app"**, and
+   Part 10 accepts either outcome on Android 14 and Android 15. Still to confirm when the PR lands: the exact fallback
+   text, and whether it needs a `microphone` FGS type and a second Play declaration.
 5. **Notifications refused (O6).** If the user refuses notifications, she can still run with no notification (the
    design keeps long-press and the switch as stop paths). Please confirm the Play reviewer is OK with that, or block
    the overlay until notifications are on.
