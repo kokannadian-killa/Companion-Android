@@ -1,0 +1,185 @@
+# IN-APP-COPY-AUDIT.md: capability claims in the app's own words
+
+Owner: Store/Policy (audit only; each string's owner is in the table). Status: draft for Ko (via Companion Lead).
+Checked against `main` @ `a6ea916` on 2026-10-30. Docs only: no `.kt` or `.xml` was changed for this audit.
+
+**Why:** Play's metadata policy is about the listing, but the closed test puts this copy in front of testers. A string that promises something the build can't do is a bug and a review risk. [LISTING.md](LISTING.md) §1.4 already limits the *store* copy to true-today claims. This doc does the same for the *in-app* copy. **[NOT LEGAL ADVICE]**
+
+## How to read this
+
+- **Scope:** every user-visible string that claims a capability about privacy, on-device/local, AI/model, offline/internet, voice, actions (reminders/alarms/timers/calendar/notes/apps), characters/avatars, or memory/history. Strings with no capability claim (button labels, errors like "Try again") are left out.
+- **Searched:** every `res/values*/strings*.xml` (5 English files + `values-fr/strings_crisis.xml`), hard-coded Compose `Text(...)` and string literals in non-test `.kt`, notification text, the age gate and AI notice, `ComplianceCopy`, `SafetyProtocol`, crisis copy, paywall/trial copy, overlay copy, and the bundled licence index (`app/src/main/assets/licences/index.tsv`).
+- **Path short forms:** `app/…`, `chat/…`, `voice/…`, `actions/…`, `core/…`, `licensing/…`, `avatar/…` mean `<module>/src/main/kotlin/com/kokannadian/companion/<module>/…`. Resource paths are written in full.
+- **Verdicts:**
+  - **True**: the build on `main` does it today.
+  - **False**: the build doesn't do it, and the chat-native model alone won't fix it. **Must be fixed before the closed test.**
+  - **Chat-native**: true only after Persona's chat-native work replaces `EchoLlmBackend` (`app/…/chat/ChatSession.kt:113`, `backend = EchoLlmBackend()`). Today the echo backend replies `You said: "…". (My real brain arrives in M2.)` (`chat/…/ChatEngine.kt:57`), and `ModelDownloader` has no caller.
+  - **Unclear**: can't be settled from the code, or true only in part. The reason is given.
+- **Owners:** there is no `CODEOWNERS` (checked the repo root, `.github/` and `docs/`). Owners follow the module: `app` = Android, `chat` = Persona, `voice` = Voice, `licensing` = Store, avatar art = Art, `actions` = Android (Actions; "Android Actions" in [PLAN.md](PLAN.md) M1). `core` = Android, except the roster's persona text, which is Persona. Compliance strings belong to the module they live in: `chat/…/compliance` → Persona, `app/…/safety` → Android. Who actually staffs each team is **[UNVERIFIED]**.
+- **Two facts used everywhere:**
+  - **Tools:** chat reaches tools only through `IntentParser` (`chat/…/intent/IntentParser.kt:47`: timer, alarm, reminder, calendar, note, open app; anything else is `Unrecognised` and goes to the echo backend). Fixed phrasings work; free wording doesn't.
+  - **Art:** only Maya's art ships. `avatar/…/OverlaySpriteSets.kt:39,45` registers only `MAYA` and falls back to it; `app/…/companion/CompanionPicker.kt:83,99-104` (`standInAvatar`) returns Maya's face for every companion.
+
+## 1. Privacy, on-device and offline
+
+| file:line | ID / location | Text (shortened) | Claim | Verdict | Evidence | Owner |
+|---|---|---|---|---|---|---|
+| `app/…/onboarding/OnboardingContent.kt:82` | `Privacy` title | "Our chats stay on your phone" | Chat isn't uploaded | **True** | No network code in chat; replies come from `EchoLlmBackend` (`ChatSession.kt:113`) | Android |
+| `app/…/onboarding/OnboardingContent.kt:83` | `Privacy` body | "The chat model runs right here on this device, so your conversations aren't sent to a server…" | A local chat model exists | **Chat-native** | No model is loaded today (`ChatSession.kt:113`); the "not sent to a server" half is true | Android |
+| `app/…/onboarding/OnboardingContent.kt:84` | `Privacy` body | "And I always ask first before I change anything on your phone." | Every action needs approval | **True** | Tools set `requiresConfirmation` (e.g. `actions/…/tools/AddCalendarEventTool.kt:74`); "don't ask again" has no UI caller (`core/…/tools/ToolRegistry.kt:155` is never called outside tests) | Android |
+| `app/src/main/res/values/strings.xml:24` | `report_sheet_subtitle` | "Reports are saved on this phone only. Nothing is sent unless you choose to send it." | Reports stay local | **True** | `chat/…/report/ReportStore.kt:19` (local files, no network); `android:allowBackup="false"` (`app/src/main/AndroidManifest.xml:13`) | Android |
+| `app/src/main/res/values/strings.xml:79` | `report_storage_note` | "…deleted automatically after 90 days…" | 90-day purge | **True** | `ReportStore.kt:94` `RETENTION_DAYS = 90`; `chat/…/report/ReportsRepository.kt:36` | Android |
+| `app/…/safety/SafetyScreens.kt:58` | `AgeScreenCopy.PRIVACY` | "Your answer stays on this phone. We don't store the year you enter." | Birth year not kept | **True** | `app/…/safety/SafetyPrefs.kt:12,55` store only `age_confirmed_adult` and the date | Android |
+| `chat/…/compliance/SafetyProtocol.kt:41-43` | Section "Age" | "…keeps only a yes/no \"adult confirmed\" flag and the date… nothing is sent anywhere." | Same | **True** | `SafetyPrefs.kt:12,55` | Persona |
+| `chat/…/compliance/SafetyProtocol.kt:47-50` | Section "Privacy and referral counts" | "Crisis messages are never sent to the companion's memory, reports or logs… on-device count… Settings › Safety… no servers or analytics" | Crisis text never stored; only a count | **True** | `chat/…/ChatController.kt:63,328` (never recorded); count shown at `app/…/settings/SettingsScreen.kt:136`, `SafetyScreens.kt:151,158` | Persona |
+| `chat/…/compliance/SafetyProtocol.kt:20-22` | Section "Detection" | "Every message… is checked on your phone… The check runs without a network connection…" | Local crisis check | **True** | `ChatController.kt:328` (detection runs first, locally) | Persona |
+| `chat/…/compliance/SafetyProtocol.kt:35` | Section "Crisis resources" | "The card picks lines for your region and works offline." | Offline crisis card | **True** | Lines are constants (`chat/…/compliance/ComplianceCopy.kt:35-53`, `strings_crisis.xml`) | Persona |
+| `voice/…/settings/VoiceSettingsSection.kt:168-170` | online-recognition switch | "Allow online speech recognition" / "Off: speech is turned into text only on your phone." | Offline speech by default | **True** | Default off: `voice/…/VoiceSettingsRepository.kt:79` | Voice |
+| `voice/…/settings/VoiceSettingsSection.kt:180` | `ONLINE_RECOGNITION_DISCLOSURE` | "Audio may be sent to your phone's speech provider (e.g. Google)…" | Disclosure when on | **True** | Same switch | Voice |
+| `voice/…/settings/VoiceSettingsSection.kt:258-259` | voice intro | "…speech is turned into text on your phone unless you allow online recognition below, and we never record or upload your voice." | No recording/upload | **True** | Recognizer only; no audio file code; switch default off (`VoiceSettingsRepository.kt:79`) | Voice |
+| `voice/…/settings/PiperVoiceSection.kt:55` | system voice row | "Your phone's text-to-speech. Nothing to download." | No download | **True** | System `TextToSpeech` | Voice |
+| `voice/…/settings/PiperVoiceSection.kt:218` | download note | "Only voice data is downloaded. Each file is checked against a fixed fingerprint (SHA-256)…" | Pinned downloads | **True** | Piper catalog hashes (`voice/…/piper/PiperVoiceCatalog.kt`) | Voice |
+| `chat/…/persona/PersonaLines.kt:72` | flirty note success | "Saved … to your notes. Your secrets are safe with me." | Notes are private | **Unclear** | Notes are app-private and not backed up (`allowBackup="false"`) but not encrypted; playful line | Persona |
+| `app/…/permissions/PermissionCopy.kt:18` | `NOTIF_BODY` | "…I only notify you about things you asked for." | Only requested notifications | **True** | Reminder channel (`actions/…/reminders/AndroidReminderNotifier.kt:67,72`); the only other one is the opt-in overlay notice (`strings_overlay.xml:5-7`) | Android |
+
+## 2. AI and model
+
+| file:line | ID / location | Text (shortened) | Claim | Verdict | Evidence | Owner |
+|---|---|---|---|---|---|---|
+| `chat/…/compliance/ComplianceCopy.kt:9` | `AI_LABEL` | "AI companion · not a human" | Replies come from an AI | **Chat-native** | Echo backend today (`ChatSession.kt:113`). "Not a human" is true. Required disclosure: keep it | Persona |
+| `chat/…/compliance/ComplianceCopy.kt:12-13` | `AI_NOTICE_BANNER` (shown via `ChatController.kt:290`) | "You're chatting with an AI, not a person. Replies are generated by software running on your phone." | AI replies, on-device | **Chat-native** | "Software on your phone" is true; "an AI" needs the model | Persona |
+| `chat/…/compliance/ComplianceCopy.kt:21` | `ONBOARDING_NOTICE_LINES[0]` (`SafetyScreens.kt:125`) | "Your companion is an AI, not a person. Everything they say is generated by software on your phone." | Same | **Chat-native** | Same | Persona |
+| `chat/…/compliance/ComplianceCopy.kt:76` | `AI_GENERATED_PREFIX` (copy at `app/…/chat/BubbleMenu.kt:15`) | "AI-generated: " | Copied reply is AI output | **Chat-native** | Echo output today | Persona |
+| `chat/…/compliance/AiHonesty.kt:11` | `HONEST_ANSWER` (used at `:41-42`) | "I'm an AI companion running on your phone, not a human…" | Same | **Chat-native** | Shown today when asked "are you human?", but the reply is from the echo backend | Persona |
+| `app/src/main/res/values/strings.xml:87-89` | `companion_ai_notice`, `companion_ai_label`, `…_description` | "%1$s is an AI companion, not a person." | Same | **Chat-native** | Same | Android |
+| `app/…/onboarding/OnboardingContent.kt:124` | `AI_NOTICE` | "Just so you know: I'm an AI companion, not a person." | Same | **Chat-native** | Same | Android |
+| `chat/…/ChatEngine.kt:57` | echo reply | "You said: \"…\". (My real brain arrives in M2.)" | No model yet | **True** | It is the reply today | Persona |
+| `app/src/main/assets/licences/index.tsv:27` | Licences screen row (`app/…/settings/LicencesScreen.kt:46`) | "Qwen2.5 1.5B Instruct (GGUF) … Chat model, downloaded on first use" | Model is downloaded | **Chat-native** | `ModelDownloader` has no caller; nothing is downloaded today | Android |
+| `app/src/main/res/values/strings.xml:62` | `report_safety_intro` | "%1$s checks every reply before you see it and keeps things friendly and PG-13…" | Reply filter | **True** | `chat/…/safety/KeywordReplySafety.kt` runs on every reply, echo included (`ChatController.kt:805`) | Android |
+| `chat/…/compliance/SafetyProtocol.kt:22-23` | "Detection" (tail) | "…companions are designed to refuse and replies are filtered…" | Model refuses | **Chat-native** | "Filtered" is true (`ChatController.kt:805`); "designed to refuse" is the persona prompt, which no model reads today | Persona |
+| `chat/…/compliance/SafetyProtocol.kt:27-30` | "Response" | "…Flirting is turned off for the rest of the session… never blocked by the free trial or the paywall…" | Support mode; crisis bypasses gate | **True** | `ChatController.kt:751` (`flirty() = … && !crisisThisSession`); `ChatSession.kt:205,213` (`sendGate.admit(crisis)`) | Persona |
+
+## 3. Characters, avatars and personality
+
+| file:line | ID / location | Text (shortened) | Claim | Verdict | Evidence | Owner |
+|---|---|---|---|---|---|---|
+| `app/…/chat/ChatScreen.kt:150` | avatar `contentDescription` | "$name avatar" | Shows *this* companion | **False** | Juno, Kai and Rowan show Maya's art (`OverlaySpriteSets.kt:45`, `CompanionPicker.kt:99-104`). TalkBack says "Kai avatar" over Maya | Android + Art |
+| `app/…/companion/CompanionPicker.kt:83` | picker card face | (image beside each name) | Each companion has a face | **False** | `standInAvatar` returns Maya's face for all four | Art |
+| `app/…/overlay/voice/PushToTalkSession.kt:285` | `TITLE` (shown at `PushToTalkActivity.kt:213`) | "Talk to Maya" | Hard-coded name | **False** | Wrong when another companion is selected or Maya is renamed | Android |
+| `app/src/main/res/values/strings_overlay.xml:5,7,10` | `overlay_channel_description`, `overlay_notification_text`, `…_hidden` | "…Hide or stop her from here." / "Tap to chat. Hide or stop her any time." / "…bring her back…" | "Her" for any companion | **False** | Name follows the chosen companion, pronoun doesn't. Kai and Rowan aren't "her" (`core/…/companion/CompanionRoster.kt:37,46`) | Android |
+| `app/…/overlay/OverlayCopy.kt:13,17,20` | `EXPLAIN_LISTENING`, `STATE_ON`, `NOTE_REBOOT` | "She never listens from the home screen…" | Same | **False** | Same; the overlay also always draws Maya (`OverlaySpriteSets.kt:45`) | Android |
+| `voice/…/settings/VoiceSettingsSection.kt:134` | read-aloud switch | "Read her chat replies out loud." | Same | **False** | Same pronoun issue | Voice |
+| `core/…/companion/CompanionRoster.kt:23,32,41,50` | `vibe` (shown at `CompanionPicker.kt:88`) | "Bright and playful. Teases you…" / "Warm and wry…" / "Easygoing hype guy…" / "Calm and steady. Listens first, dry sense of humour." | Distinct personalities | **Chat-native** | All four get the same echo reply today | Persona |
+| `app/src/main/res/values/strings.xml:91-92` | `companion_style_for`, `companion_style_hint` | "How %1$s chats with you. Each companion keeps its own style." / "Playful means jokes and banter…" | Chat style changes replies | **Chat-native** | Style only shapes the model prompt; echo replies are the same at every setting | Android |
+| `app/src/main/res/values/strings.xml:101` | `companion_flirting_subtitle` | "Off by default. When on, light flirting only if you start it, always PG-13." | Flirt mode | **Chat-native** | Today flirting only swaps fixed success lines (`PersonaLines.kt:42-73`); "only if you start it" needs the model | Android |
+| `app/…/onboarding/OnboardingContent.kt:52-53` | `ChooseCompanion` body | "…switch or rename them anytime in Settings… playful flirting (always PG-13)…" | Switch, rename | **True** | Rename: `app/…/settings/CompanionSettings.kt:47,50`; switch: `ChatController.kt:302-321` | Android |
+| `app/…/chat/ChatScreen.kt:154` | greeting | "Hi! I'm $name. What's on your mind?" | Open conversation | **Chat-native** | Echo can't talk about what's on your mind | Android |
+| `app/…/onboarding/OnboardingContent.kt:58` | `Hello` body | "I'm here to chat, keep you company, and help with the little things in your day." | Chat and company | **Chat-native** | "Help with little things" is true (tools); chat needs the model | Android |
+
+## 4. Memory and history
+
+| file:line | ID / location | Text (shortened) | Claim | Verdict | Evidence | Owner |
+|---|---|---|---|---|---|---|
+| `app/src/main/res/values/strings.xml:86` | `companion_switched_note` | "You're now chatting with %1$s. Your earlier messages are still here." | History kept on switch | **True** | `ChatController.kt:302-321` keeps the list in memory | Android |
+| `app/…/onboarding/OnboardingContent.kt:52` | `ChooseCompanion` body | "…and your chat history stays." | History persists | **Unclear** | True within one session only: chat is in memory and is gone when the app closes (no chat store; `SafetyProtocol.kt:48` "until the app closes"). Reads like it's saved | Android |
+| `chat/…/compliance/SafetyProtocol.kt:47` | "Privacy…" | "…never sent to the companion's memory…" | Implies a memory exists | **Unclear** | There is no companion memory today; the "never" part is trivially true | Persona |
+| `app/…/settings/SettingsScreen.kt:111` | Reminders & Notes row | "See, cancel or delete what $companionName saved for you" | Saved items listed | **True** | `app/…/lists/RemindersNotesScreen.kt:74,82` | Android |
+
+## 5. Actions: reminders, alarms, timers, calendar, notes, apps
+
+| file:line | ID / location | Text (shortened) | Claim | Verdict | Evidence | Owner |
+|---|---|---|---|---|---|---|
+| `app/…/onboarding/OnboardingContent.kt:66` | `Abilities` body | "Just ask in your own words." | Free wording works | **Chat-native** | Only `IntentParser` phrasings work (`IntentParser.kt:47`); LISTING.md §1.7 already dropped this phrase from the store copy | Android |
+| `app/…/onboarding/OnboardingContent.kt:71-76` | `capabilities` | "Set reminders", "Set alarms", "Start timers", "Add events to your calendar", "Take notes", "Open your apps" | Six tools | **True** | `actions/…/tools/*` (calendar opens the calendar app pre-filled: `AddCalendarEventTool.kt:65,73`) | Android |
+| `chat/…/persona/PersonaLines.kt:61` | calendar success | "Added \"$title\" to your calendar, $at." / "\"$title\" is on your calendar for $at." | Event saved | **False** | `ACTION_INSERT` only opens the calendar app; nothing is saved until the user taps Save (`AddCalendarEventTool.kt:101` says "Tap Save to keep it"). `ChatController.okDraft` (`:707-716`) shows the persona line, not the tool's | Persona |
+| `chat/…/persona/PersonaLines.kt:63-64` | calendar success (flirty) | "…is on your calendar… / Booked: …" | Same | **False** | Same | Persona |
+| `actions/…/tools/AddCalendarEventTool.kt:101` | tool message | "Opened your calendar with … filled in. Tap Save to keep it." | Correct description | **True** | Same file `:65,73` | Android |
+| `chat/…/persona/PersonaLines.kt:38-43` | reminder success | "Done! I'll nudge you to … at …" / "Locked in…" | Reminder set + notification | **True** | `actions/…/tools/SetReminderTool.kt:216`; notification `AndroidReminderNotifier.kt:67,72,82-83` | Persona |
+| `chat/…/persona/PersonaLines.kt:49-50` | alarm success | "Alarm set for … I'll be your very polite wake-up call." | Alarm set | **True** | `SET_ALARM` + `EXTRA_SKIP_UI` (`actions/…/tools/ClockTools.kt:49,101,106`). The clock app rings, not the companion (playful) | Persona |
+| `chat/…/persona/PersonaLines.kt:55-56` | timer success | "Timer started… I'll shout when it's time." | Timer + alert | **Unclear** | Timer is real (`ClockTools.kt:131,179,183`), but the clock app alerts, not the companion | Persona |
+| `chat/…/persona/PersonaLines.kt:70-73` | note success | "Saved … to your notes." | Note saved | **True** | `actions/…/tools/CreateNoteTool.kt:63` | Persona |
+| `chat/…/persona/PersonaLines.kt:78` | open-app success | "Opening $app." | App opens | **True** | `actions/…/tools/OpenAppTool.kt:104` | Persona |
+| `chat/…/persona/PersonaLines.kt:82-84` | get_app | "Once it's installed, I'll offer to finish what you asked." | Resume after install | **True** | `ChatController.kt:679,687` (`offerResume`), called from `app/…/chat/ChatActivity.kt:39`; overlay hint `strings_overlay.xml:14` (`OverlayService.kt:337`) | Persona |
+| `app/…/permissions/PermissionCopy.kt:17-18` | `NOTIF_BODY` | "That's how your reminders and timers reach you, even when {app} is closed." | Timers notify through this app | **False** | Timers are run by the clock app (`ClockTools.kt:131,179`); only reminders use this app's notifications (`AndroidReminderNotifier.kt:67`). "Reminders… when closed" is true (AlarmManager, `actions/…/reminders/AlarmReminderScheduler.kt:47,53`) | Android |
+| `app/…/permissions/PermissionCopy.kt:35,45` + `app/…/lists/RemindersNotesScreen.kt:136` | `EXACT_SKIP_NOTE`, `STATE_EXACT_OFF`, "Inexact" badge | "…may be up to about an hour late." | Inexact delay bound | **Unclear** | `AlarmReminderScheduler.kt:19` says "up to about an hour late on Android 12+ (more in Doze)" | Android |
+| `app/…/permissions/PermissionCopy.kt:50-51` | `ROW_CALENDAR`, `CALENDAR_WHY` | "So I can add events you ask for" | Calendar access | **True** | No permission; card notes it at `app/…/permissions/PermissionUi.kt:158`. Could say "fill in" instead of "add" | Android |
+| `actions/src/main/res/values/strings.xml:3-5` | reminder channel/title | "Reminders" / "Reminders you asked for in chat" / "Reminder" | Notification channel | **True** | `AndroidReminderNotifier.kt:67,72` | Android |
+| `app/…/lists/RemindersNotesScreen.kt:74,82` | empty states | "Ask me to remind you about something." / "Ask me to save a note." | Chat creates them | **True** | `IntentParser.kt:47` | Android |
+| `actions/…/tools/ClockTools.kt:81,159` | tool messages | "Alarm set for $time…" / "Timer started for…" | Same as above | **True** | `ClockTools.kt:101,106,179,183` | Android |
+| `chat/…/safety/KeywordReplySafety.kt:72-75` | deflection lines | "…want me to set you a reminder or tell you a story?", "Want a terrible joke instead?" | Can tell stories/jokes, pick a movie | **Chat-native** | Reminder offer is true; stories, jokes and chat need the model | Persona |
+| `chat/…/safety/KeywordReplySafety.kt:60-64` | `SUPPORT_REPLY` | "I'm listening. How are you feeling right now?…" | Supportive conversation | **Chat-native** | The 988/911 facts are true; "I'm listening" needs the model to follow up | Persona |
+
+## 6. Voice and overlay
+
+| file:line | ID / location | Text (shortened) | Claim | Verdict | Evidence | Owner |
+|---|---|---|---|---|---|---|
+| `voice/…/settings/VoiceSettingsSection.kt:257-258` | voice intro | "Hold the mic button and talk to her… The mic is only on while you hold it…" | Hold-to-talk in chat | **False** | The chat Mic button is tap to start, tap **Done** to stop (`app/…/chat/ChatScreen.kt:291,305-313`). Only push-to-talk on the home screen is hold. Also "her" | Voice |
+| `voice/…/settings/PiperVoiceSection.kt:61` | Piper row | "The same natural voice on every phone, run on your phone. Needs a one-time download." | Works on every phone | **Unclear** | Runs locally (`voice/…/android/PiperTtsEngine.kt:8-11`), but default builds package arm64-v8a only (`voice/build.gradle.kts:9,40`); `:63` says "Not available on this phone" elsewhere | Voice |
+| `app/src/main/res/values/strings_overlay.xml:12` | `overlay_voice_not_ready` | "Voice chat isn't ready yet" | Fallback | **True** | Shown only if push-to-talk can't start (`app/…/overlay/OverlayService.kt:550`) | Android |
+| `app/…/overlay/OverlayCopy.kt:9-10` | `PAGE` body | "I can walk along the bottom of your screen… It's off unless you turn it on." | Opt-in overlay | **True** | `OverlayController` opt-in; `specialUse` FGS (`AndroidManifest.xml:67`) | Android |
+| `app/…/overlay/OverlayCopy.kt:13` | `EXPLAIN_LISTENING` | "She never listens from the home screen. Long-press her to open voice chat in the app." | No mic in overlay | **True** (wording) / pronoun **False** above | No mic code in `OverlayService`; long-press hands off (`OverlayService.kt:543-551`) | Android |
+| `app/…/overlay/OverlayCopy.kt:15-17` | `STATE_ON` | "…(pauses while this app is open)" | Hides while chat is open | **True** | `app/…/overlay/OverlayRunPolicy.kt:30` (`!c.chatInForeground`); `ChatForeground.kt:7` | Android |
+| `app/…/overlay/voice/PushToTalkSession.kt:295` | `PAYWALL` hint | "You've used your free messages. Open the app to unlock more." | Trial gate | **True** | `licensing/…/TrialConfig.kt:16` | Android |
+
+## 7. Trial and paywall
+
+| file:line | ID / location | Text (shortened) | Claim | Verdict | Evidence | Owner |
+|---|---|---|---|---|---|---|
+| `licensing/src/main/res/values/strings.xml:5` | `paywall_body` | "Your trial includes every feature. The full unlock is a one-time purchase, not a subscription." | One-time INAPP | **True** | `licensing/…/PlayStoreBillingClient.kt:72` (INAPP); product ID stays a placeholder | Store |
+| `licensing/src/main/res/values/strings.xml:6-12,28` | trial plurals, `trial_chip` | "Trial: %1$dd · %2$d msgs" | 3 days / 50 messages | **True** | `licensing/…/TrialConfig.kt:13,16` | Store |
+| `chat/…/compliance/ComplianceCopy.kt:30-32` | `UNDER_AGE_BODY` | "…request a refund through Google Play." | Refund route | **Unclear** | Play's refund rules aren't in the code **[NOT LEGAL ADVICE]** | Persona |
+
+## 8. Summary
+
+### Counts by verdict (rows above; grouped rows count once)
+
+| Verdict | Rows |
+|---|---|
+| True | 39 |
+| False | 10 |
+| Chat-native (true only after chat-native) | 18 |
+| Unclear | 7 |
+| **Total** | **74** |
+
+Each row is counted by its first verdict (the `OverlayCopy.kt:13` row counts as True; its pronoun is in the False row for `OverlayCopy.kt:13,17,20`). One row can cover several strings.
+
+### False today, by owner (fix before the closed test)
+
+- **Persona:**
+  - `chat/…/persona/PersonaLines.kt:61` and `:63-64`: calendar success lines say the event was added/booked. It isn't until the user taps Save. Suggest the tool's own wording ("I opened your calendar with it filled in. Tap Save to keep it."), or let `okDraft` (`ChatController.kt:707-716`) use the tool's message for `add_calendar_event`.
+- **Android:**
+  - `app/…/overlay/voice/PushToTalkSession.kt:285` "Talk to Maya": use the selected companion's name.
+  - `strings_overlay.xml:5,7,10` and `OverlayCopy.kt:13,17,20`: "she/her" for every companion.
+  - `app/…/chat/ChatScreen.kt:150` "$name avatar" over Maya's art (with Art).
+  - `app/…/permissions/PermissionCopy.kt:17-18` "reminders and timers reach you": timers are the clock app's.
+- **Voice:**
+  - `voice/…/settings/VoiceSettingsSection.kt:257-258` "Hold the mic button… only on while you hold it": the chat mic is tap/tap.
+  - `voice/…/settings/VoiceSettingsSection.kt:134` "Read her chat replies".
+- **Art:**
+  - `CompanionPicker.kt:83` / `ChatScreen.kt:150` / overlay: Juno, Kai and Rowan show Maya's face. Fix is art, or until then neutral copy and a note in the picker. (Lead decides which.)
+
+### True only after chat-native
+
+`ComplianceCopy.kt:9,12-13,21,76`; `AiHonesty.kt:11`; `strings.xml:87-89` (`companion_ai_*`); `OnboardingContent.kt:58,66,83,124`; `ChatScreen.kt:154`; `licences/index.tsv:27`; `SafetyProtocol.kt:22-23` ("designed to refuse"); `CompanionRoster.kt:23,32,41,50`; `strings.xml:91-92,101`; `KeywordReplySafety.kt:60-64,72-75`.
+
+The AI-disclosure strings (`ComplianceCopy`, `AiHonesty`, `companion_ai_*`) are compliance copy (STORE.md §6.3). **Don't remove them**; they become fully true when the model ships. The others ("Just ask in your own words", "The chat model runs right here", personality vibes, flirting, stories) should be hidden or reworded for a closed test of the echo build. **[DECISION]** for Lead/Ko.
+
+### French strings that differ in meaning
+
+Only `app/src/main/res/values-fr/strings_crisis.xml` and `ComplianceCopy.CRISIS_LINE_FR` / `CRISIS_LINE_REPEAT_FR` (`ComplianceCopy.kt:45-53`) are translated. `CRISIS_LINE_FR` and `CRISIS_LINE_REPEAT_FR` match EN (`:35-42`).
+
+| fr string | Difference | Effect |
+|---|---|---|
+| `crisis_headline_us` | adds "(États-Unis)" | Clarifies the country. Not a claim change |
+| `crisis_label_us_text_home` | adds "(Crisis Text Line, en anglais)" | **Adds** that the text line is in English. More accurate than EN; EN doesn't need it |
+| others (`crisis_headline_other`, `crisis_note_911`, …) | informal "tu" | Same meaning |
+
+No fr string claims a capability the EN one doesn't.
+
+## 9. Not changed here
+
+No `.kt` or `.xml` was edited. `CONTENT_POLICY.md` is unchanged. CONFLICT C1 stays OPEN. The fixes above are for each owner's own PR.
+
+## Licences screen version (added per Companion Lead / QA)
+
+- `app/src/main/assets/licences/index.tsv:9` showed Kotlin standard library **2.0.21**; the build uses **2.2.10** (`gradle/libs.versions.toml:3`, since #70). **Fixed in this PR** (asset data only; owner Store). `docs/NOTICES-REVIEW.md:57` updated to match.
