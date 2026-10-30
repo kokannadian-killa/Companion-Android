@@ -4,7 +4,7 @@
 # (--continue, so one failure doesn't hide the others), then the permissions gate (scripts/check-permissions.sh,
 # merged manifest vs docs/DATA_SAFETY.md), the public pages gate (scripts/check-site.sh, site/ vs docs), the bundled
 # notices gate (scripts/check-bundled-notices.sh, Play Billing build), the step refs gate (scripts/check-test-apk-refs.sh,
-# docs/code refs vs docs/TEST_APK.md steps), then prints a Markdown summary to paste into PRs.
+# docs/code refs and TEST_APK.md numbering, plus its --self-test), then prints a Markdown summary to paste into PRs.
 #
 # Usage: scripts/verify.sh [--out FILE] [--fast] [--tests-only] [--no-wait] [extra gradle args...]
 #   --fast             skip Android Lint (format check, build and unit tests still run)
@@ -183,6 +183,15 @@ NOTICE_LINE="$(printf '%s\n' "$NOTICE_OUT" | sed -n 's/^RESULT: //p' | tail -1)"
 STEPREF_OUT="$("$ROOT/scripts/check-test-apk-refs.sh" 2>&1 9>&-)"; STEPREF_RC=$?
 STEPREF_LINE="$(printf '%s\n' "$STEPREF_OUT" | sed -n 's/^RESULT: //p' | tail -1)"
 [[ -z "$STEPREF_LINE" ]] && STEPREF_LINE="❌ check-test-apk-refs.sh produced no result (exit $STEPREF_RC)"
+# The checker's own self-test (injected duplicate/missing steps, S-IDs and Parts, split-line and in-list bad refs).
+STEPREF_SELF_OUT="$("$ROOT/scripts/check-test-apk-refs.sh" --self-test 2>&1 9>&-)"; STEPREF_SELF_RC=$?
+STEPREF_SELF_LINE="$(printf '%s\n' "$STEPREF_SELF_OUT" | sed -n 's/^RESULT: //p' | tail -1)"
+[[ -z "$STEPREF_SELF_LINE" ]] && STEPREF_SELF_LINE="❌ self-test produced no result (exit $STEPREF_SELF_RC)"
+STEPREF_LINE+="; $STEPREF_SELF_LINE"
+if [[ $STEPREF_SELF_RC -ne 0 ]]; then
+  STEPREF_RC=1
+  STEPREF_OUT+=$'\n\n'"$(printf '%s\n' "$STEPREF_SELF_OUT" | grep -v '^ok  ')"
+fi
 fi
 
 # Format (Spotless/ktlint).
