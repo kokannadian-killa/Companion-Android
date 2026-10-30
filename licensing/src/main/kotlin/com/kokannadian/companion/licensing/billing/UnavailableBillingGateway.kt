@@ -1,12 +1,13 @@
 package com.kokannadian.companion.licensing.billing
 
 /**
- * Release-build [BillingGateway] until the real store integration exists: every call cleanly reports
+ * Release-build [BillingGateway] unless the build opts into Play Billing (`-PplayBilling=true`, play flavor only;
+ * docs/PLAY_SUBMISSION.md §6): every call cleanly reports
  * [BillingError.Kind.SERVICE_UNAVAILABLE], so the paywall shows "store unavailable" and nothing is granted or revoked
  * ([UnlockCoordinator] keeps the cached entitlement on failure).
  *
- * TODO(licensing): replace with a Play Billing implementation once Ko confirms the price model and the product exists
- *  in Play Console (docs/STORE.md decisions 7–8, docs/PLAY_SUBMISSION.md §5). No billing library or product ID here.
+ * Default for every release build until Ko confirms the price model and creates the product in Play Console
+ * (docs/STORE.md decisions 7–8, docs/PLAY_SUBMISSION.md §5); [PlayBillingGateway] is the Play implementation.
  */
 object UnavailableBillingGateway : BillingGateway {
     private val unavailable = BillingError(BillingError.Kind.SERVICE_UNAVAILABLE, "Store billing is not available in this build")

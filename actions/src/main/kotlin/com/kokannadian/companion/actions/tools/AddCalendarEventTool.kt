@@ -1,5 +1,6 @@
 package com.kokannadian.companion.actions.tools
 
+import com.kokannadian.companion.actions.apps.KnownApps
 import com.kokannadian.companion.actions.internal.InvalidArgsException
 import com.kokannadian.companion.actions.internal.Results
 import com.kokannadian.companion.actions.internal.optText
@@ -117,7 +118,13 @@ class AddCalendarEventTool(
                         .put("saved", false),
                 )
             }
-            LaunchOutcome.NO_HANDLER -> Results.error("unavailable", "I couldn't find a calendar app on this phone.")
+            LaunchOutcome.NO_HANDLER ->
+                GetAppArgs.noHandler(
+                    "I couldn't find a calendar app on this phone.",
+                    KnownApps.CALENDAR,
+                    name,
+                    argsJson,
+                )
             LaunchOutcome.FAILED -> Results.error("internal", "The calendar app didn't open.")
         }
     }

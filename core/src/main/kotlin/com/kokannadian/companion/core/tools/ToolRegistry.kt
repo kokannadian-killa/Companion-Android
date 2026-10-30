@@ -212,14 +212,33 @@ class ToolRegistry(
         ) : Redeemed
     }
 
-    /** Null = may run (auto-approved). Otherwise the needs-approval result. */
+    /**
+     * Always a brand-new approval card for [name] with [argsJson] (bound like [dispatch]), **even if** the user turned on
+     * "don't ask again" for it: nothing runs here. Used to offer finishing a request later (get_app's resume after the
+     * app was installed), which must never run without a fresh Allow. Returns the needs-approval result with
+     * [ToolResult.approvalRequest], or ok=false without one (unknown tool, read-only tool, or the tool rejected the args).
+     */
+    fun requestApproval(
+        name: String,
+        argsJson: String,
+    ): ToolResult {
+        val tool = get(name) ?: return ToolResult.failure("Unknown tool: $name")
+        if (!tool.requiresConfirmation) return ToolResult.failure("$name doesn't need approval")
+        return when (val bound = bind(tool, argsJson)) {
+            is ApprovalBinding.Reject -> bound.result.copy(ok = false, approvalRequest = null)
+            is ApprovalBinding.Bind -> gateWithoutApproval(tool, bound.argsJson, callerArgs = argsJson, alwaysAsk = true)!!
+        }
+    }
+
+    /** Null = may run (auto-approved; never with [alwaysAsk]). Otherwise the needs-approval result. */
     @Synchronized
     private fun gateWithoutApproval(
         tool: CompanionTool,
         argsJson: String,
         callerArgs: String,
+        alwaysAsk: Boolean = false,
     ): ToolResult? {
-        if (isAutoApproved(tool.name)) return null
+        if (!alwaysAsk && isAutoApproved(tool.name)) return null
         val now = clock()
         pending.values.removeAll { it.request.isExpired(now) }
         timers.keys.retainAll(pending.keys) // their jobs are a no-op now

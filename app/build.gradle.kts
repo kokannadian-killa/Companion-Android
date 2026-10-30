@@ -46,6 +46,28 @@ val buildTime: String =
 val forceUnlocked: Boolean = providers.gradleProperty("forceUnlocked").orNull.toBoolean()
 val enforceLicensingInDebug: Boolean = providers.gradleProperty("enforceLicensing").orNull.toBoolean()
 
+// ---- Play Billing (docs/PLAY_SUBMISSION.md §6) ----
+// Off by default: every release build keeps UnavailableBillingGateway and doesn't contain the Play Billing Library.
+//   -PplayBilling=true        playRelease (the only release variant; directRelease is disabled below) uses
+//                             PlayBillingGateway (:licensing-play). Debug builds keep FakeBillingGateway.
+//   -PunlockProductId=<id>    the Play Console product ID of the one-time unlock (Ko creates it; docs/STORE.md 7–8)
+// The default ID is a deliberate placeholder (uppercase, so Play would never accept it as a real product ID).
+val playBilling: Boolean = providers.gradleProperty("playBilling").orNull.toBoolean()
+val unlockProductIdPlaceholder = "TODO_KO_full_unlock"
+val unlockProductId: String =
+    providers
+        .gradleProperty("unlockProductId")
+        .orNull
+        ?.trim()
+        ?.also { require(Regex("[a-z0-9][a-z0-9._]*").matches(it)) { "-PunlockProductId must be a Play product ID (a-z 0-9 . _)" } }
+        ?: unlockProductIdPlaceholder
+if (playBilling && unlockProductId == unlockProductIdPlaceholder) {
+    gradle.startParameter.taskNames
+        .map { it.substringAfterLast(':') }
+        .firstOrNull { Regex("bundle.*Release").matches(it) }
+        ?.let { throw GradleException("$it: -PplayBilling=true needs -PunlockProductId=<the Play Console product ID>") }
+}
+
 // ---- Privacy policy link (docs/PRIVACY.md Part B) ----
 // Empty by default, so Settings hides the "Privacy policy" row. Set it with -PprivacyPolicyUrl=https://…
 // The app only opens https URLs (PrivacyLink.validUrl); anything else is ignored at runtime.
@@ -138,11 +160,19 @@ android {
             dimension = "distribution"
             isDefault = true
             buildConfigField("boolean", "OVERLAY_ENABLED", "true")
+            buildConfigField("boolean", "PLAY_BILLING", "$playBilling")
+            buildConfigField("String", "UNLOCK_PRODUCT_ID", "\"$unlockProductId\"")
         }
         create("direct") {
             dimension = "distribution"
             buildConfigField("boolean", "OVERLAY_ENABLED", "true")
         }
+    }
+    // Release billing gateway (BillingGateways.create): billingOff = UnavailableBillingGateway; billingPlay =
+    // PlayBillingGateway. Debug builds always use FakeBillingGateway (src/debug). Only playRelease is wired: directRelease
+    // is disabled (androidComponents below); if it's re-enabled, give it src/billingOff/kotlin too or it won't compile.
+    sourceSets {
+        maybeCreate("playRelease").java.srcDir(if (playBilling) "src/billingPlay/kotlin" else "src/billingOff/kotlin")
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -190,6 +220,7 @@ fun collectModules(root: org.gradle.api.artifacts.result.ResolvedComponentResult
 val writeRuntimeArtifacts =
     tasks.register<WriteRuntimeArtifacts>("writeRuntimeArtifacts") {
         // :app has play/direct flavors that ship the same dependencies; the play release classpath stands for both.
+        // With -PplayBilling=true it also includes :licensing-play (Play Billing), so run the tests with that flag too.
         coordinates.set(
             configurations.named("playReleaseRuntimeClasspath").flatMap { cfg ->
                 cfg.incoming.resolutionResult.rootComponent
@@ -230,6 +261,8 @@ dependencies {
     implementation(project(":voice"))
     implementation(project(":avatar"))
     implementation(project(":licensing"))
+    // Play Billing Library only in play release builds that opt in (see "Play Billing" above).
+    if (playBilling) add("playReleaseImplementation", project(":licensing-play"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)

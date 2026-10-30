@@ -47,6 +47,12 @@ interface AppCatalog {
 
     /** Starts the app's launch intent. Never throws. */
     fun launch(packageName: String): LaunchOutcome
+
+    /**
+     * Whether [packageName] is installed with a launcher entry (getLaunchIntentForPackage, visible through the
+     * MAIN/LAUNCHER `<queries>` entry; no QUERY_ALL_PACKAGES). Never throws.
+     */
+    fun isInstalled(packageName: String): Boolean = launchableApps().any { it.packageName == packageName }
 }
 
 /**
