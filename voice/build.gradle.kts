@@ -16,7 +16,7 @@ val sherpaAbis =
 
 android {
     namespace = "com.kokannadian.companion.voice"
-    compileSdk = 35
+    compileSdk = 36
     defaultConfig {
         minSdk = 26
         consumerProguardFiles("consumer-rules.pro")
