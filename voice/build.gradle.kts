@@ -6,18 +6,31 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// ABIs follow :app's filter (docs/BUILD-ABIS.md): arm64-v8a by default; -PallAbis=true adds armeabi-v7a and x86_64.
+val sherpaAbis =
+    if (providers.gradleProperty("allAbis").orNull.toBoolean()) {
+        listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+    } else {
+        listOf("arm64-v8a")
+    }
+
 android {
     namespace = "com.kokannadian.companion.voice"
-    compileSdk = 35
+    compileSdk = 36
     defaultConfig {
         minSdk = 26
         consumerProguardFiles("consumer-rules.pro")
+        // PiperTtsEngine.isSupportedDevice() checks the phone against the ABIs actually packaged.
+        buildConfigField("String", "SHERPA_ABIS", "\"${sherpaAbis.joinToString(",")}\"")
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
 }
 
 kotlin { jvmToolchain(17) }
@@ -25,10 +38,9 @@ kotlin { jvmToolchain(17) }
 // ---- sherpa-onnx (optional Piper voices) ----
 // The native libraries ship INSIDE the APK (Play forbids downloading code); only voice data is downloaded, after the
 // user approves it. We take the AAR built with onnxruntime statically linked (one .so per ABI), verify its pinned
-// SHA-256, and unpack only classes.jar + the arm64-v8a / armeabi-v7a libraries, so x86/x86_64 never reach the APK.
+// SHA-256, and unpack only classes.jar + the libraries for [sherpaAbis], so x86 (and by default every ABI but arm64-v8a) never reaches the APK.
 // Licence check (no espeak-ng / GPL code in 2.0.x): LICENSE-NOTES.md and docs/VOICE.md.
 val sherpaAarSha256 = "07e042d97f3a6bd5b7fe74d4eef0513dc01a714b16c15a903250095aba43a575"
-val sherpaAbis = listOf("arm64-v8a", "armeabi-v7a")
 val sherpaAar: Configuration by configurations.creating {
     isCanBeConsumed = false
     isTransitive = false
@@ -40,6 +52,7 @@ val sherpaDir = layout.buildDirectory.dir("sherpa-onnx")
 val unpackSherpaOnnx by tasks.registering(Sync::class) {
     val aarFiles = sherpaAar.incoming.files
     inputs.files(aarFiles)
+    inputs.property("abis", sherpaAbis) // re-unpack when -PallAbis flips (the include patterns alone didn't trigger it)
     doFirst {
         val aar = aarFiles.singleFile
         val actual =

@@ -5,6 +5,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.kokannadian.companion.app.licensing.PaywallMessages
 import com.kokannadian.companion.app.licensing.SendGate
+import com.kokannadian.companion.app.settings.ActiveCompanion
+import com.kokannadian.companion.app.settings.CompanionSettings
 import com.kokannadian.companion.chat.ChatUiState
 import com.kokannadian.companion.chat.report.ReplyContext
 import com.kokannadian.companion.chat.report.ReportsRepository
@@ -41,6 +43,12 @@ class ChatViewModel(
 
     val state: StateFlow<ChatUiState> = session.controller.state
     val companionName: StateFlow<String> = session.companionName
+
+    /** The selected companion (profile, name, style, flirting). */
+    val active: StateFlow<ActiveCompanion> = session.active
+
+    /** For Settings' companion section (picker, sliders, flirting). */
+    val companionSettings: CompanionSettings get() = session.settings
 
     private val _voice = MutableStateFlow<ChatVoice?>(null)
 

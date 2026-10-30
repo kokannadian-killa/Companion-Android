@@ -21,6 +21,24 @@ class PersonaSyncTest {
         assertTrue(PersonaPrompt.render(asset, "Ava").startsWith("You are Ava,"))
     }
 
+    /** The other three companions' prompts live in docs/PERSONAS.md between BEGIN/END SYSTEM PROMPT <id> markers. */
+    @Test fun rosterAssetsMatchPersonasDoc() {
+        val doc = File("../docs/PERSONAS.md").readText()
+        com.kokannadian.companion.core.companion.CompanionRoster.all
+            .filter { it.id != com.kokannadian.companion.core.companion.CompanionRoster.MAYA }
+            .forEach { p ->
+                val block =
+                    doc
+                        .substringAfter(
+                            "<!-- BEGIN SYSTEM PROMPT ${p.id} -->",
+                        ).substringBefore("<!-- END SYSTEM PROMPT ${p.id} -->")
+                        .trim()
+                assertTrue(p.id, block.isNotEmpty() && doc.contains("<!-- END SYSTEM PROMPT ${p.id} -->"))
+                assertEquals(p.id, block, File("src/main/assets/${p.personaPrompt}").readText().trim())
+            }
+        assertEquals("persona/system_prompt.md", com.kokannadian.companion.core.companion.CompanionRoster.default.personaPrompt)
+    }
+
     @Test fun companionNameValidation() {
         assertEquals("Maya", PersonaPrompt.DEFAULT_COMPANION_NAME)
         assertEquals("Ava Rose", PersonaPrompt.validateName("  Ava   Rose "))

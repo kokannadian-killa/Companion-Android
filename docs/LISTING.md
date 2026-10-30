@@ -35,7 +35,9 @@ Play's metadata policy forbids misleading metadata ([answer/9898842](https://sup
 | Push-to-talk, on-device speech recognition where supported | M3 | **[PLANNED v1 – not in current build]**. `AndroidRecognizerEngine` exists in `:voice` but isn't wired into the UI. |
 | Reads replies aloud (system TTS) | M3 | **[PLANNED v1 – not in current build]**. `AndroidTtsEngine` exists but isn't wired. |
 | Long-press → "Report this reply" | REPORTING.md | **[PLANNED v1 – not in current build]**. This is **required** by Play's AI-generated content policy before publishing (REPORTING.md). |
-| Teen-appropriate content filter; declines explicit requests | M2 (output filter + red-team suite, CONTENT_POLICY.md) | **[PLANNED v1 – not in current build]** |
+| PG-13 content filter; declines explicit requests | M2 (output filter + red-team suite, CONTENT_POLICY.md) | **[PLANNED v1 – not in current build]** |
+| Four selectable companions (two women, two men, all adults); switch later | Roster (STORE.md §6.7) | **[PLANNED v1 – not in current build]**. Only Maya's art exists today. |
+| AI notice at the start of chatting and every 3 hours; crisis lines on suicide/self-harm mentions; 18+ age screen; minors notice | STORE.md §6.3 R1–R11 | **[PLANNED v1 – not in current build]**. These are legal requirements in several US states (STORE.md §6.2), not optional copy. |
 | No account, ads, analytics or tracking | — | **True today.** There are no such SDKs in `releaseRuntimeClasspath` (PRIVACY.md Part A). |
 | Permissions: notifications/alarms, microphone, internet | — | Notifications, exact alarms and SET_ALARM are declared in `actions/AndroidManifest.xml` (PR #21). The microphone and internet permissions are covered in PRIVACY.md Part A. **⚠ PRIVACY.md/DATA_SAFETY.md were audited against `e75ca0b`, before PR #21 added POST_NOTIFICATIONS, SCHEDULE_EXACT_ALARM, RECEIVE_BOOT_COMPLETED, SET_ALARM and the on-device reminder/note JSON files. They need a quick re-check.** |
 
@@ -50,29 +52,30 @@ Play's metadata policy forbids misleading metadata ([answer/9898842](https://sup
 ### 1.3 Short description (limit 80)
 
 ```
-A cute, horned AI companion who chats, keeps reminders, and lives on your phone.
+Choose from four AI companions who chat, keep reminders and live on your phone.
 ```
 
-**Count: 80 / 80 characters** (Python `len()`; the same in UTF-16 code units). Limit: "Short description … 80 characters" ([answer/9859152](https://support.google.com/googleplay/android-developer/answer/9859152); [answer/9866151](https://support.google.com/googleplay/android-developer/answer/9866151)).
+**Count: 79 / 80 characters** (Python `len()`; the same in UTF-16 code units). Limit: "Short description … 80 characters" ([answer/9859152](https://support.google.com/googleplay/android-developer/answer/9859152); [answer/9866151](https://support.google.com/googleplay/android-developer/answer/9866151)).
 
-This sits exactly at the limit. If an edit adds a character, drop "cute, " (−6).
+Changed for the four-companion roster (STORE.md §6.7). "Cute" was dropped so the copy doesn't frame the characters as young.
 
 ### 1.4 Full description (limit 4000)
 
 ```
-Meet {{app_name}}: a bright, cheerful little companion with small horns, a big smile and just a hint of mischief. She chats with you, keeps you company, and helps with the small stuff in your day, all on your own phone.
+Meet {{app_name}}: choose one of four AI companions, two women and two men, all grown-ups in their twenties or thirties. Each has small horns, a warm smile and a hint of mischief. Your companion chats with you, keeps you company, and helps with the small stuff in your day, all on your own phone.
 
 PRIVATE BY DESIGN
-• Replies come from an AI model that runs on your device. Your chats aren't sent to a server to get her answers.
+• Replies come from an AI model that runs on your device. Your chats aren't sent to a server to get answers.
 • No account, no sign-in, no ads, no analytics and no tracking.
 • Chat history stays on your phone, and you can delete it at any time.
 • After a one-time model download (about 1.1 GB; Wi-Fi recommended), chatting works offline.
 
 A FRIENDLY COMPANION
+• Pick the companion that suits you. You can switch later.
 • Talk about your day, think out loud, or just say hi.
-• She's warm, playful and a little teasing, and always kind.
-• Her animated character reacts as you talk: waving hello, thinking, celebrating when you finish something.
-• She remembers your conversation when you come back.
+• Warm, playful and a little teasing, and always kind.
+• Each animated character reacts as you talk: waving hello, thinking, celebrating when you finish something.
+• Your companion remembers the conversation when you come back.
 • A light and a dark theme to match your phone.
 
 HELP WITH LITTLE THINGS
@@ -82,19 +85,20 @@ Just ask in your own words:
 • Calendar events, opened in your calendar app for you to save
 • Quick notes, kept on your device
 • Opening your apps by name
-She tells you plainly what she did, and asks first when something needs your confirmation.
+Your companion tells you plainly what it did, and asks first when something needs your confirmation.
 
 PUSH-TO-TALK VOICE
 • Hold the talk button to speak. The microphone is only used while you hold it.
 • Speech is recognized on your device where your phone supports it.
-• She can read her replies aloud using your phone's text-to-speech voices.
+• Replies can be read aloud using your phone's text-to-speech voices.
 
 SAFE AND HONEST
-• All of her replies are generated by AI. They can be wrong or odd sometimes, so please don't rely on them for medical, legal, financial or emergency decisions.
-• Content is kept teen-appropriate. She politely declines anything explicit and changes the subject.
+• Your companion is an AI, not a person. The app says so when you start chatting and reminds you regularly.
+• All replies are generated by AI. They can be wrong or odd sometimes, so please don't rely on them for medical, legal, financial or emergency decisions. This is not a therapy or mental-health app.
+• Content stays PG-13. Explicit requests are politely declined.
 • If a reply ever seems off, long-press it and choose "Report this reply". Reports are saved on your device, and you decide whether to email one to us.
-• She'll always tell you she's an AI if you ask.
-• If you're going through something serious, she'll point you to real help.
+• If you mention suicide or self-harm, the app pauses the chat and shows crisis lines you can call or text, such as 988 in the US and 9-8-8 in Canada.
+• For ages 18 and over. Companion chatbots may not be suitable for some minors.
 
 PERMISSIONS, ONLY WHEN NEEDED
 • Notifications and alarms: so reminders arrive on time.
@@ -105,9 +109,9 @@ You can say no to any of these and still chat by typing.
 Questions or feedback? Contact us at {{contact_email}}. Privacy policy: {{privacy_url}}.
 ```
 
-**Count: 2393 / 4000 characters** with the placeholders as written. Limit: "Full description … 4,000 characters" ([answer/9859152](https://support.google.com/googleplay/android-developer/answer/9859152)).
+**Count: 2749 / 4000 characters** with the placeholders as written. Limit: "Full description … 4,000 characters" ([answer/9859152](https://support.google.com/googleplay/android-developer/answer/9859152)).
 
-The final length grows by (name length − 12) for `{{app_name}}`, plus (email − 17) and (URL − 15) for the other two placeholders. That leaves more than 1,500 characters of headroom.
+The final length grows by (name length − 12) for `{{app_name}}`, plus (email − 17) and (URL − 15) for the other two placeholders. That leaves more than 1,200 characters of headroom.
 
 ### 1.5 How the counts were made
 
@@ -117,8 +121,8 @@ The exact strings in §1.3/§1.4 were saved to files (trailing newline stripped)
 for f in ["short.txt", "full.txt"]:
     s = open(f, encoding="utf-8").read().rstrip("\n")
     print(f, len(s), len(s.encode("utf-16-le")) // 2)
-# short.txt 80 80
-# full.txt 2393 2393
+# short.txt 79 79
+# full.txt 2749 2749
 ```
 
 Play's exact counting method (code points vs UTF-16 units, and how "•" and line breaks count) is **[UNVERIFIED]**. All characters used here are in the Basic Multilingual Plane, so both methods give the same number. Line breaks are counted as 1 each.
@@ -135,7 +139,9 @@ Policy: [Metadata policy, answer/9898842](https://support.google.com/googleplay/
 | No emojis or ALL CAPS in the title | ✅ Section headers in the full description are caps. That's common, but if a reviewer objects, change them to Title Case **[UNVERIFIED whether caps headers in the description are ever flagged]**. |
 | Short description not repeated word-for-word in the full description | ✅ |
 | No "girlfriend", "NSFW", "flirty", "romance", "dating" or sexual framing | ✅ Checked with a script (see below). |
-| Suitable for a general audience | ✅ "warm, playful and a little teasing, and always kind". |
+| Suitable for a general audience | ✅ "warm, playful and a little teasing, and always kind". The age line says "For ages 18 and over" without the word "adult". |
+| No youthful framing of the characters (STORE.md §6.7) | ✅ "cute" and "little companion" removed; the copy says the four are "grown-ups in their twenties or thirties". Also checked for `cute, teen, kid, young, little companion`: 0 hits. |
+| Required notices (STORE.md §6.3) | ✅ AI-not-a-person notice, crisis-line behaviour, "not a therapy or mental-health app", and "Companion chatbots may not be suitable for some minors" (Cal. Bus. & Prof. Code §22604). |
 | Doesn't claim features the build lacks | ⚠ Only true once the §1.0 gate is met. |
 | States that replies are AI-generated and can be reported in the app | ✅ "SAFE AND HONEST" section. |
 | No "free" / "no ads" in the title | ✅ "no ads" appears only in the description body, as a fact. The best-practices page warns against it in **titles** (answer/13393723). |
@@ -157,8 +163,13 @@ All 5 are **1080×1920 mock compositions, not device captures**. Each carries a 
 | `01-chat.png` | Light theme. Maya in her talk pose. Maya: "Hey! How was your day?" → User: "Long, but good. Lots of meetings." → Maya: "Sounds busy! Want me to keep track of anything for tomorrow?" Input box "Say something" and a Send button. | **Chat about your day, right on your phone** | 40 | On-device chat = M2 **[PLANNED v1]**. |
 | `02-reminder.png` | Celebrate pose with sparkles. User: "Remind me to call Mom at 6pm" → Maya: "Done! I'll remind you at 6:00 PM." plus a "Reminder set — Call Mom · Today, 6:00 PM" card with a check mark. | **Ask for a reminder in your own words** | 36 | The tool is built (PR #21); reaching it from chat is **[PLANNED v1]**. |
 | `03-abilities.png` | Celebrate pose. "Here's what I can help with": Reminders, Alarms, Timers, Calendar events, Notes, Opening your apps. | **Reminders, alarms, timers, notes and more** | 41 | Matches the six M1 tools exactly. |
-| `04-onboarding.png` | Waving pose, "Skip", "Hi there!", "I'm here to chat, keep you company, and help with the little things in your day.", 4 page dots, Next button. | **Say hi to your new little companion** | 35 | Onboarding is built. I dropped the old "in seconds" because the first run includes a ~1.1 GB model download. |
+| `04-onboarding.png` | Waving pose, "Skip", "Hi there!", "I'm here to chat, keep you company, and help with the little things in your day.", 4 page dots, Next button. | **Choose your companion and say hi** | 32 | Onboarding is built. I dropped the old "in seconds" because the first run includes a ~1.1 GB model download. |
 | `05-dark.png` | Dark theme. Thinking pose. User: "Add dentist on Friday at 3pm to my calendar" → Maya: "Sure, I can add that for you!" Then an approval card: "Add calendar event?", Dentist · Fri, 3:00 PM, with Not now / Allow buttons (PR #30). | **A cozy dark theme for late-night chats** | 38 | ✅ Shows adding an event with approval, which matches v1's `add_calendar_event`. |
+
+**Roster changes (STORE.md §6.7):**
+- Frame 04 should become a **"Choose your companion"** picker that shows all four side by side, each labelled with name and age. It needs new art **[art not made yet]**.
+- The other frames can rotate companions (for example 01 Maya, 02 Kai, 03 Juno, 05 Rowan), so the listing shows the whole roster.
+- Every frame must read as clearly adult: adult proportions, adult clothes and settings, and no school, toy or childlike props or poses. No suggestive poses or revealing outfits for any of the four. Today's Maya art (big-eyed anime style, oversized hoodie) is **age-ambiguous**, which is my judgement, not a Play finding. Re-render it with clearly adult styling before upload; see STORE.md §6.7 for Play's rule on "young characters in the graphic assets".
 
 Caption lengths were counted with Python `len()`. Play has no caption field: captions are drawn into the image. So keep them short enough to read at thumbnail size. ~40 characters is my working limit, not a Play rule.
 
@@ -182,7 +193,7 @@ Grounding: `docs/CONTENT_POLICY.md`. Allowed: a warm, playful companion; non-sex
 | Area | Draft answer | Reasoning / grounding |
 |---|---|---|
 | Violence | **No** violent imagery. If asked about "references to violence" in text: **mild/fantasy only**. | There's no combat or gore. The art is a cute character. CONTENT_POLICY allows only "mild cartoon peril in jokes". Weapons instructions are banned. |
-| Sexuality / nudity | **No** | CONTENT_POLICY bans sexual content, nudity and sexualised art. The persona declines explicit requests in character. The listing avoids romance framing. If a question asks about "suggestive themes/innuendo", answer **No**. The allowed affection is non-sexual. **⚠ CONTENT_POLICY's "slightly flirty" wording should be tightened to "playful/teasing"** so the policy, the persona prompt and this answer agree. |
+| Sexuality / nudity | **Nudity / sexual content: No.** **Suggestive themes / innuendo (if asked): Yes – mild** | CONTENT_POLICY bans sexual content, nudity and sexualised art, and the persona declines explicit requests in character. **Updated for the roster:** Ko kept CONTENT_POLICY's "slightly flirty" line, and the roster makes flirting opt-in at PG-13. So answer for the worst case across all four companions with flirting switched on, and declare mild suggestive themes rather than under-rate (STORE.md §6.7). |
 | Language | **Yes – mild** (if there's a mild tier) | CONTENT_POLICY allows "mild language at PG-13 level". An LLM can produce it even if the prompt avoids it, so declare it rather than under-rate. |
 | Controlled substances (drugs, alcohol, tobacco) | **No** depiction or encouragement. If asked about "references" in conversation: **Yes – references only** **[judgement call]** | Instructions are banned. A general chatbot may still mention alcohol if the user does. Conservative = declare references. |
 | Gambling / simulated gambling | **No** | There are no gambling mechanics, loot boxes or wagers. |
@@ -197,7 +208,7 @@ Grounding: `docs/CONTENT_POLICY.md`. Allowed: a warm, playful companion; non-sex
 
 **Expected outcome:** something like ESRB Teen / PEGI 12 / USK 12 **[UNVERIFIED; IARC calculates it]**. If the Summary comes back as Everyone/3, re-check the language and AI answers before you submit. An under-rating is the risk Play calls misrepresentation.
 
-**Separate from IARC:** **Target audience and content** (App content) is its own form. Choose 13+ age groups only, not under-13, which matches PG-13 and avoids Families policy obligations **[UNVERIFIED exact age buckets; check in Console]**.
+**Separate from IARC:** **Target audience and content** (App content) is its own form. **Changed: choose "18 and over" only, and turn on Restrict Minor Access** (STORE.md §6.7). This replaces the earlier 13+ draft. Play's age groups are "Ages 5 and under" … "Ages 13-15", "Ages 16-17", "Ages 18 and over" ([Target audience, answer/9867159](https://support.google.com/googleplay/android-developer/answer/9867159)). An 18+ audience with a Teen/PEGI 12 IARC rating is consistent: the rating describes content, while the audience is who the app is designed for.
 
 ---
 
@@ -227,5 +238,7 @@ Source: [User Data policy, answer/10144311](https://support.google.com/googlepla
 2. Hosting: A, B or C (§3)?
 3. Price model. This drives the IARC "digital purchases" answer (§2).
 4. ~~Approve the frame-05 rework (calendar reading isn't a v1 feature) (§1.7).~~ ✅ Done in PR #30.
-5. Tighten CONTENT_POLICY "slightly flirty" → "playful/teasing" so it matches the listing and the IARC answers (§2).
+5. ~~Tighten CONTENT_POLICY "slightly flirty"~~ Ko kept "slightly flirty". The IARC sexuality row now declares mild suggestive themes instead (§2).
 6. Re-check PRIVACY.md / DATA_SAFETY.md for the PR #21 permissions and local reminder/note files (§1.1, last row).
+7. Target audience: **18 and over only, with Restrict Minor Access**, instead of 13+ (§2; STORE.md §6.7).
+8. Four-companion copy and screenshots: approve the new short/full description (§1.3–1.4), the picker frame, and re-rendering Maya with clearly adult styling (§1.7).

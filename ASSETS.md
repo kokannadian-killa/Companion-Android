@@ -24,6 +24,7 @@ No Lillith-Desktop-Avatar assets are used (they're CC BY-NC 4.0 and a project de
 |---|---|---|
 | design/store/01-chat.png … 05-dark.png (1080x1920) | Composed by design/scripts/make_store_screens.py from our own avatar sprite strips (avatar_talk, avatar_celebrate, avatar_wave, avatar_think) and the app theme colors; mock UI, placeholder copy, no app name | Ours; inherits the avatar base image's GenerateImage terms (commercial use still to be confirmed by Ko). Font: Poppins, SIL Open Font License 1.1 |
 | design/previews/store-screens-contact.jpg | Contact sheet of the five frames for review | Same as above |
+| docs/store-assets/screenshots/01-chat.png … 06-roster.png (1080x1920 empty frame templates), templates.json, CAPTIONS.md, compose.py | Templates drawn in code by design/scripts/make_screenshot_templates.py (gradient, stars, phone mock, empty screen pattern, empty caption slot, roster cards); compose.py drops real device captures in. Roster slot 1 carries Maya's bust from the shipped avatar_idle strip; slots 2-4 are empty silhouettes. Caption copy in CAPTIONS.md is placeholder; no app name | Code-drawn parts: ours, not AI-generated. Maya in roster slot 1: inherits the avatar base image's GenerateImage terms (pending Ko's commercial-use confirmation). Font: Poppins, SIL OFL 1.1 |
 
 ## Notification art (:actions res)
 

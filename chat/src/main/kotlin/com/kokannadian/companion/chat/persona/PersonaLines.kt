@@ -12,8 +12,9 @@ import java.util.Locale
  * sexual, always an adult voice. Every line here is run through the safety layer in tests.
  *
  * Lines are chosen deterministically ([variant] picks one from a small pool) so tests are stable
- * but users still hear some variety. [flirty]=false (e.g. while a Support verdict is active) uses
- * the plain, warm pool only.
+ * but users still hear some variety. Flirting is OFF by default (opt-in in Settings): [flirty]=false uses the
+ * plain, warm pool only, and the controller also forces it off while a Support verdict is active.
+ * No line guilt-trips or plays on fear of missing out (CompanionPromptSafetyTest scans them).
  */
 class PersonaLines(
     private val today: () -> LocalDate = { LocalDate.now() },
@@ -25,7 +26,7 @@ class PersonaLines(
         toolName: String,
         argsJson: String,
         variant: Int = 0,
-        flirty: Boolean = true,
+        flirty: Boolean = false,
     ): String {
         val a = MiniJson.parseObject(argsJson).orEmpty()
         val pool =
@@ -74,7 +75,7 @@ class PersonaLines(
                 }
                 ToolNames.OPEN_APP -> {
                     val app = str(a["app_name"]) ?: "it"
-                    listOf("Opening $app.", "Here's $app.") to listOf("Opening $app. Don't forget about me.", "$app, coming right up.")
+                    listOf("Opening $app.", "Here's $app.") to listOf("Opening $app. Have fun.", "$app, coming right up.")
                 }
                 else -> listOf("Done.") to listOf("Done. Easy.")
             }
