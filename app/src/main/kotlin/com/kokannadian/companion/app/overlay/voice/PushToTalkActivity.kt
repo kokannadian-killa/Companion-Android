@@ -1,0 +1,235 @@
+package com.kokannadian.companion.app.overlay.voice
+
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.provider.Settings
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.lifecycleScope
+import com.kokannadian.companion.app.chat.ChatSession
+import com.kokannadian.companion.app.overlay.OverlayService
+import com.kokannadian.companion.app.ui.theme.CompanionTheme
+import com.kokannadian.companion.voice.VoiceController
+import com.kokannadian.companion.voice.android.VoiceFactory
+import com.kokannadian.companion.voice.android.voiceSettingsRepository
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/**
+ * The app's push-to-talk screen. The overlay opens it after a long-press on Maya, with [ACTION_PUSH_TO_TALK]
+ * (package-scoped, FLAG_ACTIVITY_NEW_TASK). The mic opens only while the user holds the big button **and this activity
+ * is visible**: [onStop] cancels. Mic permission is asked here (a normal foreground activity), so no foreground service
+ * and no microphone FGS type is needed. Not exported; singleTop, so a second long-press reuses this screen. It closes
+ * itself on Cancel, and a few seconds after a reply finishes.
+ */
+class PushToTalkActivity : ComponentActivity() {
+    private var voice: VoiceController? = null
+    private var session by mutableStateOf<PushToTalkSession?>(null)
+
+    private val micPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            session?.onMicPermissionResult(granted, canAskAgain = shouldShowRequestPermissionRationale(VoiceFactory.MIC_PERMISSION))
+        }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        lifecycleScope.launch {
+            val chat = ChatSession.get(applicationContext)
+            val v = VoiceFactory.create(applicationContext, lifecycleScope).also { voice = it }
+            v.bindSettings(applicationContext.voiceSettingsRepository().settings)
+            session =
+                PushToTalkSession(
+                    voice = v,
+                    chat = chat.controller.state,
+                    submit = chat::submit,
+                    hasMicPermission = { VoiceFactory.hasMicPermission(applicationContext) },
+                    requestMicPermission = { micPermission.launch(VoiceFactory.MIC_PERMISSION) },
+                    scope = lifecycleScope,
+                )
+        }
+        setContent {
+            CompanionTheme {
+                Surface(Modifier.fillMaxSize()) {
+                    session?.let { s ->
+                        CloseAfterReply(s) { finish() }
+                        PushToTalkScreen(
+                            s,
+                            onCancel = {
+                                s.cancel()
+                                finish()
+                            },
+                            onOpenChat = {
+                                startActivity(OverlayService.openChatIntent(this))
+                                finish()
+                            },
+                            onOpenAppInfo = {
+                                startActivity(
+                                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)),
+                                )
+                            },
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent) // singleTop: another long-press while open just keeps this screen
+    }
+
+    override fun onStop() {
+        super.onStop()
+        session?.cancel() // recording only while this screen is visible
+        voice?.stopSpeaking()
+    }
+
+    override fun onDestroy() {
+        session?.close()
+        voice?.close()
+        super.onDestroy()
+    }
+
+    companion object {
+        /**
+         * The overlay's `OverlayHooks.ACTION_PUSH_TO_TALK`, matched by this activity's intent-filter.
+         * TODO: reference OverlayHooks.ACTION_PUSH_TO_TALK once Actions' feature/overlay-followups merges.
+         */
+        const val ACTION_PUSH_TO_TALK = "com.kokannadian.companion.action.PUSH_TO_TALK"
+
+        /** How long a finished reply stays on screen before it closes itself. */
+        const val CLOSE_AFTER_REPLY_MILLIS = 3_000L
+    }
+}
+
+/** Closes the screen a moment after a reply finishes, unless the user presses again or should open chat. */
+@Composable
+private fun CloseAfterReply(
+    session: PushToTalkSession,
+    close: () -> Unit,
+) {
+    val state by session.state.collectAsState()
+    val reply by session.reply.collectAsState()
+    val openChat by session.openChatSuggested.collectAsState()
+    LaunchedEffect(state, reply, openChat) {
+        if (state == PushToTalkState.IDLE && reply != null && !openChat) {
+            delay(PushToTalkActivity.CLOSE_AFTER_REPLY_MILLIS)
+            close()
+        }
+    }
+}
+
+@Composable
+private fun PushToTalkScreen(
+    session: PushToTalkSession,
+    onCancel: () -> Unit,
+    onOpenChat: () -> Unit,
+    onOpenAppInfo: () -> Unit,
+) {
+    val state by session.state.collectAsState()
+    val notice by session.notice.collectAsState()
+    val reply by session.reply.collectAsState()
+    val partial by session.partialTranscript.collectAsState()
+    val blocked by session.permissionBlocked.collectAsState()
+    val openChat by session.openChatSuggested.collectAsState()
+    Column(
+        Modifier
+            .fillMaxSize()
+            .safeDrawingPadding()
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(PushToTalkSession.TITLE, style = MaterialTheme.typography.headlineSmall)
+        val status =
+            when (state) {
+                PushToTalkState.LISTENING -> partial.ifBlank { PushToTalkSession.LISTENING }
+                PushToTalkState.THINKING -> PushToTalkSession.THINKING
+                else -> reply ?: notice.orEmpty()
+            }
+        Text(status, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+        if (state == PushToTalkState.REPLYING || state == PushToTalkState.IDLE) {
+            notice?.takeIf { reply != null }?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+        }
+        HoldToTalkButton(session, listening = state == PushToTalkState.LISTENING)
+        if (blocked) OutlinedButton(onClick = onOpenAppInfo) { Text(PushToTalkSession.OPEN_APP_INFO) }
+        if (openChat) OutlinedButton(onClick = onOpenChat) { Text(PushToTalkSession.OPEN_CHAT) }
+        TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text(PushToTalkSession.CANCEL) }
+    }
+}
+
+/** Press = listen, release = send, drag off the button = cancel. TalkBack: a tap toggles listening. */
+@Composable
+private fun HoldToTalkButton(
+    session: PushToTalkSession,
+    listening: Boolean,
+) {
+    val color = if (listening) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+    Box(
+        Modifier
+            .size(180.dp)
+            .clip(CircleShape)
+            .background(color)
+            .semantics {
+                role = Role.Button
+                onClick(label = PushToTalkSession.HOLD_TO_TALK) {
+                    if (listening) session.release() else session.press()
+                    true
+                }
+            }.pointerInput(session) {
+                awaitEachGesture {
+                    awaitFirstDown()
+                    session.press()
+                    // null = the pointer left the button or the gesture was cancelled
+                    if (waitForUpOrCancellation() != null) session.release() else session.cancel()
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            if (listening) PushToTalkSession.LISTENING else PushToTalkSession.HOLD_TO_TALK,
+            color = MaterialTheme.colorScheme.onPrimary,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(16.dp),
+        )
+    }
+}

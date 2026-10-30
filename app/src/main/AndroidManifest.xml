@@ -64,5 +64,21 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="floating_companion_overlay" />
         </service>
+
+        <!-- Overlay push-to-talk: after a long-press on Maya the overlay starts this screen with its package-scoped
+             ACTION_PUSH_TO_TALK (OverlayHooks). The mic opens only while the user holds its button and the screen is
+             visible (no foreground service). Not exported: the filter only matches intents from this app. -->
+        <activity
+            android:name=".app.overlay.voice.PushToTalkActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:taskAffinity="com.kokannadian.companion.pushtotalk"
+            android:theme="@style/Theme.Companion">
+            <intent-filter>
+                <action android:name="com.kokannadian.companion.action.PUSH_TO_TALK" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
     </application>
 </manifest>
