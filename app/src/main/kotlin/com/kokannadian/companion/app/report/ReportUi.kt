@@ -44,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -281,7 +282,7 @@ fun SendPreview(
                     }
                 }
                 Text(
-                    stringResource(R.string.report_preview_cap, ReportEmail.MAX_BODY_CHARS),
+                    pluralStringResource(R.plurals.report_preview_cap, ReportEmail.MAX_BODY_CHARS, ReportEmail.MAX_BODY_CHARS),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

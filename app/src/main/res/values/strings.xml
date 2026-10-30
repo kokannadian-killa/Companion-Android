@@ -13,7 +13,6 @@
     <string name="report_menu_copy">Copy</string>
     <string name="report_menu_report">Report this reply</string>
     <string name="report_menu_more">More options for this message</string>
-    <string name="report_copied">Copied</string>
     <string name="report_hidden_bubble">Reply hidden. Tap to show.</string>
 
     <string name="report_sheet_title">Report this reply</string>
@@ -42,7 +41,10 @@
     <string name="report_preview_body">This exact text will open in your email app. You can edit it or cancel there. We\'ll only use it to improve %1$s\'s safety filters.</string>
     <string name="report_preview_next_label">What happens next:</string>
     <string name="report_preview_next">We read reports by hand and use them to improve what %1$s is allowed to say. We can\'t reply to every report.</string>
-    <string name="report_preview_cap">Long text is cut to fit %1$d characters and marked “…(cut)”.</string>
+    <plurals name="report_preview_cap">
+        <item quantity="one">Long text is cut to fit %1$d character and marked “…(cut)”.</item>
+        <item quantity="other">Long text is cut to fit %1$d characters and marked “…(cut)”.</item>
+    </plurals>
     <string name="report_preview_to">To: %1$s</string>
     <string name="report_preview_no_address">The developer address isn\'t set in this test build yet, so you\'ll need to add it in your email app.</string>
     <string name="report_open_email">Open email app</string>
