@@ -149,9 +149,10 @@ Call it from the main thread. Speaking replies still goes through `VoiceControll
 
 **Engine choice.** Voice settings show *System voice* / *Piper voice* when the catalog has voices. Piper uses
 sherpa-onnx **2.0.1** (`sherpa-onnx-static-link-onnxruntime`, Apache-2.0). Its native `.so` files for
-**arm64-v8a and armeabi-v7a only** ship inside the APK, because Play doesn't allow downloading code. `voice/build.gradle.kts`
-fetches the AAR from the GitHub release, checks its pinned SHA-256 and unpacks only those two ABIs. Other ABIs (x86
-emulators) keep the system voice (`PiperTtsEngine.isSupportedDevice()`).
+ship inside the APK, because Play doesn't allow downloading code: **arm64-v8a only** by default, plus armeabi-v7a and
+x86_64 with `-PallAbis=true` (docs/BUILD-ABIS.md). `voice/build.gradle.kts` fetches the AAR from the GitHub release,
+checks its pinned SHA-256 and unpacks only those ABIs. Devices without a packaged ABI keep the system voice
+(`PiperTtsEngine.isSupportedDevice()`, which reads the packaged list from `BuildConfig.SHERPA_ABIS`).
 
 **Only voice data is downloaded**: `model.onnx` + `tokens.txt` per voice, plus CMUdict once (turned into
 `shared/lexicon.txt` on the phone by `CmudictLexicon`). Nothing is fetched until the user taps **Download** in the approval
