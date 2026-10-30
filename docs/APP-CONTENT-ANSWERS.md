@@ -73,10 +73,10 @@ Source for all three: [Content rating requirements, PC/9859655](https://support.
 | User-generated content shared with others | **No** | Same | Reports leave the phone only by the user's own email ([REPORTING.md](REPORTING.md)); nothing is published |
 | Location sharing | **No** | Same | No location permission in any manifest (§14.4) |
 | Digital purchases | **Yes** (one-time unlock) | Same | `PlayStoreBillingClient.kt:72,109` uses `ProductType.INAPP` only. **[KO DECISION]** C10/C11 decide the price and product, not whether a purchase exists |
-| Unrestricted internet | **No** | Same | No browser or search. `INTERNET` (`chat/src/main/AndroidManifest.xml:5`) is used for optional downloads only: Piper voices (`voice/.../piper/VoiceDataDownloader.kt`) and the model once 7c lands (`ModelDownloader` has no caller today) |
+| Unrestricted internet | **No** | Same | No browser or search. `INTERNET` (`chat/src/main/AndroidManifest.xml:5`) is used for optional downloads only: Piper voices (`voice/.../piper/VoiceDataDownloader.kt`) and the chat model (release builds, only after the user taps Download: `app/.../chat/ChatViewModel.kt:166-168` → `chat/.../llm/ModelSetup.kt:113-145`; re-checked at `a760f76`, DATA_SAFETY.md §5) |
 | Generative AI (if asked) | **Yes**: conversational AI text, on-device, filtered, reportable | Same | No IARC AI question confirmed **[UNVERIFIED]**; the Play AI policy is §14.1 |
 
-**Which build to rate.** Today's chat is `EchoLlmBackend` (`ChatSession.kt:113`), so generated content doesn't exist yet. Rate the real-model build, because that's what the closed test needs ([PLAY_SUBMISSION](PLAY_SUBMISSION.md) step 7c). If an echo build is ever uploaded first, **retake** the questionnaire when the model lands (PC/9859655, above).
+**Which build to rate.** ~~Today's chat is `EchoLlmBackend` (`ChatSession.kt:113`), so generated content doesn't exist yet.~~ **Updated at `a760f76`:** every release build has the on-device model (`chat/build.gradle.kts:10-14`, `:30-38`), and its replies come from `LocalLlmBackend` (`ChatSession.kt:175-178`); `EchoLlmBackend` is only the debug placeholder (`ChatSession.kt:144`, LISTING.md §1.0). Rate the real-model build, because that's what the closed test needs ([PLAY_SUBMISSION](PLAY_SUBMISSION.md) step 7c). If an echo build is ever uploaded first, **retake** the questionnaire when the model lands (PC/9859655, above).
 
 ### 1.3 Likely rating by region **[UNVERIFIED: IARC calculates it; these are our reading of the published descriptions]**
 
@@ -281,7 +281,7 @@ No location, contacts, SMS, call log, accessibility, `QUERY_ALL_PACKAGES`, `AD_I
 1. **Sign-in details.** PLAY_SUBMISSION §3.2 recommends "no special access", but the helper text puts one-time products under **Yes** (§4). Recommend Yes (C14).
 2. **Families.** PLAY_SUBMISSION §4 says Families "doesn't apply" with no under-13 group. Help says 13-15 and 16-17 "may be considered to include children in some locales" (§5.2). This matters only under C1 variant B.
 3. **C1 wording.** PLAY_SUBMISSION §4 and step 14 still say "13+ only" as Ko's decision, while KO-DECISIONS C1 is now an open A/B choice. The CONFLICT stands until Ko answers.
-4. **Internet.** LISTING §2 says "The only network use is the model download". Today the model download has no caller, and Piper voice downloads also use the network. The answer (No unrestricted internet) doesn't change.
+4. **Internet.** LISTING §2 says "The only network use is the model download". Since #126 the model download has a caller (the user's Download tap, release builds), and Piper voice downloads also use the network (re-checked at `a760f76`). The answer (No unrestricted internet) doesn't change.
 5. **Digital purchases.** LISTING §2 says "Depends on the price model", while PLAY_SUBMISSION §4 says Yes. The code is INAPP-only, so the answer is **Yes** (§1.2).
 6. **Flirting.** CONTENT_POLICY calls the companion "slightly flirty", while the code is opt-in and off by default. The code is stricter, so this isn't a conflict, and the rating uses the ON state (§1.1).
 
