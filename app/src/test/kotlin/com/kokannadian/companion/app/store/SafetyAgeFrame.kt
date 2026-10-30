@@ -18,12 +18,13 @@ import com.kokannadian.companion.chat.compliance.SafetyProtocol
 /**
  * Test-only hook for the native retake of frame 08 (docs/store-assets/screenshots/RETAKE-NATIVE.md). Opt-in: only
  * StoreScreenCaptureTest.settingsSafetyFromAge (skipped without STORE_CAPTURES_OUT) and SafetyAgeFrameTest use it;
- * the current frames and the app don't. On Settings › Safety & reports it scrolls to the bottom of the page (Lead,
- * 2026-10-30). At the capture size the page ends with the Age heading (SafetyProtocol.kt:40-43) partway down, and
- * Detection's "designed to refuse" or Crisis resources' numbers still on screen above it. So the frame uses the crop:
- * from the Age heading to the bottom of the window, i.e. Age, "Privacy and referral counts" (:47-51) and the reports
- * part (report_safety_intro). That leaves out everything above Age. The retake pastes the crop at the page's top edge
- * (RETAKE-NATIVE.md, "Frame 08 crop step").
+ * the current frames and the app don't. On Settings › Safety & reports it scrolls so the Age heading
+ * (SafetyProtocol.kt:40-43) sits at the top of the page's viewport (Lead, 2026-10-30, option (a)). Scrolling to the
+ * bottom no longer works: since the reports part grew ("Report a problem", "Saved reports"), the bottom of the page
+ * at the capture size has the Age heading above the window. The frame uses the crop from the Age heading to the
+ * bottom of the window: Age, "Privacy and referral counts" (:47-51), the crisis-card count and the reports part
+ * (report_safety_intro). Everything above Age (Detection's "designed to refuse", Crisis resources' numbers) is
+ * scrolled off. The retake pastes the crop at the page's top edge (RETAKE-NATIVE.md, "Frame 08 crop step").
  */
 object SafetyAgeFrame {
     val AGE: String = SafetyProtocol.sections.first { it.title == "Age" }.title
@@ -37,12 +38,15 @@ object SafetyAgeFrame {
             hasScrollAction() and hasAnyDescendant(hasText(AGE) and isHeading()),
         )
 
-    /** Scrolls the Safety page to its end (scroll value = max). */
-    fun scrollToBottom(compose: ComposeTestRule) {
+    /** Scrolls the Safety page so the Age heading's top is at the top of the page's viewport (scroller top). */
+    fun scrollAgeToTop(compose: ComposeTestRule) {
         val scroller = compose.safetyScroller()
-        val range = scroller.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
-        val dy = range.maxValue() - range.value()
-        if (dy > 0f) scroller.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, dy) }
+        val dy =
+            compose
+                .heading(AGE)
+                .fetchSemanticsNode()
+                .boundsInRoot.top - scroller.fetchSemanticsNode().boundsInRoot.top
+        if (dy != 0f) scroller.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, dy) }
         compose.waitForIdle()
     }
 
