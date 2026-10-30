@@ -7,13 +7,15 @@ Ton : vouvoiement (« vous ») pour les textes de la boutique, juridiques et de 
 <!-- Maintainer note (English): French (Canada, fr-CA) translation of the short and full descriptions in docs/LISTING.md
      §1.3 and §1.4, mirrored from the 2026-10-30 rewrite (main @ 3ed82d6) that claims only what the build does.
      Synced to docs/LISTING.md at main @ 0cb5b22 (2026-10-30; the EN file has no version number, so the commit is
-     the version): §1.3, §1.4 copy and claim table (incl. the roster gate), §1.4a, §1.7.
+     the version): §1.3, §1.4 copy and claim table (incl. the roster gate), §1.4a, §1.7. Re-synced at a760f76
+     (model-download compliance): the AI-reply and model-download lines and the Internet line, as in English; the
+     copy describes the release (on-device model) build, LISTING.md §1.0.
      Translation by the docs agent, not a native speaker: needs native review before upload. Unbuilt features are
      in LISTING.md §1.4a ("Coming soon") and in "Bientôt disponible" below; add one back in both languages only
      when it works in the uploaded build.
      Counts are checked with the script in "Comptage" below; re-run it after any edit. -->
 
-Statut : **brouillon**, rien n'a été saisi dans la Play Console. Source : `docs/LISTING.md` §1.3 et §1.4, synchronisée avec `main` @ `0cb5b22` (2026-10-30). Variante : français canadien (fr-CA) : « clavarder », « courriel », « cellulaire ».
+Statut : **brouillon**, rien n'a été saisi dans la Play Console. Source : `docs/LISTING.md` §1.3 et §1.4, synchronisée avec `main` @ `0cb5b22` (2026-10-30), puis avec `a760f76` pour le modèle de clavardage (version de publication, LISTING.md §1.0). Variante : français canadien (fr-CA) : « clavarder », « courriel », « cellulaire ».
 
 ## Limites de Google Play (vérifiées le 2026-10-30)
 
@@ -50,7 +52,8 @@ CONFIDENTIALITÉ DÈS LA CONCEPTION
 • Aucun compte, aucune connexion, aucune publicité, aucune analytique et aucun pistage.
 • Les rappels et les notes sont enregistrés seulement sur votre cellulaire.
 • Les conversations restent sur votre cellulaire et sont effacées quand vous fermez l'application.
-• Fonctionne sans connexion Internet. Internet sert seulement si vous choisissez de télécharger une voix facultative.
+• Les réponses sont générées par l'IA, avec un modèle de clavardage qui fonctionne sur votre appareil : vos conversations ne sont pas envoyées à un serveur pour obtenir une réponse.
+• Le modèle de clavardage est un téléchargement unique (environ 1,1 Go; Wi-Fi recommandé) qui commence seulement quand vous touchez Download (Télécharger). D'ici là, votre compagnon ne peut pas répondre. Ensuite, vous pouvez clavarder sans connexion Internet.
 
 DE L'AIDE POUR LES PETITES CHOSES
 Demandez-le dans la conversation, par exemple « rappelle-moi d'appeler maman à 18 h » :
@@ -73,7 +76,7 @@ LA VOIX
 • Les réponses sont lues à voix haute avec la synthèse vocale de votre cellulaire ou une voix facultative à télécharger. Vous pouvez désactiver cette option.
 
 SÉCURITAIRE ET HONNÊTE
-• Votre compagnon n'est pas une personne. L'application le dit quand vous commencez à clavarder et vous le rappelle régulièrement.
+• Les réponses sont générées par l'IA, et votre compagnon n'est pas une personne. L'application le dit quand vous commencez à clavarder et vous le rappelle régulièrement.
 • Ce n'est pas une application de thérapie ou de santé mentale.
 • Les demandes explicites sont poliment refusées.
 • Si une réponse vous semble bizarre, appuyez longuement dessus et choisissez « Report this reply » (Signaler cette réponse). Les signalements sont enregistrés sur votre appareil, et c'est vous qui décidez si vous nous en envoyez un par courriel.
@@ -84,7 +87,7 @@ DES AUTORISATIONS SEULEMENT AU BESOIN
 • Notifications et alarmes : pour que les rappels arrivent à l'heure.
 • Micro : seulement quand vous parlez à votre compagnon.
 • Affichage par-dessus d'autres applications : seulement si vous activez le compagnon sur l'écran d'accueil.
-• Internet : seulement pour télécharger des voix facultatives quand vous le demandez.
+• Internet : seulement pour télécharger le modèle de clavardage et des voix facultatives quand vous le demandez.
 Vous pouvez refuser chacune de ces autorisations et continuer d'utiliser l'application par écrit.
 
 Des questions ou des commentaires? Écrivez-nous par courriel à {{contact_email}}. Politique de confidentialité : {{privacy_url}}.
@@ -94,8 +97,8 @@ Des questions ou des commentaires? Écrivez-nous par courriel à {{contact_email
 
 Retiré de la fiche le 2026-10-30, comme en anglais (LISTING.md §1.4a, avec les sources dans le code) : la version actuelle ne le fait pas encore. À remettre dans les deux langues seulement quand c'est dans la version téléversée.
 
-- Réponses d'un modèle d'IA sur l'appareil (« IA » dans la description courte ; « Toutes les réponses sont générées par l'IA… » ; « Parlez de votre journée… » ; « Chaleureux, enjoué et un brin taquin… »). Aujourd'hui, `EchoLlmBackend` répond « You said: … ». <!-- fr-copy: quoted -->
-- Téléchargement unique du modèle (environ 1,1 Go) et clavardage hors ligne ; « Internet : seulement pour télécharger le modèle d'IA ».
+- ~~Réponses d'un modèle d'IA sur l'appareil~~ **Remis dans la fiche à `a760f76`** (« Les réponses sont générées par l'IA, avec un modèle de clavardage qui fonctionne sur votre appareil… »), pour la version de publication (LISTING.md §1.0). Toujours hors fiche : « IA » dans la description courte ; « Parlez de votre journée… » ; « Chaleureux, enjoué et un brin taquin… ». La version de test sans modèle répond toujours « You said: … » (`EchoLlmBackend`). <!-- fr-copy: quoted -->
+- ~~Téléchargement unique du modèle (environ 1,1 Go) et clavardage hors ligne~~ **Remis dans la fiche à `a760f76`**, reformulé : le téléchargement commence seulement quand vous touchez Download, et la ligne Internet nomme le modèle et les voix.
 - « Votre compagnon se souvient de la conversation » et « L'historique… vous pouvez l'effacer en tout temps » : aucun historique n'est enregistré.
 - « Demandez simplement, dans vos propres mots » : seules les formulations reconnues par `IntentParser` fonctionnent.
 - « deux femmes et deux hommes… Chacun a de petites cornes… » et « Chaque personnage animé » : seule Maya a ses dessins.
@@ -113,13 +116,13 @@ for b in blocks[:3]:  # courte, variante, complète
     print(len(b), len(b.encode("utf-16-le")) // 2)
 ```
 
-Résultat (2026-10-30, après la synchronisation avec `0cb5b22`) :
+Résultat (2026-10-30, après la synchronisation avec `a760f76`) :
 
 | Texte | Caractères | Limite | Marge |
 |---|---|---|---|
 | Description courte | 79 | 80 | 1 |
 | Variante | 79 | 80 | 1 |
-| Description complète | 3369 | 4 000 | 631 |
+| Description complète | 3760 | 4 000 | 240 |
 
 Les espaces réservés comptent tels qu'écrits : `{{app_name}}` (12), `{{contact_email}}` (17), `{{privacy_url}}` (15). La longueur finale change de (nom − 12) + (courriel − 17) + (URL − 15).
 
@@ -127,7 +130,7 @@ Les espaces réservés comptent tels qu'écrits : `{{app_name}}` (12), `{{contac
 
 - **Langue de l'application :** l'application n'est pas traduite ; seule la carte de crise existe en français (`app/src/main/res/values-fr/strings_crisis.xml`). Le libellé « Report this reply » reste donc en anglais, avec sa traduction entre parenthèses. Une fiche en français pour une interface en anglais pourrait décevoir des utilisateurs ; à décider par Ko **[UNVERIFIED: aucune règle Play trouvée à ce sujet]**.
 - **Tutoiement :** cette fiche vouvoie, et la carte de crise de l'application tutoie (« Si tu es en danger immédiat… »), selon la note de ton en haut de page. L'exemple « rappelle-moi… » est ce que la personne dit à son compagnon, donc au « tu ».
-- **Fidèle à l'anglais :** la fiche suit la version anglaise de `main` @ `0cb5b22` (LISTING.md §1.4, tableau des sources). « Mic », « Done » et « Allow » restent en anglais parce que l'application est en anglais.
+- **Fidèle à l'anglais :** la fiche suit la version anglaise de `main` @ `0cb5b22`, plus les lignes du modèle de `a760f76` (LISTING.md §1.4, tableau des sources). « Mic », « Done » et « Allow » restent en anglais parce que l'application est en anglais.
 - **Quatre compagnons (barrière de la liste, 2026-10-30) :** comme en anglais, la description courte et la première phrase parlent de quatre compagnons et du changement de compagnon. Le tableau des sources de LISTING.md §1.4 marque cette ligne **« Not claimable today »** : seule Maya peut être choisie tant que Juno, Kai et Rowan n'ont pas leurs propres dessins (`CompanionRoster.selectable`). Le texte français reste identique à l'anglais ; à corriger dans les deux langues en même temps, quand l'anglais sera réécrit ou quand les dessins seront livrés.
 - **Légendes des captures d'écran (LISTING.md §1.7) :** elles sont dessinées en anglais dans les images ; il n'en existe pas de version française. À traduire seulement si Ko publie la fiche en français (P16 ci-dessous).
 - **Publier en français ?** Voir [KO-DECISIONS.md](../KO-DECISIONS.md) P16 (C17 est maintenant le recrutement des testeurs).

@@ -361,7 +361,7 @@ Draft answers for steps 11–18, with live Help quotes, the two C1 variants and 
 
 19. **Copy:** use [LISTING.md §1](LISTING.md), and respect its **release gate**: no claims for unbuilt features.
 20. **Graphics:** upload the icon, feature graphic and screenshots ([STORE.md §4](STORE.md)). Tick the **AI label** on each (§3.3) **[KO]**.
-21. **Category and contact email:** **[DECISION]** the store category and tags are **C19** ([KO-DECISIONS](KO-DECISIONS.md#1-before-the-closed-test-19-items); suggestion Productivity, [RUNBOOK §3.1](PLAY-CONSOLE-RUNBOOK.md#31-store-settings-category-tags-contact-details); [PC/9859673](https://support.google.com/googleplay/android-developer/answer/9859673?hl=en)). The contact email (C4) must match `REPORT_EMAIL` ([REPORTING.md §11](REPORTING.md), decision 1).
+21. **Category and contact email:** **[DECISION]** the store category and tags are **C19** ([KO-DECISIONS](KO-DECISIONS.md#1-before-the-closed-test-20-items); suggestion Productivity, [RUNBOOK §3.1](PLAY-CONSOLE-RUNBOOK.md#31-store-settings-category-tags-contact-details); [PC/9859673](https://support.google.com/googleplay/android-developer/answer/9859673?hl=en)). The contact email (C4) must match `REPORT_EMAIL` ([REPORTING.md §11](REPORTING.md), decision 1).
 
 ### F. Releases
 
