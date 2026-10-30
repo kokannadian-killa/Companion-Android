@@ -4,6 +4,31 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// ---- Build info (configuration-cache friendly: providers.exec results are CC inputs) ----
+// Base version lives ONLY here. versionName becomes "<base>+<sha>", e.g. 0.0.1+abc1234.
+val baseVersionName = "0.0.1"
+
+/** Runs git with TZ=UTC; returns trimmed stdout, or null if git is missing or fails (e.g. no .git in a source tarball). */
+fun gitOutput(vararg args: String): String? = runCatching {
+    val result = providers.exec {
+        commandLine("git", *args)
+        workingDir = rootDir
+        environment("TZ", "UTC")
+        isIgnoreExitValue = true
+    }
+    if (result.result.get().exitValue != 0) null else result.standardOutput.asText.get().trim().ifEmpty { null }
+}.getOrNull()
+
+// "-dirty" is cheap (tracked files only, no untracked scan) and flags builds that don't match the commit.
+val gitSha: String = gitOutput("rev-parse", "--short=7", "HEAD")
+    ?.let { sha -> if (gitOutput("status", "--porcelain", "--untracked-files=no") != null) "$sha-dirty" else sha }
+    ?: "nogit"
+
+// BUILD_TIME = the HEAD *commit* time in UTC, not wall-clock time, so rebuilding the same commit gives the
+// same BuildConfig (reproducible-ish, cache friendly). A -dirty build still shows its base commit's time.
+val buildTime: String = gitOutput("log", "-1", "--format=%cd", "--date=format-local:%Y-%m-%dT%H:%M:%SZ")
+    ?: "1970-01-01T00:00:00Z"
+
 android {
     // PLACEHOLDER package id / namespace: final applicationId is TBD by Ko before store submission.
     namespace = "com.kokannadian.companion"
@@ -14,7 +39,9 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 1
-        versionName = "0.0.1"
+        versionName = "$baseVersionName+$gitSha"
+        buildConfigField("String", "GIT_SHA", "\"$gitSha\"")
+        buildConfigField("String", "BUILD_TIME", "\"$buildTime\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -29,7 +56,10 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
 }
 
 kotlin { jvmToolchain(17) }

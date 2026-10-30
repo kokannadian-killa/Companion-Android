@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.kokannadian.companion.BuildConfig
 import com.kokannadian.companion.actions.ActionTools
 import com.kokannadian.companion.avatar.AvatarView
 import com.kokannadian.companion.chat.EchoLlmBackend
@@ -86,5 +87,10 @@ private fun ChatScreen(engine: SimpleChatEngine) {
                 modifier = Modifier.padding(start = 8.dp),
             ) { Text("Send") }
         }
+        Text(
+            BuildInfo.aboutLine(BuildConfig.VERSION_NAME, BuildConfig.BUILD_TIME),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }

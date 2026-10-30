@@ -106,10 +106,13 @@ if [[ -n "$AAPT2" ]]; then
   VERSION="$("$AAPT2" dump badging "$SRC_APK" 2>/dev/null | sed -nE "s/^package: .* versionName='([^']*)'.*/\1/p" | head -1)"
   [[ -n "$VERSION" ]] && VSRC="aapt2 dump badging"
 fi
-[[ -n "$VERSION" ]] || VERSION="$(sed -nE 's/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' app/build.gradle.kts | head -1)"
+[[ -n "$VERSION" ]] || VERSION="$(sed -nE 's/^val baseVersionName = "([^"]+)".*/\1/p' app/build.gradle.kts | head -1)"
 [[ -n "$VERSION" ]] || { echo "release-apk: could not read versionName" >&2; exit 1; }
-SHA="$(git rev-parse --short HEAD)"
-NAME="companion-${VERSION}-${SHA}-debug.apk"
+# versionName is "<base>+<sha>[-dirty]" (see app/build.gradle.kts). Use the base for the file name and the
+# SHA baked into the APK, so the name never doubles the SHA and always matches what the app shows.
+BASE_VERSION="${VERSION%%+*}"
+if [[ "$VERSION" == *+* ]]; then SHA="${VERSION#*+}"; else SHA="$(git rev-parse --short=7 HEAD)"; fi
+NAME="companion-${BASE_VERSION}-${SHA}-debug.apk"
 APK="$DIST/$NAME"
 cp -f "$SRC_APK" "$APK"     # copy, never move: verify.sh output stays intact
 echo "release-apk: $NAME (versionName $VERSION from $VSRC)"
@@ -122,7 +125,7 @@ fi
 # 4) sha256 + release notes.
 SHA256="$(sha256sum "$APK" | cut -d' ' -f1)"
 echo "$SHA256  $NAME" > "$APK.sha256"
-TAG="v${VERSION}-${SHA}"
+TAG="v${BASE_VERSION}-${SHA}"
 NOTES="$DIST/release-notes-$TAG.md"
 {
   echo "# Companion test APK $TAG (debug, pre-release)"
