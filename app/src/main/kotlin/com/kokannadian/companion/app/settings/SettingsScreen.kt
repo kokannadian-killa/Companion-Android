@@ -92,6 +92,7 @@ fun SettingsScreen(
                 SettingsEntry(stringResource(R.string.report_safety_title), stringResource(R.string.report_safety_entry_subtitle)) {
                     page = SettingsPage.SAFETY
                 }
+                PrivacyPolicyEntry(BuildConfig.PRIVACY_POLICY_URL)
                 Text(
                     BuildInfo.aboutLine(BuildConfig.VERSION_NAME, BuildConfig.BUILD_TIME),
                     style = MaterialTheme.typography.labelSmall,
@@ -191,4 +192,16 @@ private fun SettingsEntry(
         Text(title, style = MaterialTheme.typography.titleMedium)
         Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+}
+
+/** "Privacy policy" row: hidden unless [rawUrl] is a valid https URL (PrivacyLink.validUrl). */
+@Composable
+private fun PrivacyPolicyEntry(rawUrl: String) {
+    val url = PrivacyLink.validUrl(rawUrl) ?: return
+    val context = LocalContext.current
+    HorizontalDivider()
+    SettingsEntry(
+        stringResource(R.string.settings_privacy_policy),
+        stringResource(R.string.settings_privacy_policy_subtitle, stringResource(R.string.app_name)),
+    ) { PrivacyLink.open(context, url) }
 }

@@ -242,7 +242,7 @@ The full draft answers and reasoning are in [LISTING.md §2](LISTING.md). In sho
    - Target **API 36** (§0).
    - Wire the real model, the report flow ([REPORTING.md](REPORTING.md)) and real Play Billing for the paywall (§6).
    - Add the real Play Billing gateway with product `full_unlock`.
-   - Add the privacy-policy link inside the app ([LISTING.md §3](LISTING.md)).
+   - ~~Add the privacy-policy link inside the app~~ ✅ **Done (code):** Settings › Privacy policy (`feature/privacy-link`). It's hidden until the release is built with `-PprivacyPolicyUrl=https://…` (https only). **Pending: the real URL** ([LISTING.md §3](LISTING.md)).
 8. **[KO] Create an upload key** with Android Studio or `keytool` and keep it off the repo and off this box. For new apps, the app is *"automatically enrolled"* in Play App Signing with Google-generated keys; the upload key must be RSA 2048-bit or more ([PC/9842756](https://support.google.com/googleplay/android-developer/answer/9842756?hl=en)). Build a signed release **AAB** (`bundleRelease`).
 
 ### C. Create the app
@@ -253,7 +253,7 @@ The full draft answers and reasoning are in [LISTING.md §2](LISTING.md). In sho
 
 ### D. App content declarations ([PC/9859455](https://support.google.com/googleplay/android-developer/answer/9859455))
 
-10. **Privacy policy URL.** Host it first ([LISTING.md §3](LISTING.md); **[DECISION]** A, B or C; **[KO]** to publish).
+10. **Privacy policy URL.** Host it first ([LISTING.md §3](LISTING.md); **[DECISION]** A, B or C; **[KO]** to publish). Use the same URL in the release build (`-PprivacyPolicyUrl=…`) so the in-app link matches.
 11. **Ads:** No.
 12. **Sign-in details / App access:** §3.2.
 13. **Content rating:** §4 and [LISTING.md §2](LISTING.md).

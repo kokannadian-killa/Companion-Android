@@ -207,7 +207,7 @@ What Play requires:
 - "Please make sure your privacy policy is available on an active, publicly accessible and non-geofenced URL (no PDFs) and is non-editable."
 - "All apps must post a privacy policy link in the designated field within Play Console, and a privacy policy link or text within the app itself."
 
-Source: [User Data policy, answer/10144311](https://support.google.com/googleplay/android-developer/answer/10144311), already quoted in PRIVACY.md Part C. A link into the private repo fails "publicly accessible". The same URL should go in the app (Settings/About) and in the listing (§1.4 `{{privacy_url}}`).
+Source: [User Data policy, answer/10144311](https://support.google.com/googleplay/android-developer/answer/10144311), already quoted in PRIVACY.md Part C. A link into the private repo fails "publicly accessible". The same URL should go in the app and in the listing (§1.4 `{{privacy_url}}`). **In-app link: done (code)**, as Settings › Privacy policy (`feature/privacy-link`). It shows once the build sets `-PprivacyPolicyUrl=https://…` (BuildConfig `PRIVACY_POLICY_URL`; https only; hidden while empty). **Pending: the real URL.**
 
 | Option | Cost | Effort | Meets Play's rule? | Trade-offs |
 |---|---|---|---|---|
