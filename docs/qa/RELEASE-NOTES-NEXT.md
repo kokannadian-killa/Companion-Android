@@ -4,9 +4,9 @@ Draft by QA for the next sideloaded test APK after pre-release **v0.0.1-73691c9*
 item links the merged PR it comes from. Where the code on `main` says something different from a PR description, the
 code wins, and the note says so. How to test all of it: [TEST_APK.md](../TEST_APK.md) (smoke test plus the full run).
 
-Range: `git log v0.0.1-73691c9..origin/main` (main at `2f2f448`). That's PRs [#37], [#40] and [#46]–[#53], which merged
-just after the tag, plus [#54]–[#96]. It also covers the roster gate [#110] (main `7cf2468`). Docs-only and build-only
-PRs are listed at the end.
+Range: `git log v0.0.1-73691c9..origin/main` (main at `1eb2240`). That's PRs [#37], [#40] and [#46]–[#53], which merged
+just after the tag, plus [#54]–[#125] (the last one merged is [#123], Voice). Docs-only, test-only and build-only PRs are
+listed at the end.
 
 ## What's new since v0.0.1-73691c9
 
@@ -24,6 +24,11 @@ PRs are listed at the end.
 - **Report a reply:** long-press a message (or tap ⋮) › Report this reply. Reports are saved on the phone only, and are
   sent only if you choose "Send to developer…" (it opens your email app with the exact text). Saved reports can be
   viewed and deleted in Settings › Safety & reports, and are deleted automatically after 90 days. ([#40])
+- **Each ask shows once.** The "Want me to … ? Tap Allow." question is on the Allow / Not now card only, not also as a
+  chat bubble. Typing or saying **yes** while the card is up still answers it. ([#101])
+- **The app names your companion.** The push-to-talk screen is titled "Talk to <name>", the home-screen and overlay
+  texts use the companion's name instead of "she/her", and TalkBack reads the chat picture as "<name> avatar" (or
+  "<name> avatar, shown with Maya's picture for now"). ([#108])
 
 ### Safety
 - **Age check before the first chat:** the app asks for your birth year and locks the chat for anyone under 18.
@@ -37,6 +42,20 @@ PRs are listed at the end.
   phone (a count only). ([#59])
 
 ### Reminders, notes and actions
+- **Repeating reminders:** in Settings › Reminders & Notes, **Edit** changes a reminder's text, next time and repeat
+  (doesn't repeat, every day, every weekday, every week or every month). Repeating ones show "Repeats …" with the
+  next time, plus **Skip next** and **Delete all**. Every change goes through the Allow / Not now card, showing old →
+  new. The chat can't set a repeat yet (Known gaps 3). ([#101])
+- **Snooze 10 min / Done** on a reminder's notification. These are your own taps on the notification, so there's no
+  card. A missed occurrence of a repeating reminder shows once as "Missed reminder", then it moves on to the next one.
+  ([#101])
+- **Calendar wording:** the calendar only opens your calendar app's new-event screen with the details filled in, and
+  nothing is saved until you tap Save there. The card, the expiry and failure lines, the onboarding list and the
+  Permissions row now say "open your calendar with … filled in" instead of "add". (The line after you tap Allow still
+  says "Added …" or "is on your calendar"; see Known gaps 8.) ([#119])
+- **Timer wording:** "a 10-minute timer", not "a timer for 10 minutes" or "10 minutes timer". ([#101])
+- **Notifications permission text:** now says timers and alarms ring in your clock app, not through Companion.
+  ([#108])
 - **Reminders & Notes screen** (Settings › Reminders & Notes): see upcoming reminders (each marked Exact or Inexact,
   or Missed if notifications were off), see your notes, and cancel or delete them. It always asks first. ([#62])
 - **Reminders without "Alarms & reminders":** if you say Not now to exact alarms, or come back from Settings with them
@@ -75,6 +94,9 @@ PRs are listed at the end.
 - **Optional Piper voices:** downloadable natural voices that run on the phone: Kristin (US, about 64 MB), LJ Speech
   (US) and Cori (UK). Every download asks first. You can Cancel (the partial download is deleted), Clear a partial
   download, or Remove a voice. ([#37], [#61], [#64])
+- **Voice settings copy:** no "she/her", and the mic text now describes both ways to talk: tap **Mic** / **Done** in the
+  chat, and hold the button on the push-to-talk screen. "Loading voice settings…" can't hang any more: after about 8 s
+  it shows "Voice settings didn't load. Replies are shown as text for now." with **Retry**. ([#123])
 
 ### Look and feel
 - A bigger, clearer face on the app icon, a fix for Maya's hood in the asking pose, and tidier onboarding art. ([#46])
@@ -82,6 +104,8 @@ PRs are listed at the end.
 ### Settings, licences and the Play version
 - **Settings › About › Open-source licences** lists the libraries, models, voices and data the app uses, each with its
   licence text. ([#37]) Play billing builds also list the notices bundled in Google's Play libraries. ([#74])
+- **Unlock title:** Settings showed "Unlock {{app_name}}". It now shows the app's name, and the price shows "…" while it
+  loads. ([#103])
 - **Play billing groundwork:** the Play build can sell one "full unlock" through Google Play Billing, with retry if
   acknowledging a purchase fails. It's only in Play builds made with billing turned on. The sideloaded test APK has no
   billing and is always unlocked. ([#69], [#82], [#74])
@@ -95,6 +119,8 @@ PRs are listed at the end.
 ### Outside the app
 - Public privacy, safety and support pages, generated from the docs, with a user FAQ ([#65], [#83]). French (Canada)
   drafts of the listing, FAQ and privacy policy ([#84]). Store screenshots now show only shipped features ([#91]).
+  Screenshot captions fixed, 06 parked and new 07 (open an app) and 08 (safety) added ([#98]); 07 retaken as one
+  exchange ([#110]). Screenshots 02 and 05 still show the old double ask and need a retake (TEST_APK "Not covered").
 
 ## Known gaps
 
@@ -116,7 +142,7 @@ Honest list for testers and reviewers. Items marked **[KNOWN]** in TEST_APK.md a
    installed while only the overlay is showing, Maya shows a 12-second "<App> is installed…" bubble. O81 stays
    [KNOWN] until TEST_APK step 90 passes on a device; only then is the label dropped. The approval card itself only
    appears in the chat. (TEST_APK step 90.)
-3. **The chat can't set repeating reminders.** Repeating reminders work (every day, every weekday, every week or every
+3. **The chat can't set repeating reminders.** Repeating reminders work ([#101]) (every day, every weekday, every week or every
    month, set from Settings › Reminders & Notes › Edit, with Skip next and Snooze / Done on the notification), but
    `IntentParser` never sets a repeat: only one-time reminders come from chat. (TEST_APK step 29; Settings way: TEST_APK
    steps 38–48.)
@@ -141,6 +167,9 @@ Honest list for testers and reviewers. Items marked **[KNOWN]** in TEST_APK.md a
    - **Overlay:** she may sit behind the keyboard on some phones (O18). She isn't hidden on banking or other secure
      screens, except where Android or the app hides overlays itself (overlay plan "Still open" 1). If notifications
      are refused, she can run with no visible notification (overlay plan "Still open" 2).
+   - **Calendar success line:** after you tap Allow, Maya still says "Added "…" to your calendar" or "… is on your
+     calendar" (Persona's lines), though nothing is saved until you tap Save in the calendar app. The card itself says
+     "open your calendar with … filled in" ([#119]). Owner: Persona.
    - **Reports:** the developer email address isn't set in this build (`report_email` is empty), so "Send to
      developer…" opens your email app without a recipient.
    - **Privacy policy hosting:** where the policy is hosted is still a TODO for Ko ([PRIVACY](../PRIVACY.md), the
@@ -152,9 +181,16 @@ Honest list for testers and reviewers. Items marked **[KNOWN]** in TEST_APK.md a
 
 These are in the range but change nothing in the app a tester can see:
 - **Docs and plans:** [#48], [#49], [#50], [#52], [#54], [#57], [#58], [#60], [#67], [#72], [#76], [#77], [#78],
-  [#79], [#80], [#86], [#88], [#89], [#90], [#92], [#93], [#94], [#95], [#96].
-- **Test-only:** [#73], the overlay clock injection. Its night-time behaviour is described above.
-- **Build tooling:** [#70] and [#87] (verify.sh lock plus Lifecycle 2.10.0).
+  [#79], [#80], [#86], [#88], [#89], [#90], [#92], [#93], [#94], [#95], [#96], [#97] (APP-CONTENT-ANSWERS §15
+  fixes), [#99] (TEST_APK run and this draft), [#100] (in-app copy audit), [#104] (tester invite), [#106], [#107],
+  [#109] (FLAKY and DEVICE-MATRIX), [#111] (KNOWN-ISSUES), [#113] (repeating-reminder steps; code comments only),
+  [#116], [#117] (Play Console runbook), [#122] (roster-gate test steps) and [#125] (fr-CA listing sync).
+- **Test-only:** [#73], the overlay clock injection. Its night-time behaviour is described above. [#112] and [#121]
+  (ResumeOverlayTest made deterministic; `ChatSession.io` is a test seam, app behaviour unchanged). [#103] and [#123]
+  also add tests (the release-copy guard and a deterministic `PiperVoiceManagerTest`); their visible fixes are above.
+- **Build tooling:** [#70] and [#87] (verify.sh lock plus Lifecycle 2.10.0), [#102] (TEST_APK step-ref gate; comment
+  fixes only), [#105] (release-apk.sh `--dist` and APK checks), [#114] (step numbering checks), [#115] (disk guard in
+  MiB), [#118] and [#120] (doc link checker, in verify.sh and CI), [#124] (verify.sh ignores `COMPANION_BUILD_DIR`).
 
 [#37]: https://github.com/kokannadian-killa/Companion-Android/pull/37
 [#40]: https://github.com/kokannadian-killa/Companion-Android/pull/40
@@ -209,4 +245,32 @@ These are in the range but change nothing in the app a tester can see:
 [#94]: https://github.com/kokannadian-killa/Companion-Android/pull/94
 [#95]: https://github.com/kokannadian-killa/Companion-Android/pull/95
 [#96]: https://github.com/kokannadian-killa/Companion-Android/pull/96
+[#97]: https://github.com/kokannadian-killa/Companion-Android/pull/97
+[#98]: https://github.com/kokannadian-killa/Companion-Android/pull/98
+[#99]: https://github.com/kokannadian-killa/Companion-Android/pull/99
+[#100]: https://github.com/kokannadian-killa/Companion-Android/pull/100
+[#101]: https://github.com/kokannadian-killa/Companion-Android/pull/101
+[#102]: https://github.com/kokannadian-killa/Companion-Android/pull/102
+[#103]: https://github.com/kokannadian-killa/Companion-Android/pull/103
+[#104]: https://github.com/kokannadian-killa/Companion-Android/pull/104
+[#105]: https://github.com/kokannadian-killa/Companion-Android/pull/105
+[#106]: https://github.com/kokannadian-killa/Companion-Android/pull/106
+[#107]: https://github.com/kokannadian-killa/Companion-Android/pull/107
+[#108]: https://github.com/kokannadian-killa/Companion-Android/pull/108
+[#109]: https://github.com/kokannadian-killa/Companion-Android/pull/109
 [#110]: https://github.com/kokannadian-killa/Companion-Android/pull/110
+[#111]: https://github.com/kokannadian-killa/Companion-Android/pull/111
+[#112]: https://github.com/kokannadian-killa/Companion-Android/pull/112
+[#113]: https://github.com/kokannadian-killa/Companion-Android/pull/113
+[#114]: https://github.com/kokannadian-killa/Companion-Android/pull/114
+[#115]: https://github.com/kokannadian-killa/Companion-Android/pull/115
+[#116]: https://github.com/kokannadian-killa/Companion-Android/pull/116
+[#117]: https://github.com/kokannadian-killa/Companion-Android/pull/117
+[#118]: https://github.com/kokannadian-killa/Companion-Android/pull/118
+[#119]: https://github.com/kokannadian-killa/Companion-Android/pull/119
+[#120]: https://github.com/kokannadian-killa/Companion-Android/pull/120
+[#121]: https://github.com/kokannadian-killa/Companion-Android/pull/121
+[#122]: https://github.com/kokannadian-killa/Companion-Android/pull/122
+[#123]: https://github.com/kokannadian-killa/Companion-Android/pull/123
+[#124]: https://github.com/kokannadian-killa/Companion-Android/pull/124
+[#125]: https://github.com/kokannadian-killa/Companion-Android/pull/125

@@ -1,6 +1,6 @@
 # Flaky unit test audit
 
-**Date:** 2026-10-30 (00:47–01:06, box time UTC-6). **Updated** 2026-10-30 02:30 (UTC-6): `ResumeOverlayTest` failure added under [Seen failing](#seen-failing).
+**Date:** 2026-10-30 (00:47–01:06, box time UTC-6). **Updated** 2026-10-30 02:30 (UTC-6): `ResumeOverlayTest` failure added under [Seen failing](#seen-failing). **Updated** 2026-10-30 (UTC-6), `main` @ `1eb2240`: `ResumeOverlayTest` fixed by #112 and #121; the `PiperVoiceManagerTest` entry removed, fixed by #123.
 **Main tested:** `c1bb4d6` (origin/main, which includes #87 `dfd6bd5` and #88) for the 3-run audit. The update is against `main` @ `d24c5b0` (#105).
 **Result:** 3 out of 3 runs passed. Every run had 1962 passed, 0 failed and 1 skipped (1963 total). No test failed, and no test came within 20% of its timeout.
 
@@ -28,9 +28,8 @@ Each test in the JUnit XML was matched to its source:
 | Limit | Applies to | Where it comes from |
 |---|---|---|
 | 60 s | 645 test cases that use `runTest` | kotlinx-coroutines-test 1.9.0 default. No test passes `runTest(timeout = …)`, and nothing sets `kotlinx.coroutines.test.default_timeout`. |
-| 5 s | `PiperVoiceManagerTest.sharedPartialIsKeptWhileAnotherDownloadIsQueued` | Wall-clock waits: a poll loop, `awaitQueued` and `queue.poll(5, SECONDS)`. |
 | 5 s | `PiperSettingsTest` tests that call `waitFor` | 500 × `Thread.sleep(10)`, about 5 s. |
-| 10 s virtual (30 s wall hang guard) | `ResumeOverlayTest` tests that call `settle`/`waitFor` | Was 5 s wall per wait (`idleFor(20 ms)` + `Thread.sleep(10)` until a 5 s `System.currentTimeMillis()` deadline). Since `feature/resume-overlay-flake` each wait takes up to 500 × `idleFor(20 ms)` of virtual time with no `Thread.sleep`. ChatSession's resume IO hops run on `Dispatchers.Main.immediate` in these tests (`ChatSession.io`), so machine load no longer matters. The one real-IO test waits on conditions with no virtual time passing. A 30 s wall cap guards only against a hang. |
+| 10 s virtual (30 s wall hang guard) | `ResumeOverlayTest` tests that call `settle`/`waitFor` | Was 5 s wall per wait (`idleFor(20 ms)` + `Thread.sleep(10)` until a 5 s `System.currentTimeMillis()` deadline). Since #112 (`771ab7a`) each wait takes up to 500 × `idleFor(20 ms)` of virtual time with no `Thread.sleep`. ChatSession's resume IO hops run on `Dispatchers.Main.immediate` in these tests (`ChatSession.io`), so machine load no longer matters. The one real-IO test (#121, `3678880`) waits on conditions with no virtual time passing. A 30 s wall cap guards only against a hang. |
 | none | the rest | Plain JUnit 4. No `@Test(timeout)`, no `Timeout` rule, no `withTimeout` in tests. |
 
 - The 5 s limits are per wait, while JUnit reports the whole test's time. So the test duration is an upper bound on any one wait. That bound is conservative: it can over-flag a test but never miss one.
@@ -46,7 +45,7 @@ Each test in the JUnit XML was matched to its source:
 
 | Test | Module | Owner | Runs (debug, release) | Worst | Timeout | Likely cause | Suggested fix |
 |---|---|---|---|---|---|---|---|
-| `ResumeOverlayTest.tappingMayaAsksForAFreshCardAndOpensTheChat` | app | Companion Android Actions | #105 full verify `3599de0`: pass/pass. #105 full verify `8307b0e`: pass/pass. #105 `verify --fast` `e99cfde`: **FAIL**/pass. Rerun of `--fast` on `e99cfde`: pass 1.859 s / pass 1.873 s | FAIL at the 5 s wall-clock wait (suite 20.8 s for 10 tests) | 5 s per wait | See [the analysis below](#resumeoverlaytest-tappingmaya-analysis). | **Fixed (`feature/resume-overlay-flake`):** `ChatSession.io` is injectable, and the test sets `Dispatchers.Main.immediate`. `settle` = up to 500 × `idleFor(20 ms)` with no `Thread.sleep` and a 30 s wall hang guard. All the other `ResumeOverlayTest` tests use it, including the new `settleUsesVirtualTimeAndStaysUnderTheHintTimeout`. `realIoDispatcherHopShowsTheHintAndClearsTheEntry` keeps the real `Dispatchers.IO` hop covered. Each wait that depends on IO polls its condition with `idle()` only, so no virtual time passes and the hint timeout or expiry can't fire, under the same 30 s wall cap. Only the prompt stream gets virtual time. |
+| `ResumeOverlayTest.tappingMayaAsksForAFreshCardAndOpensTheChat` | app | Companion Android Actions | #105 full verify `3599de0`: pass/pass. #105 full verify `8307b0e`: pass/pass. #105 `verify --fast` `e99cfde`: **FAIL**/pass. Rerun of `--fast` on `e99cfde`: pass 1.859 s / pass 1.873 s | FAIL at the 5 s wall-clock wait (suite 20.8 s for 10 tests) | 5 s per wait | See [the analysis below](#resumeoverlaytest-tappingmaya-analysis). | **Fixed by #112 (`771ab7a`), real-IO coverage added by #121 (`3678880`):** `ChatSession.io` is injectable, and the test sets `Dispatchers.Main.immediate`. `settle` = up to 500 × `idleFor(20 ms)` with no `Thread.sleep` and a 30 s wall hang guard. All the other `ResumeOverlayTest` tests use it, including the new `settleUsesVirtualTimeAndStaysUnderTheHintTimeout`. `realIoDispatcherHopShowsTheHintAndClearsTheEntry` keeps the real `Dispatchers.IO` hop covered. Each wait that depends on IO polls its condition with `idle()` only, so no virtual time passes and the hint timeout or expiry can't fire, under the same 30 s wall cap. Only the prompt stream gets virtual time. |
 
 #### ResumeOverlayTest tappingMaya analysis
 
@@ -61,7 +60,7 @@ Each test in the JUnit XML was matched to its source:
 1. **Stream the card text on the main looper.** `ChatController.offerResume` → `runTurn("")` sets the card first (`setPending`, which is why `card` passes). It then streams the prompt with one `delay(streamChunkDelayMs = 25)` per word. That runs on `Dispatchers.Main.immediate`, which is the paused Robolectric main looper, so it moves only as fast as `settle` advances virtual time: 20 ms per loop pass.
 2. **Clear the entry on a real thread.** `runTurn` then calls `busy(false)` and returns, and `ResumeCoordinator.card()` calls `clear(offer)`. ChatSession's `clear` is `withContext(Dispatchers.IO) { clearResumeOffer(it) }`: a hop to a **real** `Dispatchers.IO` thread that does `clearIfSame` and a SharedPreferences `remove`. (`ready()` made the same IO hop earlier.)
 
-So the condition needs both enough loop passes, each advancing 20 ms of virtual time, and the OS to schedule a real IO thread, all within 5 s of wall time. Under heavy CPU contention each pass gets slower: Robolectric idling, the 10 ms sleep, and the GC from 2 Gradle workers plus other builds. The IO thread may also wait for a core. *Hypothesis* (not reproduced): the deadline passed before the stream finished or the IO clear ran. It's the same class of flake as Piper below: a real `Dispatchers.IO` hop bounded by wall time.
+So the condition needs both enough loop passes, each advancing 20 ms of virtual time, and the OS to schedule a real IO thread, all within 5 s of wall time. Under heavy CPU contention each pass gets slower: Robolectric idling, the 10 ms sleep, and the GC from 2 Gradle workers plus other builds. The IO thread may also wait for a core. *Hypothesis* (not reproduced): the deadline passed before the stream finished or the IO clear ran. It's the same class of flake as the old `PiperVoiceManagerTest` entry (fixed by #123): a real `Dispatchers.IO` hop bounded by wall time.
 
 **Suggested fix** (test seam plus a virtual-time wait; no product behaviour change):
 1. **Make the IO hop deterministic.** Give `ChatSession` an injectable IO dispatcher, e.g. `@VisibleForTesting internal var ioDispatcher: CoroutineDispatcher = Dispatchers.IO`, used by `resume`'s `ready` and `clear`. `ResumeOverlayTest.setUp` sets it to `Dispatchers.Main.immediate` and `tearDown` restores it. The whole get_app resume chain then runs on the paused main looper, which also removes the stuck-`checking` case that `resetForTests()` works around.
@@ -85,9 +84,7 @@ kill %1
 
 ### Known intermittent (did not reproduce here)
 
-| Test | Module | Owner | Runs 1/2/3 (debug, release) | Worst | Timeout | Likely cause | Suggested fix |
-|---|---|---|---|---|---|---|---|
-| `PiperVoiceManagerTest.sharedPartialIsKeptWhileAnotherDownloadIsQueued` | voice | Companion Voice | pass 0.031/0.031 s, pass 0.037/0.035 s, pass 0.032/0.043 s | 0.043 s | 5 s per wait | It failed once before, during the #87 lock demo with two verifies running at once: `timed out waiting for 2 queued steps`, from `awaitQueued(2)`. The test depends on the real `Dispatchers.IO` thread getting CPU time within a 5 s wall-clock window. *Hypothesis:* under heavy CPU contention the IO hop doesn't run within 5 s. | Inject the IO dispatcher into `PiperVoiceManager`, so the test can drive it with the same `ManualExecutor` or a `StandardTestDispatcher`. If that's too invasive, use a much larger wait bound (e.g. 30 s). It only guards against a hang and doesn't check speed. |
+None. `PiperVoiceManagerTest.sharedPartialIsKeptWhileAnotherDownloadIsQueued` (voice, Companion Voice) was listed here. Fixed by #123 (`1eb2240`): the manager and downloader take an injectable IO dispatcher, and the test runs on one manual dispatcher with no wall-clock waits.
 
 ## Slowest tests (context, none has a timeout)
 
@@ -111,7 +108,7 @@ scripts/verify.sh --tests-only --rerun-tasks          # waits for the machine-wi
 # JUnit XML: $VERIFY_BUILD_ROOT/<module>/test-results/test*UnitTest/TEST-*.xml
 # One test, repeated:
 ./gradlew --no-daemon --max-workers=2 --init-script "$VERIFY_BUILD_ROOT/verify-init.gradle" \
-  :voice:testDebugUnitTest --tests '*PiperVoiceManagerTest.sharedPartialIsKeptWhileAnotherDownloadIsQueued' --rerun-tasks
+  :app:testPlayDebugUnitTest --tests '*ResumeOverlayTest' --rerun-tasks
 ```
 
-The Piper failure needs CPU contention. It was seen once, with two builds running at once. Don't recreate that on the shared box, because the lock exists to prevent it. Reproduce it on your own machine instead (e.g. with `stress-ng --cpu $(nproc)` running alongside the single-test command).
+Timing flakes like the old `ResumeOverlayTest` and `PiperVoiceManagerTest` ones need CPU contention; the Piper one was seen once, with two builds running at once. Don't recreate that on the shared box, because the lock exists to prevent it. Reproduce it on your own machine instead (e.g. with `stress-ng --cpu $(nproc)` running alongside the single-test command).
