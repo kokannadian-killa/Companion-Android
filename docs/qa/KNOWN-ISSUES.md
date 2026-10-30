@@ -355,7 +355,7 @@ of the sentence stays in English.
 - **Cause:** the card and question use `CalendarText.describeWhen` with `CalendarText.currentLocale()`
   (`core/…/text/CalendarText.kt`), but the success lines use `PersonaLines`' own `timeFmt`, `"h:mm a"` with
   `Locale.US` (`chat/…/persona/PersonaLines.kt:329`).
-- **Owner:** Persona & Chat. **Status:** open on `main` @ `925b3ff`.
+- **Owner:** Persona & Chat. **Status:** open on `main` @ `06833b2`.
 
 ## Sources
 
