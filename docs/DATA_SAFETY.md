@@ -4,7 +4,7 @@ Status: **DRAFT**, 2026-10-29. First based on `main` @ `e75ca0b`; audio row upda
 
 **Re-checked at `13d319c` (after the overlay PR #56):** §5c (overlay permissions, no microphone FGS type, Lead's push-to-talk decision) and the Financial info row (trial and paywall wired; only Play Billing missing).
 
-**Re-checked at `be2f783` (PR #59, safety features):** §5d and the new Personal info › Other info row. Nothing new leaves the device.
+**Re-checked at `be2f783` (PR #59, safety features):** §5e and the new Personal info › Other info row. Nothing new leaves the device.
 
 Sources:
 - [Provide information for Google Play's Data safety section (answer/10787469)](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en) ("DS help" below)
@@ -64,7 +64,7 @@ Form A is straightforward. The app transmits no user data. **Update (`b75c47b`):
 | **App activity › Installed apps** | **No** | No | **Changed reasoning (PR #21):** `open_app` now reads the list of launcher apps (`<queries>` MAIN/LAUNCHER, not `QUERY_ALL_PACKAGES`) to match a name. It's used in memory on the device and never sent, so under "only processed locally … does not need to be disclosed" it isn't collected. |
 | **App activity › Other user-generated content** (reminder text, notes) | **No** | No | **New (PR #21).** Stored only in app-private files (`companion_reminders.json`, `companion_notes.json`) and never transmitted. On-device only → not collected. (The "Yes" row above is only for notes inside **emailed reports**.) |
 | **Personal info › Name, User IDs, Phone, Address, etc.** | **No** | No | No account. |
-| **Personal info › Other info** (age answer, PR #59) | **No** | No | **New (`be2f783`).** The birth year is used once on the device and never stored. Only an "adult confirmed" flag + date, or an under-18 lock, is kept in app-private `SharedPreferences("safety")`, excluded from backup. Nothing is transmitted (§5d). |
+| **Personal info › Other info** (age answer, PR #59) | **No** | No | **New (`be2f783`).** The birth year is used once on the device and never stored. Only an "adult confirmed" flag + date, or an under-18 lock, is kept in app-private `SharedPreferences("safety")`, excluded from backup. Nothing is transmitted (§5e). |
 | **Financial info** | **No** | No | The trial and paywall are wired (enforced in release builds); only Play Billing is missing: release uses `UnavailableBillingGateway` ("store unavailable"), so no purchase can happen yet (PLAY_SUBMISSION.md §6). Re-check this row when Play Billing is added **[FUTURE]**. |
 | **Health and fitness, Contacts, Photos and videos, Files and docs, Web browsing** | **No** | No | Not accessed. |
 | **Calendar › Calendar events** | **No** | No | **Updated (PR #21):** `add_calendar_event` doesn't read or write the calendar itself; there's no calendar permission. It opens the calendar app's insert screen (`ACTION_INSERT`) pre-filled, and the user saves it. That's an on-device hand-off the user asked for (see §3a). |
@@ -159,7 +159,19 @@ No microphone or camera FGS type (confirmed in the merged `playRelease` manifest
 
 **Gap:** the overlay switch's explanation says she "only listens while you hold her down to talk" (`OverlayCopy.EXPLAIN`). That doesn't match the code or Lead's decision; fix the copy (PRIVACY.md Part C item 12).
 
-## 5d. Safety features added by PR #59 (checked at `be2f783`)
+## 5d. Overlay push-to-talk (feature/overlay-voice): no new permissions
+
+A long-press on the overlay opens the app's push-to-talk screen (`PushToTalkActivity`, not exported, reached only by
+the app's own package-scoped `ACTION_PUSH_TO_TALK`). The mic is used
+only there, while the user holds its button and the screen is visible, with the existing `RECORD_AUDIO`. The overlay
+service never opens the mic: no `microphone` foreground-service type and no `FOREGROUND_SERVICE_MICROPHONE`. Only the
+overlay's `specialUse` FGS (5c) remains. Audio isn't stored or sent. Speech-to-text runs on the device unless the user
+turned on online recognition in Voice settings (then the system recognizer may send audio to its provider, the same as
+in-app push-to-talk). The transcript becomes a normal chat message on the device.
+
+**No new Data safety type** and no new Play Console foreground-service declaration.
+
+## 5e. Safety features added by PR #59 (checked at `be2f783`)
 
 - **Stored on the device only** (`app/.../safety/SafetyPrefs.kt`, `SharedPreferences("safety")`, excluded from backup and device transfer):
   - the age result: `age_confirmed_adult` + `age_confirmed_on`, or `age_under_18_locked` (never the birth year);
