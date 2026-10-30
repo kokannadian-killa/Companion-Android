@@ -20,6 +20,18 @@ interface TtsEngine {
 
     fun setListener(listener: Listener)
 
+    /** Installed, offline-capable voices. Empty if the engine can't list them. */
+    fun availableVoices(): List<TtsVoice> = emptyList()
+
+    /** Selects a voice by [TtsVoice.name]; null restores the engine default. Returns false if it isn't available. */
+    fun setVoice(name: String?): Boolean = false
+
+    /** 1.0 is normal speed. */
+    fun setSpeechRate(rate: Float) = Unit
+
+    /** 1.0 is normal pitch. */
+    fun setPitch(pitch: Float) = Unit
+
     interface Listener {
         fun onStart(utteranceId: String)
 
@@ -35,3 +47,12 @@ interface TtsEngine {
         const val DEFAULT_MAX_INPUT = 4000
     }
 }
+
+/** A system TTS voice the user can pick in Voice settings. [name] is the stable id we persist. */
+data class TtsVoice(
+    val name: String,
+    /** Human-readable label, e.g. "English (United States) · en-us-x-tpf-local". */
+    val label: String,
+    /** BCP-47 tag, e.g. "en-US". */
+    val languageTag: String,
+)

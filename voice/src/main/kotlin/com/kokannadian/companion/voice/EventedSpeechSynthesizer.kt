@@ -21,7 +21,17 @@ class EventedSpeechSynthesizer(
     private val engine: TtsEngine,
 ) : SpeechSynthesizer,
     UtteranceEvents,
+    ConfigurableSpeaker,
     AutoCloseable {
+    override fun availableVoices(): List<TtsVoice> = engine.availableVoices()
+
+    override fun applySettings(settings: VoiceSettings) {
+        engine.setSpeechRate(settings.speechRate)
+        engine.setPitch(settings.pitch)
+        // An uninstalled saved voice falls back to the engine default rather than failing.
+        if (!engine.setVoice(settings.voiceName) && settings.voiceName != null) engine.setVoice(null)
+    }
+
     private val pending = ConcurrentHashMap<String, CompletableDeferred<UtteranceEvent.Done>>()
     private val started: MutableSet<String> = ConcurrentHashMap.newKeySet()
     private val nextId = AtomicLong()
