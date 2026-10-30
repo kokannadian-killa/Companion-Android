@@ -337,6 +337,7 @@ About 20 minutes. Any Android version. Wi-Fi is needed for the voice download.
 | 118 | Under **Speech engine › Piper voice**, tap **Download** on **Kristin (US English)** (about 64 MB). It asks you to confirm the download: tap **Download**, then tap **Cancel** part-way. | Download progress shows. After Cancel, it's back to **Download**, with no leftover partial download. | Any | ☐ PASS ☐ FAIL |
 | 119 | *(Optional.)* Start the Kristin download again and turn on **airplane mode** part-way. Turn it off afterwards. | **Download failed: …** with **Try again**, plus **Resume download** and/or **Clear partial download (X MB)**. Clearing asks first, then removes the partial files. | Any | ☐ PASS ☐ FAIL ☐ skipped |
 | 120 | Download Kristin all the way, pick **Piper voice**, then tap **Preview voice**. | It says **Installed**. The preview uses the new, more natural voice, and chat replies use it too. | Any | ☐ PASS ☐ FAIL |
+| 120a | Optional, needs a computer with adb (debug APK). Spoken replies are never saved (#194). Keep **Piper voice** (Kristin) and **Speak replies** on. Run `adb shell run-as com.kokannadian.companion ls -lR` and `adb shell ls -lR /sdcard/Android/data/com.kokannadian.companion` and save both outputs. Tap **Preview voice**, then switch to the phone's own voice and tap **Preview voice** again, and run both commands again. Then send "tell me a short story" with each voice, let her read it all, and run both commands a third time. Search all outputs for `.wav`, `.pcm`, `.mp3`, `.ogg`, `.m4a`, `.aac` and `.3gp`. | No file with any of those endings, before or after. After the two previews, both listings are the same as before: no new file, and no file grows. After the chat replies, only the chat and settings files may change; there's no new file in `cache`, and nothing new on `/sdcard/Android/data/…`. The code only plays speech: the phone's voice through `TextToSpeech.speak` (never `synthesizeToFile`), and Piper streamed to an `AudioTrack` (`MODE_STREAM`) through `generateWithCallback`. A new audio file is a FAIL: write down its path and size. | Any (adb) | ☐ PASS ☐ FAIL ☐ skipped |
 | 121 | Tap **Remove** on Kristin. Turn **Speak replies** off. | The voice is removed and she goes back to the system voice. Nothing breaks. | Any | ☐ PASS ☐ FAIL |
 
 ## Part 11. Reports, safety and licences
@@ -405,12 +406,11 @@ Do this **last**. It clears Companion's data (chat, notes, reminders and reports
   happen to chat that long.
 - **Buying the full version.** Only the Play closed test has billing (see the note at the top).
 - **A "Don't ask again" switch.** There isn't one. Step 59 only checks that the calendar never offers one.
-- **Store screenshots.** Play screenshots **02** (reminder) and **05** (dark, calendar card) need a **retake**: they
-  were captured before #101's fix and show the approval ask twice (as a chat bubble and on the card). Step 16 checks
-  the fixed behaviour on the phone. Screenshot **03** (onboarding **Here's what I can do**, the Abilities page) also
-  needs a retake: it still shows the old "Add events to your calendar", which #119 changed to "Open your calendar with
-  the event filled in". The frames are listed in
-  [store-assets/screenshots/README.md](store-assets/screenshots/README.md).
+- **Store screenshots.** Since #186 (`5ae7e69`), Play screenshots **02** (reminder), **03** (Abilities), **04**
+  (onboarding), **05** (dark, calendar card) and **08** (safety, from Age down) are retaken on the current app: 02 and
+  05 show the approval ask once (step 16 checks that on the phone), and 03 says "Open your calendar with the event
+  filled in". **07** (open an app) is still the #110 capture, with the ask shown twice, and gets its own retake PR. The
+  frames are listed in [store-assets/screenshots/README.md](store-assets/screenshots/README.md).
 - **A crash while the model loads, twice.** Since #143, two loads that never finish stop the app loading the model on
   that phone until the count is reset: Clear storage, a successful load or an app update with a new versionCode. Step 11m only records it if it happens; don't cause it on purpose.
 
