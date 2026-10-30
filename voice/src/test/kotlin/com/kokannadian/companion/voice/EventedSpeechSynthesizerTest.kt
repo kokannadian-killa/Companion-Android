@@ -143,7 +143,12 @@ class EventedSpeechSynthesizerTest {
             assertFalse(s.isSpeaking.value)
             assertEquals(listOf(false, true, false), speaking)
             assertEquals(
-                listOf(UtteranceEvent.Started(first), UtteranceEvent.Done(first), UtteranceEvent.Started(second), UtteranceEvent.Done(second)),
+                listOf(
+                    UtteranceEvent.Started(first),
+                    UtteranceEvent.Done(first),
+                    UtteranceEvent.Started(second),
+                    UtteranceEvent.Done(second),
+                ),
                 events,
             )
             assertEquals(listOf("First sentence.", "Second sentence."), small.spoken.map { it.first })

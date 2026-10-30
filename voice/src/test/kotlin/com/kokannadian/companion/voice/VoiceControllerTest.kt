@@ -1,9 +1,9 @@
 package com.kokannadian.companion.voice
 
-import kotlinx.coroutines.flow.MutableStateFlow
 import com.kokannadian.companion.core.avatar.AvatarState
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope

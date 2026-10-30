@@ -106,7 +106,8 @@ class SpeechTextTest {
         says("« Bonne nuit », dit-elle… À demain.", "« Bonne nuit », dit-elle… À demain.")
         says("Tu es vraiment courageuse.", "Tu es *vraiment* courageuse.")
         says("C'est génial !", "C'est génial 🎉 !")
-        says("I’m here. Don’t worry; we’ll figure it out — together.", "I’m here. Don’t worry; we’ll figure it out — together.")
+        val calm = "I’m here. Don’t worry; we’ll figure it out — together."
+        says(calm, calm)
         says("Wait... really? Yes: 3:30, \$5 and 20%.", "Wait... really? Yes: 3:30, \$5 and 20%.")
     }
 

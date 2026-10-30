@@ -55,7 +55,13 @@ object SpeechText {
             structural = true
         }
         if (s.startsWith("|") || (s.endsWith("|") && s.count { it == '|' } >= 2)) {
-            s = s.trim('|').split('|').map(String::trim).filter(String::isNotEmpty).joinToString(", ")
+            s =
+                s
+                    .trim('|')
+                    .split('|')
+                    .map(String::trim)
+                    .filter(String::isNotEmpty)
+                    .joinToString(", ")
             structural = true
         }
         s = inline(s)
@@ -93,7 +99,7 @@ object SpeechText {
                     after.isEmpty() ||
                     after.first().isUpperCase() ||
                     !(after.first().isLetterOrDigit() || after.first() in ATTACHED)
-            if (standsAlone) GAP else m.groupValues[1]
+            if (standsAlone) GAP.toString() else m.groupValues[1]
         }
 
     /** Drops emoji and pictographs code point by code point, with their joiners, modifiers and selectors. */
@@ -116,13 +122,30 @@ object SpeechText {
     }
 
     private fun isPictograph(cp: Int): Boolean =
-        cp in 0x1F000..0x1FAFF || // mahjong, cards, enclosed, regional-indicator flags, pictographs, emoticons, transport…
-            cp in 0x2600..0x27BF || // misc symbols and dingbats (☀ ☕ ♥ ✨ ✅ ❤)
-            cp in 0x2B00..0x2BFF || // arrows and shapes (⬅ ⭐ ⭕)
+        cp in 0x1F000..0x1FAFF ||
+            // mahjong, cards, enclosed, regional-indicator flags, pictographs, emoticons, transport…
+            cp in 0x2600..0x27BF ||
+            // misc symbols and dingbats (☀ ☕ ♥ ✨ ✅ ❤)
+            cp in 0x2B00..0x2BFF ||
+            // arrows and shapes (⬅ ⭐ ⭕)
             cp in 0x1FB00..0x1FBFF ||
-            cp == 0x231A || cp == 0x231B || cp == 0x2328 || cp == 0x23CF || cp in 0x23E9..0x23FA || // ⌚ ⌛ ⌨ ⏏ ⏩…⏺
-            cp == 0x24C2 || cp in 0x25AA..0x25AB || cp == 0x25B6 || cp == 0x25C0 || cp in 0x25FB..0x25FE ||
-            cp == 0x2934 || cp == 0x2935 || cp == 0x3030 || cp == 0x303D || cp == 0x3297 || cp == 0x3299
+            cp == 0x231A ||
+            cp == 0x231B ||
+            cp == 0x2328 ||
+            cp == 0x23CF ||
+            cp in 0x23E9..0x23FA ||
+            // ⌚ ⌛ ⌨ ⏏ ⏩…⏺
+            cp == 0x24C2 ||
+            cp in 0x25AA..0x25AB ||
+            cp == 0x25B6 ||
+            cp == 0x25C0 ||
+            cp in 0x25FB..0x25FE ||
+            cp == 0x2934 ||
+            cp == 0x2935 ||
+            cp == 0x3030 ||
+            cp == 0x303D ||
+            cp == 0x3297 ||
+            cp == 0x3299
 
     private fun isEmojiComponent(cp: Int): Boolean =
         cp == ZWJ || cp == VS16 || cp == VS15 || cp == KEYCAP || cp in 0xE0020..0xE007F // tags (subdivision flags)
