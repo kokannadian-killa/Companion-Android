@@ -33,7 +33,7 @@ bash "$ROOT/scripts/verify.sh" "$@" -Pcompanion.chat.native=true
 RC=$?
 
 # The bridge must actually be packaged, otherwise the native flag silently did nothing.
-APK="$(find "$VERIFY_BUILD_ROOT" -path '*outputs/apk/debug/*.apk' 2>/dev/null | head -1)"
+APK="$(find "$VERIFY_BUILD_ROOT" \( -path '*outputs/apk/play/debug/*.apk' -o -path '*outputs/apk/debug/*.apk' \) 2>/dev/null | sort -r | head -1)"
 SO_LINES=""
 if [[ -n "$APK" ]]; then
   SO_LINES="$(unzip -l "$APK" 2>/dev/null | awk '/libcompanion_llama\.so$/{printf "%s (%d KB)\n", $4, $1/1024}')"

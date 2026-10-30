@@ -1,5 +1,6 @@
 package com.kokannadian.companion.app
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -23,6 +24,8 @@ import com.kokannadian.companion.app.chat.ChatViewModel
 import com.kokannadian.companion.app.licensing.Licensing
 import com.kokannadian.companion.app.onboarding.OnboardingPrefs
 import com.kokannadian.companion.app.onboarding.OnboardingScreen
+import com.kokannadian.companion.app.overlay.ChatForeground
+import com.kokannadian.companion.app.overlay.OverlayController
 import com.kokannadian.companion.app.permissions.ActivityPermissionRequester
 import com.kokannadian.companion.app.safety.AgeScreen
 import com.kokannadian.companion.app.safety.OnboardingNoticeScreen
@@ -36,7 +39,6 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
     /**
      * Built as a field so any ActivityResult launcher it registers does so before STARTED.
-     * TODO(:actions, feature/onboarding-permissions): swap the stub for the real requester (one line).
      */
     private val permissionRequester: PermissionRequester = ActivityPermissionRequester(this)
 
@@ -47,6 +49,24 @@ class MainActivity : ComponentActivity() {
         ChatSession.get(this).permissions.attach(permissionRequester) // ChatController's permissionRequester
         lifecycle.addObserver(Licensing.get(this).resumeObserver) // ON_RESUME: trial checkpoint + purchase restore
         setContent { CompanionRoot(permissionRequester) }
+        // Opt-in overlay: started only from the app (never at boot), if the user turned it on and it's still allowed.
+        OverlayController(this).onAppOpened()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        ChatForeground.onStart() // the home-screen overlay pauses while the chat is in front
+    }
+
+    override fun onStop() {
+        ChatForeground.onStop()
+        super.onStop()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        ChatSession.get(this).greet() // brought forward by tapping the overlay: wave hello
     }
 
     override fun onDestroy() {

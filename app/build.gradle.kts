@@ -77,24 +77,39 @@ if (forceUnlocked) {
     }
 }
 
+// ---- Native ABIs (docs/BUILD-ABIS.md) ----
+// Default: arm64-v8a only, for debug AND release (M1 test APKs and the Play AAB). Every arm64 phone runs it, Play
+// requires 64-bit, and llama.cpp (:chat) only builds 64-bit anyway. -PallAbis=true adds armeabi-v7a (32-bit-only phones)
+// and x86_64 (emulators, ChromeOS). :voice reads the same property so sherpa-onnx unpacks the matching libraries.
+val allAbis: Boolean = providers.gradleProperty("allAbis").orNull.toBoolean()
+val appAbis: List<String> = if (allAbis) listOf("arm64-v8a", "armeabi-v7a", "x86_64") else listOf("arm64-v8a")
+
 android {
     // Robolectric tests (permissions requester) read the merged manifest and resources.
     testOptions.unitTests.isIncludeAndroidResources = true
 
     // PLACEHOLDER package id / namespace: final applicationId is TBD by Ko before store submission.
     namespace = "com.kokannadian.companion"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.kokannadian.companion" // PLACEHOLDER
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 1
         versionName = "$baseVersionName+$gitSha"
         buildConfigField("String", "GIT_SHA", "\"$gitSha\"")
         buildConfigField("String", "BUILD_TIME", "\"$buildTime\"")
         buildConfigField("String", "PRIVACY_POLICY_URL", privacyPolicyUrlLiteral)
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Filters every module's native libraries (sherpa-onnx, datastore, androidx.graphics) in APKs and the AAB.
+        ndk { abiFilters += appAbis }
+    }
+
+    // Play AAB: one config split per ABI (the default, stated so it can't be switched off by accident). A phone
+    // downloads only its own ABI's libraries, so -PallAbis costs Play users nothing extra.
+    bundle {
+        abi { enableSplit = true }
     }
 
     buildTypes {
@@ -108,6 +123,23 @@ android {
             isMinifyEnabled = false
             // No signingConfig here on purpose: release keystores are NEVER committed.
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+    }
+    // ---- Distribution flavors (docs/CONTRIBUTING.md "Flavors") ----
+    // play (default): the Google Play build. direct: sideloaded test APKs / other stores. Both ship the opt-in
+    // floating overlay today (OVERLAY_ENABLED); set it to false in a flavor to hide the toggle there. The service and
+    // its permissions live in the main manifest, so compiling the overlay out of a flavor also needs a
+    // `tools:node="remove"` manifest overlay in src/<flavor>/ (not needed while both are true).
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("play") {
+            dimension = "distribution"
+            isDefault = true
+            buildConfigField("boolean", "OVERLAY_ENABLED", "true")
+        }
+        create("direct") {
+            dimension = "distribution"
+            buildConfigField("boolean", "OVERLAY_ENABLED", "true")
         }
     }
     compileOptions {
@@ -155,8 +187,9 @@ fun collectModules(root: org.gradle.api.artifacts.result.ResolvedComponentResult
 
 val writeRuntimeArtifacts =
     tasks.register<WriteRuntimeArtifacts>("writeRuntimeArtifacts") {
+        // :app has play/direct flavors that ship the same dependencies; the play release classpath stands for both.
         coordinates.set(
-            configurations.named("releaseRuntimeClasspath").flatMap { cfg ->
+            configurations.named("playReleaseRuntimeClasspath").flatMap { cfg ->
                 cfg.incoming.resolutionResult.rootComponent
                     .map(::collectModules)
             },
@@ -169,6 +202,14 @@ tasks.withType<Test>().configureEach {
     val artifacts = writeRuntimeArtifacts.flatMap { it.output }
     inputs.file(artifacts)
     doFirst { systemProperty("companion.runtimeArtifacts", artifacts.get().asFile.absolutePath) }
+}
+
+// Unit tests run once, on the play flavor: the flavors differ only in BuildConfig today, so running the same app tests
+// for direct too would only double `./gradlew test` (and verify.sh) time. direct still compiles in assembleDebug.
+androidComponents {
+    beforeVariants(selector().withFlavor("distribution" to "direct")) { variant ->
+        variant.enableUnitTest = false
+    }
 }
 
 dependencies {

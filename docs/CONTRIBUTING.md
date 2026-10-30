@@ -44,6 +44,14 @@ Reports: `<build dir>/app/reports/androidTests/connected/`. Paste the pass/fail 
 - The app shows these in a small About line under the chat input: `Companion 0.0.1+abc1234 · built 2026-10-29 19:30 UTC`.
 - `tools/release-apk.sh` names the file `companion-<base>-<sha>-debug.apk` from the APK's own versionName (no doubled SHA).
 
+## Flavors
+`:app` has one flavor dimension, `distribution`: **`play`** (default; Google Play) and **`direct`** (sideloaded test
+APKs / other stores). They differ only in BuildConfig today: `OVERLAY_ENABLED` (the opt-in home-screen overlay) is
+true in both. Task names carry the flavor (`assemblePlayDebug`, `lintPlayDebug`, `testPlayDebugUnitTest`);
+`assembleDebug` builds both APKs (`app/outputs/apk/play/debug/app-play-debug.apk`, `…/direct/debug/…`). App unit tests
+run on `play` only (`direct` variants have unit tests disabled in app/build.gradle.kts). verify.sh, the permissions
+gate and release-apk.sh use the play debug APK / merged manifest.
+
 ## Packaging a test APK
 `tools/release-apk.sh` runs `scripts/verify.sh`, copies the debug APK to `dist/companion-<version>-<sha>-debug.apk`
 (gitignored), fails on model files / keystores / `.env` / token patterns or a size of 1 GiB or more, writes the sha256 and
@@ -72,7 +80,7 @@ Kotlin official style; Compose for UI; coroutines for async; no new third-party 
 (and in LICENSE-NOTES.md). Add unit tests for logic (argument parsing, tool behaviour, prompt building).
 
 ## Lint and formatting
-`scripts/verify.sh` runs `assembleDebug test spotlessCheck lintDebug` (with `--continue`, so you see every failure at once) and
+`scripts/verify.sh` runs `assembleDebug test spotlessCheck lintDebug :app:lintPlayDebug` (with `--continue`, so you see every failure at once) and
 reports **Android Lint** and **Format** as separate rows. `scripts/verify.sh --fast` skips lint for quick inner-loop checks;
 run the full script before opening a PR.
 
@@ -84,11 +92,11 @@ Run them by hand (always `source /workspace/companion/env.sh` first and keep `--
 ./gradlew --max-workers=2 spotlessApply             # auto-fix formatting
 ```
 
-Reports: `<module>/build/reports/lint-results-debug.html` (under verify.sh: `.verify-build/<module>/reports/…`).
+Reports: `<module>/build/reports/lint-results-debug.html`, for :app `lint-results-playDebug.html` (under verify.sh: `.verify-build/<module>/reports/…`).
 
 **Policy** (shared in the root `build.gradle.kts`, `companionDefaults()`, applied to every Android module):
 `abortOnError = true`, `warningsAsErrors = false`, `checkReleaseBuilds = true`, `baseline = lint-baseline.xml`, and lint runs
-against targetSdk 35 in library modules too (otherwise lint assumes minSdk 26 and skips Android 12+/13+ checks).
+against targetSdk 36 in library modules too (otherwise lint assumes minSdk 26 and skips Android 12+/13+ checks).
 These are promoted to **errors**: `MissingPermission`, `ScheduleExactAlarm`, `ExactAlarm`, `NotificationPermission`,
 `UnspecifiedRegisterReceiverFlag`, `ExportedReceiver`, `ExportedService`, `UnsafeImplicitIntentLaunch`,
 `QueryAllPackagesPermission`, `InlinedApi`, `NewApi`. Disabled: `GradleDependency`, `AndroidGradlePluginVersion`,

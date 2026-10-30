@@ -1,6 +1,6 @@
 # PLAY_SUBMISSION.md: Play Console declarations and submission checklist
 
-Owner: Store/Policy. Status: draft for Ko (via Companion Lead). Grounded in `main` @ `63a0020` (PR #24 merged after #32).
+Owner: Store/Policy. Status: draft for Ko (via Companion Lead). Grounded in `main` @ `63a0020` (PR #24 merged after #32). **Re-checked at `dd752be`:** the §0 permission, exact-alarm and Target SDK rows, §2, and the §5–§7 SDK items (merged release manifest rebuilt). §1.7 adds a cross-check with QA's draft overlay test plan (PR #54, not merged).
 Checked against public Play Console Help on 2026-10-29, about 20:40 UTC-6 (America/Edmonton).
 
 How to read this:
@@ -19,11 +19,12 @@ I built the **merged release manifest** (`./gradlew :app:processReleaseMainManif
 | **`specialUse` foreground service** | **Doesn't exist.** There's no `<service>` element, no `FOREGROUND_SERVICE*` permission and no `PROPERTY_SPECIAL_USE_FGS_SUBTYPE`. Library manifests don't add one either. The FGS declaration in §1 is **[FUTURE]**. |
 | Overlay (`SYSTEM_ALERT_WINDOW`) | **Not declared.** There's no overlay code: `OverlayVoice.kt` is a voice decorator, not a window. |
 | Permissions in the merged manifest | `POST_NOTIFICATIONS`, `SCHEDULE_EXACT_ALARM`, `RECEIVE_BOOT_COMPLETED`, `com.android.alarm.permission.SET_ALARM`, `INTERNET`, `RECORD_AUDIO`, and AndroidX's own `…DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. |
-| `USE_EXACT_ALARM` | **Not declared** (§2). |
+| `USE_EXACT_ALARM` | **Not declared** (§2). Still true in the merged release manifest rebuilt at `dd752be`, which also has the same permission list as the row above. |
+| When notifications and exact alarms are asked | Since PR #43 (`b8eefea`): skippable onboarding pages, **Allow** on the chat card when a reminder needs them, and `PermissionsActivity` (`ActivityPermissionRequester`; PRIVACY.md A.6). |
 | Report button (AI policy) | **Not built.** Settings › "Safety & reports" shows a stub: "Reporting a reply from the chat is coming soon." (`SettingsScreen.kt`). It's **required before any public release** (§3). |
 | Chat model | Still `EchoLlmBackend` (`ChatSession.kt`). |
 | Trial and paywall | Wired into `:app` (feature/licensing-wiring): enforced in release, off in debug (§6). Release has **no working store yet**: Unlock and Restore report "store unavailable" until Play Billing is added. |
-| **Target SDK** | **`targetSdk = 35`** (`app/build.gradle.kts`). ⚠ **Code blocker:** *"Starting August 31, 2026: New apps and app updates must target Android 16 (API level 36) or higher to be submitted to Google Play"* ([PC/11926878](https://support.google.com/googleplay/android-developer/answer/11926878?hl=en)). A new app uploaded today must target 36. That needs a separate code PR: bump `compileSdk`/`targetSdk` in every module and in the lint `targetSdk` in the root `companionDefaults()`, then re-test. |
+| **Target SDK** | ✅ **`targetSdk = 36`, `compileSdk = 36`** (`app/build.gradle.kts`; PR #47, `071faa1`). Every library module's `compileSdk` and the root lint `targetSdk` (`build.gradle.kts`) are 36 too, and the merged release manifest at `dd752be` has `targetSdkVersion="36"`. This meets *"Starting August 31, 2026: New apps and app updates must target Android 16 (API level 36) or higher to be submitted to Google Play"* ([PC/11926878](https://support.google.com/googleplay/android-developer/answer/11926878?hl=en)). |
 | `applicationId` | `com.kokannadian.companion`, marked `// PLACEHOLDER`. *"Package names … are unique and permanent … can't be deleted or re-used"* ([PC/9859152](https://support.google.com/googleplay/android-developer/answer/9859152?hl=en)). **[DECISION]** Set the final ID before the first upload, even to internal testing. |
 
 ---
@@ -108,6 +109,8 @@ Field labels are paraphrased from [PC/13392821](https://support.google.com/googl
 
 ### 1.6 Demo video **[FUTURE]**: requirements and shot list
 
+> QA's draft overlay test plan (PR #54, not merged) has its own video order, tied to its test steps. The two differ; see §1.7 before recording.
+
 **What Play says about the video:**
 - **Content.** The video *"should demonstrate the steps the user needs to take in your app in order to trigger the feature"* ([PC/13392821](https://support.google.com/googleplay/android-developer/answer/13392821?hl=en)).
 - **Format.** *"Supported video formats: YouTube link (preferred), cloud storage link to an mp4 or other common video file format"* ([Declare permissions, PC/9214102](https://support.google.com/googleplay/android-developer/answer/9214102?hl=en)).
@@ -136,6 +139,25 @@ Field labels are paraphrased from [PC/13392821](https://support.google.com/googl
 | 0:31–0:34 | Tap **Hide**; Maya disappears and the notification goes away | "Hide stops the service immediately." |
 | 0:34–0:38 | Reopen the app, long-press Maya, then **Hide**; alternatively drag her to ✕ | "She can also be hidden from the bubble or turned off in Settings." |
 
+### 1.7 Cross-check with QA's draft overlay test plan (PR #54, **not merged**)
+
+QA's `docs/qa/overlay-test-plan.md` (PR #54, open on 2026-10-29, branch `feature/qa-overlay-test-plan` @ `a2e5383`) has a "Play `specialUse` evidence" part: a video order and justification points. It follows `docs/OVERLAY-ACTIONS.md` on the unmerged branch `feature/overlay-and-approvals`, not §1.2–§1.6 here. **None of it is on `main`, and `main` has no overlay code (§0).** The table only lists where the drafts disagree; it doesn't make either one fact.
+
+| Topic | This doc (§1.2–§1.6) | QA draft (PR #54) |
+|---|---|---|
+| In-app switch | "Show Maya on screen" | "Show Maya over other apps" |
+| Explainer buttons | **Continue** | **Turn on** / **Not now** |
+| Notification actions | **Open**, **Hide** | **Hide**/**Show**, **Stop** |
+| What Hide does | Stops the service | Only hides Maya; **Stop** (notification, long-press › **Stop Maya**, drag to ✕) stops it |
+| Service and subtype | `.overlay.MayaOverlayService`; a one-sentence `PROPERTY_SPECIAL_USE_FGS_SUBTYPE` | `OverlayService`; subtype `floating_companion_overlay` |
+| Extra justification | None | `START_NOT_STICKY`; drawing pauses with the screen off; no wakelock; Battery saver stops the walking; battery numbers from its steps O38–O40 |
+| Push-to-talk from the overlay | Not in the overlay; push-to-talk stays in the app, so no `microphone` FGS type (§1.2, **[DECISION, later]**) | "In scope (Lead decision on #54)" per the draft, with an "open the app" fallback; it leaves open whether a `microphone` FGS type and a second declaration are needed. That decision isn't in any merged doc, so it's **[UNVERIFIED]** here. If it holds, §1.2 and §1.3 need a second FGS type and declaration |
+| Video | 10 shots, about 38 s; ends with Hide | 8 beats, 30–40 s, each mapped to a test step (O3–O29); ends with Stop plus a second stop path |
+
+QA's plan flags the naming difference itself (its open question 1) and says the video and declaration should use whatever ships.
+
+**When the overlay PR merges:** rewrite §1.2–§1.6 to match the merged code (names, actions, Hide vs Stop, subtype), and use QA's plan as the rehearsal and evidence for each shot, if PR #54 has merged by then. Until then nothing in §1 gets filed.
+
 ---
 
 ## 2. `SCHEDULE_EXACT_ALARM` justification, in case Play asks
@@ -145,16 +167,17 @@ Field labels are paraphrased from [PC/13392821](https://support.google.com/googl
 - **What Play's policy says.** Apps without an alarm or calendar core *"consider using SCHEDULE_EXACT_ALARM … It provides the same functionality but access must be granted by the user"* ([Permissions and APIs policy, PC/13161072](https://support.google.com/googleplay/android-developer/answer/13161072?hl=en)).
 - **Not granted by default.** From Android 14 it's *"no longer being pre-granted to most newly installed apps targeting Android 13 and higher"* ([Android 14 change](https://developer.android.com/about/versions/14/changes/schedule-exact-alarms)).
 - **What the code does** ([actions-spec.md](actions-spec.md); `SetReminderTool`, `AlarmReminderScheduler`, `ExactAccessWatcher`):
-  - The first reminder that can't be exact asks **once** and opens `Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM` (`AndroidPermissions.kt`).
-  - If access is declined, reminders fall back to inexact `setAndAllowWhileIdle`, and Maya tells the user they "may be a few minutes late".
+  - Since PR #43 (`b8eefea`), `ActivityPermissionRequester` opens `Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM` for this package and re-checks `canScheduleExactAlarms()` when the user comes back. It's reached from a skippable onboarding page ("Let reminders fire on time", Android 12+, only if not already allowed), from the chat card the first time a reminder can't be exact (asked **once**: `SetReminderTool`, `ExactAlarmPromptMemory`), and from `PermissionsActivity`. (`AndroidPermissions.kt` is the chat screen's fallback route when no requester is attached.)
+  - If access is declined, reminders fall back to inexact `setAndAllowWhileIdle`, and the reply says the reminder "may be up to about an hour late" (`SetReminderTool`; same wording in `PermissionCopy.EXACT_SKIP_NOTE`).
+  - `POST_NOTIFICATIONS` (Android 13+) is a normal runtime dialog, asked from the same three places. Without it, `set_reminder` sets nothing.
   - `RECEIVE_BOOT_COMPLETED` re-arms the user's saved reminders after a reboot.
 
 **Justification text, if asked:**
-> The app lets the user ask their companion to set a one-time or repeating reminder for a specific time ("remind me at 3 PM to call the pharmacy"). The reminder is a notification the user explicitly asked for at that time, so it needs to fire on time even when the device is idle. We use SCHEDULE_EXACT_ALARM only for these user-created reminders. Access is requested from the user through the system "Alarms & reminders" page, only when they first set a reminder. If the user declines, reminders still work as inexact alarms and the app tells the user they may be late. We don't use exact alarms for any background work, syncing or ads.
+> The app lets the user ask their companion to set a one-time or repeating reminder for a specific time ("remind me at 3 PM to call the pharmacy"). The reminder is a notification the user explicitly asked for at that time, so it needs to fire on time even when the device is idle. We use SCHEDULE_EXACT_ALARM only for these user-created reminders. Access is requested from the user through the system "Alarms & reminders" page: once during setup (the user can skip it) and once when they first set a reminder without it. If the user declines, reminders still work as inexact alarms and the app tells the user they may be late. We don't use exact alarms for any background work, syncing or ads.
 
 **`USE_EXACT_ALARM` is not used.**
 - It is absent from every source manifest and from the merged release manifest.
-- `AndroidPermissions.kt` only *recognises* the string so it can route a permission request to the same settings page; it doesn't declare it.
+- `AndroidPermissions.kt` only *recognises* the string so it can route a permission request to the same settings page, and `PersonaLines.kt` has wording for it; neither declares it.
 - Play limits it to apps whose *"core, user facing functionality requires precisely-timed actions"*, such as alarm clock or calendar apps ([PC/13161072](https://support.google.com/googleplay/android-developer/answer/13161072?hl=en)). This app isn't one ([STORE.md](STORE.md), decision 4).
 
 ---
@@ -239,7 +262,7 @@ The full draft answers and reasoning are in [LISTING.md §2](LISTING.md). In sho
 
 6. **[DECISION]** Ko picks the final name, then sets the **final `applicationId`**, which is permanent ([PC/9859152](https://support.google.com/googleplay/android-developer/answer/9859152?hl=en)).
 7. **Code:**
-   - Target **API 36** (§0).
+   - ~~Target **API 36**~~ ✅ **Done (code):** PR #47 (`071faa1`), §0.
    - Wire the real model, the report flow ([REPORTING.md](REPORTING.md)) and real Play Billing for the paywall (§6).
    - Add the real Play Billing gateway with product `full_unlock`.
    - ~~Add the privacy-policy link inside the app~~ ✅ **Done (code):** Settings › Privacy policy (`feature/privacy-link`). It's hidden until the release is built with `-PprivacyPolicyUrl=https://…` (https only). **Pending: the real URL** ([LISTING.md §3](LISTING.md)).
@@ -311,7 +334,7 @@ GitHub pre-release APKs and Play internal or closed test builds shouldn't stop t
 ## 7. Open items for Ko / Lead
 
 0. ⛔ **HARD GATE (code):** no production release until the real Play Billing gateway replaces `UnavailableBillingGateway` (§6, §5 before step 25).
-1. **Code:** target API 36 before any upload (§0).
+1. ~~**Code:** target API 36 before any upload (§0).~~ ✅ Done in PR #47 (`071faa1`).
 2. **Code:** build the report flow; it blocks release (§3).
 3. **[DECISION]** Final name and `applicationId` before the first upload (§5.6).
 4. **[DECISION]** Personal or organization account. With personal, the address is shown for a paid app (§5.1).

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Local merge gate while GitHub Actions is unavailable.
-# Runs `./gradlew assembleDebug test lintDebug spotlessCheck` with its own build dir and 2 workers
+# Runs `./gradlew assembleDebug test lintDebug :app:lintPlayDebug spotlessCheck` with its own build dir and 2 workers
 # (--continue, so one failure doesn't hide the others), then the permissions gate (scripts/check-permissions.sh,
 # merged manifest vs docs/DATA_SAFETY.md), then prints a Markdown summary to paste into PRs.
 #
@@ -22,7 +22,8 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 TASKS=(assembleDebug test spotlessCheck)
-[[ $FAST -eq 1 ]] || TASKS+=(lintDebug)
+# :app has play/direct flavors, so its lint task is lintPlayDebug (lintDebug covers the library modules).
+[[ $FAST -eq 1 ]] || TASKS+=(lintDebug :app:lintPlayDebug)
 
 BUILD_ROOT="${VERIFY_BUILD_ROOT:-$ROOT/.verify-build}"
 LOG="$BUILD_ROOT/verify.log"
@@ -52,7 +53,7 @@ START=$(date +%s)
 
 # Only clear old test results, so stale XML can't hide a failure.
 find "$BUILD_ROOT" -type d -name test-results -prune -exec rm -rf {} + 2>/dev/null
-find "$BUILD_ROOT" -path '*/reports/lint-results-debug.*' -delete 2>/dev/null
+find "$BUILD_ROOT" \( -path '*/reports/lint-results-debug.*' -o -path '*/reports/lint-results-playDebug.*' \) -delete 2>/dev/null
 
 ./gradlew --no-daemon --max-workers=2 --init-script "$INIT" \
   --project-cache-dir "$BUILD_ROOT/.gradle-project" --continue \
@@ -74,17 +75,19 @@ read -r TESTS FAILS ERRS SKIPS < <(
 TESTS=${TESTS:-0}; FAILS=${FAILS:-0}; ERRS=${ERRS:-0}; SKIPS=${SKIPS:-0}
 FAILED=$(( FAILS + ERRS )); PASSED=$(( TESTS - FAILED - SKIPS ))
 
-APK="$(find "$BUILD_ROOT" -path '*outputs/apk/debug/*.apk' 2>/dev/null | head -1)"
+# The play flavor's debug APK (app/outputs/apk/play/debug/); a flavorless apk/debug/ layout still works.
+APK="$(find "$BUILD_ROOT" \( -path '*outputs/apk/play/debug/*.apk' -o -path '*outputs/apk/debug/*.apk' \) 2>/dev/null | sort -r | head -1)"
 APK_LINE="none produced"
 if [[ -n "$APK" ]]; then
-  APK_LINE="\`${APK#"$ROOT"/}\` ($(du -h "$APK" | cut -f1))"
+  APK_BYTES="$(stat -c %s "$APK" 2>/dev/null || wc -c < "$APK")"
+  APK_LINE="\`${APK#"$ROOT"/}\` ($(du -h "$APK" | cut -f1); ${APK_BYTES} bytes, $(awk -v b="$APK_BYTES" 'BEGIN { printf "%.1f", b / 1048576 }') MB)"
 fi
 
 # Android Lint: count issues from each module's XML report (lint XML puts one attribute per line).
 LINT_LINE="skipped (--fast)"; LINT_DETAILS=""
 if [[ $FAST -eq 0 ]]; then
-  mapfile -t LINT_XML < <(find "$BUILD_ROOT" -path '*/reports/lint-results-debug.xml' 2>/dev/null | sort)
-  LINT_FAILED_TASKS="$(grep -oE "Execution failed for task ':[^']+:lintDebug'" "$LOG" | grep -oE ':[^:]+:lintDebug' | sort -u | tr '\n' ' ')"
+  mapfile -t LINT_XML < <(find "$BUILD_ROOT" \( -path '*/reports/lint-results-debug.xml' -o -path '*/reports/lint-results-playDebug.xml' \) 2>/dev/null | sort)
+  LINT_FAILED_TASKS="$(grep -oE "Execution failed for task ':[^']+:lint(Play)?Debug'" "$LOG" | grep -oE ':[^:]+:lint(Play)?Debug' | sort -u | tr '\n' ' ')"
   if [[ ${#LINT_XML[@]} -eq 0 ]]; then
     LINT_LINE="❌ no lint reports (lint did not run; see log)"
   else
@@ -102,7 +105,7 @@ if [[ $FAST -eq 0 ]]; then
       h="${x%.xml}.html"; m="${x#"$BUILD_ROOT"/}"; m="${m%%/reports/*}"
       if grep -qE 'severity="(Error|Fatal)"' "$x"; then LINT_DETAILS+=$'\n'"- :$m lint report: \`${h#"$ROOT"/}\`"; fi
     done
-    [[ -z "$LINT_DETAILS" ]] && LINT_DETAILS=$'\n'"- Lint HTML reports: \`${BUILD_ROOT#"$ROOT"/}/<module>/reports/lint-results-debug.html\`"
+    [[ -z "$LINT_DETAILS" ]] && LINT_DETAILS=$'\n'"- Lint HTML reports: \`${BUILD_ROOT#"$ROOT"/}/<module>/reports/lint-results-debug.html\` (app: \`lint-results-playDebug.html\`)\`"
   fi
 fi
 

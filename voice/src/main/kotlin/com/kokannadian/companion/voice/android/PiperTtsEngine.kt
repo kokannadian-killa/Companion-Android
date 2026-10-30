@@ -9,6 +9,7 @@ import com.k2fsa.sherpa.onnx.OfflineTts
 import com.k2fsa.sherpa.onnx.OfflineTtsConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsVitsModelConfig
+import com.kokannadian.companion.voice.BuildConfig
 import com.kokannadian.companion.voice.TtsEngine
 import com.kokannadian.companion.voice.piper.PiperVoiceFiles
 import com.kokannadian.companion.voice.piper.TextNormalizer
@@ -189,8 +190,12 @@ class PiperTtsEngine(
     companion object {
         private const val TAG = "PiperTtsEngine"
 
-        /** The APK only carries arm64-v8a and armeabi-v7a sherpa-onnx libraries. */
-        val SUPPORTED_ABIS = setOf("arm64-v8a", "armeabi-v7a")
+        /** ABIs whose sherpa-onnx library is in the APK: arm64-v8a by default, more with -PallAbis (docs/BUILD-ABIS.md). */
+        val SUPPORTED_ABIS: Set<String> =
+            BuildConfig.SHERPA_ABIS
+                .split(',')
+                .filter(String::isNotBlank)
+                .toSet()
 
         fun isSupportedDevice(): Boolean = Build.SUPPORTED_ABIS.any { it in SUPPORTED_ABIS }
     }
