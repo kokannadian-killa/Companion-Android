@@ -190,3 +190,18 @@ Captions: if a frame's content changes, update its CAPTIONS.md row in the same P
   3. LISTING.md §1.7 row 6: Caption and Chars cells (51), plus the What-it-shows cell for the new frame.
   4. LISTING.md §1.7, the labelled-frames bullet: list 02, 05 and 07.
   5. A clearly visible approval card in the frame: one card (Allow / Not now), not cut off, and no repeated ask in a chat line.
+
+## Chat-frame footer (02, 05, 07): kept, on purpose
+
+The chat screen always draws `BuildInfo.aboutLine(BuildConfig.VERSION_NAME, BuildConfig.BUILD_TIME)` under the input row
+(`ChatScreen.kt:226-230`), e.g. `Maya 0.0.1+<sha> · built <HEAD commit time, UTC>`. It isn't a dev-only line. `app/build.gradle.kts`
+sets `versionName = "$baseVersionName+$gitSha"` in `defaultConfig`, and neither build type adds a suffix. The only
+difference is `-dirty` on an uncommitted tree, and the captures are taken from a clean tree. So a release build of the capture
+commit shows the same line, and the frames show what a release build shows.
+
+The retake for 07 and 02/05 (feature/screenshots-07-retake) checked the two honest options and leaves the footer in:
+- Hiding it, or scrolling it away, with a capture-only switch would show a screen no build has. The footer sits outside the
+  chat list, so it can't be scrolled out of view.
+- A "release-style" footer would be identical to the real one (same format), so it has no effect. Any other string would be
+  an invented version.
+- Removing or changing it in production code is out of scope.
