@@ -87,6 +87,28 @@ class OverlayService :
     @VisibleForTesting internal var lastBubbleTextForTest: String? = null
         private set
 
+    /**
+     * Starts the chat / push-to-talk from Maya's taps under Android 14/15's background-launch rules, falling back to a
+     * "Tap to open" notification or bubble ([OverlayLauncher]). Tests swap it before tapping.
+     */
+    @VisibleForTesting internal var launcher: OverlayLauncher =
+        OverlayLauncher(this, bubble = { text, onTap -> showTapBubble(text, onTap) })
+
+    /** Tests: the same launcher with a fake start (e.g. one that throws) and/or process lifecycle. */
+    @VisibleForTesting internal fun replaceLauncherForTest(
+        start: (Intent) -> Unit = { startActivity(it) },
+        lifecycle: (() -> androidx.lifecycle.Lifecycle)? = null,
+    ): OverlayLauncher {
+        val bubble = { text: String, onTap: () -> Unit -> showTapBubble(text, onTap) }
+        launcher =
+            if (lifecycle == null) {
+                OverlayLauncher(this, bubble = bubble, start = start)
+            } else {
+                OverlayLauncher(this, bubble = bubble, start = start, lifecycle = lifecycle)
+            }
+        return launcher
+    }
+
     private lateinit var mayaRoot: FrameLayout
     private lateinit var sprite: OverlaySpriteView
     private lateinit var mayaParams: WindowManager.LayoutParams
@@ -235,6 +257,7 @@ class OverlayService :
 
     override fun onDestroy() {
         main.removeCallbacksAndMessages(null)
+        launcher.release()
         scope.cancel()
         if (::machine.isInitialized) {
             router.dispatch(classifier.cancel())
@@ -499,8 +522,22 @@ class OverlayService :
 
     override fun anchor(): OverlayAnchor = OverlayAnchor(mayaParams.x, mayaParams.y, mayaParams.width, mayaParams.height)
 
+    /** The chat (menu, single tap after its delay, the resume hint), via [launcher]. */
     private fun openChat() {
-        startActivity(openChatIntent(this))
+        launcher.launch(openChatIntent(this), OverlayLauncher.Target.CHAT, overlayVisible = run.visible && mayaAdded)
+    }
+
+    /** A tappable "Tap to open" bubble for [OverlayLauncher] when notifications are off; false if she isn't shown. */
+    private fun showTapBubble(
+        text: String,
+        onTap: () -> Unit,
+    ): Boolean {
+        if (!mayaAdded) return false
+        showBubble(text, OPEN_FALLBACK_BUBBLE_MS, onTap = {
+            removeBubble()
+            onTap() // a new touch on her visible window: the retry is allowed to start the activity
+        }, description = text)
+        return true
     }
 
     /**
@@ -508,7 +545,8 @@ class OverlayService :
      * Companion Voice ships that screen nothing resolves, so say so in her bubble instead of crashing.
      */
     override fun onPushToTalk() {
-        if (!startPushToTalk(this) { startActivity(it) }) {
+        val shown = run.visible && mayaAdded
+        if (!startPushToTalk(this) { launcher.launch(it, OverlayLauncher.Target.VOICE, overlayVisible = shown) }) {
             showBubble(getString(R.string.overlay_voice_not_ready), VOICE_NOT_READY_MS)
         }
     }
@@ -780,6 +818,7 @@ class OverlayService :
         private const val OPEN_CHAT_DELAY_MS = 300L
         private const val MENU_TIMEOUT_MS = 6_000L
         internal const val VOICE_NOT_READY_MS = 3_000L
+        internal const val OPEN_FALLBACK_BUBBLE_MS = 8_000L
 
         /** How long the resume hint (and ASKING) stays up on the overlay before she lets it go. */
         internal const val RESUME_HINT_MS = 12_000L

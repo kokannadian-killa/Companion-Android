@@ -139,6 +139,32 @@ class GetAppRobolectricTest {
             assertNull(ActionTools.readyResumeOffer(app))
         }
 
+    /** The offer that was shown is cleared only while it is still the remembered one; a newer request survives. */
+    @Test fun clearingTheShownOfferKeepsANewerRequest() =
+        runBlocking {
+            handle("market", ComponentName("com.android.vending", "com.android.vending.AssetBrowserActivity"))
+            val tool = ActionsGraph.get(app).tools.first { it.name == ToolNames.GET_APP }
+            tool.invoke("""{"app_name":"Spotify","for_tool":"open_app","for_args":"{\"app_name\":\"Spotify\"}"}""")
+            installLauncherApp("com.spotify.music")
+            val shown = ActionTools.readyResumeOffer(app)!!
+            // While that card is up, the user asks for another app that isn't installed yet.
+            ActionsGraph.get(app).appResume.remember(
+                PendingResume(
+                    ToolNames.OPEN_APP,
+                    """{"app_name":"Spotify","x":2}""",
+                    "Spotify",
+                    "com.spotify.music",
+                    shown.savedAtEpochMillis,
+                ),
+            )
+            assertFalse("a newer request is not cleared", ActionTools.clearResumeOffer(app, shown))
+            val newer = ActionTools.readyResumeOffer(app)
+            assertEquals("""{"app_name":"Spotify","x":2}""", newer?.argsJson)
+            assertTrue(ActionTools.clearResumeOffer(app, newer!!))
+            assertNull(ActionTools.readyResumeOffer(app))
+            assertFalse("nothing left to clear", ActionTools.clearResumeOffer(app, newer))
+        }
+
     @Test fun prefsStoreRoundTripsAndSurvivesANewGraph() {
         val store = PrefsPendingResumeStore(app)
         val p = PendingResume(ToolNames.SET_ALARM, """{"hour":7,"minute":0}""", "Clock", "com.google.android.deskclock", 1234L)

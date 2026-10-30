@@ -42,7 +42,8 @@ again" for that tool (`allowsAutoApprove`, off by default, revocable). Calendar 
   2. Notifications switched off in Settings → `notifications_disabled` error. This is not a runtime permission, so it doesn't go through needsPermission.
   3. API 31+ with exact alarms not allowed → `needsPermission = "android.permission.SCHEDULE_EXACT_ALARM"`, **once only** (remembered in prefs `companion_actions/exact_alarm_prompted`). The UI should open `Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM`.
      - Every later call schedules anyway: exact if allowed, otherwise `setAndAllowWhileIdle` (inexact), and the message adds "Without the Alarms & reminders permission it may be up to about an hour late…" (Android may defer inexact alarms up to ~1 h on 12+, more in Doze). The app name in that line comes from the launcher label (`@string/app_name`).
-     - The ask-once rule exists because ChatController doesn't retry after a denied permission. Declining must not make reminders impossible.
+     - **Exact alarms are optional for set_reminder** (Android 14+ denies `SCHEDULE_EXACT_ALARM` by default for new installs). When the user says no (Not now on the card, or back from Alarms & reminders with it still off), `ChatController` doesn't answer "Permission denied": it re-dispatches the call once with the same approval (`ChatController.OPTIONAL_PERMISSIONS`, set_reminder → SCHEDULE_EXACT_ALARM only). Since the one ask is spent, the retry schedules inexact and returns ok with the "may be up to about an hour late" note. If exact alarms were the second permission in the chain (after notifications), the usual fresh Allow card comes first. Denied notifications still end the call. Tests: `ExactAlarmDenialFlowTest` (real tools + real ChatController, Robolectric SDK 34 and 35, allowed and denied) and `ChatControllerTest`.
+     - The ask-once rule keeps declining from making reminders impossible, and stops the retry from asking again.
 - **Engine:** the reminder is persisted (`filesDir/companion_reminders.json`, atomic write) *before* the alarm is scheduled.
   - If `ReminderReceiver` fires more than 60 s early, it re-arms instead of notifying.
   - When it fires, it shows the notification, then removes the reminder (one-shot) or advances it by a wall-clock day/week (DST-safe).
@@ -148,14 +149,15 @@ Offers the Play Store page for an app a request needs. It never installs anythin
   resumes and the package is installed (`getLaunchIntentForPackage`; for a search, an installed launcher app matching
   the name), Maya says "{App} is installed now. …" with a **new** card for the original request
   (`ToolRegistry.requestApproval`, which asks even if "don't ask again" is on). The entry is cleared when that card is
-  shown, on Not now / no install within **30 minutes** (expiry), and it is never run without that fresh Allow. It is
+  shown (`AppResume.clearIfSame`: only if the stored entry is still the one shown, same tool, args and saved time, so a
+  newer request remembered while it was up isn't lost), on Not now / no install within **30 minutes** (expiry), and it is never run without that fresh Allow. It is
   not offered while another card is up or a reply is streaming (kept for the next resume).
 - **Where the resume is noticed** (`ResumeCoordinator` in `:app`, one per process, deduped):
   - Triggers: `MainActivity` / `ChatActivity` `onResume`; `ProcessLifecycleOwner` `ON_START` (androidx
     `lifecycle-process`: the app came to the foreground through any screen); the home-screen overlay coming back
     visible (home again, unlocked, chat closed, Show); and `ACTION_PACKAGE_ADDED` while the overlay is up (registered
     by `OverlayService` at runtime; only launcher apps are visible to us, which is all we need).
-  - **A chat screen in front** → the new approval card right away, then the entry is cleared.
+  - **A chat screen in front** → the new approval card right away, then that entry (only) is cleared.
   - **Only the overlay showing** → no card yet. Maya goes to **ASKING** and shows a tappable bubble "{App} is
     installed. Want me to finish what you asked?" for 12 s. Tapping her or the bubble asks for the fresh card
     (`ToolRegistry.requestApproval`) and opens the chat with it showing; the user picks Allow or Not now there (the

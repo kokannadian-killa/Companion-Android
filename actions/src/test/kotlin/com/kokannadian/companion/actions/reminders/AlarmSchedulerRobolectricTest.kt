@@ -30,7 +30,7 @@ import org.robolectric.shadows.ShadowLooper
  * broadcasts and the idempotent start-up re-arm.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [34, 35])
 class AlarmSchedulerRobolectricTest {
     private val app: Application = ApplicationProvider.getApplicationContext()
     private val am: AlarmManager = app.getSystemService(AlarmManager::class.java)
