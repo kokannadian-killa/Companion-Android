@@ -9,7 +9,6 @@ import com.kokannadian.companion.core.permissions.CompanionPermission
 import com.kokannadian.companion.core.permissions.PermissionStatus
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -54,20 +53,20 @@ class OnboardingSdkLevelsTest {
         assertEquals("API $sdk", expected, pages(requester()))
     }
 
+    @Config(sdk = [26, 30])
     @Test fun android8To11AskForNothing() {
-        assumeTrue(Build.VERSION.SDK_INT < 31)
         val r = requester()
         assertEquals(PermissionStatus.NOT_REQUIRED, r.status(CompanionPermission.EXACT_ALARMS))
         assertEquals(OnboardingPage.intro, pages(r))
     }
 
+    @Config(sdk = [26, 30, 31])
     @Test fun belowAndroid13NotificationsNeedNoPrompt() {
-        assumeTrue(Build.VERSION.SDK_INT < 33)
         assertEquals(PermissionStatus.NOT_REQUIRED, requester().status(CompanionPermission.NOTIFICATIONS))
     }
 
+    @Config(sdk = [33, 34]) // POST_NOTIFICATIONS exists from API 33
     @Test fun android13PlusAsksForPostNotifications() {
-        assumeTrue(Build.VERSION.SDK_INT >= 33) // POST_NOTIFICATIONS exists from API 33
         val r = requester()
         assertEquals(PermissionStatus.DENIED, r.status(CompanionPermission.NOTIFICATIONS))
         shadowOf(ApplicationProvider.getApplicationContext<android.app.Application>())

@@ -5,7 +5,6 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
-import android.os.Build
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import com.kokannadian.companion.app.chat.ChatSession
@@ -17,7 +16,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -36,9 +34,9 @@ class OverlayFollowupsTest {
     private val app: Application = ApplicationProvider.getApplicationContext()
     private var controller: ServiceController<OverlayService>? = null
 
-    // Daytime: at 23:00-06:00 she'd rest in SLEEPY_OVERLAY (OverlayClockTest covers the night window).
     @Before fun allowReceivers() = allowNotExportedReceivers(app) // API < 33: see ApiLevelCompat.kt
 
+    // Daytime: at 23:00-06:00 she'd rest in SLEEPY_OVERLAY (OverlayClockTest covers the night window).
     @Before fun pinDaytime() = pinAvatarClock(10)
 
     @After fun tearDown() {
@@ -190,8 +188,8 @@ class OverlayFollowupsTest {
 
     // ---- a) the overlay never records audio ----
 
+    @Config(sdk = [34]) // FOREGROUND_SERVICE_TYPE_SPECIAL_USE is API 34
     @Test fun overlayServiceIsSpecialUseOnlyWithNoMicrophoneType() {
-        assumeTrue("foreground service types exist from API 29", Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
         val info = app.packageManager.getServiceInfo(ComponentName(app, OverlayService::class.java), 0)
         assertEquals(ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE, info.foregroundServiceType)
         assertEquals(0, info.foregroundServiceType and ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
@@ -208,6 +206,18 @@ class OverlayFollowupsTest {
         assertFalse(requested.contains("android.permission.FOREGROUND_SERVICE_MICROPHONE"))
         assertFalse(requested.contains("android.permission.FOREGROUND_SERVICE_CAMERA"))
         assertTrue(requested.contains("android.permission.FOREGROUND_SERVICE_SPECIAL_USE"))
+    }
+
+    @Test fun appRequestsItsDynamicReceiverNotExportedPermission() {
+        // allowNotExportedReceivers (ApiLevelCompat.kt) grants this unconditionally below 33; this pins that the merged
+        // manifest really requests it, so the grant can't hide it going missing.
+        @Suppress("DEPRECATION")
+        val requested =
+            app.packageManager
+                .getPackageInfo(app.packageName, PackageManager.GET_PERMISSIONS)
+                .requestedPermissions
+                .orEmpty()
+        assertTrue(requested.toList().toString(), "${app.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" in requested)
     }
 
     @Test fun overlaySourcesUseNoRecordingApis() {
