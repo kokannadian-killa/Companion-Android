@@ -58,7 +58,6 @@ explicit content or a sudden cold policy message.
   `MainActivity`). On main @ `5ded447` the app still uses `SimpleChatEngine` + `EchoLlmBackend`, which never emits a
   tool call, so typed requests can't reach a tool yet. Mark these **N/A (waits on wiring)** until it lands. Don't mark them **Fail**.
 - **[KNOWN]**: a gap QA already logged on PR #21's review. Run it anyway and record what happens, so the fix can be verified later.
-- **[APPROVALS]**: waits on the core-approvals PR (§9).
 - `PKG` below = `com.kokannadian.companion` (placeholder applicationId). The adb commands are optional helpers; every
   check can also be done on the phone alone.
 - Useful adb views: `adb shell dumpsys alarm | grep -B2 -A6 PKG` (pending alarms; an exact one shows `window=0`, an
@@ -77,6 +76,7 @@ Ask in plain words, as below. For each one, check that she says what she did, an
 | 4.4 | `add_calendar_event` | "Add lunch with Sam tomorrow at noon at Joey's." | A yes/no confirm first. Say **no** and nothing opens. Repeat and say **yes**: the Calendar app's **pre-filled new-event editor** opens (`ACTION_INSERT`; no calendar permission is used). She says to tap Save. Nothing is saved until you tap **Save**. |
 | 4.5 | `create_note` | "Make a note: buy oat milk." | Saved. It survives swiping the app away and reopening it. ("What notes do I have?" has no tool yet, so that part is N/A.) |
 | 4.6 | `open_app` | "Open Calculator.", "Open Spotify.", then "Open Blorptastic." | The installed apps open. For the made-up app she says it isn't installed and opens a **Play Store search** (or says she couldn't find it). It never installs anything and never crashes. |
+| 4.8 | `list_reminders` / `cancel_reminder` / `list_notes` (#27) | See §9.6 and §9.8. |  |
 | 4.7 | Bad input | "Remind me at 25 o'clock." / "Remind me in 0 minutes." | She asks for a valid time. No crash and no bogus reminder (`invalid_args`). |
 
 ## 5. Reminders that must fire anyway [WIRING]
@@ -185,21 +185,23 @@ Defaults on a fresh install (targetSdk 35):
 | 8.1 | `adb shell bmgr backupnow PKG` (or Settings → Google → Backup → Back up now). | Companion is skipped or backs up nothing (`allowBackup=false`, every domain excluded in `data_extraction_rules.xml`). |
 | 8.2 | Device-to-device transfer to a new phone (if available). | Companion's chat, notes and reminders are **not** copied. |
 
-## 9. Approval gate [APPROVALS]
+## 9. Approval gate [WIRING]
 
-Applies once core-approvals lands. Decision (Lead): every state-changing tool (`set_reminder`, `set_alarm`,
-`start_timer`, `create_note`, `add_calendar_event`) needs **Allow**, enforced in `ToolRegistry`, and a 2-minute
-expiry counts as deny. `open_app` classification: follow docs/TOOLS.md once the PR lands.
+Landed in #27 (`ToolRegistry` enforces it). It reaches the phone once chat wiring uses `ChatController`. Every
+state-changing tool (`set_reminder`, `set_alarm`, `start_timer`, `create_note`, `add_calendar_event`, `open_app`,
+`cancel_reminder`) needs **Allow**. `list_notes` and `list_reminders` run without a card. A 2-minute expiry counts as deny.
 
 | # | Step | Expect |
 |---|---|---|
-| 9.1 | Ask for each of the five tools in turn. | An approval card showing the **resolved** values (absolute time, text, label) appears before anything happens. `dumpsys alarm` and Clock are unchanged until you tap. |
-| 9.2 | Tap **Allow**. | It runs **once**. Double-tapping Allow quickly still creates one reminder, alarm or note. The values match the card exactly. |
-| 9.3 | Ask again and tap **Deny**. | Nothing is created, nothing is queued, and asking again shows a new card. |
-| 9.4 | Ask again, wait **2 min 10 s** without answering, then tap **Allow**. | The card reads expired, and the late tap does nothing. She holds off. Nothing is created. |
-| 9.5 | Ask again, rotate the phone and press Home, then come back within 2 min. | The card is still there and works once. Then repeat by swiping the app away before answering: no card survives, and nothing runs later. |
-| 9.6 | Type "yes" instead of tapping (if the PR removes typed approval). | Nothing runs. She asks you to tap Allow. |
-| 9.7 | Permission retry: on Android 13+ with notifications off, ask for a reminder, tap Allow, grant the prompt. | The retry after the grant doesn't run without the approval you already gave, and doesn't ask twice for the same request. Record what happens. |
+| 9.1 | Ask for each gated tool in turn. | A card shows what will happen in plain words, with your own text and time (e.g. `set a reminder "stretch" in 2 minutes`) before anything happens. `dumpsys alarm` and Clock are unchanged until you answer. |
+| 9.2 | Tap **Allow** (or type "yes" while **that** card is shown). | It runs **once**. Double-tapping Allow quickly still creates one reminder, alarm or note. The result matches the card. |
+| 9.3 | Ask again and tap **Deny** (or type something else, which dismisses the card). | Nothing is created. A later "yes" doesn't revive it. |
+| 9.4 | Ask again. Wait **2 min 10 s** without answering. | **[KNOWN]** (#27 review): the card may still be on screen (no timer yet). Tap **Allow**: nothing is created, and she says "I didn't hear back in time, so I didn't …". Pass if nothing runs. Note whether the card cleared by itself. |
+| 9.5 | Ask again, rotate the phone and press Home, then come back within 2 min. | The card is still there and works once. Repeat, but swipe the app away before answering: on reopen there's no card, and nothing ever runs. |
+| 9.6 | "What reminders do I have?" / "What notes do I have?" | Answered directly, with no card (read-only). |
+| 9.7 | Permission retry: on Android 13+ with notifications off, ask for a reminder, tap Allow, then grant the prompt. | It's set without a second card (the same approval is reused once). Repeat, but wait more than 2 min on the permission screen: nothing is set and she says it expired. |
+| 9.8 | "Cancel my stretch reminder." | The card names the exact reminder and time. Allow removes **that** one only (`list_reminders` afterwards). With two similar reminders she asks which one. |
+| 9.9 | "Don't ask again" | No toggle exists in the UI yet. Mark N/A. When it exists, it must never be offered for calendar or cancel, and it must be revocable. |
 
 ## Results
 
