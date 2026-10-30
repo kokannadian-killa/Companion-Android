@@ -1,6 +1,6 @@
 # Known issues for testers
 
-**Date:** 2026-10-30 (UTC-6). **Checked against `main` @ `78c48b6`.** Owner of this page: QA & Release.
+**Date:** 2026-10-30 (UTC-6). **Checked against `main` @ `c72c202`** (with #101 recurring reminders and #108 companion copy merged). Owner of this page: QA & Release.
 
 Before you report something, look for it here. If it's listed, do what the **What to do** line says. Anything that
 isn't listed: report it, even if you're not sure. That's always fine.
@@ -19,21 +19,21 @@ don't tick FAIL unless the item below says when to.
 |---|---|---|---|---|
 | [K1](#k1) | Chat replies are stand-in text, not real answers | Expected, don't report | 11, and every chat step | Persona & Chat |
 | [K2](#k2) | The setup page about privacy says an AI runs on your phone, but there's none yet | Expected, don't report | 5 | Persona & Chat |
-| [K3](#k3) | The personality sliders don't change her replies | Expected, don't report | 103 | Persona & Chat |
-| [K4](#k4) | The support card shows up for almost any sad or worried message | Expected; report only if it **doesn't** show for a clear crisis message | 115 | Persona & Chat |
-| [K5](#k5) | "Remind me every day…" doesn't make a repeating reminder | Write what you saw; FAIL only on a crash, or if it's listed as daily | 29 | Persona & Chat |
+| [K3](#k3) | The personality sliders don't change her replies | Expected, don't report | 114 | Persona & Chat |
+| [K4](#k4) | The support card shows up for almost any sad or worried message | Expected; report only if it **doesn't** show for a clear crisis message | 126 | Persona & Chat |
+| [K5](#k5) | "Remind me every day…" in the chat doesn't make a repeating reminder (Settings › Reminders & Notes › Edit does) | Write what you saw; FAIL only on a crash | 29 | Persona & Chat |
 | [K6](#k6) | You can't delete a note by typing in the chat | Workaround: delete it in Settings › Reminders & Notes | 17 | Persona & Chat |
-| [K7](#k7) | After an app installs, Maya's "is installed" bubble on the home screen is untested | Write what you saw, don't FAIL | 79 | Actions |
-| [K8](#k8) | Maya can end up behind the keyboard | Expected; FAIL only if she covers the keys | 86 | Actions |
-| [K9](#k9) | Juno, Kai and Rowan all look like Maya; their names may change | Expected, don't report | 101 | Art & Branding; names: Ko |
-| [K10](#k10) | Maya can float over banking apps and password screens | Write what you saw, don't FAIL | 87 | Actions; decision: Ko |
-| [K11](#k11) | If you refuse notifications, Maya can stay on screen with no notification | Expected; stop her by double-tap › Stop or dragging her to ✕ | 70, 78 | Actions; decision: Ko |
-| [K12](#k12) | "Send to developer…" opens email with no address filled in | Expected; don't send the email | 113 | Ko |
+| [K7](#k7) | After an app installs, Maya's "is installed" bubble on the home screen is untested | Write what you saw, don't FAIL | 90 | Actions |
+| [K8](#k8) | Maya can end up behind the keyboard | Expected; FAIL only if she covers the keys | 97 | Actions |
+| [K9](#k9) | Juno, Kai and Rowan all look like Maya; their names may change | Expected, don't report | 112 | Art & Branding; names: Ko |
+| [K10](#k10) | Maya can float over banking apps and password screens | Write what you saw, don't FAIL | 98 | Actions; decision: Ko |
+| [K11](#k11) | If you refuse notifications, Maya can stay on screen with no notification | Expected; stop her by double-tap › Stop or dragging her to ✕ | 81, 89 | Actions; decision: Ko |
+| [K12](#k12) | "Send to developer…" opens email with no address filled in | Expected; don't send the email | 124 | Ko |
 | [K13](#k13) | The test app is always unlocked: no trial, no paywall, no buying | Expected; don't share the test app | 10, 11 | Store & Licensing |
-| [K14](#k14) | On Android 14 and 15, tapping Maya or a reminder may show a "Tap to open" notification or bubble instead of opening the app | Expected; FAIL only if neither opens the app | 72, 73, 78, 79, 91 | Actions |
-| [K15](#k15) | With "Alarms & reminders" off, reminders can arrive late | Expected up to 1 hour; FAIL only after 1 hour | 39, 44 | Actions |
-| [K16](#k16) | Some phones' own Clock, Calendar or notification settings act differently | Report with your phone model; that's useful | 46, 47, 49, 58 | Actions |
-| [K17](#k17) | The app is for 18+ only for now | Expected; don't report the age screen | 2, 128 | Ko |
+| [K14](#k14) | On Android 14 and 15, tapping Maya or a reminder may show a "Tap to open" notification or bubble instead of opening the app | Expected; FAIL only if neither opens the app | 83, 84, 89, 90, 102 | Actions |
+| [K15](#k15) | With "Alarms & reminders" off, reminders can arrive late | Expected up to 1 hour; FAIL only after 1 hour | 50, 55 | Actions |
+| [K16](#k16) | Some phones' own Clock, Calendar or notification settings act differently | Report with your phone model; that's useful | 57, 58, 60, 69 | Actions |
+| [K17](#k17) | The app is for 18+ only for now | Expected; don't report the age screen | 2, 139 | Ko |
 
 ## Details
 
@@ -51,14 +51,16 @@ companions answer the same way; only the name, the voice and the picker text dif
 AI runs on your phone. There's no AI in this build (K1). Your chats do stay on the phone.
 - **What to do:** expected, don't report.
 - **Where:** TEST_APK step 5.
-- **Owner:** Persona & Chat. **Status:** no fix branch yet.
+- **Owner:** Persona & Chat. **Status:** still true on `c72c202`: #108 changed the companion wording, not this page
+  (`OnboardingContent.kt`, the "Our chats stay on your phone" page still says "The chat model runs right here on this
+  device"). No fix branch yet.
 
 ### K3
 
 **The personality sliders do nothing yet.** You can move the style sliders in Settings, but the replies stay the same,
 because the replies are stand-ins (K1).
 - **What to do:** expected, don't report. Do report it if the sliders don't move, or don't stay where you put them.
-- **Where:** TEST_APK step 103.
+- **Where:** TEST_APK step 114.
 - **Owner:** Persona & Chat. **Status:** waits for the AI model.
 
 ### K4
@@ -67,26 +69,29 @@ because the replies are stand-ins (K1).
 to double-check, it shows the support card for anything borderline, even a joke.
 - **What to do:** expected, don't report the extra cards. **Report it if the card doesn't show** for a message that
   clearly says you're in danger.
-- **Where:** TEST_APK step 115.
+- **Where:** TEST_APK step 126.
 - **Owner:** Persona & Chat. **Status:** waits for the AI model.
 
 ### K5
 
-**Repeating reminders don't work from the chat.** "Remind me every day at 9pm…" gives a one-time reminder, or doesn't
-understand you.
-- **What to do:** write what you saw. **FAIL only if** the app crashes, or the reminder is listed as ", every day" (it
-  wouldn't actually repeat).
-- **Where:** TEST_APK step 29.
-- **Owner:** Persona & Chat. **Status:** repeating reminders for the reminder tool are in open PR
-  [#101](https://github.com/kokannadian-killa/Companion-Android/pull/101) (`feature/recurring-reminders`), not merged.
-  Even with it, the chat can't ask for them until the AI model lands, so step 29 stays [KNOWN].
+**Repeating reminders can't be made by typing.** "Remind me every day at 9pm…" gives a one-time reminder, or doesn't
+understand you. Repeating reminders do work now: set one from **Settings › Reminders & Notes › Edit › Repeat** (Every
+day, Every weekday, Every week or Every month).
+- **What to do:** write what you saw. **FAIL only if** the app crashes. If the chat does list it as ", every day", say
+  so in the note: that's unexpected in this build.
+- **Where:** TEST_APK step 29 (the chat); steps 38–48 test repeating reminders made in Settings.
+- **Owner:** Persona & Chat. **Status:** repeating reminders merged in
+  [#101](https://github.com/kokannadian-killa/Companion-Android/pull/101) (`fb1bcdd`), with the Settings Edit box,
+  Skip next, and Snooze / Done on the notification. The phrase parser (`IntentParser.kt`) still has no "every day"
+  phrase, so the chat can't ask for one until the AI model lands, and step 29 stays [KNOWN].
 
 ### K6
 
 **You can't delete a note by typing.** "Delete the note…" doesn't work in the chat.
 - **What to do:** workaround: open **Settings › Reminders & Notes** and tap **Delete** next to the note.
 - **Where:** TEST_APK step 17 (the Settings way).
-- **Owner:** Persona & Chat. **Status:** no fix branch yet.
+- **Owner:** Persona & Chat. **Status:** still true on `c72c202`: neither #101 nor #108 added a note-deleting phrase
+  (typing "delete …" only works for reminders). No fix branch yet.
 
 ### K7
 
@@ -94,14 +99,14 @@ understand you.
 installing while only Maya is on your home screen, she should offer an "… is installed" bubble for about 12 seconds that
 opens the chat.
 - **What to do:** write what you saw, don't FAIL. Your result is what decides whether this works.
-- **Where:** TEST_APK step 79 (overlay plan O81).
+- **Where:** TEST_APK step 90 (overlay plan O81).
 - **Owner:** Actions. **Status:** built; waiting for a phone result.
 
 ### K8
 
 **Maya can sit behind the keyboard.** When the keyboard opens, it can cover her.
 - **What to do:** expected. **FAIL only if** she sits on top of the keys and blocks your typing.
-- **Where:** TEST_APK step 86 (overlay plan O18).
+- **Where:** TEST_APK step 97 (overlay plan O18).
 - **Owner:** Actions. **Status:** no fix planned yet.
 
 ### K9
@@ -109,17 +114,18 @@ opens the chat.
 **The other companions look like Maya.** Juno, Kai and Rowan use Maya's picture in the chat and on the home screen. Their
 names aren't final either.
 - **What to do:** expected, don't report. Do report a missing or broken picture.
-- **Where:** TEST_APK step 101.
-- **Owner:** Art & Branding (pictures); Ko (names, KO-DECISIONS P3). **Status:** no art fix on `origin` yet. Open PR
-  [#108](https://github.com/kokannadian-killa/Companion-Android/pull/108) only fixes the wording (names instead of
-  "she", and the screen-reader label), not the pictures.
+- **Where:** TEST_APK step 112.
+- **Owner:** Art & Branding (pictures); Ko (names, KO-DECISIONS P3). **Status:** no art fix on `main` yet. PR
+  [#108](https://github.com/kokannadian-killa/Companion-Android/pull/108) is merged (`f819e79`) but only fixes the
+  wording (names instead of "she", and the screen-reader label "… shown with Maya's picture for now"), not the
+  pictures.
 
 ### K10
 
 **Maya can show over banking and password apps.** Android hides her only on its own sensitive screens and in apps that
 ask for it.
 - **What to do:** write what you saw (hidden or visible), don't FAIL. Report it if she blocks a button you need.
-- **Where:** TEST_APK step 87 (overlay plan O48).
+- **Where:** TEST_APK step 98 (overlay plan O48).
 - **Owner:** Actions; whether she should hide there is Ko's decision. **Status:** open question, no fix branch.
 
 ### K11
@@ -128,7 +134,7 @@ ask for it.
 shows with Hide and Stop. If you refuse notifications, she can still run without it.
 - **What to do:** expected. To stop her, double-tap her › **Stop**, drag her to **✕**, or turn the switch off in the app.
   Report it if none of these stop her.
-- **Where:** TEST_APK steps 70, 78 (overlay plan O6).
+- **Where:** TEST_APK steps 81, 89 (overlay plan O6).
 - **Owner:** Actions; whether Play accepts it is Ko's decision. **Status:** open question, no fix branch.
 
 ### K12
@@ -136,7 +142,7 @@ shows with Hide and Stop. If you refuse notifications, she can still run without
 **"Send to developer…" has no address.** The report screen says the developer address isn't set yet, and your email app
 opens with no recipient.
 - **What to do:** expected. Don't send the email: back out. Send your results the way your invite says.
-- **Where:** TEST_APK step 113.
+- **Where:** TEST_APK step 124.
 - **Owner:** Ko (the contact email, KO-DECISIONS C4). **Status:** waits on Ko's decision.
 
 ### K13
@@ -153,14 +159,14 @@ It's a test build, not the store version.
 **On Android 14 and 15, a tap may go through a notification.** Android sometimes stops apps from opening themselves from
 the background. Then Companion shows a **Tap to open** notification instead (or, with notifications off, a small **Tap to open** bubble next to Maya).
 - **What to do:** expected. Write which one happened. **FAIL only if** tapping the notification or bubble doesn't open the app either.
-- **Where:** TEST_APK steps 72, 73, 78, 79, 91.
+- **Where:** TEST_APK steps 83, 84, 89, 90, 102.
 - **Owner:** Actions. **Status:** by design; we're collecting how often it happens on real phones.
 
 ### K15
 
 **Reminders can be late** when **Alarms & reminders** is off for Companion, or with battery saving on.
 - **What to do:** expected. Write down roughly how late. **FAIL only if** nothing arrives within 1 hour.
-- **Where:** TEST_APK steps 39, 44.
+- **Where:** TEST_APK steps 50, 55.
 - **Owner:** Actions. **Status:** expected Android behaviour.
 
 ### K16
@@ -168,7 +174,7 @@ the background. Then Companion shows a **Tap to open** notification instead (or,
 **Phone makers' own apps can act differently.** Some phones' Clock or Calendar app may ignore part of what Companion
 fills in, and some hide the per-type notification settings. This hasn't been tried on real phones yet.
 - **What to do:** report it, with your phone model and Android version. That's exactly what we need.
-- **Where:** TEST_APK steps 46, 47, 49, 58.
+- **Where:** TEST_APK steps 57, 58, 60, 69.
 - **Owner:** Actions. **Status:** waiting for phone results.
 
 ### K17
@@ -176,7 +182,7 @@ fills in, and some hide the per-type notification settings. This hasn't been tri
 **The app is for adults only for now.** If you enter a birth year under 18, you get **This app is for ages 18 and
 over** and can't get in.
 - **What to do:** expected, don't report. Enter an adult birth year (step 2) except where a step tells you not to.
-- **Where:** TEST_APK steps 2, 128.
+- **Where:** TEST_APK steps 2, 139.
 - **Owner:** Ko (who the app is for, KO-DECISIONS C1). **Status:** waits on Ko's decision.
 
 ## Sources

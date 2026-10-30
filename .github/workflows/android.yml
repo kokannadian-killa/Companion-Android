@@ -28,6 +28,9 @@ jobs:
       - name: TEST_APK step references exist (docs + code comments vs docs/TEST_APK.md)
         run: scripts/check-test-apk-refs.sh
 
+      - name: TEST_APK step checker self-test (injected numbering and ref defects must fail)
+        run: scripts/check-test-apk-refs.sh --self-test
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

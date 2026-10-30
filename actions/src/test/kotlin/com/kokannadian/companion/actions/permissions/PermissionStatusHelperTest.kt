@@ -8,7 +8,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Per-API-level rules for the two onboarding steps (TEST_APK steps 6–7, 12, 41 and 54). */
+/** Per-API-level rules for the two onboarding steps (TEST_APK steps 6–7, 12, 52 and 65). */
 class PermissionStatusHelperTest {
     @Test fun stepsExistOnlyWhereAndroidHasThePermission() {
         assertFalse(PermissionRules.hasNotificationStep(32))
