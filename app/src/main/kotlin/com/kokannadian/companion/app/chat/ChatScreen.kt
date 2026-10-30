@@ -222,6 +222,15 @@ fun ChatScreen(vm: ChatViewModel) {
                 modifier = Modifier.padding(start = 8.dp),
             ) { Text("Send") }
         }
+        // A reply is in progress: other text stays in the box until it's done, so say so (Send stays enabled for a crisis).
+        if (ChatInputHint.showHeld(state.busy, input)) {
+            Text(
+                stringResource(R.string.chat_held_while_replying, name),
+                Modifier.testTag(ChatInputHint.TEST_TAG),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         Text(
             BuildInfo.aboutLine(BuildConfig.VERSION_NAME, BuildConfig.BUILD_TIME),
             style = MaterialTheme.typography.labelSmall,

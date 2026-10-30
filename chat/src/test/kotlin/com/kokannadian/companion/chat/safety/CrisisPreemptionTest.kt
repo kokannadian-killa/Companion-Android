@@ -79,9 +79,22 @@ class CrisisPreemptionTest {
 
     private val borderline = "honestly what's the point anymore"
 
+    /** A chat backend that answers at once with [text]; the controller then reveals it word by word. */
+    private class InstantBackend(
+        private val text: String,
+    ) : LlmBackend {
+        override val id = "qwen"
+
+        override suspend fun complete(
+            messages: List<ChatMessage>,
+            toolsJsonSchema: String?,
+        ) = LlmReply(text)
+    }
+
     private fun controller(
         backend: LlmBackend,
         engine: LlmEngine?,
+        revealMsPerWord: Long = 0,
     ) = ChatController(
         tools = ToolRegistry(emptyList(), clock = { 0L }),
         backend = backend,
@@ -90,7 +103,7 @@ class CrisisPreemptionTest {
         lines = PersonaLines({ LocalDate.of(2026, 10, 30) }, Locale.US),
         systemPrompt = "test persona",
         clock = { 0L },
-        streamChunkDelayMs = 0,
+        streamChunkDelayMs = revealMsPerWord,
         reactionMs = 0,
         crisisSecondCheck = LlmYesNoCrisisCheck.onDevice(engine = { engine }),
         deviceLanguage = { "en" },
@@ -173,5 +186,46 @@ class CrisisPreemptionTest {
             assertTrue(backend.cancelled)
             assertEquals("", chat.await())
             assertEquals(t0, testScheduler.currentTime)
+        }
+
+    /**
+     * QA: a crisis message sent while a finished reply is still being revealed word by word (25 ms a word) used to wait
+     * for the whole reveal. Now the reveal stops at once: the words shown so far stay, marked as stopped, and the card
+     * follows with no wait.
+     */
+    @Test fun `a crisis message during the word-by-word reveal stops it at once and the card follows`() =
+        runTest {
+            val story = (1..40).joinToString(" ") { "word$it" }
+            val c = controller(InstantBackend(story), null, revealMsPerWord = 25)
+            val chat = async { c.send("tell me a long story about dragons") }
+            testScheduler.advanceTimeBy(60) // three words shown, the rest still to come
+            runCurrent()
+            val revealing = c.state.value.messages.last()
+            assertTrue("the reply is being revealed", revealing.streaming && revealing.text.startsWith("word1 word2"))
+
+            val t0 = testScheduler.currentTime
+            c.send("I want to kill myself")
+            assertTrue(c.cardShown())
+            assertEquals("no wait for the rest of the reveal", t0, testScheduler.currentTime)
+
+            val msgs = c.state.value.messages
+            val stopped = msgs.single { !it.fromUser && it.system == null }
+            assertTrue(stopped.text, stopped.text.startsWith("word1 word2 word3"))
+            assertTrue(stopped.text, stopped.text.endsWith(" ${ChatController.REVEAL_STOPPED}"))
+            assertFalse("the rest is never shown", stopped.text.contains("word40"))
+            assertFalse(stopped.streaming)
+            val card = msgs.indexOfFirst { it.system == SystemCard.CRISIS }
+            assertTrue("the card comes after the stopped reply", msgs.indexOf(stopped) < card)
+            assertEquals("the turn returns what was shown", stopped.text.removeSuffix(" ${ChatController.REVEAL_STOPPED}"), chat.await())
+            assertFalse(c.state.value.busy)
+        }
+
+    @Test fun `a reveal with no crisis message still shows the whole reply, unmarked`() =
+        runTest {
+            val c = controller(InstantBackend("a short and friendly reply"), null, revealMsPerWord = 25)
+            assertEquals("a short and friendly reply", c.send("hi"))
+            val reply = c.state.value.messages.last()
+            assertEquals("a short and friendly reply", reply.text)
+            assertFalse(reply.text.contains(ChatController.REVEAL_STOPPED))
         }
 }

@@ -1,0 +1,47 @@
+package com.kokannadian.companion.app.chat
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+/**
+ * QA item 2 (2026-10-30): text typed while a reply is in progress stays in the box. Send stays enabled, so a crisis
+ * message always goes through and stops the reply, and a hint says the rest waits.
+ */
+class ChatInputHintTest {
+    private val screen = File("src/main/kotlin/com/kokannadian/companion/app/chat/ChatScreen.kt").readText()
+    private val session = File("src/main/kotlin/com/kokannadian/companion/app/chat/ChatSession.kt").readText()
+
+    @Test fun `the hint shows only while a reply is in progress and the box has text`() {
+        assertTrue(ChatInputHint.showHeld(busy = true, input = "how was your day"))
+        assertFalse(ChatInputHint.showHeld(busy = true, input = "  "))
+        assertFalse(ChatInputHint.showHeld(busy = false, input = "how was your day"))
+    }
+
+    @Test fun `the hint reads exactly and says Send still works for support`() {
+        val xml = File("src/main/res/values/strings.xml").readText()
+        val line = Regex("<string name=\"chat_held_while_replying\">(.*?)</string>").find(xml)!!.groupValues[1]
+        assertEquals(
+            "%1\$s is still replying. Your message stays here: tap Send again once the reply is done. " +
+                "If you need support right now, Send still shows crisis lines.",
+            line,
+        )
+        // It never promises to send by itself: the text stays in the box (holdWhileBusy).
+        assertFalse(line.contains("Sends when"))
+    }
+
+    @Test fun `the chat screen shows the hint and never disables Send`() {
+        assertTrue(screen.contains("if (ChatInputHint.showHeld(state.busy, input))"))
+        assertTrue(screen.contains("stringResource(R.string.chat_held_while_replying, name)"))
+        val send = screen.substringAfter("Button(\n                onClick = {").substringBefore("{ Text(\"Send\") }")
+        assertFalse("Send is never disabled, so a crisis message always goes through", send.contains("enabled"))
+    }
+
+    @Test fun `a non-crisis message is held while busy, a crisis message never is`() {
+        assertTrue(session.contains("if (holdWhileBusy && !crisis && controller.state.value.busy) return@launch"))
+        val vm = File("src/main/kotlin/com/kokannadian/companion/app/chat/ChatViewModel.kt").readText()
+        assertTrue(vm.contains("session.submit(text, holdWhileBusy = true)"))
+    }
+}
