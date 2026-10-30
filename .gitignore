@@ -41,3 +41,4 @@ secrets.properties
 
 # Logs
 *.log
+.gradle-art/
