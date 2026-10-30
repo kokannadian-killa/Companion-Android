@@ -3,8 +3,8 @@ package com.kokannadian.companion.app.chat
 import android.app.ActivityManager
 import android.content.Context
 import android.os.StatFs
-import android.os.storage.StorageManager
 import android.os.SystemClock
+import android.os.storage.StorageManager
 import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
