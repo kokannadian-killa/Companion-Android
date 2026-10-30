@@ -25,10 +25,14 @@ class CalendarCopyTest {
     private val tomorrow3pm = CalendarText.describeWhen(LocalDateTime.of(2026, 10, 30, 15, 0), today, Locale.US)
     private val saved = Locale.getDefault()
 
-    // The three surfaces read the phone's locale (CalendarText.currentLocale()); pin it so these strings don't depend on the host.
+    // The three surfaces read the copy's locale (CalendarText.copyLocale()), not the phone's; pin the phone's anyway so
+    // these strings don't depend on the host.
     @Before fun pinLocale() = Locale.setDefault(Locale.US)
 
-    @After fun restoreLocale() = Locale.setDefault(saved)
+    @After fun restore() {
+        Locale.setDefault(saved)
+        CalendarText.is24HourClock = { false }
+    }
 
     private fun prompt(args: String) = lines.confirmPrompt(ToolNames.ADD_CALENDAR_EVENT, args)
 
@@ -145,20 +149,46 @@ class CalendarCopyTest {
         listOf(s, prompt(json), CalendarText.result(long, tomorrow3pm, long)).forEach { assertFalse(it, '\n' in it) }
     }
 
-    /** Lead decision (F1): all three surfaces format the time in the phone's locale, the same one, so French phones match. */
-    @Test fun allThreeSurfacesUseThePhonesLocaleEnUsAndFrCa() {
-        val args = """{"title":"dentist","start":"2026-10-30T15:00"}"""
-        for ((tag, time) in listOf("en-US" to "3:00 PM", "fr-CA" to "15 h 00")) {
+    /**
+     * Lead decision (revised F1): the date and time match the language of the copy shown (English; values-fr is
+     * crisis-only), not the phone's locale, so fr-CA and ko-KR phones read "3:00 PM on Mon, Nov 2" too. The clock follows
+     * the phone's 24-hour setting. All three surfaces, from the one helper.
+     */
+    @Test fun allThreeSurfacesUseTheCopysLocaleOnFrCaAndKoKrPhonesAnd24Hour() {
+        assertEquals("en", CalendarText.COPY_LANGUAGE)
+        for (tag in listOf("en-US", "fr-CA", "ko-KR")) {
             Locale.setDefault(Locale.forLanguageTag(tag))
-            assertEquals(tag, Locale.forLanguageTag(tag), CalendarText.currentLocale())
-            val whenText = CalendarText.describeWhen(LocalDateTime.of(2026, 10, 30, 15, 0), today)
-            assertEquals(tag, "$time tomorrow", whenText)
-            val details = "your calendar with \"dentist\" filled in for $time tomorrow"
-            assertEquals(tag, "open $details", CalendarText.summary("dentist", whenText, null))
-            // Maya's prompt is built from the raw args and the same locale source, even with PersonaLines given another locale.
-            assertEquals(tag, "Want me to open $details? Tap Allow, then tap Save there to keep it.", prompt(args))
-            assertEquals(tag, "Opened $details. Tap Save to keep it.", CalendarText.result("dentist", whenText, null))
+            assertEquals(tag, Locale.US, CalendarText.copyLocale())
+            for ((h24, time) in listOf(false to "3:00 PM", true to "15:00")) {
+                CalendarText.is24HourClock = { h24 }
+                for ((start, day) in listOf(
+                    "2026-10-30T15:00" to "tomorrow",
+                    "2026-10-29T15:00" to "today",
+                    "2026-11-02T15:00" to "on Mon, Nov 2",
+                    "2027-11-02T15:00" to "on Tue, Nov 2, 2027",
+                )) {
+                    val label = "$tag 24h=$h24 $start"
+                    val whenText = CalendarText.describeWhen(LocalDateTime.parse(start), today)
+                    assertEquals(label, "$time $day", whenText)
+                    val details = "your calendar with \"dentist\" filled in for $time $day"
+                    assertEquals(label, "open $details", CalendarText.summary("dentist", whenText, null))
+                    // Maya's prompt is built from the raw args and the same helper, even with PersonaLines given another locale.
+                    assertEquals(
+                        label,
+                        "Want me to open $details? Tap Allow, then tap Save there to keep it.",
+                        prompt("""{"title":"dentist","start":"$start"}"""),
+                    )
+                    assertEquals(label, "Opened $details. Tap Save to keep it.", CalendarText.result("dentist", whenText, null))
+                }
+            }
         }
+    }
+
+    @Test fun explicit24HourArgumentWinsOverTheInstalledSetting() {
+        CalendarText.is24HourClock = { true }
+        assertEquals("3:00 PM tomorrow", CalendarText.describeWhen(LocalDateTime.of(2026, 10, 30, 15, 0), today, is24Hour = false))
+        assertEquals("09:05 tomorrow", CalendarText.describeWhen(LocalDateTime.of(2026, 10, 30, 9, 5), today))
+        assertEquals("12:00 AM today", CalendarText.describeWhen(LocalDateTime.of(2026, 10, 29, 0, 0), today, is24Hour = false))
     }
 
     @Test fun cappingNeverSplitsAnEmoji() {
@@ -169,6 +199,10 @@ class CalendarCopyTest {
                 "\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67", // family (ZWJ sequence)
                 "\uD83D\uDC4D\uD83C\uDFFD", // thumbs up, medium skin tone
                 "\u2764\uFE0F", // red heart + variation selector
+                "1\uFE0F\u20E3", // keycap 1 (digit + variation selector + combining enclosing keycap)
+                "#\uFE0F\u20E3", // keycap #
+                "\uD83C\uDFF4\uDB40\uDC67\uDB40\uDC62\uDB40\uDC65\uDB40\uDC6E\uDB40\uDC67\uDB40\uDC7F", // tag flag: England
+                "\uD83C\uDFF4\uDB40\uDC67\uDB40\uDC62\uDB40\uDC73\uDB40\uDC63\uDB40\uDC74\uDB40\uDC7F", // tag flag: Scotland
             )
         for (e in emojis) {
             for (pad in 52..CalendarText.MAX_PART - 1) {
