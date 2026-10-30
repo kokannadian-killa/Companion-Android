@@ -91,7 +91,7 @@ and cut to 60 chars. Unparseable args fall back to a generic line (never throws)
 |---|---|
 | `set_reminder` | `set a reminder "call mom" for 6:00 PM today` / `… in 2 minutes`, plus `, every day` |
 | `set_alarm` | `set an alarm for 5:30 PM ("gym")` |
-| `start_timer` | `start a timer for 10 minutes` |
+| `start_timer` | `start a 10-minute timer` (a hyphenated singular unit: `1-minute`, `90-second`, `2-hour`; `core/.../text/TimerText.kt`) |
 | `add_calendar_event` | `add "Dentist" to your calendar at 3:00 PM tomorrow` |
 | `create_note` | `save a note "Groceries"` (or the body when there is no title) |
 | `open_app` | `open "Spotify"` |

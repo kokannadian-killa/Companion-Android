@@ -155,7 +155,7 @@ class ChatControllerTest {
         assertTrue(ask, ask.contains("?"))
         assertTrue(c.state.value.pending is PendingAction.Confirm)
         assertTrue(calendar.calls.isEmpty())
-        assertEquals(listOf(THINKING, TALKING, AvatarState.ASKING), avatar) // card pending: ASKING
+        assertEquals(listOf(THINKING, AvatarState.ASKING), avatar) // card pending: ASKING (the ask is on the card, not spoken as a bubble)
 
         avatar.clear()
         c.respondToConfirmation(true)
@@ -203,7 +203,40 @@ class ChatControllerTest {
         assertTrue(ask, ask.startsWith("Want me to set an alarm for 6:00 AM?") && ask.contains("Tap Allow"))
         assertFalse(ask, ActionClaims.claimsDone(ask))
         assertEquals(ask, (c.state.value.pending as PendingAction.Confirm).prompt)
-        assertEquals(listOf(THINKING, TALKING, AvatarState.ASKING), avatar) // no CELEBRATE before anything ran; ASKING while pending
+        assertEquals(listOf(THINKING, AvatarState.ASKING), avatar) // no CELEBRATE before anything ran; ASKING while pending
+    }
+
+    // Screenshots 02/05 (#91) showed the ask twice: as a bubble and on the card. It is on the card only now.
+    @Test fun approvalPromptIsOnlyOnTheCardNotAlsoABubble() = runTest {
+        val c = gatedController()
+        val ask = c.send("set an alarm for 6am")
+        val pending = c.state.value.pending as PendingAction.Confirm
+        assertEquals(ask, pending.prompt)
+        val bubbles = c.state.value.messages.filter { !it.fromUser && !it.note && !it.hidden }
+        assertTrue(bubbles.toString(), bubbles.none { it.text == pending.prompt })
+        // Still in the model's history, so the next turn knows what was asked.
+        assertTrue(c.history.any { it.role == ChatMessage.Role.ASSISTANT && it.content == pending.prompt })
+    }
+
+    @Test fun typedYesStillAnswersTheCardWhileItIsShown() = runTest {
+        val c = gatedController()
+        c.send("set an alarm for 6am")
+        assertTrue(c.state.value.pending is PendingAction.Confirm)
+        val done = c.send("yes")
+        assertEquals(1, approvalAlarm.calls.size)
+        assertNull(c.state.value.pending)
+        assertTrue(done, ActionClaims.claimsDone(done))
+        // The result is a normal bubble.
+        assertTrue(c.state.value.messages.any { !it.fromUser && it.text == done })
+    }
+
+    @Test fun calendarConfirmIsOnTheCardOnly() = runTest {
+        val c = controller()
+        c.send("add dentist to my calendar tomorrow at 3pm")
+        val prompt = (c.state.value.pending as PendingAction.Confirm).prompt
+        assertTrue(c.state.value.messages.none { !it.fromUser && it.text == prompt })
+        c.send("yes")
+        assertEquals(1, calendar.calls.size)
     }
 
     @Test fun allowThenOkIsTheOnlyPathToADoneLine() = runTest {

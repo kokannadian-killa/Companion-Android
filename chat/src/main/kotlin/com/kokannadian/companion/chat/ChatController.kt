@@ -221,6 +221,11 @@ class ChatController(
     private data class Draft(
         val text: String,
         val outcome: Outcome = Outcome.NONE,
+        /**
+         * [text] is the prompt of the [PendingAction] this turn just set: it is shown **only on the approval card**
+         * (no duplicate chat bubble), still recorded in the model history and returned (for speech / the overlay).
+         */
+        val onCard: Boolean = false,
     )
 
     // ---- public API ----------------------------------------------------------------------------
@@ -443,7 +448,7 @@ class ChatController(
                 p.request?.let { tools.deny(it.id) }
                 val prompt = lines.permissionPrompt(next)
                 setPending(PendingAction.Permission(p.toolName, p.argsJson, next, prompt, null, asked))
-                Draft(prompt)
+                Draft(prompt, onCard = true)
             }
             else -> {
                 p.request?.let { tools.deny(it.id) } // never leave it re-armable after the chain ends
@@ -488,7 +493,7 @@ class ChatController(
     ): Draft {
         val prompt = lines.confirmPrompt(name, argsJson, req.summary)
         setPending(PendingAction.Confirm(name, argsJson, prompt, req))
-        return Draft(prompt)
+        return Draft(prompt, onCard = true)
     }
 
     // ---- turn pipeline -------------------------------------------------------------------------
@@ -541,7 +546,10 @@ class ChatController(
                     else -> null
                 }
             record(ChatMessage(ChatMessage.Role.ASSISTANT, final))
-            stream(final, ReplyContext(lastUserText, verdictLabel(verdict), source))
+            // The approval / permission prompt is on the card already: no second, identical chat bubble. Anything
+            // the safety review replaced (or a card that is already gone) is still shown as a bubble.
+            val cardShowsIt = draft.onCard && final == draft.text && _state.value.pending?.prompt == final
+            if (!cardShowsIt) stream(final, ReplyContext(lastUserText, verdictLabel(verdict), source))
         } finally {
             busy(false)
         }
@@ -653,7 +661,7 @@ class ChatController(
             r.needsPermission != null -> {
                 val prompt = lines.permissionPrompt(r.needsPermission!!)
                 setPending(PendingAction.Permission(name, argsJson, r.needsPermission!!, prompt, request))
-                Draft(prompt)
+                Draft(prompt, onCard = true)
             }
             else -> offerGetApp(name, r) ?: Draft(lines.failure(name, r.message, variant), Outcome.TOOL_FAILED)
         }
@@ -697,7 +705,7 @@ class ChatController(
             runTurn("") {
                 val prompt = lines.resumePrompt(appName, toolName, req.argsJson, req.summary)
                 setPending(PendingAction.Confirm(toolName, req.argsJson, prompt, req))
-                Draft(prompt)
+                Draft(prompt, onCard = true)
             }
             true
         }

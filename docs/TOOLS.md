@@ -67,6 +67,9 @@ Defaults to **`true`**. Only purely read-only tools may override it to `false`. 
 2-minute expiry). The UI shows the summary on a card; only an explicit Allow (tap, or typed/spoken "yes" while that
 card is shown) calls `approve(request.id)` and re-dispatches with the returned `Approval`. The card's buttons are
 **Allow** / **Not now** (`@string/approval_allow` / `@string/approval_not_now`); Not now is the deny path.
+In the chat the companion's ask ("Want me to start a 10-minute timer? Tap Allow.") is shown **only on the card**, not
+also as a chat bubble (`ChatController` `Draft.onCard`); it is still kept in the model's history, and voice still
+speaks it once (`ChatVoiceBridge`, `PushToTalkSession`). A reply that differs from the card text stays a bubble.
 
 - An `Approval` is single-use and bound to the request id **and** the exact `argsJson` string; other args or another
   tool → `approval_mismatch` (the request is burned). Only the registry can mint one.
