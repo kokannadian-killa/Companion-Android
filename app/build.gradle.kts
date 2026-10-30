@@ -47,6 +47,17 @@ val buildTime: String =
 val forceUnlocked: Boolean = providers.gradleProperty("forceUnlocked").orNull.toBoolean()
 val enforceLicensingInDebug: Boolean = providers.gradleProperty("enforceLicensing").orNull.toBoolean()
 
+// ---- Privacy policy link (docs/PRIVACY.md Part B) ----
+// Empty by default, so Settings hides the "Privacy policy" row. Set it with -PprivacyPolicyUrl=https://…
+// The app only opens https URLs (PrivacyLink.validUrl); anything else is ignored at runtime.
+val privacyPolicyUrl: String =
+    providers
+        .gradleProperty("privacyPolicyUrl")
+        .orNull
+        ?.trim()
+        .orEmpty()
+val privacyPolicyUrlLiteral: String = "\"" + privacyPolicyUrl.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+
 android {
     // PLACEHOLDER package id / namespace: final applicationId is TBD by Ko before store submission.
     namespace = "com.kokannadian.companion"
@@ -60,6 +71,7 @@ android {
         versionName = "$baseVersionName+$gitSha"
         buildConfigField("String", "GIT_SHA", "\"$gitSha\"")
         buildConfigField("String", "BUILD_TIME", "\"$buildTime\"")
+        buildConfigField("String", "PRIVACY_POLICY_URL", privacyPolicyUrlLiteral)
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

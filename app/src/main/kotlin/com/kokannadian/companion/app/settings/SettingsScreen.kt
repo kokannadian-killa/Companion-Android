@@ -32,6 +32,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.kokannadian.companion.BuildConfig
+import com.kokannadian.companion.R
 import com.kokannadian.companion.app.BuildInfo
 import com.kokannadian.companion.chat.PersonaPrompt
 import com.kokannadian.companion.licensing.Entitlement
@@ -88,6 +89,7 @@ fun SettingsScreen(
                 SettingsEntry("Safety & reports", "How $companionName keeps chats safe, and reporting a reply") {
                     page = SettingsPage.SAFETY
                 }
+                PrivacyPolicyEntry(BuildConfig.PRIVACY_POLICY_URL)
                 Text(
                     BuildInfo.aboutLine(BuildConfig.VERSION_NAME, BuildConfig.BUILD_TIME),
                     style = MaterialTheme.typography.labelSmall,
@@ -187,6 +189,18 @@ private fun SettingsEntry(
         Text(title, style = MaterialTheme.typography.titleMedium)
         Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+}
+
+/** "Privacy policy" row: hidden unless [rawUrl] is a valid https URL (PrivacyLink.validUrl). */
+@Composable
+private fun PrivacyPolicyEntry(rawUrl: String) {
+    val url = PrivacyLink.validUrl(rawUrl) ?: return
+    val context = LocalContext.current
+    HorizontalDivider()
+    SettingsEntry(
+        stringResource(R.string.settings_privacy_policy),
+        stringResource(R.string.settings_privacy_policy_subtitle, stringResource(R.string.app_name)),
+    ) { PrivacyLink.open(context, url) }
 }
 
 /** Placeholder until the report-this-reply flow lands (next task). */
