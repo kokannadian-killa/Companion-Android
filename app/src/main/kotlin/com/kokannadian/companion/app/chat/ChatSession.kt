@@ -202,6 +202,12 @@ class ChatSession private constructor(
     /** "Not now" on the model prompt: hidden until the app process restarts (it is asked again next time). */
     val modelPromptDismissed = MutableStateFlow(false)
 
+    /**
+     * A push-to-talk transcript held because the model isn't ready (PushToTalkSession): the chat screen moves it into
+     * the input box, like its own spoken messages, so nothing said is lost. Never sent on its own.
+     */
+    val heldSpoken = MutableStateFlow<String?>(null)
+
     /** The user tapped Download on the size / Wi-Fi prompt. Runs in the session scope so it survives the screen. */
     fun downloadModel(approved: ApprovedModelDownload) = scope.launch(Dispatchers.IO) { model.download(approved) }
 
