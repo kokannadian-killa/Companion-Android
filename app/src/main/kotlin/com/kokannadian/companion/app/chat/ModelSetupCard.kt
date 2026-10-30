@@ -49,23 +49,13 @@ fun ModelSetupCard(
     val size = { bytes: Long -> Formatter.formatShortFileSize(context, bytes) }
     SetupCard {
         Text(stringResource(R.string.model_ready_title, companionName), style = MaterialTheme.typography.titleSmall)
-        when (step) {
-            GettingReady.CHECKING -> Text(stringResource(R.string.model_ready_checking))
-            GettingReady.NEEDS_DOWNLOAD -> Text(stringResource(R.string.model_ready_needs_download, companionName))
-            GettingReady.DOWNLOADING -> {
-                val d = state as ModelState.Downloading
-                val pct = if (d.total > 0) (d.bytes * 100 / d.total).toInt().coerceIn(0, 100) else 0
-                Text(stringResource(R.string.model_downloading, pct, size(d.bytes), size(d.total)))
-                LinearProgressIndicator(progress = { pct / 100f }, modifier = Modifier.fillMaxWidth())
-                if (d.attempt > 1) Text(stringResource(R.string.model_retrying, d.attempt, MAX_ATTEMPTS))
-            }
-            GettingReady.LOADING -> Text(stringResource(R.string.model_loading))
-            GettingReady.FAILED_DOWNLOAD -> Text(stringResource(R.string.model_failed_download))
-            GettingReady.FAILED_CHECKSUM -> Text(stringResource(R.string.model_failed_checksum))
-            GettingReady.FAILED_LOAD -> Text(stringResource(R.string.model_failed_load))
-            GettingReady.UNAVAILABLE -> Text(stringResource(R.string.model_ready_unavailable, companionName))
+        // Same status lines as the push-to-talk screen (GettingReadyCopy).
+        Text(GettingReadyCopy.status(step, state, companionName).resolve(context))
+        GettingReadyCopy.progressPercent(state)?.let { pct ->
+            LinearProgressIndicator(progress = { pct / 100f }, modifier = Modifier.fillMaxWidth())
         }
-        Text(stringResource(R.string.model_ready_held, companionName), style = MaterialTheme.typography.bodySmall)
+        GettingReadyCopy.retrying(state)?.let { Text(it.resolve(context)) }
+        Text(GettingReadyCopy.held(companionName).resolve(context), style = MaterialTheme.typography.bodySmall)
         val needsAction = step == GettingReady.NEEDS_DOWNLOAD || step.retry != null
         when {
             !needsAction -> Unit
@@ -132,6 +122,3 @@ private fun SetupCard(content: @Composable () -> Unit) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
     }
 }
-
-/** Same as ModelSetup's default attempts. */
-private const val MAX_ATTEMPTS = 3
