@@ -30,6 +30,15 @@ source /workspace/companion/env.sh && companion_disk_ok && scripts/verify.sh --m
   `COMPANION_MIN_MEM_MIB` changes the 4096 threshold. `tools/release-apk.sh` checks both before it starts and shows
   them in `--dry-run`. `scripts/verify.sh --self-test` covers the memory guard on fake meminfo files (below, at and
   above 4096 MiB, and with the field missing).
+- **Helper scripts take the lock themselves:** `scripts/check-native-release-default.sh`,
+  `scripts/check-bundled-notices.sh` and `scripts/model-safety-host.sh` source `scripts/lib/lock-guard.sh`, so run them
+  bare (no `flock` around them): standalone they run the same disk and memory guards, take
+  `/workspace/companion/.verify.lock`, and check again after the wait (exit 3 on a stop). Under `scripts/verify.sh`
+  they don't flock again (that would deadlock on verify.sh's own lock): verify.sh exports `COMPANION_LOCK_HELD=<its PID>`
+  once it holds the lock, and a helper trusts it only while that PID is alive, is the helper's ancestor and has the
+  lock file open; any other value is ignored with a warning and the helper takes the lock. A new helper that runs
+  Gradle should do the same (`lock_guard_enter`, then Gradle through `lock_guard_run "$LG_GRADLEW" ...`).
+  `bash scripts/lib/lock-guard.sh --self-test` checks it with a stub gradlew and a temp lock (no real Gradle).
 - Always use **your own build dir** (`COMPANION_BUILD_DIR`) and **`--max-workers=2`** (and `-j 2` / `NINJA_JOBS=2` for anything native).
 - `scripts/verify.sh` ignores `COMPANION_BUILD_DIR` (it warns once and runs Gradle under `env -u COMPANION_BUILD_DIR`):
   set `VERIFY_BUILD_ROOT` for its build dir instead. `scripts/verify.sh --self-test` checks that guard without Gradle.

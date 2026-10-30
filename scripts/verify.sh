@@ -18,6 +18,10 @@
 #   --no-wait          exit 75 at once if another verify holds the machine-wide lock, instead of waiting
 #   --self-test        check the COMPANION_BUILD_DIR, disk and memory guards (below) without Gradle or the lock
 #   --mem-check        only run the memory guard (no lock, no Gradle): prints one line, exit 0 if OK, 1 if not
+#   --disk-check       the same for the disk guard (>= 8192 MiB free on /)
+#   COMPANION_LOCK_HELD  exported as this script's PID once it holds the lock, so helper scripts it runs
+#                      (check-bundled-notices.sh, ...) see the lock is already held and don't flock again (deadlock);
+#                      see scripts/lib/lock-guard.sh for how they validate it.
 #   Memory guard: Gradle starts only when MemAvailable (/proc/meminfo, or the file in COMPANION_MEMINFO for tests) is
 #                      at least COMPANION_MIN_MEM_MIB MiB (default 4096). Checked before the lock and again right after
 #                      it is acquired (waiting can take minutes); a failure exits 3 with the available and required MiB.
@@ -78,6 +82,9 @@ disk_guard() {
   echo "verify.sh: disk OK $1: $free MiB free (>= 8192 MiB)"
 }
 
+if [[ "${1:-}" == "--disk-check" ]]; then
+  disk_guard "(check only)"; exit $?
+fi
 if [[ "${1:-}" == "--mem-check" ]]; then
   mem_guard "(check only)"; exit $?
 fi
@@ -261,6 +268,9 @@ echo "$MEM_LINE" >&2
 MY_HOLDER="worktree $ROOT, PID $$, since $(date '+%Y-%m-%d %H:%M:%S %Z')"
 printf '%s\n' "$MY_HOLDER" > "$LOCK_HOLDER"
 echo "verify.sh: holding $LOCK_FILE ($MY_HOLDER)" >&2
+# Held-lock marker for child scripts (scripts/lib/lock-guard.sh): our PID. A child trusts it only while this PID is
+# alive, is its ancestor and has the lock file open, so a stale or copied value can't skip the lock.
+export COMPANION_LOCK_HELD="$$"
 
 TASKS=(assembleDebug test spotlessCheck)
 # :app has play/direct flavors, so its lint task is lintPlayDebug (lintDebug covers the library modules).
