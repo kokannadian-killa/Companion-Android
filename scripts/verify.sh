@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Local merge gate while GitHub Actions is unavailable.
-# Runs `./gradlew assembleDebug test` with its own build dir and 2 workers,
-# then prints a Markdown summary to paste into PRs.
+# Runs `./gradlew assembleDebug test lintDebug spotlessCheck` with its own build dir and 2 workers
+# (--continue, so one failure doesn't hide the others), then prints a Markdown summary to paste into PRs.
 #
-# Usage: scripts/verify.sh [--out FILE] [extra gradle args...]
+# Usage: scripts/verify.sh [--out FILE] [--fast] [extra gradle args...]
+#   --fast             skip Android Lint (format check, build and unit tests still run)
 #   VERIFY_BUILD_ROOT  where build outputs go (default: <repo>/.verify-build)
 #   Source /workspace/companion/env.sh first on the shared box (JDK, SDK, Gradle cache).
 set -uo pipefail
@@ -11,8 +12,16 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT" || exit 2
 
-OUT=""
-if [[ "${1:-}" == "--out" ]]; then OUT="${2:?--out needs a file}"; shift 2; fi
+OUT=""; FAST=0
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --out)  OUT="${2:?--out needs a file}"; shift 2 ;;
+    --fast) FAST=1; shift ;;
+    *) break ;;
+  esac
+done
+TASKS=(assembleDebug test spotlessCheck)
+[[ $FAST -eq 1 ]] || TASKS+=(lintDebug)
 
 BUILD_ROOT="${VERIFY_BUILD_ROOT:-$ROOT/.verify-build}"
 LOG="$BUILD_ROOT/verify.log"
@@ -42,10 +51,11 @@ START=$(date +%s)
 
 # Only clear old test results, so stale XML can't hide a failure.
 find "$BUILD_ROOT" -type d -name test-results -prune -exec rm -rf {} + 2>/dev/null
+find "$BUILD_ROOT" -path '*/reports/lint-results-debug.*' -delete 2>/dev/null
 
 ./gradlew --no-daemon --max-workers=2 --init-script "$INIT" \
-  --project-cache-dir "$BUILD_ROOT/.gradle-project" \
-  assembleDebug test "$@" >"$LOG" 2>&1 &
+  --project-cache-dir "$BUILD_ROOT/.gradle-project" --continue \
+  "${TASKS[@]}" "$@" >"$LOG" 2>&1 &
 GRADLE_PID=$!
 wait "$GRADLE_PID"; RC=$?
 GRADLE_PID=""
@@ -69,6 +79,42 @@ if [[ -n "$APK" ]]; then
   APK_LINE="\`${APK#"$ROOT"/}\` ($(du -h "$APK" | cut -f1))"
 fi
 
+# Android Lint: count issues from each module's XML report (lint XML puts one attribute per line).
+LINT_LINE="skipped (--fast)"; LINT_DETAILS=""
+if [[ $FAST -eq 0 ]]; then
+  mapfile -t LINT_XML < <(find "$BUILD_ROOT" -path '*/reports/lint-results-debug.xml' 2>/dev/null | sort)
+  LINT_FAILED_TASKS="$(grep -oE "Execution failed for task ':[^']+:lintDebug'" "$LOG" | grep -oE ':[^:]+:lintDebug' | sort -u | tr '\n' ' ')"
+  if [[ ${#LINT_XML[@]} -eq 0 ]]; then
+    LINT_LINE="❌ no lint reports (lint did not run; see log)"
+  else
+    read -r L_ERR L_WARN L_IDS < <(
+      awk '/<issue$/ {inis=1; id=""; sev=""; next}
+           inis && /^ *id="/ {id=$0; sub(/^ *id="/,"",id); sub(/".*/,"",id)}
+           inis && /^ *severity="/ {sev=$0; sub(/^ *severity="/,"",sev); sub(/".*/,"",sev)}
+           inis && id!="" && sev!="" {if (sev=="Error"||sev=="Fatal") {e++; ids[id]++} else if (sev=="Warning") w++; inis=0}
+           END {s=""; for (k in ids) s=s (s==""?"":",") k "x" ids[k]; printf "%d %d %s\n", e, w, (s==""?"-":s)}' "${LINT_XML[@]}")
+    if [[ -z "$LINT_FAILED_TASKS" && ${L_ERR:-0} -eq 0 ]]; then LINT_STATUS="✅"; else LINT_STATUS="❌"; fi
+    L_BASE="$(grep -hoE '[0-9]+ (errors?|warnings?) (was|were) filtered out' "${LINT_XML[@]}" | awk '{n+=$1} END {print n+0}')"
+    LINT_LINE="$LINT_STATUS ${L_ERR:-0} errors, ${L_WARN:-0} warnings not in baseline (${L_BASE} baselined), ${#LINT_XML[@]} modules"
+    [[ "${L_IDS:--}" != "-" ]] && LINT_LINE+=": \`${L_IDS}\`"
+    for x in "${LINT_XML[@]}"; do
+      h="${x%.xml}.html"; m="${x#"$BUILD_ROOT"/}"; m="${m%%/reports/*}"
+      if grep -qE 'severity="(Error|Fatal)"' "$x"; then LINT_DETAILS+=$'\n'"- :$m lint report: \`${h#"$ROOT"/}\`"; fi
+    done
+    [[ -z "$LINT_DETAILS" ]] && LINT_DETAILS=$'\n'"- Lint HTML reports: \`${BUILD_ROOT#"$ROOT"/}/<module>/reports/lint-results-debug.html\`"
+  fi
+fi
+
+# Format (Spotless/ktlint).
+if grep -qE "Execution failed for task ':spotless[A-Za-z]*Check'" "$LOG"; then
+  FMT_FILES="$(awk '/had format violations:/ {f=1; next} f && /^ *[^ ].*\.(kt|kts)$/ {print $NF; next} f && !/^ *[^ ].*\.(kt|kts)$/ && !/^ *$/ {f=0}' "$LOG" | sort -u | wc -l)"
+  FMT_LINE="❌ ${FMT_FILES} files need formatting: run \`./gradlew --max-workers=2 spotlessApply\`"
+elif grep -qE "Task :spotless[A-Za-z]*Check" "$LOG" || [[ $RC -eq 0 ]]; then
+  FMT_LINE="✅ clean (Spotless + ktlint)"
+else
+  FMT_LINE="⚠️ not run (see log)"
+fi
+
 if [[ $RC -eq 0 && $FAILED -eq 0 ]]; then RESULT="✅ PASS"; else RESULT="❌ FAIL"; fi
 
 SUMMARY="$(cat <<MD
@@ -77,15 +123,18 @@ SUMMARY="$(cat <<MD
 | | |
 |---|---|
 | Commit | \`$SHA\` on \`$BRANCH\`$DIRTY |
-| Gradle | \`assembleDebug test\`, exit $RC, $((DUR/60))m $((DUR%60))s, --max-workers=2 |
+| Gradle | \`${TASKS[*]}\`, exit $RC, $((DUR/60))m $((DUR%60))s, --max-workers=2 |
 | Unit tests | $PASSED passed, $FAILED failed, $SKIPS skipped ($TESTS total) |
+| Android Lint | $LINT_LINE |
+| Format | $FMT_LINE |
 | Debug APK | $APK_LINE |
 MD
 )"
+[[ -n "$LINT_DETAILS" ]] && SUMMARY+=$'\n'"$LINT_DETAILS"
 
 if [[ $RC -ne 0 ]]; then
   SUMMARY+=$'\n\n<details><summary>Gradle errors</summary>\n\n```\n'
-  SUMMARY+="$(grep -E '^(e: |FAILURE|\* What went wrong|> |.*FAILED$)' "$LOG" | head -40)"
+  SUMMARY+="$(grep -E '^(e: |FAILURE|\* What went wrong|> |.*FAILED$|.*: Error: .*\[[A-Za-z]+\]$)' "$LOG" | grep -vE '^> Task ' | sed -E 's#'"$ROOT"'/##' | awk '!seen[$0]++' | head -40)"
   SUMMARY+=$'\n```\n</details>'
 fi
 if [[ $FAILED -gt 0 ]]; then

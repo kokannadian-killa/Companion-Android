@@ -10,5 +10,6 @@ import com.kokannadian.companion.core.permissions.PermissionStatus
  */
 class StubPermissionRequester : PermissionRequester {
     override fun status(permission: CompanionPermission) = PermissionStatus.UNKNOWN
+
     override suspend fun request(permission: CompanionPermission) = PermissionStatus.UNKNOWN
 }

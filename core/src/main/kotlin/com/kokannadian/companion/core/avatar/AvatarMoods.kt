@@ -13,5 +13,7 @@ fun isNightHour(hourOfDay: Int): Boolean = hourOfDay >= 23 || hourOfDay < 6
  * The state to rest in when nothing else is happening.
  * SLEEPY after [SLEEPY_AFTER_MS] without input or at night; IDLE otherwise.
  */
-fun restingState(msSinceLastInput: Long, hourOfDay: Int): AvatarState =
-    if (msSinceLastInput >= SLEEPY_AFTER_MS || isNightHour(hourOfDay)) AvatarState.SLEEPY else AvatarState.IDLE
+fun restingState(
+    msSinceLastInput: Long,
+    hourOfDay: Int,
+): AvatarState = if (msSinceLastInput >= SLEEPY_AFTER_MS || isNightHour(hourOfDay)) AvatarState.SLEEPY else AvatarState.IDLE

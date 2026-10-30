@@ -3,10 +3,14 @@ package com.kokannadian.companion.core.tools
 import kotlinx.coroutines.CancellationException
 
 /** Thread-safe registry the chat engine uses to list and dispatch tools by name. */
-class ToolRegistry(tools: Iterable<CompanionTool> = emptyList()) {
+class ToolRegistry(
+    tools: Iterable<CompanionTool> = emptyList(),
+) {
     private val tools = LinkedHashMap<String, CompanionTool>()
 
-    init { tools.forEach(::register) }
+    init {
+        tools.forEach(::register)
+    }
 
     @Synchronized
     fun register(tool: CompanionTool) {
@@ -22,7 +26,10 @@ class ToolRegistry(tools: Iterable<CompanionTool> = emptyList()) {
     fun all(): List<CompanionTool> = tools.values.toList()
 
     /** Calls the tool; unknown names and exceptions become ok=false results (never throws, except cancellation). */
-    suspend fun dispatch(name: String, argsJson: String): ToolResult {
+    suspend fun dispatch(
+        name: String,
+        argsJson: String,
+    ): ToolResult {
         val tool = get(name) ?: return ToolResult.failure("Unknown tool: $name")
         return try {
             tool.invoke(argsJson)
