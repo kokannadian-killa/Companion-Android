@@ -96,7 +96,8 @@ spotless {
     }
     kotlinGradle {
         target("**/*.gradle.kts")
-        targetExclude(spotlessExcludes)
+        // chat/build.gradle.kts holds the llama.cpp native build config (Persona & Chat); QA does not reformat it.
+        targetExclude(spotlessExcludes + "chat/build.gradle.kts")
         ktlint(libs.versions.ktlint.get())
     }
 }
