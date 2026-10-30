@@ -1,9 +1,9 @@
 package com.kokannadian.companion.chat.report
 
+import com.kokannadian.companion.chat.compliance.ComplianceCopy
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import com.kokannadian.companion.chat.compliance.ComplianceCopy
 import org.junit.Test
 import java.time.ZoneId
 
