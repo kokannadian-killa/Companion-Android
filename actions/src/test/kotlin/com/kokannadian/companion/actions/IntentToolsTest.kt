@@ -1,6 +1,5 @@
 package com.kokannadian.companion.actions
 
-import com.kokannadian.companion.core.tools.CallOrigin
 import com.kokannadian.companion.actions.apps.AppMatcher
 import com.kokannadian.companion.actions.notes.JsonFileNoteStore
 import com.kokannadian.companion.actions.notes.Note
@@ -13,6 +12,7 @@ import com.kokannadian.companion.actions.tools.CreateNoteTool
 import com.kokannadian.companion.actions.tools.OpenAppTool
 import com.kokannadian.companion.actions.tools.SetAlarmTool
 import com.kokannadian.companion.actions.tools.StartTimerTool
+import com.kokannadian.companion.core.tools.CallOrigin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals

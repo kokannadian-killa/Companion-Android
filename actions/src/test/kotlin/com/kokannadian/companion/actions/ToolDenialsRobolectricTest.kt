@@ -1,6 +1,5 @@
 package com.kokannadian.companion.actions
 
-import com.kokannadian.companion.core.tools.CallOrigin
 import android.Manifest
 import android.app.AlarmManager
 import android.app.Application
@@ -26,6 +25,7 @@ import com.kokannadian.companion.actions.tools.AddCalendarEventTool
 import com.kokannadian.companion.actions.tools.OpenAppTool
 import com.kokannadian.companion.actions.tools.SetAlarmTool
 import com.kokannadian.companion.actions.tools.StartTimerTool
+import com.kokannadian.companion.core.tools.CallOrigin
 import com.kokannadian.companion.core.tools.CompanionTool
 import com.kokannadian.companion.core.tools.GetApp
 import com.kokannadian.companion.core.tools.ToolNames

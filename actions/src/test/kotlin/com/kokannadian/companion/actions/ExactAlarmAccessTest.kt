@@ -1,6 +1,5 @@
 package com.kokannadian.companion.actions
 
-import com.kokannadian.companion.core.tools.CallOrigin
 import com.kokannadian.companion.actions.platform.AndroidPermissionNames
 import com.kokannadian.companion.actions.reminders.ACTION_EXACT_ALARM_PERMISSION_CHANGED
 import com.kokannadian.companion.actions.reminders.Reminder
@@ -8,6 +7,7 @@ import com.kokannadian.companion.actions.reminders.ReminderEngine
 import com.kokannadian.companion.actions.reminders.ReminderScheduler
 import com.kokannadian.companion.actions.reminders.RescheduleBroadcast
 import com.kokannadian.companion.actions.tools.SetReminderTool
+import com.kokannadian.companion.core.tools.CallOrigin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
