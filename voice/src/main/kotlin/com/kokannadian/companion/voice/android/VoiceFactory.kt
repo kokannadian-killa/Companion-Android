@@ -29,9 +29,12 @@ object VoiceFactory {
         val app = context.applicationContext
         val synthesizer: SpeechSynthesizer =
             AndroidTtsEngine.create(app)?.let(::EventedSpeechSynthesizer) ?: NoopSpeechSynthesizer()
+        // On-device speech-to-text only, unless the user allows online recognition (VoiceSettings).
+        var controller: VoiceController? = null
+        val allowOnline = { controller?.settings?.value?.allowOnlineRecognition == true }
         val recognizer: SpeechRecognizer =
             if (AndroidRecognizerEngine.isAvailable(app)) {
-                EventedSpeechRecognizer(AndroidRecognizerEngine(app))
+                EventedSpeechRecognizer(AndroidRecognizerEngine(app, allowOnline))
             } else {
                 NoopSpeechRecognizer()
             }
@@ -40,7 +43,8 @@ object VoiceFactory {
             recognizer = recognizer,
             scope = scope,
             hasMicPermission = { hasMicPermission(app) },
-        )
+            speechInput = { AndroidRecognizerEngine.availability(app) },
+        ).also { controller = it }
     }
 
     fun hasMicPermission(context: Context): Boolean =

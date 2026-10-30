@@ -4,6 +4,8 @@ import com.kokannadian.companion.actions.internal.InvalidArgsException
 import com.kokannadian.companion.actions.internal.Results
 import com.kokannadian.companion.actions.internal.optText
 import com.kokannadian.companion.actions.internal.parseArgs
+import com.kokannadian.companion.actions.internal.quoteForCard
+import com.kokannadian.companion.actions.internal.summaryOr
 import com.kokannadian.companion.actions.notes.Note
 import com.kokannadian.companion.actions.notes.NoteStore
 import com.kokannadian.companion.core.tools.CompanionTool
@@ -25,6 +27,20 @@ class CreateNoteTool(
 ) : CompanionTool {
     override val name = ToolNames.CREATE_NOTE
     override val description = "Save a short note for the user on the phone."
+    override val allowsAutoApprove = true
+
+    override fun approvalSummary(argsJson: String): String =
+        summaryOr("save a note") {
+            val o = parseArgs(argsJson)
+            val title = o.optText(200, "title")
+            val body = o.optText(5000, "body", "text")
+            when {
+                title != null -> "save a note ${quoteForCard(title)}"
+                body != null -> "save a note: ${quoteForCard(body)}"
+                else -> "save a note"
+            }
+        }
+
     override val parametersJsonSchema =
         """{"type":"object","properties":{"title":{"type":"string","maxLength":200},""" +
             """"body":{"type":"string","minLength":1,"maxLength":5000}},"required":["body"]}"""

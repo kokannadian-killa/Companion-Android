@@ -11,6 +11,10 @@ import com.kokannadian.companion.chat.safety.SafetyVerdict
 import com.kokannadian.companion.core.avatar.AvatarState
 import com.kokannadian.companion.core.llm.ChatMessage
 import com.kokannadian.companion.core.llm.LlmBackend
+import com.kokannadian.companion.core.tools.Approval
+import com.kokannadian.companion.core.tools.ApprovalErrors
+import com.kokannadian.companion.core.tools.ApprovalRequest
+import com.kokannadian.companion.core.tools.ToolNames
 import com.kokannadian.companion.core.tools.ToolRegistry
 import com.kokannadian.companion.core.tools.ToolResult
 import kotlinx.coroutines.CancellationException
@@ -36,11 +40,17 @@ sealed interface PendingAction {
     val argsJson: String
     val prompt: String
 
-    /** Tool has requiresConfirmation=true: show [prompt] with Yes/No, then call [ChatController.respondToConfirmation]. */
+    /**
+     * The registry refused to run a gated tool without approval: show the approval card ([prompt] /
+     * [request].summary, Allow / Deny), then call [ChatController.respondToConfirmation]. A typed or spoken "yes"
+     * counts only while this card is pending. After [ApprovalRequest.expiresAtMillis] it counts as denied
+     * (call [ChatController.expirePendingIfStale] when the timer runs out).
+     */
     data class Confirm(
         override val toolName: String,
         override val argsJson: String,
         override val prompt: String,
+        val request: ApprovalRequest? = null,
     ) : PendingAction
 
     /** Tool returned needsPermission: request [permission], then call [ChatController.onPermissionResult]. */
@@ -49,6 +59,8 @@ sealed interface PendingAction {
         override val argsJson: String,
         val permission: String,
         override val prompt: String,
+        /** Set when the user already approved this call; the retry after the grant reuses that approval. */
+        val request: ApprovalRequest? = null,
     ) : PendingAction
 }
 
@@ -84,6 +96,8 @@ class ChatController(
     private val celebrateMs: Long = 1_500,
     private val supportTurns: Int = 6,
     private val onAvatarChange: (AvatarState) -> Unit = {},
+    /** Epoch millis, for approval-card expiry. Injectable for tests. */
+    private val clock: () -> Long = System::currentTimeMillis,
 ) : ChatEngine {
     private val _state = MutableStateFlow(ChatUiState())
     val state: StateFlow<ChatUiState> = _state.asStateFlow()
@@ -117,9 +131,9 @@ class ChatController(
             val pending = _state.value.pending
             if (pending is PendingAction.Confirm) {
                 yesNo(text)?.let { yes -> return@withLock runTurn(text) { confirmInternal(pending, yes) } }
-                setPending(null)
+                dismiss(pending)
             } else if (pending != null) {
-                setPending(null)
+                dismiss(pending)
             }
 
             runTurn(text) { draftFor(text) }
@@ -132,6 +146,18 @@ class ChatController(
             runTurn("") { confirmInternal(p, accept) }
         }
 
+    /**
+     * Call when the pending card's [ApprovalRequest.expiresAtMillis] has passed (e.g. from a UI timer): the card is
+     * removed, counts as denied, and Maya says so. Returns "" if there is nothing (yet) to expire.
+     */
+    suspend fun expirePendingIfStale(): String =
+        lock.withLock {
+            val p = _state.value.pending as? PendingAction.Confirm ?: return@withLock ""
+            val req = p.request ?: return@withLock ""
+            if (!req.isExpired(clock())) return@withLock ""
+            runTurn("") { expired(p, req) }
+        }
+
     /** Result of the Android permission request for a [PendingAction.Permission]; retries the tool once if granted. */
     suspend fun onPermissionResult(granted: Boolean): String =
         lock.withLock {
@@ -139,12 +165,16 @@ class ChatController(
             setPending(null)
             runTurn("") {
                 if (!granted) {
+                    p.request?.let { tools.deny(it.id) }
                     record(toolMessage(p.toolName, ToolResult.failure("Permission denied")))
                     Draft(lines.permissionDenied())
                 } else {
-                    val r = dispatch(p.toolName, p.argsJson)
+                    // The user's Allow on the card still covers this one retry (same request, same exact args).
+                    val r = dispatch(p.toolName, p.argsJson, p.request?.let { tools.approve(it.id) })
+                    p.request?.let { tools.deny(it.id) } // never leave it re-armable after the retry
                     when {
-                        r.ok -> Draft(lines.success(p.toolName, p.argsJson, variant, flirty()), toolOk = true)
+                        r.ok -> okDraft(p.toolName, p.argsJson, r)
+                        errorOf(r) == ApprovalErrors.EXPIRED -> Draft(lines.approvalExpired(p.request?.summary))
                         else -> Draft(lines.failure(p.toolName, r.message, variant)) // no second permission loop
                     }
                 }
@@ -219,13 +249,16 @@ class ChatController(
         name: String,
         argsJson: String,
     ): Draft {
-        val tool = tools.get(name)
-        if (tool != null && tool.requiresConfirmation) {
-            val prompt = lines.confirmPrompt(name, argsJson)
-            setPending(PendingAction.Confirm(name, argsJson, prompt))
+        // The registry decides: read-only (or "don't ask again") tools run now; gated ones come back with a request.
+        val r = tools.dispatch(name, argsJson)
+        val req = r.approvalRequest
+        if (req != null) {
+            val prompt = lines.confirmPrompt(name, argsJson, req.summary)
+            setPending(PendingAction.Confirm(name, argsJson, prompt, req))
             return Draft(prompt)
         }
-        return fromResult(name, argsJson, dispatch(name, argsJson))
+        record(toolMessage(name, r))
+        return fromResult(name, argsJson, r, request = null)
     }
 
     private suspend fun confirmInternal(
@@ -233,36 +266,77 @@ class ChatController(
         yes: Boolean,
     ): Draft {
         setPending(null)
+        val req = p.request
         if (!yes) {
+            req?.let { tools.deny(it.id) }
             record(toolMessage(p.toolName, ToolResult.failure("User cancelled")))
             return Draft(lines.cancelled(variant))
         }
-        return fromResult(p.toolName, p.argsJson, dispatch(p.toolName, p.argsJson))
+        if (req != null && req.isExpired(clock())) return expired(p, req)
+        val r = dispatch(p.toolName, p.argsJson, req?.let { tools.approve(it.id) })
+        if (errorOf(r) == ApprovalErrors.EXPIRED) return Draft(lines.approvalExpired(req?.summary))
+        return fromResult(p.toolName, p.argsJson, r, req)
+    }
+
+    /** An unanswered card past its 2 minutes: counts as denied, and Maya says so. */
+    private fun expired(
+        p: PendingAction.Confirm,
+        req: ApprovalRequest,
+    ): Draft {
+        setPending(null)
+        tools.deny(req.id)
+        record(toolMessage(p.toolName, ToolResult.failure("Approval expired after 2 minutes; nothing was done")))
+        return Draft(lines.approvalExpired(req.summary))
+    }
+
+    /** Typing something else while a card is shown dismisses it: that request can never be approved later. */
+    private fun dismiss(p: PendingAction) {
+        when (p) {
+            is PendingAction.Confirm -> p.request
+            is PendingAction.Permission -> p.request
+        }?.let { tools.deny(it.id) }
+        setPending(null)
     }
 
     private fun fromResult(
         name: String,
         argsJson: String,
         r: ToolResult,
+        request: ApprovalRequest?,
     ): Draft =
         when {
-            r.ok -> Draft(lines.success(name, argsJson, variant, flirty()), toolOk = true)
+            r.ok -> okDraft(name, argsJson, r)
             r.needsPermission != null -> {
                 val prompt = lines.permissionPrompt(r.needsPermission!!)
-                setPending(PendingAction.Permission(name, argsJson, r.needsPermission!!, prompt))
+                setPending(PendingAction.Permission(name, argsJson, r.needsPermission!!, prompt, request))
                 Draft(prompt)
             }
             else -> Draft(lines.failure(name, r.message, variant))
         }
 
+    /** List/cancel tools report exactly what they found or removed, so Maya reads their message back. */
+    private fun okDraft(
+        name: String,
+        argsJson: String,
+        r: ToolResult,
+    ): Draft =
+        if (name in RESULT_TEXT_TOOLS) {
+            Draft(r.message, toolOk = true)
+        } else {
+            Draft(lines.success(name, argsJson, variant, flirty()), toolOk = true)
+        }
+
     private suspend fun dispatch(
         name: String,
         argsJson: String,
+        approval: Approval? = null,
     ): ToolResult {
-        val r = tools.dispatch(name, argsJson)
+        val r = tools.dispatch(name, argsJson, approval)
         record(toolMessage(name, r))
         return r
     }
+
+    private fun errorOf(r: ToolResult): String? = r.data?.let { MiniJson.parseObject(it)?.get("error") as? String }
 
     // ---- safety --------------------------------------------------------------------------------
 
@@ -358,6 +432,8 @@ class ChatController(
     )
 
     companion object {
+        private val RESULT_TEXT_TOOLS = setOf(ToolNames.LIST_NOTES, ToolNames.LIST_REMINDERS, ToolNames.CANCEL_REMINDER)
+
         private val yes =
             Regex(
                 "^(y|yes|yeah|yep|yup|sure|ok|okay|do it|go ahead|please do|confirm|sounds good|yes please)[.! ]*$",
