@@ -35,9 +35,15 @@ import kotlin.math.roundToInt
 /**
  * Settings: who you're chatting with (the picker), the selected companion's own two style sliders (saved per
  * companion), the separate flirting opt-in and the AI notice.
+ *
+ * @param selectableCount how many companions can be picked ([CompanionRoster.selectable]); with one (roster gate:
+ *   Maya only) the style text doesn't mention other companions' styles.
  */
 @Composable
-fun CompanionSection(settings: CompanionSettings) {
+fun CompanionSection(
+    settings: CompanionSettings,
+    selectableCount: Int = CompanionRoster.selectable.size,
+) {
     val scope = rememberCoroutineScope()
     val selected by settings.selectedCompanion.collectAsState(CompanionRoster.default)
     val names by settings.names.collectAsState(emptyMap())
@@ -55,7 +61,8 @@ fun CompanionSection(settings: CompanionSettings) {
         val shownName = names[selected.id] ?: selected.defaultName
         Text(stringResource(R.string.companion_style_title), style = MaterialTheme.typography.titleSmall)
         Text(
-            stringResource(R.string.companion_style_for, shownName),
+            stringResource(if (selectableCount > 1) R.string.companion_style_for else R.string.companion_style_for_single, shownName),
+            Modifier.testTag("style-for"),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

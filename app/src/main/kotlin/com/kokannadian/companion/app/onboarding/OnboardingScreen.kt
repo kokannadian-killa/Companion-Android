@@ -31,7 +31,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -47,7 +49,6 @@ import com.kokannadian.companion.app.permissions.appName
 import com.kokannadian.companion.app.permissions.rememberPermissionStatus
 import com.kokannadian.companion.app.ui.theme.CompanionTheme
 import com.kokannadian.companion.avatar.AvatarView
-import com.kokannadian.companion.core.companion.AvatarSets
 import com.kokannadian.companion.core.companion.CompanionRoster
 import com.kokannadian.companion.core.permissions.CompanionPermission
 import com.kokannadian.companion.core.permissions.PermissionRequester
@@ -127,7 +128,8 @@ private fun PageContent(
     onSelectCompanion: (String) -> Unit,
 ) {
     val app = appName()
-    val spot = page.spot?.takeIf { CompanionRoster.avatarSetFor(CompanionRoster.byId(selectedCompanion)) == AvatarSets.MAYA }
+    // The spots are Maya's own art: only on Maya's pages (a gated id reads as Maya, see CompanionRoster.selectableById).
+    val spot = page.spot?.takeIf { CompanionRoster.selectableById(selectedCompanion).id == CompanionRoster.MAYA }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -160,6 +162,15 @@ private fun PageContent(
             is OnboardingPage.PermissionStep -> PermissionStepCard(requester, page.permission)
             is OnboardingPage.ChooseCompanion -> CompanionPicker(selectedCompanion, companionNames, onSelectCompanion)
             OnboardingPage.Overlay -> OverlayToggleCard(companionName)
+            // The flirting opt-in (off by default) said once in onboarding now that the picker page is usually skipped.
+            OnboardingPage.Hello ->
+                Text(
+                    stringResource(R.string.onboarding_flirting_opt_in),
+                    Modifier.testTag("onboarding-flirting-opt-in"),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
             else -> Unit
         }
     }

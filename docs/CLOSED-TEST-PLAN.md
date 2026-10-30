@@ -6,7 +6,7 @@ Status: **plan only, not started.** Play's rules below were re-read on 2026-10-2
 
 **Tester invite (EN + FR):** [TESTER-INVITE.md](TESTER-INVITE.md). It replaces the §5 draft below for what testers are told.
 
-Related: [PLAY_SUBMISSION §5](PLAY_SUBMISSION.md#5-play-console-checklist-in-order) steps 22–26, [§6 Test builds](PLAY_SUBMISSION.md#6-test-builds-and-licensing-flags), [KO-DECISIONS §1](KO-DECISIONS.md#1-before-the-closed-test-18-items), [STORE §5](STORE.md#5-decisions-for-ko) row 10, [PRICING §4](PRICING.md#4-closed-tests-licence-testers-or-forceunlocked).
+Related: [PLAY_SUBMISSION §5](PLAY_SUBMISSION.md#5-play-console-checklist-in-order) steps 22–26, [§6 Test builds](PLAY_SUBMISSION.md#6-test-builds-and-licensing-flags), [KO-DECISIONS §1](KO-DECISIONS.md#1-before-the-closed-test-19-items), [STORE §5](STORE.md#5-decisions-for-ko) row 10, [PRICING §4](PRICING.md#4-closed-tests-licence-testers-or-forceunlocked).
 
 ## 1. Play's rules (checked 2026-10-29)
 
@@ -62,7 +62,7 @@ Both work for the closed test **and** for licence testing (PC/9845334, PC/606277
 
 ## 4. Which build, and who can test
 
-- **Billing build only:** `bundlePlayRelease -PplayBilling=true -PunlockProductId=<real ID>`, never `forceUnlocked` (Lead's rule, [PLAY_SUBMISSION §6](PLAY_SUBMISSION.md#6-test-builds-and-licensing-flags); [STORE §5](STORE.md#5-decisions-for-ko) row 10). The product ID is still a placeholder until Ko sets it ([KO-DECISIONS](KO-DECISIONS.md#1-before-the-closed-test-18-items) C11), and the one-time product must be **published** in the Console before testers can buy it (PC/6062777).
+- **Billing build only:** `bundlePlayRelease -PplayBilling=true -PunlockProductId=<real ID>`, never `forceUnlocked` (Lead's rule, [PLAY_SUBMISSION §6](PLAY_SUBMISSION.md#6-test-builds-and-licensing-flags); [STORE §5](STORE.md#5-decisions-for-ko) row 10). The product ID is still a placeholder until Ko sets it ([KO-DECISIONS](KO-DECISIONS.md#1-before-the-closed-test-19-items) C11), and the one-time product must be **published** in the Console before testers can buy it (PC/6062777).
 - **Every tester is a licence tester** (Lead's rule). They then see test cards and aren't charged (Android Developers, billing test).
 - **Trial and paywall are live.** The trial is 3 days or 50 messages, whichever comes first ([PRICING §3](PRICING.md#3-trial-options)). So testers reach the paywall within the first days and should test a purchase.
 - **Adults only, for now.** The age gate locks out under-18s (`ComplianceCopy.UNDER_AGE_TITLE` "This app is for ages 18 and over", PR #59). Ko chose 13+ for Play, and that CONFLICT is still open ([STORE §6.7a](STORE.md#67a-what-still-depends-on-18-after-kos-13-answer-2026-10-29), KO-DECISIONS C1). Until it's settled, **only recruit adults (18+)**. Tell them up front that it's an AI companion app for adults with optional light flirting (PG-13, per STORE §1), and not therapy.
@@ -140,7 +140,7 @@ Keep a simple log (date, tester code, area, issue, fix, build): Part 1 and Part 
 
 ## 8. Before day 0: checklist
 
-**Ko's decisions** ([KO-DECISIONS §1](KO-DECISIONS.md#1-before-the-closed-test-18-items)):
+**Ko's decisions** ([KO-DECISIONS §1](KO-DECISIONS.md#1-before-the-closed-test-19-items)):
 - [ ] **Recruiting** (who, how many, Group or list) — Ko (§2–3), now KO-DECISIONS **C17**
 - [ ] C18 Play opt-in link for the invite ([TESTER-INVITE.md](TESTER-INVITE.md))
 - [ ] C1 audience / age (the 13+ vs 18+ gate CONFLICT); until then, adults only

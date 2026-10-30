@@ -39,13 +39,13 @@ import com.kokannadian.companion.app.safety.SafetyProtocolSection
 import com.kokannadian.companion.chat.PersonaPrompt
 import com.kokannadian.companion.chat.report.ReportsRepository
 import com.kokannadian.companion.licensing.Entitlement
+import com.kokannadian.companion.licensing.paywall.paywallTitle
 import com.kokannadian.companion.voice.android.PiperVoices
 import com.kokannadian.companion.voice.android.VoiceFactory
 import com.kokannadian.companion.voice.android.voiceSettingsRepository
 import com.kokannadian.companion.voice.settings.VoiceSettingsLoaderSection
 import com.kokannadian.companion.voice.settings.VoiceSettingsSection
 import com.kokannadian.companion.voice.settings.VoiceSettingsStateHolder
-import com.kokannadian.companion.licensing.R as LicensingR
 
 /** Sub-pages of the app Settings screen. */
 enum class SettingsPage(
@@ -61,7 +61,7 @@ enum class SettingsPage(
 /**
  * The app Settings screen (hosted by :app): the companion picker, style sliders, flirting opt-in and AI notice
  * ([CompanionSection]), the selected companion's name (each companion keeps its own rename), Voice's [VoiceSettingsSection]
- * (wired as in docs/VOICE.md), an "Unlock {{app_name}}" entry that opens the paywall ([onUnlock]),
+ * (wired as in docs/VOICE.md), an "Unlock <app name>" entry that opens the paywall ([onUnlock]),
  * "Reminders & Notes", "Permissions" (opens [com.kokannadian.companion.app.permissions.PermissionsActivity]),
  * and "Safety & reports" (docs/REPORTING.md §4.3: report a problem, saved reports).
  */
@@ -114,7 +114,7 @@ fun SettingsScreen(
                     context.startActivity(SettingsLinks.permissions(context))
                 }
                 HorizontalDivider()
-                SettingsEntry(stringResource(LicensingR.string.paywall_title), unlockSubtitle(entitlement), onUnlock)
+                SettingsEntry(paywallTitle(), unlockSubtitle(entitlement), onUnlock)
                 HorizontalDivider()
                 SettingsEntry(stringResource(R.string.report_safety_title), stringResource(R.string.report_safety_entry_subtitle)) {
                     page = SettingsPage.SAFETY

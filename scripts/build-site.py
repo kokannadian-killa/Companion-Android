@@ -14,8 +14,10 @@ scripts/check-site.sh can compare the committed site/ with a fresh build.
 Placeholders stay visible unless set with --var: {{app_name}}, {{developer_name}}, {{contact_email}},
 {{effective_date}}, {{price}}, and {{report_email}} (shown as "[REPORT_EMAIL — TBD]"). Internal draft notes in the sources
 ("> " blockquotes and [KO: …], [OPEN …], [FUTURE …], [UNVERIFIED …] style markers) are kept and shown in a marked
-"Draft note" style, never silently dropped. Links to other docs (`[text](SOME-DOC.md)`) aren't published, so on the
-site they show as plain text.
+"Draft note" style, never silently dropped. Links to the docs these pages are built from (`[text](SAFETY.md)`,
+PRIVACY.md, SUPPORT.md, SUPPORT-FAQ.md, any #anchor dropped) become links to their page (`safety.html` ...), so the
+sources work as repo paths on GitHub too (scripts/check-doc-links.sh). Links to other docs (`[text](SOME-DOC.md)`)
+aren't published, so on the site they show as plain text.
 
 Usage:
   scripts/build-site.py                    write site/ (placeholders kept; this is what's committed)
@@ -45,6 +47,8 @@ PLACEHOLDERS = ["app_name", "developer_name", "contact_email", "effective_date",
 DEFAULT_SHOWN = {"report_email": "[REPORT_EMAIL — TBD]"}
 EMAIL_VARS = {"contact_email", "report_email"}
 GENERATED = ["index.html", "privacy.html", "safety.html", "support.html"]
+# Source doc (docs/NAME.md) -> the page it is published as. Links to these docs become links to the page.
+PUBLISHED_SOURCES = {"PRIVACY": "privacy.html", "SAFETY": "safety.html", "SUPPORT": "support.html", "SUPPORT-FAQ": "support.html"}
 
 DRAFT_MARK = re.compile(r"\[(?:KO|OPEN|FUTURE|UNVERIFIED|DECISION|CONSOLE\?|TBD)\b[^\]]*\]")
 PLACEHOLDER = re.compile(r"\{\{([a-z_]+)\}\}")
@@ -170,6 +174,9 @@ class Renderer:
             t = html.escape(p, quote=False)
             t = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", t)
             t = re.sub(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])", r"<em>\1</em>", t)
+            # Links to a published page's source doc: link to the page (the repo path works on GitHub, this on the site).
+            t = re.sub(r"\[([^\]]+)\]\((PRIVACY|SAFETY|SUPPORT|SUPPORT-FAQ)\.md(?:#[\w-]*)?\)",
+                       lambda m: f'<a href="{PUBLISHED_SOURCES[m.group(2)]}">{m.group(1)}</a>', t)
             # Links to repo docs (internal, not on the site): keep the text, drop the link.
             t = re.sub(r"\[([^\]]+)\]\((?!https?://)[\w./-]+\.md(?:#[\w-]*)?\)", r"\1", t)
             t = re.sub(

@@ -11,6 +11,9 @@ package com.kokannadian.companion.core.companion
  * @property vibe one-line description for the picker.
  * @property defaultStyle where this companion's style sliders start (research §7 "Energy"/"Voice" rows and the §6 tone
  *   notes); the user's per-companion changes override it.
+ * @property hasOwnArt true only once this companion's own approved art ships (its sprite set in [AvatarSets.BUNDLED],
+ *   overlay strips and picker face). A companion without its own art is never selectable ([CompanionRoster.selectable]):
+ *   it would otherwise be drawn with Maya's face (copy audit #100). Defaults to false so a new definition is gated.
  */
 data class CompanionProfile(
     val id: String,
@@ -20,6 +23,7 @@ data class CompanionProfile(
     val avatarSetId: String,
     val vibe: String,
     val defaultStyle: CompanionStyle = CompanionStyle(),
+    val hasOwnArt: Boolean = false,
 )
 
 /**

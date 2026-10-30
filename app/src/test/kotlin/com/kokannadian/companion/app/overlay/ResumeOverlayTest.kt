@@ -15,6 +15,7 @@ import com.kokannadian.companion.chat.PendingAction
 import com.kokannadian.companion.core.avatar.AvatarState
 import com.kokannadian.companion.core.overlay.OverlayHooks
 import com.kokannadian.companion.core.tools.ToolNames
+import kotlinx.coroutines.Dispatchers
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -52,6 +53,9 @@ class ResumeOverlayTest {
     private val timerArgs = """{"seconds":300}"""
 
     @Before fun setUp() {
+        // The resume's file hops stay on the main looper, so [settle] drives everything with virtual time (no IO
+        // threads racing a wall clock under load: docs/qa/FLAKY.md).
+        session.io = Dispatchers.Main.immediate
         pinAvatarClock(10) // daytime (#73)
         ShadowSettings.setCanDrawOverlays(true)
         settle()
@@ -68,6 +72,7 @@ class ResumeOverlayTest {
         pending.clear()
         session.resume.resetForTests()
         OverlayHooks.reportVisible(false)
+        session.io = Dispatchers.IO
     }
 
     /**
@@ -84,17 +89,21 @@ class ResumeOverlayTest {
     }
 
     /**
-     * Main looper (advancing its clock: the controller's turn has a short reaction delay) + the IO hops in
-     * ChatSession.resume: until [until] (max 5 s wall), or a short settle without one.
+     * Advances the main looper's virtual clock in 20 ms steps (the controller's turn has a short reaction delay; the
+     * resume's file hops run on the main looper too, see [setUp]) until [until] holds: at most [MAX_STEPS] steps
+     * (10 s virtual, under the 12 s hint timeout and the 2-minute card expiry, which is why this never uses
+     * runToEndOfTasks / runUiThreadTasksIncludingDelayedTasks). Without [until], [SHORT_STEPS] steps (300 ms).
+     * No Thread.sleep: the only wall clock is a [HANG_GUARD_MS] cap against a hang.
      */
     private fun settle(until: (() -> Boolean)? = null) {
-        val end = System.currentTimeMillis() + if (until == null) 300 else 5_000
-        while (System.currentTimeMillis() < end) {
-            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(20))
+        val looper = shadowOf(Looper.getMainLooper())
+        val wallEnd = System.currentTimeMillis() + HANG_GUARD_MS
+        repeat(if (until == null) SHORT_STEPS else MAX_STEPS) {
             if (until?.invoke() == true) return
-            Thread.sleep(10)
+            check(System.currentTimeMillis() < wallEnd) { "settle hung for ${HANG_GUARD_MS / 1000} s" }
+            looper.idleFor(Duration.ofMillis(STEP_MS))
         }
-        shadowOf(Looper.getMainLooper()).idle()
+        looper.idle()
     }
 
     private fun waitFor(
@@ -186,11 +195,10 @@ class ResumeOverlayTest {
             }
             nothingRan(s)
             session.confirm(false)
-            settle()
-            assertTrue(
+            waitFor("denied: no card left") {
                 session.tools.pendingRequests.value
-                    .isEmpty(),
-            )
+                    .isEmpty()
+            }
             waitFor("entry cleared") { pending.get() == null }
             nothingRan(s)
         } finally {
@@ -281,10 +289,27 @@ class ResumeOverlayTest {
         )
     }
 
+    @Test fun settleUsesVirtualTimeAndStaysUnderTheHintTimeout() {
+        assertEquals(Dispatchers.Main.immediate, session.io)
+        assertTrue(STEP_MS * MAX_STEPS < OverlayService.RESUME_HINT_MS)
+        val before = android.os.SystemClock.uptimeMillis()
+        val wallBefore = System.currentTimeMillis()
+        settle { false }
+        assertEquals(STEP_MS * MAX_STEPS, android.os.SystemClock.uptimeMillis() - before)
+        assertTrue("no wall-clock waiting", System.currentTimeMillis() - wallBefore < HANG_GUARD_MS)
+    }
+
     @Test fun packageAddedWhileOnTheHomeScreenShowsTheHint() {
         val s = startOverlay()
         remember()
         app.sendBroadcast(Intent(Intent.ACTION_PACKAGE_ADDED, android.net.Uri.parse("package:${app.packageName}")))
         waitFor("hint") { s.resumeHintForTest != null }
+    }
+
+    private companion object {
+        const val STEP_MS = 20L
+        const val MAX_STEPS = 500
+        const val SHORT_STEPS = 15
+        const val HANG_GUARD_MS = 30_000L
     }
 }

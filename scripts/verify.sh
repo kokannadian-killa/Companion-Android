@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # Local merge gate while GitHub Actions is unavailable.
-# Runs `./gradlew assembleDebug test lintDebug :app:lintPlayDebug spotlessCheck` with its own build dir and 2 workers
+# First the doc links gate (scripts/check-doc-links.sh --self-test, then the real check: relative links and #anchors in
+# docs/ and README.md). It runs before the lock and Gradle and fails fast: a broken doc link prints the summary and
+# exits 1 without building (skipped with --tests-only, like the other release gates).
+# Then it runs `./gradlew assembleDebug test lintDebug :app:lintPlayDebug spotlessCheck` with its own build dir and 2 workers
 # (--continue, so one failure doesn't hide the others), then the permissions gate (scripts/check-permissions.sh,
 # merged manifest vs docs/DATA_SAFETY.md), the public pages gate (scripts/check-site.sh, site/ vs docs), the bundled
 # notices gate (scripts/check-bundled-notices.sh, Play Billing build), the step refs gate (scripts/check-test-apk-refs.sh,
-# docs/code refs vs docs/TEST_APK.md steps), then prints a Markdown summary to paste into PRs.
+# docs/code refs and TEST_APK.md numbering, plus its --self-test), then prints a Markdown summary to paste into PRs.
 #
 # Usage: scripts/verify.sh [--out FILE] [--fast] [--tests-only] [--no-wait] [extra gradle args...]
 #   --fast             skip Android Lint (format check, build and unit tests still run)
@@ -35,6 +38,45 @@ while [[ $# -gt 0 ]]; do
     *) break ;;
   esac
 done
+
+SHA="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
+BRANCH="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknown)"
+DIRTY=""; [[ -n "$(git status --porcelain 2>/dev/null)" ]] && DIRTY=" (uncommitted changes)"
+
+# Doc links gate: every relative Markdown link and #anchor in docs/ and README.md must resolve. Runs before the lock
+# and Gradle (no build needed, takes seconds) and fails fast, so a broken link never waits for or costs a full build.
+if [[ $TESTS_ONLY -eq 1 ]]; then
+  DOCLINK_RC=0; DOCLINK_LINE="skipped (--tests-only)"
+else
+# The checker's own self-test first (temp fixtures with good and bad links, anchors and skipped code/comments).
+DOCLINK_SELF_OUT="$("$ROOT/scripts/check-doc-links.sh" --self-test 2>&1)"; DOCLINK_SELF_RC=$?
+DOCLINK_SELF_LINE="$(printf '%s\n' "$DOCLINK_SELF_OUT" | sed -n 's/^RESULT: //p' | tail -1)"
+[[ -z "$DOCLINK_SELF_LINE" ]] && DOCLINK_SELF_LINE="❌ self-test produced no result (exit $DOCLINK_SELF_RC)"
+DOCLINK_OUT="$("$ROOT/scripts/check-doc-links.sh" 2>&1)"; DOCLINK_RC=$?
+DOCLINK_LINE="$(printf '%s\n' "$DOCLINK_OUT" | sed -n 's/^RESULT: //p' | tail -1)"
+[[ -z "$DOCLINK_LINE" ]] && DOCLINK_LINE="❌ check-doc-links.sh produced no result (exit $DOCLINK_RC)"
+DOCLINK_LINE+="; $DOCLINK_SELF_LINE"
+if [[ $DOCLINK_SELF_RC -ne 0 ]]; then
+  DOCLINK_RC=1
+  DOCLINK_OUT+=$'\n\n'"$(printf '%s\n' "$DOCLINK_SELF_OUT" | grep -v '^ok  ')"
+fi
+if [[ $DOCLINK_RC -ne 0 ]]; then
+  SUMMARY="$(cat <<MD
+### verify.sh: ❌ FAIL (doc links; Gradle not run)
+
+| | |
+|---|---|
+| Commit | \`$SHA\` on \`$BRANCH\`$DIRTY |
+| Gradle | not run: the doc links gate failed first (fix the links, then rerun) |
+| Doc links | $DOCLINK_LINE |
+MD
+)"
+  SUMMARY+=$'\n\n<details><summary>Doc links (scripts/check-doc-links.sh)</summary>\n\n```\n'"$(printf '%s\n' "$DOCLINK_OUT" | head -60)"$'\n```\n</details>'
+  echo "$SUMMARY"
+  [[ -n "$OUT" ]] && echo "$SUMMARY" > "$OUT"
+  exit 1
+fi
+fi
 
 # ---- Machine-wide lock (shared by every worktree: an absolute path, never relative to the repo) ----
 LOCK_FILE="/workspace/companion/.verify.lock"
@@ -92,9 +134,6 @@ trap cleanup EXIT
 trap 'echo "verify.sh: interrupted" >&2; cleanup; exit 130' INT
 trap 'echo "verify.sh: terminated" >&2; cleanup; exit 143' TERM
 
-SHA="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
-BRANCH="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknown)"
-DIRTY=""; [[ -n "$(git status --porcelain 2>/dev/null)" ]] && DIRTY=" (uncommitted changes)"
 START=$(date +%s)
 
 # Only clear old test results, so stale XML can't hide a failure.
@@ -183,6 +222,15 @@ NOTICE_LINE="$(printf '%s\n' "$NOTICE_OUT" | sed -n 's/^RESULT: //p' | tail -1)"
 STEPREF_OUT="$("$ROOT/scripts/check-test-apk-refs.sh" 2>&1 9>&-)"; STEPREF_RC=$?
 STEPREF_LINE="$(printf '%s\n' "$STEPREF_OUT" | sed -n 's/^RESULT: //p' | tail -1)"
 [[ -z "$STEPREF_LINE" ]] && STEPREF_LINE="❌ check-test-apk-refs.sh produced no result (exit $STEPREF_RC)"
+# The checker's own self-test (injected duplicate/missing steps, S-IDs and Parts, split-line and in-list bad refs).
+STEPREF_SELF_OUT="$("$ROOT/scripts/check-test-apk-refs.sh" --self-test 2>&1 9>&-)"; STEPREF_SELF_RC=$?
+STEPREF_SELF_LINE="$(printf '%s\n' "$STEPREF_SELF_OUT" | sed -n 's/^RESULT: //p' | tail -1)"
+[[ -z "$STEPREF_SELF_LINE" ]] && STEPREF_SELF_LINE="❌ self-test produced no result (exit $STEPREF_SELF_RC)"
+STEPREF_LINE+="; $STEPREF_SELF_LINE"
+if [[ $STEPREF_SELF_RC -ne 0 ]]; then
+  STEPREF_RC=1
+  STEPREF_OUT+=$'\n\n'"$(printf '%s\n' "$STEPREF_SELF_OUT" | grep -v '^ok  ')"
+fi
 fi
 
 # Format (Spotless/ktlint).
@@ -197,7 +245,7 @@ else
   FMT_LINE="⚠️ not run (see log)"
 fi
 
-if [[ $RC -eq 0 && $FAILED -eq 0 && $PERM_RC -eq 0 && $SITE_RC -eq 0 && $NOTICE_RC -eq 0 && $STEPREF_RC -eq 0 ]]; then RESULT="✅ PASS"; else RESULT="❌ FAIL"; fi
+if [[ $RC -eq 0 && $FAILED -eq 0 && $PERM_RC -eq 0 && $SITE_RC -eq 0 && $NOTICE_RC -eq 0 && $STEPREF_RC -eq 0 && $DOCLINK_RC -eq 0 ]]; then RESULT="✅ PASS"; else RESULT="❌ FAIL"; fi
 
 SUMMARY="$(cat <<MD
 ### verify.sh: $RESULT
@@ -212,6 +260,7 @@ SUMMARY="$(cat <<MD
 | Public pages | $SITE_LINE |
 | Bundled notices | $NOTICE_LINE |
 | Step refs | $STEPREF_LINE |
+| Doc links | $DOCLINK_LINE |
 | Format | $FMT_LINE |
 | Debug APK | $APK_LINE |
 MD

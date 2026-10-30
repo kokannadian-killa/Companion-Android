@@ -28,6 +28,15 @@ jobs:
       - name: TEST_APK step references exist (docs + code comments vs docs/TEST_APK.md)
         run: scripts/check-test-apk-refs.sh
 
+      - name: TEST_APK step checker self-test (injected numbering and ref defects must fail)
+        run: scripts/check-test-apk-refs.sh --self-test
+
+      - name: Doc link checker self-test (bad links and anchors in temp fixtures must fail)
+        run: scripts/check-doc-links.sh --self-test
+
+      - name: Doc links resolve (relative links and #anchors in docs/ and README.md)
+        run: scripts/check-doc-links.sh
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
