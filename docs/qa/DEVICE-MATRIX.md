@@ -275,13 +275,14 @@ result, and write PASS, FAIL or blocked, with a note. The extra captures are lis
 | Order | Step | What it checks | Extra capture |
 |---|---|---|---|
 | 1 | S1 | Install; the Companion icon appears | `adb install` output, `dumpsys package` version lines |
-| 2 | S2 | Onboarding (18+, intro pages, notifications and Alarms & reminders allowed), lands in the chat | `appops` after S2; `POST_NOTIFICATIONS` line; start the app-only log |
+| 2 | S2 | Onboarding (18+, intro pages, notifications and Alarms & reminders allowed), lands in the chat | `appops` after S2; `POST_NOTIFICATIONS` line; start the app-only log; screenshot of the chat banner (it shows which build this is, TEST_APK step 9) |
+| 2a | 10b–10g | **On-device model build only** (skip for the placeholder build): the getting-ready card, the download on Wi-Fi, loading, the first reply and how long it took | `adb shell cat /proc/meminfo` (first 3 lines) before the download; `adb shell df -h /data`; app log window during loading; `adb shell dumpsys meminfo $PKG` (TOTAL line) after the first reply |
 | 3 | S3 | A note through the Allow card, then listed once | app log window |
 | 4 | S4 | A 2-minute reminder arrives with the phone locked | `alarm` right after Allow (expect the primary and the backup alarm); `deviceidle` when it fires; app log window (`CompanionReminders`) |
 | 5 | S5 | An alarm in the Clock app rings on time | screenshot of the Clock app; full log window |
-| 6 | S6 | The calendar opens with the event filled in, saved only after Save ([K18](KNOWN-ISSUES.md#k18)) | screenshots before and after Save |
+| 6 | S6 | The calendar opens with the event filled in, saved only after Save; her reply says it's ready for you to save (K18 fixed by #126) | screenshots before and after Save, and of her reply |
 | 7 | S7 | Maya on the home screen; a tap opens the chat or the **Tap to open** notification | `appops` (SYSTEM_ALERT_WINDOW); full log window (`ActivityTaskManager`) |
-| 8 | S8 | Push-to-talk: hold to talk, her reply, then the screen closes | `appops` (RECORD_AUDIO); full log window |
+| 8 | S8 | Push-to-talk: hold to talk, her reply (placeholder or model, per the build), then the screen closes | `appops` (RECORD_AUDIO); full log window |
 | 9 | S9 | The open-source licences list, and each row opens | screenshot |
 | 10 | 79 | After installing Spotify, **Not now** on the "is installed now" card clears the offer (repeats steps 75–78 first; needs a Play Store account) | screenshots of the card and of the chat after coming back; app log window |
 | 11 | 120 | Kristin Piper voice fully downloaded and picked; the preview and replies use it | screenshot showing **Installed**; app log window (`PiperTtsEngine` should be silent) |
@@ -298,12 +299,14 @@ Matrix row: D6 (adb)   Phone: <model — Ko to confirm>   Android: <Android vers
 ABI: <ro.product.cpu.abi>   Build fingerprint: <ro.build.fingerprint>
 APK: companion-0.0.1-<sha>-debug.apk   SHA-256: <full sha256 from the .sha256 file>   Commit: <full commit from the release notes>
 Fresh install: yes / no (not a fresh install)   Date: <YYYY-MM-DD>   Tester: Ko
+Build: placeholder / on-device model (from the chat banner)   RAM: <MemTotal from /proc/meminfo>
 ```
 
 | Step | Result (PASS / FAIL / blocked) | Evidence file(s) | Notes |
 |---|---|---|---|
 | S1 | | | |
 | S2 | | | |
+| 10b–10g (model build only; first reply after __ s) | | | |
 | S3 | | | |
 | S4 | | | |
 | S5 | | | |
@@ -333,7 +336,7 @@ line in [How to record results](#how-to-record-results) and passes each FAIL to 
 | Battery set to Unrestricted | D2 and D4, second pass |
 | ≥1 Samsung (One UI) | D2 (One UI 2.x), D4 (One UI 6.x); D5 if a One UI 7 phone is used |
 | ≥1 Pixel | D6; D3 or D5 if a Pixel is used |
-| Low-RAM (~3–4 GB) | D2. D1 is usually low-RAM too, being old. Write the RAM in the results header. |
+| Low-RAM (~3–4 GB) | D2. D1 is usually low-RAM too, being old. Write the RAM in the results header. On an on-device model build, these rows show whether the 1.1 GB model loads and how slow replies are (TEST_APK 10f–10g); the app has no RAM check of its own. |
 | Full run, Parts 1–13 | D4 (Samsung, 14) and D6 (Pixel, 16) |
 | Smoke S1–S9 | Every row |
 

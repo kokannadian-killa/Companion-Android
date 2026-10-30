@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -64,6 +65,7 @@ class ChatViewModel(
         viewModelScope.launch {
             val controller = VoiceFactory.create(app, viewModelScope)
             controller.bindSettings(app.voiceSettingsRepository().settings) // speak replies, rate, voice, online opt-in
+            controller.bindVoiceHint(session.active.map { it.profile.voiceHint }) // companion's pitch/rate/voice style
             _voice.value = ChatVoice(controller, ChatVoiceBridge(controller, state, ::submitSpoken, viewModelScope))
         }
     }
