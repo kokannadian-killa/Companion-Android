@@ -62,7 +62,7 @@ You can change any of these later in Android **Settings › Apps › {{app_name}
      voice/src/main/AndroidManifest.xml (RECORD_AUDIO); chat/src/main/AndroidManifest.xml (INTERNET, "needed ONLY by
      ModelDownloader"; the Piper voice downloads also use it, docs/PRIVACY.md Part B §2 and §5).
      Internet: the chat model download (release builds, only after the user taps Download; docs/DATA_SAFETY.md §5,
-     re-checked at a760f76) and voices. The INTERNET comment's "when it's wired up" is out of date since #126. Billing, links and online recognition aren't the app's own connections: docs/LISTING.md §2 "Every network use".
+     re-checked at a760f76) and voices. The INTERNET comment was updated at bca7e89 to say so. Billing, links and online recognition aren't the app's own connections: docs/LISTING.md §2 "Every network use".
      Notification/exact-alarm copy: app/.../permissions/PermissionCopy.kt; ask-once on first reminder:
      actions/.../tools/SetReminderTool.kt:182. Mic: ChatScreen.kt MicButton (NEEDS_PERMISSION -> permission request,
      granting starts listening), VoiceController.kt:186-197, PushToTalkSession/PushToTalkActivity,
