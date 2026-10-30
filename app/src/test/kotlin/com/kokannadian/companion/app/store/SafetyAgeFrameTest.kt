@@ -35,7 +35,8 @@ import kotlin.math.abs
 
 /**
  * The frame-08 retake hook (SafetyAgeFrame) on the real Settings › Safety & reports page at the capture size: the
- * page is scrolled to the bottom, and the crop (Age heading to the bottom of the window) holds the Age rule, the
+ * page is scrolled so the Age heading is at the top of the viewport, and the crop (Age heading to the bottom of the
+ * window) holds the Age rule, the
  * referral-count text and the reports part. It must not hold "designed to refuse" (Detection) or any crisis-line number
  * (Crisis resources), both of which are above Age.
  */
@@ -57,7 +58,7 @@ class SafetyAgeFrameTest {
         scope.cancel()
     }
 
-    @Test fun scrolledToTheBottomTheCropStartsAtAgeWithNoRefuseOrNumbers() {
+    @Test fun scrolledToAgeTheCropStartsAtTheTopWithNoRefuseOrNumbers() {
         val reports = ReportsRepository(ReportStore(tmp.newFolder()), "0.0.1", scope)
         val a = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
         a.setContent {
@@ -69,12 +70,12 @@ class SafetyAgeFrameTest {
         compose.onNodeWithText("Safety & reports").performScrollTo().performClick()
         compose.waitForIdle()
 
-        SafetyAgeFrame.scrollToBottom(compose)
+        SafetyAgeFrame.scrollAgeToTop(compose)
         val r = SafetyAgeFrame.crop(compose)
         val pageTop = SafetyAgeFrame.pageTop(compose)
         val range = compose.safetyScroller().fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
-        assertTrue("scroll ${range.value()}/${range.maxValue()}", abs(range.value() - range.maxValue()) <= 1f)
-        assertTrue("Age heading on screen: Age at ${r.top}, page top $pageTop", r.top >= pageTop - 2f)
+        assertTrue("scrolled down: ${range.value()}/${range.maxValue()}", range.value() > 0f)
+        assertTrue("Age heading at the top of the viewport: Age at ${r.top}, page top $pageTop", abs(r.top - pageTop) <= 2f)
         assertTrue("crop has height: $r", r.height > 100f)
 
         val texts = SafetyAgeFrame.textsIn(r, compose.onRoot(useUnmergedTree = true).fetchSemanticsNode())
