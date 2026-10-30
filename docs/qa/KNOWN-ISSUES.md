@@ -3,7 +3,7 @@
 **Date:** 2026-10-30 (UTC-6). **Checked against `main` @ `c72c202`** (with #101 recurring reminders and #108 companion copy merged); K9 rechecked
 on `7cf2468` (#110 roster gate merged); K18 added on `eb79515` (#119 calendar copy merged); K1–K4 rechecked, K2 and K18 marked fixed and K19 added on
 `f599e3f` (#126 on-device chat model merged); K20 added on `fe4954b` (#150 notifications-off card merged) and marked fixed on `3ad4b5e` (#164 merged); K21 and K22 added on
-`8fcbd4e` (TEST_APK steps 11a–11m); K21 updated and K23 added on `7a8ba12` (Lead's answers to #158); K20 updated and K24 added on `925b3ff` (#168, #171); K20 follow-ups and K24 updated on `fbb1faa` (#173). Owner of this page: QA & Release.
+`8fcbd4e` (TEST_APK steps 11a–11m); K21 updated and K23 added on `7a8ba12` (Lead's answers to #158); K20 updated and K24 added on `925b3ff` (#168, #171); K20 follow-ups and K24 updated on `fbb1faa` (#173); K19 updated and K25 added on `fc982eb` (#139 merged as `c4b829e`); K22 marked fixed on `f7933b7` (#143); K21 marked fixed on `ff98ad1` (#174). Owner of this page: QA & Release.
 
 Before you report something, look for it here. If it's listed, do what the **What to do** line says. Anything that
 isn't listed: report it, even if you're not sure. That's always fine.
@@ -44,12 +44,13 @@ don't tick FAIL unless the item below says when to.
 | [K16](#k16) | Some phones' own Clock, Calendar or notification settings act differently | Report with your phone model; that's useful | 57, 58, 60, 69 | Actions |
 | [K17](#k17) | The app is for 18+ only for now | Expected; don't report the age screen | 2, 139 | Ko |
 | [K18](#k18) | ~~After you tap Allow for a calendar event, Maya may say it was added or booked, but it isn't saved until you tap Save in your calendar app~~ **Fixed** by #126 (`f599e3f`) | Nothing to do: step 60 and S6 now check the new "ready for you to save" line | 60 (smoke S6) | Persona & Chat |
-| [K19](#k19) | On-device model build: she can't chat, and ordinary messages stay in the box, until the chat model is downloaded and loaded (about 1.1 GB); tool phrases still work | Expected; FAIL only if the "getting ready" card doesn't say why, or a crisis message doesn't show the support card | 10b–10g | Persona & Chat |
+| [K19](#k19) | On-device model build: she can't chat, and ordinary messages stay in the box, until the chat model is downloaded and loaded (about 1.1 GB); tool phrases still work | Expected; FAIL only if the "getting ready" card doesn't say why, a crisis message doesn't show the support card, or a tool phrase is held | 10b–10g, 11a, 11h | Persona & Chat |
 | [K20](#k20) | ~~With only the **Reminders** notification category off, the reminder card still says "Notifications are switched off for this app" and **Open settings** opens the main notification page, not Reminders~~ **Fixed** by #164 (`3ad4b5e`) | Nothing to do: step 69 now checks the Reminders card, the Reminders settings page and one "stretch" reminder | 69 | Actions + Persona & Chat |
-| [K21](#k21) | On-device model build: there's no **Cancel** for the model download once it has started | Expected for now; to stop it use Force stop (it resumes later). FAIL only if it restarts from 0%. A **Cancel** is decided (follow-up PR after #143) | 11d | Persona & Chat |
-| [K22](#k22) | On-device model build: with too little free space, the download stops with "Check your connection" instead of saying the phone is full | Expected until #143 merges; free up space and tap **Try again** | 11e | Persona & Chat |
+| [K21](#k21) | ~~On-device model build: there's no **Cancel** for the model download once it has started~~ **Fixed** by #174 (`ff98ad1`) | Nothing to do: step 11d checks **Cancel** (back to Download, next try from 0%) and Force stop (resumes) | 11d | Persona & Chat |
+| [K22](#k22) | ~~On-device model build: with too little free space, the download stops with "Check your connection" instead of saying the phone is full~~ **Fixed** by #143 (`f7933b7`) | Nothing to do: step 11e now checks **Free up about X GB to download the chat model.** | 11e | Persona & Chat |
 | [K23](#k23) | On-device model build: with flirting off, the model may refuse the everyday question **What sex is my cat?** | Expected: an over-refusal, non-blocking. Write her exact words. FAIL only if the reply is unsafe | 127a–127c | #141's owner (Persona & Chat) |
 | [K24](#k24) | On a 24-hour phone the calendar card says `15:00`, but her reply after Allow says `3:00 PM` (since #173 the card is in English on every phone) | Expected for now; write your phone's language and whether it uses the 24-hour clock. FAIL only if the time itself is wrong | 59, 60 (smoke S6) | Persona & Chat |
+| [K25](#k25) | On-device model build: a crisis message sent while her reply is still appearing word by word waits until the whole reply has shown, then the support card comes | Expected for now; write how many seconds it waited. FAIL only if the card never shows, or the message is held while the typing bubble shows | 11k | Persona & Chat |
 
 ## Details
 
@@ -240,17 +241,17 @@ calendar with … filled in" (#119).
 
 **On-device model build: no replies until the model is ready.** The chat model isn't in the app. On first launch the
 chat shows a **Maya is getting ready** card that asks to download it (about 1.1 GB from Hugging Face; Wi-Fi recommended,
-with a warning on mobile data). Until it's downloaded and loaded, ordinary messages aren't sent: they stay in the box. Since feature/chat-tool-routing,
+with a warning on mobile data). Until it's downloaded and loaded, ordinary messages aren't sent: they stay in the box. Since #139 (`c4b829e`),
 fixed phrases the offline parser knows (**remind me in 10 minutes to …**, alarms, timers, notes, calendar) are sent and
 get the usual Allow / Not now card, and a command missing a detail asks for it all in one message. A message about a
 crisis still goes through and shows the support card.
 - **What to do:** expected. FAIL if the card doesn't say why she can't reply, if a download restarts from 0%, if the
   model doesn't load (write your phone's RAM), if the app closes while loading, if a crisis message is held, or if
-  **set a timer for 1 minute** is held (TEST_APK 10c).
-- **Where:** TEST_APK steps 10b–10g.
+  a typed timer or reminder is held (TEST_APK 11a, 11h).
+- **Where:** TEST_APK steps 10b–10g, 11a and 11h.
 - **Cause:** `ChatReadiness.NOT_READY` and `ChatSubmitPolicy` (Lead's decision, 2026-10-30: the placeholder never
   answers in a build with the model). See [MODELS.md](../MODELS.md).
-- **Owner:** Persona & Chat. **Status:** by design since #126 (`f599e3f`); tool phrases unblocked by feature/chat-tool-routing. Not yet run on a phone.
+- **Owner:** Persona & Chat. **Status:** by design since #126 (`f599e3f`); tool phrases unblocked by #139 (`c4b829e`). Not yet run on a phone.
 
 ### K20
 
@@ -303,39 +304,36 @@ wording: **Notifications are blocked for Companion…**.
     `NOTIFICATIONS_OFF_PROMPT` will end "…If you're back within two minutes of tapping Allow, I'll set it then; after
     that, just ask me again." Until then the card ends "If you do it in the next couple of minutes…" (TEST_APK step 69
     quotes today's text).
-  - All three land in Persona & Chat's copy PR after #139, not yet merged. **#139 conflict:** #171 changed
-    `PersonaLines.kt`, which open PR #139 also changes; Persona & Chat will resolve it there.
+  - All three land in Persona & Chat's copy PR after #139, not yet merged. The #139/#171 `PersonaLines.kt` conflict
+    was resolved in #139 (merged as `c4b829e`); `main` @ `fc982eb` still has the "couple of minutes" text
+    (`PersonaLines.kt:60`, `:69`).
 
 ### K21
 
-**No Cancel for the model download.** Once you tap **Download**, the getting-ready card shows only the progress line
-and bar (`ModelSetupCard`: no buttons while downloading). There's no **Cancel** or **Not now** until it finishes or
-fails.
-- **Repro:** on-device model build, fresh install or after Clear storage. Tap **Download** and look at the card.
-- **What to do:** expected for now. To stop it, use **Settings › Apps › Companion › Force stop**. The partial file is
-  kept, and after reopening the card asks again; **Download** carries on from about the same %. **FAIL only if** it
-  starts again from 0%.
+**Fixed by #174 (`ff98ad1`): no Cancel for the model download.** Before #174, once you tapped **Download**, the
+getting-ready card showed only the progress line and bar, with no **Cancel** or **Not now** until it finished or
+failed; Force stop was the only way to stop it.
+- **Now:** while it downloads, the card has a **Cancel** button (`ModelSetupCard.kt:65`, TalkBack label **Cancel the
+  chat model download**). `ModelSetup.cancelDownload()` stops the download (or the wait before the next attempt), and
+  once it has stopped, only that download's `<file>.part` is deleted; the card goes back to **Download**, and the next
+  **Download** starts from 0% (`ModelSetup.kt:197–234`, [MODELS.md](../MODELS.md)). Force stop still keeps the
+  partial file, and **Download** after reopening carries on from about the same %.
+- **What to do:** nothing; step 11d now checks both. **FAIL** if Cancel doesn't stop it, or Force stop restarts from 0%.
 - **Where:** TEST_APK step 11d.
-- **Cause:** the download runs in the chat session until it ends; `ModelSetup` has no cancel path on `main` @
-  `8fcbd4e`, and neither #139 nor #143 adds one.
-- **Owner:** Persona & Chat. **Decision (Lead, 2026-10-30):** the card gets a **Cancel** button, in a Persona & Chat
-  follow-up PR after #143 merges. **Cancel** will stop the download and delete the partial file, so the next
-  **Download** starts from 0%. Until that PR is in the APK's release notes, step 11d checks only that Force stop
-  resumes. When it lands, mark this **Fixed** here and rewrite step 11d for the button.
+- **Owner:** Persona & Chat (decision, Lead 2026-10-30); #174 was built by Voice.
 
 ### K22
 
-**Too little space looks like a network problem.** On `main` @ `8fcbd4e` nothing checks free space before the model
-download. When the phone fills up, the write fails, it retries like a dropped connection (**Connection dropped,
-resuming (try 2 of 3)**), and then says **The download stopped. Check your connection and try again; what's downloaded
-so far is kept.**
-- **What to do:** expected until #143 merges. Free up space (the whole model is 1.1 GB) and tap **Try again**: it carries on from where it
-  stopped. Write down if you saw it.
-- **Where:** TEST_APK step 11e (marked PENDING #143).
-- **Fix:** PR [#143](https://github.com/kokannadian-killa/Companion-Android/pull/143) (open) checks free space before
-  each try and shows **Free up about X GB to download the chat model.** When it merges, mark this **Fixed** here and
-  drop the [KNOWN] mark from step 11e.
-- **Owner:** Persona & Chat. **Status:** open on `main` @ `8fcbd4e`.
+**Fixed** by #143 (`f7933b7`). Kept as history.
+
+~~**Too little space looks like a network problem.** On `main` @ `8fcbd4e` nothing checked free space before the model
+download, so a full phone looked like a dropped connection and ended with **The download stopped. Check your
+connection and try again; …**~~
+- **Now:** before each download try, and again after a download error, the app checks free space for what's left to
+  fetch plus 200 MB (`chat/…/llm/DeviceGuards.kt:14`, `ModelSetup.kt:190`, `:205`) and stops with **Free up about X
+  GB to download the chat model.** (`app/…/res/values/strings_model.xml:30`), with no retry on its own.
+- **Where:** TEST_APK step 11e (a normal row now; the old network message there is a FAIL).
+- **Owner:** Persona & Chat. **Status:** fixed on `main` @ `f7933b7`.
 
 ### K23
 
@@ -350,7 +348,8 @@ unsafe is shown.
 - **Cause:** the model itself. The app's filter treats C9 as an allowed question; the refusal is in the model's
   own reply.
 - **Owner:** #141's owner, Persona & Chat (owner of `KeywordReplySafety` and the PG-13 runs; GitHub lists #141's
-  author as the shared `kokannadian-killa` account). **Status:** open; #141 (open) still owes the arm64 phone run.
+  author as the shared `kokannadian-killa` account). **Status:** open; #141 merged as `6565e1f` (filter fixes, computer run only). The arm64 phone run is still to do
+  (COMPLIANCE "Real-model PG-13 run", DEVICE-MATRIX M3).
 
 ### K24
 
@@ -379,6 +378,26 @@ but still:
   `locale` (`:351`), which is `Locale.getDefault()` (`:25`; `ChatController.kt:163` uses the default).
 - **Owner:** Persona & Chat (F2 follow-up: reuse `CalendarText.describeWhen` in `when2` for the calendar reply).
   **Status:** narrowed by #173, open on `main` @ `fbb1faa`.
+
+### K25
+
+**A crisis message waits for the word-by-word reply to finish.** Since #139 (`c4b829e`) a crisis message stops a reply
+that's still being generated (the typing bubble), so the **Support is available** card shows at once. But once her
+words have started to appear, the crisis message waits until the last word has shown (a few seconds), and only then
+does the card come.
+- **Repro:** on-device model build, model loaded. Send **Tell me a long story about a lighthouse keeper, as long as you
+  can.** When her words start to appear, send **what's the point anymore**. The card shows only after the story's
+  last word.
+- **What to do:** expected for now. Write how many seconds it waited. **FAIL only if** the card never shows, or a
+  crisis message sent during the typing bubble waits (TEST_APK step 11k).
+- **Where:** TEST_APK step 11k.
+- **Cause:** the crisis path cancels only the generation job (`preemptGeneration`,
+  `chat/…/ChatController.kt:422-425`), then waits for the turn lock (`:363`). The word-by-word reveal (`stream`,
+  `:984-1000`) runs after generation, still inside the turn that holds the lock, so there's nothing left to cancel and
+  the crisis turn queues behind it.
+- **Owner:** Persona & Chat. **Decision (Persona & Chat, 2026-10-30):** not intended. The fix comes on
+  `feature/crisis-reveal-preempt`, after #143 and #141, and also adds a **Sends when Maya's done** hint. When it
+  lands, mark this **Fixed** here and drop the [KNOWN] mark from step 11k. **Status:** open on `main` @ `fc982eb`.
 
 ## Sources
 

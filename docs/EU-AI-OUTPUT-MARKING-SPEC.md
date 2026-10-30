@@ -124,7 +124,7 @@ My suggestion, not legal advice. Order matters: cheap fixes first, the costly wa
 |---|---|---|
 | Persona | C1; French banner; keep R1–R4; detection note; STORE R18/OPEN-5 update | `chat/.../report/ReportEmail.kt:41`, `app/.../report/ReportSender.kt:95-96`, `chat/.../compliance/ComplianceCopy.kt:26-29`, [STORE.md](STORE.md) |
 | Voice | D1 guard; D2 spoken line; later D3 or D4 if chosen | `voice/.../android/PiperTtsEngine.kt`, `voice/.../VoiceController.kt:215`, `app/.../chat/ChatVoiceBridge.kt:103` |
-| Actions | E1 origin flag and label for tool-written reminders and notes | `actions/.../reminders/AndroidReminderNotifier.kt:93`, `app/.../lists/RemindersNotesScreen.kt`, tool handlers for `set_reminder` and `create_note` |
+| Actions | E1 origin flag and label for tool-written reminders and notes; French strings for the label from [fr/AI-BANNER-DRAFT §3.3](fr/AI-BANNER-DRAFT.md#33-planned-strings-not-on-main) (NEEDS NATIVE REVIEW) | `actions/.../reminders/AndroidReminderNotifier.kt:93`, `app/.../lists/RemindersNotesScreen.kt`, tool handlers for `set_reminder` and `create_note` |
 | Persona (engine) | A2 or A3 once decided | `chat/.../llm/LlmEngine.kt:50`, `chat/.../llm/LocalLlmBackend.kt:16`, native sampler |
 | QA tests | Report email starts the reply with `AI-generated: `; share fallback marked; no audio file writes under `voice/`; French banner present; spoken disclosure fires once per session; origin flag set by tool calls; keep `StoreComplianceTest.kt:467` | `chat/src/test/...`, `app/src/test/...`, `voice/src/test/...` |
 
@@ -139,6 +139,8 @@ These are also listed in [COUNTRY-LAUNCH-BRIEF §5](COUNTRY-LAUNCH-BRIEF.md#5-qu
 5. **Q5, the prefix:** does the "AI-generated: " text prefix on copied or shared text count as machine-readable marking, or only as a label?
 6. **Q6, tool outputs:** do model-written reminder and note text count as marked-content outputs (guidelines (63)), or as short sequences or unaltered user input?
 7. **Q7, disclosure rhythm:** are the session-start banner, the 2 h 45 min reminder and the persistent label enough for an AI companion under guidelines (40), and is a spoken line needed for voice use?
+
+Language questions from the French banner draft ([fr/AI-BANNER-DRAFT §6](fr/AI-BANNER-DRAFT.md#6-open-questions)) are in [COUNTRY-LAUNCH-BRIEF §5](COUNTRY-LAUNCH-BRIEF.md#5-questions-for-the-lawyer), not repeated here: Q12 (does an English-only banner and prefix meet 50(5) for French-speaking users), Q13 (Quebec's Charter of the French language and France's loi n° 94-665) and Q14 (an English spoken disclosure for French users).
 
 ## 9. What this pass could not verify
 

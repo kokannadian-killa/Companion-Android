@@ -69,16 +69,33 @@ Notes:
 
 ### 3.3 Planned strings (not on `main`)
 
-**[PLANNED]**: these surfaces don't exist on `main` yet; the English is the spec's example or a placeholder written here, so it is a draft too.
+**[PLANNED]**: these surfaces don't exist on `main` yet. The D2 English is the spec's example, so it is a draft too. The E1 English is Persona's final copy (2026-10-30), which replaces the placeholder this page had in #192. `{name}` is the companion's display name and is never translated; in `strings.xml` it would be `%1$s`.
 
 | Planned item (spec) | EN | French draft |
 |---|---|---|
 | D2 spoken disclosure (spec §4, "for example") | "Just so you know, this is an AI voice." (spec §4 D2 example) | **Rec. A:** Petite précision : cette voix est générée par une IA. B: Pour info, c'est une voix d'IA. **NEEDS NATIVE REVIEW — not final.** |
-| E1 origin label on tool-written reminders and notes (spec §4: a small "written by" label) | Placeholder, not in the spec: "Written by %1$s (AI)" | **Rec. A:** Texte de %1$s (IA). B: Écrit par %1$s (IA) for a reminder (« rappel »), Écrite par %1$s (IA) for a note. **NEEDS NATIVE REVIEW — not final.** |
+| E1 label, visible (Persona's final EN, 2026-10-30) | "Written by {name} (AI)" (22 chars; 16 without `{name}`) | **Rec. A:** Texte de {name} (IA) (20; 14). B: Par {name} (IA) (15; 9). **NEEDS NATIVE REVIEW — not final.** |
+| E1 label, screen-reader text (Persona, 2026-10-30) | "Written by {name}, your AI companion" (36; 30) | **Rec.:** Texte de {name}, ton compagnon IA (33; 27). **NEEDS NATIVE REVIEW — not final.** |
+| E1 notification subText (Persona, 2026-10-30) | "{name} · AI companion" (21; 15) | **Rec. A:** {name} · compagnon IA (21; 15, same length). B: {name} · IA (11; 5) if a phone cuts A. **NEEDS NATIVE REVIEW — not final.** |
+| E1 label fallback, empty name (Persona, 2026-10-30) | "Written by your AI companion" (28) | **Rec.:** Texte de ton compagnon IA (25). **NEEDS NATIVE REVIEW — not final.** |
+| E1 subText fallback, empty name (Persona, 2026-10-30) | "AI companion" (12) | **Rec.:** Compagnon IA (12, same length). **NEEDS NATIVE REVIEW — not final.** |
 | `AI_GENERATED_PREFIX` on copy, share and report (B1/C1) | `chat/compliance/ComplianceCopy.kt:105`: "AI-generated: " | **Rec. A: keep "AI-generated: " in English on every device.** B: Généré par IA : (with U+00A0 before « : »). **NEEDS NATIVE REVIEW — not final.** |
 
 - D2: A is a full sentence, which is easier to hear; B is shorter. A.
-- E1: A doesn't agree with anything, so one string works for reminders and notes; B needs two strings. A.
+- E1 counts: characters as written, then without `{name}` (the part that changes with the language). Counted with Python `len()`. **No French string is longer than its English**; the subText and its fallback are the same length. The subText is the one a small screen cuts, which is why B is there.
+- E1 agreement: « Écrit par {name} (IA) » would need « Écrite » for a note (« une note », feminine) and « Écrit » for a reminder (« un rappel »), so two strings, and it's 21–22 characters. « Texte de » agrees with nothing, so one string covers both, and it's shorter. Nothing agrees with the companion's name, and there's no pronoun. « ton compagnon IA » uses « compagnon » as a noun for any companion (as in R1; see reviewer question 3 below).
+- **E1 « compagnon » vs « compagne » (Persona's question, 2026-10-30; for the native reviewer, §6 item 3):** « ton compagnon IA » is masculine. Maya and the adult woman (`adult_woman`, default name Juno) are women; the roster also has two men, `young_man` and `adult_man` (`docs/PERSONAS.md:8-11`). Should the companion lines follow the companion's gender (« ta compagne IA ») or stay with the generic « compagnon »? The two forms side by side (characters as written; without `{name}`):
+
+  | String | Generic (today's draft) | Following the companion's gender |
+  |---|---|---|
+  | Screen-reader text | Texte de {name}, ton compagnon IA (33; 27) | Texte de {name}, ta compagne IA (31; 25) |
+  | Notification subText | {name} · compagnon IA (21; 15) | {name} · compagne IA (20; 14) |
+
+  - **Length:** « compagne » is one character shorter than « compagnon » and « ta » is one shorter than « ton », so the feminine form is **shorter, not longer** (by 2 and 1 characters). Length isn't the cost.
+  - **The cost is the strings:** a per-companion string, or a masculine and a feminine variant chosen from the companion's profile. Today only Maya is selectable (`core/src/main/kotlin/com/kokannadian/companion/core/companion/CompanionRoster.kt:7`, `:69`), so only the feminine form would show until more companions ship.
+  - **Not affected:** the « Texte de {name} (IA) » label (it agrees with nothing). The two empty-name fallbacks (« Texte de ton compagnon IA », « Compagnon IA ») stay generic, because with no name there is no companion to follow. The R1 label « Compagnon IA » (§3.2) is the same choice; see §6 item 3.
+  - For the reviewer: does « ta compagne » read as "your partner" (a romantic sense) in Quebec or France in a way « ton compagnon IA » doesn't? The listing avoids romantic framing (`docs/LISTING.md:189`, §1.6), so this matters as much as the gender. This is a question, not a finding.
+- **Actions' ai-written-label PR (reminder and note label, E1) needs these French strings.** Take them from this table once the native reviewer approves them. What a French phone shows before then is Actions' and Lead's call. Spec §7 Actions row points here.
 - The prefix: the spec makes the literal string the detection rule: "the detection rule is the literal string `AI-generated: ` at the start of the text (`ComplianceCopy.kt:105`)" (spec §5), and `markAiGenerated` only knows the English prefix (`ComplianceCopy.kt:107`). A French prefix would mean two detection strings and a code change. So A, until the lawyer answers Q5 and the questions below.
 
 ## 4. Where the banner and labels show
@@ -112,12 +129,13 @@ For the native reviewer:
 1. « tu » or « vous » for system UI (banner, labels)? The drafts use « tu » to match the crisis card and the placeholder; system text could take « vous » even if the companion says « tu ».
 2. Banner: A or B, and does « générées par un logiciel sur ton téléphone » read naturally?
 3. R1 label: « Compagnon IA » (masculine noun, any companion) or the neutral « IA · pas un être humain »? Does « Compagnon IA » read as a gender for a companion with a woman's name?
+   - E1 too (Persona, 2026-10-30): should « ton compagnon IA » in the E1 screen-reader text and subText follow the companion's gender (« ta compagne IA » for Maya and the adult woman), or stay generic? The feminine form is shorter, not longer; it needs a per-companion or masculine/feminine string. The « Texte de {name} (IA) » label and the empty-name fallbacks are unaffected. Details, counts and the « partner » question: §3.3, E1 « compagnon » vs « compagne ».
 4. « une IA, pas une personne » vs « pas un être humain »: the English uses both "person" and "human"; keep both or pick one?
 5. Quebec and France: is « discuter » right for both, or « clavarder » for fr-CA (MODEL-SETUP-STRINGS.md open choice)?
-6. The spoken line (D2): the bundled Piper voices are English only (`voice/src/main/kotlin/com/kokannadian/companion/voice/piper/PiperVoiceCatalog.kt:101`, `:123`, `:145`); only the system voice follows the phone's language (`voice/src/main/kotlin/com/kokannadian/companion/voice/android/AndroidTtsEngine.kt:120`). Should a French line be spoken by an English voice, or stay English?
+6. The spoken line (D2): the bundled Piper voices are English only (`voice/src/main/kotlin/com/kokannadian/companion/voice/piper/PiperVoiceCatalog.kt:101`, `:123`, `:145`); only the system voice follows the phone's language (`voice/src/main/kotlin/com/kokannadian/companion/voice/android/AndroidTtsEngine.kt:120`). Should a French line be spoken by an English voice, or stay English? The legal side is [COUNTRY-LAUNCH-BRIEF §5](../COUNTRY-LAUNCH-BRIEF.md#5-questions-for-the-lawyer) Q14; the product choice (a French voice, no French spoken line, or English-only voice) is Ko's: [KO-DECISIONS](../KO-DECISIONS.md#2-before-production-18-items) P18.
 
-For the lawyer (in addition to spec §8 Q1–Q7):
+For the lawyer (in addition to spec §8 Q1–Q7). Items 7–9 and the legal side of item 6 are now in [COUNTRY-LAUNCH-BRIEF §5](../COUNTRY-LAUNCH-BRIEF.md#5-questions-for-the-lawyer) as Q12–Q14, with sources; ask them there:
 
-7. Does an English-only banner on a French-language device meet 50(5)'s "clear and distinguishable manner" (quoted in spec §3), or must the disclosure be in the user's language? This page doesn't answer it.
-8. Must the "AI-generated: " prefix be in French on a French device, or can one English string stay the detection rule (spec §5; ties to Q5)?
-9. Any language rule for Quebec or France on app UI text? Not researched here.
+7. Does an English-only banner on a French-language device meet 50(5)'s "clear and distinguishable manner" (quoted in spec §3), or must the disclosure be in the user's language? This page doesn't answer it. → Brief Q12.
+8. Must the "AI-generated: " prefix be in French on a French device, or can one English string stay the detection rule (spec §5; ties to Q5)? → Brief Q12.
+9. Any language rule for Quebec or France on app UI text? → Brief Q13, which quotes the Quebec Charter and France's loi n° 94-665 (sources in brief §4.3 and §4.5). The spoken line is brief Q14.

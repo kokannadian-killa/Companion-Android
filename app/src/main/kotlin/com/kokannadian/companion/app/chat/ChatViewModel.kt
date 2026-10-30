@@ -180,6 +180,11 @@ class ChatViewModel(
         session.downloadModel(prompt.approve())
     }
 
+    /** Cancel on the download card: back to the Download prompt, the partial file deleted. */
+    fun cancelModelDownload() {
+        session.cancelModelDownload()
+    }
+
     fun retryModelLoad() {
         session.retryModelLoad()
     }
