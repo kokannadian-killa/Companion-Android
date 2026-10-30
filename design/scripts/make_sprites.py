@@ -214,6 +214,13 @@ armA=arm.copy(); armA.putalpha(aalpha)
 ys,xs=np.where(~bgA); armA=armA.crop((xs.min(),ys.min(),xs.max()+1,ys.max()+1))
 sc=520/armA.height; armA=armA.resize((int(armA.width*sc),520),Image.LANCZOS)
 armA.save(f'{D}/raw/wave-arm-matte.png')
+# polish (v2): widen the forearm a little and add a soft line-art outline so the hand
+# reads as attached and holds up at small sizes
+armA=armA.resize((int(armA.width*1.12),armA.height),Image.LANCZOS)
+_a=armA.getchannel('A')
+_ol=_a.filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.GaussianBlur(1.2))
+_o=Image.new('RGBA',armA.size,(96,84,110,0)); _o.putalpha(_ol.point(lambda v:int(v*0.85)))
+_o.alpha_composite(armA); armA=_o
 ELBOW=(150,1000)  # where the bottom of the sleeve sits in base coordinates
 def wave_overlay(ang):
     def f(im):
@@ -226,7 +233,7 @@ wav=[]; WN=12
 hb=mouth(base,12)
 for i in range(WN):
     t=i/WN
-    ang=14*math.sin(2*math.pi*t*2)  # two swings per loop
+    ang=11*math.sin(2*math.pi*t*2)  # two swings per loop
     wav.append(frame2(hb if i%6<3 else base,2.0*math.sin(2*math.pi*t),1.5*math.sin(2*math.pi*t),wave_overlay(ang+4)))
 for fr,name in ((con,'concerned'),(slp,'sleepy'),(wav,'wave')):
     strip(fr,f'{out}/avatar_{name}.png')
