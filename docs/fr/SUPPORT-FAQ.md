@@ -48,19 +48,19 @@ Vous pouvez modifier chacune de ces autorisations plus tard dans les **Paramètr
 
 ### Qu'est-ce que le compagnon d'écran d'accueil?
 
-Si vous l'activez, votre compagnon se promène au bas de votre écran pendant que vous utilisez votre cellulaire. Touchez-la pour clavarder, touchez-la deux fois pour les options, ou faites-la glisser où vous voulez. L'option est désactivée tant que vous ne l'activez pas (**Settings › Permissions** ou pendant la configuration). Elle n'écoute jamais depuis l'écran d'accueil : faites un appui long sur elle pour ouvrir la conversation vocale dans l'application.
+Si vous l'activez, votre compagnon se promène au bas de votre écran pendant que vous utilisez votre cellulaire. Touchez-le pour clavarder, touchez-le deux fois pour les options, ou faites-le glisser où vous voulez. L'option est désactivée tant que vous ne l'activez pas (**Settings › Permissions** ou pendant la configuration). Votre compagnon n'écoute jamais depuis l'écran d'accueil : faites un appui long sur lui pour ouvrir la conversation vocale dans l'application.
 
-### Pourquoi y a-t-il une notification quand elle est sur l'écran d'accueil?
+### Pourquoi y a-t-il une notification quand il est sur l'écran d'accueil?
 
 Android exige une notification visible quand une application garde quelque chose à l'écran par-dessus d'autres applications. Elle indique « … is on your home screen » (… est sur votre écran d'accueil), avec les boutons **Hide** (masquer) et **Stop** (arrêter). C'est une notification discrète, de faible priorité.
 
-### Comment la masquer ou l'arrêter?
+### Comment le masquer ou l'arrêter?
 
-- **La masquer pour l'instant :** touchez **Hide** dans la notification, ou touchez-la deux fois et choisissez **Hide**. Touchez **Show** (afficher) dans la notification pour la faire revenir.
-- **L'arrêter :** touchez **Stop** dans la notification, touchez-la deux fois et choisissez **Stop**, ou faites-la glisser sur le **×** qui apparaît au bas de l'écran. Elle reste désactivée jusqu'à ce que vous la réactiviez.
+- **Le masquer pour l'instant :** touchez **Hide** dans la notification, ou touchez-le deux fois et choisissez **Hide**. Touchez **Show** (afficher) dans la notification pour le faire revenir.
+- **L'arrêter :** touchez **Stop** dans la notification, touchez-le deux fois et choisissez **Stop**, ou faites-le glisser sur le **×** qui apparaît au bas de l'écran. Il reste désactivé jusqu'à ce que vous le réactiviez.
 - **La désactiver pour de bon :** désactivez **Show … on your home screen** dans **Settings › Permissions**, ou désactivez **Superposition à d'autres applications** pour {{app_name}} dans les paramètres d'Android.
 
-Elle se met en pause pendant que l'application elle-même est ouverte. Après un redémarrage, elle reste hors de l'écran d'accueil jusqu'à ce que vous ouvriez {{app_name}} de nouveau.
+Il se met en pause pendant que l'application elle-même est ouverte. Après un redémarrage, il reste hors de l'écran d'accueil jusqu'à ce que vous ouvriez {{app_name}} de nouveau.
 
 ## Approbation des actions
 
