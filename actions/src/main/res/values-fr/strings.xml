@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        French for the E1 label on reminders and notes the model wrote (docs/EU-AI-OUTPUT-MARKING-SPEC.md, option E1).
+        Source: Store, docs/fr/AI-BANNER-DRAFT.md §3.3 (#195), through Persona. Only these six strings are translated;
+        the rest of :actions stays English for now. %1$s = the active companion's display name, never translated.
+        Open questions, not decided in code: tu vs vous, compagnon vs compagne (no gender or formality variants).
+    -->
+    <!-- Pending native review (AI-BANNER-DRAFT §3.3, #195). Visible label in Reminders & Notes. -->
+    <string name="actions_ai_written_label">Texte de %1$s (IA)</string>
+    <!-- Pending native review (AI-BANNER-DRAFT §3.3, #195). Label when the companion's name is blank. -->
+    <string name="actions_ai_written_label_no_name">Texte de ton compagnon IA</string>
+    <!-- Pending native review (AI-BANNER-DRAFT §3.3, #195). Screen-reader text for the label. -->
+    <string name="actions_ai_written_a11y">Texte de %1$s, ton compagnon IA</string>
+    <!-- Pending native review (AI-BANNER-DRAFT §3.3, #195). Screen-reader text when the name is blank. -->
+    <string name="actions_ai_written_a11y_no_name">Texte de ton compagnon IA</string>
+    <!-- Pending native review (AI-BANNER-DRAFT §3.3, #195). Reminder notification subText. -->
+    <string name="actions_ai_written_subtext">%1$s · compagnon IA</string>
+    <!-- Pending native review (AI-BANNER-DRAFT §3.3, #195). Notification subText when the name is blank. -->
+    <string name="actions_ai_written_subtext_no_name">Compagnon IA</string>
+</resources>
