@@ -200,7 +200,9 @@ class CrisisPreemptionTest {
             val chat = async { c.send("tell me a long story about dragons") }
             testScheduler.advanceTimeBy(60) // three words shown, the rest still to come
             runCurrent()
-            val revealing = c.state.value.messages.last()
+            val revealing =
+                c.state.value.messages
+                    .last()
             assertTrue("the reply is being revealed", revealing.streaming && revealing.text.startsWith("word1 word2"))
 
             val t0 = testScheduler.currentTime
@@ -224,7 +226,9 @@ class CrisisPreemptionTest {
         runTest {
             val c = controller(InstantBackend("a short and friendly reply"), null, revealMsPerWord = 25)
             assertEquals("a short and friendly reply", c.send("hi"))
-            val reply = c.state.value.messages.last()
+            val reply =
+                c.state.value.messages
+                    .last()
             assertEquals("a short and friendly reply", reply.text)
             assertFalse(reply.text.contains(ChatController.REVEAL_STOPPED))
         }
