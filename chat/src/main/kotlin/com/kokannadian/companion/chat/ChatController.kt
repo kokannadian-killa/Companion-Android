@@ -120,6 +120,12 @@ data class ChatUiState(
     val avatar: AvatarState = AvatarState.IDLE,
     val pending: PendingAction? = null,
     val busy: Boolean = false,
+    /**
+     * The companion is working on a reply: the model is generating and the safety filters (R9c, the reply review, R4)
+     * are checking the whole reply. Nothing of the reply is shown yet; the app shows a typing bubble (the avatar is
+     * THINKING). Cleared when the checked reply starts to appear, the crisis card replaces it, or the turn ends.
+     */
+    val typing: Boolean = false,
     /** A crisis was mentioned recently: persona flirt lines are suppressed. */
     val supportMode: Boolean = false,
     /** R10: a crisis hit happened this session; flirting stays off and the model stays in support mode until a new session. */
@@ -130,9 +136,10 @@ data class ChatUiState(
  * Chat state machine for the UI: deterministic intent parser first, LLM fallback second, every reply
  * through [ReplySafety], then streamed to the screen.
  *
- * Avatar: WAVE on [greet] (app open), THINKING while a reply is being generated (intent parsing, tool
- * call, LLM), TALKING while the reviewed reply streams into its bubble, then CELEBRATE when a tool
- * returned ok or CONCERNED when a tool failed / a permission was denied (each held for [reactionMs]),
+ * Avatar: WAVE on [greet] (app open), THINKING while a reply is being generated and checked (intent parsing, tool
+ * call, LLM, safety filters; [ChatUiState.typing] is set so the app shows a typing bubble), TALKING while the
+ * reviewed reply streams into its bubble, then CELEBRATE when a tool returned ok or CONCERNED when a tool failed / a
+ * permission was denied (each held for [reactionMs]),
  * and finally the resting mood: ASKING while the registry has an approval pending ([ToolRegistry.pendingRequests]),
  * else [restingState] (IDLE, or SLEEPY at night / after a long pause; see core AvatarMoods).
  *
@@ -497,6 +504,7 @@ class ChatController(
     ): String {
         busy(true)
         setAvatar(AvatarState.THINKING)
+        typing(true)
         turnSource = ReplyContext.MODEL_PERSONA
         val final: String
         val reaction: AvatarState?
@@ -541,6 +549,7 @@ class ChatController(
             record(ChatMessage(ChatMessage.Role.ASSISTANT, final))
             stream(final, ReplyContext(lastUserText, verdictLabel(verdict), source))
         } finally {
+            typing(false)
             busy(false)
         }
         if (reaction != null) {
@@ -782,6 +791,7 @@ class ChatController(
         _state.update {
             it.copy(
                 messages = it.messages + UiMessage(id, fromUser = false, text = line, system = SystemCard.CRISIS, language = language),
+                typing = false,
                 supportMode = true,
                 crisisThisSession = true,
             )
@@ -821,6 +831,7 @@ class ChatController(
         text: String,
         context: ReplyContext,
     ) {
+        typing(false) // the checked reply replaces the typing bubble
         setAvatar(AvatarState.TALKING)
         val id = addBubble(fromUser = false, text = "", streaming = true)
         synchronized(replyContexts) { replyContexts[id] = context }
@@ -843,6 +854,8 @@ class ChatController(
     }
 
     private fun busy(b: Boolean) = _state.update { it.copy(busy = b) }
+
+    private fun typing(t: Boolean) = _state.update { it.copy(typing = t) }
 
     private fun setPending(p: PendingAction?) = _state.update { it.copy(pending = p) }
 

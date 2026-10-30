@@ -122,8 +122,11 @@ fun ChatScreen(vm: ChatViewModel) {
             .lastOrNull()
             ?.text
             ?.length,
+        state.typing,
     ) {
-        if (state.messages.isNotEmpty()) listState.animateScrollToItem(state.messages.lastIndex)
+        // The typing bubble is the list's last item while it shows.
+        val last = state.messages.lastIndex + if (state.typing) 1 else 0
+        if (last >= 0) listState.animateScrollToItem(last)
     }
 
     Column(
@@ -174,6 +177,8 @@ fun ChatScreen(vm: ChatViewModel) {
                     )
                 }
             }
+            // The model is generating and the filters are checking the whole reply; nothing of it is shown yet.
+            if (state.typing) item(key = TypingDots.TEST_TAG) { TypingBubble(name) }
         }
         state.pending?.let { PendingCard(it, vm) }
         val modelState by vm.model.collectAsState()
