@@ -82,6 +82,20 @@ disk_guard() {
   echo "verify.sh: disk OK $1: $free MiB free (>= 8192 MiB)"
 }
 
+# kotlin_ic_hint RC LOG ARGS...: prints a one-line hint when Gradle failed (RC != 0) and LOG has a Kotlin
+# "Unresolved reference": after an OOM-killed build that is often a stale Kotlin incremental cache, not a code error.
+# Prints nothing otherwise. ARGS are the extra Gradle args of this run (to see if incremental is already off).
+# Not on by default: -Pkotlin.incremental=false recompiles every module from scratch (slower, more memory).
+kotlin_ic_hint() {
+  local rc="$1" log="$2"; shift 2
+  [[ "$rc" -ne 0 && -f "$log" ]] && grep -q 'Unresolved reference' "$log" || return 0
+  if [[ " $* " == *" -Pkotlin.incremental=false "* ]]; then
+    echo "Kotlin \"Unresolved reference\" even with -Pkotlin.incremental=false: a real compile error, not a stale incremental cache"
+  else
+    echo "Kotlin \"Unresolved reference\": often a stale Kotlin incremental cache after an OOM-killed build. Re-run with \`scripts/verify.sh ... -Pkotlin.incremental=false\` (see docs/CONTRIBUTING.md, Troubleshooting)"
+  fi
+}
+
 if [[ "${1:-}" == "--disk-check" ]]; then
   disk_guard "(check only)"; exit $?
 fi
@@ -145,9 +159,32 @@ if [[ "${1:-}" == "--self-test" ]]; then
   [[ -n "$D_PRE" && -n "$D_POST" && $D_PRE -lt $L_LOCK && $L_LOCK -lt $D_POST && $D_POST -lt $L_GW ]] || L_PRE=""
   check "mem+disk: guards run before the lock and again after it, before Gradle" \
     '[[ -n "$L_PRE" && -n "$L_LOCK" && -n "$L_POST" && -n "$L_GW" && $L_PRE -lt $L_LOCK && $L_LOCK -lt $L_POST && $L_POST -lt $L_GW ]]'
-  N=15
-  if [[ $F -eq 0 ]]; then echo "RESULT: ✅ self-test: $N of $N env, disk and memory guard cases behave as expected"; exit 0; fi
-  echo "RESULT: ❌ self-test: $F of $N env, disk and memory guard cases failed"; exit 1
+  N=20
+  KT="$(mktemp -d /tmp/verify-selftest-kt.XXXXXX)"
+  printf '%s\n' "> Task :app:compilePlayDebugKotlin FAILED" "e: file:///x/Foo.kt:3:5 Unresolved reference 'bar'." "BUILD FAILED in 1m" > "$KT/unresolved.log"
+  printf '%s\n' "> Task :app:testPlayDebugUnitTest FAILED" "BUILD FAILED in 2m" > "$KT/other.log"
+  # shellcheck disable=SC2034  # used in the check strings below
+  W="$(kotlin_ic_hint 1 "$KT/unresolved.log")"
+  check "kotlin hint: failed run with 'Unresolved reference' suggests -Pkotlin.incremental=false" '[[ "$W" == *"stale Kotlin incremental cache"*"-Pkotlin.incremental=false"* ]]'
+  W="$(kotlin_ic_hint 0 "$KT/unresolved.log")"
+  check "kotlin hint: nothing when Gradle passed (exit 0)" '[[ -z "$W" ]]'
+  W="$(kotlin_ic_hint 1 "$KT/other.log")"
+  check "kotlin hint: nothing for a failure without 'Unresolved reference'" '[[ -z "$W" ]]'
+  # shellcheck disable=SC2034  # read inside check's eval string
+  W="$(kotlin_ic_hint 1 "$KT/unresolved.log" --rerun-tasks -Pkotlin.incremental=false)"
+  check "kotlin hint: already -Pkotlin.incremental=false says it's a real compile error" '[[ "$W" == *"real compile error"* && "$W" != *"Re-run"* ]]'
+  # Source order: the main run calls the same function on its real log and args after Gradle, then adds the row.
+  # shellcheck disable=SC2034  # read inside check's eval string
+  L_HINT_ROW="$(grep -n '^\[\[ -n "\$KOTLIN_HINT" \]\] && SUMMARY+=' "$SRC" | head -1 | cut -d: -f1)"
+  # shellcheck disable=SC2034  # read inside check's eval string
+  L_HINT_SET="$(grep -n '^KOTLIN_HINT="\$(kotlin_ic_hint "\$RC" "\$LOG" "\$@")"' "$SRC" | head -1 | cut -d: -f1)"
+  # shellcheck disable=SC2034  # read inside check's eval string
+  L_SUMMARY="$(grep -n '^SUMMARY="\$(cat <<MD' "$SRC" | tail -1 | cut -d: -f1)"
+  check "kotlin hint: computed after Gradle from its log and args, added to the summary (and --out file)" \
+    '[[ -n "$L_HINT_SET" && -n "$L_HINT_ROW" && -n "$L_SUMMARY" && $L_GW -lt $L_HINT_SET && $L_SUMMARY -lt $L_HINT_ROW ]]'
+  rm -f "$KT/unresolved.log" "$KT/other.log"; rmdir "$KT" 2>/dev/null
+  if [[ $F -eq 0 ]]; then echo "RESULT: ✅ self-test: $N of $N env, disk, memory guard and Kotlin hint cases behave as expected"; exit 0; fi
+  echo "RESULT: ❌ self-test: $F of $N env, disk, memory guard and Kotlin hint cases failed"; exit 1
 fi
 
 OUT=""; FAST=0; NO_WAIT=0; TESTS_ONLY=0
@@ -327,6 +364,8 @@ GRADLE_PID=$!
 wait "$GRADLE_PID"; RC=$?
 GRADLE_PID=""
 DUR=$(( $(date +%s) - START ))
+KOTLIN_HINT="$(kotlin_ic_hint "$RC" "$LOG" "$@")"
+[[ -n "$KOTLIN_HINT" ]] && echo "verify.sh: HINT: $KOTLIN_HINT" >&2
 
 # Test counts from JUnit XML.
 read -r TESTS FAILS ERRS SKIPS < <(
@@ -443,6 +482,7 @@ SUMMARY="$(cat <<MD
 | Debug APK | $APK_LINE |
 MD
 )"
+[[ -n "$KOTLIN_HINT" ]] && SUMMARY+=$'\n\n'"> **Hint:** $KOTLIN_HINT"
 [[ -n "$LINT_DETAILS" ]] && SUMMARY+=$'\n'"$LINT_DETAILS"
 
 if [[ $RC -ne 0 ]]; then
