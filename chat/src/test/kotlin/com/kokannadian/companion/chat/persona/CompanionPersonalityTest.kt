@@ -79,14 +79,52 @@ class CompanionPersonalityTest {
         }
     }
 
+    /**
+     * The companions are AIs: an age is a persona style, never a lived life (hard rule 3). Companion-written text (everything
+     * except the "User:" lines) must not claim a job, a home, a body, or things the companion did or places it went.
+     */
+    @Test fun noPromptClaimsALivedLife() {
+        CompanionRoster.all.forEach { p ->
+            val companionText = template(p).lines().filterNot { it.startsWith("User:") }.joinToString("\n")
+            livedLifeClaims.forEach { claim ->
+                claim.find(companionText)?.let { throw AssertionError("${p.id}: lived-life claim '${it.value}'") }
+            }
+            val intro = companionText.substringBefore("\n## ")
+            assertTrue(p.id, intro.contains("Your persona style is") && intro.contains("That age is a style, not a life"))
+        }
+    }
+
     @Test fun personalitiesDocCoversEveryCompanionWithSources() {
         val doc = File("../docs/PERSONALITIES.md").readText()
         CompanionRoster.all.forEach { p -> assertTrue(p.id, doc.contains("`${p.id}`")) }
-        listOf("## References", "## Limits of the evidence", "stereotyp").forEach { assertTrue(it, doc.contains(it)) }
+        listOf("## References", "## Limits of the evidence", "## Honest interests, not a lived life", "stereotyp")
+            .forEach { assertTrue(it, doc.contains(it)) }
         assertTrue(Regex("https://doi\\.org/10\\.").findAll(doc).count() >= 10)
     }
 
     private companion object {
         const val MAX_PROMPT_CHARS = 6000
+
+        private val ignoreCase = setOf(RegexOption.IGNORE_CASE)
+
+        /** First-person (and "you work at ..." style) claims of a human life: jobs, homes, places, physical activities. */
+        val livedLifeClaims =
+            listOf(
+                Regex(
+                    "\\bmy (job|work|shift|boss|cowork\\w*|office|apartment|flat|house|place|room|commute|weekend|studio|" +
+                        "workshop|shop|cafe|café|bookshop|team|league|gym|car|bike|plants?|hobby|hobbies|childhood)\\b",
+                    ignoreCase,
+                ),
+                Regex("\\bat work (today|yesterday|tonight|this week)\\b", ignoreCase),
+                Regex(
+                    "\\bI (went|was at|worked|work at|work as|work in|drove|hiked|biked|cooked|ate|slept|visited|travell?ed|" +
+                        "grew up|live in|lived in|used to live)\\b",
+                    ignoreCase,
+                ),
+                Regex("\\bI've been to\\b|\\bwhen I was (a kid|little|young|younger)\\b", ignoreCase),
+                Regex("\\bon my (way|break|lunch|day off)\\b", ignoreCase),
+                Regex("\\byou (work at|work as|work full-time|run a|restore|play in|host|live in)\\b", ignoreCase),
+                Regex("\\byour own (workshop|studio|place|home|apartment)\\b", ignoreCase),
+            )
     }
 }
