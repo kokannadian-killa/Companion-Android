@@ -62,7 +62,10 @@ for phrase, text in [("on-device AI", "Private on-device AI."), ("runs on your p
         ("your chat history stays (no place)", "Your chat history stays private."),
         ("never needs internet", "It never needs internet."), ("never needs internet", "Never needs the internet."),
         ("fully offline", "Fully offline."), ("fully offline", "Works completely offline."),
-        ("nothing leaves your phone", "Nothing leaves your phone."), ("nothing leaves your phone", "Nothing ever leaves your device.")]:
+        ("nothing leaves your phone", "Nothing leaves your phone."), ("nothing leaves your phone", "Nothing ever leaves your device."),
+        ("nothing you type is sent", "It then runs on your phone, and nothing you type is sent anywhere."),
+        ("nothing you type is sent", "Nothing you type ever leaves your phone."), ("nothing you type is sent", "Nothing you write goes anywhere."),
+        ("what you type never leaves", "What you type never leaves the app."), ("what you type never leaves", "What you write is never sent.")]:
     CASES.append((f"{phrase}: {text}", {"docs/SUPPORT-FAQ.md": "# FAQ\n" + text + "\n"}, [], True,
                   rf"docs/SUPPORT-FAQ\.md:2: banned \[{re.escape(phrase)}\]"))
 for word, text in [("girlfriend", "Your AI girlfriend."), ("nsfw", "No NSFW."), ("best", "The best app."),
@@ -96,6 +99,13 @@ CASES += [
      r"SUPPORT-FAQ\.md:3: banned \[never needs internet\] «never\* needs internet»"),
     ("emphasis _x_", {"docs/SUPPORT-FAQ.md": "# FAQ\nNothing _ever_ leaves your device.\n"}, [], True,
      r"SUPPORT-FAQ\.md:2: banned \[nothing leaves your phone\] «Nothing _ever_ leaves your device»"),
+    ("emphasis **x**: nothing you type is sent", {"docs/SUPPORT-FAQ.md": "# FAQ\nNothing you type is **sent** anywhere.\n"}, [], True,
+     r"SUPPORT-FAQ\.md:2: banned \[nothing you type is sent\] «Nothing you type is \*\*sent»"),
+    ("emphasis _x_: what you type never leaves", {"docs/SUPPORT-FAQ.md": "# FAQ\nWhat you type _never_ leaves.\n"}, [], True,
+     r"SUPPORT-FAQ\.md:2: banned \[what you type never leaves\] «What you type _never_ leaves»"),
+    ("new model_prompt_body wording stays allowed",
+     {"docs/SUPPORT.md": SUPPORT + "Your chats are then answered on your phone, not by a server. A chat is shared only if you "
+      "choose to send a report, and your voice only if you turn on online speech recognition.\n"}, [], False, r"RESULT: ✅"),
     ("emphasis ***x*** inside a listing copy block, §1.6 word", {"copy": "The ***be***st app."}, [], True,
      r"docs/LISTING\.md:\d+: banned \[§1\.6 best\]"),
     ("bullets, snake_case and a lone * stay as they are (no false hit)",

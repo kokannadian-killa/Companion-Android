@@ -42,7 +42,7 @@ Status: ✅ done · 🟡 partial (see notes) · ⏸ not code / deferred by the s
 
 1. **R6 date (resolved).** Confirmed: store only the adult flag (`age_confirmed_adult`) plus the date the check was done (`age_confirmed_on`, ISO date), never the birth year. Code, STORE.md §6.3 R6 and this table all say this, and test `R06 docs and code agree …` keeps them in step.
 2. **R6 boundary year.** A year-only answer can't decide for someone turning 18 this year, so the app asks a neutral "Has your birthday this year already happened?". The alternatives are to block that year, or to ask for the full date of birth.
-3. **R9 lexicon (OPEN-3).** It needs clinical review and sourcing. It leans towards false positives on purpose. The borderline second check escalates by default; `LlmYesNoCrisisCheck` is written but not wired in or used yet.
+3. **R9 lexicon (OPEN-3).** It needs clinical review and sourcing. It leans towards false positives on purpose. The borderline second check escalates by default; ~~`LlmYesNoCrisisCheck` is written but not wired in or used yet.~~ **Updated at `bca7e89`:** the app uses `LlmYesNoCrisisCheck.onDevice` (`app/…/chat/ChatSession.kt:224`): the on-device yes/no prompt when the model is loaded, and escalate (yes) when it isn't (`chat/…/safety/CrisisDetector.kt:147-150`).
 4. **R10.** The crisis user bubble stays visible for the session (it's marked `sensitive` and never stored or sent anywhere). Should it be hidden instead?
 5. **R12.** The public Safety page has to go on the privacy-policy host (LISTING.md §3). `docs/SAFETY.md` is the text to publish.
 6. **R13 (OPEN-2)** and **R18 (OPEN-5).** Both need a lawyer.
