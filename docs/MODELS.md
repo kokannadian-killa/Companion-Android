@@ -59,7 +59,7 @@ calling Echo, and `ChatController` answers "I can't reply yet: my chat model isn
 that again once I'm ready." Push-to-talk tells the user nothing was sent; a spoken message in the chat moves into
 the input box. `scripts/verify-native.sh` runs the whole verify gate with the bridge built.
 
-## First-run download and wiring (feature/chat-native)
+## First-run download and wiring (#126)
 
 - `ChatSession` owns one `ModelSetup` (chat `llm/ModelSetup.kt`) with `LlamaCppEngine` and
   `ModelDownloader(userAgent = ModelDownloader.userAgent(BuildConfig.VERSION_NAME))`.

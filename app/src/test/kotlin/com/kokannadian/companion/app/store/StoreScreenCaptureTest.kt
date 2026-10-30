@@ -274,6 +274,27 @@ class StoreScreenCaptureTest {
     }
 
     /**
+     * Native retake of frame 08 (RETAKE-NATIVE.md; not one of the current frames): Settings › Safety & reports scrolled
+     * to the bottom, plus settings-safety-age.json with the crop (Age heading to the bottom of the window).
+     */
+    @Test fun settingsSafetyFromAge() {
+        val c = Robolectric.buildActivity(ChatActivity::class.java).setup()
+        settle(800)
+        compose.mainClock.autoAdvance = true
+        compose.onNodeWithText("Settings").performClick()
+        compose.onNodeWithText("Safety & reports").performScrollTo().performClick()
+        compose.waitForIdle()
+        SafetyAgeFrame.scrollToBottom(compose)
+        val crop = SafetyAgeFrame.crop(compose)
+        val pageTop = SafetyAgeFrame.pageTop(compose)
+        compose.mainClock.autoAdvance = false
+        settle(400)
+        snap(c.get(), "settings-safety-age.png")
+        File(out, "settings-safety-age.json").writeText(SafetyAgeFrame.cropJson(crop, pageTop))
+        c.pause().stop().destroy()
+    }
+
+    /**
      * Frames 03 and 04: onboarding Hello and Abilities. With Maya the only selectable companion (roster gate) there is
      * no picker page, so Hello is page 1 and Abilities page 2.
      */

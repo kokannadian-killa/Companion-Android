@@ -31,3 +31,9 @@ dependencies {
     // Contract test: main's IntentParser output must dispatch cleanly into these tools.
     testImplementation(project(":chat"))
 }
+
+// GetAppRobolectricTest reads src/main/AndroidManifest.xml as text. Declared as a test input so a manifest edit can't
+// replay a cached pass (#129).
+tasks.withType<Test>().configureEach {
+    inputs.file("src/main/AndroidManifest.xml").withPropertyName("manifestReadByTests").withPathSensitivity(PathSensitivity.RELATIVE)
+}

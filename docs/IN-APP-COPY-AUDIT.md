@@ -179,6 +179,15 @@ Only `app/src/main/res/values-fr/strings_crisis.xml` and `ComplianceCopy.CRISIS_
 
 No fr string claims a capability the EN one doesn't.
 
+#### For the full-fr pass
+
+These are drafts and are **not shipped**. Lead decided on 2026-10-30 to keep `values-fr` crisis-only until a full French pass. They follow the crisis card's "tu" and fr-CA "clavarder" (`docs/fr/LISTING.md`). Settings stays in English with the French in brackets, because the app screens are English-only.
+
+| Key (EN row above) | Draft fr | Status |
+|---|---|---|
+| `companion_style_for_single` | "Comment %1$s clavarde avec toi." | **[NEEDS NATIVE REVIEW]** |
+| `onboarding_flirting_opt_in` | "Le flirt est désactivé, sauf si tu l'actives dans Settings (Paramètres)." | **[NEEDS NATIVE REVIEW]** |
+
 ## 9. Not changed here
 
 No `.kt` or `.xml` was edited. `CONTENT_POLICY.md` is unchanged. CONFLICT C1 stays OPEN. The fixes above are for each owner's own PR.
@@ -219,7 +228,7 @@ The other Unclear rows are unchanged. They are `SafetyProtocol.kt:47` "memory", 
 - **Flag:** `BuildConfig.ALLOW_AI_CLAIMS` in `:chat`, default `false`. It is set with `-Pcompanion.allowAiClaims=true` in `chat/build.gradle.kts`.
   - It allows only the AI-claim phrases, for the chat-native build. No production code reads it.
   - It is separate from the existing `-Pcompanion.chat.native` property, which builds the llama.cpp JNI bridge.
-- **`KNOWN_PENDING`:** temporary. It lists the 1 phrase-and-file pair still open (Android 1: "your chat history stays" in `OnboardingContent.kt`), tied to its row here and an owner. It started with 16 at `a51e80b`; #108 (companion copy) fixed the 8 Android overlay, push-to-talk and permission pairs, feature/chat-native's ToolOutcome persona lines fixed the 4 Persona pairs, and #123 (neutral voice settings copy) fixed the 3 Voice pairs; their entries were deleted. A pair that is fixed fails the test until its entry is deleted, so the list can only shrink.
+- **`KNOWN_PENDING`:** temporary. It lists the 1 phrase-and-file pair still open (Android 1: "your chat history stays" in `OnboardingContent.kt`), tied to its row here and an owner. It started with 16 at `a51e80b`; #108 (companion copy) fixed the 8 Android overlay, push-to-talk and permission pairs, #126's ToolOutcome persona lines fixed the 4 Persona pairs, and #123 (neutral voice settings copy) fixed the 3 Voice pairs; their entries were deleted. A pair that is fixed fails the test until its entry is deleted, so the list can only shrink.
 - **`{{` placeholders (Settings showed "Unlock {{app_name}}"):** fixed in this change, so there are no `{{` entries in `KNOWN_PENDING`. On `main` @ `482f47c` the only `{{` in any `strings*.xml` value were in `licensing/src/main/res/values/strings.xml`, which Android owns:
   - `paywall_title` "Unlock {{app_name}}" is now "Unlock %1$s". `paywallTitle()` (`licensing/…/paywall/PaywallTitle.kt`) fills it with the installed launcher label, which is `:app`'s `@string/app_name` "Companion". That is the same source as `ActionsGraph.appLabel`. `PaywallScreen` and Settings › Unlock both use it, and `app/…/licensing/PaywallTitleTest.kt` covers it.
   - `paywall_price_placeholder` "{{price}}" (shown while Play loads the price) is now "…".

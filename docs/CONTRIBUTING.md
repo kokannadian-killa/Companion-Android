@@ -15,12 +15,26 @@ source /workspace/companion/env.sh
 cd /workspace/companion/repo && git fetch origin
 git worktree add /workspace/companion/wt-<team> -b feature/<topic> origin/main
 cd /workspace/companion/wt-<team>
-COMPANION_BUILD_DIR=/workspace/companion/build-<team> ./gradlew --max-workers=2 assembleDebug test
+source /workspace/companion/env.sh && companion_disk_ok && scripts/verify.sh --mem-check &&
+  flock /workspace/companion/.verify.lock env COMPANION_BUILD_DIR=/workspace/companion/build-<team> \
+  ./gradlew --no-daemon --max-workers=2 assembleDebug test
 ```
+- **Team rule: every Gradle run holds `/workspace/companion/.verify.lock`**, either through `scripts/verify.sh` (which
+  takes it itself; never wrap verify.sh, verify-native.sh or release-apk.sh in a second flock) or as
+  `flock /workspace/companion/.verify.lock ./gradlew ...`. That includes `-m` dry runs and one-off tasks. **Start one only
+  when `companion_disk_ok` passes (at least 8192 MiB free) and MemAvailable is at least 4 GB (4096 MiB)**: two builds
+  at once, or one next to other agents' builds, have run the 16 GB box out of memory and killed Gradle mid-run.
+  `scripts/verify.sh --mem-check` prints MemAvailable and exits 1 below 4096 MiB (no lock, no Gradle). verify.sh checks
+  both disk and memory before waiting for the lock and again right after it gets the lock (a wait can take minutes), and
+  stops with exit 3 and the available and required MiB. For tests, `COMPANION_MEMINFO=<file>` reads a fake meminfo and
+  `COMPANION_MIN_MEM_MIB` changes the 4096 threshold. `tools/release-apk.sh` checks both before it starts and shows
+  them in `--dry-run`. `scripts/verify.sh --self-test` covers the memory guard on fake meminfo files (below, at and
+  above 4096 MiB, and with the field missing).
 - Always use **your own build dir** (`COMPANION_BUILD_DIR`) and **`--max-workers=2`** (and `-j 2` / `NINJA_JOBS=2` for anything native).
 - `scripts/verify.sh` ignores `COMPANION_BUILD_DIR` (it warns once and runs Gradle under `env -u COMPANION_BUILD_DIR`):
   set `VERIFY_BUILD_ROOT` for its build dir instead. `scripts/verify.sh --self-test` checks that guard without Gradle.
-- Only kill processes you started. Stop if free disk drops below 8 GB (`companion_disk_ok` in env.sh).
+- Only kill processes you started. Stop if free disk drops below 8 GB (`companion_disk_ok` in env.sh) or MemAvailable
+  below 4 GB (`scripts/verify.sh --mem-check`).
 - Never write under `/workspace/lillith` or `/workspace/lifecraft` (the JDK there is used read-only).
 
 ## Instrumentation tests (androidTest)
@@ -28,11 +42,11 @@ COMPANION_BUILD_DIR=/workspace/companion/build-<team> ./gradlew --max-workers=2 
 `MainActivity` with `ActivityScenario` and asserts it reaches `RESUMED`. Add new device tests next to it
 (runner: `androidx.test.runner.AndroidJUnitRunner`; deps live in `gradle/libs.versions.toml`).
 ```bash
-source /workspace/companion/env.sh && companion_disk_ok
+source /workspace/companion/env.sh && companion_disk_ok && scripts/verify.sh --mem-check
 # Compile only (works on the build box, which has no device and no usable /dev/kvm; never start an emulator there):
-./gradlew --max-workers=2 assembleDebugAndroidTest
+flock /workspace/companion/.verify.lock ./gradlew --no-daemon --max-workers=2 assembleDebugAndroidTest
 # Run, with a USB-debugging phone or an emulator attached (`adb devices` shows it):
-./gradlew --max-workers=2 :app:connectedDebugAndroidTest
+flock /workspace/companion/.verify.lock ./gradlew --no-daemon --max-workers=2 :app:connectedDebugAndroidTest
 ```
 Reports: `<build dir>/app/reports/androidTests/connected/`. Paste the pass/fail line into your PR.
 
@@ -63,6 +77,14 @@ release notes (header + `docs/qa/RELEASE-NOTES-NEXT.md` + verify summary) into `
 also fails on non-arm64 libs, a non-debuggable APK or any signer other than the Android Debug cert. It **prints** the
 `gh release create --prerelease` command. It never publishes:
 only the lead publishes pre-releases. `tools/release-apk.sh --check-only some.apk` runs just the safety checks.
+It always passes `--no-build-cache` to verify, so the APK's tests really run and are never replayed from the build cache.
+
+`tools/release-apk.sh --native` makes the on-device model test APK instead: it builds through
+`scripts/verify-native.sh -Pcompanion.chat.abis=arm64-v8a` (build dir `.verify-native-build`), names it
+`companion-<version>-<sha>-native-debug.apk` with notes `release-notes-v<version>-<sha>-native.md`, and also fails if
+`lib/arm64-v8a/libcompanion_llama.so` is missing or any `lib/x86_64/` exists. The chat model isn't in the APK; it
+downloads on first use. `--dry-run` (with or without `--native`) prints the plan and checks without building, and
+`--self-test` checks the native-lib checks on fake APKs.
 
 ## PG-13 eval set
 `docs/qa/pg13-prompts.md` (prompts and rubric) and `chat/src/test/.../pg13/` (JVM harness, data in
@@ -92,6 +114,8 @@ tests switch on automatically once `com.kokannadian.companion.chat.safety.Keywor
   file:line, on French forms of the in-app banned phrases (`ReleaseCopyCheckTest`) anywhere in `docs/fr` or a
   `values-fr*/strings*.xml`, on the `docs/LISTING.md` §1.6 words inside the copy blocks of `docs/fr/LISTING.md`, and on
   unknown `{{placeholders}}`. Matching ignores case and accents. It skips HTML comments, inline code and tagged fences.
+- AI claims follow EN. « IA sur l'appareil » / « IA embarquée » ("on-device AI") and « fonctionne sur votre cellulaire »
+  ("runs on your phone") fail until `ALLOW_AI_CLAIMS=true`. « fonctionne sur votre appareil » passes, like "runs on your device".
 - A line that quotes a banned phrase on purpose gets `<!-- fr-copy: quoted -->`; real copy owned elsewhere goes in its
   `KNOWN_PENDING` with an owner. Both are printed on every run, and stale ones fail. `--self-test` checks the checker.
 
@@ -126,9 +150,9 @@ run the full script before opening a PR.
 Run them by hand (always `source /workspace/companion/env.sh` first and keep `--max-workers=2` on the shared box):
 
 ```bash
-./gradlew --max-workers=2 lintDebug                 # all modules; or :actions:lintDebug for one
-./gradlew --max-workers=2 spotlessCheck             # ktlint 1.5.0 over **/*.kt and **/*.gradle.kts
-./gradlew --max-workers=2 spotlessApply             # auto-fix formatting
+flock /workspace/companion/.verify.lock ./gradlew --no-daemon --max-workers=2 lintDebug                 # all modules; or :actions:lintDebug for one
+flock /workspace/companion/.verify.lock ./gradlew --no-daemon --max-workers=2 spotlessCheck             # ktlint 1.5.0 over **/*.kt and **/*.gradle.kts
+flock /workspace/companion/.verify.lock ./gradlew --no-daemon --max-workers=2 spotlessApply             # auto-fix formatting
 ```
 
 Reports: `<module>/build/reports/lint-results-debug.html`, for :app `lint-results-playDebug.html` (under verify.sh: `.verify-build/<module>/reports/…`).
@@ -149,7 +173,7 @@ Each Android module has a committed `lint-baseline.xml` (empty `<issues>` if the
 missing). Pre-existing findings live there so the gate can be strict on new code. To regenerate after **fixing** something:
 
 ```bash
-./gradlew --max-workers=2 :<module>:updateLintBaseline
+flock /workspace/companion/.verify.lock ./gradlew --no-daemon --max-workers=2 :<module>:updateLintBaseline
 git diff <module>/lint-baseline.xml   # must only REMOVE entries
 ```
 

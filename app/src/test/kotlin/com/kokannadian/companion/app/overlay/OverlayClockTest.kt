@@ -9,6 +9,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -30,9 +31,12 @@ import java.time.ZoneOffset
  * null hands back. Before this, OverlayServiceTest read the real hour and failed from 23:00 to 06:00.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [26, 34])
 class OverlayClockTest {
     private val app: Application = ApplicationProvider.getApplicationContext()
+
+    @Before fun allowReceivers() = allowNotExportedReceivers(app) // API < 33: see ApiLevelCompat.kt
+
     private var controller: ServiceController<OverlayService>? = null
 
     @After fun tearDown() {
