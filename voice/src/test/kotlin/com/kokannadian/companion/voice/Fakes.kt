@@ -1,5 +1,7 @@
 package com.kokannadian.companion.voice
 
+import kotlinx.coroutines.sync.withLock
+
 /** Fake TTS engine: records calls; the test drives the callbacks. */
 class FakeTtsEngine(
     override val maxInputLength: Int = TtsEngine.DEFAULT_MAX_INPUT,
@@ -12,6 +14,29 @@ class FakeTtsEngine(
     /** When true, every accepted utterance immediately starts and finishes. */
     var autoComplete = false
     val listener: TtsEngine.Listener get() = l
+    var voices: List<TtsVoice> = emptyList()
+    var appliedRate = 1.0f
+    var appliedPitch = 1.0f
+
+    /** null = engine default. */
+    var appliedVoice: String? = "untouched"
+
+    override fun availableVoices() = voices
+
+    override fun setVoice(name: String?): Boolean {
+        if (name != null && voices.none { it.name == name }) return false
+        appliedVoice = name
+        return true
+    }
+
+    override fun setSpeechRate(rate: Float) {
+        appliedRate = rate
+    }
+
+    override fun setPitch(pitch: Float) {
+        appliedPitch = pitch
+    }
+
     private lateinit var l: TtsEngine.Listener
 
     override fun speak(
@@ -108,4 +133,27 @@ class FakeSynth :
         stops++
         isSpeaking.value = false
     }
+}
+
+/** In-memory Preferences DataStore for JVM tests. */
+class InMemoryPreferencesDataStore(
+    initial: androidx.datastore.preferences.core.Preferences =
+        androidx.datastore.preferences.core
+            .emptyPreferences(),
+) : androidx.datastore.core.DataStore<androidx.datastore.preferences.core.Preferences> {
+    private val state = kotlinx.coroutines.flow.MutableStateFlow(initial)
+    private val mutex = kotlinx.coroutines.sync.Mutex()
+    var writes = 0
+
+    override val data: kotlinx.coroutines.flow.Flow<androidx.datastore.preferences.core.Preferences> = state
+
+    override suspend fun updateData(
+        transform: suspend (t: androidx.datastore.preferences.core.Preferences) -> androidx.datastore.preferences.core.Preferences,
+    ): androidx.datastore.preferences.core.Preferences =
+        mutex.withLock {
+            transform(state.value).also {
+                writes++
+                state.value = it
+            }
+        }
 }

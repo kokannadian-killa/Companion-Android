@@ -4,7 +4,9 @@ import android.content.Context
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.speech.tts.Voice
 import com.kokannadian.companion.voice.TtsEngine
+import com.kokannadian.companion.voice.TtsVoice
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
@@ -26,6 +28,39 @@ class AndroidTtsEngine private constructor(
     }
 
     override fun shutdown() = tts.shutdown()
+
+    /** The voice picked at startup for the device locale; "default" in Voice settings restores it. */
+    private val defaultVoice: Voice? = runCatching { tts.voice }.getOrNull()
+
+    override fun availableVoices(): List<TtsVoice> {
+        val voices = runCatching { tts.voices }.getOrNull().orEmpty()
+        val lang = Locale.getDefault().language
+        return voices
+            .asSequence()
+            .filter { !it.isNetworkConnectionRequired }
+            .filter { TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in it.features.orEmpty() }
+            .sortedWith(compareBy<Voice>({ it.locale.language != lang }, { it.locale.displayName }, { it.name }))
+            .map { TtsVoice(name = it.name, label = "${it.locale.displayName} · ${it.name}", languageTag = it.locale.toLanguageTag()) }
+            .toList()
+    }
+
+    override fun setVoice(name: String?): Boolean {
+        val target =
+            if (name == null) {
+                defaultVoice
+            } else {
+                runCatching { tts.voices }.getOrNull()?.firstOrNull { it.name == name }
+            } ?: return name == null
+        return tts.setVoice(target) == TextToSpeech.SUCCESS
+    }
+
+    override fun setSpeechRate(rate: Float) {
+        tts.setSpeechRate(rate)
+    }
+
+    override fun setPitch(pitch: Float) {
+        tts.setPitch(pitch)
+    }
 
     override fun setListener(listener: TtsEngine.Listener) {
         tts.setOnUtteranceProgressListener(
