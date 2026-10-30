@@ -149,6 +149,24 @@
 - This checks `c8d50f5`. Redo it after any dependency or version change (same rule as §5 item 7). The real signed AAB for upload still needs **C11** and step 8; it should give the same result because only the product-ID string differs.
 - Google's renamed internal code (`com/google/android/gms/internal/…`) can't be identified by package name. The string scan found no copyleft licence text in it.
 
+## 3b. Native model build (since #126; checked 2026-10-30 at `a760f76`)
+
+§3a checked `c8d50f5`, before the on-device model. Since #126 every release task builds the native chat engine (`chat/build.gradle.kts:10-14`, `:38`), so a release APK/AAB has **three more** native libraries in `lib/arm64-v8a/`. The copyleft answer doesn't change.
+
+| Library | From | Licence | In-app notice |
+|---|---|---|---|
+| `libcompanion_llama.so` | Our JNI bridge (`chat/src/main/cpp/llama_bridge.cpp`) plus llama.cpp/ggml `b11887`, linked statically (`chat/src/main/cpp/CMakeLists.txt:11-12`, `:25`) | MIT (llama.cpp; "Copyright (c) 2023-2026 The ggml authors") | `llama-cpp` row, `texts/llama.cpp.txt` (already there) |
+| `libc++_shared.so` | Android NDK r27d (`27.3.13750724`, clang 18.0.4), because of `-DANDROID_STL=c++_shared` (`chat/build.gradle.kts:70`) | Apache-2.0 WITH LLVM-exception | **New** `libcxx` row, `texts/libcxx-LICENSE.txt` |
+| `libomp.so` (arm64 only) | Android NDK r27d, because `GGML_OPENMP ON` on arm64 (`CMakeLists.txt:30-31`) | Apache-2.0 WITH LLVM-exception | **New** `openmp` row, `texts/openmp-LICENSE.txt` |
+
+**Evidence** (from the native `playDebug` build in `/workspace/companion/wt-persona/.verify-native-build/`, built 2026-10-30 04:53 UTC-6 with the same `CMakeLists.txt` and STL setting as `a760f76`):
+- `readelf -d` NEEDED of arm64 `libcompanion_llama.so`: `libandroid.so`, `liblog.so`, `libm.so`, `libdl.so`, `libomp.so`, `libc++_shared.so`, `libc.so`. The x86_64 build doesn't need `libomp.so`.
+- The merged `libc++_shared.so` and `libomp.so` are byte-identical (SHA-256) to the NDK r27d prebuilts.
+- No "GPL" or "General Public" text in either NDK runtime. `nm -D --undefined-only` of `libcompanion_llama.so` shows no socket, DNS, curl or SSL symbol (no network code; DATA_SAFETY §5).
+- The NDK's own prebuilt `NOTICE` starts "The LLVM Project is under the Apache License v2.0 with LLVM Exceptions".
+
+**Limits:** not re-checked in a real `playRelease` AAB **[UNVERIFIED]**; release ABIs are arm64-v8a only by default (`app/build.gradle.kts:112`, `:133`). The licence texts are from `llvmorg-18.1.8`; the NDK's clang 18.0.4 is a Google build of LLVM 18, same licence **[UNVERIFIED]** byte match. Redo with the §3a method when Ko builds the upload AAB.
+
 ## 4. What we already do (facts from the merged code)
 
 - All 142 notices ship byte for byte in Billing builds. `scripts/check-bundled-notices.sh` fails the build if one is missing. Builds without Billing ship none.
@@ -167,3 +185,4 @@
 5. **Patent clauses (F2–F4).** Apache §3, CPL, EPL, APSL §12.1(c) and MPL §8.2 end rights if *we* start patent litigation. Ko should know this before any patent dispute. **[NOT LEGAL ADVICE]**
 6. **ICOT and export conditions (F1, F3, F6).** Do they need anything beyond normal Play distribution? **[UNVERIFIED]**
 7. **Redo after every Billing or Play services version bump.** The texts change with versions.
+8. **LLVM runtimes (§3b, KO-DECISIONS P17).** The LLVM exception waives Apache §4(a)/(d) only for LLVM code embedded in object code built from our source. `libc++_shared.so` and `libomp.so` ship as the NDK's own files, so we show their full texts. Is that enough? **[NOT LEGAL ADVICE]**
