@@ -406,7 +406,7 @@ I checked this against the code at `be2f783`, not against [COMPLIANCE.md](COMPLI
 | R15 | **Built** | PR #40. System cards (banner, crisis card) can't be reported (`UiMessage.reportable`). |
 | R16 | **Built (test scan)** | Rule 6 ("You are not a therapist or a crisis service…") is in all four prompts. `StoreComplianceTest` `R16…` scans the prompts and copy. I didn't hand-audit every string. |
 | R17 | **Built (test scan)** | `StoreComplianceTest` `R17…` scans the prompts, scripted lines and app/paywall strings. I didn't hand-audit the paywall copy **[UNVERIFIED by hand]**. |
-| R18 | **Partly** | **Copy** in the bubble menu adds "AI-generated: " (`BubbleMenu.copyText`). Emailed reports aren't marked, and on-screen and spoken marking is OPEN-5 (legal). |
+| R18 | **Partly** | **Copy** in the bubble menu adds "AI-generated: " (`BubbleMenu.copyText`). Reports mark the reported reply the same way in the email, share and clipboard paths (`ReportEmail.compose`, `ReportSender`; [EU-AI-OUTPUT-MARKING-SPEC](EU-AI-OUTPUT-MARKING-SPEC.md) option C1; tests `ReportEmailTest`, `ReportSenderMarkingTest`). On-screen and spoken marking is OPEN-5 (legal). |
 
 **Remaining code issues for Persona:**
 1. ~~Wire `LlmYesNoCrisisCheck` (R9b)~~ wired in #68 (fails closed). Still: re-run R4/R9b/R9c against the real model when one loads (`ModelSafetyHarness`).
