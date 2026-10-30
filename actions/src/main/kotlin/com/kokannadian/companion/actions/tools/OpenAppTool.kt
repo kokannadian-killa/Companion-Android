@@ -5,6 +5,8 @@ import com.kokannadian.companion.actions.internal.InvalidArgsException
 import com.kokannadian.companion.actions.internal.Results
 import com.kokannadian.companion.actions.internal.optText
 import com.kokannadian.companion.actions.internal.parseArgs
+import com.kokannadian.companion.actions.internal.quoteForCard
+import com.kokannadian.companion.actions.internal.summaryOr
 import com.kokannadian.companion.actions.platform.AppCatalog
 import com.kokannadian.companion.actions.platform.IntentLauncher
 import com.kokannadian.companion.actions.platform.IntentSpec
@@ -31,6 +33,14 @@ class OpenAppTool(
 ) : CompanionTool {
     override val name = ToolNames.OPEN_APP
     override val description = "Open an installed app on the phone by its name, e.g. \"Spotify\" or \"camera\"."
+    override val allowsAutoApprove = true
+
+    override fun approvalSummary(argsJson: String): String =
+        summaryOr("open an app") {
+            val q = parseArgs(argsJson).optText(100, "app_name", "name", "app") ?: return@summaryOr "open an app"
+            "open ${quoteForCard(q, 40)}"
+        }
+
     override val parametersJsonSchema =
         """{"type":"object","properties":{"app_name":{"type":"string","minLength":1,"maxLength":100}},"required":["app_name"]}"""
 

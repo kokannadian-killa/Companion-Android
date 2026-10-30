@@ -4,6 +4,8 @@ import com.kokannadian.companion.actions.internal.InvalidArgsException
 import com.kokannadian.companion.actions.internal.Results
 import com.kokannadian.companion.actions.internal.optText
 import com.kokannadian.companion.actions.internal.parseArgs
+import com.kokannadian.companion.actions.internal.quoteForCard
+import com.kokannadian.companion.actions.internal.summaryOr
 import com.kokannadian.companion.actions.platform.IntentLauncher
 import com.kokannadian.companion.actions.platform.IntentSpec
 import com.kokannadian.companion.actions.platform.LaunchOutcome
@@ -69,6 +71,15 @@ class AddCalendarEventTool(
     override val name = ToolNames.ADD_CALENDAR_EVENT
     override val description = "Add an event to the user's calendar (opens the calendar app pre-filled for them to save)."
     override val requiresConfirmation = true
+
+    // allowsAutoApprove stays false: calendar writes always ask (ToolNames.NEVER_AUTO_APPROVE).
+
+    override fun approvalSummary(argsJson: String): String =
+        summaryOr("add an event to your calendar") {
+            val a = CalendarEventArgs.parse(argsJson, clock)
+            "add ${quoteForCard(a.title)} to your calendar at ${ReminderTime.describe(a.start, clock.instant(), clock.zone)}"
+        }
+
     override val parametersJsonSchema =
         """{"type":"object","properties":{"title":{"type":"string","maxLength":200},""" +
             """"start":{"type":"string","description":"ISO-8601 local date-time"},""" +

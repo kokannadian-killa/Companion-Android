@@ -14,7 +14,7 @@ import java.time.LocalDateTime
 
 /** Registry wiring + contract with :chat's IntentParser (the args it emits must be accepted as-is). */
 class ActionToolsRegistryTest {
-    @Test fun registryHasAllSixToolsInCanonicalOrder() {
+    @Test fun registryHasAllToolsInCanonicalOrder() {
         val reg = ToolRegistry(TestGraph().graph.tools)
         assertEquals(ToolNames.ALL, reg.all().map { it.name })
         for (t in reg.all()) {
@@ -25,7 +25,16 @@ class ActionToolsRegistryTest {
             for (i in 0 until required.length()) assertTrue("${t.name} requires ${required[i]}", props.has(required.getString(i)))
             assertTrue(t.description.isNotBlank())
         }
-        assertEquals(listOf(ToolNames.ADD_CALENDAR_EVENT), reg.all().filter { it.requiresConfirmation }.map { it.name })
+        // Every state-changing tool needs Allow; only the read-only list tools don't.
+        assertEquals(
+            listOf(ToolNames.LIST_NOTES, ToolNames.LIST_REMINDERS),
+            reg.all().filter { !it.requiresConfirmation }.map { it.name },
+        )
+        // "Don't ask again" is never possible for calendar writes or cancelling reminders.
+        assertEquals(
+            listOf(ToolNames.SET_REMINDER, ToolNames.SET_ALARM, ToolNames.START_TIMER, ToolNames.CREATE_NOTE, ToolNames.OPEN_APP),
+            reg.all().filter { reg.canAutoApprove(it.name) }.map { it.name },
+        )
     }
 
     private val parser = IntentParser { LocalDateTime.of(2026, 10, 29, 14, 0) }
@@ -39,7 +48,13 @@ class ActionToolsRegistryTest {
         assertTrue("$text -> $i", i is Intent.Tool)
         i as Intent.Tool
         assertEquals(expectTool, i.toolName)
-        ToolRegistry(g.graph.tools).dispatch(i.toolName, i.argsJson)
+        val reg = ToolRegistry(g.graph.tools)
+        val ask = reg.dispatch(i.toolName, i.argsJson)
+        val req = ask.approvalRequest
+        assertTrue("$text should ask first: ${ask.message}", req != null && !ask.ok)
+        assertTrue("$text: summary \"${req!!.summary}\"", req.summary.isNotBlank() && !req.summary.startsWith("use "))
+        // The user taps Allow on the card.
+        reg.dispatch(i.toolName, i.argsJson, reg.approve(req.id))
     }
 
     @Test fun remindMeIn2MinutesEndToEnd() {
@@ -86,6 +101,10 @@ class ActionToolsRegistryTest {
         runBlocking {
             val reg = ToolRegistry(TestGraph().graph.tools)
             assertFalse(reg.dispatch("nope", "{}").ok)
-            for (name in ToolNames.ALL) assertFalse(name, reg.dispatch(name, "not json").ok)
+            for (name in ToolNames.ALL) {
+                assertFalse(name, reg.dispatch(name, "not json").ok)
+                val req = reg.dispatch(name, "not json").approvalRequest ?: continue
+                assertFalse(name, reg.dispatch(name, "not json", reg.approve(req.id)).ok)
+            }
         }
 }

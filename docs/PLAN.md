@@ -19,7 +19,7 @@ Owner: **Android Actions** (lead integrates; Persona & Chat and Art & Branding c
   (CalendarContract insert intent, or direct insert with permission), `create_note` (local Room/file store),
   `open_app` (PackageManager launcher lookup by label, fuzzy).
 - Runtime permission flow driven by `ToolResult.needsPermission` (POST_NOTIFICATIONS, SCHEDULE_EXACT_ALARM, calendar).
-- Confirmation dialog for tools with `requiresConfirmation = true`.
+- Confirmation dialog for tools with `requiresConfirmation = true` (now the default; enforced by `ToolRegistry`, see docs/TOOLS.md).
 - Chat: a deterministic/keyword "intent parser" backend so typed requests like "remind me to call mum at 5pm" reach the tools before the LLM lands.
 - Avatar: animated SFW placeholder sprite (idle + talking loop).
 - **Accept (first test APK):** on Ko's phone, the sideloaded APK (1) chats, (2) sets a reminder from chat that **actually fires**

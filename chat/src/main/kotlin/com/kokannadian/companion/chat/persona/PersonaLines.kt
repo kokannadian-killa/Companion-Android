@@ -87,6 +87,7 @@ class PersonaLines(
     fun confirmPrompt(
         toolName: String,
         argsJson: String,
+        summary: String? = null,
     ): String {
         val a = MiniJson.parseObject(argsJson).orEmpty()
         return when (toolName) {
@@ -98,9 +99,13 @@ class PersonaLines(
                     str(a["location"])?.let { append(" at ").append(it) }
                     append("? Yes or no.")
                 }
-            else -> "Quick check before I do that: ${describe(toolName, a)}? Yes or no."
+            else -> "Quick check before I do that: ${summary ?: describe(toolName, a)}? Yes or no."
         }
     }
+
+    /** The approval card timed out (2 minutes): it counts as a no. */
+    fun approvalExpired(summary: String?) =
+        "I didn't hear back in time, so I didn't ${summary ?: "do that"}. Just ask again if you still want it."
 
     fun cancelled(variant: Int = 0) = pick(listOf("No problem, I won't touch it.", "Okay, cancelled. Nothing changed."), variant)
 

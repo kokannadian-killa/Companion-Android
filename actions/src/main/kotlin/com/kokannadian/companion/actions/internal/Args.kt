@@ -43,6 +43,28 @@ internal object Results {
     )
 }
 
+/** Quoted, single-line, shortened user text for approval cards: `"buy oat milk"`. */
+internal fun quoteForCard(
+    s: String,
+    max: Int = 60,
+): String {
+    val one = s.replace(Regex("\\s+"), " ").trim()
+    return "\"" + (if (one.length > max) one.take(max - 1).trimEnd() + "…" else one) + "\""
+}
+
+/** approvalSummary helper: [build] with parsed args, or [fallback] if the args don't parse. Never throws. */
+internal inline fun summaryOr(
+    fallback: String,
+    build: () -> String,
+): String =
+    try {
+        build()
+    } catch (e: InvalidArgsException) {
+        fallback
+    } catch (e: RuntimeException) {
+        fallback
+    }
+
 /** Parses argsJson; blank means `{}`. */
 internal fun parseArgs(argsJson: String): JSONObject {
     if (argsJson.isBlank()) return JSONObject()
