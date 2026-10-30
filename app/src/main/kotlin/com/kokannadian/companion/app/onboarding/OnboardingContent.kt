@@ -42,7 +42,7 @@ sealed class OnboardingPage(
     data object Hello : OnboardingPage(
         AvatarState.WAVE,
         "Hi, I'm {companion}!",
-        "I'm here to chat, keep you company, and help with the little things in your day.",
+        "I'm here to chat, keep you company, and help with the little things in your day.\n\n" + REPORT_HINT,
     )
 
     data object Abilities : OnboardingPage(
@@ -92,6 +92,9 @@ sealed class OnboardingPage(
     )
 
     companion object {
+        /** docs/REPORTING.md §4.4: one line on the chat intro page about reporting. */
+        const val REPORT_HINT = "If $COMPANION_TOKEN ever says something off, long-press the message to report it."
+
         /** The fixed intro pages. A getter (not a stored val): see class-init order note in git history. */
         val intro: List<OnboardingPage> get() = listOf(Hello, Abilities, Privacy)
 

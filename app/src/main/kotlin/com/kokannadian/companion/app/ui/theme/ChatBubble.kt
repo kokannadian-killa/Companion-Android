@@ -2,6 +2,7 @@ package com.kokannadian.companion.app.ui.theme
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -38,24 +39,33 @@ fun bubbleShape(sender: BubbleSender) =
         BubbleSender.USER -> RoundedCornerShape(topStart = 20.dp, topEnd = 6.dp, bottomEnd = 20.dp, bottomStart = 20.dp)
     }
 
+/**
+ * One chat bubble. [bubbleModifier] goes on the bubble itself (long-press, accessibility actions); [trailing] sits
+ * right after it (the ⋮ menu on Maya's replies).
+ */
 @Composable
 fun ChatBubble(
     text: String,
     sender: BubbleSender,
     modifier: Modifier = Modifier,
+    bubbleModifier: Modifier = Modifier,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val colors = bubbleColors(sender)
     Box(
         modifier.fillMaxWidth().padding(vertical = 4.dp),
         contentAlignment = if (sender == BubbleSender.USER) Alignment.CenterEnd else Alignment.CenterStart,
     ) {
-        Surface(
-            color = colors.container,
-            contentColor = colors.content,
-            shape = bubbleShape(sender),
-            modifier = Modifier.widthIn(max = 300.dp),
-        ) {
-            Text(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
+        Row(verticalAlignment = Alignment.Top) {
+            Surface(
+                color = colors.container,
+                contentColor = colors.content,
+                shape = bubbleShape(sender),
+                modifier = Modifier.widthIn(max = 300.dp).then(bubbleModifier),
+            ) {
+                Text(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
+            }
+            trailing?.invoke()
         }
     }
 }

@@ -2,6 +2,7 @@ package com.kokannadian.companion.app.chat
 
 import android.content.Context
 import android.os.SystemClock
+import com.kokannadian.companion.BuildConfig
 import com.kokannadian.companion.actions.ActionTools
 import com.kokannadian.companion.app.licensing.Licensing
 import com.kokannadian.companion.app.licensing.SendGate
@@ -9,6 +10,8 @@ import com.kokannadian.companion.app.settings.CompanionSettings
 import com.kokannadian.companion.chat.ChatController
 import com.kokannadian.companion.chat.EchoLlmBackend
 import com.kokannadian.companion.chat.PersonaPrompt
+import com.kokannadian.companion.chat.report.ReportStore
+import com.kokannadian.companion.chat.report.ReportsRepository
 import com.kokannadian.companion.core.avatar.restingState
 import com.kokannadian.companion.core.tools.ToolRegistry
 import kotlinx.coroutines.CoroutineScope
@@ -19,6 +22,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.io.File
 import java.time.LocalTime
 
 /**
@@ -44,6 +48,9 @@ class ChatSession private constructor(
 
     /** Forwards to the visible activity's PermissionRequester (see [SessionPermissionRequester]). */
     val permissions = SessionPermissionRequester()
+
+    /** Saved "Report this reply" reports: app-private `filesDir/reports`, never backed up, never sent by the app. */
+    val reports = ReportsRepository(ReportStore(File(app.filesDir, "reports")), BuildConfig.VERSION_NAME, scope)
 
     @Volatile private var lastInputAt = SystemClock.elapsedRealtime()
 
