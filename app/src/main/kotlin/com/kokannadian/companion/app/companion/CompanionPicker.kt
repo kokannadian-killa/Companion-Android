@@ -30,6 +30,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.kokannadian.companion.R
+import com.kokannadian.companion.chat.compliance.ChatBackendKind
+import com.kokannadian.companion.chat.compliance.ChatBuild
 import com.kokannadian.companion.core.companion.AvatarSets
 import com.kokannadian.companion.core.companion.CompanionProfile
 import com.kokannadian.companion.core.companion.CompanionRoster
@@ -37,7 +39,8 @@ import com.kokannadian.companion.actions.R as ActionsR
 
 /**
  * The four companion cards (onboarding's first page and Settings). One radio group: TalkBack reads each card as
- * "name. vibe", a radio button, and "Selected" / "Not selected".
+ * "name. vibe", a radio button, and "Selected" / "Not selected". [backend] picks the vibe line ([PlaceholderCopy.vibe]):
+ * a test build without the native chat model notes that the personality comes with the model.
  */
 @Composable
 fun CompanionPicker(
@@ -46,10 +49,12 @@ fun CompanionPicker(
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
     roster: List<CompanionProfile> = CompanionRoster.all,
+    backend: ChatBackendKind = ChatBuild.backendKind,
 ) {
     Column(modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         roster.forEach { profile ->
-            CompanionCard(profile, names[profile.id] ?: profile.defaultName, profile.id == selectedId) { onSelect(profile.id) }
+            val vibe = PlaceholderCopy.vibe(profile.vibe, backend)
+            CompanionCard(profile, names[profile.id] ?: profile.defaultName, vibe, profile.id == selectedId) { onSelect(profile.id) }
         }
     }
 }
@@ -58,11 +63,12 @@ fun CompanionPicker(
 private fun CompanionCard(
     profile: CompanionProfile,
     name: String,
+    vibe: String,
     selected: Boolean,
     onClick: () -> Unit,
 ) {
     val state = stringResource(if (selected) R.string.companion_selected else R.string.companion_not_selected)
-    val label = stringResource(R.string.companion_card_label, name, profile.vibe)
+    val label = stringResource(R.string.companion_card_label, name, vibe)
     OutlinedCard(
         Modifier
             .fillMaxWidth()
@@ -85,7 +91,7 @@ private fun CompanionCard(
                 // The card's contentDescription already reads "name. vibe"; keep TalkBack from reading it twice.
                 Text(name, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.titleMedium)
                 Text(
-                    profile.vibe,
+                    vibe,
                     Modifier.clearAndSetSemantics {},
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

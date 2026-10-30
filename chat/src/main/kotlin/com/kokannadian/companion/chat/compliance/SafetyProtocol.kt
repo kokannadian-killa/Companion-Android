@@ -50,6 +50,24 @@ object SafetyProtocol {
                     "The app has no servers or analytics, so the developer doesn't receive this count or any other data.",
             ),
         )
+
+    /** The "Detection" clause that only a model reads: the persona prompts tell the companion to refuse. */
+    const val DESIGNED_TO_REFUSE = "companions are designed to refuse and replies are filtered"
+
+    /** [DESIGNED_TO_REFUSE] in a build without the on-device model: Echo writes the replies, and they are still filtered. */
+    const val PLACEHOLDER_FILTERED = "in this test build replies are a placeholder, not AI, and they are filtered"
+
+    /**
+     * [sections] as shown in Settings › Safety for [kind]: the published text for [ChatBackendKind.ON_DEVICE_MODEL] (every
+     * release build), and for [ChatBackendKind.PLACEHOLDER] the same text with [DESIGNED_TO_REFUSE] swapped for
+     * [PLACEHOLDER_FILTERED]. The website and docs keep the published text ([sections]).
+     */
+    fun sectionsFor(kind: ChatBackendKind): List<Section> =
+        if (kind == ChatBackendKind.ON_DEVICE_MODEL) {
+            sections
+        } else {
+            sections.map { it.copy(body = it.body.replace(DESIGNED_TO_REFUSE, PLACEHOLDER_FILTERED)) }
+        }
 }
 
 /** R13: the only crisis record the app keeps: a count of cards shown. No content, no timestamps, no telemetry. */

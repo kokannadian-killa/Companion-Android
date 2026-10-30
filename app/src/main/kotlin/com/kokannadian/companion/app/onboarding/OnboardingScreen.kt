@@ -163,7 +163,8 @@ private fun PageContent(
                     }
                 }
             is OnboardingPage.PermissionStep -> PermissionStepCard(requester, page.permission)
-            is OnboardingPage.ChooseCompanion -> CompanionPicker(selectedCompanion, companionNames, onSelectCompanion)
+            is OnboardingPage.ChooseCompanion ->
+                CompanionPicker(selectedCompanion, companionNames, onSelectCompanion, backend = chatBackend)
             OnboardingPage.Overlay -> OverlayToggleCard(companionName)
             else -> Unit
         }

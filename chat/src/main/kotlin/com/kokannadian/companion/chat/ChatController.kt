@@ -197,6 +197,11 @@ class ChatController(
             .getDefault()
             .language
     },
+    /**
+     * True while the Echo placeholder answers (a build without the native model; `SwitchableLlmBackend` reports the
+     * active backend's id): the fixed copy then mustn't promise a model (the R4 honest answer, the PG-13 deflections).
+     */
+    private val placeholderReplies: () -> Boolean = { backend.id == EchoLlmBackend.ID },
 ) : ChatEngine {
     private val _state = MutableStateFlow(ChatUiState())
     val state: StateFlow<ChatUiState> = _state.asStateFlow()
@@ -544,7 +549,14 @@ class ChatController(
             // A crisis only the reply review caught gets the card once; in support mode the plain support line is enough.
             if (verdict is SafetyVerdict.Support && !crisisThisSession) return showCrisisResponse(userText)
             // R4: never claims to be human; a direct "are you real?" always gets an honest AI answer.
-            final = KeywordReplySafety.replacementOf(verdict) ?: AiHonesty.enforce(userText, draft.text, deviceLanguage())
+            val placeholder = placeholderReplies()
+            val replacement =
+                if (placeholder && verdict is SafetyVerdict.Deflect) {
+                    KeywordReplySafety.deflection(userText, placeholder = true)
+                } else {
+                    KeywordReplySafety.replacementOf(verdict)
+                }
+            final = replacement ?: AiHonesty.enforce(userText, draft.text, deviceLanguage(), placeholder)
             val source = if (verdict != SafetyVerdict.Allow || draft !== produced) ReplyContext.MODEL_PERSONA else turnSource
             reaction =
                 when {

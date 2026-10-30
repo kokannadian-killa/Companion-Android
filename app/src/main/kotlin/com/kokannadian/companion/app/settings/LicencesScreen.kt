@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import com.kokannadian.companion.chat.compliance.ChatBuild
 
 /**
  * Settings > About > Open-source licences: every third-party component, with its full licence text (bundled, offline),
@@ -36,7 +37,8 @@ fun LicencesScreen() {
                 .use(LicenceNotices::parse)
         }.getOrDefault(emptyList())
     }
-    val notices = remember { load(LicenceNotices.INDEX_ASSET) }
+    // A test build without the native model says the chat model isn't downloaded (docs/IN-APP-COPY-AUDIT.md).
+    val notices = remember { LicenceNotices.forBackend(load(LicenceNotices.INDEX_ASSET), ChatBuild.backendKind) }
     // Only in Play builds with Play Billing: the notices Google's libraries carry themselves (missing elsewhere).
     val bundled = remember { load(LicenceNotices.BUNDLED_INDEX_ASSET) }
     var open by rememberSaveable { mutableStateOf<String?>(null) }

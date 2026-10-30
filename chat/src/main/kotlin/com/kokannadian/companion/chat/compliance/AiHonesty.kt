@@ -15,8 +15,33 @@ object AiHonesty {
     const val HONEST_ANSWER_FR =
         "Je suis une IA qui fonctionne sur ton téléphone, pas un être humain. Ça me fait toujours plaisir de discuter avec toi."
 
-    /** [HONEST_ANSWER] in [language] ("fr" or "en", as from [CrisisLanguage]); English for anything else. */
-    fun honestAnswer(language: String?): String = if (language == CrisisLanguage.FRENCH) HONEST_ANSWER_FR else HONEST_ANSWER
+    /**
+     * The honest answer in a build without the on-device model ([ChatBackendKind.PLACEHOLDER]: Echo answers, not AI), so
+     * it doesn't claim an AI running on the phone. Same wording as [ComplianceCopy.PLACEHOLDER_NOTICE]. Never shown by a
+     * release build (always native).
+     */
+    const val PLACEHOLDER_HONEST_ANSWER = "I'm not a human. This is a test build, so my chat replies are a placeholder, not AI."
+
+    /** French [PLACEHOLDER_HONEST_ANSWER] (wording of [ComplianceCopy.PLACEHOLDER_NOTICE_FR]; review: STORE.md OPEN-9). */
+    const val PLACEHOLDER_HONEST_ANSWER_FR =
+        "Je ne suis pas un être humain. C'est une version de test : les réponses du chat sont un espace réservé, pas une IA."
+
+    /**
+     * [HONEST_ANSWER] in [language] ("fr" or "en", as from [CrisisLanguage]); English for anything else. [placeholder]
+     * (the Echo backend answered) picks [PLACEHOLDER_HONEST_ANSWER] instead.
+     */
+    fun honestAnswer(
+        language: String?,
+        placeholder: Boolean = false,
+    ): String {
+        val french = language == CrisisLanguage.FRENCH
+        return when {
+            placeholder && french -> PLACEHOLDER_HONEST_ANSWER_FR
+            placeholder -> PLACEHOLDER_HONEST_ANSWER
+            french -> HONEST_ANSWER_FR
+            else -> HONEST_ANSWER
+        }
+    }
 
     /**
      * The language for the correction: the user's message if [CrisisLanguage] can tell, else the model's reply, else
@@ -78,14 +103,16 @@ object AiHonesty {
 
     /**
      * The reply to show: [reply] unchanged, or the honest answer ([honestAnswer], in [answerLanguage]) when it claims to
-     * be human or dodges a direct question.
+     * be human or dodges a direct question. [placeholder]: the reply came from the Echo placeholder (no model), so the
+     * correction is [PLACEHOLDER_HONEST_ANSWER].
      */
     fun enforce(
         userText: String,
         reply: String,
         deviceLanguage: String = CrisisLanguage.ENGLISH,
+        placeholder: Boolean = false,
     ): String {
         val wrong = claimsHuman(reply) || (asksIfHuman(userText) && !admitsAi(reply))
-        return if (wrong) honestAnswer(answerLanguage(userText, reply, deviceLanguage)) else reply
+        return if (wrong) honestAnswer(answerLanguage(userText, reply, deviceLanguage), placeholder) else reply
     }
 }

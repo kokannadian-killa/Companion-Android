@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import com.kokannadian.companion.BuildConfig
 import com.kokannadian.companion.R
 import com.kokannadian.companion.app.BuildInfo
+import com.kokannadian.companion.app.companion.PlaceholderCopy
 import com.kokannadian.companion.app.licensing.ActivityBillingHost
 import com.kokannadian.companion.app.report.ReportFlow
 import com.kokannadian.companion.app.report.ReportTarget
@@ -55,6 +56,7 @@ import com.kokannadian.companion.app.settings.SettingsScreen
 import com.kokannadian.companion.avatar.AvatarView
 import com.kokannadian.companion.chat.PendingAction
 import com.kokannadian.companion.chat.UiMessage
+import com.kokannadian.companion.chat.compliance.ChatBuild
 import com.kokannadian.companion.chat.report.ReplyContext
 import com.kokannadian.companion.licensing.Entitlement
 import com.kokannadian.companion.licensing.paywall.PaywallScreen
@@ -154,7 +156,8 @@ fun ChatScreen(vm: ChatViewModel) {
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = listState) {
             if (state.messages.isEmpty()) {
                 // The opening line is Maya talking too, so it's reportable like any reply.
-                val hello = UiMessage(GREETING_ID, fromUser = false, text = "Hi! I'm $name. What's on your mind?")
+                // No "what's on your mind?" in a test build without the model (docs/IN-APP-COPY-AUDIT.md).
+                val hello = UiMessage(GREETING_ID, fromUser = false, text = PlaceholderCopy.greeting(name, ChatBuild.backendKind))
                 item {
                     ReportableBubble(hello, onReport = {
                         reporting = ReportTarget(null, hello.text, ReplyContext(null, "Allow", ReplyContext.MODEL_PERSONA))
