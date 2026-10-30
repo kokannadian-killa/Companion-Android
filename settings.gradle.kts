@@ -10,6 +10,18 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // sherpa-onnx (Apache-2.0) publishes its Android AAR only as a GitHub release asset. This repo serves that one
+        // module and nothing else; :voice pins the AAR's SHA-256 (see voice/build.gradle.kts).
+        exclusiveContent {
+            forRepository {
+                ivy("https://github.com/k2-fsa/sherpa-onnx/releases/download/") {
+                    name = "sherpaOnnxReleases"
+                    patternLayout { artifact("v[revision]/[artifact]-[revision].[ext]") }
+                    metadataSources { artifact() }
+                }
+            }
+            filter { includeModule("com.k2fsa.sherpa.onnx", "sherpa-onnx-static-link-onnxruntime") }
+        }
     }
 }
 
