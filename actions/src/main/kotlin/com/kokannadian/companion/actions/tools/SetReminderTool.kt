@@ -22,15 +22,20 @@ import com.kokannadian.companion.core.tools.ToolResult
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 import java.time.Instant
+import java.time.LocalDateTime
 import java.time.ZoneId
 import java.util.UUID
 
 /** Parsed, validated set_reminder args. */
 data class SetReminderArgs(
     val text: String,
+    /** The first occurrence (for a repeating reminder: the first date on or after `at` that fits the rule). */
     val triggerAt: Instant,
     val repeat: Repeat,
+    /** Repeating: the series' first local date-time ([Reminder.anchor]); null for one-time. */
+    val anchor: LocalDateTime? = null,
 ) {
     companion object {
         const val MAX_TEXT = 500
@@ -77,11 +82,7 @@ data class SetReminderArgs(
                                 ?: throw InvalidArgsException("I couldn't understand that time.", "at is not ISO-8601: $at")
                         when {
                             t.isAfter(now) -> Unit
-                            now.toEpochMilli() - t.toEpochMilli() <= PAST_GRACE_MS -> return SetReminderArgs(
-                                text,
-                                now.plusMillis(SOON_MS),
-                                repeatOf(o.optStringStrict("repeat")),
-                            )
+                            now.toEpochMilli() - t.toEpochMilli() <= PAST_GRACE_MS -> return planned(text, now.plusMillis(SOON_MS), o, zone)
                             else -> throw InvalidArgsException("That time has already passed.", "at is in the past: $at")
                         }
                         if (t.isAfter(ReminderTime.inMinutes(now, ReminderTime.MAX_IN_MINUTES.toLong()))) {
@@ -91,12 +92,19 @@ data class SetReminderArgs(
                     }
                     else -> throw InvalidArgsException("When should I remind you?", "at or in_minutes is required")
                 }
-            return SetReminderArgs(text, trigger, repeatOf(o.optStringStrict("repeat")))
+            return planned(text, trigger, o, zone)
         }
 
-        private fun repeatOf(raw: String?): Repeat =
-            Repeat.fromWire(raw)
-                ?: throw InvalidArgsException("I can repeat reminders daily or weekly.", "repeat must be none|daily|weekly, got $raw")
+        private fun planned(
+            text: String,
+            at: Instant,
+            o: JSONObject,
+            zone: ZoneId,
+        ): SetReminderArgs {
+            val rule = RepeatArg.parse(o.opt("repeat"))
+            val plan = RepeatArg.plan(at, rule, zone)
+            return SetReminderArgs(text, plan.triggerAt, rule, plan.anchor)
+        }
     }
 }
 
@@ -121,7 +129,9 @@ class SetReminderTool(
 ) : CompanionTool {
     override val name = ToolNames.SET_REMINDER
     override val description =
-        "Remind the user about something with a phone notification, either at a date/time (`at`, ISO-8601 local) or in N minutes (`in_minutes`)."
+        "Remind the user about something with a phone notification, " +
+            "either at a date/time (`at`, ISO-8601 local) or in N minutes (`in_minutes`). " +
+            "Optional `repeat` makes it recurring (daily, weekdays, weekly on chosen days, monthly; optional until / count)."
     override val allowsAutoApprove = true
 
     override fun approvalSummary(argsJson: String): String =
@@ -136,7 +146,15 @@ class SetReminderTool(
                 } else {
                     "for " + ReminderTime.describe(a.triggerAt, now, clock.zone)
                 }
-            "set a reminder ${quoteForCard(a.text)} $whenText${ReminderTime.describeRepeat(a.repeat)}"
+            val whenFinal =
+                if (a.repeat.isRepeating &&
+                    minutes == null
+                ) {
+                    "for " + ReminderTime.describe(a.triggerAt, now, clock.zone)
+                } else {
+                    whenText
+                }
+            "set a reminder ${quoteForCard(a.text)} $whenFinal${ReminderTime.describeRepeat(a.repeat, a.anchor)}"
         }
 
     override val parametersJsonSchema =
@@ -145,7 +163,7 @@ class SetReminderTool(
         "text":{"type":"string","minLength":1,"maxLength":500,"description":"What to remind the user about, e.g. \"call mom\""},
         "at":{"type":"string","description":"ISO-8601 local date-time, e.g. 2026-10-25T17:00 (device time zone); offsets also accepted"},
         "in_minutes":{"type":"integer","minimum":1,"maximum":525600,"description":"Minutes from now; use instead of at"},
-        "repeat":{"type":"string","enum":["none","daily","weekly"],"default":"none"}
+        "repeat":${RepeatArg.SCHEMA}
         },"required":["text"]}
         """.trimIndent().replace("\n", "")
 
@@ -200,7 +218,8 @@ class SetReminderTool(
                 args.triggerAt.toEpochMilli(),
                 args.repeat,
                 now.toEpochMilli(),
-                zoneId = if (args.repeat == Repeat.NONE) null else clock.zone.id,
+                zoneId = if (args.repeat.isRepeating) clock.zone.id else null,
+                anchor = args.anchor,
             )
         val exact =
             try {
@@ -214,7 +233,7 @@ class SetReminderTool(
         val msg =
             buildString {
                 append("Reminder set: \"").append(args.text).append("\" at ").append(whenText)
-                append(ReminderTime.describeRepeat(args.repeat)).append('.')
+                append(ReminderTime.describeRepeat(args.repeat, args.anchor)).append('.')
                 if (!exact) {
                     append(" Without the Alarms & reminders permission it may be up to about an hour late: turn it on for ")
                     append(appName()).append(" in Settings to make it on time.")

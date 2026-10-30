@@ -19,6 +19,39 @@ class ReminderReceiver : BroadcastReceiver() {
 }
 
 /**
+ * The reminder notification's Snooze 10 min / Done buttons. Not exported; reached only through the FLAG_IMMUTABLE
+ * PendingIntents on our own notification ([AndroidReminderNotifier.actionIntent]). These are the user's own taps, so
+ * they need no approval card (docs/actions-spec.md, "Snooze and Done"). Snooze re-arms the same id 10 minutes out
+ * (one-off; a repeating series is unchanged); Done dismisses and drops a pending snooze.
+ */
+class ReminderActionReceiver : BroadcastReceiver() {
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
+        val id = intent.getStringExtra(AlarmReminderScheduler.EXTRA_ID) ?: return
+        val engine = ActionsGraph.get(context).reminderEngine
+        ReminderActions.handle(intent.action, id, intent.getStringExtra(AndroidReminderNotifier.EXTRA_TEXT).orEmpty(), engine)
+    }
+}
+
+/** Snooze / Done logic without android.content, unit-tested on the JVM. */
+internal object ReminderActions {
+    /** @return whether the action was handled. A failed re-arm leaves the previous state (engine rollback). */
+    fun handle(
+        action: String?,
+        id: String,
+        text: String,
+        engine: ReminderEngine,
+    ): Boolean =
+        when (action) {
+            AndroidReminderNotifier.ACTION_SNOOZE -> runCatching { engine.snooze(id, text) }.isSuccess
+            AndroidReminderNotifier.ACTION_DONE -> runCatching { engine.done(id) }.isSuccess
+            else -> false
+        }
+}
+
+/**
  * Re-registers reminders after reboot, app update, exact-alarm access change, a manual clock change (TIME_SET) or a
  * time-zone change. Not exported: these are protected system broadcasts, still delivered to it.
  */

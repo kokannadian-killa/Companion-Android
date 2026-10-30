@@ -19,18 +19,27 @@ import org.json.JSONObject
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 data class ReminderRow(
     val id: String,
     val text: String,
     val atMillis: Long,
-    /** "Today, 6:00 PM", "Tomorrow, 8:00 AM", "Fri, Oct 30, 9:15 AM"; plus ", every day" / ", every week". */
+    /** "Today, 6:00 PM", "Tomorrow, 8:00 AM", "Fri, Oct 30, 9:15 AM"; plus ", every day" etc. for a repeating one. */
     val whenLabel: String,
     /** The last time it came due, the notification couldn't be shown (kept and retried). */
     val missed: Boolean = false,
-)
+    /** list_reminders' `repeat_label` ("every week on Mon, Fri"); "" for a one-time reminder. */
+    val repeatLabel: String = "",
+    /** `repeat.freq` ("daily", "weekdays", "weekly", "monthly") or "none": the edit dialog's starting choice. */
+    val freq: String = "none",
+) {
+    val repeating: Boolean get() = freq != "none"
+}
 
 data class NoteRow(
     val id: String,
@@ -70,7 +79,8 @@ data class RemindersNotesUi(
 )
 
 /**
- * Reminders & Notes screen. Reads with list_reminders / list_notes and changes things with cancel_reminder / delete_note,
+ * Reminders & Notes screen. Reads with list_reminders / list_notes and changes things with edit_reminder /
+ * cancel_reminder (scope all, or next to skip one of a repeating reminder) / delete_note,
  * all through the app's one [ToolRegistry] (ChatSession.tools), so it uses the *same* approval path as the chat:
  * dispatch → the registry returns an [ApprovalRequest] → the card shows it → Allow = [ToolRegistry.approve] + dispatch
  * with that approval; Not now = [ToolRegistry.deny]. Nothing is cancelled or deleted without the tap.
@@ -104,9 +114,52 @@ class RemindersNotesViewModel(
         viewModelScope.launch { reload() }
     }
 
-    fun cancelReminder(id: String) = ask(ToolNames.CANCEL_REMINDER, id)
+    /** Delete: a repeating reminder stops for good (cancel_reminder scope "all"). */
+    fun cancelReminder(id: String) = ask(ToolNames.CANCEL_REMINDER, JSONObject().put("id", id).put("scope", "all"))
 
-    fun deleteNote(id: String) = ask(ToolNames.DELETE_NOTE, id)
+    /** Skip next (repeating only): cancel_reminder scope "next". */
+    fun skipNextReminder(id: String) = ask(ToolNames.CANCEL_REMINDER, JSONObject().put("id", id).put("scope", "next"))
+
+    fun deleteNote(id: String) = ask(ToolNames.DELETE_NOTE, JSONObject().put("id", id))
+
+    /**
+     * The edit dialog's Save: edit_reminder with only what changed ([text], [atLocal] as "yyyy-MM-dd HH:mm", [freq] one
+     * of [FREQS]); the card then shows old → new and nothing changes before Allow. "Doesn't repeat" sends
+     * `"repeat": null`. Weekly days and until / count set from the chat are kept unless the frequency is changed here.
+     */
+    fun editReminder(
+        row: ReminderRow,
+        text: String,
+        atLocal: String,
+        freq: String,
+    ) {
+        val args = JSONObject().put("id", row.id)
+        if (text.trim() != row.text) args.put("text", text.trim())
+        val newAt =
+            try {
+                LocalDateTime.parse(atLocal.trim(), EDIT_FORMAT)
+            } catch (e: DateTimeParseException) {
+                _ui.update { it.copy(message = "Use a date and time like 2026-10-30 08:00.") }
+                return
+            }
+        if (newAt != localOf(row.atMillis)) args.put("at", newAt.toString())
+        if (freq != row.freq) args.put("repeat", if (freq == "none") JSONObject.NULL else JSONObject().put("freq", freq))
+        if (args.length() == 1) {
+            _ui.update { it.copy(message = "Nothing to change.") }
+            return
+        }
+        ask(ToolNames.EDIT_REMINDER, args)
+    }
+
+    /** The edit dialog's starting time text. */
+    fun editTimeText(row: ReminderRow): String = localOf(row.atMillis).format(EDIT_FORMAT)
+
+    private fun localOf(atMillis: Long): LocalDateTime =
+        Instant
+            .ofEpochMilli(atMillis)
+            .atZone(clock.zone)
+            .toLocalDateTime()
+            .truncatedTo(ChronoUnit.MINUTES)
 
     /** Allow on the card: approve exactly the request it shows, then run it once. */
     fun allow() {
@@ -155,7 +208,7 @@ class RemindersNotesViewModel(
 
     private fun ask(
         tool: String,
-        id: String,
+        args: JSONObject,
     ) {
         if (_ui.value.card
                 ?.status
@@ -164,8 +217,7 @@ class RemindersNotesViewModel(
             return
         }
         viewModelScope.launch {
-            val args = JSONObject().put("id", id).toString()
-            val r = withContext(io) { tools.dispatch(tool, args) }
+            val r = withContext(io) { tools.dispatch(tool, args.toString()) }
             val req = r.approvalRequest
             if (req != null) {
                 _ui.update { it.copy(card = ListApprovalCard(req), message = null) }
@@ -215,12 +267,22 @@ class RemindersNotesViewModel(
             .mapNotNull { i ->
                 val o = arr.optJSONObject(i) ?: return@mapNotNull null
                 val at = o.optLong("at_epoch_ms", -1).takeIf { it >= 0 } ?: return@mapNotNull null
+                // `repeat` is the rule object (or null); older builds sent a string ("none" / "daily" / "weekly").
+                val freq =
+                    when (val r = o.opt("repeat")) {
+                        is JSONObject -> r.optString("freq", "none")
+                        is String -> r.ifBlank { "none" }
+                        else -> "none"
+                    }
+                val label = o.optString("repeat_label", "").ifBlank { if (freq == "none") "" else freq }
                 ReminderRow(
                     id = o.optString("id"),
                     text = o.optString("text"),
                     atMillis = at,
-                    whenLabel = whenLabel(at, o.optString("repeat", "none")),
+                    whenLabel = whenLabel(at, label),
                     missed = o.optBoolean("missed", false),
+                    repeatLabel = repeatPhrase(label),
+                    freq = freq,
                 )
             }.sortedBy { it.atMillis }
     }
@@ -240,6 +302,7 @@ class RemindersNotesViewModel(
         return rows to (o.optInt("total", rows.size) - rows.size).coerceAtLeast(0)
     }
 
+    /** [repeat]: list_reminders' `repeat_label` ("every week on Mon"), or a bare legacy / freq name ("daily"). */
     internal fun whenLabel(
         atMillis: Long,
         repeat: String,
@@ -254,18 +317,36 @@ class RemindersNotesViewModel(
                 today.plusDays(1) -> "Tomorrow"
                 else -> at.format(DateTimeFormatter.ofPattern("EEE, MMM d", Locale.US))
             }
-        val every =
-            when (repeat) {
-                "daily" -> ", every day"
-                "weekly" -> ", every week"
-                else -> ""
-            }
+        val every = repeatPhrase(repeat).let { if (it.isEmpty()) "" else ", $it" }
         return "$day, $time$every"
     }
 
     companion object {
         /** list_notes' maximum page; more than this shows "and N more" (no paging in this first version). */
         const val NOTES_PAGE = 50
+
+        /** The edit dialog's repeat choices: wire freq → label. */
+        val FREQS: List<Pair<String, String>> =
+            listOf(
+                "none" to "Doesn't repeat",
+                "daily" to "Every day",
+                "weekdays" to "Every weekday",
+                "weekly" to "Every week",
+                "monthly" to "Every month",
+            )
+
+        val EDIT_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", Locale.US)
+
+        /** "daily" → "every day" etc. for bare names; a full label passes through; "none" / "" → "". */
+        internal fun repeatPhrase(repeat: String): String =
+            when (repeat) {
+                "", "none" -> ""
+                "daily" -> "every day"
+                "weekdays" -> "every weekday"
+                "weekly" -> "every week"
+                "monthly" -> "every month"
+                else -> repeat
+            }
 
         private fun oneLine(s: String): String {
             val one = s.replace(Regex("\\s+"), " ").trim()

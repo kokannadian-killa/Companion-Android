@@ -58,7 +58,10 @@ class ReminderReliabilityTest {
                 g.store,
                 g.scheduler,
                 object : ReminderNotifier {
-                    override fun show(reminder: Reminder): Boolean = throw SecurityException("revoked")
+                    override fun show(
+                        reminder: Reminder,
+                        missed: Boolean,
+                    ): Boolean = throw SecurityException("revoked")
                 },
                 g.clock,
             )

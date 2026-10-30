@@ -95,6 +95,7 @@ object ToolNames {
     const val LIST_REMINDERS = "list_reminders"
     const val CANCEL_REMINDER = "cancel_reminder"
     const val DELETE_NOTE = "delete_note"
+    const val EDIT_REMINDER = "edit_reminder"
 
     /** Offers the Play Store page of an app a request needs but the phone doesn't have (see [GetApp]). */
     const val GET_APP = "get_app"
@@ -117,6 +118,7 @@ object ToolNames {
             CANCEL_REMINDER,
             DELETE_NOTE,
             GET_APP,
+            EDIT_REMINDER,
         )
 
     /**

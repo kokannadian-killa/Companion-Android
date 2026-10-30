@@ -170,10 +170,24 @@ class FakeNotifier(
     /** Reminders actually shown (result=true). */
     val delivered = mutableListOf<Reminder>()
 
-    override fun show(reminder: Reminder): Boolean {
+    /** Reminders shown with missed=true ("Missed reminder"). */
+    val shownMissed = mutableListOf<Reminder>()
+
+    /** Ids whose notification was dismissed (Snooze / Done). */
+    val dismissed = mutableListOf<String>()
+
+    override fun show(
+        reminder: Reminder,
+        missed: Boolean,
+    ): Boolean {
         if (result) delivered += reminder
         shown += reminder
+        if (missed) shownMissed += reminder
         return result
+    }
+
+    override fun dismiss(id: String) {
+        dismissed += id
     }
 }
 

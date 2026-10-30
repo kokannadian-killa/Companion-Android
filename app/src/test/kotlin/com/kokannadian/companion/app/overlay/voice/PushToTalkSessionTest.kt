@@ -250,6 +250,21 @@ class PushToTalkSessionTest {
             assertEquals("the card stays tap-only: nothing else is sent", 1, sent.size)
         }
 
+    // The chat no longer adds a bubble for the approval ask (it's only on the card): the overlay shows and speaks
+    // the card's prompt instead of waiting for a bubble that never comes.
+    @Test fun cardWithoutABubbleShowsAndSpeaksThePrompt() =
+        runTest(UnconfinedTestDispatcher()) {
+            val (_, s) = session()
+            replyText = null
+            s.press()
+            s.release()
+            chat.update { it.copy(pending = PendingAction.Confirm("start_timer", "{}", "Want me to start a 10-minute timer? Tap Allow.")) }
+            assertEquals("Want me to start a 10-minute timer? Tap Allow.\n${PushToTalkSession.CARD_WAITING}", s.reply.value)
+            assertEquals(listOf("Want me to start a 10-minute timer? Tap Allow."), speaker.spoken)
+            assertTrue(s.openChatSuggested.value)
+            assertEquals("the card stays tap-only: nothing else is sent", 1, sent.size)
+        }
+
     @Test fun micNeverStartsWithoutAPress() =
         runTest(UnconfinedTestDispatcher()) {
             val (voice, _) = session()

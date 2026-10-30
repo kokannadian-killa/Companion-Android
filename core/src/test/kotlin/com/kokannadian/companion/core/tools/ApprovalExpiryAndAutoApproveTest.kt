@@ -51,6 +51,7 @@ class ApprovalExpiryAndAutoApproveTest {
             ToolNames.OPEN_APP,
             ToolNames.CANCEL_REMINDER,
             ToolNames.DELETE_NOTE,
+            ToolNames.EDIT_REMINDER,
         )
 
     private fun registry(

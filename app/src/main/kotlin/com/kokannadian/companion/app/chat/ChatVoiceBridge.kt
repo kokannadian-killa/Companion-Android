@@ -1,6 +1,7 @@
 package com.kokannadian.companion.app.chat
 
 import com.kokannadian.companion.chat.ChatUiState
+import com.kokannadian.companion.chat.PendingAction
 import com.kokannadian.companion.core.avatar.AvatarState
 import com.kokannadian.companion.voice.AvatarVoiceState
 import com.kokannadian.companion.voice.MicState
@@ -20,6 +21,8 @@ import kotlinx.coroutines.launch
  * - **Mic → chat:** each finished transcript is sent as a chat message via [send] (ChatViewModel: licensing gate, then ChatController.send).
  * - **Chat → speech:** each new, finished assistant bubble is read aloud with [VoiceController.sayReply],
  *   which does nothing when "Speak replies" is off. Replies already on screen when the bridge starts are not read.
+ *   An approval / permission prompt has no bubble (it is shown only on the card), so a newly shown card's prompt is
+ *   read the same way; a spoken "yes" / "no" then answers it through [send] like a typed one.
  * - **Barge-in:** opening the mic stops speech at once (and drops the reply being read).
  * - **Avatar:** [avatar] is LISTENING while the mic is open, TALKING while she speaks aloud, otherwise the chat's pose.
  * - **Mic unavailable:** [notice] holds Maya's "typing works" line after a mic tap that can't listen
@@ -43,6 +46,7 @@ class ChatVoiceBridge(
             .lastOrNull { !it.fromUser }
             ?.id ?: 0L
     private var speakJob: Job? = null
+    private var lastPending: PendingAction? = chat.value.pending
 
     init {
         scope.launch { voice.transcripts.collect { send(it) } }
@@ -70,16 +74,28 @@ class ChatVoiceBridge(
     }
 
     private fun onChat(state: ChatUiState) {
+        val pending = state.pending
+        if (pending == null) lastPending = null
         // System cards (AI banner, crisis card) are app UI, never read in her voice (STORE.md §6.3 R10).
         val reply =
-            state.messages.lastOrNull { !it.fromUser && !it.streaming && !it.note && it.system == null && it.id > lastHandledId } ?: return
-        lastHandledId = reply.id
-        if (reply.text.isBlank() || voice.micState.value == MicState.LISTENING) return
+            state.messages.lastOrNull { !it.fromUser && !it.streaming && !it.note && it.system == null && it.id > lastHandledId }
+        if (reply != null) {
+            lastHandledId = reply.id
+            if (pending != null) lastPending = pending // that turn's words were the bubble: don't read the card too
+            speak(reply.text)
+        } else if (pending != null && pending != lastPending && !state.busy) {
+            lastPending = pending
+            speak(pending.prompt)
+        }
+    }
+
+    private fun speak(text: String) {
+        if (text.isBlank() || voice.micState.value == MicState.LISTENING) return
         val previous = speakJob
         speakJob =
             scope.launch {
                 previous?.cancel()
-                voice.sayReply(reply.text)
+                voice.sayReply(text)
             }
     }
 
