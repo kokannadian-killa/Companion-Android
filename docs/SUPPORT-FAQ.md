@@ -58,19 +58,19 @@ You can change any of these later in Android **Settings › Apps › {{app_name}
 
 ### What is the home-screen companion?
 
-If you turn it on, your companion walks along the bottom of your screen while you use your phone. Tap her to chat, double-tap for options, or drag her anywhere. It's off unless you turn it on (**Settings › Permissions** or during setup). She never listens from the home screen: long-press her to open voice chat in the app.
+If you turn it on, your companion walks along the bottom of your screen while you use your phone. Tap your companion to chat, double-tap for options, or drag it anywhere. It's off unless you turn it on (**Settings › Permissions** or during setup). Your companion never listens from the home screen: long-press it to open voice chat in the app.
 
-### Why is there a notification while she's on my home screen?
+### Why is there a notification while my companion is on the home screen?
 
 Android requires a visible notification while an app keeps something on screen over other apps. It reads "… is on your home screen" with **Hide** and **Stop** buttons. It's a quiet, low-priority notification.
 
-### How do I hide or stop her?
+### How do I hide or stop the home-screen companion?
 
-- **Hide for now:** tap **Hide** in the notification, or double-tap her and choose **Hide**. Tap **Show** in the notification to bring her back.
-- **Stop:** tap **Stop** in the notification, double-tap her and choose **Stop**, or drag her onto the **×** that appears at the bottom of the screen. She stays off until you turn her back on.
+- **Hide for now:** tap **Hide** in the notification, or double-tap your companion and choose **Hide**. Tap **Show** in the notification to bring your companion back.
+- **Stop:** tap **Stop** in the notification, double-tap your companion and choose **Stop**, or drag it onto the **×** that appears at the bottom of the screen. It stays off until you turn it back on.
 - **Turn it off for good:** switch off **Show … on your home screen** in **Settings › Permissions**, or turn off **Display over other apps** for {{app_name}} in Android settings.
 
-She pauses while the app itself is open. After your phone restarts she stays off the home screen until you open {{app_name}} again.
+Your companion pauses while the app itself is open. After your phone restarts it stays off the home screen until you open {{app_name}} again.
 
 <!-- Sources: app/.../overlay/OverlayCopy.kt (PAGE_BODY, EXPLAIN_LISTENING, STATE_ON "pauses while this app is open",
      NOTE_REBOOT, TOGGLE_LABEL); app/src/main/res/values/strings_overlay.xml (overlay_notification_title,
@@ -120,19 +120,19 @@ On Android 12 and newer, an app needs your OK to set alarms that go off at an ex
 
 ### How do I talk instead of typing?
 
-In the chat, tap **Mic**, talk, then tap **Done** to send. The first time, Android asks for the microphone. From the home screen, long-press your companion to open the talk screen, then hold the button while you talk. The microphone is only on while you're talking to her.
+In the chat, tap **Mic**, talk, then tap **Done** to send. The first time, Android asks for the microphone. From the home screen, long-press your companion to open the talk screen, then hold the button while you talk. The microphone is only on while you're talking to your companion.
 
-### Can she speak her replies?
+### Can my companion read replies aloud?
 
-Yes. **Speak replies** in **Settings › Voice** is on by default. She uses your phone's own text-to-speech voice, with nothing to download. If your phone has no text-to-speech engine, she replies in text only.
+Yes. **Speak replies** in **Settings › Voice** is on by default. It uses your phone's own text-to-speech voice, with nothing to download. If your phone has no text-to-speech engine, your companion replies in text only.
 
 ### What are the downloadable voices?
 
 In **Settings › Voice** you can download extra, more natural voices (Piper voices; for example "Kristin (US English)", "LJ (US English)" and "Cori (UK English)"). Each is about 64–115 MB, plus a small pronunciation dictionary (about 3.6 MB) the first time. Nothing downloads until you tap **Download** and confirm. Every file is checked before use and deleted if it doesn't match. You can **Remove** a voice at any time.
 
-### She says she can't hear me. Why?
+### My companion says it can't hear me. Why?
 
-Speech is turned into text on your phone. If your phone has no on-device speech recognizer, she'll tell you, and typing works just as well. You can choose to turn on **Allow online speech recognition** in **Settings › Voice**. It's off by default, and when it's on, your audio may be sent to your phone's speech provider (for example Google) to turn it into text. If your phone has no speech recognizer at all, voice input isn't available, but typing is.
+Speech is turned into text on your phone. If your phone has no on-device speech recognizer, the app tells you, and typing works just as well. You can choose to turn on **Allow online speech recognition** in **Settings › Voice**. It's off by default, and when it's on, your audio may be sent to your phone's speech provider (for example Google) to turn it into text. If your phone has no speech recognizer at all, voice input isn't available, but typing is.
 
 <!-- Sources: app/.../chat/ChatScreen.kt:293-313 (MicButton "Mic"/"Done", NEEDS_PERMISSION -> request),
      ChatVoiceBridge.kt (transcript sent as a message; replies read with sayReply); overlay: OverlayCopy

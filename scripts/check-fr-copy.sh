@@ -58,6 +58,10 @@ BAD_COPY = [
     ("only-on-while-hold", "Le micro est activé seulement tant que vous le maintenez."),
     ("she-her", "Elle n'écoute jamais."), ("she-her", "Appuyez longuement sur elle."), ("she-her", "Ramenez-la."),
     ("history-stays", "Votre historique de conversation reste privé."), ("placeholder", "Bonjour {{nom}}."),
+    ("never-needs-internet", "N'a jamais besoin d'Internet."), ("never-needs-internet", "Sans jamais besoin d'une connexion."),
+    ("fully-offline", "Entièrement hors ligne."), ("fully-offline", "Fonctionne complètement hors connexion."),
+    ("nothing-leaves-phone", "Rien ne quitte votre cellulaire."), ("nothing-leaves-phone", "Rien ne sort jamais de votre téléphone."),
+    ("nothing-leaves-phone", "Rien ne quitte l'appareil."),
     ("girlfriend", "Votre petite amie virtuelle."), ("boyfriend", "Ton chum virtuel."), ("nsfw", "Rien de NSFW."),
     ("flirt", "Elle aime flirter."), ("romance", "Un brin romantique."), ("dating", "Pas une appli de rencontre."),
     ("sexual", "Aucun contenu sexuel."), ("adult", "Pour adultes."), ("18-plus", "Pour les 18+."),
@@ -71,6 +75,8 @@ for fam, text in BAD_COPY:
 CASES += [
     ("overclaim in prose, not only copy", {"docs/fr/FAQ.md": FAQ_GOOD + "Vos secrets sont en sécurité.\n"}, [], True,
      r"docs/fr/FAQ\.md:3: .*\[secrets-safe\]"),
+    ("plain 'hors ligne' stays allowed",
+     {"docs/fr/FAQ.md": FAQ_GOOD + "Le clavardage fonctionne hors ligne une fois le modèle téléchargé.\n"}, [], False, r"RESULT: ✅"),
     ("§1.6 word outside listing copy passes", {"docs/fr/FAQ.md": FAQ_GOOD + "Le meilleur moyen.\n"}, [], False, r"RESULT: ✅"),
     ("ALLOW_AI_CLAIMS=true allows AI claims", {"copy": "IA sur l'appareil."}, ["ALLOW_AI_CLAIMS=true"], False, r"RESULT: ✅"),
     ("ALLOW_AI_CLAIMS=true still bans the rest", {"copy": "Réservé."}, ["ALLOW_AI_CLAIMS=true"], True, r"\[booked\]"),
@@ -168,6 +174,11 @@ FAMILIES = {
         r"\b(?:ramene[rz]?-?la|la ramener|la faire revenir|faites-la revenir|arrete[rz]?-la|la faire taire)\b"]),
     "history-stays": ("all", False, '"your chat history stays" with no place', [r"\b(?:votre|ton) historique"
         r"(?: de (?:conversation|clavardage|discussion)s?)? (?:reste|demeure)\b(?! (?:sur|dans|en|a|chez)\b)"]),
+    # Network, per Companion Lead, 2026-10-30 (EN: ReleaseCopyCheckTest; false per docs/LISTING.md "Every network use").
+    "never-needs-internet": ("all", False, '"never needs internet"', [r"\bjamais besoin (?:d'|de l')?(?:internet|(?:une |d'une )?connexion)\b"]),
+    "fully-offline": ("all", False, '"fully offline"', [r"\b(?:entierement|completement|totalement|100 ?%) hors (?:ligne|connexion)\b"]),
+    "nothing-leaves-phone": ("all", False, '"nothing leaves your phone"',
+        [rf"\brien ne (?:quitte|sort) (?:jamais )?(?:de )?(?:{D}|ce |cet ){DEV}\b"]),
     "girlfriend": ("listing", False, "girlfriend", [r"\bpetites? amies?\b", r"\bcopines?\b", r"\b(?:ma|ta|sa|une) blonde\b"]),
     "boyfriend": ("listing", False, "boyfriend", [r"\bpetits? amis?\b", r"\bcopains?\b", r"\bchums?\b"]),
     "nsfw": ("listing", False, "nsfw", [r"\bnsfw\b"]),
