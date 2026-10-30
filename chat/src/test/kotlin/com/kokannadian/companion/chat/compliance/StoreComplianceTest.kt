@@ -178,6 +178,16 @@ class StoreComplianceTest {
 
     // ---- R6-R8: age ------------------------------------------------------------------------------
 
+    @Test fun `R06 docs and code agree - adult flag plus the date the check was done, never the birth year`() {
+        val r6 = store.substringAfter("**R6. Neutral age screen**").substringBefore("**R7.")
+        assertTrue(r6, r6.contains("store only `ageConfirmedAdult=true` and the date the check was done"))
+        assertTrue(r6, r6.contains("Never store the birth year"))
+        val row = File("../docs/COMPLIANCE.md").readLines().first { it.startsWith("| R6 |") }
+        assertTrue(row, row.contains("the date the check was done, never the birth year"))
+        val stored = AgeStore::class.java.declaredMethods.filter { it.name.startsWith("set") }.map { it.name }.sorted()
+        assertEquals(listOf("setAgeConfirmedAdult", "setConfirmedOn", "setUnderAgeLocked"), stored)
+    }
+
     @Test fun `R06 age screen decides from the year and never stores it`() {
         val today = LocalDate.of(2026, 10, 29)
         assertEquals(AgeGate.Result.Adult, AgeGate.evaluate("1990", today))

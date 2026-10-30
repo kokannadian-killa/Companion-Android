@@ -27,11 +27,14 @@ data class ActiveCompanion(
 )
 
 /**
- * User settings persisted with Preferences DataStore: the selected companion, a separate rename per companion,
- * the style sliders and the flirting toggle (off by default).
+ * User settings persisted locally with Preferences DataStore (no network): the selected companion, a separate rename
+ * per companion, separate style sliders per companion (each starting at [CompanionProfile.defaultStyle]) and the
+ * flirting toggle (one app-wide opt-in, off by default; the style sliders never turn it on).
  *
  * Migration: before the roster, Maya's rename lived in the `companion_name` key. It is still read as Maya's name
  * until [migrateLegacyName] (called at app start) or a new Maya rename moves it to `companion_name_maya`.
+ * Before per-companion styles, one pair of sliders (`style_concise` / `style_calm`) applied to everyone;
+ * [migrateLegacyStyle] gives those values to the companion selected at that time and drops the old keys.
  */
 class CompanionSettings(
     private val store: DataStore<Preferences>,
@@ -51,7 +54,15 @@ class CompanionSettings(
     val names: Flow<Map<String, String>> =
         store.data.map { p -> CompanionRoster.all.associate { it.id to nameOf(p, it) } }.distinctUntilChanged()
 
-    val style: Flow<CompanionStyle> = store.data.map { styleOf(it) }.distinctUntilChanged()
+    /** The selected companion's style (its own saved sliders, or its research default). */
+    val style: Flow<CompanionStyle> = store.data.map { styleOf(it, selected(it)) }.distinctUntilChanged()
+
+    /** [id]'s style; each companion keeps its own. */
+    fun styleFor(id: String): Flow<CompanionStyle> = store.data.map { styleOf(it, CompanionRoster.byId(id)) }.distinctUntilChanged()
+
+    /** Every companion's current style, keyed by id. */
+    val styles: Flow<Map<String, CompanionStyle>> =
+        store.data.map { p -> CompanionRoster.all.associate { it.id to styleOf(p, it) } }.distinctUntilChanged()
 
     /** Opt-in flirting; false until the user turns it on in Settings. */
     val flirting: Flow<Boolean> = store.data.map { it[FLIRTING] ?: false }.distinctUntilChanged()
@@ -60,7 +71,7 @@ class CompanionSettings(
         store.data
             .map { p ->
                 val profile = selected(p)
-                ActiveCompanion(profile, nameOf(p, profile), styleOf(p), p[FLIRTING] ?: false)
+                ActiveCompanion(profile, nameOf(p, profile), styleOf(p, profile), p[FLIRTING] ?: false)
             }.distinctUntilChanged()
 
     /** Selects a companion. Returns false (nothing saved) for an id that isn't in the roster. */
@@ -99,10 +110,49 @@ class CompanionSettings(
         store.edit { resetName(it, id) }
     }
 
+    /** Saves [style] for the selected companion only. */
     suspend fun setStyle(style: CompanionStyle) {
-        store.edit {
-            it[CONCISE] = style.concise
-            it[CALM] = style.calm
+        store.edit { putStyle(it, selected(it).id, style) }
+    }
+
+    /** Saves [style] for companion [id] only. Returns false (nothing saved) for an unknown id. */
+    suspend fun setStyle(
+        id: String,
+        style: CompanionStyle,
+    ): Boolean {
+        val profile = CompanionRoster.find(id) ?: return false
+        store.edit { putStyle(it, profile.id, style) }
+        return true
+    }
+
+    /** Changes the selected companion's style in one atomic edit (so a quick switch can't save onto the wrong one). */
+    suspend fun updateStyle(transform: (CompanionStyle) -> CompanionStyle) {
+        store.edit { p ->
+            val profile = selected(p)
+            putStyle(p, profile.id, transform(styleOf(p, profile)))
+        }
+    }
+
+    /** Puts the selected companion's sliders back to its default. */
+    suspend fun resetStyle() {
+        store.edit { p ->
+            val id = selected(p).id
+            p.remove(conciseKey(id))
+            p.remove(calmKey(id))
+        }
+    }
+
+    /** Gives the pre-roster global sliders to the companion selected now (unless it has its own). Safe every start. */
+    suspend fun migrateLegacyStyle() {
+        store.edit { p ->
+            if (p[LEGACY_CONCISE] == null && p[LEGACY_CALM] == null) return@edit
+            val profile = selected(p)
+            if (p[conciseKey(profile.id)] == null && p[calmKey(profile.id)] == null) {
+                val d = profile.defaultStyle
+                putStyle(p, profile.id, CompanionStyle.of(p[LEGACY_CONCISE] ?: d.concise, p[LEGACY_CALM] ?: d.calm))
+            }
+            p.remove(LEGACY_CONCISE)
+            p.remove(LEGACY_CALM)
         }
     }
 
@@ -129,7 +179,22 @@ class CompanionSettings(
         return PersonaPrompt.sanitizeName(stored, profile.defaultName)
     }
 
-    private fun styleOf(p: Preferences) = CompanionStyle.of(p[CONCISE] ?: CompanionStyle.NEUTRAL, p[CALM] ?: CompanionStyle.NEUTRAL)
+    private fun styleOf(
+        p: Preferences,
+        profile: CompanionProfile,
+    ): CompanionStyle {
+        val d = profile.defaultStyle
+        return CompanionStyle.of(p[conciseKey(profile.id)] ?: d.concise, p[calmKey(profile.id)] ?: d.calm)
+    }
+
+    private fun putStyle(
+        p: androidx.datastore.preferences.core.MutablePreferences,
+        id: String,
+        style: CompanionStyle,
+    ) {
+        p[conciseKey(id)] = style.concise
+        p[calmKey(id)] = style.calm
+    }
 
     private fun rename(
         p: androidx.datastore.preferences.core.MutablePreferences,
@@ -154,10 +219,16 @@ class CompanionSettings(
         /** Pre-roster key for Maya's rename; read as a fallback and migrated. */
         val LEGACY_NAME = stringPreferencesKey("companion_name")
         val SELECTED = stringPreferencesKey("selected_companion")
-        val CONCISE = intPreferencesKey("style_concise")
-        val CALM = intPreferencesKey("style_calm")
+
+        /** Pre-roster global sliders; read only by [migrateLegacyStyle]. */
+        val LEGACY_CONCISE = intPreferencesKey("style_concise")
+        val LEGACY_CALM = intPreferencesKey("style_calm")
         val FLIRTING = booleanPreferencesKey("flirting_enabled")
 
         fun nameKey(id: String) = stringPreferencesKey("companion_name_$id")
+
+        fun conciseKey(id: String) = intPreferencesKey("style_concise_$id")
+
+        fun calmKey(id: String) = intPreferencesKey("style_calm_$id")
     }
 }
