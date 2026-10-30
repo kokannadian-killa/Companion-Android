@@ -1,6 +1,6 @@
 # Device matrix for the closed test (draft)
 
-**Date:** 2026-10-30 (UTC-6). **Main:** `cca14fc` (updated with Lead's answers). **Status:** draft for Lead and Ko. The open questions are at the end.
+**Date:** 2026-10-30 (UTC-6). **Main:** `78c48b6` (updated with Lead's answers, including the D4b order). **Status:** draft for Lead and Ko. The open questions are at the end.
 
 This is the **smallest set of real phones** that covers every Android version the app has to behave on. Each phone runs
 the [TEST_APK.md](../TEST_APK.md) smoke test **S1–S9** first, then the extra steps listed for its row.
@@ -31,7 +31,7 @@ Six Android versions need six phones, because a phone runs one Android version a
 | **D4** | 14 (API 34) | **Samsung**, e.g. a Galaxy S- or A-series phone on One UI 6.x | **FGS types:** apps targeting 14+ must declare a foreground-service type, ours is `specialUse` ([FGS types required][fgs14], [specialUse][fgst]). **Full-screen intents** are limited to calling and alarm apps ([14 changes][b14]). The app uses none, and step 76 checks that. **Exact alarms are denied by default** for most new installs ([exact alarms][ea14]), so step 7 asks and Part 4 matters. **Background activity launches:** Android 14 adds the `PendingIntent` sender opt-in. This is why the app has the **Tap to open** fallback; see [the 14/15 fallback](#why-the-1415-tap-to-open-fallback-exists). **Samsung battery:** see the note below. | **Full run, Parts 1–13 (steps 1–129).** 127 only applies on a tablet or unfolded foldable. Samsung focus: 22, 30–37 (37 overnight, please), 39 and 44 (inexact reminders while locked), 70–89 and 90–99. Optional: [overlay-test-plan](overlay-test-plan.md) O40 (battery use). **Then the [Unrestricted pass](#second-pass-battery-set-to-unrestricted-d2-and-d4), before Part 13.** |
 | **D5** | 15 (API 35) | e.g. a Galaxy on One UI 7, or a Pixel held on Android 15 | **Background activity launches** tightened again, and non-visible windows don't count; see [the 14/15 fallback](#why-the-1415-tap-to-open-fallback-exists). **Overlay plus FGS:** the app "now needs to have the `SYSTEM_ALERT_WINDOW` permission and also have a visible overlay window" to start a foreground service from the background ([15: fgs-sysalert][b15sa]). **Edge-to-edge:** "Apps are edge-to-edge by default on devices running Android 15 if the app is targeting Android 15 (API level 35)." ([15: edge-to-edge][b15e]). We target 36 and set no opt-out, so the inset checks apply here too. | Smoke, plus Part 1 (1–12), Part 3 (21–37), Part 4 (38–45), Part 6 (52–58) and **Part 8 (70–89) in full**, with the 14–15 rows 72, 73, 76, 77, 78 and 79. **Part 9 (90–99)**, including the 91 fallback, and 88 (restart: she must not start by herself). **Also 120–122** (insets: chat screen, keyboard, Permissions screen), recorded as e.g. `120 PASS (Android 15)` even though TEST_APK marks them 16+. Write **skipped – Android 15** for 119 and 123–127. |
 | **D6** | 16 (API 36) | **Pixel**, e.g. a Pixel 8, 9 or 10 on Android 16 | **targetSdk.** Apps targeting 16 can't opt out of edge-to-edge, and predictive back animations are on by default ([16 changes][b16]). | **Full run, Parts 1–13 (steps 1–129)**, including **Part 12 (119–127)**. 127 only on a tablet or unfolded foldable. |
-| *D4b (optional)* | 13 → 14 (API 34), **upgraded** | Any phone that received the Android 14 update while Companion was installed with **Alarms & reminders** allowed. Example: D3's phone after its run, if Part 4 ended at step 45 with the switch on. | **Exact-alarm pre-grant on upgrade.** On 14, `SCHEDULE_EXACT_ALARM` "is no longer being pre-granted to most newly installed apps targeting Android 13 and higher (will be set to denied by default)", but "If an existing app already has this permission, it'll be pre-granted when the device upgrades to Android 14." ([exact alarms][ea14]). D4 covers the new-install case; D4b covers the upgrade case. | See [D4b steps](#d4b-upgraded-to-android-14-optional). |
+| *D4b (optional)* | 13 → 14 (API 34), **upgraded** | Any phone that received the Android 14 update while Companion was installed with **Alarms & reminders** allowed. **Lead's order:** D3's phone finishes its full Android 13 pass first, then becomes D4b (see [D4b steps](#d4b-upgraded-to-android-14-optional)). Another phone due for the update also works. | **Exact-alarm pre-grant on upgrade.** On 14, `SCHEDULE_EXACT_ALARM` "is no longer being pre-granted to most newly installed apps targeting Android 13 and higher (will be set to denied by default)", but "If an existing app already has this permission, it'll be pre-granted when the device upgrades to Android 14." ([exact alarms][ea14]). D4 covers the new-install case; D4b covers the upgrade case. | See [D4b steps](#d4b-upgraded-to-android-14-optional). |
 
 **On every row:**
 - **arm64 only.** The app ships only `arm64-v8a` native code. At install, the package manager looks for native libraries
@@ -119,7 +119,14 @@ After the first pass, which uses the default battery setting:
 
 ### D4b: upgraded to Android 14 (optional)
 
-**Before the upgrade, on Android 13:**
+**Order (Lead, 2026-10-30):** D3's phone runs its **full Android 13 pass first** (the D3 row, recorded as `Matrix row: D3`).
+Only then does it become D4b: upgrade it to Android 14 over the air, then run the "After the upgrade" steps below. Once
+upgraded it can't go back to 13, so don't start the upgrade until the D3 results are sent.
+
+**On D3's phone:** don't reinstall. Part 4 must have ended at step 45 with **Alarms & reminders** back on. Do step 2
+below, then skip to the upgrade.
+
+**Before the upgrade, on Android 13 (any other phone):**
 1. Install the same APK. Run smoke S1–S2, allowing **Alarms & reminders**.
 2. Confirm Companion is allowed in **Settings › Apps › Special app access › Alarms & reminders**, then run S4.
 
@@ -157,7 +164,7 @@ Record the results with `Matrix row: D4b`.
 | D6 Pixel 16 | **TODO(Ko):** Ko if his phone is on Android 16 — pending his answer. Otherwise, a tester. | Full run, about 3¾ h plus waits (TEST_APK "Before you start") |
 | D4 Samsung 14 | A tester with that phone | Full run, plus the Unrestricted pass |
 | D2 Samsung 10 | One tester | Smoke, plus that row's steps, plus the Unrestricted pass |
-| D4b (optional) | Whoever has a phone due for the 13 → 14 update (e.g. D3's tester, after D3) | [D4b steps](#d4b-upgraded-to-android-14-optional) |
+| D4b (optional) | D3's tester, on the same phone, **after** the full D3 pass on Android 13 (Lead's order). Otherwise, whoever has a phone due for the 13 → 14 update | [D4b steps](#d4b-upgraded-to-android-14-optional) |
 | D1, D3, D5 | One tester each, from the closed-test list (tester code, not name, as in [CLOSED-TEST-PLAN](../CLOSED-TEST-PLAN.md)) | Smoke, plus that row's steps |
 
 - **Every phone runs the smoke test S1–S9 first, on a fresh install.** If a smoke step fails, stop and send results (as
@@ -205,13 +212,16 @@ Record the results with `Matrix row: D4b`.
 ## Open questions
 
 Answered by Lead on 2026-10-30 and applied above: D1 on 8.1, no heads-up claim, D5 runs 120–122, the Unrestricted
-second pass, and the optional D4b.
+second pass, the optional D4b, and the D4b phone (question 3).
 
 1. **TODO(Ko): Ko's phone.** Which model and Android version? If it's on Android 16, Ko takes D6. Pending his answer.
 2. **API 26 unit coverage is partial.** Only `ToolDenialsRobolectricTest` (actions) runs on SDK 26. Should an
    app-module test (overlay start, onboarding permissions) also add `26` to its `@Config(sdk = …)`? That's for the owning
    team; QA can't change tests in a docs-only PR.
-3. **D4b phone.** Is it OK to use D3's phone for D4b once D3 is done? It would then leave Android 13 for good.
+3. ~~**D4b phone.** Is it OK to use D3's phone for D4b once D3 is done? It would then leave Android 13 for good.~~
+   **Answered (Lead, 2026-10-30): yes.** D3's phone runs its full Android 13 pass first, then becomes D4b (over-the-air
+   upgrade to 14, then the D4b steps). Applied in the matrix, [the D4b steps](#d4b-upgraded-to-android-14-optional) and
+   [Who runs what](#who-runs-what).
 
 [lp]: https://developer.android.com/reference/android/view/WindowManager.LayoutParams#TYPE_APPLICATION_OVERLAY
 [ch]: https://developer.android.com/develop/ui/views/notifications/channels

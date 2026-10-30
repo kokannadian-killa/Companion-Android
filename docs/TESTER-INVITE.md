@@ -2,6 +2,8 @@
 
 Status: **draft, not sent.** Nobody has been invited, and this doc names no testers. Checked against `main` @ `482f47c` on 2026-10-30. Items marked **[UNVERIFIED]** aren't confirmed by a Google page or the code. Readings of Google's rules are marked **[NOT LEGAL ADVICE]**.
 
+**Before you report something, check [Known issues](qa/KNOWN-ISSUES.md).** It lists what testers will see that's already known (for example, the chat replies are a placeholder), and what to do about each.
+
 It builds on two docs and doesn't replace them:
 - [CLOSED-TEST-PLAN.md](CLOSED-TEST-PLAN.md): Play's rules, tester numbers, the 14-day schedule and the feedback template.
 - [TEST_APK.md](TEST_APK.md): the phone checklist. The smoke run S1–S9 comes from there.
