@@ -118,6 +118,7 @@ fun CompanionRoot(permissionRequester: PermissionRequester) {
                     selectedCompanion = active.profile.id,
                     companionNames = names,
                     onSelectCompanion = { id -> scope.launch { session.settings.selectCompanion(id) } },
+                    chatBackend = session.backendKind,
                 ) {
                     onboarding.done = true
                     onboarded = true

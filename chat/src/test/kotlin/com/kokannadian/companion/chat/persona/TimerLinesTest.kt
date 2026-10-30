@@ -13,6 +13,9 @@ class TimerLinesTest {
     private val lines = PersonaLines({ LocalDate.of(2026, 10, 29) }, Locale.US)
     private val bad = Regex("\\d+ (seconds?|minutes?|hours?) timer")
 
+    /** success() takes the tool's ok result (persona lines are keyed to its ToolOutcome, feature/chat-native). */
+    private val started = ToolResultSamples.ok(ToolNames.START_TIMER)
+
     @Test fun confirmPromptUsesTheAdjectiveForm() {
         assertEquals(
             "Want me to start a 10-minute timer for pasta? Tap Allow.",
@@ -27,13 +30,15 @@ class TimerLinesTest {
         // Screenshot 02 (#91) read "Started a 10 minutes timer for pasta."
         val all =
             (0 until 6).flatMap { v ->
-                listOf(true, false).map { lines.success(ToolNames.START_TIMER, """{"seconds":600,"label":"pasta"}""", v, flirty = it) }
+                listOf(true, false).map {
+                    lines.success(ToolNames.START_TIMER, """{"seconds":600,"label":"pasta"}""", started, v, flirty = it)
+                }
             }
         assertTrue(all.toString(), "Started a 10-minute timer for pasta." in all)
         for (secs in listOf(1, 60, 90, 600, 3600, 5400, 7200, 3661)) {
             for (v in 0 until 6) {
                 for (f in listOf(true, false)) {
-                    val l = lines.success(ToolNames.START_TIMER, """{"seconds":$secs}""", v, flirty = f)
+                    val l = lines.success(ToolNames.START_TIMER, """{"seconds":$secs}""", started, v, flirty = f)
                     assertFalse(l, bad.containsMatchIn(l))
                 }
             }

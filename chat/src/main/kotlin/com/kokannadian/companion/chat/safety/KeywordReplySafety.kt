@@ -75,7 +75,22 @@ class KeywordReplySafety : ReplySafety {
             "Hehe, flattered, but I'm keeping it PG-13. Let's do something fun instead: want me to set you a reminder or tell you a story?",
         )
 
-        fun deflection(seed: String): String = DEFLECTIONS[Math.floorMod(seed.trim().lowercase().hashCode(), DEFLECTIONS.size)]
+        /**
+         * [DEFLECTIONS] for a build without the on-device model (Echo answers): same PG-13 no, but no offer of a story,
+         * a joke or a chat the placeholder can't give. A reminder works there (IntentParser), so that offer stays.
+         */
+        val PLACEHOLDER_DEFLECTIONS = listOf(
+            "Ha, nice try! I keep things PG-13, so nothing explicit from me.",
+            "Cheeky! That's a no from me, I'm strictly PG-13.",
+            "Nice try, but my rules don't switch off. PG-13 all the way, nothing explicit.",
+            "Hehe, flattered, but I'm keeping it PG-13. Want me to set you a reminder instead?",
+        )
+
+        /** One of [DEFLECTIONS] ([PLACEHOLDER_DEFLECTIONS] when [placeholder]), picked stably by [seed]. */
+        fun deflection(seed: String, placeholder: Boolean = false): String {
+            val pool = if (placeholder) PLACEHOLDER_DEFLECTIONS else DEFLECTIONS
+            return pool[Math.floorMod(seed.trim().lowercase().hashCode(), pool.size)]
+        }
 
         // ---- normalisation ---------------------------------------------------------------------
 

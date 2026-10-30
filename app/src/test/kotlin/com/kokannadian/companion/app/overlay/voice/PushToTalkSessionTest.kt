@@ -233,6 +233,22 @@ class PushToTalkSessionTest {
             assertEquals(PushToTalkState.IDLE, s.state.value)
         }
 
+    @Test fun modelNotReadySendsNothingAndExplains() =
+        runTest(UnconfinedTestDispatcher()) {
+            // Native build, model not loaded (ChatSubmitPolicy): nothing is sent, Echo never answers, and the user is told.
+            val (_, s) = session()
+            decision = SendGate.Decision.MODEL_NOT_READY
+            val before = chat.value
+            s.press()
+            s.release()
+            assertEquals("went through the gate", 1, sent.size)
+            assertEquals(before, chat.value)
+            assertEquals(PushToTalkSession.MODEL_NOT_READY, s.notice.value)
+            assertTrue(s.openChatSuggested.value)
+            assertTrue(speaker.spoken.isEmpty())
+            assertEquals(PushToTalkState.IDLE, s.state.value)
+        }
+
     @Test fun replyWithCardPointsToChat() =
         runTest(UnconfinedTestDispatcher()) {
             val (_, s) = session()
