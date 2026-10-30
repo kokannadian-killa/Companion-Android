@@ -8,7 +8,7 @@ It builds on two docs and doesn't replace them:
 - [CLOSED-TEST-PLAN.md](CLOSED-TEST-PLAN.md): Play's rules, tester numbers, the 14-day schedule and the feedback template.
 - [TEST_APK.md](TEST_APK.md): the phone checklist. The smoke run S1–S9 comes from there.
 
-**Placeholders.** Each one waits on a decision in [KO-DECISIONS](KO-DECISIONS.md#1-before-the-closed-test-19-items). Don't send the invite until all four are filled.
+**Placeholders.** Each one waits on a decision in [KO-DECISIONS](KO-DECISIONS.md#1-before-the-closed-test-20-items). Don't send the invite until all four are filled.
 
 | Placeholder | What it is | KO-DECISIONS item |
 |---|---|---|
@@ -31,7 +31,7 @@ The invite only claims what [LISTING.md](LISTING.md) §1.4a and [IN-APP-COPY-AUD
 
 | Area | Today on `main` | Source |
 |---|---|---|
-| Chat replies | **Placeholder.** There's no AI model yet: `ChatSession` wires `EchoLlmBackend()` (`app/src/main/kotlin/com/kokannadian/companion/app/chat/ChatSession.kt:113`). Normal chat answers `You said: "…". (My real brain arrives in M2.)` (`chat/…/ChatEngine.kt:57`) | TEST_APK.md top note; audit §2 |
+| Chat replies | ~~**Placeholder.** `ChatSession` wires `EchoLlmBackend()` (`ChatSession.kt:113`).~~ **Updated at `bca7e89`:** **Depends on the build.** Release (Play) builds have the on-device model since #126: after the **Download** tap, replies come from `LocalLlmBackend` (`app/src/main/kotlin/com/kokannadian/companion/app/chat/ChatSession.kt:175-178`). Builds without the native bridge (the sideloaded debug APK) still answer `You said: "…". (My real brain arrives in M2.)` (`chat/…/ChatEngine.kt:57`, `ChatSession.kt:144`). The invite text below still says chat is a placeholder: Lead to decide the wording | TEST_APK.md top note; audit §2 |
 | Reminders, notes | Work from typed requests the app recognises, after **Allow**. Without "Alarms & reminders", a reminder can be up to about an hour late | audit §5; PRIVACY A.6 |
 | Alarms, timers | Handed to the phone's Clock app after **Allow** | audit §5 |
 | Calendar | Opens your calendar app with the event filled in. It's saved only when you tap **Save** there. The invite must not say "booked" or "added" | audit §5 (False rows) |

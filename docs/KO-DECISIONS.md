@@ -2,6 +2,34 @@
 
 One page with every open choice that needs **Ko**, in plain language. Each row says what to decide, what it holds up, what we suggest (with a link to the details) and who suggested it. Nothing here is legal advice.
 
+## Summary for Ko: what's open (2026-10-30, `main` @ `ea894d2`)
+
+The short version of the rows below. If anything here differs from a row or its linked doc, the row and the doc win. Nothing here is legal advice.
+
+**Before the closed test** ([§1](#1-before-the-closed-test-20-items))
+- **App name and package name (C2).** Pick the store name and the package name; the package name is permanent, and the code still has the placeholder `com.kokannadian.companion` (`app/build.gradle.kts:123`). We suggest **Rascalette** (then Glintkin, then Fizzimp), checked by a trademark agent first, because it came top of the repo's name screen ([STORE §2.2](STORE.md#22-new-coined-names-knockout-screen-not-legal-clearance)). Blocks: Create app in Play Console, the first upload, the art and any domain.
+- **Who the app is for (C1).** Your answer, "Keep the Play target audience at 13+", is recorded (§4 below; [STORE §6.7a](STORE.md#67a-what-still-depends-on-18-after-kos-13-answer-2026-10-29)). The conflict is still open, though, because the app locks out everyone under 18. Choose **18+ only** or **13+ with a teen mode**. We suggest 18+ only, with Restrict Minor Access (Lead's earlier advice), because of the laws on romantic chat with minors and the young-looking art ([STORE §6.7](STORE.md#67-roster-four-adult-companions-and-what-changes-for-the-store)). Blocks: the Target audience form; the age screen, listing, privacy policy and safety page must all match it.
+- **Price (C10).** Choose US$4.99, 9.99 or 14.99. We suggest **US$9.99**, from PRICING's sourced comparison of similar apps and Google's fee page: you keep about 85% if you enrol in the 15% tier (P4). Then check the CAD price Play suggests ([PRICING §1–2](PRICING.md#2-price-points-for-our-model)). Blocks: the in-app product and the billing build.
+- **Store category (C19).** We suggest **Productivity**, because what works today is reminders, alarms, timers and notes; not News or Dating ([PLAY-CONSOLE-RUNBOOK §3.1](PLAY-CONSOLE-RUNBOOK.md#31-store-settings-category-tags-contact-details)). Blocks: publishing the listing.
+- **Approximate location for downloads (C20).** When you tap Download, Hugging Face (and, for voices, GitHub) sees the phone's IP address. Should Data safety declare "Approximate location"? We suggest **not declaring it**: we send no user data and never receive the IP. An answer is ready if a reviewer reads it the other way. Play has no FAQ on this exact case **[UNVERIFIED]** ([DATA_SAFETY §5](DATA_SAFETY.md#5-model-download-requests-how-theyre-treated)). Blocks: the Data safety form.
+- **Also needed from you before the test:**
+  - **C4:** one address for both the contact email and the report email.
+  - **C7:** where to host the privacy, support and safety pages; we suggest GitHub Pages.
+  - **C11:** the real product ID, created in Play Console.
+  - **C12:** the trial terms; PRICING lists both options and doesn't pick one.
+  - **C17:** recruiting the testers; invite about 20 adults.
+  - **C18:** the opt-in link, which exists only once the build is published.
+
+**Before production** ([§2](#2-before-production-17-items))
+- **LLVM licence texts (P17), for the lawyer.** The release build ships two LLVM runtime libraries, and we bundled their full licence texts. We suggest keeping them and asking the lawyer about it together with NOTICES-REVIEW items 1–3 ([NOTICES-REVIEW §3b](NOTICES-REVIEW.md#3b-native-model-build-since-126-checked-2026-10-30-at-a760f76)). Blocks: the notices for the production launch.
+
+**Later** ([§3](#3-later-9-items))
+- **"Remove chat model" control (L9).** Today the ~1.1 GB model can only be removed with Clear storage (which also deletes reminders and notes) or by uninstalling. We suggest adding a Remove button in Settings later. Play doesn't require it, because the model isn't user data ([DATA_SAFETY §8](DATA_SAFETY.md#8-data-deletion-and-account-deletion-checked-live-2026-10-30)). Blocks: nothing now.
+
+**Also open:** **P16** (French store listing: we suggest English only until the app is translated), the rest of §2 (P1–P15) and §3 (L1–L8).
+
+## About this list
+
 - **Who's who.**
   - **Lead** is the Companion Lead.
   - **Grok Bot** is Ko's assistant, which wrote PRICING.md and NOTICES-REVIEW.md.
@@ -19,7 +47,7 @@ One page with every open choice that needs **Ko**, in plain language. Each row s
 - **Play Console runbook:** [PLAY-CONSOLE-RUNBOOK.md](PLAY-CONSOLE-RUNBOOK.md) is the click-by-click order for the day Ko opens the developer account. It uses C1–C5, C7–C11, C13–C19 and P7 inline (its §10).
 - **App content answers:** [APP-CONTENT-ANSWERS.md](APP-CONTENT-ANSWERS.md) has draft answers for every Play Console App content declaration. Its [KO DECISION] items wait on C1, C13, C14 and C16 below; §5 shows both C1 variants.
 
-## 1. Before the closed test (19 items)
+## 1. Before the closed test (20 items)
 
 Play needs the app set up before a closed test can start ("You can start a closed test after completing your app setup", [Play Help 14151465](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en)). The closed test uses the real billing build (Lead's rule, [PLAY_SUBMISSION §6](PLAY_SUBMISSION.md#6-test-builds-and-licensing-flags)).
 
@@ -44,8 +72,9 @@ Play needs the app set up before a closed test can start ("You can start a close
 | C17 | **Recruiting the closed testers**: who to ask, how many, where to find them, and a Google Group or an email list (the same list must also feed Settings › License testing). Adults (18+) only while C1 is open | Starting the 14 days; the invite's `{{group_join_step}}` ([TESTER-INVITE](TESTER-INVITE.md)) | Invite about 20 so that at least 15 opt in; one Google Group used for both the closed test and licence testing ([CLOSED-TEST-PLAN §2–3](CLOSED-TEST-PLAN.md#2-how-many-testers-aim-for-1520-kos-decision)) | Closed-test plan |
 | C18 | **The Play opt-in link** (`{{opt_in_url}}`) to put in the invite. Play makes it only once the closed-test release is **Published**; Ko (or whoever has Console access) copies it from Closed testing › Testers and confirms it works with one test account | Sending the invite ([TESTER-INVITE](TESTER-INVITE.md)) | Publish the billing build to the closed track first (C10, C11), then copy the link ([CLOSED-TEST-PLAN §3](CLOSED-TEST-PLAN.md#3-google-group-or-email-list-kos-decision) opt-in flow) | Tester invite |
 | C19 | **Store category and tags** (Store settings › App category; up to five tags). No doc had picked one; PLAY_SUBMISSION step 21 marks it [DECISION] but only C4 tracked the email | Store settings, before the listing can be published; also keeps the News declaration out of scope if not News | **Productivity** (Help's examples: "Notepad, to-do list, … calendar"), because the true-today features are reminders, alarms, timers and notes. Not News or Dating. This is our reading ([PLAY-CONSOLE-RUNBOOK §3.1](PLAY-CONSOLE-RUNBOOK.md#31-store-settings-category-tags-contact-details); [Play Help 9859673](https://support.google.com/googleplay/android-developer/answer/9859673?hl=en)) | Play Console runbook |
+| C20 | **Data safety: declare "Approximate location" for the model and voice downloads?** When the user taps Download, Hugging Face (and its CDN) and, for voices, GitHub see the phone's IP address, like any web server. The app sends no user data with the request (only the file URL, a generic `CompanionApp/<version>` User-Agent and `Range`), and we never receive or use the IP. Hugging Face's privacy policy says it records the IP and "session (date, location)". Play's DS help says location "inferred, such as via IP address" must be disclosed, but has no FAQ on an IP seen by a third-party file host **[UNVERIFIED]** | The Data safety form (App content), for the closed test and production | **Don't declare it** (no data is collected by us or transmitted as user data; the download is a user-initiated action that names Hugging Face). If Ko or a reviewer reads it the other way: **Location › Approximate location: Shared, optional, App functionality, ephemeral**, covering the model, voices and CMUdict ([DATA_SAFETY §5](DATA_SAFETY.md), §5b) | Model-download compliance (`a760f76`) |
 
-## 2. Before production (16 items)
+## 2. Before production (17 items)
 
 | # | Decide | Blocks | Suggestion (details) | From |
 |---|---|---|---|---|
@@ -65,8 +94,9 @@ Play needs the app set up before a closed test can start ("You can start a close
 | P14 | **NOTICES-REVIEW 5: patent clauses.** Some licences end if *we* start a patent lawsuit | Nothing now; know this before any patent dispute | Note it ([NOTICES-REVIEW §5](NOTICES-REVIEW.md#5-needs-ko--a-lawyer)) | Grok Bot |
 | P15 | **Kokoro voice** (trained partly on other companies' TTS output). Is that OK in a paid app? | Only if we ever ship Kokoro; it's unused until Ko says yes | The doc gives no recommendation; Kokoro stays flagged and unused until Ko says yes ([VOICE](VOICE.md#questions-for-ko) Q1) | Voice doc |
 | P16 | **Publish a French (fr-CA) store listing at all?** The app UI is English-only apart from the crisis card (`app/src/main/res/values-fr/strings_crisis.xml`; `ComplianceCopy.CRISIS_LINE_FR`), so French-speaking users would land on English screens and buttons ("Mic", "Done", "Allow", "Report this reply") | Adding French to the Play listing; the native review of `docs/fr/` | The docs agent's suggestion, not Lead's: **English listing only until the app UI is translated**, or ship French with a line saying the app is in English. Whether Play has a rule on a listing language the app doesn't support is **[UNVERIFIED]**; no such rule was found ([fr/LISTING](fr/LISTING.md) "Points à vérifier") | French listing doc (#84) |
+| P17 | **LLVM runtime libraries in the native release build.** Since #126 the release APK/AAB ships `libc++_shared.so` (LLVM libc++) and, on arm64, `libomp.so` (LLVM OpenMP), copied from the Android NDK r27d next to our llama.cpp library. Both are Apache-2.0 WITH LLVM-exception. The exception waives notice duties only for LLVM code *embedded in our object code*; these ship as separate `.so` files, so we added both full licence texts to the in-app list. Is that enough, and is anything else needed (e.g. an NDK NOTICE)? **[NOT LEGAL ADVICE]** | Production launch (notices) | Keep the bundled texts (the conservative reading). Ask the lawyer together with NOTICES-REVIEW §5 items 1-3 ([NOTICES-REVIEW §3b](NOTICES-REVIEW.md), item 8 of §5) | Model-download compliance (`a760f76`) |
 
-## 3. Later (8 items)
+## 3. Later (9 items)
 
 | # | Decide | Suggestion (details) | From |
 |---|---|---|---|
@@ -78,6 +108,7 @@ Play needs the app set up before a closed test can start ("You can start a close
 | L6 | Age screen for people turning 18 this year: keep the "birthday already happened?" question, block that year, or ask for the full date | Built as the question today ([COMPLIANCE](COMPLIANCE.md#decisions-for-ko--lead) item 2) | Compliance doc |
 | L7 | Keep the user's crisis message visible for the session, or hide it? | Open ([COMPLIANCE](COMPLIANCE.md#decisions-for-ko--lead) item 4) | Compliance doc |
 | L8 | 32-bit phones: add armeabi-v7a to the Play build? | Not for now. The on-device model is 64-bit only, so it can't run on those phones. The doc gives the build flag "If Ko wants to reach 32-bit phones later" ([BUILD-ABIS](BUILD-ABIS.md)) | Build doc |
+| L9 | **An in-app "Remove chat model" control?** The ~1.1 GB model can only be removed with Android's Clear storage (which also deletes reminders, notes and settings) or by uninstalling; `ModelSetup.unload()` keeps the file (`chat/.../llm/ModelSetup.kt:147-153`). Voices already have **Remove** | Add one to Settings later (with a re-download prompt). Not a Play requirement: the model is public model data, not user data ([DATA_SAFETY §8](DATA_SAFETY.md)); the policy and FAQ say how to remove it today | Model-download compliance (`a760f76`) |
 
 ## 4. Already decided (for reference)
 

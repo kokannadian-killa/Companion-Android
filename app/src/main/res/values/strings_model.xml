@@ -5,8 +5,13 @@
          is loaded (no built-in placeholder replies), so none of these may promise replies before then. -->
     <!-- %1$s = companion name -->
     <string name="model_prompt_title">Download %1$s\'s on-device chat model?</string>
-    <!-- %1$s = size (e.g. 1.1 GB), %2$s = model name, %3$s = licence -->
-    <string name="model_prompt_body">One-time download of %1$s from Hugging Face: %2$s (%3$s licence). It then runs on your phone, and nothing you type is sent anywhere.</string>
+    <!-- %1$s = size (e.g. 1.1 GB), %2$s = model name, %3$s = licence.
+         Sources: replies come from LocalLlmBackend once loaded (app/.../chat/ChatSession.kt:175-178; no network code,
+         chat/src/main/cpp/llama_bridge.cpp:6). Reports leave the phone only from the user's "Open email app" tap, through
+         another app (app/.../report/ReportSender.kt:46-62, ReportUi.kt:296). Online speech recognition is off by default
+         (voice/.../VoiceSettings.kt:17) and used only after the user turns it on (voice/.../SpeechInputPolicy.kt:41-52).
+         Not "nothing you type is sent anywhere": ReleaseCopyCheckTest bans it. -->
+    <string name="model_prompt_body">One-time download of %1$s from Hugging Face: %2$s (%3$s licence). Your chats are then answered on your phone, not by a server. A chat is shared only if you choose to send a report, and your voice only if you turn on online speech recognition.</string>
     <!-- %1$s = size -->
     <string name="model_prompt_metered">You\'re on mobile data. Wi-Fi is recommended: this download uses about %1$s of your data.</string>
     <string name="model_prompt_wifi">Wi-Fi recommended.</string>
