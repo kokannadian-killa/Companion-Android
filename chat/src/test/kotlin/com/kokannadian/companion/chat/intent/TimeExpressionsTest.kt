@@ -28,8 +28,11 @@ class TimeExpressionsTest {
     @Test fun find() {
         assertEquals(LocalDateTime.of(2026, 10, 29, 18, 0), TimeExpressions.find("call mom at 6 pm", now)!!.dateTime)
         assertEquals(LocalDateTime.of(2026, 10, 30, 8, 0), TimeExpressions.find("tomorrow at 8am", now)!!.dateTime)
-        assertEquals(LocalDateTime.of(2026, 10, 29, 16, 30), TimeExpressions.find("in 2 and a half hours", now)?.dateTime
-            ?: TimeExpressions.find("in 150 minutes", now)!!.dateTime)
+        assertEquals(
+            LocalDateTime.of(2026, 10, 29, 16, 30),
+            TimeExpressions.find("in 2 and a half hours", now)?.dateTime
+                ?: TimeExpressions.find("in 150 minutes", now)!!.dateTime,
+        )
         assertEquals(LocalDateTime.of(2026, 11, 2, 10, 0), TimeExpressions.find("on monday at 10am", now)!!.dateTime)
         assertNull(TimeExpressions.find("call mom", now))
     }

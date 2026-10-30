@@ -14,8 +14,8 @@ import com.kokannadian.companion.core.tools.ToolResult
  */
 object ActionTools {
     @Suppress("UNUSED_PARAMETER") // real tools will need the application context
-    fun all(context: Context): List<CompanionTool> {
-        return listOf(
+    fun all(context: Context): List<CompanionTool> =
+        listOf(
             StubTool(
                 ToolNames.SET_REMINDER,
                 "Remind the user about something at a specific date/time with a notification.",
@@ -48,7 +48,6 @@ object ActionTools {
                 """{"type":"object","properties":{"app_name":{"type":"string"}},"required":["app_name"]}""",
             ),
         )
-    }
 }
 
 internal class StubTool(
@@ -57,6 +56,5 @@ internal class StubTool(
     override val parametersJsonSchema: String,
     override val requiresConfirmation: Boolean = false,
 ) : CompanionTool {
-    override suspend fun invoke(argsJson: String): ToolResult =
-        ToolResult.failure("$name is not implemented yet")
+    override suspend fun invoke(argsJson: String): ToolResult = ToolResult.failure("$name is not implemented yet")
 }

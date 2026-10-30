@@ -10,5 +10,6 @@ class CompanionPermissionTest {
         assertEquals(CompanionPermission.EXACT_ALARMS, CompanionPermission.fromAndroidName("android.permission.SCHEDULE_EXACT_ALARM"))
         assertEquals(CompanionPermission.CALENDAR, CompanionPermission.fromAndroidName("android.permission.WRITE_CALENDAR"))
     }
+
     @Test fun unknownNameIsNull() = assertNull(CompanionPermission.fromAndroidName("android.permission.CAMERA"))
 }

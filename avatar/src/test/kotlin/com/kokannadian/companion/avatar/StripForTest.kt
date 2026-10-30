@@ -8,12 +8,19 @@ import java.io.File
 
 class StripForTest {
     @Test fun thinkingUsesThinkStrip() = assertEquals(THINK_STRIP, stripFor(AvatarState.THINKING))
+
     @Test fun celebrateUsesCelebrateStrip() = assertEquals(CELEBRATE_STRIP, stripFor(AvatarState.CELEBRATE))
+
     @Test fun talkingUsesTalkStrip() = assertEquals(TALK_STRIP, stripFor(AvatarState.TALKING))
+
     @Test fun idleFallback() = assertEquals(IDLE_STRIP, stripFor(AvatarState.LISTENING))
+
     @Test fun concernedUsesConcernedStrip() = assertEquals(CONCERNED_STRIP, stripFor(AvatarState.CONCERNED))
+
     @Test fun confusedSharesConcernedStrip() = assertEquals(CONCERNED_STRIP, stripFor(AvatarState.CONFUSED))
+
     @Test fun sleepyUsesSleepyStrip() = assertEquals(SLEEPY_STRIP, stripFor(AvatarState.SLEEPY))
+
     @Test fun waveUsesWaveStrip() = assertEquals(WAVE_STRIP, stripFor(AvatarState.WAVE))
     @Test fun walkLeftUsesWalkLeftStrip() = assertEquals(WALK_LEFT_STRIP, stripFor(AvatarState.WALK_LEFT))
     @Test fun walkRightUsesWalkRightStrip() = assertEquals(WALK_RIGHT_STRIP, stripFor(AvatarState.WALK_RIGHT))

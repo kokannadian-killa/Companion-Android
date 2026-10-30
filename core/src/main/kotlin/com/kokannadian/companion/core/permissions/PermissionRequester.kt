@@ -4,7 +4,9 @@ package com.kokannadian.companion.core.permissions
  * Permissions the app explains during onboarding and asks for before a tool needs them.
  * [androidNames] are the runtime/special permissions behind each one (matches ToolResult.needsPermission values).
  */
-enum class CompanionPermission(val androidNames: List<String>) {
+enum class CompanionPermission(
+    val androidNames: List<String>,
+) {
     NOTIFICATIONS(listOf("android.permission.POST_NOTIFICATIONS")),
     EXACT_ALARMS(listOf("android.permission.SCHEDULE_EXACT_ALARM")),
     CALENDAR(listOf("android.permission.READ_CALENDAR", "android.permission.WRITE_CALENDAR")),
@@ -19,8 +21,10 @@ enum class CompanionPermission(val androidNames: List<String>) {
 enum class PermissionStatus {
     GRANTED,
     DENIED,
+
     /** Not needed on this Android version (e.g. POST_NOTIFICATIONS below API 33). */
     NOT_REQUIRED,
+
     /** Not checked yet, or no real requester is wired in. */
     UNKNOWN,
 }
@@ -31,5 +35,6 @@ enum class PermissionStatus {
  */
 interface PermissionRequester {
     fun status(permission: CompanionPermission): PermissionStatus
+
     suspend fun request(permission: CompanionPermission): PermissionStatus
 }

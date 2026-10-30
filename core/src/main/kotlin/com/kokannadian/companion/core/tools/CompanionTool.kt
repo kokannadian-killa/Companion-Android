@@ -43,10 +43,17 @@ data class ToolResult(
     val needsPermission: String? = null,
 ) {
     companion object {
-        fun success(message: String, data: String? = null) = ToolResult(true, message, data)
+        fun success(
+            message: String,
+            data: String? = null,
+        ) = ToolResult(true, message, data)
+
         fun failure(message: String) = ToolResult(false, message)
-        fun permissionRequired(permission: String, message: String) =
-            ToolResult(false, message, needsPermission = permission)
+
+        fun permissionRequired(
+            permission: String,
+            message: String,
+        ) = ToolResult(false, message, needsPermission = permission)
     }
 }
 

@@ -25,13 +25,20 @@ import com.kokannadian.companion.core.avatar.AvatarState
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
+<<<<<<< HEAD
 /** One horizontal sprite strip in assets/sprites; [frameW] x [frameH] is the size of one frame. */
+=======
+/** One horizontal sprite strip in assets/sprites. */
+>>>>>>> origin/main
 internal data class SpriteStrip(
     val asset: String,
     val frames: Int,
     val fps: Int,
+<<<<<<< HEAD
     val frameW: Int = FRAME_W,
     val frameH: Int = FRAME_H,
+=======
+>>>>>>> origin/main
 )
 
 /** Frame size of the half-body chat strips (see assets/sprites/avatar_sprites.json). */
@@ -66,6 +73,7 @@ private fun bodyStrip(asset: String, frames: Int, fps: Int) =
     SpriteStrip(asset, frames, fps, frameW = BODY_FRAME_W, frameH = BODY_FRAME_H)
 
 /** Picks the loop for a state. States without their own art yet fall back to idle. */
+<<<<<<< HEAD
 internal fun stripFor(state: AvatarState): SpriteStrip = when (state) {
     AvatarState.TALKING -> TALK_STRIP
     AvatarState.THINKING -> THINK_STRIP
@@ -85,8 +93,28 @@ internal val ALL_STRIPS: List<SpriteStrip>
     get() = (AvatarState.entries.map(::stripFor) + TURN_STRIP).distinct()
 
 private fun loadStrip(context: Context, strip: SpriteStrip): ImageBitmap? =
+=======
+internal fun stripFor(state: AvatarState): SpriteStrip =
+    when (state) {
+        AvatarState.TALKING -> TALK_STRIP
+        AvatarState.THINKING -> THINK_STRIP
+        AvatarState.CELEBRATE, AvatarState.HAPPY -> CELEBRATE_STRIP
+        AvatarState.CONCERNED, AvatarState.CONFUSED -> CONCERNED_STRIP
+        AvatarState.SLEEPY -> SLEEPY_STRIP
+        AvatarState.WAVE -> WAVE_STRIP
+        AvatarState.IDLE, AvatarState.LISTENING -> IDLE_STRIP
+    }
+
+private fun loadStrip(
+    context: Context,
+    strip: SpriteStrip,
+): ImageBitmap? =
+>>>>>>> origin/main
     runCatching {
-        context.assets.open(strip.asset).use { BitmapFactory.decodeStream(it) }?.asImageBitmap()
+        context.assets
+            .open(strip.asset)
+            .use { BitmapFactory.decodeStream(it) }
+            ?.asImageBitmap()
     }.getOrNull()
 
 /**
@@ -95,7 +123,11 @@ private fun loadStrip(context: Context, strip: SpriteStrip): ImageBitmap? =
  * Art is original (see design/ART-LICENSES.md).
  */
 @Composable
-fun AvatarView(state: AvatarState, modifier: Modifier = Modifier, size: Dp = 160.dp) {
+fun AvatarView(
+    state: AvatarState,
+    modifier: Modifier = Modifier,
+    size: Dp = 160.dp,
+) {
     val context = LocalContext.current
     val strip = stripFor(state)
     // Only the current strip is decoded (~9 MB each), so memory stays flat as states change.
