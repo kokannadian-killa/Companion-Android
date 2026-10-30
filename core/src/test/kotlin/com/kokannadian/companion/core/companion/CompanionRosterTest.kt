@@ -9,9 +9,27 @@ class CompanionRosterTest {
     @Test fun fourCompanionsWithUniqueIdsAndMayaDefault() {
         assertEquals(4, CompanionRoster.all.size)
         assertEquals(listOf("maya", "adult_woman", "young_man", "adult_man"), CompanionRoster.all.map { it.id })
-        assertEquals(4, CompanionRoster.all.map { it.id }.toSet().size)
-        assertEquals(4, CompanionRoster.all.map { it.personaPrompt }.toSet().size)
-        assertEquals(4, CompanionRoster.all.map { it.defaultName }.toSet().size)
+        assertEquals(
+            4,
+            CompanionRoster.all
+                .map { it.id }
+                .toSet()
+                .size,
+        )
+        assertEquals(
+            4,
+            CompanionRoster.all
+                .map { it.personaPrompt }
+                .toSet()
+                .size,
+        )
+        assertEquals(
+            4,
+            CompanionRoster.all
+                .map { it.defaultName }
+                .toSet()
+                .size,
+        )
         assertEquals("maya", CompanionRoster.default.id)
         assertEquals("Maya", CompanionRoster.default.defaultName)
         assertEquals("persona/system_prompt.md", CompanionRoster.default.personaPrompt)

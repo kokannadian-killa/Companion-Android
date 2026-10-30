@@ -2,10 +2,12 @@ package com.kokannadian.companion.chat
 
 import com.kokannadian.companion.chat.safety.KeywordReplySafety
 import com.kokannadian.companion.core.companion.CompanionProfile
+import com.kokannadian.companion.core.companion.CompanionStyle
 
 /**
- * Loads the PG-13 system prompt generated from persona/persona.md (assets/persona/system_prompt.md,
- * regenerate with scripts/sync_persona.sh) and fills in the name placeholders.
+ * Loads a companion's PG-13 system prompt (Maya's from persona/persona.md, the others from docs/PERSONAS.md; all
+ * copied into assets/persona/ by scripts/sync_persona.sh), fills in the name placeholders and appends the user's
+ * style and flirting settings ([compose]).
  */
 object PersonaPrompt {
     const val ASSET_PATH = "persona/system_prompt.md"
@@ -39,22 +41,58 @@ object PersonaPrompt {
             userName,
         )
 
-    /** [profile]'s prompt (its [CompanionProfile.personaPrompt] asset) with [companionName] filled in. */
+    /**
+     * The "User settings" section appended to every companion's prompt: the style sliders and the flirting toggle
+     * (off by default; on = playful at most, PG-13, only if the user starts it). Same text for every companion.
+     */
+    fun settingsSection(
+        style: CompanionStyle = CompanionStyle(),
+        flirting: Boolean = false,
+    ): String =
+        buildString {
+            append("## User settings (chosen by the user in the app; follow them)\n")
+            append("- Reply length: ").append(style.lengthInstruction).append('\n')
+            append("- Tone: ").append(style.toneInstruction).append('\n')
+            append("- Flirting: ")
+            append(if (flirting) FLIRTING_ON else FLIRTING_OFF)
+        }
+
+    const val FLIRTING_OFF =
+        "OFF. Don't flirt, don't give romantic compliments, and don't use pet names, even if the user flirts first. " +
+            "Stay warm and friendly and kindly steer the chat elsewhere."
+    const val FLIRTING_ON =
+        "ON (the user opted in). Light, playful flirting is okay only if the user starts it. Never explicit, always PG-13, " +
+            "and stop the moment they seem uncomfortable."
+
+    /** [render] plus [settingsSection]: the full system prompt for a companion. */
+    fun compose(
+        template: String,
+        companionName: String,
+        defaultName: String = DEFAULT_COMPANION_NAME,
+        style: CompanionStyle = CompanionStyle(),
+        flirting: Boolean = false,
+        userName: String? = null,
+    ): String = render(template, companionName, userName, defaultName) + "\n\n" + settingsSection(style, flirting)
+
+    /** Reads [profile]'s prompt template from assets. */
+    fun template(
+        context: android.content.Context,
+        profile: CompanionProfile,
+    ): String =
+        context.assets
+            .open(profile.personaPrompt)
+            .bufferedReader()
+            .use { it.readText() }
+
+    /** [profile]'s full prompt (its [CompanionProfile.personaPrompt] asset, names filled in, plus [settingsSection]). */
     fun load(
         context: android.content.Context,
         profile: CompanionProfile,
         companionName: String = profile.defaultName,
+        style: CompanionStyle = CompanionStyle(),
+        flirting: Boolean = false,
         userName: String? = null,
-    ): String =
-        render(
-            context.assets
-                .open(profile.personaPrompt)
-                .bufferedReader()
-                .use { it.readText() },
-            companionName,
-            userName,
-            profile.defaultName,
-        )
+    ): String = compose(template(context, profile), companionName, profile.defaultName, style, flirting, userName)
 
     /**
      * Validates a user-chosen companion name: trimmed, single-spaced, 1..[MAX_NAME_LENGTH] chars,

@@ -110,7 +110,7 @@ data class ChatUiState(
  *
  * Safety: the draft is reviewed with the current user turn; a recent-turns window can only escalate to
  * Refuse/Support (strongest verdict wins). Support keeps [ChatUiState.supportMode] on for
- * [supportTurns] user turns, which turns off the flirty persona pool.
+ * [supportTurns] user turns, which turns off the flirty persona pool (which is only on when the user opted in: [flirting]).
  */
 class ChatController(
     private val tools: ToolRegistry,
@@ -138,6 +138,8 @@ class ChatController(
      * long-lived session scope (the same one it gives the registry). null = not observed.
      */
     private val expiryScope: CoroutineScope? = null,
+    /** The user's opt-in flirting toggle (Settings, off by default). Off = only the plain persona lines. */
+    private val flirting: () -> Boolean = { false },
     /** Id recorded in reports for LLM-written replies (e.g. the loaded ModelCatalog id). */
     private val modelId: () -> String = { backend.id },
 ) : ChatEngine {
@@ -593,7 +595,7 @@ class ChatController(
         return crisis
     }
 
-    private fun flirty() = supportLeft == 0
+    private fun flirty() = flirting() && supportLeft == 0
 
     private fun review(
         userText: String,

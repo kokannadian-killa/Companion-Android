@@ -49,7 +49,8 @@ import com.kokannadian.companion.licensing.R as LicensingR
 enum class SettingsPage { MAIN, SAFETY }
 
 /**
- * The app Settings screen (hosted by :app): companion name, Voice's [VoiceSettingsSection]
+ * The app Settings screen (hosted by :app): the companion picker, style sliders, flirting opt-in and AI notice
+ * ([CompanionSection]), the selected companion's name (each companion keeps its own rename), Voice's [VoiceSettingsSection]
  * (wired as in docs/VOICE.md), an "Unlock {{app_name}}" entry that opens the paywall ([onUnlock]),
  * and "Safety & reports" (docs/REPORTING.md §4.3: report a problem, saved reports).
  */
@@ -61,6 +62,8 @@ fun SettingsScreen(
     onResetName: () -> Unit,
     entitlement: Entitlement? = null,
     onUnlock: () -> Unit = {},
+    companion: CompanionSettings? = null,
+    defaultName: String = PersonaPrompt.DEFAULT_COMPANION_NAME,
     onClose: () -> Unit,
 ) {
     var page by remember { mutableStateOf(SettingsPage.MAIN) }
@@ -83,7 +86,11 @@ fun SettingsScreen(
         }
         when (page) {
             SettingsPage.MAIN -> {
-                NameSection(companionName, onRename, onResetName)
+                companion?.let {
+                    CompanionSection(it)
+                    HorizontalDivider()
+                }
+                NameSection(companionName, defaultName, onRename, onResetName)
                 HorizontalDivider()
                 VoiceSection()
                 HorizontalDivider()
@@ -107,6 +114,7 @@ fun SettingsScreen(
 @Composable
 private fun NameSection(
     current: String,
+    defaultName: String,
     onRename: (String, (Boolean) -> Unit) -> Unit,
     onResetName: () -> Unit,
 ) {
@@ -138,7 +146,7 @@ private fun NameSection(
             TextButton(onClick = {
                 onResetName()
                 error = null
-            }) { Text("Reset to ${PersonaPrompt.DEFAULT_COMPANION_NAME}") }
+            }) { Text("Reset to $defaultName") }
         }
     }
 }
