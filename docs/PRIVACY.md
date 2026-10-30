@@ -2,6 +2,8 @@
 
 Status: **DRAFT**, not legal advice. First written 2026-10-29 against `main` @ `e75ca0b`. **Re-audited 2026-10-29 against `main` @ `5ded447`, then updated for `a40f76c` (PR #26, voice: on-device-only STT by default; §A.3 and §1)**. `5ded447` adds PR #21 (`:actions`: reminders, alarms, timers, calendar, notes, open app). The merged release manifest was rebuilt for this re-audit; see A.6 for the delta. PR #25 (avatar art) and PR #26 (voice) change no manifest, Gradle file or dependency (`git diff 5ded447 a40f76c -- '*AndroidManifest.xml' '*.gradle.kts' gradle/` is empty), so the merged manifest is unchanged at `a40f76c`.
 
+**2026-10-29 addendum (`main` @ `a35a05a`, branch `feature/privacy-link`):** A.5 now reflects the backup and data-extraction rules in `main` (commit `8c9134c`), and the in-app privacy-policy link exists (Settings › Privacy policy, shown once a real URL is set).
+
 Placeholders to fill before publishing:
 
 | Placeholder | Value |
@@ -44,7 +46,7 @@ Source manifests:
 | `permission` + `uses-permission` `…DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (signature) | androidx.core | Internal, signature-level. Not a user-facing permission |
 | `provider androidx.startup.InitializationProvider` (emoji2, lifecycle-process, profileinstaller initializers), `exported=false` | androidx | No network code of its own |
 | `receiver androidx.profileinstaller.ProfileInstallReceiver`, guarded by `android.permission.DUMP` | androidx.profileinstaller | Only adb or the system can trigger it (DUMP). It handles ART profiles, not user data |
-| `application allowBackup="false"`, `extractNativeLibs="false"` | `:app` / AGP | **No `dataExtractionRules`** (see A.5) |
+| `application allowBackup="false"`, `dataExtractionRules="@xml/data_extraction_rules"`, `fullBackupContent="@xml/backup_rules"`, `extractNativeLibs="false"` | `:app` / AGP | Every data domain is excluded from cloud backup and device transfer (A.5; added in `8c9134c`, after this table was first written) |
 
 The `releaseRuntimeClasspath` dependency tree has only AndroidX, Compose, Kotlin/kotlinx, okio (used by DataStore) and Guava `listenablefuture`. There are **no analytics, crash-reporting, ads, attribution, Firebase or Play Services SDKs.** Re-checked at `5ded447`: still the same groups. PR #21 added only `org.json:json` as a **test-only** dependency (`testImplementation`), plus a `consumer-rules.pro` with no rules.
 
@@ -95,9 +97,23 @@ The `releaseRuntimeClasspath` dependency tree has only AndroidX, Compose, Kotlin
 
 ### A.5 Backup
 
-- `allowBackup="false"` turns off cloud backup.
-- With `targetSdk 35`, Android 12+ **ignores `allowBackup` for device-to-device (D2D) transfer**. Some manufacturers' devices may still copy app data to a new phone ([Android 12 behaviour changes](https://developer.android.com/about/versions/12/behavior-changes-12); [`<application>` docs](https://developer.android.com/guide/topics/manifest/application-element)).
-- **Recommended follow-up (code, not in this PR):** add `android:dataExtractionRules` that excludes every domain under both `<cloud-backup>` and `<device-transfer>` ([backup security guidance](https://developer.android.com/privacy-and-security/risks/backup-best-practices)). Until that lands, the policy says "no cloud backup" rather than "never leaves the device". **This matters more since PR #21**: the reminder and note files are user-written content that a manufacturer's D2D transfer could copy to a new phone.
+Checked against `main` @ `a35a05a` (`app/src/main/AndroidManifest.xml`, `app/src/main/res/xml/data_extraction_rules.xml`, `app/src/main/res/xml/backup_rules.xml`; added in `8c9134c`). Three layers, all saying "nothing":
+
+| Setting | Applies to | What it excludes |
+|---|---|---|
+| `android:allowBackup="false"` | All versions | Turns off Auto Backup to Google Drive. On Android 11 and lower it also turns off device-to-device (D2D) transfer |
+| `android:dataExtractionRules="@xml/data_extraction_rules"` | Android 12+ (API 31+) | **`<cloud-backup>` and `<device-transfer>` both exclude every domain** with `path="."`: `root`, `file`, `database`, `sharedpref`, `external`, and the device-protected `device_root`, `device_file`, `device_database`, `device_sharedpref` |
+| `android:fullBackupContent="@xml/backup_rules"` | Android 11 and lower (minSdk 26–30) | The same nine domains, all excluded |
+
+Why D2D needs the second layer: for apps targeting Android 12+, "on devices from some device manufacturers, specifying `android:allowBackup="false"` does disable backups to Google Drive, but doesn't disable D2D transfers", and "To specify rules for D2D transfers, you must use the new configuration" (`<device-transfer>` in `dataExtractionRules`) ([Android 12 behaviour changes › Backup and restore](https://developer.android.com/about/versions/12/behavior-changes-12)). When `dataExtractionRules` is set, `fullBackupContent` is ignored on Android 12+ (same page).
+
+So **nothing the app stores is included in cloud backup or in a system D2D transfer**. That covers chats (when persisted), settings DataStores, onboarding and alarm SharedPreferences, reminder and note files, saved reports (`filesDir/reports`, PR #40) and downloaded model or voice files. `noBackupFilesDir` and the cache are never backed up anyway.
+
+Caveats:
+- **[UNVERIFIED]** whether every manufacturer's own transfer tool (one that doesn't use Android's backup framework, e.g. a root or adb-level copy) honours these rules. That's outside what an app can control.
+- `adb backup`: for apps targeting Android 12+, app data is already excluded unless the app is debuggable (same page, "ADB backup restriction"). Debug builds are debuggable, so a developer can still pull debug-build data over adb.
+
+The privacy policy can therefore say both "no cloud backup" and "not copied to a new phone by Android's transfer".
 
 ### A.6 Re-audit: what PR #21 added (`e75ca0b` → `5ded447`)
 
@@ -123,13 +139,13 @@ The `releaseRuntimeClasspath` dependency tree has only AndroidX, Compose, Kotlin
 **Deleting reminders and notes:**
 - There's **no in-app way yet** to list, cancel or delete reminders or notes. `ReminderEngine.cancel()` exists but no tool or screen calls it, and `NoteStore` has no delete. **[FUTURE – not in current build]**
 - Today they're removed by **Settings › Apps › {{app_name}} › Storage › Clear storage**, or by uninstalling.
-- **Uninstall removes them.** They're in app-specific internal storage: "When the user uninstalls your app, the files saved in app-specific storage are removed." ([App-specific storage](https://developer.android.com/training/data-storage/app-specific)). Cloud backup is off (`allowBackup="false"`), so they don't come back on reinstall from a Google backup. A manufacturer D2D transfer is the remaining caveat (A.5).
+- **Uninstall removes them.** They're in app-specific internal storage: "When the user uninstalls your app, the files saved in app-specific storage are removed." ([App-specific storage](https://developer.android.com/training/data-storage/app-specific)). Cloud backup is off and every domain is excluded from cloud backup and D2D transfer (A.5), so they don't come back on reinstall or move to a new phone through Android's backup or transfer.
 
 ---
 
 ## Part B: Privacy policy (publishable text)
 
-> Host this at a public, non-geofenced HTML URL (no PDF). Link it in Play Console and in the app (Settings › Privacy policy, **[FUTURE – not in current build]**).
+> Host this at a public, non-geofenced HTML URL (no PDF). Link it in Play Console and in the app. **The in-app link is built** (Settings › Privacy policy, `feature/privacy-link`): the row appears once a real https URL is set with `-PprivacyPolicyUrl=…` (BuildConfig `PRIVACY_POLICY_URL`, empty by default, so the row is hidden). **Pending: the real URL** (LISTING.md §3).
 
 # {{app_name}} Privacy Policy
 
@@ -215,7 +231,7 @@ This Privacy Policy explains how {{app_name}} (the "App"), published on Google P
   - Or use **Clear storage** (above), which deletes all of them and cancels pending reminders.
   - **Uninstalling the App deletes them.** They're kept in the App's private storage, which Android removes on uninstall, and they aren't in cloud backups, so they don't come back if you reinstall.
   - Alarms, timers and calendar events you created live in your clock and calendar apps. Delete them there.
-- **Cloud backup is turned off** for the App, so your chats aren't copied to Google Drive backups.
+- **Cloud backup is turned off** for the App, so your chats aren't copied to Google Drive backups. The App also tells Android to leave all of its data out when you move to a new phone with Android's device-to-device transfer.
 - **Reports you emailed to us:** they're deleted automatically within 90 days. Email {{contact_email}} to ask us to delete one sooner.
 
 ## 7. Children
@@ -257,13 +273,14 @@ Source: [User Data policy, Play Console Help (answer/10144311)](https://support.
 | "The entity … named in the app's Google Play store listing must appear in the privacy policy or the app must be named in the privacy policy" | Both `{{developer_name}}` and `{{app_name}}` appear | Fill placeholders |
 | "Apps that do not access any personal and sensitive user data must still submit a privacy policy" | Applies regardless | OK |
 | "available on an active, publicly accessible and non-geofenced URL (no PDFs) and is non-editable" | Host as static HTML (e.g. GitHub Pages or the developer site) | **TODO (Ko): hosting** |
-| "a privacy policy link or text within the app itself" | Settings › Privacy policy link | **[FUTURE – not in current build]** |
+| "a privacy policy link or text within the app itself" | Settings › Privacy policy (opens `PRIVACY_POLICY_URL` with `ACTION_VIEW`; https only; hidden while empty) | **Done (code); pending a real URL** |
 | Data safety must be "consistent with the disclosures made in the app's privacy policy" | Matches docs/DATA_SAFETY.md | OK |
 | Prominent disclosure and consent where use "may not be within the reasonable expectation of the user" | Mic use is foreground push-to-talk, online speech recognition is an off-by-default opt-in with an on-screen disclosure (`ONLINE_RECOGNITION_DISCLOSURE`), and the report send is explicit. Neither is unexpected, so no separate consent screen should be needed beyond the runtime permission **[UNVERIFIED reading]** | OK |
 | Account deletion requirement | No accounts, so not applicable | N/A |
 
 **Things to fix before publishing (not doc text):**
-1. Add `dataExtractionRules` so the D2D transfer matches "no backup" (A.5).
+1. **Done (`8c9134c`):** `dataExtractionRules` and `fullBackupContent` exclude every domain from cloud backup and D2D transfer (A.5). Remaining: the manufacturer-tool caveat in A.5 **[UNVERIFIED]**.
+1a. **Done (code, `feature/privacy-link`):** in-app Settings › Privacy policy link. **Pending:** host the policy (LISTING.md §3) and build release with `-PprivacyPolicyUrl=https://…`.
 2. Either wire push-to-talk or remove `RECORD_AUDIO` from the shipped build. Play asks for permissions to be used, and the policy describes the mic. Also remove each [FUTURE] label as features land.
 3. **Resolved by PR #26:** online speech recognition is now the opt-in setting "Allow online speech recognition" (`VoiceSettings.allowOnlineRecognition`, DataStore key `allow_online_recognition`), off by default. §1 describes it. Remaining: voice still isn't wired into `MainActivity`, so the setting isn't reachable yet. If Ko later removes the setting, delete the "Optional" bullet in §1.
 4. **(PR #21)** Wire a real `PermissionRequester`: nothing requests `POST_NOTIFICATIONS` or opens the `ACTION_REQUEST_SCHEDULE_EXACT_ALARM` screen yet, so reminders can't work end to end (A.6).
