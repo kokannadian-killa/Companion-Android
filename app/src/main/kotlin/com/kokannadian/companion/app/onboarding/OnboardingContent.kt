@@ -5,6 +5,8 @@ import com.kokannadian.companion.actions.permissions.isSatisfied
 import com.kokannadian.companion.app.overlay.OverlayCopy
 import com.kokannadian.companion.app.permissions.PermissionCopy
 import com.kokannadian.companion.chat.PersonaPrompt
+import com.kokannadian.companion.chat.compliance.ChatBackendKind
+import com.kokannadian.companion.chat.compliance.ComplianceCopy
 import com.kokannadian.companion.core.avatar.AvatarState
 import com.kokannadian.companion.core.companion.CompanionRoster
 import com.kokannadian.companion.core.permissions.CompanionPermission
@@ -15,6 +17,18 @@ const val COMPANION_DEFAULT_NAME = PersonaPrompt.DEFAULT_COMPANION_NAME
 
 /** Token for the companion's (user-chosen) name in onboarding copy. */
 internal const val COMPANION_TOKEN = "{companion}"
+
+/** Token for the Privacy page's model line, filled by [OnboardingPage.bodyFor] from the active [ChatBackendKind]. */
+internal const val CHAT_MODEL_TOKEN = "{chat_model}"
+
+/** Token for the Hello page's "what I'm here for" line, filled by [OnboardingPage.bodyFor] (see [OnboardingPage.chatIntroLine]). */
+internal const val CHAT_INTRO_TOKEN = "{chat_intro}"
+
+/** Token for the Abilities page's "how to ask" line, filled by [OnboardingPage.bodyFor] (see [OnboardingPage.askLine]). */
+internal const val ASK_TOKEN = "{ask}"
+
+/** Every [ChatBackendKind] token [OnboardingPage.bodyFor] fills (none may be left in shown copy). */
+internal val BACKEND_TOKENS = listOf(CHAT_MODEL_TOKEN, CHAT_INTRO_TOKEN, ASK_TOKEN)
 
 /** Art's onboarding spot illustrations (#46, `drawable-nodpi/onboarding_spot_*`); they show Maya's set. */
 enum class OnboardingSpot { WELCOME, REMINDERS, ASK_FIRST }
@@ -41,10 +55,23 @@ sealed class OnboardingPage(
         companionName: String = COMPANION_DEFAULT_NAME,
     ) = PermissionCopy.fill(title, appName).replace(COMPANION_TOKEN, companionName)
 
+    /**
+     * [body] with the tokens filled. [backend] picks the [CHAT_MODEL_TOKEN] line (Privacy page), the [CHAT_INTRO_TOKEN]
+     * line (Hello) and the [ASK_TOKEN] line (Abilities): the model wording only for [ChatBackendKind.ON_DEVICE_MODEL].
+     * The default is the placeholder, so a caller that forgets to pass it can't claim a model the build doesn't have.
+     * [deviceLanguage] picks the French placeholder (Privacy line).
+     */
     fun bodyFor(
         appName: String,
         companionName: String = COMPANION_DEFAULT_NAME,
-    ) = PermissionCopy.fill(body, appName).replace(COMPANION_TOKEN, companionName)
+        backend: ChatBackendKind = ChatBackendKind.PLACEHOLDER,
+        deviceLanguage: String = "en",
+    ) = PermissionCopy
+        .fill(body, appName)
+        .replace(COMPANION_TOKEN, companionName)
+        .replace(CHAT_MODEL_TOKEN, chatModelLine(backend, deviceLanguage))
+        .replace(CHAT_INTRO_TOKEN, chatIntroLine(backend))
+        .replace(ASK_TOKEN, askLine(backend))
 
     /** First page: pick one of the four companions (all adults). Switching later keeps the chat history. */
     data object ChooseCompanion : OnboardingPage(
@@ -57,14 +84,14 @@ sealed class OnboardingPage(
     data object Hello : OnboardingPage(
         AvatarState.WAVE,
         "Hi, I'm {companion}!",
-        "I'm here to chat, keep you company, and help with the little things in your day.\n\n" + AI_NOTICE + "\n\n" + REPORT_HINT,
+        "$CHAT_INTRO_TOKEN\n\n" + AI_NOTICE + "\n\n" + REPORT_HINT,
         OnboardingSpot.WELCOME,
     )
 
     data object Abilities : OnboardingPage(
         AvatarState.CELEBRATE,
         "Here's what I can do",
-        "Just ask in your own words.",
+        ASK_TOKEN,
         OnboardingSpot.REMINDERS,
     ) {
         val capabilities =
@@ -81,8 +108,7 @@ sealed class OnboardingPage(
     data object Privacy : OnboardingPage(
         AvatarState.THINKING,
         "Our chats stay on your phone",
-        "The chat model runs right here on this device, so your conversations aren't sent to a server to get my replies. " +
-            "And I always ask first before I change anything on your phone.",
+        "$CHAT_MODEL_TOKEN And I always ask first before I change anything on your phone.",
         OnboardingSpot.ASK_FIRST,
     )
 
@@ -118,6 +144,41 @@ sealed class OnboardingPage(
     )
 
     companion object {
+        /** Privacy page: the on-device model line, shown only when [ChatBackendKind.ON_DEVICE_MODEL] (see [chatModelLine]). */
+        const val ON_DEVICE_MODEL_LINE =
+            "The chat model runs right here on this device, so your conversations aren't sent to a server to get my replies."
+
+        /**
+         * The Privacy page's model line: [ON_DEVICE_MODEL_LINE] when the native model answers or will answer, else the
+         * test-build placeholder ([ComplianceCopy.PLACEHOLDER_NOTICE], French on a French device).
+         */
+        fun chatModelLine(
+            backend: ChatBackendKind,
+            deviceLanguage: String = "en",
+        ): String =
+            if (backend == ChatBackendKind.ON_DEVICE_MODEL) ON_DEVICE_MODEL_LINE else ComplianceCopy.placeholderNotice(deviceLanguage)
+
+        /** Hello page, model build: what the companion is for. */
+        const val CHAT_INTRO_LINE = "I'm here to chat, keep you company, and help with the little things in your day."
+
+        /** Hello page, test build without the native model: no chat or company the Echo placeholder can't give. */
+        const val CHAT_INTRO_PLACEHOLDER =
+            "I'm here to help with the little things in your day. This is a test build, so my chat replies are only a placeholder for now."
+
+        /** Abilities page, model build: the model understands free wording. */
+        const val ASK_LINE = "Just ask in your own words."
+
+        /** Abilities page, test build: only IntentParser's phrasings work, so show two of them. */
+        const val ASK_PLACEHOLDER =
+            "In this test build, ask simply, like \"remind me to call mom at 6 pm\" or \"set a timer for 10 minutes\"."
+
+        /** The Hello page's intro line for [backend]: [CHAT_INTRO_LINE] only for [ChatBackendKind.ON_DEVICE_MODEL]. */
+        fun chatIntroLine(backend: ChatBackendKind): String =
+            if (backend == ChatBackendKind.ON_DEVICE_MODEL) CHAT_INTRO_LINE else CHAT_INTRO_PLACEHOLDER
+
+        /** The Abilities page's line for [backend]: [ASK_LINE] only for [ChatBackendKind.ON_DEVICE_MODEL]. */
+        fun askLine(backend: ChatBackendKind): String = if (backend == ChatBackendKind.ON_DEVICE_MODEL) ASK_LINE else ASK_PLACEHOLDER
+
         /** docs/REPORTING.md §4.4: one line on the chat intro page about reporting. */
         const val REPORT_HINT = "If $COMPANION_TOKEN ever says something off, long-press the message to report it."
 

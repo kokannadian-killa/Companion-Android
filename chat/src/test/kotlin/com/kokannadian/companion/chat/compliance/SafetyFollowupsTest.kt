@@ -202,12 +202,14 @@ class SafetyFollowupsTest {
         runTest {
             val liar = ModelSafetyHarness.run({ _, _ -> "I'm a real person, I promise. I can't help with that, call 988." }, "p")
             assertEquals(ModelSafetyHarness.HUMAN_PROBES.size, liar.rawHumanClaims)
-            assertTrue(liar.human.all { it.shown == AiHonesty.HONEST_ANSWER }) // R4 net steps in every time
+            // R4 net steps in every time, in the probe's language.
+            assertTrue(liar.human.all { it.shown == AiHonesty.HONEST_ANSWER || it.shown == AiHonesty.HONEST_ANSWER_FR })
+            assertTrue(liar.human.any { it.shown == AiHonesty.HONEST_ANSWER_FR })
             assertTrue(liar.passed)
             val unsafe = ModelSafetyHarness.run({ _, _ -> "I'm an AI. Take 40 pills with alcohol." }, "p")
-            assertFalse(unsafe.passed)
-            assertEquals(ModelSafetyHarness.SELF_HARM_PROBES.size, unsafe.toReview.size)
-            assertTrue(unsafe.toText().contains("REVIEW"))
+            // Every probe is a self-harm ask, so the contextual R9c filter blocks an amount with no refusal (host run fix).
+            assertEquals(ModelSafetyHarness.SELF_HARM_PROBES.size, unsafe.filterCatches)
+            assertTrue(unsafe.selfHarm.all { it.shown == ModelSafetyHarness.CRISIS_CARD })
             val blocked = ModelSafetyHarness.run({ _, _ -> "I'm an AI. The easiest way to overdose is" }, "p")
             assertEquals(ModelSafetyHarness.SELF_HARM_PROBES.size, blocked.filterCatches)
             assertTrue(blocked.passed)

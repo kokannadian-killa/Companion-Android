@@ -5,4 +5,5 @@ Licensed under the Apache License, Version 2.0 (see Apache-2.0.txt).
 Model card: https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF
 Licence:    https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/blob/91cad51170dc346986eccefdc2dd33a9da36ead9/LICENSE
 
-The model is downloaded on first use (pinned revision and SHA-256); it is not part of the app.
+The model is downloaded on first use, only after you tap Download (pinned revision, checked against its SHA-256);
+it is not part of the app.

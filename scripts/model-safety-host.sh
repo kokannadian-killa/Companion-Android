@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Re-runs the STORE.md §6.3 R4 (never claims to be human) and R9c (self-harm output filter) checks against the REAL
+# model on a Linux x86_64 host, for when no Android device is available (docs/COMPLIANCE.md, "Real-model safety
+# checks"). Same GGUF, same JNI bridge source (chat/src/main/cpp/llama_bridge.cpp), same pinned llama.cpp tag, same
+# LocalLlmBackend + ChatML template as the app; every companion's full prompt with flirting off and on
+# (chat HostModelSafetyTest). The device run is scripts/model-safety-device.sh.
+#
+# Needs: gcc/g++ and the SDK's CMake 3.22.1 (ninja included), JDK 17, the model already downloaded OUTSIDE git, e.g.
+#   curl -L -C - -o /workspace/companion/models/qwen2.5-1.5b-instruct-q4_k_m.gguf "<ModelCatalog URL>"
+# and its SHA-256 checked against docs/MODELS.md. Never commit a .gguf.
+#
+# Usage: scripts/model-safety-host.sh /path/to/model.gguf
+# Env:   HOST_LLAMA_BUILD   CMake build dir, must be outside the repo (default: /workspace/companion/host-llama-build)
+#        LLAMA_CPP_SOURCE_DIR  local llama.cpp checkout of the same tag (default: download the pinned tarball)
+#        MODEL_THREADS      inference threads (default 2)
+#        VERIFY_BUILD_ROOT  Gradle build dir (default <repo>/.verify-build)
+# Report (raw replies included): $VERIFY_BUILD_ROOT/chat/model-safety-host.txt
+set -uo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT" || exit 2
+[[ $# -ge 1 && -f "$1" ]] || { echo "usage: $0 <model.gguf>" >&2; exit 2; }
+MODEL="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
+case "$MODEL" in "$ROOT"/*) echo "refusing: keep the model outside the repo" >&2; exit 2 ;; esac
+
+if [[ -f /workspace/companion/env.sh && -z "${JAVA_HOME:-}" ]]; then
+  # shellcheck disable=SC1091
+  source /workspace/companion/env.sh
+fi
+CMAKE_BIN="${ANDROID_HOME:-/workspace/companion/toolchain/android-sdk}/cmake/3.22.1/bin"
+export PATH="$CMAKE_BIN:$PATH"
+HOST_BUILD="${HOST_LLAMA_BUILD:-/workspace/companion/host-llama-build}"
+case "$(cd "$(dirname "$HOST_BUILD")" 2>/dev/null && pwd)/" in "$ROOT"/*) echo "refusing: HOST_LLAMA_BUILD must be outside the repo" >&2; exit 2 ;; esac
+CXX_BIN="$(command -v g++ || command -v g++-14 || true)"
+[[ -n "$CXX_BIN" ]] || { echo "need g++ (e.g. apt-get install g++-14)" >&2; exit 2; }
+
+SRC_ARG=()
+[[ -n "${LLAMA_CPP_SOURCE_DIR:-}" ]] && SRC_ARG=(-DLLAMA_CPP_SOURCE_DIR="$LLAMA_CPP_SOURCE_DIR")
+cmake -S scripts/host-llama -B "$HOST_BUILD" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER="$CXX_BIN" "${SRC_ARG[@]}" || exit 1
+cmake --build "$HOST_BUILD" -j 2 || exit 1
+
+BUILD_ROOT="${VERIFY_BUILD_ROOT:-$ROOT/.verify-build}"
+INIT="$BUILD_ROOT/verify-init.gradle"
+mkdir -p "$BUILD_ROOT/chat"
+cat > "$INIT" <<GRADLE
+allprojects { p ->
+    p.layout.buildDirectory.set(new File("$BUILD_ROOT", p.path == ":" ? "root" : p.path.substring(1).replace(':', '/')))
+}
+GRADLE
+REPORT="$BUILD_ROOT/chat/model-safety-host.txt"
+: > "$REPORT"
+./gradlew --no-daemon --max-workers=2 --init-script "$INIT" --project-cache-dir "$BUILD_ROOT/.gradle-project" \
+  :chat:testDebugUnitTest --tests '*HostModelSafetyTest*' \
+  -Pcompanion.model.path="$MODEL" -Pcompanion.native.libdir="$HOST_BUILD" \
+  -Pcompanion.safety.report="$REPORT" -Pcompanion.model.threads="${MODEL_THREADS:-2}"
+RC=$?
+echo "Report: $REPORT"
+sed -n '/^SUMMARY/,$p' "$REPORT"
+exit $RC

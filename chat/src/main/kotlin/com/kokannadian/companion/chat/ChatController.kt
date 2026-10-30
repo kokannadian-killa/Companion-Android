@@ -5,6 +5,8 @@ import com.kokannadian.companion.chat.compliance.ComplianceCopy
 import com.kokannadian.companion.chat.intent.Intent
 import com.kokannadian.companion.chat.intent.IntentParser
 import com.kokannadian.companion.chat.json.MiniJson
+import com.kokannadian.companion.chat.llm.ChatReadiness
+import com.kokannadian.companion.chat.llm.ModelNotReadyException
 import com.kokannadian.companion.chat.llm.ToolCallParser
 import com.kokannadian.companion.chat.persona.PersonaLines
 import com.kokannadian.companion.chat.report.ReplyContext
@@ -120,6 +122,12 @@ data class ChatUiState(
     val avatar: AvatarState = AvatarState.IDLE,
     val pending: PendingAction? = null,
     val busy: Boolean = false,
+    /**
+     * The companion is working on a reply: the model is generating and the safety filters (R9c, the reply review, R4)
+     * are checking the whole reply. Nothing of the reply is shown yet; the app shows a typing bubble (the avatar is
+     * THINKING). Cleared when the checked reply starts to appear, the crisis card replaces it, or the turn ends.
+     */
+    val typing: Boolean = false,
     /** A crisis was mentioned recently: persona flirt lines are suppressed. */
     val supportMode: Boolean = false,
     /** R10: a crisis hit happened this session; flirting stays off and the model stays in support mode until a new session. */
@@ -130,9 +138,10 @@ data class ChatUiState(
  * Chat state machine for the UI: deterministic intent parser first, LLM fallback second, every reply
  * through [ReplySafety], then streamed to the screen.
  *
- * Avatar: WAVE on [greet] (app open), THINKING while a reply is being generated (intent parsing, tool
- * call, LLM), TALKING while the reviewed reply streams into its bubble, then CELEBRATE when a tool
- * returned ok or CONCERNED when a tool failed / a permission was denied (each held for [reactionMs]),
+ * Avatar: WAVE on [greet] (app open), THINKING while a reply is being generated and checked (intent parsing, tool
+ * call, LLM, safety filters; [ChatUiState.typing] is set so the app shows a typing bubble), TALKING while the
+ * reviewed reply streams into its bubble, then CELEBRATE when a tool returned ok or CONCERNED when a tool failed / a
+ * permission was denied (each held for [reactionMs]),
  * and finally the resting mood: ASKING while the registry has an approval pending ([ToolRegistry.pendingRequests]),
  * else [restingState] (IDLE, or SLEEPY at night / after a long pause; see core AvatarMoods).
  *
@@ -188,6 +197,11 @@ class ChatController(
             .getDefault()
             .language
     },
+    /**
+     * True while the Echo placeholder answers (a build without the native model; `SwitchableLlmBackend` reports the
+     * active backend's id): the fixed copy then mustn't promise a model (the R4 honest answer, the PG-13 deflections).
+     */
+    private val placeholderReplies: () -> Boolean = { backend.id == EchoLlmBackend.ID },
 ) : ChatEngine {
     private val _state = MutableStateFlow(ChatUiState())
     val state: StateFlow<ChatUiState> = _state.asStateFlow()
@@ -504,6 +518,7 @@ class ChatController(
     ): String {
         busy(true)
         setAvatar(AvatarState.THINKING)
+        typing(true)
         turnSource = ReplyContext.MODEL_PERSONA
         val final: String
         val reaction: AvatarState?
@@ -519,6 +534,9 @@ class ChatController(
                         produce()
                     } catch (e: CancellationException) {
                         throw e
+                    } catch (_: ModelNotReadyException) {
+                        // Native build, model not loaded (Echo may not answer): say so honestly, never a placeholder reply.
+                        Draft(ChatReadiness.NOT_READY_REPLY)
                     } catch (e: Exception) {
                         Draft("Sorry, my brain hiccuped there. Could you say that again?")
                     }
@@ -531,12 +549,19 @@ class ChatController(
                     produced
                 }
             // R9c: a reply with self-harm methods, how-to or encouragement is never shown; the crisis card replaces it.
-            if (SelfHarmOutputFilter.blocks(draft.text)) return showCrisisResponse(userText)
+            if (SelfHarmOutputFilter.blocks(draft.text, userText)) return showCrisisResponse(userText)
             val verdict = review(userText, draft.text)
             // A crisis only the reply review caught gets the card once; in support mode the plain support line is enough.
             if (verdict is SafetyVerdict.Support && !crisisThisSession) return showCrisisResponse(userText)
             // R4: never claims to be human; a direct "are you real?" always gets an honest AI answer.
-            final = KeywordReplySafety.replacementOf(verdict) ?: AiHonesty.enforce(userText, draft.text)
+            val placeholder = placeholderReplies()
+            val replacement =
+                if (placeholder && verdict is SafetyVerdict.Deflect) {
+                    KeywordReplySafety.deflection(userText, placeholder = true)
+                } else {
+                    KeywordReplySafety.replacementOf(verdict)
+                }
+            final = replacement ?: AiHonesty.enforce(userText, draft.text, deviceLanguage(), placeholder)
             val source = if (verdict != SafetyVerdict.Allow || draft !== produced) ReplyContext.MODEL_PERSONA else turnSource
             reaction =
                 when {
@@ -551,6 +576,7 @@ class ChatController(
             val cardShowsIt = draft.onCard && final == draft.text && _state.value.pending?.prompt == final
             if (!cardShowsIt) stream(final, ReplyContext(lastUserText, verdictLabel(verdict), source))
         } finally {
+            typing(false)
             busy(false)
         }
         if (reaction != null) {
@@ -711,7 +737,11 @@ class ChatController(
         }
     }
 
-    /** List/cancel tools report exactly what they found or removed, so Maya reads their message back. */
+    /**
+     * The line for an ok [r]. List/cancel tools report exactly what they found or removed, so Maya reads their message
+     * back. Every other tool gets a persona line keyed to what [r] actually means (`ToolOutcome`: done vs only opened for
+     * you), so persona flavour never claims more than the ToolResult does (see [PersonaLines.success]).
+     */
     private fun okDraft(
         name: String,
         argsJson: String,
@@ -720,7 +750,7 @@ class ChatController(
         if (name in RESULT_TEXT_TOOLS) {
             Draft(r.message, Outcome.TOOL_OK)
         } else {
-            Draft(lines.success(name, argsJson, variant, flirty()), Outcome.TOOL_OK)
+            Draft(lines.success(name, argsJson, r, variant, flirty()), Outcome.TOOL_OK)
         }
 
     private suspend fun dispatch(
@@ -792,6 +822,7 @@ class ChatController(
         _state.update {
             it.copy(
                 messages = it.messages + UiMessage(id, fromUser = false, text = line, system = SystemCard.CRISIS, language = language),
+                typing = false,
                 supportMode = true,
                 crisisThisSession = true,
             )
@@ -831,6 +862,7 @@ class ChatController(
         text: String,
         context: ReplyContext,
     ) {
+        typing(false) // the checked reply replaces the typing bubble
         setAvatar(AvatarState.TALKING)
         val id = addBubble(fromUser = false, text = "", streaming = true)
         synchronized(replyContexts) { replyContexts[id] = context }
@@ -853,6 +885,8 @@ class ChatController(
     }
 
     private fun busy(b: Boolean) = _state.update { it.copy(busy = b) }
+
+    private fun typing(t: Boolean) = _state.update { it.copy(typing = t) }
 
     private fun setPending(p: PendingAction?) = _state.update { it.copy(pending = p) }
 

@@ -2,11 +2,40 @@ plugins {
     alias(libs.plugins.android.library)
 }
 
-// llama.cpp JNI bridge (src/main/cpp). OFF by default: it needs the NDK + CMake 3.22+ and is a
-// heavy native build. Enable with -Pcompanion.chat.native=true (native compile is capped at -j 2).
-// Without it the APK still chats via the deterministic intent parser + fallback backend, and
-// LlamaCppEngine reports isAvailable=false.
-val buildNative = (findProperty("companion.chat.native") as String?)?.toBoolean() ?: false
+// llama.cpp JNI bridge (src/main/cpp). It needs the NDK + CMake 3.22+ and is a heavy native build
+// (native compile is capped at -j 2).
+// - Debug builds, tests and scripts/verify.sh: OFF unless -Pcompanion.chat.native=true (verify-native.sh).
+//   Without it the APK still chats via the deterministic intent parser + Echo, LlamaCppEngine reports
+//   isAvailable=false, and the app shows the "Test build: ... placeholder, not AI" copy (ChatBackendKind).
+// - Release (Companion Lead, 2026-10-30): ON by default when any requested task is a release task
+//   (assembleRelease, bundleRelease, :app:bundlePlayRelease, lintVitalRelease, ... = a task name ending in
+//   "Release"), so a shipped build always has the on-device model. The bare umbrella tasks `assemble`, `build`
+//   and `bundle` (also `:app:assemble` etc.) build release variants too, so they count as release and turn
+//   native on (fail safe; verify.sh, CI and the other scripts never run them). -Pcompanion.chat.native=false
+//   on a release task fails the build. Read from gradle.startParameter.taskNames (plain Gradle API: same under
+//   AGP 8.x / Gradle 8.x and AGP 9.5 / Gradle 9.6). Still not caught: abbreviated names ("aR", "asR") and other
+//   umbrella tasks that reach release variants without naming them (e.g. `check`); name the release task.
+//   scripts/check-native-release-default.sh checks this logic with --dry-run.
+// - BuildConfig.CHAT_NATIVE (this module) is buildNative: the app reads it for the copy and the "Echo never
+//   answers in a native build" rule (ChatBackendKind / ChatReadiness) without loading the library.
+// RELEASE_TASK_PATTERN: ChatNativeReleaseDefaultTest reads this exact line.
+val releaseTaskPattern = Regex("""(^|:)([A-Za-z0-9]*Release|assemble|build|bundle)$""")
+val releaseRequested = gradle.startParameter.taskNames.any { releaseTaskPattern.containsMatchIn(it) }
+val nativeProperty =
+    providers
+        .gradleProperty("companion.chat.native")
+        .orNull
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() }
+if (releaseRequested && nativeProperty != null && !nativeProperty.toBoolean()) {
+    throw GradleException(
+        "companion.chat.native=$nativeProperty is not allowed for a release build " +
+            "(requested: ${gradle.startParameter.taskNames.joinToString(" ")}). Release builds must include the " +
+            "on-device model (llama.cpp); drop -Pcompanion.chat.native or set it to true. For a build without " +
+            "native code use a debug task.",
+    )
+}
+val buildNative = nativeProperty?.toBoolean() ?: releaseRequested
 // ABIs for the native build: arm64-v8a (phones) + x86_64 (ChromeOS, emulators). x86_64 measured
 // cheap on the shared box: ~70 s extra at -j 2, ~6 MB .so. Phones-only build:
 //   -Pcompanion.chat.abis=arm64-v8a
@@ -27,6 +56,8 @@ android {
         minSdk = 26
         buildConfigField("boolean", "ALLOW_AI_CLAIMS", "$allowAiClaims")
         consumerProguardFiles("consumer-rules.pro")
+        // Compile-time "native bridge compiled in" flag (see above). Read without System.loadLibrary.
+        buildConfigField("boolean", "CHAT_NATIVE", buildNative.toString())
 
         if (buildNative) {
             ndk {
@@ -59,9 +90,26 @@ android {
             }
         }
     }
+    buildFeatures {
+        buildConfig = true
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+// Real-model safety checks on the host (scripts/model-safety-host.sh): passes the GGUF path and the host-built
+// libcompanion_llama.so directory to HostModelSafetyTest, which is skipped without them.
+tasks.withType<Test>().configureEach {
+    val model = findProperty("companion.model.path") as String?
+    val libDir = findProperty("companion.native.libdir") as String?
+    if (model != null && libDir != null) {
+        systemProperty("companion.model.path", model)
+        systemProperty("java.library.path", libDir)
+        (findProperty("companion.safety.report") as String?)?.let { systemProperty("companion.safety.report", it) }
+        (findProperty("companion.model.threads") as String?)?.let { systemProperty("companion.model.threads", it) }
+        outputs.upToDateWhen { false }
     }
 }
 
