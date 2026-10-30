@@ -9,6 +9,12 @@ import kotlinx.coroutines.flow.Flow
 interface LlmEngine {
     val isLoaded: Boolean
 
+    /**
+     * A generation is running right now (prompt decode included). The crisis second check reads it so it never queues
+     * behind a chat reply: busy means "show the card" at once (LlmYesNoCrisisCheck.onDevice).
+     */
+    val isBusy: Boolean get() = false
+
     /** Load model weights (mmap'd where possible). Safe to call again with a different model. */
     suspend fun load(config: ModelConfig)
 
@@ -64,5 +70,13 @@ open class LlmException(
 
 /** The downloaded model's SHA-256 (or size) is not the pinned one: the file was deleted and must never be loaded. */
 class ModelChecksumException(
+    message: String,
+) : LlmException(message)
+
+/**
+ * The wall-clock limit ([LocalLlmBackend.FIRST_TOKEN_TIMEOUT_MS] / [LocalLlmBackend.GENERATION_TIMEOUT_MS]) stopped a
+ * generation before anything usable came back. ChatController answers with a short honest "that took too long" line.
+ */
+class GenerationTimeoutException(
     message: String,
 ) : LlmException(message)
