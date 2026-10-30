@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.LocalTime
 
@@ -43,7 +44,7 @@ import java.time.LocalTime
  * Backend is still [EchoLlmBackend] until the model download / native engine UI lands.
  */
 class ChatSession private constructor(
-    app: Context,
+    private val app: Context,
 ) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val settings = CompanionSettings(app)
@@ -180,6 +181,20 @@ class ChatSession private constructor(
             }
         }
     }
+
+    /**
+     * A chat screen came to the front (onResume): if get_app sent the user to the Play Store for a request in the last
+     * 30 minutes and that app is now installed, Maya offers to finish the request on a **new** approval card. It never
+     * runs without that fresh Allow. The remembered request is dropped once the card is shown (so it's offered once),
+     * and when it expires; deny / success / expiry of the card itself are the normal card rules.
+     */
+    fun offerPendingResume() =
+        scope.launch {
+            val offer = withContext(Dispatchers.IO) { ActionTools.readyResumeOffer(app) } ?: return@launch
+            if (controller.offerResume(offer.tool, offer.argsJson, offer.appName)) {
+                withContext(Dispatchers.IO) { ActionTools.clearResumeOffer(app) }
+            }
+        }
 
     /** Allow ([accept]=true) or Not now on the approval card. */
     fun confirm(accept: Boolean) = input { controller.respondToConfirmation(accept) }

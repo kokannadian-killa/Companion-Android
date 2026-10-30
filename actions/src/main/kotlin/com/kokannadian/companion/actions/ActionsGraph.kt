@@ -2,6 +2,10 @@ package com.kokannadian.companion.actions
 
 import android.content.Context
 import android.util.Log
+import com.kokannadian.companion.actions.apps.AppResume
+import com.kokannadian.companion.actions.apps.InMemoryPendingResumeStore
+import com.kokannadian.companion.actions.apps.PendingResumeStore
+import com.kokannadian.companion.actions.apps.PrefsPendingResumeStore
 import com.kokannadian.companion.actions.notes.JsonFileNoteStore
 import com.kokannadian.companion.actions.notes.NoteStore
 import com.kokannadian.companion.actions.platform.AndroidAppCatalog
@@ -21,6 +25,7 @@ import com.kokannadian.companion.actions.tools.AddCalendarEventTool
 import com.kokannadian.companion.actions.tools.CancelReminderTool
 import com.kokannadian.companion.actions.tools.CreateNoteTool
 import com.kokannadian.companion.actions.tools.DeleteNoteTool
+import com.kokannadian.companion.actions.tools.GetAppTool
 import com.kokannadian.companion.actions.tools.ListNotesTool
 import com.kokannadian.companion.actions.tools.ListRemindersTool
 import com.kokannadian.companion.actions.tools.OpenAppTool
@@ -47,7 +52,12 @@ class ActionsGraph(
     val clock: Clock = DeviceClock,
     /** The launcher label (:app's @string/app_name), for user-facing text. */
     val appName: () -> String = { "this app" },
+    /** get_app's remembered request (30 minutes), finished with a new card once the app is installed. */
+    val pendingResume: PendingResumeStore = InMemoryPendingResumeStore(),
 ) {
+    /** When Maya may offer to finish a request get_app interrupted (fresh + app now installed). */
+    val appResume = AppResume(pendingResume, apps, clock)
+
     /** Re-arms reminders when exact-alarm access is granted or (noticed) revoked. */
     val exactAccess = ExactAccessWatcher(permissions, exactAlarmPrompt, reminderEngine)
 
@@ -64,6 +74,7 @@ class ActionsGraph(
             ListRemindersTool(reminderEngine),
             CancelReminderTool(reminderEngine),
             DeleteNoteTool(notes),
+            GetAppTool(launcher, appResume, clock),
         )
     }
 
@@ -115,6 +126,7 @@ class ActionsGraph(
                 apps = AndroidAppCatalog(context),
                 notes = JsonFileNoteStore(File(context.filesDir, JsonFileNoteStore.FILE_NAME)),
                 appName = { appLabel(context) },
+                pendingResume = PrefsPendingResumeStore(context),
             )
         }
     }
