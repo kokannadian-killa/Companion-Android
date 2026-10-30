@@ -19,6 +19,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kokannadian.companion.app.chat.ChatScreen
 import com.kokannadian.companion.app.chat.ChatSession
 import com.kokannadian.companion.app.chat.ChatViewModel
+import com.kokannadian.companion.app.licensing.Licensing
 import com.kokannadian.companion.app.onboarding.OnboardingPrefs
 import com.kokannadian.companion.app.onboarding.OnboardingScreen
 import com.kokannadian.companion.app.onboarding.StubPermissionRequester
@@ -37,6 +38,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         ChatSession.get(this).permissions.attach(permissionRequester) // ChatController's permissionRequester
+        lifecycle.addObserver(Licensing.get(this).resumeObserver) // ON_RESUME: trial checkpoint + purchase restore
         setContent { CompanionRoot(permissionRequester) }
     }
 

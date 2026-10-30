@@ -3,9 +3,27 @@ package com.kokannadian.companion.app.chat
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.kokannadian.companion.app.licensing.PaywallMessages
+import com.kokannadian.companion.app.licensing.SendGate
 import com.kokannadian.companion.chat.ChatUiState
+import com.kokannadian.companion.licensing.Entitlement
+import com.kokannadian.companion.licensing.billing.BillingHost
+import com.kokannadian.companion.licensing.billing.PriceResult
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+/** Paywall overlay state. [message] is a string resource from :licensing (see [PaywallMessages]). */
+data class PaywallUi(
+    val visible: Boolean = false,
+    val busy: Boolean = false,
+    val price: String? = null,
+    val message: Int? = null,
+)
 
 /**
  * Screen-side handle on the shared [ChatSession]: the conversation lives in the session (so the
@@ -23,7 +41,52 @@ class ChatViewModel(
         session.greet() // WAVE on open, then resting
     }
 
-    fun send(text: String) = session.send(text)
+    private val licensing = session.licensing
+
+    /** Current trial/unlock state; null until first read. Always Unlocked when licensing isn't enforced. */
+    val entitlement: StateFlow<Entitlement?> =
+        licensing.entitlements.entitlement.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Whether to show the trial chip / unlock row at all (hidden in unenforced debug and tester builds). */
+    val licensingEnforced: Boolean get() = licensing.enforced
+
+    private val _paywall = MutableStateFlow(PaywallUi())
+    val paywall: StateFlow<PaywallUi> = _paywall.asStateFlow()
+
+    /**
+     * Send what the user typed. [onSent] runs only if it was sent (the screen clears the input then); if the trial
+     * is over, the paywall opens instead and the text stays in the input box.
+     */
+    fun submit(
+        text: String,
+        onSent: () -> Unit,
+    ) = session.submit(text) { decision ->
+        if (decision == SendGate.Decision.SEND) onSent() else openPaywall()
+    }
+
+    fun openPaywall() {
+        _paywall.update { it.copy(visible = true, message = null) }
+        viewModelScope.launch {
+            val price = (licensing.billing.fullUnlockPrice() as? PriceResult.Available)?.formattedPrice
+            _paywall.update { it.copy(price = price) }
+        }
+    }
+
+    /** "Not now": just closes the paywall. */
+    fun closePaywall() = _paywall.update { it.copy(visible = false, busy = false, message = null) }
+
+    fun purchase(host: BillingHost) = billingCall { PaywallMessages.forPurchase(licensing.coordinator.purchase(host)) }
+
+    fun restore() = billingCall { PaywallMessages.forRestore(licensing.coordinator.restore()) }
+
+    private fun billingCall(call: suspend () -> Int?) {
+        if (_paywall.value.busy) return
+        _paywall.update { it.copy(busy = true, message = null) }
+        viewModelScope.launch {
+            val message = call()
+            _paywall.update { it.copy(busy = false, message = message) }
+        }
+    }
 
     fun confirm(accept: Boolean) = session.confirm(accept)
 
