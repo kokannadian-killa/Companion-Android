@@ -27,6 +27,12 @@ Installez-la à partir de Google Play sur un cellulaire Android 8.0 ou plus réc
 
 Elle nécessite un cellulaire 64 bits : l'application est conçue seulement pour les cellulaires 64 bits.
 
+### Pourquoi faut-il un téléchargement avant que votre compagnon puisse clavarder?
+
+Les réponses de votre compagnon viennent d'un modèle de clavardage d'IA qui fonctionne sur votre appareil : vos conversations ne sont donc pas envoyées à un serveur pour obtenir une réponse. Le modèle est un téléchargement unique d'environ 1,1 Go depuis Hugging Face. Il commence seulement quand vous touchez **Download** (télécharger) sur la carte dans la conversation, et le Wi-Fi est recommandé (sur les données mobiles, la carte vous avertit d'abord). D'ici là, votre compagnon ne peut pas répondre aux messages. Si le téléchargement s'arrête, il reprend là où il s'était arrêté. Ensuite, vous pouvez clavarder sans connexion Internet.
+
+Si votre copie affiche un avis « Test build » (version de test), elle n'a pas de modèle d'IA : ses réponses sont un simple texte de remplacement.
+
 ## Autorisations
 
 ### Quelles autorisations l'application demande-t-elle, et pourquoi?
@@ -40,7 +46,7 @@ Elle nécessite un cellulaire 64 bits : l'application est conçue seulement pour
 | Micro | Seulement pour vous entendre quand vous parlez au lieu d'écrire. | La première fois que vous touchez **Mic** dans la conversation (ou le bouton de parole après un appui long sur votre compagnon à l'écran d'accueil), ou **Allow microphone** (autoriser le micro) dans **Settings › Voice** (Paramètres › Voix). |
 | Lancement au démarrage | Après un redémarrage, l'application reprogramme les rappels enregistrés sur votre cellulaire, parce qu'Android les efface au redémarrage. | Rien à approuver. |
 | Régler des alarmes | Permet à l'application de demander à votre application d'horloge de régler une alarme ou une minuterie. | Rien à approuver; vous approuvez quand même chaque alarme ou minuterie dans l'application. |
-| Internet | Seulement pour télécharger des voix facultatives quand vous le demandez. L'application n'envoie jamais vos conversations par Internet. L'achat de la version complète passe par Google Play, et les liens que vous touchez s'ouvrent dans le Play Store ou votre navigateur. Si vous activez la reconnaissance vocale en ligne (désactivée par défaut), le service vocal de votre cellulaire peut envoyer ce que vous dites à son fournisseur. | Rien à approuver. |
+| Internet | Seulement pour télécharger le modèle de clavardage et des voix facultatives quand vous le demandez. L'application n'envoie jamais vos conversations par Internet. L'achat de la version complète passe par Google Play, et les liens que vous touchez s'ouvrent dans le Play Store ou votre navigateur. Si vous activez la reconnaissance vocale en ligne (désactivée par défaut), le service vocal de votre cellulaire peut envoyer ce que vous dites à son fournisseur. | Rien à approuver. |
 
 Vous pouvez modifier chacune de ces autorisations plus tard dans les **Paramètres › Applications › {{app_name}}** d'Android, ou dans l'application sous **Settings › Permissions** (Paramètres › Autorisations). Si vous refusez, vous pouvez toujours écrire et clavarder.
 
@@ -149,7 +155,8 @@ Sur votre cellulaire seulement. Vos messages ne sont envoyés ni à nous ni à a
   - **Rappels et notes :** **Settings › Reminders & Notes**, puis **Cancel** (annuler) un rappel ou **Delete** (supprimer) une note (vous confirmez chaque fois).
   - **Signalements enregistrés :** **Settings › Safety & reports** (Sécurité et signalements), puis **Delete** ou **Delete all reports** (tout supprimer). Les signalements enregistrés sont aussi supprimés automatiquement après 90 jours.
   - **Voix téléchargées :** **Settings › Voice › Remove**.
-- **Tout d'un coup :** dans Android, **Paramètres › Applications › {{app_name}} › Stockage › Effacer le stockage**. Cela supprime toutes les données de l'application, y compris les paramètres, rappels, notes, signalements, voix téléchargées et votre réponse sur l'âge.
+  - **Le modèle de clavardage :** il n'y a pas encore de bouton pour le retirer seul; utilisez **Effacer le stockage** ou désinstallez l'application (ci-dessous).
+- **Tout d'un coup :** dans Android, **Paramètres › Applications › {{app_name}} › Stockage › Effacer le stockage**. Cela supprime toutes les données de l'application, y compris les paramètres, rappels, notes, signalements, voix téléchargées, le modèle de clavardage et votre réponse sur l'âge.
 - **Désinstallez** l'application. Android supprime toutes ses données. L'application est exclue des sauvegardes infonuagiques et des transferts d'appareil à appareil : rien ne revient si vous la réinstallez.
 
 Les alarmes et minuteries que vous avez réglées, et les événements d'agenda déjà remplis que vous avez enregistrés, se trouvent dans vos applications d'horloge et d'agenda; supprimez-les là. Pour les signalements que vous nous avez envoyés par courriel, écrivez à {{contact_email}} pour les faire supprimer. Votre achat reste lié à votre compte Google.
