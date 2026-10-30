@@ -9,6 +9,7 @@ import com.kokannadian.companion.voice.MicState
 import com.kokannadian.companion.voice.VoiceController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -24,7 +25,11 @@ import kotlinx.coroutines.launch
  *   which does nothing when "Speak replies" is off. Replies already on screen when the bridge starts are not read.
  *   An approval / permission prompt has no bubble (it is shown only on the card), so a newly shown card's prompt is
  *   read the same way; a spoken "yes" / "no" then answers it through [send] like a typed one.
- * - **Barge-in:** opening the mic stops speech at once (and drops the reply being read).
+ * - **Barge-in:** opening the mic or sending a new message (typed or spoken) stops speech at once and drops the rest
+ *   of the reply, queued chunks included. Switching companions does the same ([VoiceController.bindCompanion]).
+ * - **Streaming:** only finished bubbles are read, once each; the words streaming in are never spoken. What is read
+ *   is cleaned by [VoiceController.sayReply] ([com.kokannadian.companion.voice.SpeechText]).
+ * - **Never spoken:** system cards (AI notice, crisis card, #66), centred notes, hidden replies and the user's words.
  * - **Avatar:** [avatar] is LISTENING while the mic is open, TALKING while she speaks aloud, otherwise the chat's pose.
  * - **Mic unavailable:** [notice] holds Maya's "typing works" line after a mic tap that can't listen
  *   ([VoiceController.micNotices]); [VoiceController.micUnavailableMessage] has the standing reason.
@@ -45,6 +50,10 @@ class ChatVoiceBridge(
     private var lastHandledId =
         chat.value.messages
             .lastOrNull { !it.fromUser }
+            ?.id ?: 0L
+    private var lastUserId =
+        chat.value.messages
+            .lastOrNull { it.fromUser }
             ?.id ?: 0L
     private var speakJob: Job? = null
     private var lastPending: PendingAction? = chat.value.pending
@@ -75,11 +84,18 @@ class ChatVoiceBridge(
     }
 
     private fun onChat(state: ChatUiState) {
+        val user = state.messages.lastOrNull { it.fromUser }
+        if (user != null && user.id > lastUserId) {
+            lastUserId = user.id
+            stopSpeaking() // a new message (typed or spoken): the old reply is no longer the answer
+        }
         val pending = state.pending
         if (pending == null) lastPending = null
         // System cards (AI banner, crisis card) are app UI, never read in her voice (STORE.md §6.3 R10).
         val reply =
-            state.messages.lastOrNull { !it.fromUser && !it.streaming && !it.note && it.system == null && it.id > lastHandledId }
+            state.messages.lastOrNull {
+                !it.fromUser && !it.streaming && !it.note && !it.hidden && it.system == null && it.id > lastHandledId
+            }
         if (reply != null) {
             lastHandledId = reply.id
             if (pending != null) lastPending = pending // that turn's words were the bubble: don't read the card too
@@ -96,7 +112,8 @@ class ChatVoiceBridge(
         val previous = speakJob
         speakJob =
             scope.launch {
-                previous?.cancel()
+                // Let the previous reply's stop finish first, so it can't cut off this one.
+                previous?.cancelAndJoin()
                 voice.sayReply(text)
             }
     }
