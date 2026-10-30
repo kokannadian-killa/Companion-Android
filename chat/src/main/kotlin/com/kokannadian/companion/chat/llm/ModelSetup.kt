@@ -119,7 +119,8 @@ class ModelSetup(
                 engine.isLoaded -> _state.value = ModelState.Ready
                 cantRun() -> Unit
                 isInstalled && marker.unfinished > 0 ->
-                    _state.value = ModelState.Failed(ModelState.Reason.LOAD, "the last load didn't finish (the app was closed or ran out of memory)")
+                    _state.value =
+                        ModelState.Failed(ModelState.Reason.LOAD, "the last load didn't finish (the app was closed or ran out of memory)")
                 isInstalled -> loadLocked()
                 else -> _state.value = ModelState.NeedsDownload
             }
@@ -150,7 +151,8 @@ class ModelSetup(
     }
 
     /** Bytes to free first for the rest of the download, or 0. */
-    private fun storageShort(): Long = StorageCheck.shortBytes(spec, partBytes(), runCatching { freeBytes(dir) }.getOrDefault(Long.MAX_VALUE))
+    private fun storageShort(): Long =
+        StorageCheck.shortBytes(spec, partBytes(), runCatching { freeBytes(dir) }.getOrDefault(Long.MAX_VALUE))
 
     /**
      * The prompt to show, or null if there is nothing to ask (no native engine, already here, or busy). Reads only [state]
