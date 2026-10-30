@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import com.kokannadian.companion.voice.TtsVoice
 import com.kokannadian.companion.voice.VoiceSettings
+import com.kokannadian.companion.voice.android.PiperTtsEngine
 import com.kokannadian.companion.voice.android.VoiceFactory
 import java.util.Locale
 
@@ -67,6 +68,7 @@ fun VoiceSettingsSection(
             state.refreshMicPermission(rationale())
         }
     LaunchedEffect(Unit) { state.refreshMicPermission(rationale()) }
+    val piperSupported = remember { PiperTtsEngine.isSupportedDevice() }
 
     VoiceSettingsContent(
         ui = ui,
@@ -82,6 +84,19 @@ fun VoiceSettingsSection(
         },
         onOpenAppSettings = { appSettingsLauncher.launch(appSettingsIntent(context)) },
         onAllowOnlineRecognition = state::setAllowOnlineRecognition,
+        piperSupported = piperSupported,
+        piperActions =
+            PiperActions(
+                onEngine = state::setEngine,
+                onSelectVoice = state::selectPiperVoice,
+                onRequestDownload = state::requestPiperDownload,
+                onApproveDownload = state::approvePendingDownload,
+                onDismissDownload = state::dismissPendingDownload,
+                onCancelDownload = state::cancelPiperDownload,
+                onRequestRemoval = state::requestPiperRemoval,
+                onConfirmRemoval = state::confirmPendingRemoval,
+                onDismissRemoval = state::dismissPendingRemoval,
+            ),
     )
 }
 
@@ -98,6 +113,8 @@ fun VoiceSettingsContent(
     onOpenAppSettings: () -> Unit,
     modifier: Modifier = Modifier,
     onAllowOnlineRecognition: (Boolean) -> Unit = {},
+    piperSupported: Boolean = false,
+    piperActions: PiperActions = PiperActions(),
 ) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Voice", style = MaterialTheme.typography.titleMedium)
@@ -118,6 +135,7 @@ fun VoiceSettingsContent(
                 }
                 Switch(checked = ui.settings.speakReplies, onCheckedChange = onSpeakReplies)
             }
+            if (ui.piperVoices.isNotEmpty()) EngineChoice(ui, piperSupported, piperActions)
             VoicePicker(ui.voices, ui.selectedVoice, onSelectVoice)
             SettingSlider("Speed", ui.settings.speechRate, VoiceSettings.MIN_RATE..VoiceSettings.MAX_RATE, onRate)
             SettingSlider("Pitch", ui.settings.pitch, VoiceSettings.MIN_PITCH..VoiceSettings.MAX_PITCH, onPitch)

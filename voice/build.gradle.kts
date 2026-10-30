@@ -1,3 +1,5 @@
+import java.security.MessageDigest
+
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.android)
@@ -7,7 +9,10 @@ plugins {
 android {
     namespace = "com.kokannadian.companion.voice"
     compileSdk = 36
-    defaultConfig { minSdk = 26 }
+    defaultConfig {
+        minSdk = 26
+        consumerProguardFiles("consumer-rules.pro")
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -16,6 +21,42 @@ android {
 }
 
 kotlin { jvmToolchain(17) }
+
+// ---- sherpa-onnx (optional Piper voices) ----
+// The native libraries ship INSIDE the APK (Play forbids downloading code); only voice data is downloaded, after the
+// user approves it. We take the AAR built with onnxruntime statically linked (one .so per ABI), verify its pinned
+// SHA-256, and unpack only classes.jar + the arm64-v8a / armeabi-v7a libraries, so x86/x86_64 never reach the APK.
+// Licence check (no espeak-ng / GPL code in 2.0.x): LICENSE-NOTES.md and docs/VOICE.md.
+val sherpaAarSha256 = "07e042d97f3a6bd5b7fe74d4eef0513dc01a714b16c15a903250095aba43a575"
+val sherpaAbis = listOf("arm64-v8a", "armeabi-v7a")
+val sherpaAar: Configuration by configurations.creating {
+    isCanBeConsumed = false
+    isTransitive = false
+}
+dependencies {
+    sherpaAar(libs.sherpa.onnx.static) { artifact { type = "aar" } }
+}
+val sherpaDir = layout.buildDirectory.dir("sherpa-onnx")
+val unpackSherpaOnnx by tasks.registering(Sync::class) {
+    val aarFiles = sherpaAar.incoming.files
+    inputs.files(aarFiles)
+    doFirst {
+        val aar = aarFiles.singleFile
+        val actual =
+            MessageDigest
+                .getInstance("SHA-256")
+                .digest(aar.readBytes())
+                .joinToString("") { b -> "%02x".format(b) }
+        check(actual == sherpaAarSha256) { "sherpa-onnx AAR checksum mismatch: $actual (expected $sherpaAarSha256)" }
+    }
+    from({ zipTree(aarFiles.singleFile) }) {
+        include("classes.jar")
+        sherpaAbis.forEach { include("jni/$it/*.so") }
+    }
+    into(sherpaDir)
+}
+android.sourceSets["main"].jniLibs.srcDir(sherpaDir.map { it.dir("jni") })
+tasks.named("preBuild") { dependsOn(unpackSherpaOnnx) }
 
 dependencies {
     api(project(":core"))
@@ -31,6 +72,7 @@ dependencies {
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.androidx.activity.compose)
     debugImplementation(libs.compose.ui.tooling)
+    implementation(files(sherpaDir.map { it.file("classes.jar") }).builtBy(unpackSherpaOnnx))
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 }

@@ -1,0 +1,5 @@
+AndroidX and Jetpack Compose libraries
+Copyright The Android Open Source Project
+
+Licensed under the Apache License, Version 2.0 (see Apache-2.0.txt).
+Source: https://android.googlesource.com/platform/frameworks/support/

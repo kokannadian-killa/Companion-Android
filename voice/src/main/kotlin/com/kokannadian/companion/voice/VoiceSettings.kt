@@ -15,6 +15,10 @@ data class VoiceSettings(
      * system recognition service is used, and it may send audio to its provider (e.g. Google).
      */
     val allowOnlineRecognition: Boolean = false,
+    /** Which engine reads replies aloud. Piper falls back to the system engine whenever it can't speak. */
+    val engine: TtsEngineChoice = TtsEngineChoice.SYSTEM,
+    /** [com.kokannadian.companion.voice.piper.PiperVoice.id] of the chosen downloaded Piper voice. */
+    val piperVoiceId: String? = null,
 ) {
     companion object {
         const val MIN_RATE = 0.5f
@@ -26,6 +30,15 @@ data class VoiceSettings(
 
         fun clampPitch(pitch: Float) = if (pitch.isNaN()) 1.0f else pitch.coerceIn(MIN_PITCH, MAX_PITCH)
     }
+}
+
+/** Speech output engine. */
+enum class TtsEngineChoice {
+    /** Android's TextToSpeech (default, 0 MB). */
+    SYSTEM,
+
+    /** A downloaded Piper voice run by sherpa-onnx on the phone. */
+    PIPER,
 }
 
 /** A synthesizer that can list voices and take rate, pitch and voice from [VoiceSettings]. */
