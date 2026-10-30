@@ -6,7 +6,7 @@ None of this is legal advice. Run a proper trademark clearance before you commit
 
 **Short version (recommendations)**
 - **Name:** **Rascalette** (backups Glintkin, Fizzimp). It's the cleanest of 21 coined names screened in §2.2. Mellowby and Wispwell are dropped (§2.1). This is not legal clearance.
-- **Price:** free download with a trial, then a one-time **US$9.99** "full unlock".
+- **Price:** free download with a trial, then a one-time **US$9.99** "full unlock". Price points, Play fees, trial and test options for Ko are in [PRICING.md](PRICING.md).
 - **Store:** Google Play first, with a Play Billing unlock and a cached offline entitlement. Add a Gumroad direct APK later only if people ask for one.
 - **Compliance (§6):** US companion-chatbot laws (CA, NY now; WA, OR and others in 2027) require an AI notice at the start of chatting and every 3 hours, an on-device crisis-referral flow (988 / 9-8-8), and a published safety protocol. Recommend **target audience 18+ with Restrict Minor Access** and a neutral age screen. Several items are OPEN for a lawyer (§6.6).
 - **Permissions:** the Play build skips AccessibilityService automation, REQUEST_INSTALL_PACKAGES, USE_EXACT_ALARM and QUERY_ALL_PACKAGES. Maya's walking overlay is opt-in, uses a `specialUse` foreground service and needs a Play declaration.
@@ -205,6 +205,8 @@ Run 2026-10-29, about 20:05 UTC-6 (America/Edmonton), from the command line, wit
 
 ## 3. Price model (pick one)
 
+> **Superseded for prices by [PRICING.md](PRICING.md)** (re-checked 2026-10-29: Play and App Store prices in USD and CAD, the 2026 Play fee change, trial and closed-test options). The table below is kept as first researched; the Layla row's Play price is now confirmed there (US$19.99 / CA$26.99).
+
 Comparable apps (prices as listed today; the cloud apps are from their **US iOS App Store** pages, and Android prices may differ [UNVERIFIED]):
 
 | App | Model | Prices | Source |
@@ -250,6 +252,8 @@ Net on a US$9.99 sale, before tax and payout fees (calculated from each platform
 
 ### Licence-check approach per store
 
+Risks of phone-only checks, what a server would cost, and closed-test options: [PRICING.md](PRICING.md) §4–5.
+
 - **Play (recommended):** Play Billing one-time product `full_unlock`.
   - The app queries purchases through the Play Billing Library and caches the entitlement locally, so it keeps working offline.
   - Google recommends backend verification of the `purchaseToken` ([Billing security](https://developer.android.com/google/play/billing/security)). We have no backend, so client-side checks are an **accepted piracy risk** for v1.
@@ -268,7 +272,7 @@ All of these sit behind the `LicenseChecker` interface in `:licensing` with an o
 
 | Option | Pros | Cons |
 |---|---|---|
-| **A. Google Play only** ⭐ | Most users trust it and know how to install. Google handles tax and refunds. 15% fee. Play Billing gives us the trial-then-unlock model. The Play art is already drafted. | $25 fee and the 12-tester/14-day closed test. Strictest on permissions (§1). An AI-content reporting feature is required |
+| **A. Google Play only** ⭐ | Most users trust it and know how to install. Google handles tax and refunds. 15% fee on the first US$1M a year (10% + 5% billing fee in the US/EEA/UK/AU/JP since 2026; enrolment needed elsewhere, see [PRICING.md](PRICING.md) §2). Play Billing gives us the trial-then-unlock model. The Play art is already drafted. | $25 fee and the 12-tester/14-day closed test. Strictest on permissions (§1). An AI-content reporting feature is required |
 | **B. Play now, plus a Gumroad direct APK later** | Reaches de-Googled phones. A `direct` flavor can carry the extra permissions from §1.4. Gumroad's keyless verify API fits a no-secrets app | Two builds and two licence paths to test. Sideload friction, plus developer verification from 2027 |
 | **C. Direct APK only (itch.io or Gumroad)** | No Play review or tester requirement. Every permission is technically possible | Small audience. Users must allow unknown sources. No trusted updates. itch.io has no keyless licence check. Still needs developer verification from 2027 |
 
@@ -294,8 +298,8 @@ The screenshots are **mock compositions with placeholder copy and no app name**.
 | 4 | **Alarm permission:** `SCHEDULE_EXACT_ALARM` (user-granted) vs `USE_EXACT_ALARM` | **`SCHEDULE_EXACT_ALARM`** with an inexact fallback |
 | 5 | **A second `direct` build** with the extra powers (accessibility, installs, exact alarms) | **Not for v1.** Decide after the Play launch |
 | 6 | **App name** | **Rascalette** (then Glintkin, then Fizzimp), from the §2.2 knockout screen. Mellowby and Wispwell are dropped (§2.1). Next: a professional CA/US clearance, then set the final `applicationId` and re-render the Play art. Buy no domain until it's cleared |
-| 7 | **Price model** | **Free + trial → US$9.99 one-time unlock** |
-| 8 | **Trial size** | 3 days or ~50 messages, full features |
+| 7 | **Price model** | **Free + trial → US$9.99 one-time unlock**. Options and Ko's net per sale: [PRICING.md](PRICING.md) §2 |
+| 8 | **Trial size** | 3 days or ~50 messages, full features. Alternatives: [PRICING.md](PRICING.md) §3 |
 | 8a | **Trial start (OPEN for Ko)**: when should the 3 days start? | **Open.** Today the trial starts at **first launch**, during onboarding: `MainActivity` registers the licensing `resumeObserver`, and the first `ON_RESUME` calls `checkpoint()`, which sets `startWallMillis` (`TrialAccounting.advance`). It does **not** wait for the first message. Choose: keep first launch, or start at the first message sent. Decide together with row 8 |
 | 8b | **Piper voices outside the US (OPEN for Ko)**: Kristin, LJSpeech and Cori (PR #37) are public domain **in the US**, but LibriVox says its recordings are *"public domain in the USA, but not necessarily in other countries"* ([librivox.org/pages/public-domain](https://librivox.org/pages/public-domain/)). Kristin and Cori are trained on LibriVox. LJ Speech says *"public domain in the US (and most likely other countries as well)"* ([keithito.com/LJ-Speech-Dataset](https://keithito.com/LJ-Speech-Dataset/)). The model cards and the trainer's page ([brycebeattie.com/files/tts](https://brycebeattie.com/files/tts/)) say "License: public domain". So status **outside the US is [UNVERIFIED]**, which is a risk if the paid app sells internationally (PRIVACY.md A.7) | **Open.** Options: (a) sell **US-only** at first; (b) get **legal advice** on international use; (c) swap in voices with an explicit **worldwide licence** (e.g. CC0 or CC-BY; none identified yet). Companion Lead will raise this with Ko alongside the narrator-voice question |
 | 9 | **Store** | **Google Play** first; Gumroad later if people ask |
