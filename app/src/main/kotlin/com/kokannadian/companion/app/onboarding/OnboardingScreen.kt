@@ -31,7 +31,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -160,6 +162,15 @@ private fun PageContent(
             is OnboardingPage.PermissionStep -> PermissionStepCard(requester, page.permission)
             is OnboardingPage.ChooseCompanion -> CompanionPicker(selectedCompanion, companionNames, onSelectCompanion)
             OnboardingPage.Overlay -> OverlayToggleCard(companionName)
+            // The flirting opt-in (off by default) said once in onboarding now that the picker page is usually skipped.
+            OnboardingPage.Hello ->
+                Text(
+                    stringResource(R.string.onboarding_flirting_opt_in),
+                    Modifier.testTag("onboarding-flirting-opt-in"),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
             else -> Unit
         }
     }
