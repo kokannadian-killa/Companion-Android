@@ -23,3 +23,4 @@ Everything here is **original art made for this app**. Nothing is copied, croppe
 | design/play_feature_graphic_1024x500.png | Play feature graphic: avatar matte over a lavender-to-mint gradient with stars and thought dots, by `design/scripts/make_feature_graphic.py`. No text (name not final). | 2026-10-29 |
 | design/previews/theme-preview.png | Review mock of splash and chat bubbles, light and dark (`make_theme_preview.py`, Poppins font, OFL). Not shipped. | 2026-10-29 |
 | app/src/main/res/drawable/splash_face.xml | Splash icon; reuses `ic_launcher_face_fg.png`. | 2026-10-29 |
+| design/previews/onboarding-mock.jpg | Review mock of the four onboarding screens from shipped sprite frames (`make_onboarding_mock.py`, Poppins, OFL). Not shipped; the onboarding screens themselves add no new image assets. | 2026-10-29 |
