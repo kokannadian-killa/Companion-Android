@@ -25,10 +25,10 @@ No Lillith-Desktop-Avatar assets are used (they're CC BY-NC 4.0 and a project de
 | actions/src/main/res/drawable-nodpi/ic_notification_large_face.png (256px circle) | Cropped from our matted base character by design/scripts/make_notification_art.py | Ours; inherits the base image's GenerateImage terms (commercial use still to be confirmed by Ko) |
 | design/previews/notification-art.png | Review preview of both | Same as above |
 
-## Full-body overlay avatar (walk, turn, stand, sit, tap, held)
+## Full-body overlay avatar (walk, turn, stand, sit, tap, held, asking, sleepy overlay)
 
 | Asset | Source | Rights |
 |---|---|---|
-| design/raw/fullbody-side-raw.jpg, fullbody-front-raw.jpg, sit-front-raw.jpg, threequarter-left-raw.jpg, threequarter-right-raw.jpg, held-front-raw.jpg | GenerateImage with our own base (design/raw/base-open-raw.jpg) as the reference: same outfit plus dark jeans and white sneakers, plain white background, fully clothed | Ours; GenerateImage commercial-use terms still to be confirmed by Ko |
-| avatar/src/main/assets/sprites/avatar_walk_left.png, avatar_walk_right.png, avatar_turn.png, avatar_stand.png, avatar_sit.png, avatar_tap.png, avatar_held.png (192x256 frames) | In-house cut-out animation of those references by design/scripts/make_walk_sprites.py (matte, hip/knee/ankle leg rig with feathered knees, arm swing, star patch painted out for the right-facing walk, sit leg swing, hop, dangle sway, blink, breathing), quantized with pngquant. No Lillith clips used | Same as above |
+| design/raw/fullbody-side-raw.jpg, fullbody-front-raw.jpg, sit-front-raw.jpg, threequarter-left-raw.jpg, threequarter-right-raw.jpg, held-front-raw.jpg, held-toes-raw.jpg, asking-front-raw.jpg, sleepy-sit-raw.jpg | GenerateImage with our own base (design/raw/base-open-raw.jpg) as the reference: same outfit plus dark jeans and white sneakers, plain white background, fully clothed | Ours; GenerateImage commercial-use terms still to be confirmed by Ko |
+| avatar/src/main/assets/sprites/avatar_walk_left.png, avatar_walk_right.png, avatar_turn.png, avatar_stand.png, avatar_sit.png, avatar_tap.png, avatar_held.png, avatar_asking.png, avatar_sleepy_overlay.png (192x256 frames) | In-house cut-out animation of those references by design/scripts/make_walk_sprites.py (matte, hip/knee/ankle leg rig with feathered knees, arm swing, star patch painted out for the right-facing walk, sit leg swing, hop, dangle sway with toes-down feet, asking bob with a drawn '?' on the card, doze with rising z's, blink, breathing), quantized with pngquant. No Lillith clips used | Same as above |
 | design/previews/avatar-walk.gif | Review preview of the overlay loops | Same as above |

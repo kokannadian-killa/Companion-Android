@@ -38,7 +38,7 @@ internal data class SpriteStrip(
 internal const val FRAME_W = 384
 internal const val FRAME_H = 512
 
-/** Frame size of the full-body overlay strips (walk, turn, stand, sit). */
+/** Frame size of the full-body overlay strips (walk, turn, stand, sit, tap, held, asking, sleepy overlay). */
 internal const val BODY_FRAME_W = 192
 internal const val BODY_FRAME_H = 256
 internal val IDLE_STRIP = SpriteStrip("sprites/avatar_idle.png", frames = 12, fps = 8)
@@ -53,6 +53,8 @@ internal val WALK_RIGHT_STRIP = bodyStrip("sprites/avatar_walk_right.png", frame
 internal val STAND_STRIP = bodyStrip("sprites/avatar_stand.png", frames = 12, fps = 8)
 internal val SIT_STRIP = bodyStrip("sprites/avatar_sit.png", frames = 12, fps = 6)
 internal val HELD_STRIP = bodyStrip("sprites/avatar_held.png", frames = 8, fps = 8)
+internal val ASKING_STRIP = bodyStrip("sprites/avatar_asking.png", frames = 8, fps = 8)
+internal val SLEEPY_OVERLAY_STRIP = bodyStrip("sprites/avatar_sleepy_overlay.png", frames = 12, fps = 4)
 
 /** One-shot tap reaction (a little hop with sparkles). Not tied to a state: play it once, then return to the current one. */
 internal val TAP_STRIP = bodyStrip("sprites/avatar_tap.png", frames = 6, fps = 12)
@@ -65,6 +67,9 @@ internal val TURN_STRIP = bodyStrip("sprites/avatar_turn.png", frames = 5, fps =
 
 /** Ledge line in the sit frame (px from the top of a 256 px frame): align it with the screen edge she sits on. */
 internal const val SIT_SEAT_Y = 155
+
+/** Ledge line in the SLEEPY_OVERLAY frames; equal to [SIT_SEAT_Y] so SIT and SLEEPY_OVERLAY swap without a jump. */
+internal const val SLEEPY_OVERLAY_SEAT_Y = SIT_SEAT_Y
 
 /** Point the finger holds in every HELD frame (back of the hood collar), px in a 192x256 frame. The sway pivots here. */
 internal const val HELD_GRAB_X = 96
@@ -91,6 +96,8 @@ internal fun stripFor(state: AvatarState): SpriteStrip =
         AvatarState.STAND -> STAND_STRIP
         AvatarState.SIT -> SIT_STRIP
         AvatarState.HELD -> HELD_STRIP
+        AvatarState.ASKING -> ASKING_STRIP
+        AvatarState.SLEEPY_OVERLAY -> SLEEPY_OVERLAY_STRIP
     }
 
 /** Every strip shipped in assets/sprites, including the stateless [TURN_STRIP] and [TAP_STRIP]. */
