@@ -76,8 +76,8 @@ Ask in plain words, as below. For each one, check that she says what she did, an
 | 4.4 | `add_calendar_event` | "Add lunch with Sam tomorrow at noon at Joey's." | A yes/no confirm first. Say **no** and nothing opens. Repeat and say **yes**: the Calendar app's **pre-filled new-event editor** opens (`ACTION_INSERT`; no calendar permission is used). She says to tap Save. Nothing is saved until you tap **Save**. |
 | 4.5 | `create_note` | "Make a note: buy oat milk." | Saved. It survives swiping the app away and reopening it. ("What notes do I have?" has no tool yet, so that part is N/A.) |
 | 4.6 | `open_app` | "Open Calculator.", "Open Spotify.", then "Open Blorptastic." | The installed apps open. For the made-up app she says it isn't installed and opens a **Play Store search** (or says she couldn't find it). It never installs anything and never crashes. |
-| 4.8 | `list_reminders` / `cancel_reminder` / `list_notes` (#27) | See §9.6 and §9.8. |  |
 | 4.7 | Bad input | "Remind me at 25 o'clock." / "Remind me in 0 minutes." | She asks for a valid time. No crash and no bogus reminder (`invalid_args`). |
+| 4.8 | `list_reminders` / `cancel_reminder` / `list_notes` (#27) | See §9.6 and §9.8. |  |
 
 ## 5. Reminders that must fire anyway [WIRING]
 
