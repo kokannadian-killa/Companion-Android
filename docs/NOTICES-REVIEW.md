@@ -89,6 +89,7 @@
 **Evidence** (temp copy: `/tmp/copyleft-check/`):
 1. **Release APK/AAB:** none exists on the box. We searched all build directories for `*play*release*.apk`, `*.aab` and `dex/playRelease`. The only AABs found are `release` bundles from builds without Billing (`build-privvoice`, `build-voice`, `/tmp/app-release-default.aab`). The earlier `build-store/oss-notices` release APK was deleted on 2026-10-29 to free disk space. No new build was run.
 2. **Runtime classpath:** we ran `./gradlew --offline :app:dependencies --configuration playReleaseRuntimeClasspath -PplayBilling=true`, which resolves dependencies only. It compiled nothing and created no build directory. It resolves 119 Maven modules plus our 7 project modules. 33 of the 119 are metadata-only (Kotlin Multiplatform roots and BOMs), so 86 have AAR/JAR files.
+   - *Note (2026-10-30):* this is a record of the command run then. Today, run Gradle via `scripts/verify.sh` or under the lock (`flock /workspace/companion/.verify.lock`, once `companion_disk_ok` passes and MemAvailable is at least 4 GB); see [CONTRIBUTING](CONTRIBUTING.md#worktrees-on-the-shared-build-box).
    - No J2ObjC, trove4j, Rhino, Kotlin-compiler, ASM, Eclipse, Checker, Error Prone, JSR 305 or full-Guava module appears.
    - The only Guava piece is `com.google.guava:listenablefuture:1.0` (1 class, `com/google/common/util/concurrent`).
 3. **What the dexer would package:** we scanned every `classes.jar`/`libs/*.jar` inside the AARs, and every JAR, of those 86 modules. `lint.jar` and `inspector.jar` were left out because they are not packaged.
@@ -118,6 +119,7 @@
 
 **What was built**
 - `main` @ `c8d50f5`, branch `feature/g4-license-scan`. Command: `./gradlew --no-daemon --max-workers=2 -PplayBilling=true :app:assemblePlayRelease :app:dependencies --configuration playReleaseRuntimeClasspath`, run under `/workspace/companion/.verify.lock` (same flock as `scripts/verify.sh`).
+  - *Note (2026-10-30):* a record of that run. Today, run Gradle via `scripts/verify.sh` or under the lock (`flock /workspace/companion/.verify.lock`, once `companion_disk_ok` passes and MemAvailable is at least 4 GB); see [CONTRIBUTING](CONTRIBUTING.md#worktrees-on-the-shared-build-box).
 - Product ID: the placeholder `TODO_KO_full_unlock` (allowed for `assemble*`; only `bundle*Release` refuses it). The product ID is only a `BuildConfig` string (`app/build.gradle.kts:170`), so the real ID (**C11**) gives the same classes and libraries.
 - Output: `app-play-release-unsigned.apk`, 36,656,428 bytes, `versionName 0.0.1+c8d50f5`. Unsigned on purpose (no release signing config; no keystore used). Release has `isMinifyEnabled = false`, so there is no R8: the dex holds the whole runtime classpath, and nothing is hidden by shrinking.
 - Scan outputs are outside git, in `/workspace/companion/qa/g4-scan/` (`unzip-l.txt`, `dex-packages.txt`, `dex-classes.txt`, `deps-tree.txt`, `artifacts.json`, `package-map.json`, `sherpa-strings.txt`). The APK was not uploaded anywhere.
