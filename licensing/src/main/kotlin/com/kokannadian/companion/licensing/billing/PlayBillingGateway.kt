@@ -11,8 +11,10 @@ import kotlinx.coroutines.sync.withLock
  * - connects lazily and retries transient failures ([retryDelaysMs]); a call that finds the service disconnected
  *   reconnects and runs once more;
  * - a purchase counts only in the PURCHASED state; PENDING (and an unknown state) is reported as pending, never owned;
- * - [acknowledge] retries transient failures; [UnlockCoordinator] unlocks only after it succeeds (Play refunds
- *   purchases that are not acknowledged within three days);
+ * - [acknowledge] retries transient failures; [UnlockCoordinator] unlocks only after it succeeds, and keeps retrying
+ *   with [AcknowledgementRetrier] (Play refunds unacknowledged purchases after 3 days, licence-tester test purchases
+ *   after 3 minutes);
+ * - every successful (re)connection calls the listener set with [setOnConnected], so unacknowledged purchases are retried;
  * - purchases that finish while no purchase sheet is waiting (a pending payment completing, a purchase made outside
  *   the app) call the listener set with [setOnPurchasesChanged], which re-runs the restore.
  *
@@ -29,8 +31,15 @@ class PlayBillingGateway(
 
     @Volatile private var onChanged: (() -> Unit)? = null
 
+    @Volatile private var onConnected: (() -> Unit)? = null
+
     init {
         client.setPurchasesListener(::onPurchasesUpdated)
+        client.setConnectionListener { code -> if (code == StoreCode.OK) onConnected?.invoke() }
+    }
+
+    override fun setOnConnected(listener: () -> Unit) {
+        onConnected = listener
     }
 
     override fun setOnPurchasesChanged(listener: () -> Unit) {

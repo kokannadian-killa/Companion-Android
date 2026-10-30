@@ -34,6 +34,8 @@ class PlayStoreBillingClient(
 ) : StoreBillingClient {
     @Volatile private var listener: (StoreCode, List<StorePurchase>) -> Unit = { _, _ -> }
 
+    @Volatile private var connectionListener: (StoreCode) -> Unit = {}
+
     private val client: BillingClient =
         BillingClient
             .newBuilder(context.applicationContext)
@@ -48,7 +50,10 @@ class PlayStoreBillingClient(
             client.startConnection(
                 object : BillingClientStateListener {
                     override fun onBillingSetupFinished(result: BillingResult) {
-                        if (cont.isActive) cont.resume(result.code())
+                        val code = result.code()
+                        if (cont.isActive) cont.resume(code)
+                        // First connection or a reconnect: PlayBillingGateway retries unacknowledged purchases on OK.
+                        connectionListener(code)
                     }
 
                     override fun onBillingServiceDisconnected() {
@@ -115,6 +120,10 @@ class PlayStoreBillingClient(
 
     override fun setPurchasesListener(listener: (StoreCode, List<StorePurchase>) -> Unit) {
         this.listener = listener
+    }
+
+    override fun setConnectionListener(listener: (StoreCode) -> Unit) {
+        connectionListener = listener
     }
 
     private fun Purchase.toStore() =

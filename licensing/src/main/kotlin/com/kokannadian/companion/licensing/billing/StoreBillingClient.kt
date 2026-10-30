@@ -30,6 +30,9 @@ interface StoreBillingClient {
 
     /** The `PurchasesUpdatedListener`: results of [launchPurchase], and purchases completed elsewhere. */
     fun setPurchasesListener(listener: (StoreCode, List<StorePurchase>) -> Unit)
+
+    /** Every `onBillingSetupFinished` result (first connection and reconnects). Call it after [isReady] is updated. */
+    fun setConnectionListener(listener: (StoreCode) -> Unit) = Unit
 }
 
 /** `BillingClient.BillingResponseCode`, by name. */
