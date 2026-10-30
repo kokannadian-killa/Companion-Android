@@ -177,8 +177,14 @@ class LlmYesNoCrisisCheck(
     }
 
     companion object {
-        /** Longest the second check may take before it gives up and escalates (shows the card). */
-        const val TIMEOUT_MS = 8_000L
+        /**
+         * Longest the second check may take before it gives up and escalates (shows the card), in ms. It only ever runs
+         * on an idle, loaded model: a busy, loading or missing model escalates at once without waiting (see [onDevice]).
+         * 5 s (was 8 s, Lead 2026-10-30): the check is a ~100-token prompt and 3 output tokens, so a phone that can't do
+         * that in 5 s is too slow to clear a borderline message anyway. Slow phones therefore show the card more often
+         * (fail closed, the approved trade-off).
+         */
+        const val TIMEOUT_MS = 5_000L
 
         /** One short, deterministic answer is all the classifier needs. */
         val PARAMS = GenerationParams(maxTokens = 3, temperature = 0f, topP = 1f, minP = 0f, repeatPenalty = 1f, seed = 0)
@@ -188,6 +194,9 @@ class LlmYesNoCrisisCheck(
          * closed: no engine, an engine with no model loaded, an error, a busy engine or a timeout all mean "crisis"
          * (the card is shown), exactly like [CrisisSecondCheck.ESCALATE]. The chat backend is never used, so the
          * Echo test backend (which repeats the user's words) can't answer "no" on their behalf.
+         *
+         * It never queues behind a chat reply: while [LlmEngine.isBusy] (a reply or another check is generating, prompt
+         * decode included) it escalates immediately, with no wait. [timeoutMs] applies only to an idle, loaded model.
          */
         fun onDevice(
             engine: () -> LlmEngine?,
@@ -196,7 +205,7 @@ class LlmYesNoCrisisCheck(
         ): CrisisSecondCheck =
             CrisisSecondCheck { text ->
                 val e = engine()
-                if (e == null || !e.isLoaded) return@CrisisSecondCheck true
+                if (e == null || !e.isLoaded || e.isBusy) return@CrisisSecondCheck true
                 val check =
                     LlmYesNoCrisisCheck { system, user ->
                         val prompt = template.format(listOf(ChatMessage(Role.SYSTEM, system), ChatMessage(Role.USER, quoted(user))), true)

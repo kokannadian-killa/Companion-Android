@@ -4,7 +4,7 @@
 
 **The setup being sized.** Ages 13–17 are allowed into the app, and flirting is unavailable under 18. Ages under 13 stay blocked. This is the "13+ with a teen mode" option of KO-DECISIONS C1 ([KO-DECISIONS.md](KO-DECISIONS.md), lines 14-24) and STORE §6.7a ([STORE.md](STORE.md), lines 500-519). Ko's answer is 13+ for the Play target audience (STORE.md:309); whether 13–17-year-olds can use the app is still the open C1 follow-up (KO-DECISIONS.md:14). A lawyer check comes first (KO-DECISIONS.md:22, P9, OPEN-4).
 
-**Read at:** `main` @ `e2a414f` (2026-10-30). Line numbers are at that commit. Play Help pages were read on 2026-10-30.
+**Read at:** `main` @ `1323e3c` (2026-10-30). Line numbers are at that commit (all rows re-checked after #170, #173 and #177; first read at `e2a414f`). Play Help pages were read on 2026-10-30.
 
 **Owners.**
 
@@ -35,7 +35,7 @@ Paths are shortened: `app/…` is `app/src/main/kotlin/com/kokannadian/companion
 | A10 | `app/…/settings/CompanionSection.kt:39-40`, `:56`, `:104-120` (toggle; `:116-118` `Switch`, test tag `flirting-toggle`) | The Light flirting switch shows for everyone (not age-aware, KO-DECISIONS.md:19) | Hide or disable the row under 18, with copy from S1 |
 | A11 | `app/…/settings/CompanionSettings.kt:26`, `:74-75`, `:81`, `:166-167`, `:233` (`flirting_enabled`) | Off by default; `setFlirting` stores the switch | Don't let a stored `true` apply under 18 (read-side guard, or refuse the write) |
 | A12 | `app/…/onboarding/OnboardingScreen.kt:147`, `:193-197` (Hello page line, tag `onboarding-flirting-opt-in`); `app/…/onboarding/OnboardingContent.kt:76-82` (`ChooseCompanion` body mentions turning flirting on) | Both tell every user that flirting can be turned on in Settings | Teen variant without the opt-in sentence (copy from S1) |
-| A13 | `app/…/overlay/voice/PushToTalkGate.kt:10-22`; `PushToTalkActivity.kt:97`, `:103`, `:163` | Push-to-talk reuses `SafetyGate` and the same `ChatSession` | No separate change: inherits A1 and A9. Covered by Q9 |
+| A13 | `app/…/overlay/voice/PushToTalkGate.kt:10-22`; `PushToTalkActivity.kt:99`, `:105`, `:165` | Push-to-talk reuses `SafetyGate` and the same `ChatSession` | No separate change: inherits A1 and A9. Covered by Q9 |
 
 ## 2. Persona (chat and persona code)
 
@@ -69,7 +69,7 @@ Paths are shortened: `app/…` is `app/src/main/kotlin/com/kokannadian/companion
 | S7 | `docs/LISTING.md:42`, `:104` ("For ages 18 and over."), `:120`, `:145`, `:190` | Age bullet and self-check rows say 18+ | New age bullet for 13+; re-run the §1.6 self-check (banned words, no youthful framing at `:191`) |
 | S8 | `docs/LISTING.md:359`, `:391` (Target audience lines) | C1 OPEN (held sweep) | Record the chosen groups once decided |
 | S9 | `docs/fr/LISTING.md:84`, `:167` | "Pour les 18 ans et plus" | Mirror S7 in French |
-| S10 | `docs/SUPPORT-FAQ.md:326-329`; `site/support.html:183`; `docs/fr/SUPPORT-FAQ.md:243-245` | Birth-year question, 18+, KO DECISION mark | Describe the teen setup; drop the C1 mark once decided |
+| S10 | `docs/SUPPORT-FAQ.md:326-330`; `site/support.html:183`; `docs/fr/SUPPORT-FAQ.md:243-245` | Birth-year question, 18+, KO DECISION mark | Describe the teen setup; drop the C1 mark once decided |
 | S11 | `docs/TESTER-INVITE.md:42`, `:71`, `:116`, `:186` | Testers must be 18 or older | Until the gate ships in the tester build, stays adults only (C17); then decide whether teens can test (guardian consent is a lawyer question, not assumed here) |
 | S12 | `docs/CLOSED-TEST-PLAN.md:68`, `:77` ("for adults (18+)"), `:146` | Adults only for now | Same as S11 |
 | S13 | `docs/PLAY_SUBMISSION.md:42` (row 14), `:273` (reviewer steps "a birth year at least 18 years ago"), `:301-304`, `:357` | 18+ reviewer path; C1 open | Reviewer steps for both an adult and a teen path; Target audience lines once decided |
@@ -80,7 +80,7 @@ Paths are shortened: `app/…` is `app/src/main/kotlin/com/kokannadian/companion
 | S18 | Play Console **Target audience and content** ([PC/9867159](https://support.google.com/googleplay/android-developer/answer/9867159?hl=en)); `docs/PLAY-CONSOLE-RUNBOOK.md:131` | Not filled | Groups 13-15, 16-17 and 18 and over. Help: *"You should only select more than one age group … if you have designed your app for and ensured that your app is appropriate for users within each of the selected age group(s)"*; 13-15 and 16-17 *"may be considered to include children in some locales"*; an app that targets users *"under the age of 21"* has to check whether local laws count those users as children; and *"To enable the Restrict Minor Access feature, select 18 and over as your app's only target age group"*, so that option goes away |
 | S19 | Play **Families** policy ([PC/9893335](https://support.google.com/googleplay/android-developer/answer/9893335?hl=en)) | STORE §6.7a says Families doesn't apply with no under-13 group | Help: *"If one of the target audiences for your app is children, you must comply with the following requirements"* and *"The word "children" can mean different things in different locales"*. Whether a 13+ app counts in some locales stays **[UNVERIFIED]** (APP-CONTENT-ANSWERS.md:159). Help also lists *"Apps that provide dating services or offer sexual or marital advice"* as a common violation for apps with children in the audience; check the listing and in-app copy against it |
 | S20 | Play **Content rating** (IARC) ([PC/9898843](https://support.google.com/googleplay/android-developer/answer/9898843?hl=en)); `docs/LISTING.md` §2 | Rating describes content, not audience (APP-CONTENT-ANSWERS.md:97) | Help: *"If you make changes to your app content or features that affect the responses to the rating questionnaire, you must submit a new content rating questionnaire"*. Re-check the answers after the teen flirting change (STORE §6.7a IARC row) |
-| S21 | `docs/KO-DECISIONS.md:14-24`; `docs/POSITIONING.md:76`; `docs/qa/RELEASE-NOTES-NEXT.md:237` | C1 follow-up and C1 OPEN lines | Record Ko's answer (held sweep) |
+| S21 | `docs/KO-DECISIONS.md:14-24`; `docs/POSITIONING.md:76`; `docs/qa/RELEASE-NOTES-NEXT.md:258-259` | C1 follow-up and C1 OPEN lines | Record Ko's answer (held sweep) |
 
 **Also from PC/9867159:** *"If your app is not primarily designed for children under 13 but your listing contains marketing elements that suggest otherwise (such as youthful animation or young characters in the graphic assets), Google Play may reject your app."* LISTING.md:191 already tracks "No youthful framing"; keep it with a teen audience.
 
