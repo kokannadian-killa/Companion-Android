@@ -153,7 +153,11 @@ class ReleaseCopyCheckTest {
         file: File,
         src: String = file.readText(),
     ): List<Copy> {
-        data class Lit(val start: Int, val end: Int, val text: String)
+        data class Lit(
+            val start: Int,
+            val end: Int,
+            val text: String,
+        )
         val lits = mutableListOf<Lit>()
         var i = 0
 
