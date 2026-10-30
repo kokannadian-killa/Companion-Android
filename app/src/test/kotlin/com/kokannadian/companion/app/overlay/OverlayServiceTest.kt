@@ -30,7 +30,7 @@ import org.robolectric.shadows.ShadowWindowManagerImpl
 
 /** OverlayService start/stop, notification, visibility, bubble and onCancel-on-hide on Robolectric. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [26, 34])
 class OverlayServiceTest {
     private val app: Application = ApplicationProvider.getApplicationContext()
     private var controller: ServiceController<OverlayService>? = null
@@ -71,6 +71,8 @@ class OverlayServiceTest {
     private fun overlayViews() = Shadow.extract<ShadowWindowManagerImpl>(app.getSystemService(WindowManager::class.java)).views
 
     // Daytime: at 23:00-06:00 she'd rest in SLEEPY_OVERLAY (OverlayClockTest covers the night window).
+    @Before fun allowReceivers() = allowNotExportedReceivers(app) // API < 33: see ApiLevelCompat.kt
+
     @Before fun pinDaytime() = pinAvatarClock(10)
 
     @After fun tearDown() {
@@ -90,7 +92,7 @@ class OverlayServiceTest {
         val ch = app.getSystemService(NotificationManager::class.java).getNotificationChannel(OverlayService.CHANNEL_ID)
         assertEquals(NotificationManager.IMPORTANCE_LOW, ch.importance)
         assertEquals(Service.START_NOT_STICKY, s.onStartCommand(Intent(app, OverlayService::class.java), 0, 1))
-        n.actions.forEach { assertTrue(it.actionIntent.isImmutable) }
+        n.actions.forEach { assertTrue(it.actionIntent.createdImmutable) }
     }
 
     @Test fun mayaIsShownAndReportedVisible() {
