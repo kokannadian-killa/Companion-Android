@@ -115,7 +115,7 @@ class PersonaLines(
             }
             ToolNames.ADD_CALENDAR_EVENT ->
                 buildString {
-                    append("Want me to add \"").append(str(a["title"]) ?: "this event").append("\" to your calendar, ")
+                    append("Want me to open your calendar with \"").append(str(a["title"]) ?: "this event").append("\" filled in, ")
                     append(when2(str(a["start"])))
                     str(a["end"])?.let { append(" until ").append(clockOf(it)) }
                     str(a["location"])?.let { append(" at ").append(it) }

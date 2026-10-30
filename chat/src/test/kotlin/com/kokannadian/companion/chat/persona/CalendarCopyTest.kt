@@ -30,4 +30,11 @@ class CalendarCopyTest {
             assertTrue(line, "open your calendar with that event filled in" in line)
         }
     }
+
+    @Test fun cardPromptSaysOpenFilledIn() {
+        val line = lines.confirmPrompt(ToolNames.ADD_CALENDAR_EVENT, """{"title":"Dentist","start":"2026-10-30T15:00"}""")
+        assertTrue(line, line.startsWith("Want me to open your calendar with \"Dentist\" filled in, "))
+        assertTrue(line, line.endsWith("? Tap Allow."))
+        assertFalse(line, add.containsMatchIn(line))
+    }
 }
