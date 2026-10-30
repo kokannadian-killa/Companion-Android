@@ -8,11 +8,18 @@
     <string name="actions_reminder_snooze">Snooze 10 min</string>
     <string name="actions_reminder_done">Done</string>
     <!--
-        PLACEHOLDER copy, not final: docs/EU-AI-OUTPUT-MARKING-SPEC.md option E1 (label on reminders and notes the
-        model wrote). Persona owns the final English; French goes through Store's AI-BANNER-DRAFT, so there is no
-        values-fr version yet. %1$s = the active companion's display name (never hard-code a name).
+        Label on reminders and notes the model wrote: docs/EU-AI-OUTPUT-MARKING-SPEC.md option E1. Persona's final
+        English copy; French is pending through Store (docs/fr/AI-BANNER-DRAFT.md), so there is no values-fr version yet.
+        %1$s = the active companion's display name: passed as a format argument, follows renames, never translated.
+        The *_no_name strings are used when that name is blank. Keep "AI" in capitals. Read through AiWrittenCopy.
     -->
-    <string name="actions_ai_written_label">Written by %1$s</string>
-    <!-- PLACEHOLDER (E1, see above): what a screen reader says for that label. -->
-    <string name="actions_ai_written_a11y">Created by your AI companion</string>
+    <!-- Visible label under the item in Reminders & Notes. -->
+    <string name="actions_ai_written_label">Written by %1$s (AI)</string>
+    <string name="actions_ai_written_label_no_name">Written by your AI companion</string>
+    <!-- What a screen reader says for that label (contentDescription). -->
+    <string name="actions_ai_written_a11y">Written by %1$s, your AI companion</string>
+    <string name="actions_ai_written_a11y_no_name">Written by your AI companion</string>
+    <!-- The reminder notification's subText. -->
+    <string name="actions_ai_written_subtext">%1$s · AI companion</string>
+    <string name="actions_ai_written_subtext_no_name">AI companion</string>
 </resources>

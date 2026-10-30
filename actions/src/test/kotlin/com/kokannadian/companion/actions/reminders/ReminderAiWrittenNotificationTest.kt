@@ -34,16 +34,34 @@ class ReminderAiWrittenNotificationTest {
 
     @Test fun subTextOnlyWhenTheModelWroteIt() {
         AndroidReminderNotifier.companionName = { "Maya" }
-        assertEquals("Written by Maya", subText(written))
+        assertEquals("Maya · AI companion", subText(written))
         assertNull(subText(mine))
         assertNull(subText(written.copy(aiWritten = false)))
     }
 
     @Test fun itNamesTheActiveCompanionNotAHardCodedOne() {
         AndroidReminderNotifier.companionName = { "Juno" }
-        assertEquals("Written by Juno", subText(written))
-        assertEquals("Written by Kai", context.getString(R.string.actions_ai_written_label, "Kai"))
-        assertEquals("Created by your AI companion", context.getString(R.string.actions_ai_written_a11y))
+        assertEquals("Juno · AI companion", subText(written))
+    }
+
+    @Test fun aBlankNameGivesTheNamelessSubText() {
+        for (blank in listOf("", "  ")) {
+            AndroidReminderNotifier.companionName = { blank }
+            assertEquals("AI companion", subText(written))
+        }
+    }
+
+    /** Persona's final EN copy, each with its blank-name fallback; the name is a format argument, never translated. */
+    @Test fun allSixStrings() {
+        val res = context.resources
+        assertEquals("Written by Kai (AI)", AiWrittenCopy.label(res, "Kai"))
+        assertEquals("Written by your AI companion", AiWrittenCopy.label(res, " "))
+        assertEquals("Written by Kai, your AI companion", AiWrittenCopy.a11y(res, "Kai"))
+        assertEquals("Written by your AI companion", AiWrittenCopy.a11y(res, ""))
+        assertEquals("Kai · AI companion", AiWrittenCopy.subText(res, "Kai"))
+        assertEquals("AI companion", AiWrittenCopy.subText(res, ""))
+        assertEquals("a renamed companion", "Written by Bob the Great (AI)", AiWrittenCopy.label(res, "Bob the Great"))
+        assertEquals("Written by %1\$s (AI)", res.getText(R.string.actions_ai_written_label).toString())
     }
 
     @Test fun theSnoozeButtonCarriesTheFlagSoASnoozedCopyKeepsIt() {

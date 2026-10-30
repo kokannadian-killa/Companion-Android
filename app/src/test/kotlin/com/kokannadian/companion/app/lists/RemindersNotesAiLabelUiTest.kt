@@ -22,7 +22,7 @@ import org.robolectric.annotation.Config
 
 /**
  * EU-AI-OUTPUT-MARKING-SPEC E1 in the Reminders & Notes list: "Written by <active companion>" under a reminder or note
- * only when the model wrote it, and a screen reader hears "Created by your AI companion" for it.
+ * only when the model wrote it, and a screen reader hears "Written by <name>, your AI companion".
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -79,8 +79,8 @@ class RemindersNotesAiLabelUiTest {
         val labels = compose.onAllNodesWithTag(ListsTags.AI_WRITTEN, useUnmergedTree = true)
         labels.assertCountEquals(2)
         for (i in 0..1) {
-            labels[i].assertContentDescriptionEquals("Created by your AI companion")
-            labels[i].assertTextEquals("Written by Maya")
+            labels[i].assertContentDescriptionEquals("Written by Maya, your AI companion")
+            labels[i].assertTextEquals("Written by Maya (AI)")
         }
         compose.onNodeWithText("call mom").assertExists()
         compose.onNodeWithText("water plants").assertExists()
@@ -101,7 +101,16 @@ class RemindersNotesAiLabelUiTest {
         show(mixed, "Juno")
         val labels = compose.onAllNodesWithTag(ListsTags.AI_WRITTEN, useUnmergedTree = true)
         labels.assertCountEquals(2)
-        labels[0].assertTextEquals("Written by Juno")
-        compose.onAllNodesWithText("Written by Maya", useUnmergedTree = true).assertCountEquals(0)
+        labels[0].assertTextEquals("Written by Juno (AI)")
+        labels[0].assertContentDescriptionEquals("Written by Juno, your AI companion")
+        compose.onAllNodesWithText("Written by Maya (AI)", useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    @Test fun aBlankNameFallsBackToYourAiCompanion() {
+        show(mixed, "   ")
+        val labels = compose.onAllNodesWithTag(ListsTags.AI_WRITTEN, useUnmergedTree = true)
+        labels.assertCountEquals(2)
+        labels[0].assertTextEquals("Written by your AI companion")
+        labels[0].assertContentDescriptionEquals("Written by your AI companion")
     }
 }

@@ -40,7 +40,8 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import com.kokannadian.companion.R
 import com.kokannadian.companion.core.companion.CompanionRoster
-import com.kokannadian.companion.actions.R as ActionsR
+import com.kokannadian.companion.actions.reminders.AiWrittenCopy
+import androidx.compose.ui.platform.LocalContext
 
 /** UI-test tags. */
 object ListsTags {
@@ -53,13 +54,14 @@ object ListsTags {
 }
 
 /**
- * "Written by <companion>" under a reminder or note the model wrote (EU-AI-OUTPUT-MARKING-SPEC E1); a screen reader
- * hears `actions_ai_written_a11y` instead. Both strings are placeholders until Persona's final copy.
+ * "Written by <companion> (AI)" under a reminder or note the model wrote (EU-AI-OUTPUT-MARKING-SPEC E1); a screen
+ * reader hears "Written by <companion>, your AI companion" instead. Blank name: the [AiWrittenCopy] fallbacks.
  */
 @Composable
 private fun AiWrittenLabel(companionName: String) {
-    val a11y = stringResource(ActionsR.string.actions_ai_written_a11y)
-    val label = stringResource(ActionsR.string.actions_ai_written_label, companionName)
+    val res = LocalContext.current.resources
+    val a11y = AiWrittenCopy.a11y(res, companionName)
+    val label = AiWrittenCopy.label(res, companionName)
     Text(
         label,
         // TalkBack reads the content description when there is one; the text stays in semantics for tests.

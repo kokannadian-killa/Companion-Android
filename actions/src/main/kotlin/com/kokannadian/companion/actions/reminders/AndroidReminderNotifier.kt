@@ -157,7 +157,7 @@ class AndroidReminderNotifier(
         internal const val EXTRA_AI_WRITTEN = "reminder_ai_written"
 
         /**
-         * The active companion's display name, for the "Written by %1${'$'}s" subText. :actions can't see the app's
+         * The active companion's display name, for the "%1${'$'}s · AI companion" subText. :actions can't see the app's
          * settings, so the app installs it (ChatSession); the default is the roster's default companion.
          */
         @Volatile
@@ -167,7 +167,7 @@ class AndroidReminderNotifier(
         fun aiWrittenSubText(
             context: Context,
             reminder: Reminder,
-        ): String? = if (reminder.aiWritten) context.getString(R.string.actions_ai_written_label, companionName()) else null
+        ): String? = if (reminder.aiWritten) AiWrittenCopy.subText(context.resources, companionName()) else null
 
         private const val SNOOZE_SCHEME = "companion-reminder-snooze"
         private const val DONE_SCHEME = "companion-reminder-done"
