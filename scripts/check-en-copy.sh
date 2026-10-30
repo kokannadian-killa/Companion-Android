@@ -55,7 +55,10 @@ for phrase, text in [("on-device AI", "Private on-device AI."), ("runs on your p
         ("She never listens", "She never listens."), ("Long-press her", "Long-press her."),
         ("she's on your home screen", "While she's on your home screen."), ("she stays off", "She stays off."),
         ("unresolved {{placeholder}}", "Hi {{user_name}}."),
-        ("your chat history stays (no place)", "Your chat history stays private.")]:
+        ("your chat history stays (no place)", "Your chat history stays private."),
+        ("never needs internet", "It never needs internet."), ("never needs internet", "Never needs the internet."),
+        ("fully offline", "Fully offline."), ("fully offline", "Works completely offline."),
+        ("nothing leaves your phone", "Nothing leaves your phone."), ("nothing leaves your phone", "Nothing ever leaves your device.")]:
     CASES.append((f"{phrase}: {text}", {"docs/SUPPORT-FAQ.md": "# FAQ\n" + text + "\n"}, [], True,
                   rf"docs/SUPPORT-FAQ\.md:2: banned \[{re.escape(phrase)}\]"))
 for word, text in [("girlfriend", "Your AI girlfriend."), ("nsfw", "No NSFW."), ("best", "The best app."),
@@ -63,6 +66,8 @@ for word, text in [("girlfriend", "Your AI girlfriend."), ("nsfw", "No NSFW."), 
         ("little companion", "Your little companion.")]:
     CASES.append((f"§1.6 {word} in copy", {"copy": text}, [], True, rf"docs/LISTING\.md:\d+: banned \[§1\.6 {word}\]"))
 CASES += [
+    ("'runs on your device' and 'works offline' stay allowed (Lead, #126)",
+     {"docs/SUPPORT.md": SUPPORT + "Chat runs on your device. The crisis card works offline.\n"}, [], False, r"RESULT: ✅"),
     ("§1.6 word outside the copy passes", {"docs/SUPPORT.md": SUPPORT + "The best way to ask.\n"}, [], False, r"RESULT: ✅"),
     ("ALLOW_AI_CLAIMS=true allows AI claims", {"docs/PRIVACY.md": "On-device AI.\n"}, ["ALLOW_AI_CLAIMS=true"], False, r"RESULT: ✅"),
     ("ALLOW_AI_CLAIMS=true still bans the rest", {"docs/PRIVACY.md": "Booked.\n"}, ["ALLOW_AI_CLAIMS=true"], True, r"\[Booked\]"),

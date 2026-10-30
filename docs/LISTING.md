@@ -261,7 +261,7 @@ Grounding: `docs/CONTENT_POLICY.md`. Allowed: a warm, playful companion; non-sex
 | Gambling / simulated gambling | **No** | There are no gambling mechanics, loot boxes or wagers. |
 | Fear / horror | **No** | Nothing in the content plan. |
 | Crude humour / discrimination / hate | **No** (crude humour: mild at most) | Hate is banned by CONTENT_POLICY. |
-| Users can interact or communicate with each other | **No** | There's no user-to-user feature. Chatting with the companion isn't communication with other users **[UNVERIFIED how IARC treats AI chat; if the question says "chat feature" without "other users", disclose it and note it's with an AI]**. |
+| Users can interact or communicate with each other | **No** | There's no user-to-user feature. Chatting with the companion isn't communication with other users: it's a conversation with an AI, and its replies are AI-generated in the real-model build being rated ([APP-CONTENT-ANSWERS §1.2](APP-CONTENT-ANSWERS.md#12-draft-answers-by-area-unverified-wording)) **[UNVERIFIED how IARC treats AI chat; if the question says "chat feature" without "other users", disclose it and note it's with an AI]**. |
 | Shares user-provided content with others | **No** | Reports go out only if the user chooses to email one to the developer (REPORTING.md). Nothing is published to other users. |
 | Shares the user's location | **No** | There are no location permissions (PRIVACY.md Part A). |
 | Unrestricted internet access (browser/search) | **No** | No browser or search. The app's own network calls are file downloads (Piper voices now; the model once it's wired). Billing, links and opt-in online speech recognition are handed to Google Play, other apps or a system service. Full list with sources below the table. |
