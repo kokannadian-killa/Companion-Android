@@ -191,17 +191,21 @@ class SetReminderTool(
                 "I need permission to show notifications so your reminder can pop up.",
             )
         }
+        // Switched off in Settings (any API level, incl. 26-32 where there's no runtime permission): no dialog can fix it,
+        // so needsPermission names the app's notification settings page; the chat card opens it and retries once.
         if (!permissions.notificationsEnabled()) {
-            return Results.error(
-                "notifications_disabled",
-                "Notifications are turned off for this app in Settings, so I can't show reminders.",
+            return Results.needsPermission(
+                AndroidPermissionNames.APP_NOTIFICATION_SETTINGS,
+                "Notifications are turned off for this app in Settings, so I can't show reminders. Nothing was saved.",
+                error = "notifications_disabled",
             )
         }
         if (!permissions.reminderChannelEnabled()) {
-            return Results.error(
-                "notifications_disabled",
-                "Reminder notifications are turned off for this app in Settings, so I can't show reminders. " +
+            return Results.needsPermission(
+                AndroidPermissionNames.APP_NOTIFICATION_SETTINGS,
+                "Reminder notifications are turned off for this app in Settings, so I can't show reminders. Nothing was saved. " +
                     "Turn on the Reminders notifications and ask me again.",
+                error = "notifications_disabled",
             )
         }
         if (permissions.sdkInt >= AndroidPermissionNames.API_S && !permissions.canScheduleExactAlarms() && !exactPrompt.alreadyAsked()) {

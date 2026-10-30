@@ -31,7 +31,7 @@ The invite only claims what [LISTING.md](LISTING.md) §1.4a and [IN-APP-COPY-AUD
 
 | Area | Today on `main` | Source |
 |---|---|---|
-| Chat replies | **Placeholder.** There's no AI model yet: `ChatSession` wires `EchoLlmBackend()` (`app/src/main/kotlin/com/kokannadian/companion/app/chat/ChatSession.kt:113`). Normal chat answers `You said: "…". (My real brain arrives in M2.)` (`chat/…/ChatEngine.kt:57`) | TEST_APK.md top note; audit §2 |
+| Chat replies | ~~**Placeholder.** `ChatSession` wires `EchoLlmBackend()` (`ChatSession.kt:113`).~~ **Updated at `bca7e89`:** **Depends on the build.** Release (Play) builds have the on-device model since #126: after the **Download** tap, replies come from `LocalLlmBackend` (`app/src/main/kotlin/com/kokannadian/companion/app/chat/ChatSession.kt:175-178`). Builds without the native bridge (the sideloaded debug APK) still answer `You said: "…". (My real brain arrives in M2.)` (`chat/…/ChatEngine.kt:57`, `ChatSession.kt:144`). **Wording (Lead, 2026-10-30):** the invite keeps the placeholder paragraph while test APKs are still Echo; a swap-in paragraph for the first native test APK sits under it in §2 and §3 | TEST_APK.md top note; audit §2 |
 | Reminders, notes | Work from typed requests the app recognises, after **Allow**. Without "Alarms & reminders", a reminder can be up to about an hour late | audit §5; PRIVACY A.6 |
 | Alarms, timers | Handed to the phone's Clock app after **Allow** | audit §5 |
 | Calendar | Opens your calendar app with the event filled in. It's saved only when you tap **Save** there. The invite must not say "booked" or "added" | audit §5 (False rows) |
@@ -54,6 +54,19 @@ Known on `main`: Settings shows a literal **"Unlock {{app_name}}"** row (`licens
 > Thanks for helping us test **{{app_name}}**, an early companion app for Android. You chat with Maya, an AI character, and she can set reminders, alarms and timers, take notes, open your calendar or other apps (always after you tap **Allow**), talk by voice, and sit on your home screen if you turn that on.
 >
 > **Please read this first: chat is a placeholder in this test.** The AI model that writes Maya's replies isn't in the app yet; it comes in a later version. For ordinary chat she repeats what you said with a fixed note. That's expected, so please don't report it. What we need tested is everything else: reminders, the **Allow** cards, voice, Maya on your home screen, and the unlock screen with a test purchase.
+>
+> **[Use only after the first native (on-device model) test APK ships; until then keep the paragraph above.]**
+> **Please read this first: chat needs a one-time download.** In the chat, the app offers to download Maya's chat model, about 1.1 GB, from Hugging Face. It starts only when you tap **Download**, and Wi-Fi is recommended. You can tap **Not now**, but Maya can't reply to chat messages until the model is downloaded and loaded: your message stays in the box until she's ready. After that, her replies are generated on your phone, not by a server. What we need tested: chat, reminders, the **Allow** cards, voice, Maya on your home screen, and the unlock screen with a test purchase.
+>
+> <!-- Native swap-in paragraph, checked at ea894d2. Optional download on tap: the prompt is in the chat card with
+>      Download / Not now (app/src/main/res/values/strings_model.xml:7, :14, :18-19; app/.../chat/ModelSetupCard.kt:79, :97, :120-122);
+>      the download starts only from the Download tap (app/.../chat/ChatViewModel.kt:166-168 -> ChatSession.kt:198 ->
+>      chat/.../llm/ModelSetup.kt:115). Size 1_117_320_736 bytes, about 1.1 GB, from Hugging Face
+>      (chat/.../llm/ModelCatalog.kt:25-31). Wi-Fi recommended, not required (strings_model.xml:16-17; ModelSetupCard.kt:98-106).
+>      No reply until loaded: ordinary messages are held, not sent or counted, crisis lines still shown
+>      (app/.../chat/ChatSubmitPolicy.kt:10-14, :17-22; strings_model.xml:33, :37). Replies generated on the phone:
+>      LocalLlmBackend once loaded (ChatSession.kt:175-178); chat/src/main/cpp/llama_bridge.cpp:6 "No network I/O anywhere".
+>      Avoids EN-banned "runs on your phone", "on-device AI", "nothing leaves your phone" (ReleaseCopyCheckTest). -->
 >
 > **Who can join.** You must be **18 or older**. The app asks for your birth year and locks out anyone under 18. You need an Android phone (Android 8 or newer, 64-bit) that uses Google Play, signed in with the Google account you give us.
 >
@@ -93,6 +106,12 @@ Formal *vous*, Canadian French ("courriel", "téléphone", "magasin Google Play"
 > Merci de nous aider à tester **{{app_name}}**, une application compagne pour Android, encore en développement. Vous clavardez avec Maya, un personnage d'IA. Elle peut créer des rappels, des alarmes et des minuteries, prendre des notes, ouvrir votre agenda ou d'autres applications (toujours après que vous avez touché **Allow**), vous parler à voix haute et s'afficher sur votre écran d'accueil si vous l'activez. **L'application est en anglais pour l'instant.**
 >
 > **À lire d'abord : le clavardage est provisoire dans cette version.** Le modèle d'IA qui rédigera les réponses de Maya n'est pas encore dans l'application ; il arrivera dans une version ultérieure. Pour une conversation ordinaire, elle répète ce que vous avez écrit, avec une note fixe. C'est normal : inutile de le signaler. Ce que nous voulons tester, c'est tout le reste : les rappels, les cartes **Allow**, la voix, Maya sur l'écran d'accueil et l'écran de déverrouillage avec un achat test.
+>
+> **[Use only after the first native (on-device model) test APK ships; until then keep the paragraph above.]** *(À utiliser seulement après la sortie du premier APK de test natif, avec le modèle installé sur le téléphone ; d'ici là, gardez le paragraphe ci-dessus.)*
+> **À lire d'abord : le clavardage demande un téléchargement unique.** Dans le clavardage, l'application propose de télécharger le modèle de clavardage de Maya, environ 1,1 Go, depuis Hugging Face. Le téléchargement ne commence que si vous touchez **Download**, et le Wi-Fi est recommandé. Vous pouvez toucher **Not now**, mais Maya ne peut pas répondre à vos messages tant que le modèle n'est pas téléchargé et chargé : votre message reste dans la zone de texte jusqu'à ce qu'elle soit prête. Ensuite, ses réponses sont générées sur votre téléphone, pas par un serveur. Ce que nous voulons tester : le clavardage, les rappels, les cartes **Allow**, la voix, Maya sur l'écran d'accueil et l'écran de déverrouillage avec un achat test.
+>
+> <!-- Même paragraphe que l'anglais ; mêmes sources (commentaire de la section 2). Évite les tournures bannies par
+>      scripts/check-fr-copy.sh (« fonctionne sur votre téléphone », « IA sur l'appareil », « rien ne quitte »). -->
 >
 > **Qui peut participer.** Vous devez avoir **18 ans ou plus**. L'application demande votre année de naissance et bloque l'accès aux moins de 18 ans. Il vous faut un téléphone Android (Android 8 ou plus récent, 64 bits) qui utilise Google Play, connecté au compte Google que vous nous donnez.
 >

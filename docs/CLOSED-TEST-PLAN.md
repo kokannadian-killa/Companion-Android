@@ -70,13 +70,13 @@ Both work for the closed test **and** for licence testing (PC/9845334, PC/606277
 
 ## 5. Tester instructions (draft, plain language)
 
-**Superseded by [TESTER-INVITE.md](TESTER-INVITE.md) (2026-10-30)** for the invite itself. Parts of the draft below claim more than `main` does today: "replies are made by software on your phone" and the model download. Chat is still `EchoLlmBackend` (`ChatSession.kt:113`). Keep this draft for when the model ships.
+**Superseded by [TESTER-INVITE.md](TESTER-INVITE.md) (2026-10-30)** for the invite itself. ~~Parts of the draft below claim more than `main` does today … Chat is still `EchoLlmBackend` (`ChatSession.kt:113`).~~ **Updated at `bca7e89`:** the release build has the model and its download since #126 (`ChatSession.kt:175-178`; download only after the **Download** tap, `ChatViewModel.kt:165-168`). Debug builds still use `EchoLlmBackend` (`ChatSession.kt:144`).
 
 > **Thanks for testing {{app_name}}!**
 >
 > {{app_name}} is an AI companion app for adults (18+). You chat with Maya, an AI character who can set reminders, talk by voice, and sit on your home screen. Her replies are made by software **on your phone**. The app has no accounts and no ads, and your chats stay on your phone.
 >
-> **What you need:** an Android phone, the Google account you use for Play, about 2 GB free space and Wi-Fi. On first run the app downloads its AI model, about 1.1 GB. [FUTURE – not in current build: the model download isn't wired (`ModelDownloader` has no caller), and chat uses `EchoLlmBackend`; keep this line only if the model ships before the test, per §4 "Chat model".]
+> **What you need:** an Android phone, the Google account you use for Play, about 2 GB free space and Wi-Fi. On first run the app downloads its AI model, about 1.1 GB. [Updated at `bca7e89`: true of the release build since #126; the download starts only when the tester taps **Download** (`ChatViewModel.kt:165-168`). Debug builds have no model.]
 >
 > **Please stay signed up for at least 14 days in a row.** Google counts only testers who stay in for 14 days without a break. If you leave and rejoin, your count starts again. Keep the app installed and don't tap **Leave the program** on the test page.
 >

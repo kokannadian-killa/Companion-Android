@@ -62,7 +62,7 @@ You can change any of these later in Android **Settings › Apps › {{app_name}
      voice/src/main/AndroidManifest.xml (RECORD_AUDIO); chat/src/main/AndroidManifest.xml (INTERNET, "needed ONLY by
      ModelDownloader"; the Piper voice downloads also use it, docs/PRIVACY.md Part B §2 and §5).
      Internet: the chat model download (release builds, only after the user taps Download; docs/DATA_SAFETY.md §5,
-     re-checked at a760f76) and voices. The INTERNET comment's "when it's wired up" is out of date since #126. Billing, links and online recognition aren't the app's own connections: docs/LISTING.md §2 "Every network use".
+     re-checked at a760f76) and voices. The INTERNET comment was updated at bca7e89 to say so. Billing, links and online recognition aren't the app's own connections: docs/LISTING.md §2 "Every network use".
      Notification/exact-alarm copy: app/.../permissions/PermissionCopy.kt; ask-once on first reminder:
      actions/.../tools/SetReminderTool.kt:182. Mic: ChatScreen.kt MicButton (NEEDS_PERMISSION -> permission request,
      granting starts listening), VoiceController.kt:186-197, PushToTalkSession/PushToTalkActivity,
@@ -155,7 +155,8 @@ Speech is turned into text on your phone. If your phone has no on-device speech 
      voice/.../VoiceSettings.kt:6 speakReplies = true, :17 allowOnlineRecognition = false;
      voice/.../settings/VoiceSettingsSection.kt ("Speak replies", "Allow online speech recognition", disclosure "Audio may
      be sent to your phone's speech provider (e.g. Google) to turn it into text.", "System voice: Your phone's
-     text-to-speech. Nothing to download.", "This phone has no text-to-speech engine, so she can only reply in text.");
+     text-to-speech. Nothing to download."; NO_TTS at :186, shown at :126:
+     "This phone has no text-to-speech engine, so replies are shown as text only.");
      voice/.../piper/PiperVoiceCatalog.kt:99,121,143 (names), sizes 63_531_507 / 114_199_139 / 114_219_480, dictionary
      3_618_488; SHA-256 check text in the download dialog; voice/.../SpeechInputPolicy.kt:32-37 (ONLINE_RECOGNITION_OFF,
      NO_RECOGNIZER messages). -->

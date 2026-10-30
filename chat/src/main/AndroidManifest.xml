@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- INTERNET: every use the app makes of the network, with sources, is the "Every network use" table in
-     docs/LISTING.md §2 (linked from docs/DATA_SAFETY.md Form A). Today that's the user-approved Piper voice
-     downloads and, when it's wired up, ModelDownloader; Play Billing, store and web links, and opt-in online
-     speech recognition reach the network through other apps or system services. Inference itself never
+     docs/LISTING.md §2 (linked from docs/DATA_SAFETY.md Form A). The app's own requests are the user-approved
+     Piper voice downloads and ModelDownloader, which runs only in native (release) builds after the user taps
+     Download on the chat card (app/.../chat/ChatViewModel.kt:166-168, llm/ModelSetup.kt:115); Play Billing,
+     store and web links, and opt-in online speech recognition reach the network through other apps or system services. Inference itself never
      touches the network. Keep this comment and that table in step. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />

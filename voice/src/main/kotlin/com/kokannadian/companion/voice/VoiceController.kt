@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -154,6 +155,24 @@ class VoiceController(
         hintJob = scope.launch { hints.collect(::setVoiceHint) }
     }
 
+    private var companionJob: Job? = null
+
+    /**
+     * Follows the active companion's id: switching companions stops speech at once (queued chunks included), so the
+     * previous companion's reply is never finished in the new companion's voice. The first id only sets the baseline.
+     */
+    fun bindCompanion(ids: Flow<String>) {
+        companionJob?.cancel()
+        companionJob =
+            scope.launch {
+                var last: String? = null
+                ids.distinctUntilChanged().collect { id ->
+                    if (last != null && id != last) stopSpeaking()
+                    last = id
+                }
+            }
+    }
+
     /** The settings the speaker actually gets: the user's, with the voice hint applied. */
     fun effectiveSettings(): VoiceSettings = VoiceHintStyle.effectiveSettings(_settings.value, _voiceHint.value, availableVoices())
 
@@ -188,9 +207,15 @@ class VoiceController(
         settingsJob = scope.launch { settings.collect(::applySettings) }
     }
 
-    /** Speaks a chat reply, unless the user turned "Speak replies" off. */
+    /**
+     * Speaks a finished chat reply or card prompt, unless the user turned "Speak replies" off. The text goes through
+     * [SpeechText.clean] first (no markdown, roleplay actions or emoji read aloud), then is spoken in sentence-sized
+     * chunks; [stopSpeaking] drops the chunks not yet spoken.
+     */
     suspend fun sayReply(text: String) {
-        if (_settings.value.speakReplies) say(text)
+        if (!_settings.value.speakReplies) return
+        val speech = SpeechText.clean(text)
+        if (speech.isNotEmpty()) say(speech)
     }
 
     /** Plays a short sample with the current settings, even when "Speak replies" is off. */
@@ -289,6 +314,7 @@ class VoiceController(
     override fun close() {
         settingsJob?.cancel()
         hintJob?.cancel()
+        companionJob?.cancel()
         listenJob?.cancel()
         recognizer.cancel()
         synthesizer.stop()

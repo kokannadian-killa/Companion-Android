@@ -85,6 +85,9 @@ interface ExactAlarmPromptMemory {
 object AndroidPermissionNames {
     const val POST_NOTIFICATIONS = "android.permission.POST_NOTIFICATIONS"
     const val SCHEDULE_EXACT_ALARM = "android.permission.SCHEDULE_EXACT_ALARM"
+
+    /** Not a permission: "open this app's notification settings" (see CompanionPermission.NOTIFICATION_SETTINGS). */
+    const val APP_NOTIFICATION_SETTINGS = "android.settings.APP_NOTIFICATION_SETTINGS"
     const val API_S = 31 // Android 12: exact-alarm special access
     const val API_TIRAMISU = 33 // Android 13: runtime notification permission
 }
