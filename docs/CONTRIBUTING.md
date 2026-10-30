@@ -79,9 +79,10 @@ tests switch on automatically once `com.kokannadian.companion.chat.safety.Keywor
 - Link other docs by their **repo path** (`[Safety protocol](SAFETY.md)`, `[C10](KO-DECISIONS.md#…)`), never by a site
   page (`safety.html`): `scripts/build-site.py` turns links to the published sources (PRIVACY, SAFETY, SUPPORT,
   SUPPORT-FAQ) into links to their page and shows other doc links as plain text.
-- `scripts/check-doc-links.sh` fails, with file:line, on any relative link in `docs/` (including `docs/fr`) or
-  `README.md` whose file or directory doesn't exist, or whose `#anchor` matches no heading (GitHub slugs, `-1`/`-2` for
-  repeats) or `<a id>`/`<a name>` in the target. It skips web, `mailto:` and `tel:` links and anything in code or HTML
+- `scripts/check-doc-links.sh` (in `verify.sh`, where it runs first and stops the run before Gradle, and in CI) fails,
+  with file:line, on any relative link in `docs/` (including `docs/fr`) or `README.md` whose file or directory doesn't
+  exist, or whose `#anchor` matches no heading (GitHub slugs, `-1`/`-2` for repeats) or `<a id>`/`<a name>` in the
+  target. It skips web, `mailto:` and `tel:` links and anything in code or HTML
   comments. `--self-test` checks the checker itself.
 
 ## Secrets: never commit
