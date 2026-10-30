@@ -10,5 +10,8 @@ Everything here is **original art made for this app**. Nothing is copied, croppe
 | design/raw/base-open-raw.jpg | GenerateImage with the style sheet as reference. Prompt: same character, upper body facing viewer, friendly closed-mouth smile, plain white background, fully clothed. | 2026-10-29 |
 | avatar/src/main/assets/sprites/avatar_idle.png (12 frames, 384x512, 8 fps) | Derived from base-open-raw.jpg by `design/scripts/make_sprites.py`: white background keyed out, breathing bob, one blink frame painted with Pillow. | 2026-10-29 |
 | avatar/src/main/assets/sprites/avatar_talk.png (8 frames, 384x512, 10 fps) | Same base; mouth shapes drawn with Pillow by `make_sprites.py`. | 2026-10-29 |
+| avatar/src/main/assets/sprites/avatar_think.png (12 frames, 384x512, 6 fps) | Same base; eyes nudged up-right, small head tilt and three thought dots drawn with Pillow by `make_sprites.py`. | 2026-10-29 |
+| avatar/src/main/assets/sprites/avatar_celebrate.png (10 frames, 384x512, 12 fps) | Same base; closed happy eyes, open smile, hop and sparkles drawn with Pillow by `make_sprites.py`. | 2026-10-29 |
 | app/src/main/res/drawable-nodpi/ic_launcher_face_fg.png / _bg.png, design/ic_launcher_play_512.png, design/adaptive-preview.png | Face crop of the matted base image plus a lavender-to-mint gradient, by `design/scripts/make_icon.py`. | 2026-10-29 |
 | design/previews/avatar.gif | Preview of the two sprite loops (`make_sprites.py`). | 2026-10-29 |
+| design/previews/avatar-states.gif | Preview of the think and celebrate loops (`make_sprites.py`). | 2026-10-29 |

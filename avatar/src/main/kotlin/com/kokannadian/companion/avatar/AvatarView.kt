@@ -33,10 +33,16 @@ internal const val FRAME_W = 384
 internal const val FRAME_H = 512
 internal val IDLE_STRIP = SpriteStrip("sprites/avatar_idle.png", frames = 12, fps = 8)
 internal val TALK_STRIP = SpriteStrip("sprites/avatar_talk.png", frames = 8, fps = 10)
+internal val THINK_STRIP = SpriteStrip("sprites/avatar_think.png", frames = 12, fps = 6)
+internal val CELEBRATE_STRIP = SpriteStrip("sprites/avatar_celebrate.png", frames = 10, fps = 12)
 
-/** TALKING uses the talk loop; every other state uses the idle loop for now. */
-internal fun stripFor(state: AvatarState): SpriteStrip =
-    if (state == AvatarState.TALKING) TALK_STRIP else IDLE_STRIP
+/** Picks the loop for a state. States without their own art yet fall back to idle. */
+internal fun stripFor(state: AvatarState): SpriteStrip = when (state) {
+    AvatarState.TALKING -> TALK_STRIP
+    AvatarState.THINKING -> THINK_STRIP
+    AvatarState.CELEBRATE, AvatarState.HAPPY -> CELEBRATE_STRIP
+    AvatarState.IDLE, AvatarState.LISTENING, AvatarState.CONFUSED -> IDLE_STRIP
+}
 
 private fun loadStrip(context: Context, strip: SpriteStrip): ImageBitmap? =
     runCatching {
@@ -44,16 +50,15 @@ private fun loadStrip(context: Context, strip: SpriteStrip): ImageBitmap? =
     }.getOrNull()
 
 /**
- * Animated SFW companion avatar. Loops the idle strip, and the talk strip while [state] is TALKING.
+ * Animated SFW companion avatar. Loops the strip for [state]: idle, talk, think or celebrate.
  * Art is original (see design/ART-LICENSES.md).
  */
 @Composable
 fun AvatarView(state: AvatarState, modifier: Modifier = Modifier, size: Dp = 160.dp) {
     val context = LocalContext.current
-    val idle = remember { loadStrip(context, IDLE_STRIP) }
-    val talk = remember { loadStrip(context, TALK_STRIP) }
     val strip = stripFor(state)
-    val bitmap = if (strip === TALK_STRIP) talk else idle
+    // Only the current strip is decoded (~9 MB each), so memory stays flat as states change.
+    val bitmap = remember(strip) { loadStrip(context, strip) }
     var frame by remember { mutableIntStateOf(0) }
     val animate = !LocalInspectionMode.current
     LaunchedEffect(strip, animate) {
@@ -86,3 +91,11 @@ private fun AvatarIdlePreview() = AvatarView(AvatarState.IDLE, size = 240.dp)
 @Preview
 @Composable
 private fun AvatarTalkingPreview() = AvatarView(AvatarState.TALKING, size = 240.dp)
+
+@Preview
+@Composable
+private fun AvatarThinkingPreview() = AvatarView(AvatarState.THINKING, size = 240.dp)
+
+@Preview
+@Composable
+private fun AvatarCelebratePreview() = AvatarView(AvatarState.CELEBRATE, size = 240.dp)
