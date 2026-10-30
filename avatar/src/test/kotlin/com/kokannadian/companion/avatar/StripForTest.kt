@@ -102,8 +102,17 @@ class StripForTest {
     /** The json anchors match the code constants (seatY for sit, grabX/grabY for held). */
     @Test fun spriteJsonAnchorsMatchConstants() {
         val json = File("src/main/assets/sprites/avatar_sprites.json").readText()
+
         fun entry(file: String) = Regex("""\{[^{}]*"file": "${Regex.escape(file)}"[^{}]*\}""").find(json)!!.value
-        fun field(e: String, name: String) = Regex(""""$name": (\d+)""").find(e)?.groupValues?.get(1)?.toInt()
+
+        fun field(
+            e: String,
+            name: String,
+        ) = Regex(""""$name": (\d+)""")
+            .find(e)
+            ?.groupValues
+            ?.get(1)
+            ?.toInt()
         assertEquals(SIT_SEAT_Y, field(entry("avatar_sit.png"), "seatY"))
         assertEquals(HELD_GRAB_X, field(entry("avatar_held.png"), "grabX"))
         assertEquals(HELD_GRAB_Y, field(entry("avatar_held.png"), "grabY"))
