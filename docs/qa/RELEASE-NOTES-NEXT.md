@@ -4,10 +4,10 @@ Draft by QA for the next sideloaded test APK after pre-release **v0.0.1-73691c9*
 item links the merged PR it comes from. Where the code on `main` says something different from a PR description, the
 code wins, and the note says so. How to test all of it: [TEST_APK.md](../TEST_APK.md) (smoke test plus the full run).
 
-Range: `git log v0.0.1-73691c9..origin/main` (main at `9fd61e2`). That's PRs [#37], [#40] and [#46]–[#53], which merged
-just after the tag, plus every merged PR from [#54] to [#156] ([#139], [#141], [#142], [#143], [#151] and [#154] are
-still open). [#126] merged as `f599e3f`, [#152] as `aa10c61`, [#153] as `a720c79`, [#155] as `430ac25` and [#156] as
-`9fd61e2`. [#119] (`75d05c4`) and [#121] are both in main from
+Range: `git log v0.0.1-73691c9..origin/main` (main at `8fcbd4e`). That's PRs [#37], [#40] and [#46]–[#53], which merged
+just after the tag, plus every merged PR from [#54] to [#157] ([#139], [#141], [#142], [#143], [#151] and [#154] are
+still open). [#126] merged as `f599e3f`, [#152] as `aa10c61`, [#153] as `a720c79`, [#155] as `430ac25`, [#156] as
+`9fd61e2` and [#157] as `8fcbd4e`. [#119] (`75d05c4`) and [#121] are both in main from
 `3678880` on. Docs-only, test-only and build-only PRs are listed at the end.
 
 ## What's new since v0.0.1-73691c9
@@ -73,6 +73,9 @@ still open). [#126] merged as `f599e3f`, [#152] as `aa10c61`, [#153] as `a720c79
   nothing is saved until you tap Save there. The card, the expiry and failure lines, the onboarding list and the
   Permissions row now say "open your calendar with … filled in" instead of "add". (The line after you tap Allow still
   says "Added …" or "is on your calendar"; see Known gaps 8.) ([#119])
+  The card summary, Maya's card question and the calendar tool's result line now use one phrasing, which also keeps
+  the location: `open your calendar with "Dentist" filled in for 3:00 PM tomorrow at Riverside Clinic`. The card
+  question no longer repeats the end time; the calendar app shows it. ([#157])
 - **Timer wording:** "a 10-minute timer", not "a timer for 10 minutes" or "10 minutes timer". ([#101])
 - **Notifications permission text:** now says timers and alarms ring in your clock app, not through Companion.
   ([#108])
@@ -381,3 +384,4 @@ These are in the range but change nothing in the app a tester can see:
 [#154]: https://github.com/kokannadian-killa/Companion-Android/pull/154
 [#155]: https://github.com/kokannadian-killa/Companion-Android/pull/155
 [#156]: https://github.com/kokannadian-killa/Companion-Android/pull/156
+[#157]: https://github.com/kokannadian-killa/Companion-Android/pull/157

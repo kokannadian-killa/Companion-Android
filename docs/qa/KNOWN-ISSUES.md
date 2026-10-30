@@ -3,7 +3,7 @@
 **Date:** 2026-10-30 (UTC-6). **Checked against `main` @ `c72c202`** (with #101 recurring reminders and #108 companion copy merged); K9 rechecked
 on `7cf2468` (#110 roster gate merged); K18 added on `eb79515` (#119 calendar copy merged); K1–K4 rechecked, K2 and K18 marked fixed and K19 added on
 `f599e3f` (#126 on-device chat model merged); K20 added on `fe4954b` (#150 notifications-off card merged); K21 and K22 added on
-`9fd61e2` (TEST_APK steps 11a–11m). Owner of this page: QA & Release.
+`8fcbd4e` (TEST_APK steps 11a–11m). Owner of this page: QA & Release.
 
 Before you report something, look for it here. If it's listed, do what the **What to do** line says. Anything that
 isn't listed: report it, even if you're not sure. That's always fine.
@@ -283,13 +283,13 @@ fails.
   starts again from 0%.
 - **Where:** TEST_APK step 11d.
 - **Cause:** the download runs in the chat session until it ends; `ModelSetup` has no cancel path on `main` @
-  `9fd61e2`, and neither #139 nor #143 adds one.
+  `8fcbd4e`, and neither #139 nor #143 adds one.
 - **Owner:** Persona & Chat. **Decision (TBD, Lead):** should the card get a **Cancel** (keep or delete the partial
   file?). Until then, step 11d checks only that Force stop resumes.
 
 ### K22
 
-**Too little space looks like a network problem.** On `main` @ `9fd61e2` nothing checks free space before the model
+**Too little space looks like a network problem.** On `main` @ `8fcbd4e` nothing checks free space before the model
 download. When the phone fills up, the write fails, it retries like a dropped connection (**Connection dropped,
 resuming (try 2 of 3)**), and then says **The download stopped. Check your connection and try again; what's downloaded
 so far is kept.**
@@ -299,7 +299,7 @@ so far is kept.**
 - **Fix:** PR [#143](https://github.com/kokannadian-killa/Companion-Android/pull/143) (open) checks free space before
   each try and shows **Free up about X GB to download the chat model.** When it merges, mark this **Fixed** here and
   drop the [KNOWN] mark from step 11e.
-- **Owner:** Persona & Chat. **Status:** open on `main` @ `9fd61e2`.
+- **Owner:** Persona & Chat. **Status:** open on `main` @ `8fcbd4e`.
 
 ## Sources
 
