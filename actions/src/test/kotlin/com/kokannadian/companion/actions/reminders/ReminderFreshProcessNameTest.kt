@@ -51,7 +51,8 @@ class ReminderFreshProcessNameTest {
         assertEquals("AI companion", subText())
     }
 
-    @Test @Config(qualifiers = "fr")
+    @Test
+    @Config(qualifiers = "fr")
     fun frenchFreshProcess() {
         assertEquals("Compagnon IA", subText())
         CompanionNameMirror.write(context, "Juno")
