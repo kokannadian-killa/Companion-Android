@@ -70,6 +70,7 @@ object SpeechText {
         s = AUTOLINK.replace(s, "link")
         s = BARE_URL.replace(s) { m -> "link" + m.groupValues[2] }
         s = INLINE_CODE.replace(s) { it.groupValues[1] }
+        s = BOLD_ITALIC_STARS.replace(s) { it.groupValues[1] }
         s = BOLD_STARS.replace(s) { it.groupValues[1] }
         s = BOLD_UNDERSCORES.replace(s) { it.groupValues[1] }
         s = STRIKE.replace(s) { it.groupValues[1] }
@@ -128,12 +129,12 @@ object SpeechText {
 
     /**
      * Closes the gaps left where something was skipped. A gap right before punctuation takes its spaces with it
-     * ("Great job 🎉!" reads "Great job!"); any other gap becomes one space. Spacing the reply already had, such as
-     * French "Ça va ?", is untouched.
+     * ("Great job 🎉!" reads "Great job!"), unless the reply had a space there, as French does ("génial 🎉 !" reads
+     * "génial !"); any other gap becomes one space. Spacing the reply already had is untouched.
      */
     private fun tidy(s: String): String =
         s
-            .replace(GAP_BEFORE_PUNCT, "")
+            .replace(GAP_BEFORE_PUNCT) { m -> if (m.value.last().isWhitespace()) " " else "" }
             .replace(GAP_RUN, " ")
             .replace(EMPTY_PARENS, "")
             .replace(DOUBLE_SPACE, " ")
@@ -160,6 +161,7 @@ object SpeechText {
     private val AUTOLINK = Regex("<(https?://|www\\.)[^>\\s]+>")
     private val BARE_URL = Regex("(https?://|www\\.)[^\\s<>()\\[\\]]*?([.,!?;:]?)(?=\\s|$|[)\\]])")
     private val INLINE_CODE = Regex("`+([^`]+)`+")
+    private val BOLD_ITALIC_STARS = Regex("\\*\\*\\*(?=\\S)(.+?)(?<=\\S)\\*\\*\\*")
     private val BOLD_STARS = Regex("\\*\\*(?=\\S)(.+?)(?<=\\S)\\*\\*")
     private val BOLD_UNDERSCORES = Regex("(?<![\\p{L}\\p{N}_])__(?=\\S)(.+?)(?<=\\S)__(?![\\p{L}\\p{N}_])")
     private val STRIKE = Regex("~~(?=\\S)(.+?)(?<=\\S)~~")
