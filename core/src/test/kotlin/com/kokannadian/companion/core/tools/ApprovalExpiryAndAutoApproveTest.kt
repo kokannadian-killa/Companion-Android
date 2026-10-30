@@ -161,9 +161,9 @@ class ApprovalExpiryAndAutoApproveTest {
 
     // ---- (2) "don't ask again" exclusions -----------------------------------------------------------
 
-    private val neverSkippable = listOf(ToolNames.ADD_CALENDAR_EVENT, ToolNames.DIAL, ToolNames.DOWNLOAD_FILE)
+    private val neverSkippable = listOf(ToolNames.ADD_CALENDAR_EVENT, ToolNames.DIAL, ToolNames.DOWNLOAD_FILE, ToolNames.GET_APP)
 
-    @Test fun exclusionListIsCalendarDialAndDownload() {
+    @Test fun exclusionListIsCalendarDialDownloadAndGetApp() {
         assertEquals(neverSkippable.toSet(), ToolNames.NEVER_AUTO_APPROVE)
         // dial and download_file are reserved names with no tool on main yet (not in ALL).
         assertFalse(ToolNames.DIAL in ToolNames.ALL)

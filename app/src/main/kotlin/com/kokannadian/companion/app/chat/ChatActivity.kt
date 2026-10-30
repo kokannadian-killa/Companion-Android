@@ -34,6 +34,12 @@ class ChatActivity : ComponentActivity() {
         ChatForeground.onStart()
     }
 
+    override fun onResume() {
+        super.onResume()
+        // Back from the Play Store with the app get_app offered installed: offer to finish the request (new card).
+        ChatSession.get(this).offerPendingResume()
+    }
+
     override fun onStop() {
         ChatForeground.onStop()
         super.onStop()

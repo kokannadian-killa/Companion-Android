@@ -336,7 +336,7 @@ launch uses `FLAG_ACTIVITY_NEW_TASK` so it works from the overlay path too.
 | `start_timer` (M1) | `seconds`, `label?` | `AlarmClock.ACTION_SET_TIMER` | same | start a 10-minute timer |
 | `add_calendar_event` (M1) | `title`, `start`, `end?`, `location?` | `Intent.ACTION_INSERT` `CalendarContract.Events.CONTENT_URI` (calendar app shows its own Save) | none for the intent path | add "Dentist" to your calendar, Tue 3:00–4:00 PM |
 | `create_note` (M1) | `title?`, `body` | app-private store | none | save a note: "Buy milk" |
-| `open_app` | `app_name` | `queryIntentActivities(ACTION_MAIN + CATEGORY_LAUNCHER)`, fuzzy label match, `getLaunchIntentForPackage`. Not found + known package → Play Store (§3.3) | **`<queries>` for MAIN/LAUNCHER, never `QUERY_ALL_PACKAGES`** (STORE.md §1.1) | open Spotify |
+| `open_app` | `app_name` | `queryIntentActivities(ACTION_MAIN + CATEGORY_LAUNCHER)`, fuzzy label match, `getLaunchIntentForPackage`. Not found → `get_app` card (§3.3) | **`<queries>` for MAIN/LAUNCHER, never `QUERY_ALL_PACKAGES`** (STORE.md §1.1) | open Spotify |
 | `open_url` | `url` (https/http only) | `ACTION_VIEW` + `Intent.createChooser` only if no default; `CATEGORY_BROWSABLE` | none (`<queries>` for `VIEW https`) | open example.com in your browser (shows **host**, full URL under it) |
 | `share_text` | `text`, `subject?` | `ACTION_SEND` `text/plain` wrapped in `Intent.createChooser` (user picks the app and presses send there) | none | share this text: "…" (first 120 chars) |
 | `navigate` | `destination` (address/place), `mode?` (`drive`\|`walk`\|`bike`\|`transit`) | `google.navigation:q=<enc>&mode=d\|w\|b` with `setPackage("com.google.android.apps.maps")` if Maps is installed; else `geo:0,0?q=<enc>` to any maps app; else Maps Play page | none (we never read location) | start directions to "Union Station" (driving) |
@@ -365,13 +365,21 @@ clear of it in general). Maya says "Here's the Wi-Fi switch" and the user flips 
   lines must say "I've opened…" not "I've called…".
 - No result ever contains contents of other apps; we don't read anything back.
 
-### 3.3 Missing app → Play Store, never install
-When `open_app` / `navigate` / `play_music` needs an app that isn't installed and we know its package (small built-in
-map of common apps: Maps, Spotify, YouTube Music, WhatsApp, …, or the LLM supplies a package id):
-1. `Intent(ACTION_VIEW, Uri.parse("market://details?id=$pkg")).setPackage("com.android.vending")`
-2. if that doesn't resolve: `Intent(ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$pkg"))`
-3. the user installs it themselves. Approval text: "open the Play Store page for Spotify so you can install it".
-**No `REQUEST_INSTALL_PACKAGES`, no silent installs, no APK downloads** (STORE.md §1.1, §1.4.3).
+### 3.3 Missing app → Play Store, never install (`get_app`, implemented)
+When a request needs an app that isn't installed (`open_app` finds no match, or `set_alarm` / `start_timer` /
+`add_calendar_event` find no handler), the tool returns a `get_app` offer and the chat shows get_app's card:
+"I need Spotify for that. Open its Play Store page? Tap Allow." (Allow / Not now, ASKING pose, never auto-approved).
+1. Package from the curated `KnownApps` map (Spotify, WhatsApp, Google Maps, Gmail, YouTube, Clock, Calendar, Keep,
+   Chrome, Discord, Telegram, Instagram, Netflix; case-insensitive aliases), else a valid package id the LLM supplied.
+2. On Allow: `Intent(ACTION_VIEW, "market://details?id=$pkg")` + `FLAG_ACTIVITY_NEW_TASK`; if that doesn't resolve,
+   `https://play.google.com/store/apps/details?id=$pkg`. No package → `market://search?q=<name>&c=apps`, then
+   `https://play.google.com/store/search?q=<name>&c=apps`.
+3. The user installs it themselves. The original request (tool, args, package) is kept for 30 minutes; when the app
+   comes back to the foreground and the package is installed, Maya offers to finish it with a **new** approval card.
+   It is never run without that fresh Allow and is cleared on deny, once offered, or on expiry. See actions-spec.md.
+**No `REQUEST_INSTALL_PACKAGES`, no `QUERY_ALL_PACKAGES`, no silent installs, no APK downloads** (STORE.md §1.1,
+§1.4.3); `<queries>` stays MAIN/LAUNCHER only, because the store intents are fired with `startActivity` and
+`ActivityNotFoundException` is the fallback signal. A unit test checks the manifests for both permissions.
 
 ### 3.4 `<queries>` (Android 11+ package visibility)
 ```xml

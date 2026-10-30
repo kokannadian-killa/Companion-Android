@@ -10,10 +10,32 @@ import com.kokannadian.companion.core.tools.ToolRegistry
  * ToolRegistry(ActionTools.all(context))   // or ActionTools.registry(context)
  * ```
  * Tools: set_reminder, set_alarm, start_timer, add_calendar_event, create_note, open_app, list_notes, list_reminders,
- * cancel_reminder, delete_note (docs/actions-spec.md). Every state-changing one needs the user's Allow ([ToolRegistry.dispatch]).
+ * cancel_reminder, delete_note, get_app (docs/actions-spec.md). Every state-changing one needs the user's Allow ([ToolRegistry.dispatch]).
  */
 object ActionTools {
     fun all(context: Context): List<CompanionTool> = ActionsGraph.get(context).tools
 
     fun registry(context: Context): ToolRegistry = ToolRegistry(all(context))
+
+    /**
+     * get_app's resume: the request it interrupted, if it may be offered now (under 30 minutes old and the app is
+     * installed). The caller asks for a **new** approval card ([ToolRegistry.requestApproval]) and then calls
+     * [clearResumeOffer]; nothing here runs the request.
+     */
+    fun readyResumeOffer(context: Context): ResumeOffer? =
+        ActionsGraph
+            .get(context)
+            .appResume
+            .ready()
+            ?.let { ResumeOffer(it.tool, it.argsJson, it.appName) }
+
+    /** Forget the remembered request (it was offered, or the user moved on). */
+    fun clearResumeOffer(context: Context) = ActionsGraph.get(context).appResume.clear()
 }
+
+/** A request get_app interrupted that can be finished now: [tool] with its exact [argsJson], waiting for [appName]. */
+data class ResumeOffer(
+    val tool: String,
+    val argsJson: String,
+    val appName: String,
+)
