@@ -31,8 +31,26 @@ class StripForTest {
 
     @Test fun sitUsesSitStrip() = assertEquals(SIT_STRIP, stripFor(AvatarState.SIT))
 
+    @Test fun heldUsesHeldStrip() = assertEquals(HELD_STRIP, stripFor(AvatarState.HELD))
+
+    @Test fun tapAndTurnShipButAreStateless() {
+        assertEquals(true, TAP_STRIP in ALL_STRIPS && TURN_STRIP in ALL_STRIPS)
+        assertEquals(false, AvatarState.entries.any { stripFor(it) == TAP_STRIP || stripFor(it) == TURN_STRIP })
+    }
+
+    @Test fun overlayFrameCounts() {
+        assertEquals(5, TURN_STRIP.frames)
+        assertEquals(6, TAP_STRIP.frames)
+        assertEquals(true, HELD_STRIP.frames in 6..8)
+        assertEquals(12, SIT_STRIP.frames)
+    }
+
+    @Test fun grabPointIsInsideTheHeldFrame() {
+        assertEquals(true, HELD_GRAB_X in 0 until BODY_FRAME_W && HELD_GRAB_Y in 0 until BODY_FRAME_H / 3)
+    }
+
     @Test fun overlayStripsUseBodyFrames() =
-        listOf(WALK_LEFT_STRIP, WALK_RIGHT_STRIP, STAND_STRIP, SIT_STRIP, TURN_STRIP).forEach {
+        listOf(WALK_LEFT_STRIP, WALK_RIGHT_STRIP, STAND_STRIP, SIT_STRIP, TURN_STRIP, TAP_STRIP, HELD_STRIP).forEach {
             assertEquals(BODY_FRAME_W to BODY_FRAME_H, it.frameW to it.frameH)
         }
 
@@ -41,7 +59,7 @@ class StripForTest {
             assertEquals(true, it.frames in 8..10)
         }
 
-    /** Every strip file (all states plus turn) exists and its PNG size matches frames x frameW by frameH (reads the IHDR header). */
+    /** Every strip file (all states plus turn and tap) exists and its PNG size matches frames x frameW by frameH (reads the IHDR header). */
     @Test fun everyStripFileMatchesItsFrameCount() {
         ALL_STRIPS.forEach { strip ->
             val f = File("src/main/assets/${strip.asset}")
@@ -79,5 +97,24 @@ class StripForTest {
                 assertEquals("$file frameHeight", strip.frameH, field("frameHeight"))
             }
         }
+    }
+
+    /** The json anchors match the code constants (seatY for sit, grabX/grabY for held). */
+    @Test fun spriteJsonAnchorsMatchConstants() {
+        val json = File("src/main/assets/sprites/avatar_sprites.json").readText()
+
+        fun entry(file: String) = Regex("""\{[^{}]*"file": "${Regex.escape(file)}"[^{}]*\}""").find(json)!!.value
+
+        fun field(
+            e: String,
+            name: String,
+        ) = Regex(""""$name": (\d+)""")
+            .find(e)
+            ?.groupValues
+            ?.get(1)
+            ?.toInt()
+        assertEquals(SIT_SEAT_Y, field(entry("avatar_sit.png"), "seatY"))
+        assertEquals(HELD_GRAB_X, field(entry("avatar_held.png"), "grabX"))
+        assertEquals(HELD_GRAB_Y, field(entry("avatar_held.png"), "grabY"))
     }
 }
