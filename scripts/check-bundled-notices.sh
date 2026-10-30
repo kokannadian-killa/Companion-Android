@@ -6,9 +6,13 @@
 # Output: details, then a final line "RESULT: <markdown cell>" (verify.sh puts that in its table).
 # Exit: 0 = every notice shipped, 1 = notices missing or the check failed to run.
 #   VERIFY_BUILD_ROOT  build outputs go to $VERIFY_BUILD_ROOT/billing-notices (default: <repo>/.verify-build/...)
+# Lock: takes /workspace/companion/.verify.lock itself (with the disk and MemAvailable guards) unless it runs under
+# verify.sh's held-lock marker COMPANION_LOCK_HELD; see scripts/lib/lock-guard.sh. COMPANION_GRADLEW overrides ./gradlew.
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT" || exit 2
+# shellcheck source-path=SCRIPTDIR source=lib/lock-guard.sh
+source "$ROOT/scripts/lib/lock-guard.sh"
 
 BUILD_ROOT="${VERIFY_BUILD_ROOT:-$ROOT/.verify-build}/billing-notices"
 INIT="$BUILD_ROOT/init.gradle"
@@ -20,7 +24,8 @@ allprojects { p ->
 }
 GRADLE
 
-OUT="$(env -u COMPANION_BUILD_DIR ./gradlew --no-daemon --max-workers=2 --init-script "$INIT" \
+lock_guard_enter "check-bundled-notices.sh"
+OUT="$(lock_guard_run env -u COMPANION_BUILD_DIR "$LG_GRADLEW" --no-daemon --max-workers=2 --init-script "$INIT" \
   --project-cache-dir "$BUILD_ROOT/.gradle-project" -PplayBilling=true \
   -Pkotlin.compiler.execution.strategy=in-process :app:checkBundledLicenceNotices 2>&1)"; RC=$?
 REPORT="$BUILD_ROOT/app/licences/bundled-notices-check.txt"

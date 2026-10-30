@@ -15,6 +15,9 @@
 #        MODEL_THREADS      inference threads (default 2)
 #        VERIFY_BUILD_ROOT  Gradle build dir (default <repo>/.verify-build)
 # Report (raw replies included): $VERIFY_BUILD_ROOT/chat/model-safety-host.txt
+# Lock: takes /workspace/companion/.verify.lock itself (with the disk and MemAvailable guards) unless it runs under
+# verify.sh's held-lock marker COMPANION_LOCK_HELD; see scripts/lib/lock-guard.sh. COMPANION_GRADLEW overrides ./gradlew.
+# The lock is taken before the host llama.cpp build too: cmake -j 2 is heavy on the shared box.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -27,6 +30,9 @@ if [[ -f /workspace/companion/env.sh && -z "${JAVA_HOME:-}" ]]; then
   # shellcheck disable=SC1091
   source /workspace/companion/env.sh
 fi
+# shellcheck source-path=SCRIPTDIR source=lib/lock-guard.sh
+source "$ROOT/scripts/lib/lock-guard.sh"
+lock_guard_enter "model-safety-host.sh"
 CMAKE_BIN="${ANDROID_HOME:-/workspace/companion/toolchain/android-sdk}/cmake/3.22.1/bin"
 export PATH="$CMAKE_BIN:$PATH"
 HOST_BUILD="${HOST_LLAMA_BUILD:-/workspace/companion/host-llama-build}"
@@ -50,7 +56,7 @@ allprojects { p ->
 GRADLE
 REPORT="$BUILD_ROOT/chat/model-safety-host.txt"
 : > "$REPORT"
-./gradlew --no-daemon --max-workers=2 --init-script "$INIT" --project-cache-dir "$BUILD_ROOT/.gradle-project" \
+lock_guard_run "$LG_GRADLEW" --no-daemon --max-workers=2 --init-script "$INIT" --project-cache-dir "$BUILD_ROOT/.gradle-project" \
   :chat:testDebugUnitTest --tests '*HostModelSafetyTest*' \
   -Pcompanion.model.path="$MODEL" -Pcompanion.native.libdir="$HOST_BUILD" \
   -Pcompanion.safety.report="$REPORT" -Pcompanion.model.threads="${MODEL_THREADS:-2}"
