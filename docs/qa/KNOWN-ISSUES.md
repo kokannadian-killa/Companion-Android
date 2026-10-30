@@ -1,7 +1,7 @@
 # Known issues for testers
 
 **Date:** 2026-10-30 (UTC-6). **Checked against `main` @ `c72c202`** (with #101 recurring reminders and #108 companion copy merged); K9 rechecked
-on `7cf2468` (#110 roster gate merged). Owner of this page: QA & Release.
+on `7cf2468` (#110 roster gate merged); K18 added on `eb79515` (#119 calendar copy merged). Owner of this page: QA & Release.
 
 Before you report something, look for it here. If it's listed, do what the **What to do** line says. Anything that
 isn't listed: report it, even if you're not sure. That's always fine.
@@ -35,6 +35,7 @@ don't tick FAIL unless the item below says when to.
 | [K15](#k15) | With "Alarms & reminders" off, reminders can arrive late | Expected up to 1 hour; FAIL only after 1 hour | 50, 55 | Actions |
 | [K16](#k16) | Some phones' own Clock, Calendar or notification settings act differently | Report with your phone model; that's useful | 57, 58, 60, 69 | Actions |
 | [K17](#k17) | The app is for 18+ only for now | Expected; don't report the age screen | 2, 139 | Ko |
+| [K18](#k18) | After you tap Allow for a calendar event, Maya may say it was added or booked, but it isn't saved until you tap Save in your calendar app | Expected; FAIL only if the calendar doesn't open with the event filled in | 60 (smoke S6) | Persona & Chat |
 
 ## Details
 
@@ -190,6 +191,20 @@ over** and can't get in.
 - **What to do:** expected, don't report. Enter an adult birth year (step 2) except where a step tells you not to.
 - **Where:** TEST_APK steps 2, 139.
 - **Owner:** Ko (who the app is for, KO-DECISIONS C1). **Status:** waits on Ko's decision.
+
+### K18
+
+**Maya's calendar reply says more than happened.** After you tap **Allow** for a calendar event, her reply may say
+**Added "…" to your calendar**, **"…" is on your calendar** or **Booked: …**. The app only opened your calendar app
+with the event filled in. Nothing is saved until you tap **Save** there. The card itself already says "open your
+calendar with … filled in" (#119).
+- **What to do:** expected, don't report the wording. Check the calendar app instead. **FAIL only if** the calendar
+  doesn't open with the event filled in, or the event is saved without you tapping Save.
+- **Where:** TEST_APK step 60 (smoke S6).
+- **Cause:** Persona's success lines, `chat/…/persona/PersonaLines.kt:63-66`. They're shown through
+  `ChatController.okDraft` (`ChatController.kt:715-724`), because `add_calendar_event` isn't in `RESULT_TEXT_TOOLS`,
+  so the tool's own "Opened your calendar with … filled in. Tap Save to keep it." isn't shown.
+- **Owner:** Persona & Chat. **Status:** fixed when #126 merges.
 
 ## Sources
 
