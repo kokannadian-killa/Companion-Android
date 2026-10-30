@@ -168,7 +168,7 @@ TODO: reference `OverlayHooks.ACTION_PUSH_TO_TALK` instead of the literal once i
 
 Voice installs no hook, because a hook would stop the overlay's launch. The overlay's mood and bubble are left alone.
 This is the simplest option: the reply is shown on the push-to-talk screen, which the user is looking at anyway.
-`OverlayVoiceSession` (a no-op hook) and `OverlayVoiceInstaller` stay in the tree, unused.
+Nothing in Voice sets `OverlayHooks.voice`, so `PushToTalkActivity` is the only place that opens the mic.
 
 **Push-to-talk screen** (`PushToTalkActivity` + `PushToTalkSession`; not exported, excluded from recents, `singleTop`
 (a second long-press reuses it), its own task affinity so it doesn't bring the chat task forward):
@@ -180,6 +180,17 @@ This is the simplest option: the reply is shown on the push-to-talk screen, whic
   there (it's still in the chat).
 - **Open chat** appears when a card is waiting or the free messages are used up.
 - **Open App info** appears after "Don't ask again".
+
+**Store compliance on the push-to-talk screen** (STORE.md §6.3, reusing #59's components):
+
+- **Gate (R5/R6):** `PushToTalkGate` runs the main chat's `SafetyGate` over the same `SafetyPrefs` (under-18 lock, age
+  screen, AI notice), plus first-run onboarding. If any step isn't done, the screen opens the main app (whose root shows
+  those screens) and closes, with no mic, no permission prompt, no recording and no submit. `PushToTalkSession` checks it
+  again on every press and before every submit.
+- **System cards (R2/R3, R10/R11):** the AI notice and the crisis card come back in `PushToTalkSession.cards` and are
+  drawn with the chat's `SystemCardItem` (the crisis card has tap-to-call and tap-to-text). They're never treated as Maya's
+  reply and never spoken. A crisis card ends the turn with no TTS at all, and the screen doesn't auto-close while one is shown.
+- **AI label (R1):** the chat's `AiLabel` sits next to the screen's title, always visible.
 
 States (`PushToTalkState`):
 
@@ -195,7 +206,6 @@ no auto-restart after a reply or a permission grant.
 
 **Permission.** The screen asks for `RECORD_AUDIO` itself (a normal foreground activity, so the system prompt works).
 A press without it never listens. It asks, and granting doesn't start listening: the user holds the button again.
-`MicPermissionActivity` is folded in and no longer declared.
 
 **Privacy.** Speech-to-text stays on the device unless the user turned on online recognition in Voice settings
 (`VoiceController` picks the route). With it off and no on-device recognizer, the press shows Maya's
@@ -208,9 +218,6 @@ sent. If a reply creates a card, the screen adds "Open chat to see the card." an
 
 **Speech out.** Replies are read with system TTS via `VoiceController.sayReply` (which respects "Speak replies").
 A new press stops her (barge-in).
-
-**Unused, not declared (candidates to delete, waiting for Ko's yes):** `MicForeground.kt`, `android/PushToTalkService.kt`
-(with `PushToTalkForeground`), `res/drawable/ic_voice_listening.xml`, `MicPermissionActivity.kt`, `OverlayVoiceSession.kt`, `OverlayVoiceInstaller.kt`, `PushToTalkServiceTest.kt`.
 
 ## Piper voices (`:voice`, `piper/` + `android/PiperTtsEngine`)
 

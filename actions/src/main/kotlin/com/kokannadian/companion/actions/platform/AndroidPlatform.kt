@@ -81,6 +81,13 @@ class AndroidAppCatalog(
         }
     }
 
+    override fun isInstalled(packageName: String): Boolean =
+        try {
+            app.packageManager.getLaunchIntentForPackage(packageName) != null
+        } catch (_: RuntimeException) {
+            false
+        }
+
     override fun launch(packageName: String): LaunchOutcome {
         val intent = app.packageManager.getLaunchIntentForPackage(packageName) ?: return LaunchOutcome.NO_HANDLER
         return try {

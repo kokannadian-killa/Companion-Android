@@ -7,15 +7,21 @@ import com.kokannadian.companion.R
 import com.kokannadian.companion.actions.ActionTools
 import com.kokannadian.companion.app.licensing.Licensing
 import com.kokannadian.companion.app.licensing.SendGate
+import com.kokannadian.companion.app.onboarding.OnboardingPrefs
+import com.kokannadian.companion.app.safety.AiNoticeGate
+import com.kokannadian.companion.app.safety.SafetyGate
 import com.kokannadian.companion.app.safety.SafetyPrefs
+import com.kokannadian.companion.app.safety.SafetyStep
 import com.kokannadian.companion.app.settings.ActiveCompanion
 import com.kokannadian.companion.app.settings.CompanionSettings
 import com.kokannadian.companion.chat.ChatController
 import com.kokannadian.companion.chat.EchoLlmBackend
 import com.kokannadian.companion.chat.PersonaPrompt
 import com.kokannadian.companion.chat.compliance.AiNoticeSchedule
+import com.kokannadian.companion.chat.llm.LlmEngine
 import com.kokannadian.companion.chat.report.ReportStore
 import com.kokannadian.companion.chat.report.ReportsRepository
+import com.kokannadian.companion.chat.safety.LlmYesNoCrisisCheck
 import com.kokannadian.companion.core.avatar.restingState
 import com.kokannadian.companion.core.companion.CompanionRoster
 import com.kokannadian.companion.core.overlay.OverlayHooks
@@ -28,6 +34,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.LocalTime
 
@@ -45,6 +52,9 @@ import java.time.LocalTime
 class ChatSession private constructor(
     app: Context,
 ) {
+    // get_app's remembered request (no Context field: this is a process singleton).
+    private val readyResumeOffer = { ActionTools.readyResumeOffer(app) }
+    private val clearResumeOffer = { ActionTools.clearResumeOffer(app) }
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val settings = CompanionSettings(app)
 
@@ -63,8 +73,9 @@ class ChatSession private constructor(
     fun msSinceLastInput(): Long = SystemClock.elapsedRealtime() - lastInputAt
 
     /**
-     * The one tool registry. It owns approvals and their expiry; the home-screen overlay observes
-     * [ToolRegistry.pendingRequests] to hold up the card (ASKING) while one is pending.
+     * The one registry, and so the one approval path, for every surface: the chat and the Reminders & Notes screen
+     * dispatch through it, and it owns the 2-minute expiry (timers in the session scope, on elapsedRealtime). The
+     * home-screen overlay observes [ToolRegistry.pendingRequests] to hold up the card (ASKING) while one is pending.
      */
     val tools = ToolRegistry(ActionTools.all(app), clock = SystemClock::elapsedRealtime, expiryScope = scope)
 
@@ -72,7 +83,19 @@ class ChatSession private constructor(
     val safety = SafetyPrefs.get(app)
 
     /** R2/R3: AI banner at the start of each session and again every 2h45m of continuous use. */
-    private val aiNotice = AiNoticeSchedule(safety)
+    private val onboarding = OnboardingPrefs(app)
+
+    // R2/R3: nothing is checked or queued until the age screen, the AI notice and onboarding are done (AiNoticeGate).
+    private val aiNotice =
+        AiNoticeGate(AiNoticeSchedule(safety)) {
+            SafetyGate.next(safety, safety.noticeAcknowledged) == SafetyStep.READY && onboarding.done
+        }
+
+    /**
+     * The loaded on-device engine (llama.cpp), once native inference is wired in; null until then. Used only for the
+     * crisis second check, which treats null or not-loaded as "show the card".
+     */
+    @Volatile var localEngine: LlmEngine? = null
 
     /** Mirrors the opt-in flirting toggle for [ChatController]'s scripted lines (off until settings load). */
     @Volatile private var flirtingOn = false
@@ -94,6 +117,8 @@ class ChatSession private constructor(
             clock = SystemClock::elapsedRealtime,
             expiryScope = scope, // observes the registry's expiries: the card goes away even with no chat screen open
             onCrisisCard = { safety.increment() }, // R13: a count only
+            // R9b: the on-device model answers yes/no on borderline hits; with no model loaded it escalates (fails closed).
+            crisisSecondCheck = LlmYesNoCrisisCheck.onDevice(engine = { localEngine }),
         )
 
     /**
@@ -140,9 +165,13 @@ class ChatSession private constructor(
         }
     }
 
-    /** WAVE, then resting. Called each time a chat surface opens. */
+    /**
+     * WAVE, then resting. Called each time a chat surface opens. While a first-run screen is up (age, AI notice,
+     * onboarding) it does nothing, so an overlay tap can't queue a banner behind them; ChatScreen greets once it appears.
+     */
     fun greet() =
         scope.launch {
+            if (!aiNotice.ready) return@launch
             checkAiNotice()
             controller.greet()
         }
@@ -179,6 +208,20 @@ class ChatSession private constructor(
             }
         }
     }
+
+    /**
+     * A chat screen came to the front (onResume): if get_app sent the user to the Play Store for a request in the last
+     * 30 minutes and that app is now installed, Maya offers to finish the request on a **new** approval card. It never
+     * runs without that fresh Allow. The remembered request is dropped once the card is shown (so it's offered once),
+     * and when it expires; deny / success / expiry of the card itself are the normal card rules.
+     */
+    fun offerPendingResume() =
+        scope.launch {
+            val offer = withContext(Dispatchers.IO) { readyResumeOffer() } ?: return@launch
+            if (controller.offerResume(offer.tool, offer.argsJson, offer.appName)) {
+                withContext(Dispatchers.IO) { clearResumeOffer() }
+            }
+        }
 
     /** Allow ([accept]=true) or Not now on the approval card. */
     fun confirm(accept: Boolean) = input { controller.respondToConfirmation(accept) }

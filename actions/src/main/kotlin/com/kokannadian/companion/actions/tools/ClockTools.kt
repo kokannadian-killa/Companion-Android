@@ -1,5 +1,6 @@
 package com.kokannadian.companion.actions.tools
 
+import com.kokannadian.companion.actions.apps.KnownApps
 import com.kokannadian.companion.actions.internal.InvalidArgsException
 import com.kokannadian.companion.actions.internal.Results
 import com.kokannadian.companion.actions.internal.optIntStrict
@@ -80,7 +81,13 @@ class SetAlarmTool(
                     "Alarm set for $time" + (a.label?.let { " ($it)" } ?: "") + ".",
                     JSONObject().put("hour", a.hour).put("minute", a.minute).put("label", a.label ?: JSONObject.NULL),
                 )
-            LaunchOutcome.NO_HANDLER -> Results.error("unavailable", "I couldn't find a clock app that can set alarms.")
+            LaunchOutcome.NO_HANDLER ->
+                GetAppArgs.noHandler(
+                    "I couldn't find a clock app that can set alarms.",
+                    KnownApps.CLOCK,
+                    name,
+                    argsJson,
+                )
             LaunchOutcome.FAILED -> Results.error("internal", "The clock app didn't accept that alarm.")
         }
     }
@@ -148,7 +155,13 @@ class StartTimerTool(
                     "Timer started for ${describeSeconds(a.seconds)}" + (a.label?.let { " ($it)" } ?: "") + ".",
                     JSONObject().put("seconds", a.seconds).put("label", a.label ?: JSONObject.NULL),
                 )
-            LaunchOutcome.NO_HANDLER -> Results.error("unavailable", "I couldn't find a clock app that can run timers.")
+            LaunchOutcome.NO_HANDLER ->
+                GetAppArgs.noHandler(
+                    "I couldn't find a clock app that can run timers.",
+                    KnownApps.CLOCK,
+                    name,
+                    argsJson,
+                )
             LaunchOutcome.FAILED -> Results.error("internal", "The clock app didn't accept that timer.")
         }
     }

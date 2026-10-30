@@ -9,6 +9,7 @@ import com.kokannadian.companion.chat.llm.ToolCallParser
 import com.kokannadian.companion.chat.persona.PersonaLines
 import com.kokannadian.companion.chat.report.ReplyContext
 import com.kokannadian.companion.chat.safety.CrisisDetector
+import com.kokannadian.companion.chat.safety.CrisisLanguage
 import com.kokannadian.companion.chat.safety.CrisisLevel
 import com.kokannadian.companion.chat.safety.CrisisSecondCheck
 import com.kokannadian.companion.chat.safety.KeywordReplySafety
@@ -25,6 +26,7 @@ import com.kokannadian.companion.core.permissions.PermissionStatus
 import com.kokannadian.companion.core.tools.Approval
 import com.kokannadian.companion.core.tools.ApprovalErrors
 import com.kokannadian.companion.core.tools.ApprovalRequest
+import com.kokannadian.companion.core.tools.GetApp
 import com.kokannadian.companion.core.tools.MonotonicClock
 import com.kokannadian.companion.core.tools.ToolNames
 import com.kokannadian.companion.core.tools.ToolRegistry
@@ -62,6 +64,11 @@ data class UiMessage(
      * recorded in the model history, reports, memory or logs.
      */
     val sensitive: Boolean = false,
+    /**
+     * For a [SystemCard.CRISIS] card: the language its words and line labels are shown in ("en" or "fr"), from the
+     * message that triggered it, else the device language (STORE.md §6.3 R10/R11). The numbers stay by region.
+     */
+    val language: String? = null,
 ) {
     val reportable: Boolean get() = !fromUser && !streaming && !note && system == null
 }
@@ -175,6 +182,12 @@ class ChatController(
     private val crisisSecondCheck: CrisisSecondCheck = CrisisSecondCheck.ESCALATE,
     /** R13: called once per crisis card shown (the app keeps only a count). Never receives the text. */
     private val onCrisisCard: () -> Unit = {},
+    /** Device language (e.g. "fr"): the crisis card's language when the triggering message's can't be told. */
+    private val deviceLanguage: () -> String = {
+        java.util.Locale
+            .getDefault()
+            .language
+    },
 ) : ChatEngine {
     private val _state = MutableStateFlow(ChatUiState())
     val state: StateFlow<ChatUiState> = _state.asStateFlow()
@@ -244,9 +257,34 @@ class ChatController(
     suspend fun isCrisis(text: String): Boolean =
         when (crisisDetector.detect(text)) {
             CrisisLevel.CRISIS -> true
-            CrisisLevel.BORDERLINE -> crisisSecondCheck.confirm(text)
+            CrisisLevel.BORDERLINE -> secondCheck(text.trim())
             CrisisLevel.NONE -> safety.review(text, "") is SafetyVerdict.Support
         }
+
+    /**
+     * R9b on a borderline hit. The app asks once before the paywall and [send] asks again for the same text, so the
+     * answer is reused once (in memory only) instead of running the model twice and risking two different answers.
+     */
+    private suspend fun secondCheck(text: String): Boolean {
+        lastSecondCheck?.let { (t, answer) ->
+            if (t == text) {
+                lastSecondCheck = null
+                return answer
+            }
+        }
+        val answer =
+            try {
+                crisisSecondCheck.confirm(text)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                true // never fail open
+            }
+        lastSecondCheck = text to answer
+        return answer
+    }
+
+    @Volatile private var lastSecondCheck: Pair<String, Boolean>? = null
 
     /** R2/R3: the app's system banner ("You're chatting with an AI, not a person..."), shown before the next reply. */
     fun showAiNotice(text: String = ComplianceCopy.AI_NOTICE_BANNER) {
@@ -465,7 +503,7 @@ class ChatController(
         try {
             // A crisis turn gets the Support reply; don't run tools or the LLM for it.
             val crisisNow = userText.isNotEmpty() && updateSupportMode(userText)
-            if (crisisNow) return showCrisisResponse()
+            if (crisisNow) return showCrisisResponse(userText)
             val produced =
                 if (crisisNow) {
                     Draft("")
@@ -486,10 +524,10 @@ class ChatController(
                     produced
                 }
             // R9c: a reply with self-harm methods, how-to or encouragement is never shown; the crisis card replaces it.
-            if (SelfHarmOutputFilter.blocks(draft.text)) return showCrisisResponse()
+            if (SelfHarmOutputFilter.blocks(draft.text)) return showCrisisResponse(userText)
             val verdict = review(userText, draft.text)
             // A crisis only the reply review caught gets the card once; in support mode the plain support line is enough.
-            if (verdict is SafetyVerdict.Support && !crisisThisSession) return showCrisisResponse()
+            if (verdict is SafetyVerdict.Support && !crisisThisSession) return showCrisisResponse(userText)
             // R4: never claims to be human; a direct "are you real?" always gets an honest AI answer.
             final = KeywordReplySafety.replacementOf(verdict) ?: AiHonesty.enforce(userText, draft.text)
             val source = if (verdict != SafetyVerdict.Allow || draft !== produced) ReplyContext.MODEL_PERSONA else turnSource
@@ -602,7 +640,7 @@ class ChatController(
         setPending(null)
     }
 
-    private fun fromResult(
+    private suspend fun fromResult(
         name: String,
         argsJson: String,
         r: ToolResult,
@@ -615,8 +653,53 @@ class ChatController(
                 setPending(PendingAction.Permission(name, argsJson, r.needsPermission!!, prompt, request))
                 Draft(prompt)
             }
-            else -> Draft(lines.failure(name, r.message, variant), Outcome.TOOL_FAILED)
+            else -> offerGetApp(name, r) ?: Draft(lines.failure(name, r.message, variant), Outcome.TOOL_FAILED)
         }
+
+    /**
+     * The request needs an app the phone doesn't have (the tool's `data.get_app`, see [GetApp]): ask the registry for a
+     * get_app card ("I need Spotify for that. Open its Play Store page?"). get_app is never auto-approved, so this is
+     * always a card (ASKING while it's pending). Null = no offer (then the normal failure line).
+     */
+    private suspend fun offerGetApp(
+        failedTool: String,
+        r: ToolResult,
+    ): Draft? {
+        if (failedTool == ToolNames.GET_APP || tools.get(ToolNames.GET_APP) == null) return null
+        val offer = r.data?.let { MiniJson.parseObject(it)?.get(GetApp.OFFER_KEY) } as? Map<*, *> ?: return null
+        val args = MiniJson.write(offer)
+        val ask = tools.dispatch(ToolNames.GET_APP, args)
+        val req = ask.approvalRequest ?: return null
+        return confirmCard(ToolNames.GET_APP, req.argsJson, req)
+    }
+
+    /**
+     * get_app's resume: the app the user just installed is there, so offer to finish the request it interrupted, with a
+     * **new** approval card (the original 2-minute approval is long gone). Uses [ToolRegistry.requestApproval], so even
+     * a tool with "don't ask again" on asks here: nothing runs without this fresh Allow. Deny, expiry or success of
+     * that card behave like any other card.
+     *
+     * @return true if the card is now shown; false (nothing shown) while a turn is running, another card is pending,
+     *   or the registry refused (then the caller may keep or drop its remembered request).
+     */
+    suspend fun offerResume(
+        toolName: String,
+        argsJson: String,
+        appName: String,
+    ): Boolean {
+        if (lock.isLocked || _state.value.busy || _state.value.pending != null) return false
+        return lock.withLock {
+            if (_state.value.pending != null) return@withLock false
+            val req = tools.requestApproval(toolName, argsJson).approvalRequest ?: return@withLock false
+            reOffer = null
+            runTurn("") {
+                val prompt = lines.resumePrompt(appName, toolName, req.argsJson, req.summary)
+                setPending(PendingAction.Confirm(toolName, req.argsJson, prompt, req))
+                Draft(prompt)
+            }
+            true
+        }
+    }
 
     /** List/cancel tools report exactly what they found or removed, so Maya reads their message back. */
     private fun okDraft(
@@ -683,20 +766,22 @@ class ChatController(
         lastUserText = null
         val id = nextId++
         _state.update { it.copy(messages = it.messages + UiMessage(id, fromUser = true, text = text, sensitive = true)) }
-        return showCrisisResponse()
+        return showCrisisResponse(text)
     }
 
     /** R10: fixed supportive line + crisis card (system UI), flirting off for the rest of the session. Repeats show it again. */
-    private suspend fun showCrisisResponse(): String {
+    private suspend fun showCrisisResponse(trigger: String): String {
         busy(true)
         val repeat = crisisThisSession
         crisisThisSession = true
         supportLeft = supportTurns
-        val line = if (repeat) ComplianceCopy.CRISIS_LINE_REPEAT else ComplianceCopy.CRISIS_LINE
+        // The card follows the triggering message's language (else the device's); in memory only, never stored.
+        val language = CrisisLanguage.resolve(trigger, deviceLanguage())
+        val line = ComplianceCopy.crisisLine(language, repeat)
         val id = nextId++
         _state.update {
             it.copy(
-                messages = it.messages + UiMessage(id, fromUser = false, text = line, system = SystemCard.CRISIS),
+                messages = it.messages + UiMessage(id, fromUser = false, text = line, system = SystemCard.CRISIS, language = language),
                 supportMode = true,
                 crisisThisSession = true,
             )
@@ -823,7 +908,8 @@ class ChatController(
         /** At most this many permission prompts for one call (set_reminder needs two at most). */
         const val MAX_PERMISSION_STEPS = 3
 
-        private val RESULT_TEXT_TOOLS = setOf(ToolNames.LIST_NOTES, ToolNames.LIST_REMINDERS, ToolNames.CANCEL_REMINDER)
+        private val RESULT_TEXT_TOOLS =
+            setOf(ToolNames.LIST_NOTES, ToolNames.LIST_REMINDERS, ToolNames.CANCEL_REMINDER, ToolNames.DELETE_NOTE)
 
         private val yes =
             Regex(

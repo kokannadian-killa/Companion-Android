@@ -166,22 +166,18 @@ class IntentToolsTest {
             assertEquals(listOf("com.spotify.music"), catalog.launched)
         }
 
-    @Test fun missingAppOpensPlayStoreSearchNotInstall() =
+    @Test fun missingAppOffersGetAppAndOpensNothing() =
         runBlocking {
             val r = OpenAppTool(FakeCatalog(), launcher, Dispatchers.Unconfined).invoke("""{"app_name":"Duolingo"}""")
             assertFalse(r.ok)
             assertEquals("not_installed", error(r))
-            assertEquals("market://search?q=Duolingo&c=apps", launcher.launched.single().data)
-        }
+            assertTrue("nothing opens before the get_app card is allowed", launcher.launched.isEmpty())
+            val offer = r.data!!.json().getJSONObject("get_app")
+            assertEquals("Duolingo", offer.getString("app_name"))
+            assertFalse("unknown app: Play search, no package", offer.has("package"))
+            assertEquals("open_app", offer.getString("for_tool"))
+            assertEquals("""{"app_name":"Duolingo"}""", offer.getString("for_args"))
 
-    @Test fun missingAppWithoutPlayStoreFallsBackToWebThenNotFound() =
-        runBlocking {
-            val web = FakeLauncher { if (it.data!!.startsWith("market:")) LaunchOutcome.NO_HANDLER else LaunchOutcome.LAUNCHED }
-            OpenAppTool(FakeCatalog(), web, Dispatchers.Unconfined).invoke("""{"app_name":"Duo lingo"}""")
-            assertEquals("https://play.google.com/store/search?q=Duo+lingo&c=apps", web.launched.single().data)
-
-            val none = OpenAppTool(FakeCatalog(), FakeLauncher { LaunchOutcome.NO_HANDLER }, Dispatchers.Unconfined)
-            assertEquals("not_found", error(none.invoke("""{"app_name":"Duolingo"}""")))
-            assertEquals("invalid_args", error(none.invoke("""{}""")))
+            assertEquals("invalid_args", error(OpenAppTool(FakeCatalog(), launcher, Dispatchers.Unconfined).invoke("""{}""")))
         }
 }
