@@ -85,7 +85,6 @@ class ResumeCoordinator(
         }
     }
 
-    /** The hint bubble timed out, a card came up, or the overlay went away: stop asking there (the entry stays). */
     /**
      * Robolectric only: forget an in-flight check. The process-wide ChatSession outlives each test's main looper, and
      * a check suspended on the IO hop when a test ends is never resumed, which would leave [checking] stuck.
@@ -97,6 +96,7 @@ class ResumeCoordinator(
         _hint.value = null
     }
 
+    /** The hint bubble timed out, a card came up, or the overlay went away: stop asking there (the entry stays). */
     fun dismissHint() {
         _hint.value = null
     }

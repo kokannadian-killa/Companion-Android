@@ -70,18 +70,27 @@ class ResumeOverlayTest {
         OverlayHooks.reportVisible(false)
     }
 
+    /**
+     * Deny anything left and let the controller finish its turn (its reaction delay runs on the main looper's clock):
+     * a turn cut off by the end of a test would leave the process-wide ChatSession busy for the next one.
+     */
     private fun clearCards() {
         session.tools.pendingRequests.value
             .forEach { session.tools.deny(it.id) }
         if (session.controller.state.value.pending != null) session.confirm(false)
+        settle { !session.controller.state.value.busy && session.controller.state.value.pending == null }
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(3))
         settle()
     }
 
-    /** Main looper + the IO hops in ChatSession.resume: until [until] (max 5 s), or a short settle without one. */
+    /**
+     * Main looper (advancing its clock: the controller's turn has a short reaction delay) + the IO hops in
+     * ChatSession.resume: until [until] (max 5 s wall), or a short settle without one.
+     */
     private fun settle(until: (() -> Boolean)? = null) {
         val end = System.currentTimeMillis() + if (until == null) 300 else 5_000
         while (System.currentTimeMillis() < end) {
-            shadowOf(Looper.getMainLooper()).idle()
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(20))
             if (until?.invoke() == true) return
             Thread.sleep(10)
         }
@@ -233,6 +242,7 @@ class ResumeOverlayTest {
         chatInFront()
         session.offerPendingResume()
         waitFor("first card") { session.tools.pendingRequests.value.size == 1 }
+        waitFor("its entry cleared") { pending.get() == null }
         remember(savedAt = System.currentTimeMillis() + 1) // another one waiting
         session.offerPendingResume()
         settle()
