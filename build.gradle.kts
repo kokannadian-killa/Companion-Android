@@ -4,6 +4,58 @@ plugins {
     alias(libs.plugins.kotlin.android) apply false
     alias(libs.plugins.kotlin.jvm) apply false
     alias(libs.plugins.kotlin.compose) apply false
+    alias(libs.plugins.spotless)
+}
+
+// ---- Android Lint: one shared policy for every Android module (app + libraries) ----
+// Each module keeps its own <module>/lint-baseline.xml. The baseline may only SHRINK (see docs/CONTRIBUTING.md).
+// Promoted to error: the checks the reminder/alarm/calendar/open_app work is most likely to trip.
+val companionLintErrors = listOf(
+    "MissingPermission",
+    "ScheduleExactAlarm",
+    "ExactAlarm",
+    "NotificationPermission",
+    "UnspecifiedRegisterReceiverFlag",
+    "ExportedReceiver",
+    "ExportedService",
+    "UnsafeImplicitIntentLaunch",
+    "QueryAllPackagesPermission",
+    "InlinedApi",
+    "NewApi",
+)
+
+fun com.android.build.api.dsl.Lint.companionDefaults(project: Project) {
+    abortOnError = true
+    warningsAsErrors = false
+    checkReleaseBuilds = true
+    baseline = project.file("lint-baseline.xml")
+    error += companionLintErrors
+    // "Newer version available" checks query the network, so results change from day to day and churn the baseline.
+    // Dependency bumps are the lead's call and get their own PRs.
+    disable += listOf("GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable")
+}
+
+subprojects {
+    plugins.withId("com.android.application") {
+        extensions.configure<com.android.build.api.dsl.ApplicationExtension> { lint { companionDefaults(project) } }
+    }
+    plugins.withId("com.android.library") {
+        extensions.configure<com.android.build.api.dsl.LibraryExtension> { lint { companionDefaults(project) } }
+    }
+}
+
+// ---- Kotlin style: Spotless + ktlint (rules tuned in .editorconfig) ----
+spotless {
+    kotlin {
+        target("**/*.kt")
+        targetExclude("**/build/**", ".verify-build/**", "**/.gradle/**", "build-*/**")
+        ktlint(libs.versions.ktlint.get())
+    }
+    kotlinGradle {
+        target("**/*.gradle.kts")
+        targetExclude("**/build/**", ".verify-build/**", "**/.gradle/**", "build-*/**")
+        ktlint(libs.versions.ktlint.get())
+    }
 }
 
 // Optional: put all build output outside the source tree (shared box etiquette).
