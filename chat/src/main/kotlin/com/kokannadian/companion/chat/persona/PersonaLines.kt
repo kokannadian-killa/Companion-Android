@@ -115,7 +115,7 @@ class PersonaLines(
             }
             ToolNames.ADD_CALENDAR_EVENT ->
                 buildString {
-                    append("Want me to add \"").append(str(a["title"]) ?: "this event").append("\" to your calendar, ")
+                    append("Want me to open your calendar with \"").append(str(a["title"]) ?: "this event").append("\" filled in, ")
                     append(when2(str(a["start"])))
                     str(a["end"])?.let { append(" until ").append(clockOf(it)) }
                     str(a["location"])?.let { append(" at ").append(it) }
@@ -187,7 +187,7 @@ class PersonaLines(
                 ToolNames.SET_REMINDER -> "set that reminder"
                 ToolNames.SET_ALARM -> "set that alarm"
                 ToolNames.START_TIMER -> "start that timer"
-                ToolNames.ADD_CALENDAR_EVENT -> "add that to your calendar"
+                ToolNames.ADD_CALENDAR_EVENT -> "open your calendar with that event filled in"
                 ToolNames.CREATE_NOTE -> "save that note"
                 ToolNames.OPEN_APP -> "open that app"
                 ToolNames.GET_APP -> "open the Play Store"
