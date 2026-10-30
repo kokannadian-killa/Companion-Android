@@ -124,14 +124,12 @@ class PushToTalkService : Service() {
             )
 
         private fun ensureChannel(context: Context): String {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                val manager = context.getSystemService(NotificationManager::class.java)
-                if (manager?.getNotificationChannel(CHANNEL_ID) == null) {
-                    val channel = NotificationChannel(CHANNEL_ID, CHANNEL_NAME, NotificationManager.IMPORTANCE_LOW)
-                    channel.description = "Shown only while Maya listens after you long-press her."
-                    channel.setShowBadge(false)
-                    manager?.createNotificationChannel(channel)
-                }
+            val manager = context.getSystemService(NotificationManager::class.java) // minSdk 26: channels always exist
+            if (manager?.getNotificationChannel(CHANNEL_ID) == null) {
+                val channel = NotificationChannel(CHANNEL_ID, CHANNEL_NAME, NotificationManager.IMPORTANCE_LOW)
+                channel.description = "Shown only while Maya listens after you long-press her."
+                channel.setShowBadge(false)
+                manager?.createNotificationChannel(channel)
             }
             return CHANNEL_ID
         }
