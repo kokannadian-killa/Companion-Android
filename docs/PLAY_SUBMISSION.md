@@ -313,7 +313,7 @@ The full draft answers and reasoning are in [LISTING.md §2](LISTING.md). In sho
     - Answer any Permissions Declaration Form that appears ([PC/9214102](https://support.google.com/googleplay/android-developer/answer/9214102?hl=en)).
     - Watch out: a tester opted into internal testing *"is no longer eligible to receive an open or closed test"* until they opt out ([PC/9845334](https://support.google.com/googleplay/android-developer/answer/9845334?hl=en)). Keep the 12 closed testers out of internal testing, or have them opt out first.
 23. **Create the in-app product** `full_unlock` at US$9.99 once a billing-enabled AAB has been uploaded **[KO] [DECISION]** for price and trial ([STORE.md](STORE.md), decisions 7–8) **[UNVERIFIED Console order]**.
-24. **Closed test:**
+24. **Closed test:** plan, tester instructions, 14-day schedule and production-access answers in [CLOSED-TEST-PLAN.md](CLOSED-TEST-PLAN.md).
     - Upload the **billing build** (`bundlePlayRelease -PplayBilling=true -PunlockProductId=<real ID>`, never `forceUnlocked`) and add every tester as a **licence tester** too (Lead's rule, §6) **[KO]**.
     - Add 12+ testers by email list or Google Group, plus a feedback email or URL ([PC/9845334](https://support.google.com/googleplay/android-developer/answer/9845334?hl=en)).
     - *"You can start a closed test after completing your app setup."*
