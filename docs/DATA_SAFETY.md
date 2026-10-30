@@ -91,3 +91,16 @@ Form A is straightforward. The app transmits nothing: no network call is reachab
 4. **System STT fallback audio:** not declared, because it's sent by a system service rather than our app or its SDKs.
 5. **IP and User-Agent at the download host:** not declared (§5).
 6. `RECORD_AUDIO` and `INTERNET` are declared but unused in the current build. That's fine for Data safety ("permission but does not actually collect"), but Play's permissions policy expects permissions to be used. Wire push-to-talk or drop the permission before production.
+
+## Appendix: sensitive permissions in the merged manifest (checked by `scripts/check-permissions.sh`)
+
+`scripts/verify.sh` fails if a dangerous, special-access or disclosure permission in the final app manifest isn't named
+in this file. This table is the **inventory only**: it makes no Data safety claim. Store owns the reasoning in §2–§7.
+When a module adds a permission, add a row here and update the sections above. Don't add a row just to make the gate pass.
+
+| Permission | Class | Declared by | Data safety handling |
+|---|---|---|---|
+| `INTERNET` | disclosure | `:voice` / `:app` (model download) | Covered in §5 and §7 item 6 |
+| `RECORD_AUDIO` | dangerous | `:voice` (push-to-talk) | Covered in §3 (Audio) and §7 items 4 and 6 |
+| `POST_NOTIFICATIONS` | dangerous (API 33+) | `:actions` (`set_reminder`, PR #21) | TODO(Store): reminder notifications are posted locally; confirm nothing is collected and add to §3 |
+| `SCHEDULE_EXACT_ALARM` | special access (API 31+) | `:actions` (`set_reminder`, PR #21) | TODO(Store): on-device alarm scheduling only; confirm nothing is collected; Play exact-alarm policy note in STORE.md |
