@@ -16,7 +16,7 @@ import java.io.File
  * install or all-packages visibility (docs/STORE.md 1.4), and no module manifest may add them.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [26, 34])
 class NoInstallPermissionsTest {
     private val app: Application = ApplicationProvider.getApplicationContext()
     private val forbidden = listOf("android.permission.REQUEST_INSTALL_PACKAGES", "android.permission.QUERY_ALL_PACKAGES")

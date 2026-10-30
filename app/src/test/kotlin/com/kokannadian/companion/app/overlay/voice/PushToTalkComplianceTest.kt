@@ -52,7 +52,7 @@ import java.util.Locale
  * card with tap-to-call / tap-to-text (R10/R11, never spoken) and the R1 AI label.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [26, 34])
 class PushToTalkComplianceTest {
     private val app = ApplicationProvider.getApplicationContext<android.app.Application>()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)

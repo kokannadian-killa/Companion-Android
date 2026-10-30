@@ -41,7 +41,7 @@ import java.time.Duration
  * "Spotify"; a made-up package stands for one that isn't installed.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [26, 34])
 class ResumeOverlayTest {
     private val app: Application = ApplicationProvider.getApplicationContext()
     private val session get() = ChatSession.get(app)
@@ -51,6 +51,8 @@ class ResumeOverlayTest {
 
     /** The request that sent the user to the store (e.g. "start a 5 minute timer in Spotify's clock"); binds without a real app. */
     private val timerArgs = """{"seconds":300}"""
+
+    @Before fun allowReceivers() = allowNotExportedReceivers(app) // API < 33: see ApiLevelCompat.kt
 
     @Before fun setUp() {
         // The resume's file hops stay on the main looper, so [settle] drives everything with virtual time (no IO
