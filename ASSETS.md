@@ -9,3 +9,10 @@ Where every art, audio and branding asset in this repo came from, and its rights
 | Launcher icon | `app/src/main/res/drawable-nodpi/ic_launcher_face_*.png`, `design/ic_launcher_play_512.png` | Face crop of the avatar base art. | Same as avatar art. |
 
 No Lillith-Desktop-Avatar assets are used (they're CC BY-NC 4.0 and a project decision excludes them).
+
+## Play Store screenshots (design/store/, placeholder)
+
+| Asset | Source | Rights |
+|---|---|---|
+| design/store/01-chat.png … 05-dark.png (1080x1920) | Composed by design/scripts/make_store_screens.py from our own avatar sprite strips (avatar_talk, avatar_celebrate, avatar_wave, avatar_think) and the app theme colors; mock UI, placeholder copy, no app name | Ours; inherits the avatar base image's GenerateImage terms (commercial use still to be confirmed by Ko). Font: Poppins, SIL Open Font License 1.1 |
+| design/previews/store-screens-contact.jpg | Contact sheet of the five frames for review | Same as above |

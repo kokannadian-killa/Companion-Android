@@ -32,6 +32,9 @@ import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.kokannadian.companion.BuildConfig
 import com.kokannadian.companion.actions.ActionTools
+import com.kokannadian.companion.app.onboarding.OnboardingPrefs
+import com.kokannadian.companion.app.onboarding.OnboardingScreen
+import com.kokannadian.companion.app.onboarding.StubPermissionRequester
 import com.kokannadian.companion.app.ui.theme.BubbleSender
 import com.kokannadian.companion.app.ui.theme.ChatBubble
 import com.kokannadian.companion.app.ui.theme.CompanionTheme
@@ -47,10 +50,22 @@ class MainActivity : ComponentActivity() {
         installSplashScreen() // shows the face-icon splash, then switches to Theme.Companion
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val onboarding = OnboardingPrefs(this)
         val engine = SimpleChatEngine(EchoLlmBackend(), ToolRegistry(ActionTools.all(this)))
         setContent {
             CompanionTheme {
-                Surface(Modifier.fillMaxSize()) { ChatScreen(engine) }
+                Surface(Modifier.fillMaxSize()) {
+                    var onboarded by remember { mutableStateOf(onboarding.done) }
+                    if (onboarded) {
+                        ChatScreen(engine)
+                    } else {
+                        // TODO(:actions): swap the stub for the real PermissionRequester.
+                        OnboardingScreen(StubPermissionRequester()) {
+                            onboarding.done = true
+                            onboarded = true
+                        }
+                    }
+                }
             }
         }
     }

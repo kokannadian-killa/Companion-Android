@@ -1,0 +1,248 @@
+package com.kokannadian.companion.chat.intent
+
+import com.kokannadian.companion.chat.json.MiniJson
+import com.kokannadian.companion.core.tools.ToolNames
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+
+/** Result of deterministic intent parsing. */
+sealed interface Intent {
+    /** A complete tool call: [argsJson] matches the tool's schema in docs/TOOLS.md exactly. */
+    data class Tool(val toolName: String, val argsJson: String, val args: Map<String, Any?>) : Intent
+
+    /** Clearly a tool request, but a required detail is missing; ask the user. */
+    data class NeedsDetail(val toolName: String, val missing: String) : Intent
+
+    /** Not a recognised command: hand the text to the LLM path. */
+    object Unrecognised : Intent
+}
+
+/**
+ * Deterministic keyword intent parser for typed commands. Runs before the LLM so the common
+ * actions work instantly, offline, and identically on every phone (and in JVM tests).
+ *
+ * Design: normalise -> strip polite prefixes ("hey", "please", "can you", "could you") ->
+ * try each tool's anchored patterns in a fixed order (timer, alarm, reminder, calendar, note,
+ * open app) -> extract times with [TimeExpressions] against an injected clock. Patterns are
+ * anchored at the start of the (stripped) request so narrative text ("I set an alarm yesterday
+ * and slept through it") is NOT treated as a command; anything unmatched falls through.
+ */
+class IntentParser(private val now: () -> LocalDateTime = { LocalDateTime.now() }) {
+
+    fun parse(input: String): Intent {
+        val text = normalise(input)
+        if (text.isEmpty() || text.endsWith("?") && isQuestionAbout(text)) return Intent.Unrecognised
+        val req = stripPolite(text.trimEnd('?', '!', '.', ' '))
+        return timer(req) ?: alarm(req) ?: reminder(req) ?: calendar(req) ?: note(req) ?: openApp(req) ?: Intent.Unrecognised
+    }
+
+    // ---- normalisation -----------------------------------------------------------------------
+
+    private fun normalise(s: String) = s.trim()
+        .replace('\u2019', '\'').replace('\u2018', '\'').replace('\u201C', '"').replace('\u201D', '"')
+        .replace(Regex("\\s+"), " ")
+
+    private val politeRe = Regex(
+        "^(?:(?:hey|hi|ok|okay|so|um|oh|yo)\\b[,!]?\\s*)?(?:(?:companion|babe|hun)\\b[,!]?\\s*)?" +
+            "(?:(?:please|pls|plz|kindly)\\s+)?(?:(?:can|could|would|will)\\s+you\\s+(?:please\\s+)?)?" +
+            "(?:(?:please|pls|plz)\\s+)?(?:(?:i\\s+need\\s+you\\s+to|i\\s+want\\s+you\\s+to|go\\s+ahead\\s+and)\\s+)?",
+        RegexOption.IGNORE_CASE,
+    )
+
+    private fun stripPolite(s: String) = s.replaceFirst(politeRe, "").replace(Regex("[,\\s]+(?:please|pls|thanks|thank you|thx)$", RegexOption.IGNORE_CASE), "").trim()
+
+    /** "do you remember what time my alarm is?" etc: questions about the tool, not commands. */
+    private fun isQuestionAbout(t: String) =
+        Regex("^(?:what|when|why|how|who|where|did|do|does|is|are|have|has|was|were)\\b", RegexOption.IGNORE_CASE).containsMatchIn(stripPolite(t))
+
+    private fun cleanup(s: String) = s.trim().trim(',', ';', ':', '-', '.', ' ')
+        .replace(Regex("\\s+"), " ")
+        .replace(Regex("^(?:that|to|about|for)\\s+", RegexOption.IGNORE_CASE), "")
+        .replace(Regex("\\s+(?:at|on|for|by|in)$", RegexOption.IGNORE_CASE), "")
+        .trim()
+
+    private val iso = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")
+    private fun isoOf(dt: LocalDateTime) =
+        if (dt.second != 0) dt.format(DateTimeFormatter.ISO_LOCAL_DATE_TIME) else dt.format(iso)
+
+    private fun tool(name: String, vararg args: Pair<String, Any?>): Intent.Tool {
+        val map = linkedMapOf(*args.filter { it.second != null }.toTypedArray())
+        return Intent.Tool(name, MiniJson.write(map), map)
+    }
+
+    // ---- start_timer -------------------------------------------------------------------------
+
+    private val timerRes = listOf(
+        // "timer 10 minutes", "set a timer for 5 min", "start a timer for an hour and a half called pasta"
+        Regex("^(?:set|start|put on|make|create)?\\s*(?:a|an|the|me a)?\\s*timer\\s*(?:for|of|on)?\\s*(.+?)(?:\\s+(?:called|named|labell?ed|for the|for my)\\s+(.+))?$", RegexOption.IGNORE_CASE),
+        // "10 minute timer", "start a 90 second timer for the eggs"
+        Regex("^(?:set|start|put on|make|create)?\\s*(?:a|an|me a)?\\s*(.+?)\\s+timer(?:\\s+(?:for|called|named)\\s+(?:the\\s+|my\\s+)?(.+))?$", RegexOption.IGNORE_CASE),
+        // "count down 3 minutes", "countdown from 5 minutes"
+        Regex("^count\\s*down\\s+(?:from\\s+)?(.+)$", RegexOption.IGNORE_CASE),
+    )
+
+    private fun timer(req: String): Intent? {
+        // bare "timer" / "set a timer"
+        if (Regex("^(?:set|start)?\\s*(?:a|an|the|me a)?\\s*timer$", RegexOption.IGNORE_CASE).matches(req))
+            return Intent.NeedsDetail(ToolNames.START_TIMER, "duration")
+        val imperative = Regex("^(?:set|start|put on|make|create|timer)\\b", RegexOption.IGNORE_CASE).containsMatchIn(req)
+        for (re in timerRes) {
+            val m = re.matchEntire(req) ?: continue
+            val dur = m.groupValues[1].trim()
+            if (dur.isEmpty()) return Intent.NeedsDetail(ToolNames.START_TIMER, "duration")
+            val secs = TimeExpressions.parseDurationSeconds(dur.replace(Regex("^(?:for|of)\\s+"), "")) ?: return if (re === timerRes[0] && imperative) Intent.NeedsDetail(ToolNames.START_TIMER, "duration") else null
+            val label = m.groupValues.getOrNull(2)?.let(::cleanup)?.takeIf { it.isNotEmpty() }
+            return tool(ToolNames.START_TIMER, "seconds" to secs, "label" to label)
+        }
+        return null
+    }
+
+    // ---- set_alarm ---------------------------------------------------------------------------
+
+    private val alarmRe = Regex(
+        "^(?:(?:set|make|create|add)\\s+(?:an?\\s+|my\\s+|the\\s+)?alarm|alarm|wake\\s+me(?:\\s+up)?|get\\s+me\\s+up)" +
+            "\\s*(?:for|at|@|to)?\\s*(.*?)(?:\\s+(?:called|named|labell?ed|saying)\\s+(.+))?$",
+        RegexOption.IGNORE_CASE,
+    )
+
+    private val leadingClockRe = Regex(
+        "^(?:at\\s+)?(\\d{1,2}(?::\\d{2})?\\s*(?:a\\.?m\\.?|p\\.?m\\.?)?|noon|midnight)(?![\\w:])(.*)$",
+        RegexOption.IGNORE_CASE,
+    )
+
+    private fun alarm(req: String): Intent? {
+        val m = alarmRe.matchEntire(req) ?: return null
+        val explicit = !req.lowercase().startsWith("alarm")
+        val whenText = m.groupValues[1].trim()
+        if (whenText.isEmpty()) return if (explicit) Intent.NeedsDetail(ToolNames.SET_ALARM, "time") else null
+        // Alarms are a time of day. A bare "7" means 07:00 and "17:30" means 17:30 (no am/pm guessing).
+        val lead = leadingClockRe.matchEntire(whenText)
+        val (time, rest) = if (lead != null) {
+            (TimeExpressions.parseClock(lead.groupValues[1], null) ?: return Intent.NeedsDetail(ToolNames.SET_ALARM, "time")) to lead.groupValues[2]
+        } else {
+            val found = TimeExpressions.find(whenText, now())
+                ?: return if (explicit) Intent.NeedsDetail(ToolNames.SET_ALARM, "time") else null
+            found.dateTime.toLocalTime() to found.remainder
+        }
+        val label = (m.groupValues[2].takeIf { it.isNotBlank() } ?: rest).let(::cleanup).takeIf { it.isNotEmpty() }
+        return tool(ToolNames.SET_ALARM, "hour" to time.hour, "minute" to time.minute, "label" to label)
+    }
+
+    // ---- set_reminder ------------------------------------------------------------------------
+
+    private val reminderRe = Regex(
+        "^(?:remind\\s+me|set\\s+(?:a|an)?\\s*reminder|add\\s+(?:a\\s+)?reminder|create\\s+(?:a\\s+)?reminder|reminder|don't\\s+let\\s+me\\s+forget|make\\s+sure\\s+i\\s+(?:remember|don't\\s+forget))\\b\\s*(.*)$",
+        RegexOption.IGNORE_CASE,
+    )
+
+    private fun reminder(req: String): Intent? {
+        val m = reminderRe.matchEntire(req) ?: return null
+        var body = m.groupValues[1].trim()
+        // "remind me what we talked about" / "remind me who..." -> conversation, not a tool.
+        if (Regex("^(?:what|who|why|how|where|which|of\\s+(?:the|that|when))\\b", RegexOption.IGNORE_CASE).containsMatchIn(body)) return null
+        body = body.replace(Regex("^(?:to|for|about|that|:)\\s*", RegexOption.IGNORE_CASE), "")
+        val found = TimeExpressions.find(body, now())
+        val text = cleanup(found?.remainder ?: body).replace(Regex("^(?:to|that|about)\\s+", RegexOption.IGNORE_CASE), "")
+        if (text.isEmpty()) return Intent.NeedsDetail(ToolNames.SET_REMINDER, "text")
+        if (found == null) return Intent.NeedsDetail(ToolNames.SET_REMINDER, "time")
+        return tool(ToolNames.SET_REMINDER, "text" to text, "at" to isoOf(found.dateTime))
+    }
+
+    // ---- add_calendar_event ------------------------------------------------------------------
+
+    private val calendarRes = listOf(
+        // "add dentist to my calendar tomorrow at 3pm", "put lunch with Ana on my calendar at 12:30"
+        Regex("^(?:add|put|pop|stick)\\s+(.+?)\\s+(?:to|on|in|into)\\s+(?:my|the)\\s+(?:calendar|schedule|diary|agenda)\\b\\s*(.*)$", RegexOption.IGNORE_CASE),
+        // "add an event: dentist friday at 3", "schedule a meeting with Sam on friday at 10"
+        Regex("^(?:add|create|make|new|schedule|set\\s+up)\\s+(?:a|an)?\\s*(?:calendar\\s+)?(event|appointment|meeting|call)\\s*(?:called|named|for|:)?\\s*(.+)$", RegexOption.IGNORE_CASE),
+        // "schedule a meeting with Sam on friday at 10", "book dinner with Mia tomorrow at 7pm"
+        Regex("^(?:schedule|book|calendar)\\s+(.+)$", RegexOption.IGNORE_CASE),
+    )
+
+    private fun calendar(req: String): Intent? {
+        for ((i, re) in calendarRes.withIndex()) {
+            val m = re.matchEntire(req) ?: continue
+            val joined = when (i) {
+                0 -> m.groupValues[1] + " " + m.groupValues[2]
+                // "meeting with Sam ..." keeps the noun; "event: dentist ..." drops it
+                1 -> if (m.groupValues[2].startsWith("with ", ignoreCase = true)) m.groupValues[1].replaceFirstChar { it.uppercase() } + " " + m.groupValues[2] else m.groupValues[2]
+                else -> m.groupValues[1]
+            }
+            val n = now()
+            // Optional "for 2 hours" / "for an hour" duration -> end
+            var rest = joined
+            var durSecs: Long? = null
+            Regex("\\bfor\\s+((?:\\d+|an?|one|two|three|half an?)\\s*(?:hours?|hrs?|minutes?|mins?)(?:\\s+and\\s+a\\s+half)?)\\b", RegexOption.IGNORE_CASE).find(rest)?.let { d ->
+                durSecs = TimeExpressions.parseDurationSeconds(d.groupValues[1])
+                rest = rest.removeRange(d.range)
+            }
+            // Optional location: "at the cafe" / "in room 4" when it doesn't look like a time
+            var location: String? = null
+            Regex("\\b(?:at|in)\\s+((?:the\\s+)?[A-Za-z][\\w' ]*?)(?=\\s+(?:on|at|tomorrow|today|tonight|next|this|monday|tuesday|wednesday|thursday|friday|saturday|sunday|from|for)\\b|$)", RegexOption.IGNORE_CASE)
+                .findAll(rest).firstOrNull { loc ->
+                    val v = loc.groupValues[1].trim()
+                    !Regex("^(?:noon|midnight|the\\s+(?:morning|afternoon|evening)|an?\\s|\\d)", RegexOption.IGNORE_CASE).containsMatchIn(v) &&
+                        !Regex("^(?:half|one|two|three|four|five|six|seven|eight|nine|ten|twenty|thirty)\\b", RegexOption.IGNORE_CASE).containsMatchIn(v)
+                }?.let { loc -> location = loc.groupValues[1].trim(); rest = rest.removeRange(loc.range) }
+            val found = TimeExpressions.find(rest, n)
+            val title = cleanup(found?.remainder ?: rest)
+                .replace(Regex("^(?:a|an)\\s+(?=\\w+\\s+with\\b)", RegexOption.IGNORE_CASE), "")
+            if (title.isEmpty()) return Intent.NeedsDetail(ToolNames.ADD_CALENDAR_EVENT, "title")
+            if (found == null) return if (i == 2) null else Intent.NeedsDetail(ToolNames.ADD_CALENDAR_EVENT, "start")
+            val end = durSecs?.let { found.dateTime.plusSeconds(it) }
+            return tool(ToolNames.ADD_CALENDAR_EVENT, "title" to title, "start" to isoOf(found.dateTime),
+                "end" to end?.let(::isoOf), "location" to location)
+        }
+        return null
+    }
+
+    // ---- create_note -------------------------------------------------------------------------
+
+    private val noteRes = listOf(
+        // "note titled shopping: eggs, milk", "make a note called ideas: ..."
+        Regex("^(?:take|make|create|write|add|save|jot)?\\s*(?:a|an|me a)?\\s*note\\s+(?:titled|called|named)\\s+(.+?)\\s*[:\\-]\\s*(.+)$", RegexOption.IGNORE_CASE),
+        // "take a note: buy milk", "note to self: ...", "make a note that the wifi password is on the router"
+        Regex("^(?:(?:take|make|create|write|add|save|jot)\\s+(?:down\\s+)?(?:a|an|me a)?\\s*(?:quick\\s+)?note|note\\s+to\\s+self|note\\s+down|note(?=\\s*(?:that\\b|:|-)))\\b\\s*(?:that|to\\s+self|saying|:|-)?\\s*(.+)$", RegexOption.IGNORE_CASE),
+        // "write down that ...", "jot down ..."
+        Regex("^(?:write|jot|put)\\s+(?:this\\s+)?down\\s*(?:that|:)?\\s*(.+)$", RegexOption.IGNORE_CASE),
+    )
+
+    private fun note(req: String): Intent? {
+        noteRes[0].matchEntire(req)?.let { m ->
+            return tool(ToolNames.CREATE_NOTE, "title" to cleanup(m.groupValues[1]).takeIf { it.isNotEmpty() }, "body" to m.groupValues[2].trim())
+        }
+        for (re in noteRes.drop(1)) {
+            val m = re.matchEntire(req) ?: continue
+            val body = m.groupValues[1].trim().replace(Regex("^(?:to\\s+self\\s*:?|that|:)\\s*", RegexOption.IGNORE_CASE), "").trim()
+            if (body.isEmpty()) return Intent.NeedsDetail(ToolNames.CREATE_NOTE, "body")
+            return tool(ToolNames.CREATE_NOTE, "body" to body)
+        }
+        if (Regex("^(?:take|make|create)\\s+(?:a|an)\\s+note$", RegexOption.IGNORE_CASE).matches(req))
+            return Intent.NeedsDetail(ToolNames.CREATE_NOTE, "body")
+        return null
+    }
+
+    // ---- open_app ----------------------------------------------------------------------------
+
+    private val openRe = Regex("^(?:open|launch|start|run|fire\\s+up|pull\\s+up|bring\\s+up)\\s+(?:up\\s+)?(?:the\\s+|my\\s+)?(?:app\\s+)?(.+?)(?:\\s+app)?(?:\\s+for\\s+me)?$", RegexOption.IGNORE_CASE)
+
+    /** Words after "open" that mean something other than an app ("open up to me", "open the door"). */
+    private val notApps = setOf(
+        "up", "to", "about", "your heart", "me", "my heart", "the door", "door", "the window", "window", "a window",
+        "a conversation", "conversation", "it", "this", "that", "them", "him", "her", "a bottle", "a can", "a jar",
+        "the box", "a box", "your mind", "my mind", "your eyes", "my eyes", "a tab", "an account", "a bank account",
+        "a business", "a shop", "a store", "a restaurant", "a new chapter", "a timer", "an alarm", "a reminder",
+        "a note", "over", "again", "with", "fresh", "a fight", "a discussion",
+    )
+
+    private fun openApp(req: String): Intent? {
+        val m = openRe.matchEntire(req) ?: return null
+        val name = m.groupValues[1].trim().trimEnd('.', '!')
+        val lower = name.lowercase()
+        if (lower in notApps || lower.startsWith("up ") || lower.startsWith("to ") || lower.startsWith("about ")) return null
+        if (lower.startsWith("a ") || lower.startsWith("an ")) return null // apps aren't "a bath" / "an account"
+        if (name.split(' ').size > 3) return null // "open the email from my boss about friday" is not an app name
+        if (req.lowercase().startsWith("start") && Regex("^(?:a|an|the|my|to|over|again|with)\\b").containsMatchIn(lower)) return null
+        return tool(ToolNames.OPEN_APP, "app_name" to name)
+    }
+}
