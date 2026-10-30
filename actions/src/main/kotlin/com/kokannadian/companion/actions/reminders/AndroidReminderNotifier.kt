@@ -32,7 +32,11 @@ class AndroidReminderNotifier(
     }
 
     override fun show(reminder: Reminder): Boolean {
-        if (!permissions.canPostNotifications() || !permissions.notificationsEnabled()) return false
+        // A blocked "Reminders" channel would swallow the notification silently; report it as not shown so the reminder
+        // is kept as missed (and retried on the next reschedule) instead of being deleted unseen.
+        if (!permissions.canPostNotifications() || !permissions.notificationsEnabled() || !permissions.reminderChannelEnabled()) {
+            return false
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val granted = ContextCompat.checkSelfPermission(app, Manifest.permission.POST_NOTIFICATIONS)
             if (granted != PackageManager.PERMISSION_GRANTED) return false
