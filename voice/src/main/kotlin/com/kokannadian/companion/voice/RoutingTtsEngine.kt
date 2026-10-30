@@ -37,7 +37,17 @@ class RoutingTtsEngine(
     /** Why the last Piper utterance fell back to the system voice (null after a Piper utterance starts). */
     val lastFallback: StateFlow<String?> = _lastFallback.asStateFlow()
 
-    override val maxInputLength: Int get() = system.maxInputLength
+    /**
+     * The chunk size [EventedSpeechSynthesizer] splits replies into: the system engine's limit
+     * (TextToSpeech.getMaxSpeechInputLength()), or, while Piper is speaking, at most [PIPER_MAX_CHUNK]. Piper
+     * synthesizes a whole chunk before it plays, so shorter, sentence-sized chunks start sooner. A Piper chunk
+     * that falls back to the system voice is always short enough for it too.
+     */
+    override val maxInputLength: Int
+        get() {
+            val piperEngine = currentPiper() ?: return system.maxInputLength
+            return minOf(system.maxInputLength, piperEngine.maxInputLength, PIPER_MAX_CHUNK)
+        }
 
     override fun applyEngineSettings(settings: VoiceSettings) {
         choice = settings.engine
@@ -93,6 +103,11 @@ class RoutingTtsEngine(
             engine.setSpeechRate(rate)
         }
         return engine
+    }
+
+    companion object {
+        /** Longest chunk sent to Piper (a few sentences): long enough for natural prosody, short enough to start fast. */
+        const val PIPER_MAX_CHUNK = 400
     }
 
     private inner class PiperListener : TtsEngine.Listener {

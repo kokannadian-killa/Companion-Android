@@ -92,6 +92,7 @@ class PushToTalkActivity : ComponentActivity() {
             val v = VoiceFactory.create(applicationContext, lifecycleScope).also { voice = it }
             v.bindSettings(applicationContext.voiceSettingsRepository().settings)
             v.bindVoiceHint(chat.active.map { it.profile.voiceHint }) // same companion voice style as chat
+            v.bindCompanion(chat.active.map { it.profile.id }) // switching companions stops speech
             session =
                 PushToTalkSession(
                     voice = v,

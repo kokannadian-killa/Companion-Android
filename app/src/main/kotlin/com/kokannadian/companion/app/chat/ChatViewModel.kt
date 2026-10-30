@@ -66,6 +66,7 @@ class ChatViewModel(
             val controller = VoiceFactory.create(app, viewModelScope)
             controller.bindSettings(app.voiceSettingsRepository().settings) // speak replies, rate, voice, online opt-in
             controller.bindVoiceHint(session.active.map { it.profile.voiceHint }) // companion's pitch/rate/voice style
+            controller.bindCompanion(session.active.map { it.profile.id }) // switching companions stops speech
             _voice.value = ChatVoice(controller, ChatVoiceBridge(controller, state, ::submitSpoken, viewModelScope))
         }
     }

@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 
 /**
@@ -62,8 +63,22 @@ class EventedSpeechSynthesizer(
         )
     }
 
+    /** speak() calls in progress: [isSpeaking] stays true between one chunk's Done and the next chunk's Started. */
+    private val activeSpeaks = AtomicInteger()
+
     override suspend fun speak(text: String) {
-        for (chunk in chunkForTts(text, engine.maxInputLength)) {
+        activeSpeaks.incrementAndGet()
+        try {
+            speakChunks(chunkForTts(text, engine.maxInputLength))
+        } finally {
+            activeSpeaks.decrementAndGet()
+            if (started.isEmpty()) _isSpeaking.value = false
+        }
+    }
+
+    /** One utterance per chunk, in order; each emits its own Started / Done (the avatar's TALKING follows them). */
+    private suspend fun speakChunks(chunks: List<String>) {
+        for (chunk in chunks) {
             val id = "u${nextId.incrementAndGet()}"
             val done = CompletableDeferred<UtteranceEvent.Done>()
             pending[id] = done
@@ -98,7 +113,7 @@ class EventedSpeechSynthesizer(
     private fun finish(event: UtteranceEvent.Done) {
         val done = pending.remove(event.utteranceId) ?: return
         if (started.remove(event.utteranceId)) _utteranceEvents.tryEmit(event)
-        if (started.isEmpty()) _isSpeaking.value = false
+        if (started.isEmpty() && activeSpeaks.get() == 0) _isSpeaking.value = false
         done.complete(event)
     }
 }
@@ -121,7 +136,7 @@ fun chunkForTts(
         }
         val window = rest.substring(0, max)
         val cut =
-            listOf(". ", "! ", "? ", "\n").maxOf { window.lastIndexOf(it) }.takeIf { it > 0 }?.plus(1)
+            listOf(". ", "! ", "? ", "… ", "\n").maxOf { window.lastIndexOf(it) }.takeIf { it > 0 }?.plus(1)
                 ?: window.lastIndexOf(' ').takeIf { it > 0 }
                 ?: max
         out += rest.substring(0, cut).trim()
