@@ -16,6 +16,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -69,7 +70,11 @@ class OverlayServiceTest {
 
     private fun overlayViews() = Shadow.extract<ShadowWindowManagerImpl>(app.getSystemService(WindowManager::class.java)).views
 
+    // Daytime: at 23:00-06:00 she'd rest in SLEEPY_OVERLAY (OverlayClockTest covers the night window).
+    @Before fun pinDaytime() = pinAvatarClock(10)
+
     @After fun tearDown() {
+        unpinAvatarClock()
         runCatching { controller?.destroy() }
         OverlayHooks.voice = null
         OverlayHooks.setMood(null)

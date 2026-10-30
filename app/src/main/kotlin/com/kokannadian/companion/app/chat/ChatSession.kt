@@ -11,6 +11,7 @@ import com.kokannadian.companion.actions.ActionTools
 import com.kokannadian.companion.app.licensing.Licensing
 import com.kokannadian.companion.app.licensing.SendGate
 import com.kokannadian.companion.app.onboarding.OnboardingPrefs
+import com.kokannadian.companion.app.overlay.AvatarClock
 import com.kokannadian.companion.app.overlay.ChatForeground
 import com.kokannadian.companion.app.safety.AiNoticeGate
 import com.kokannadian.companion.app.safety.SafetyGate
@@ -40,7 +41,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.time.LocalTime
 
 /**
  * The one process-wide chat session: a single [ChatController] (conversation, pending approval card,
@@ -115,7 +115,7 @@ class ChatSession private constructor(
             // ASKING while an approval is pending comes from the registry inside the controller. While the home-screen
             // overlay is showing her, sleepy is SLEEPY_OVERLAY (OverlayHooks.overlayVisible, reported by OverlayService).
             restingState = {
-                restingState(msSinceLastInput(), LocalTime.now().hour, overlayVisible = OverlayHooks.isOverlayVisible())
+                restingState(msSinceLastInput(), AvatarClock.hourOfDay(), overlayVisible = OverlayHooks.isOverlayVisible())
             },
             permissionRequester = permissions,
             clock = SystemClock::elapsedRealtime,

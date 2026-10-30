@@ -57,7 +57,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import java.time.LocalTime
 import com.kokannadian.companion.actions.R as ActionsR
 
 /**
@@ -100,6 +99,9 @@ class OverlayService :
     private var conditions = OverlayConditions()
     private var run = OverlayRunPolicy.runState(conditions)
     private var approvalPending = false
+
+    /** Hour of day for the night-time sleepy state; [AvatarClock] (real clock) unless a test sets it. */
+    @VisibleForTesting internal var hourOfDay: () -> Int = AvatarClock::hourOfDay
 
     /** get_app resume offered here (ResumeCoordinator.hint): ASKING + the tappable bubble; no card until tapped. */
     private var resumeHint: ResumeCoordinator.Hint? = null
@@ -341,7 +343,7 @@ class OverlayService :
                 resting =
                     restingState(
                         session.msSinceLastInput(),
-                        LocalTime.now().hour,
+                        hourOfDay(),
                         overlayVisible = true,
                         approvalPending = approvalPending || resumeHint != null, // ASKING: a card, or the resume offer
                     ),
