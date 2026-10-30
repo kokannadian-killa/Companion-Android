@@ -29,8 +29,12 @@ Source: https://huggingface.co/Qwen/Qwen2.5-3B-Instruct/blob/main/LICENSE
 
 ## Building the native engine
 
-The native llama.cpp bridge is **off by default** so `./gradlew assembleDebug test` works without an
-NDK/CMake. To build it (needs NDK + CMake 3.22+):
+The native llama.cpp bridge is **off by default for debug builds and tests** so `./gradlew assembleDebug test`
+(and `scripts/verify.sh`) works without an NDK/CMake. **Release builds turn it on by default** (Companion Lead,
+2026-10-30): any requested task whose name ends in `Release` (`assembleRelease`, `bundleRelease`,
+`:app:bundlePlayRelease`, …) builds it, and `-Pcompanion.chat.native=false` on a release task fails the build. Name
+the release task in full: abbreviations (`aR`) and umbrella tasks (`assemble`, `build`) aren't detected.
+`scripts/check-native-release-default.sh` checks this with Gradle dry runs. To build it for debug (needs NDK + CMake 3.22+):
 
 ```
 ./gradlew :chat:assembleDebug -Pcompanion.chat.native=true [-Pcompanion.chat.abis=arm64-v8a,x86_64]
@@ -38,7 +42,9 @@ NDK/CMake. To build it (needs NDK + CMake 3.22+):
 
 CMake uses `-DCMAKE_JOB_POOLS=compile=2;link=1` (native -j 2). Without the native library
 `LlamaNative.isAvailable` is false, `ModelSetup` reports `Unavailable`, no download prompt is shown and the
-app keeps using `EchoLlmBackend`. `scripts/verify-native.sh` runs the whole verify gate with the bridge built.
+app keeps using `EchoLlmBackend`. Such a build says so: the R2/R3 banner and the onboarding Privacy line show
+"Test build: chat replies are a placeholder, not AI." (`ChatBackendKind.PLACEHOLDER`). With the bridge built (every
+release) they show the on-device wording, also before the model has finished downloading. `scripts/verify-native.sh` runs the whole verify gate with the bridge built.
 
 ## First-run download and wiring (feature/chat-native)
 

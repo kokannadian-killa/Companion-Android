@@ -18,6 +18,8 @@ import com.kokannadian.companion.chat.ChatController
 import com.kokannadian.companion.chat.EchoLlmBackend
 import com.kokannadian.companion.chat.PersonaPrompt
 import com.kokannadian.companion.chat.compliance.AiNoticeSchedule
+import com.kokannadian.companion.chat.compliance.ChatBackendKind
+import com.kokannadian.companion.chat.compliance.ComplianceCopy
 import com.kokannadian.companion.chat.llm.ApprovedModelDownload
 import com.kokannadian.companion.chat.llm.LlamaCppEngine
 import com.kokannadian.companion.chat.llm.LlmEngine
@@ -44,6 +46,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.LocalTime
+import java.util.Locale
 
 /**
  * The one process-wide chat session: a single [ChatController] (conversation, pending approval card,
@@ -108,13 +111,24 @@ class ChatSession private constructor(
     /** Echo until the model is ready, then [LocalLlmBackend]; back to Echo if it is unloaded or fails to load. */
     private val backend = SwitchableLlmBackend(EchoLlmBackend())
 
+    /** The llama.cpp bridge; [LlamaCppEngine.isAvailable] is false in builds without the native library (debug default). */
+    private val llama = LlamaCppEngine()
+
+    /**
+     * Which backend the AI notice banner and the onboarding Privacy page may describe. On-device wording when the model
+     * answers now or will answer once downloaded (native bridge in the build: every release build); the placeholder
+     * wording only in builds without it, where Echo is the only backend. See [ChatBackendKind] for the decision.
+     */
+    val backendKind: ChatBackendKind
+        get() = ChatBackendKind.of(nativeCompiledIn = llama.isAvailable, localModelActive = backend.isLocal)
+
     /**
      * First-run model setup: nothing is downloaded until the user approves the size / Wi-Fi prompt in the chat. The
      * GGUF goes to app-private `noBackupFilesDir/models` (never bundled, never backed up). Builds without the native
      * bridge report [com.kokannadian.companion.chat.llm.ModelState.Unavailable] and keep Echo.
      */
     val model: ModelSetup =
-        LlamaCppEngine().let { engine ->
+        llama.let { engine ->
             ModelSetup(
                 dir = File(app.noBackupFilesDir, "models"),
                 engine = engine,
@@ -204,7 +218,7 @@ class ChatSession private constructor(
             while (true) {
                 delay(RESTING_CHECK_MS)
                 controller.refreshResting() // IDLE -> SLEEPY after a long pause or at night
-                if (aiNotice.checkReminderOnly() == AiNoticeSchedule.Due.REMINDER) controller.showAiNotice() // R3
+                if (aiNotice.checkReminderOnly() == AiNoticeSchedule.Due.REMINDER) showAiNotice() // R3
             }
         }
     }
@@ -220,14 +234,17 @@ class ChatSession private constructor(
             controller.greet()
         }
 
+    /** The R2/R3 banner, worded for the current [backendKind] (placeholder only in builds without the native model). */
+    private fun showAiNotice() = controller.showAiNotice(ComplianceCopy.aiNoticeBanner(backendKind, Locale.getDefault().language))
+
     /** R2 (session start) / R3 (every 2h45m): show the system banner when due; a new session also ends R10's support mode. */
     private fun checkAiNotice() {
         when (aiNotice.check()) {
             AiNoticeSchedule.Due.SESSION_START -> {
                 controller.startNewSession()
-                controller.showAiNotice()
+                showAiNotice()
             }
-            AiNoticeSchedule.Due.REMINDER -> controller.showAiNotice()
+            AiNoticeSchedule.Due.REMINDER -> showAiNotice()
             AiNoticeSchedule.Due.NONE -> Unit
         }
     }

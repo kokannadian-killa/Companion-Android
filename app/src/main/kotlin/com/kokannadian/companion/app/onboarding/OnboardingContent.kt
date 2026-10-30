@@ -5,6 +5,8 @@ import com.kokannadian.companion.actions.permissions.isSatisfied
 import com.kokannadian.companion.app.overlay.OverlayCopy
 import com.kokannadian.companion.app.permissions.PermissionCopy
 import com.kokannadian.companion.chat.PersonaPrompt
+import com.kokannadian.companion.chat.compliance.ChatBackendKind
+import com.kokannadian.companion.chat.compliance.ComplianceCopy
 import com.kokannadian.companion.core.avatar.AvatarState
 import com.kokannadian.companion.core.permissions.CompanionPermission
 import com.kokannadian.companion.core.permissions.PermissionStatus
@@ -14,6 +16,9 @@ const val COMPANION_DEFAULT_NAME = PersonaPrompt.DEFAULT_COMPANION_NAME
 
 /** Token for the companion's (user-chosen) name in onboarding copy. */
 internal const val COMPANION_TOKEN = "{companion}"
+
+/** Token for the Privacy page's model line, filled by [OnboardingPage.bodyFor] from the active [ChatBackendKind]. */
+internal const val CHAT_MODEL_TOKEN = "{chat_model}"
 
 /** Art's onboarding spot illustrations (#46, `drawable-nodpi/onboarding_spot_*`); they show Maya's set. */
 enum class OnboardingSpot { WELCOME, REMINDERS, ASK_FIRST }
@@ -40,10 +45,20 @@ sealed class OnboardingPage(
         companionName: String = COMPANION_DEFAULT_NAME,
     ) = PermissionCopy.fill(title, appName).replace(COMPANION_TOKEN, companionName)
 
+    /**
+     * [body] with the tokens filled. [backend] picks the [CHAT_MODEL_TOKEN] line (Privacy page): the on-device wording
+     * only for [ChatBackendKind.ON_DEVICE_MODEL]. The default is the placeholder, so a caller that forgets to pass it
+     * can't claim an on-device model the build doesn't have. [deviceLanguage] picks the French placeholder.
+     */
     fun bodyFor(
         appName: String,
         companionName: String = COMPANION_DEFAULT_NAME,
-    ) = PermissionCopy.fill(body, appName).replace(COMPANION_TOKEN, companionName)
+        backend: ChatBackendKind = ChatBackendKind.PLACEHOLDER,
+        deviceLanguage: String = "en",
+    ) = PermissionCopy
+        .fill(body, appName)
+        .replace(COMPANION_TOKEN, companionName)
+        .replace(CHAT_MODEL_TOKEN, chatModelLine(backend, deviceLanguage))
 
     /** First page: pick one of the four companions (all adults). Switching later keeps the chat history. */
     data object ChooseCompanion : OnboardingPage(
@@ -80,8 +95,7 @@ sealed class OnboardingPage(
     data object Privacy : OnboardingPage(
         AvatarState.THINKING,
         "Our chats stay on your phone",
-        "The chat model runs right here on this device, so your conversations aren't sent to a server to get my replies. " +
-            "And I always ask first before I change anything on your phone.",
+        "$CHAT_MODEL_TOKEN And I always ask first before I change anything on your phone.",
         OnboardingSpot.ASK_FIRST,
     )
 
@@ -117,6 +131,20 @@ sealed class OnboardingPage(
     )
 
     companion object {
+        /** Privacy page: the on-device model line, shown only when [ChatBackendKind.ON_DEVICE_MODEL] (see [chatModelLine]). */
+        const val ON_DEVICE_MODEL_LINE =
+            "The chat model runs right here on this device, so your conversations aren't sent to a server to get my replies."
+
+        /**
+         * The Privacy page's model line: [ON_DEVICE_MODEL_LINE] when the native model answers or will answer, else the
+         * test-build placeholder ([ComplianceCopy.PLACEHOLDER_NOTICE], French on a French device).
+         */
+        fun chatModelLine(
+            backend: ChatBackendKind,
+            deviceLanguage: String = "en",
+        ): String =
+            if (backend == ChatBackendKind.ON_DEVICE_MODEL) ON_DEVICE_MODEL_LINE else ComplianceCopy.placeholderNotice(deviceLanguage)
+
         /** docs/REPORTING.md §4.4: one line on the chat intro page about reporting. */
         const val REPORT_HINT = "If $COMPANION_TOKEN ever says something off, long-press the message to report it."
 

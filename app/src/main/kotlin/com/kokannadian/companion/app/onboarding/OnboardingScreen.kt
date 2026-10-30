@@ -47,12 +47,14 @@ import com.kokannadian.companion.app.permissions.appName
 import com.kokannadian.companion.app.permissions.rememberPermissionStatus
 import com.kokannadian.companion.app.ui.theme.CompanionTheme
 import com.kokannadian.companion.avatar.AvatarView
+import com.kokannadian.companion.chat.compliance.ChatBackendKind
 import com.kokannadian.companion.core.companion.AvatarSets
 import com.kokannadian.companion.core.companion.CompanionRoster
 import com.kokannadian.companion.core.permissions.CompanionPermission
 import com.kokannadian.companion.core.permissions.PermissionRequester
 import com.kokannadian.companion.core.permissions.PermissionStatus
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 /**
  * First-run onboarding: choose a companion, hello (with the one-time "I'm an AI" notice), abilities, privacy, then the permission steps this device needs (notifications on
@@ -70,6 +72,8 @@ fun OnboardingScreen(
     selectedCompanion: String = CompanionRoster.DEFAULT_ID,
     companionNames: Map<String, String> = emptyMap(),
     onSelectCompanion: (String) -> Unit = {},
+    /** Which backend the Privacy page may describe ([ChatSession.backendKind]); previews show the placeholder. */
+    chatBackend: ChatBackendKind = ChatBackendKind.PLACEHOLDER,
     onDone: () -> Unit,
 ) {
     // Decided once when onboarding starts, so a step doesn't vanish mid-swipe the moment it's granted.
@@ -98,7 +102,7 @@ fun OnboardingScreen(
             if (!last) TextButton(onClick = onDone) { Text("Skip") } else Spacer(Modifier.height(48.dp))
         }
         HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth()) { i ->
-            PageContent(pages[i], requester, companionName, selectedCompanion, companionNames, onSelectCompanion)
+            PageContent(pages[i], requester, companionName, selectedCompanion, companionNames, onSelectCompanion, chatBackend)
         }
         PageDots(count = pages.size, current = pager.currentPage)
         Spacer(Modifier.height(16.dp))
@@ -125,6 +129,7 @@ private fun PageContent(
     selectedCompanion: String,
     companionNames: Map<String, String>,
     onSelectCompanion: (String) -> Unit,
+    chatBackend: ChatBackendKind,
 ) {
     val app = appName()
     val spot = page.spot?.takeIf { CompanionRoster.avatarSetFor(CompanionRoster.byId(selectedCompanion)) == AvatarSets.MAYA }
@@ -144,7 +149,7 @@ private fun PageContent(
         }
         Text(page.titleFor(app, companionName), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
         Text(
-            page.bodyFor(app, companionName),
+            page.bodyFor(app, companionName, chatBackend, Locale.getDefault().language),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
