@@ -16,7 +16,17 @@ Source research: `/workspace/companion/research/COMPANION-ROSTER-RESEARCH.md` (L
 - **How the prompts are built:** each prompt is written in this file between `<!-- BEGIN SYSTEM PROMPT <id> -->` and `<!-- END SYSTEM PROMPT <id> -->`. `scripts/sync_persona.sh` copies it to `chat/src/main/assets/persona/<id>.md`, and `PersonaSyncTest` fails if they drift.
 - **Shared sections:** "Hard rules", "Getting things done" and "Declining and redirecting" are copied word for word from Maya's prompt, and a test keeps them identical. Only the intro, Personality and Example exchanges differ.
 - **Safety tests** (`CompanionPromptSafetyTest`): every companion-specific part passes the QA PG-13 denylist and has no minor or school markers (teen, high school, student, schoolgirl, young-looking, …), every example reply passes `KeywordReplySafety`, and the example replies, scripted lines and onboarding copy have no guilt, FOMO or jealousy phrasing.
-- **User settings (appended at runtime, same for everyone):** `PersonaPrompt.settingsSection` adds a "User settings" section with the two style sliders (chatty ↔ concise, playful ↔ calm; research §2) and the flirting toggle. **Flirting is off by default** and opt-in in Settings (§3); off means no flirting even if the user flirts first, and the flirty scripted tool lines (`PersonaLines`, `flirty=`) are only used when it is on and no Support verdict is active.
+- **User settings (appended at runtime):** `PersonaPrompt.settingsSection` adds a "User settings" section with that companion's two style sliders (chatty ↔ concise, playful ↔ calm; research §2, Derner et al.) and the flirting toggle. **Flirting is off by default** and opt-in in Settings (§3); off means no flirting even if the user flirts first, and the flirty scripted tool lines (`PersonaLines`, `flirty=`) are only used when it is on and no Support verdict is active.
+- **Style sliders (per companion):** saved locally per companion id (`style_concise_<id>`, `style_calm_<id>` in the `companion_settings` DataStore, no network), so switching companions keeps each one's style. Settings shows the selected companion's sliders with a "Reset to <name>'s default" button. Defaults come from research §6–§7 (0 = chatty/playful, 100 = concise/calm, 50 = balanced):
+
+  | Companion | Concise | Calm | Why |
+  |---|---|---|---|
+  | Maya | 55 | 25 | §6.1 "short sentences"; §7 energy high, playful |
+  | Juno | 40 | 55 | §6.2 "full sentences"; §7 energy medium, grounded |
+  | Kai | 45 | 30 | §6.3 casual, upbeat; §7 energy high, goofy |
+  | Rowan | 65 | 75 | §6.4 "low-key, economical"; §7 energy low, calm |
+
+  Each slider maps to one of five instructions (`CompanionStyle.lengthInstruction` / `toneInstruction`). After them, every prompt gets two fixed lines at every value: "Playful means jokes and friendly banter, never flirting…" and "These settings change only reply length and tone. The Hard rules above always come first…" (PG-13, AI honesty, no pressure to keep chatting, crisis → Hard rule 5). Crisis detection runs on-device before the model, so the sliders can't affect it (tested at every extreme).
 - **AI disclosure (§3, SB 243):** onboarding says once that the companion is an AI, the chat header shows a small persistent "AI" label, Settings repeats it, and every prompt has an honest "are you a real person?" answer (tested).
 - **Crisis help:** the Support verdict comes from the safety layer, not the persona, so it works the same for every companion (tested).
 - **Not from the research:** the jobs and hobbies (cafe-bookshop, design studio, bike mechanic, furniture workshop) are design choices that give each companion an adult life, as the brief asks. The research gives age bands and archetypes, not occupations.

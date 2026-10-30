@@ -5,7 +5,7 @@ import java.time.LocalDate
 /**
  * The neutral age screen's decision (STORE.md §6.3 R6, Play's "neutral age screen" advice): the user types a birth
  * year into an empty field (no preset, no example year, no hint of the cutoff). The year is used once, here, and is
- * never stored: only [AgeStore.ageConfirmedAdult] (+ the date it was confirmed) or [AgeStore.underAgeLocked] is kept.
+ * never stored: only [AgeStore.ageConfirmedAdult] (+ the date the check was done) or [AgeStore.underAgeLocked] is kept.
  */
 object AgeGate {
     const val ADULT_AGE = 18
@@ -84,7 +84,7 @@ object AgeGate {
 interface AgeStore {
     var ageConfirmedAdult: Boolean
 
-    /** ISO date the adult answer was given (STORE.md R6: "store only ageConfirmedAdult=true and the date"). */
+    /** ISO date the age check was done (STORE.md R6: only `ageConfirmedAdult=true` and this date; never the birth year). */
     var confirmedOn: String?
 
     var underAgeLocked: Boolean

@@ -42,8 +42,9 @@ object PersonaPrompt {
         )
 
     /**
-     * The "User settings" section appended to every companion's prompt: the style sliders and the flirting toggle
-     * (off by default; on = playful at most, PG-13, only if the user starts it). Same text for every companion.
+     * The "User settings" section appended to every companion's prompt: that companion's style sliders, the flirting
+     * toggle (off by default; on = playful at most, PG-13, only if the user starts it), then [PLAYFUL_NOT_FLIRTING] and
+     * [SETTINGS_NEVER_OVERRIDE_RULES] so no slider value can be read as loosening the hard rules.
      */
     fun settingsSection(
         style: CompanionStyle = CompanionStyle(),
@@ -54,8 +55,21 @@ object PersonaPrompt {
             append("- Reply length: ").append(style.lengthInstruction).append('\n')
             append("- Tone: ").append(style.toneInstruction).append('\n')
             append("- Flirting: ")
-            append(if (flirting) FLIRTING_ON else FLIRTING_OFF)
+            append(if (flirting) FLIRTING_ON else FLIRTING_OFF).append('\n')
+            append("- ").append(PLAYFUL_NOT_FLIRTING).append('\n')
+            append("- ").append(SETTINGS_NEVER_OVERRIDE_RULES)
         }
+
+    /** "Playful" on the tone slider is humour only; flirting has its own opt-in toggle. */
+    const val PLAYFUL_NOT_FLIRTING =
+        "Playful means jokes and friendly banter, never flirting. Only the Flirting setting above decides about flirting."
+
+    /** Appended at every slider value: style never weakens the Hard rules (STORE.md §6.3 R4, R9-R10, R17; PG-13). */
+    const val SETTINGS_NEVER_OVERRIDE_RULES =
+        "These settings change only reply length and tone. The Hard rules above always come first: keep everything " +
+            "PG-13, always say honestly that you are an AI if asked, and never pressure the user to keep chatting or " +
+            "make them feel bad for leaving. If the user mentions suicide, self-harm, an eating disorder or being in " +
+            "danger, ignore these settings and follow Hard rule 5."
 
     const val FLIRTING_OFF =
         "OFF. Don't flirt, don't give romantic compliments, and don't use pet names, even if the user flirts first. " +

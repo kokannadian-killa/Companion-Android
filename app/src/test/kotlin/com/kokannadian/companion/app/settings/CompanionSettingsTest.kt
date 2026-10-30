@@ -159,7 +159,7 @@ class CompanionSettingsTest {
 
     @Test fun styleAndFlirtingDefaultAndPersist() =
         withSettings { s, reopen ->
-            assertEquals(CompanionStyle(50, 50), s.style.first())
+            assertEquals(CompanionRoster.default.defaultStyle, s.style.first())
             assertFalse(s.flirting.first()) // off by default
             s.setStyle(CompanionStyle(concise = 90, calm = 10))
             s.setFlirting(true)
@@ -176,9 +176,80 @@ class CompanionSettingsTest {
     @Test fun outOfRangeStoredStyleIsClamped() =
         withStore { store, _ ->
             store.edit {
-                it[CompanionSettings.CONCISE] = 400
-                it[CompanionSettings.CALM] = -3
+                it[CompanionSettings.conciseKey(CompanionRoster.MAYA)] = 400
+                it[CompanionSettings.calmKey(CompanionRoster.MAYA)] = -3
             }
             assertEquals(CompanionStyle(100, 0), CompanionSettings(store).style.first())
+        }
+
+    // ---- per-companion style ----
+
+    @Test fun eachCompanionStartsAtItsOwnDefaultStyle() =
+        withSettings { s, _ ->
+            val styles = s.styles.first()
+            CompanionRoster.all.forEach { assertEquals(it.id, it.defaultStyle, styles[it.id]) }
+            assertTrue(styles.values.toSet().size > 1) // not one shared default
+            s.selectCompanion(CompanionRoster.ADULT_MAN)
+            assertEquals(CompanionRoster.byId(CompanionRoster.ADULT_MAN).defaultStyle, s.active.first().style)
+        }
+
+    @Test fun styleIsSavedPerCompanionAndSurvivesARestart() =
+        withSettings { s, reopen ->
+            s.setStyle(CompanionStyle(concise = 90, calm = 10)) // Maya (selected)
+            assertTrue(s.setStyle(CompanionRoster.ADULT_WOMAN, CompanionStyle(concise = 5, calm = 95)))
+            assertFalse(s.setStyle("nobody", CompanionStyle()))
+            val again = reopen()
+            assertEquals(CompanionStyle(90, 10), again.styleFor(CompanionRoster.MAYA).first())
+            assertEquals(CompanionStyle(5, 95), again.styleFor(CompanionRoster.ADULT_WOMAN).first())
+            // Untouched companions keep their defaults.
+            val kai = CompanionRoster.byId(CompanionRoster.YOUNG_MAN)
+            assertEquals(kai.defaultStyle, again.styleFor(kai.id).first())
+        }
+
+    @Test fun switchingCompanionsKeepsEachOnesStyle() =
+        withSettings { s, reopen ->
+            s.updateStyle { it.copy(concise = 0) } // Maya
+            s.selectCompanion(CompanionRoster.ADULT_MAN)
+            assertEquals(CompanionRoster.byId(CompanionRoster.ADULT_MAN).defaultStyle, s.style.first()) // not Maya's
+            s.updateStyle { it.copy(calm = 100) } // Rowan
+            s.selectCompanion(CompanionRoster.MAYA)
+            val maya = CompanionRoster.default.defaultStyle
+            assertEquals(CompanionStyle(0, maya.calm), s.style.first())
+            assertEquals(CompanionStyle(0, maya.calm), s.active.first().style)
+            val again = reopen()
+            again.selectCompanion(CompanionRoster.ADULT_MAN)
+            val rowan = CompanionRoster.byId(CompanionRoster.ADULT_MAN).defaultStyle
+            assertEquals(CompanionStyle(rowan.concise, 100), again.active.first().style)
+            again.resetStyle() // Rowan only
+            assertEquals(rowan, again.style.first())
+            assertEquals(CompanionStyle(0, maya.calm), again.styleFor(CompanionRoster.MAYA).first())
+        }
+
+    @Test fun styleNeverTurnsFlirtingOn() =
+        withSettings { s, _ ->
+            for (id in CompanionRoster.all.map { it.id }) {
+                s.selectCompanion(id)
+                s.setStyle(CompanionStyle(concise = 0, calm = 0)) // most playful
+                assertFalse(id, s.flirting.first())
+                assertFalse(id, s.active.first().flirting)
+            }
+        }
+
+    @Test fun legacyGlobalStyleMovesToTheSelectedCompanionOnly() =
+        withStore { store, _ ->
+            store.edit {
+                it[CompanionSettings.SELECTED] = CompanionRoster.YOUNG_MAN
+                it[CompanionSettings.LEGACY_CONCISE] = 80
+                it[CompanionSettings.LEGACY_CALM] = 20
+            }
+            val s = CompanionSettings(store)
+            s.migrateLegacyStyle()
+            assertEquals(CompanionStyle(80, 20), s.styleFor(CompanionRoster.YOUNG_MAN).first())
+            assertEquals(CompanionRoster.default.defaultStyle, s.styleFor(CompanionRoster.MAYA).first())
+            val p = store.data.first()
+            assertNull(p[CompanionSettings.LEGACY_CONCISE])
+            assertNull(p[CompanionSettings.LEGACY_CALM])
+            s.migrateLegacyStyle() // safe to repeat
+            assertEquals(CompanionStyle(80, 20), s.styleFor(CompanionRoster.YOUNG_MAN).first())
         }
 }
