@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Onboarding spot illustrations are added ahead of the onboarding UI wiring (Actions/Persona own that code).
+     Keep them through resource shrinking and lint's unused-resource check until they are referenced. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/onboarding_spot_welcome,@drawable/onboarding_spot_reminders,@drawable/onboarding_spot_ask_first" />
