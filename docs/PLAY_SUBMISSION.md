@@ -303,6 +303,8 @@ The full draft answers and reasoning are in [LISTING.md §2](LISTING.md). In sho
 
 ## 5. Play Console checklist (in order)
 
+**Click-by-click version:** [PLAY-CONSOLE-RUNBOOK.md](PLAY-CONSOLE-RUNBOOK.md), re-checked against live Help on 2026-10-30. Its [§9](PLAY-CONSOLE-RUNBOOK.md#9-contradictions-and-gaps-found-flagged-other-docs-not-edited) flags where this checklist is out of date (payments-profile path in step 5, package name at Create app in step 9, device verification missing from A, one-time products in step 23); those steps are left unchanged here until Lead decides.
+
 ### A. Developer account
 
 1. **[DECISION] [KO] Choose the account type.**
