@@ -37,6 +37,12 @@ No Lillith-Desktop-Avatar assets are used (they're CC BY-NC 4.0 and a project de
 | actions/src/main/res/drawable-nodpi/ic_notification_large_face.png (256px circle) | Cropped from our matted base character by design/scripts/make_notification_art.py | Ours; inherits the base image's GenerateImage terms (commercial use still to be confirmed by Ko). Also Maya's face on her companion-picker card (`COMPANION_FACES`, Maya only since the 2026-10-30 roster gate; companions without their own art have no face and aren't selectable) |
 | design/previews/notification-art.png | Review preview of both | Same as above |
 
+## Roster gesture sets (staging, not wired into the app)
+
+| Asset | Source | Rights |
+|---|---|---|
+| design/roster-gestures/{maya,juno,kai,rowan}/{idle,talk,wave,think,celebrate,asking,concerned}.webp (128x192 animated WebP, alpha, 12 fps; LFS) and manifest.json | Original programmatic work: drawn entirely in code by design/scripts/make_roster_gestures.py (Python + Pillow vector shapes, 2-bone IK limbs, 4x supersampled). No image input, no GenerateImage output, no fonts, no Lillith/DemonOS material. Looks follow roster sheet v2 (585f3de), with colours and features re-specified by hand in the script. Notes: docs/roster-gestures/ | Pixels: ours, original work with clear rights. Character designs follow roster sheet v2, which Ko hasn't approved; Juno, Kai and Rowan are placeholder names. Not shipped |
+
 ## Full-body overlay avatar (walk, turn, stand, sit, tap, held, asking, sleepy overlay)
 
 | Asset | Source | Rights |
