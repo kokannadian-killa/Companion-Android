@@ -679,7 +679,14 @@ class ChatControllerTest {
             val card = (c.state.value.pending as PendingAction.Confirm).request!!
             c.respondToConfirmation(true)
             val r = c.allowPermission()
-            assertEquals(settings, PersonaLines.SETTINGS_COULDNT_OPEN, r)
+            // The line follows the route that was asked: the app's notification settings or the Reminders channel.
+            val expected =
+                if (settings == CompanionPermission.NOTIFICATION_SETTINGS) {
+                    PersonaLines.SETTINGS_COULDNT_OPEN_NOTIFICATIONS
+                } else {
+                    PersonaLines.SETTINGS_COULDNT_OPEN
+                }
+            assertEquals(settings, expected, r)
             assertNotEquals(settings, PersonaLines().permissionDenied(), r)
             assertNull(settings, c.state.value.pending)
             assertEquals(settings, 1, rem.calls.size) // no re-dispatch
@@ -709,6 +716,53 @@ class ChatControllerTest {
         )
     }
 
+    @Test fun uiPathNoAppNotificationSettingsScreenSaysTurnOnNotifications() = runTest {
+        val rem = gatedReminder(
+            ToolResult.permissionRequired(CompanionPermission.NOTIFICATION_SETTINGS, "off"),
+            ToolResult.success("Reminder set"),
+        )
+        val reg = ToolRegistry(listOf(rem), clock = { now })
+        val c = ChatController(tools = reg, backend = backend, systemPrompt = "t", reactionMs = 0, clock = { now })
+        c.send("remind me to call mom in 10 minutes")
+        val card = (c.state.value.pending as PendingAction.Confirm).request!!
+        c.respondToConfirmation(true)
+        assertEquals(PersonaLines.SETTINGS_COULDNT_OPEN_NOTIFICATIONS, c.onSettingsUnavailable())
+        assertNull(c.state.value.pending)
+        assertEquals(1, rem.calls.size)
+        assertNull(reg.approve(card.id)) // no 2-minute retry is waiting
+        now += 60_000
+        assertEquals("", c.onPermissionResult(granted = true, backFromSettings = true))
+        assertEquals(1, rem.calls.size)
+    }
+
+    @Test fun channelOnlyBackFromSettingsGrantedDispatchesExactlyOnce() = runTest {
+        // Only the Reminders channel was off (the app's notifications were on): the card opens the channel page, and
+        // coming back with it on re-dispatches the approved call exactly once, with no second card and no repeat.
+        val rem = gatedReminder(
+            ToolResult.permissionRequired(CompanionPermission.CHANNEL_NOTIFICATION_SETTINGS, "channel off"),
+            ToolResult.success("Reminder set"),
+            ToolResult.success("Reminder set"),
+        )
+        val reg = ToolRegistry(listOf(rem), clock = { now })
+        val c = ChatController(tools = reg, backend = backend, systemPrompt = "t", reactionMs = 0, clock = { now })
+        c.send("remind me to call mom in 10 minutes")
+        val card = (c.state.value.pending as PendingAction.Confirm).request!!
+        c.respondToConfirmation(true)
+        val p = c.state.value.pending as PendingAction.Permission
+        assertEquals(CompanionPermission.CHANNEL_NOTIFICATION_SETTINGS, p.permission)
+        assertEquals(PersonaLines.REMINDERS_CHANNEL_OFF, p.prompt)
+        assertEquals(1, rem.calls.size)
+        val done = c.onPermissionResult(granted = true, backFromSettings = true)
+        assertTrue(done, ActionClaims.claimsDone(done))
+        assertEquals("exactly one re-dispatch", 2, rem.calls.size)
+        assertEquals(rem.calls[0], rem.calls[1]) // the same approved call, identical args
+        assertNull(c.state.value.pending)
+        assertNull(reg.approve(card.id)) // the one re-dispatch is spent
+        // A second "back from settings" (e.g. onResume firing twice) runs nothing more.
+        assertEquals("", c.onPermissionResult(granted = true, backFromSettings = true))
+        assertEquals(2, rem.calls.size)
+    }
+
     @Test fun halfFixedAppOnChannelStillOffReDispatchesOnceToTheChannelCardThenStops() = runTest {
         val channelOff = ToolResult(
             false,
@@ -729,7 +783,7 @@ class ChatControllerTest {
         assertEquals(2, rem.calls.size) // exactly one re-dispatch
         val p = c.state.value.pending as PendingAction.Permission
         assertEquals(CompanionPermission.CHANNEL_NOTIFICATION_SETTINGS, p.permission)
-        assertEquals(PersonaLines.REMINDERS_CHANNEL_OFF, p.prompt)
+        assertEquals(PersonaLines.REMINDERS_CHANNEL_STILL_OFF, p.prompt)
         // Still off after the channel page: the plain denial, no third dispatch, no loop.
         val r = c.allowPermission()
         assertEquals(PersonaLines().permissionDenied(), r)
@@ -753,7 +807,7 @@ class ChatControllerTest {
             c.onPermissionResult(granted = false, backFromSettings = back)
             if (back) {
                 assertEquals(2, rem.calls.size)
-                assertEquals(PersonaLines.REMINDERS_CHANNEL_OFF, (c.state.value.pending as PendingAction.Permission).prompt)
+                assertEquals(PersonaLines.REMINDERS_CHANNEL_STILL_OFF, (c.state.value.pending as PendingAction.Permission).prompt)
             } else {
                 assertEquals("Not now never re-dispatches", 1, rem.calls.size)
                 assertNull(c.state.value.pending)
