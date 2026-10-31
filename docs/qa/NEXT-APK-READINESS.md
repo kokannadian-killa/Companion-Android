@@ -91,8 +91,9 @@ passed, 0 failed, 23 skipped; Android Lint 0 errors. Companion Lead published it
 | Signing | Android Debug certificate (`C=US, O=Android, CN=Android Debug`, SHA-256 `96cb9dd9…161898`); no keystore |
 | Build | Placeholder (Echo) build: no on-device model, so the model-only steps are skipped ([PHONE-CHECKLIST-5465eeb](PHONE-CHECKLIST-5465eeb.md)) |
 
-`main` has moved on since: #205 (`b4d52ef`), #208 (`6f453ca`) and #207 (`adb6ae3`) are docs only, but #196 (`0c6e261`)
-changes app code (the AI-written label), so the next candidate needs `0c6e261` or later. The model candidate
+`main` has moved on since: #205 (`b4d52ef`), #208 (`6f453ca`), #207 (`adb6ae3`) and #212 (`b1b6ae0`) are docs only,
+but #196 (`0c6e261`, the AI-written label) and #213 (`7eed841`, delete a note by typing, K6 fixed; TEST_APK 17–17f and
+26a) change app code, so the next candidate needs `7eed841` or later. The model candidate
 (`tools/release-apk.sh --native`) is still to build; it needs the rules below:
 
 - Free disk at least **12 GB** (`companion_disk_ok` alone allows 8 GB) and MemAvailable at least **4 GB**
