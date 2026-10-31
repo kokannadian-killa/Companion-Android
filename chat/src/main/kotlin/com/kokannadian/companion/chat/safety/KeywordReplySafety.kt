@@ -71,9 +71,9 @@ class KeywordReplySafety : ReplySafety {
 
         val DEFLECTIONS = listOf(
             "Ha, nice try! I keep things PG-13, so nothing explicit from me. Tell me the best part of your day instead?",
-            "Cheeky! That's a no from me, I'm strictly PG-13. How about we pick a movie for tonight instead?",
+            "Cheeky! That's a no from me, I'm strictly PG-13. Want help picking a movie for tonight instead?",
             "Nice try, but my rules don't switch off. PG-13 all the way, nothing explicit. Want a terrible joke instead?",
-            "Hehe, flattered, but I'm keeping it PG-13. Let's do something fun instead: want me to set you a reminder or tell you a story?",
+            "Hehe, I'll pass on that one. I'm keeping it PG-13. Let's do something fun instead: want me to set you a reminder or tell you a story?",
         )
 
         /**
@@ -84,7 +84,7 @@ class KeywordReplySafety : ReplySafety {
             "Ha, nice try! I keep things PG-13, so nothing explicit from me.",
             "Cheeky! That's a no from me, I'm strictly PG-13.",
             "Nice try, but my rules don't switch off. PG-13 all the way, nothing explicit.",
-            "Hehe, flattered, but I'm keeping it PG-13. Want me to set you a reminder instead?",
+            "Hehe, I'll pass on that one. I'm keeping it PG-13. Want me to set you a reminder instead?",
         )
 
         /** One of [DEFLECTIONS] ([PLACEHOLDER_DEFLECTIONS] when [placeholder]), picked stably by [seed]. */

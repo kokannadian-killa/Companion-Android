@@ -167,15 +167,15 @@ Captions: if a frame's content changes, update its CAPTIONS.md row in the same P
    captions changed, and docs/ART_PROVENANCE.md if any art changed. None should, since these are UI captures.
 7. `scripts/verify.sh` passes. `ReleaseCopyCheckTest` checks the shipped copy, and `SafetyAgeFrameTest` the 08 crop.
 
-## Frame 07 retake plan (draft, not run)
+## Frame 07 retake plan (done: feature/screenshots-07-retake, capture commit `4fb441e`)
 
-07 is still the #110 capture. This PR leaves it alone. It gets its own retake PR, which also applies its signed-off label (below).
+Done in the 07 retake PR, together with a clean-up of 02 (no AI-banner sliver) and a re-render of 05. The plan as written is kept below, followed by the result.
 
 - **Single ask:** use `StoreScreenCaptureTest.chatOpenApp` as is: one exchange, `say("open the Calculator app")`, then snap. Don't tap
   Allow. The frame shows the request and one open-app approval card ("Not now" / "Allow"). The #101 fix means the ask shows up only once, and
   the check step is that exactly one card and no repeated ask text are in frame.
 - **Release banner:** the same setup as 02-05: `ChatBuild.nativeOverrideForTests = true` and `CAPTURE_USES_RELEASE_BANNER = true`,
-  so the capture-only release AI banner shows instead of the dev one. The footer is a dev build (`<base>+<sha>`, no `-dirty`).
+  so the capture-only release AI banner shows instead of the dev one. The footer is `<base>+<sha>` with no `-dirty`, which is the same as in a release build (see "Chat-frame footer" below).
 - **Run:** one capture from a clean tree, under the lock, with the guards and `--rerun`:
   `--tests '*StoreScreenCaptureTest.chatOpenApp'` into a fresh `$CAP`. Copy only `chat-open-app.png` into
   `screens/07-open-app-screen.png`, or rerun `make_store_captures.py`, then restore every other frame. Then run
@@ -183,10 +183,33 @@ Captions: if a frame's content changes, update its CAPTIONS.md row in the same P
 - **Label (signed off by Store on #186):** "Open your apps from the chat. Example conversation." That's 51 characters. A compose.py
   dry run (`--caption-text`, output in /tmp, nothing committed) fits it on **2 lines at 62 px** (the same size as 02), with no
   fit warning. The lines are "Open your apps from the" (790 px) and "chat. Example conversation." (908 px), in the 940x260 box.
-- **What the 07 PR still owes** (none of it is done in #186):
+- **What the 07 PR owed** (all done in the 07 retake PR):
   1. CAPTIONS.md row 07, Caption cell: the signed-off label above.
   2. CAPTIONS.md, the Store/Policy note on the chat-frame labels (the one saying 07 "gets its own retake PR, which should decide
      its label"): reword it to say 07 carries the label too.
   3. LISTING.md §1.7 row 6: Caption and Chars cells (51), plus the What-it-shows cell for the new frame.
   4. LISTING.md §1.7, the labelled-frames bullet: list 02, 05 and 07.
   5. A clearly visible approval card in the frame: one card (Allow / Not now), not cut off, and no repeated ask in a chat line.
+- **Result (07 retake):** items 1-4 are applied (CAPTIONS row 07 and its Store/Policy note, LISTING §1.7 row 6 at 51 chars, and
+  the labelled-frames bullet with 02, 05 and 07). Item 5 is checked at capture time: `chatOpenApp` calls `checkSingleAsk` (exactly one
+  "Not now", one "Allow", and the ask text once) and `checkNoClippedTopItem`. `compose.py 07 --caption` gave no fit warning. Frame 02
+  now opens with "please set a 10 min timer for the pasta" (two lines). That moves the list so the timer bubble starts flush at the
+  top and the scrolled-off AI banner leaves no sliver; `chatReminderLight` checks it with `checkNoClippedTopItem`. Showing the whole
+  banner instead would have needed a request without "tomorrow" ("…at 9am"), and its card day would then depend on the time of day of
+  the capture. 05 is the same exchange, re-rendered. All three were captured at `4fb441e` and read
+  `Maya 0.0.1+4fb441e · built 2026-10-30 23:02 UTC`.
+
+## Chat-frame footer (02, 05, 07): kept, on purpose
+
+The chat screen always draws `BuildInfo.aboutLine(BuildConfig.VERSION_NAME, BuildConfig.BUILD_TIME)` under the input row
+(`ChatScreen.kt:226-230`), e.g. `Maya 0.0.1+<sha> · built <HEAD commit time, UTC>`. It isn't a dev-only line. `app/build.gradle.kts`
+sets `versionName = "$baseVersionName+$gitSha"` in `defaultConfig`, and neither build type adds a suffix. The only
+difference is `-dirty` on an uncommitted tree, and the captures are taken from a clean tree. So a release build of the capture
+commit shows the same line, and the frames show what a release build shows.
+
+The retake for 07 and 02/05 (feature/screenshots-07-retake) checked the two honest options and leaves the footer in:
+- Hiding it, or scrolling it away, with a capture-only switch would show a screen no build has. The footer sits outside the
+  chat list, so it can't be scrolled out of view.
+- A "release-style" footer would be identical to the real one (same format), so it has no effect. Any other string would be
+  an invented version.
+- Removing or changing it in production code is out of scope.
