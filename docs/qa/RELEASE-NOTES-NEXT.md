@@ -3,16 +3,16 @@
 Draft by QA for the next sideloaded test APK after pre-release **v0.0.1-73691c9**. The pre-release
 [v0.0.1-5465eeb](https://github.com/kokannadian-killa/Companion-Android/releases/tag/v0.0.1-5465eeb) (`5465eeb`,
 sha256 `58632f7e922f6e3a4256919550c8290fd6d69233e0c5d84506eb70cdd7b88d51`, versionName `0.0.1+5465eeb`) was built from
-this draft's changes up to [#203]; since then docs PRs ([#205], [#208], [#207], [#212], [#210], [#214], [#219], [#221], [#222], [#216], [#223], [#224], [#225], [#226], [#232], [#234], [#235], [#237]) and [#196], [#213], [#209], [#211], [#206], [#215], [#218], [#217], [#227], [#220], [#228] and [#229] (app code, not in that APK) have merged. A placeholder candidate, `v0.0.1-dc48c03` (`companion-0.0.1-dc48c03-debug.apk`, sha256
+this draft's changes up to [#203]; since then docs PRs ([#205], [#208], [#207], [#212], [#210], [#214], [#219], [#221], [#222], [#216], [#223], [#224], [#225], [#226], [#232], [#234], [#235], [#237], [#238], [#239]), [#236] (tests and docs) and [#196], [#213], [#209], [#211], [#206], [#215], [#218], [#217], [#227], [#220], [#228], [#229] and [#230] (app code, not in that APK) have merged. A placeholder candidate, `v0.0.1-dc48c03` (`companion-0.0.1-dc48c03-debug.apk`, sha256
 `a69102b0b7d21915799b59f648d0154c8df00e446555c819b26a4bd1b1baafb0`, versionName `0.0.1+dc48c03`), is built from `dc48c03`
-by QA and waits for Lead's publish; it has everything here up to [#229], not the later docs PRs. This draft itself isn't published. Every
+by QA and waits for Lead's publish; it has everything here up to [#229], not [#230] or the later docs and test PRs. This draft itself isn't published. Every
 item links the merged PR it comes from. Where the code on `main` says something different from a PR description, the
 code wins, and the note says so. How to test all of it: [TEST_APK.md](../TEST_APK.md) (smoke test plus the full run).
 
-Range: `git log v0.0.1-73691c9..origin/main` (main at `a08a8c4`). That's PRs [#37], [#40] and [#46]–[#53], which merged
-just after the tag, plus every merged PR from [#54] to [#208], and [#196], [#212], [#213], [#210], [#214], [#219], [#209], [#211], [#206], [#221], [#222], [#216], [#223], [#224], [#215], [#225], [#218], [#226], [#217], [#227], [#220], [#228], [#229], [#232], [#234], [#235] and [#237]. [#126] merged as `f599e3f`, [#152] as `aa10c61`, [#153] as `a720c79`, [#155] as `430ac25`, [#156] as
+Range: `git log v0.0.1-73691c9..origin/main` (main at `0046023`). That's PRs [#37], [#40] and [#46]–[#53], which merged
+just after the tag, plus every merged PR from [#54] to [#208], and [#196], [#212], [#213], [#210], [#214], [#219], [#209], [#211], [#206], [#221], [#222], [#216], [#223], [#224], [#215], [#225], [#218], [#226], [#217], [#227], [#220], [#228], [#229], [#232], [#234], [#235], [#237], [#238], [#230], [#239] and [#236]. [#126] merged as `f599e3f`, [#152] as `aa10c61`, [#153] as `a720c79`, [#155] as `430ac25`, [#156] as
 `9fd61e2`, [#157] as `8fcbd4e`, [#158] as `7a8ba12`, [#159] as `a8a815c`, [#160] as `a8fcdb4`, [#161] as `83f9046`, [#162] as `bedfd1b`, [#164] as `3ad4b5e`, [#151] as `d386b53`, [#154] as `0110cef`, [#163] as `1c0378b`, [#165] as `cc5c809`, [#166] as `3f930e1`, [#167] as `8009c0d`, [#168] as `31d1769`, [#142] as `5ea5880`, [#171] as `925b3ff`, [#169] as `06833b2`, [#172] as `e2a414f`, [#173] as `fbb1faa`, [#176] as `f171ffb`, [#170] as `c2c3da5`, [#177] as `69696bb`, [#175] as `1323e3c`, [#180] as `c64cabe`, [#182] as `7188cbe`, [#183] as `7cda8e4`,
-[#179] as `be8a0ca`, [#184] as `7654683`, [#188] as `ef53d4c`, [#185] as `36a84f6`, [#189] as `18782dd`, [#139] as `c4b829e`, [#187] as `fc982eb`, [#181] as `784592d`, [#178] as `222537d`, [#190] as `318720a`, [#192] as `061fe55`, [#143] as `f7933b7`, [#141] as `6565e1f`, [#191] as `d8d8f30`, [#193] as `3a3ab4b`, [#195] as `c04b0d8`, [#174] as `ff98ad1`, [#197] as `dbe43aa`, [#199] as `418a7cb`, [#200] as `17dcea5`, [#186] as `5ae7e69`, [#194] as `2506457`, [#202] as `52a0f1f`, [#198] as `bf32c97`, [#201] as `cfa3128`, [#204] as `9134d76`, [#203] as `5465eeb`, [#205] as `b4d52ef`, [#208] as `6f453ca`, [#207] as `adb6ae3`, [#196] as `0c6e261`, [#213] as `7eed841`, [#212] as `b1b6ae0`, [#210] as `a1a9a8d`, [#214] as `2b055b0`, [#219] as `b7a0933`, [#209] as `1b8b499`, [#211] as `baa272e`, [#206] as `70bdea9`, [#221] as `26c4dac`, [#222] as `90366f3`, [#216] as `e470385`, [#223] as `fe28624`, [#224] as `d594bd1`, [#215] as `e7de7ad`, [#225] as `b993680`, [#218] as `2c42922`, [#226] as `8c278c9`, [#217] as `c1b9f61`, [#227] as `c6665d5`, [#220] as `10b332f`, [#228] as `e70a0c2`, [#229] as `dc48c03`, [#232] as `e03b037`, [#234] as `384bc40`, [#235] as `f8f5cf8` and [#237] as `a08a8c4`. [#119] (`75d05c4`) and [#121] are both in main from
+[#179] as `be8a0ca`, [#184] as `7654683`, [#188] as `ef53d4c`, [#185] as `36a84f6`, [#189] as `18782dd`, [#139] as `c4b829e`, [#187] as `fc982eb`, [#181] as `784592d`, [#178] as `222537d`, [#190] as `318720a`, [#192] as `061fe55`, [#143] as `f7933b7`, [#141] as `6565e1f`, [#191] as `d8d8f30`, [#193] as `3a3ab4b`, [#195] as `c04b0d8`, [#174] as `ff98ad1`, [#197] as `dbe43aa`, [#199] as `418a7cb`, [#200] as `17dcea5`, [#186] as `5ae7e69`, [#194] as `2506457`, [#202] as `52a0f1f`, [#198] as `bf32c97`, [#201] as `cfa3128`, [#204] as `9134d76`, [#203] as `5465eeb`, [#205] as `b4d52ef`, [#208] as `6f453ca`, [#207] as `adb6ae3`, [#196] as `0c6e261`, [#213] as `7eed841`, [#212] as `b1b6ae0`, [#210] as `a1a9a8d`, [#214] as `2b055b0`, [#219] as `b7a0933`, [#209] as `1b8b499`, [#211] as `baa272e`, [#206] as `70bdea9`, [#221] as `26c4dac`, [#222] as `90366f3`, [#216] as `e470385`, [#223] as `fe28624`, [#224] as `d594bd1`, [#215] as `e7de7ad`, [#225] as `b993680`, [#218] as `2c42922`, [#226] as `8c278c9`, [#217] as `c1b9f61`, [#227] as `c6665d5`, [#220] as `10b332f`, [#228] as `e70a0c2`, [#229] as `dc48c03`, [#232] as `e03b037`, [#234] as `384bc40`, [#235] as `f8f5cf8`, [#237] as `a08a8c4`, [#238] as `3534077`, [#230] as `c1d587d`, [#239] as `6090b24` and [#236] as `0046023`. [#119] (`75d05c4`) and [#121] are both in main from
 `3678880` on. Docs-only, test-only and build-only PRs are listed at the end.
 
 ## What's new since v0.0.1-73691c9
@@ -187,13 +187,17 @@ just after the tag, plus every merged PR from [#54] to [#208], and [#196], [#212
   **I couldn't open Settings on this phone, so I haven't set it. You can turn on Reminders for Companion in your
   phone's Settings, then ask me again.** and nothing is set. Not yet run on a phone. [#209] brought the new card
   ending above.
-- **Clearer lines when only half is fixed, or Settings won't open** ([#227], [#229]; Known issues
+- **Clearer lines when only half is fixed, or Settings won't open** ([#227], [#229], [#230]; Known issues
   [K20](KNOWN-ISSUES.md#k20) follow-ups): if you come back from Settings with the app's notifications on but
   **Reminders** still off, the card now says **Notifications are on now, but Reminders are still switched off, so I
   haven't set it. Tap Open settings and turn on Reminders.** instead of repeating the first card. If no settings page
   opens for the app's notifications, she says **I couldn't open Settings on this phone, so I haven't set it. You can
-  turn on notifications for Companion in your phone's Settings, then ask me again.**; for the Reminders page it's
-  still the "…turn on Reminders for Companion…" line above. Nothing is set and nothing retries. Not yet run on a phone;
+  turn on notifications for Companion in your phone's Settings, then ask me again.** (since [#230] also when
+  notifications were refused for good, so the app sends you to Settings instead of asking); only the Reminders page
+  still gets the "…turn on Reminders for Companion…" line above. Since [#230], any other settings page that can't
+  open (exact alarms, calendar) gets **I couldn't open that Settings page on this phone, so I haven't done it. You
+  can change it in your phone's Settings app, then ask me again.**, never the Reminders line. Nothing is set and
+  nothing retries. Not yet run on a phone;
   no TEST_APK row checks these two lines yet (69 checks the Reminders card).
 - **Getting a missing app:** ask to open an app you don't have (for example Spotify) and she offers its Play Store
   page on an Allow card. Unknown names get a Play Store search. Nothing installs by itself. If you install it within
@@ -427,7 +431,10 @@ These are in the range but change nothing in the app a tester can see:
   entry, [#225]), [#232] (stale lines after [#211] and [#222]: EU-AI-OUTPUT-MARKING-SPEC S6 and the TESTER-INVITE
   French UI note), [#234] (KO-DECISIONS "Waiting on Ko" and the PLAY_SUBMISSION status table at `dc48c03`), [#235]
   (TESTER-INVITE refers to the companion without she/her/elle), [#237] (LISTING, PRIVACY, STORE and
-  PHONE-CHECKLIST-NEXT refer to the companion by name or neutrally), [#195] (lawyer questions Q12–Q14 on French-language AI disclosure in
+  PHONE-CHECKLIST-NEXT refer to the companion by name or neutrally), [#238] (this draft to `a08a8c4`; K20
+  follow-ups L1a and L1b done by [#227]; PHONE-CHECKLIST-NEXT filled in for the `dc48c03` candidate; TEST_APK 97 no
+  longer pending), [#239] (LAWYER-BRIEF-OPEN-1-2.md, a one-page brief for a lawyer on OPEN-1 and OPEN-2; KO-DECISIONS
+  re-checked at `a08a8c4`; a PRIVACY Part C old-string label), [#195] (lawyer questions Q12–Q14 on French-language AI disclosure in
   COUNTRY-LAUNCH-BRIEF, Ko decision P18, French
   drafts of the E1 AI-written label in docs/fr/AI-BANNER-DRAFT.md; not in the app), [#193] (NEXT-APK-READINESS.md
   refresh at `f7933b7`), [#191] (TEST_APK delta for [#139] and [#143]: 11a, 11e, 11h and 11j–11m no longer pending,
@@ -451,7 +458,10 @@ These are in the range but change nothing in the app a tester can see:
   [#194] (TTS-never-stored guard: `TtsNeverStoredTest` and `TtsNeverStoredRuntimeTest`, plus VOICE.md; tests and
   docs only, app behaviour unchanged; see above) and [#186] (store screenshot capture tests and frames; no app
   change). [#229] (PersonaLines KDoc marks #227's two lines mapped, IN-APP-COPY-AUDIT §5 rows, and a new
-  `SETTINGS_COULDNT_OPEN_GENERIC` line that nothing uses yet, with its tests; see the [#227] entry above).
+  `SETTINGS_COULDNT_OPEN_GENERIC` line, with its tests; [#230] maps it; see the [#227] entry above). [#236] (K19
+  voice: `VoiceWhileModelLoadingTest` and the new `VoiceK19ChatSessionTest` now run spoken commands during model
+  loading through the real `ChatSubmitPolicy` and `ChatSession`, replacing [#149]'s stand-in; VOICE.md K19 section;
+  no app code change).
 - **Build tooling:** [#70] and [#87] (verify.sh lock plus Lifecycle 2.10.0), [#102] (TEST_APK step-ref gate; comment
   fixes only), [#105] (release-apk.sh `--dist` and APK checks), [#114] (step numbering checks), [#115] (disk guard in
   MiB), [#118] and [#120] (doc link checker, in verify.sh and CI), [#124] (verify.sh ignores `COMPANION_BUILD_DIR`), [#127] (French copy gate `check-fr-copy.sh`, in
@@ -655,3 +665,7 @@ These are in the range but change nothing in the app a tester can see:
 [#234]: https://github.com/kokannadian-killa/Companion-Android/pull/234
 [#235]: https://github.com/kokannadian-killa/Companion-Android/pull/235
 [#237]: https://github.com/kokannadian-killa/Companion-Android/pull/237
+[#238]: https://github.com/kokannadian-killa/Companion-Android/pull/238
+[#230]: https://github.com/kokannadian-killa/Companion-Android/pull/230
+[#239]: https://github.com/kokannadian-killa/Companion-Android/pull/239
+[#236]: https://github.com/kokannadian-killa/Companion-Android/pull/236
