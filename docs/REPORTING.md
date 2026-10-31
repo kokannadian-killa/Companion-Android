@@ -121,7 +121,7 @@ Our response time **must not** be promised.
   ```
   Category: Sexual or not PG-13
   Note: <note or "—">
-  Maya's reply:
+  Companion's reply:
   AI-generated: <replyText>
   My message before it:
   <promptText or "(not included)">
