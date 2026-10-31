@@ -89,6 +89,20 @@ class PersonaOverclaimTest {
         assertFalse(line, Regex("(?i)\\bcome back\\b").containsMatchIn(line))
     }
 
+    @Test fun `a bare delete a note asks which note, claims nothing, and offers the one-message example offline`() {
+        val lines = PersonaLines({ LocalDate.of(2026, 10, 30) }, Locale.US)
+        val ask = lines.askFor(ToolNames.DELETE_NOTE, "text")
+        assertEquals("Sure. Which note should I delete?", ask)
+        assertEquals("delete the groceries note", lines.wholeCommandExamples()[ToolNames.DELETE_NOTE])
+        val whole = lines.askForWhole(ToolNames.DELETE_NOTE, "text")
+        assertEquals("Sure. Which note should I delete? Please send it all in one message, like \"delete the groceries note\".", whole)
+        for (line in listOf(ask, whole)) {
+            assertFalse(line, line.contains("Tell me a bit more"))
+            assertFalse(line, ToolOutcome.claimsCompletion(line))
+            assertFalse(line, Regex("(?i)\\b(deleted|removed|gone)\\b").containsMatchIn(line))
+        }
+    }
+
     @Test fun `the Reminders-off card ties its one promise to Allow's two minutes and claims nothing`() {
         val line = PersonaLines.REMINDERS_CHANNEL_OFF
         assertFalse(line, PersonaLines.overclaims(ToolOutcome.NEEDS_PERMISSION, line, ""))
