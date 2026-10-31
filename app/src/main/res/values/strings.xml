@@ -111,4 +111,9 @@
     <string name="companion_flirting_subtitle_placeholder">Off by default. In this test build it only changes a few fixed lines, like the one after an alarm is set. Always PG-13.</string>
     <!-- Onboarding Hello page: matches the real default (CompanionSettings.flirting is false until turned on). -->
     <string name="onboarding_flirting_opt_in">Flirting is off unless you turn it on in Settings.</string>
+    <!-- Chat input, while a reply is still being generated or shown (ChatInputHint); %1$s is the active companion's name.
+         A Send is held and sends by itself once the reply is done (ChatSession.submit, HeldSend). Only a message the
+         crisis check matches (isCrisis: suicide or self-harm) skips the hold, so the hint promises no more than that
+         (Store review on #198). Send stays enabled. -->
+    <string name="chat_held_while_replying">Sends when %1$s is done. A message about suicide or self-harm still sends right away, with crisis lines.</string>
 </resources>

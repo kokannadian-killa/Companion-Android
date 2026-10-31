@@ -110,7 +110,7 @@ class AppComplianceTest {
             // The crisis flag goes to the send gate through ChatSubmitPolicy, which never holds a crisis message, even
             // while the on-device model isn't ready (ChatSubmitPolicyTest), and the busy hold never applies to it.
             assertTrue(Regex("val crisis = controller.isCrisis\\(text\\)").containsMatchIn(session))
-            assertTrue(session.contains("if (holdWhileBusy && !crisis && controller.state.value.busy) return@launch"))
+            assertTrue(session.contains("if (holdWhileBusy && !crisis && controller.state.value.busy && !heldSend.awaitReplyDone(ticket))"))
             assertTrue(
                 Regex(
                     "val decision = ChatSubmitPolicy.decide\\(crisis, readinessNow\\(\\), toolIntent\\) " +

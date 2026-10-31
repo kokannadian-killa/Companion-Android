@@ -7,6 +7,7 @@ import com.kokannadian.companion.actions.reminders.Reminder
 import com.kokannadian.companion.actions.reminders.ReminderActions
 import com.kokannadian.companion.actions.reminders.ReminderEngine
 import com.kokannadian.companion.actions.reminders.Repeat
+import com.kokannadian.companion.core.tools.CallOrigin
 import com.kokannadian.companion.core.tools.ToolNames
 import com.kokannadian.companion.core.tools.ToolRegistry
 import kotlinx.coroutines.runBlocking
@@ -43,7 +44,7 @@ class RecurringRemindersTest {
 
     private fun local(ms: Long) = Instant.ofEpochMilli(ms).atZone(TEST_ZONE).toLocalDateTime()
 
-    private fun set(args: String) = runBlocking { tool(ToolNames.SET_REMINDER).invoke(args) }
+    private fun set(args: String) = runBlocking { tool(ToolNames.SET_REMINDER).invoke(args, CallOrigin.MODEL) }
 
     private fun only(): Reminder = g.store.all().single()
 
@@ -223,7 +224,7 @@ class RecurringRemindersTest {
             set("""{"text":"pills","at":"2026-10-30T08:00","repeat":{"freq":"daily","count":5}}""")
             fireAt(at(2026, 10, 30, 8))
             val before = only()
-            val r = tool(ToolNames.EDIT_REMINDER).invoke("""{"id":"${before.id}","text":"vitamins"}""")
+            val r = tool(ToolNames.EDIT_REMINDER).invoke("""{"id":"${before.id}","text":"vitamins"}""", CallOrigin.MODEL)
             assertTrue(r.message, r.ok)
             assertEquals(before.copy(text = "vitamins"), only())
         }
@@ -232,7 +233,7 @@ class RecurringRemindersTest {
         runBlocking {
             set("""{"text":"pills","at":"2026-10-30T08:00","repeat":{"freq":"daily"}}""")
             val id = only().id
-            val r = tool(ToolNames.EDIT_REMINDER).invoke("""{"id":"$id","repeat":null}""")
+            val r = tool(ToolNames.EDIT_REMINDER).invoke("""{"id":"$id","repeat":null}""", CallOrigin.MODEL)
             assertTrue(r.message, r.ok)
             assertEquals("Changed your reminder to \"pills\" at 8:00 AM tomorrow.", r.message)
             assertEquals(Repeat.NONE, only().repeat)
@@ -247,7 +248,9 @@ class RecurringRemindersTest {
             val armedBefore = g.scheduler.scheduled.toMap()
             g.scheduler.failSchedule =
                 { r -> if (r.text == "vitamins") IllegalStateException("Maximum limit of concurrent alarms") else null }
-            val r = tool(ToolNames.EDIT_REMINDER).invoke("""{"id":"${old.id}","text":"vitamins","at":"2026-10-30T10:00"}""")
+            val r =
+                tool(ToolNames.EDIT_REMINDER)
+                    .invoke("""{"id":"${old.id}","text":"vitamins","at":"2026-10-30T10:00"}""", CallOrigin.MODEL)
             assertFalse(r.ok)
             assertEquals("internal", r.data!!.json().getString("error"))
             assertEquals("old reminder restored", old, only())
@@ -317,12 +320,12 @@ class RecurringRemindersTest {
             assertEquals(
                 "invalid_args",
                 t
-                    .invoke("""{"id":"$id","scope":"some"}""")
+                    .invoke("""{"id":"$id","scope":"some"}""", CallOrigin.MODEL)
                     .data!!
                     .json()
                     .getString("error"),
             )
-            val r = t.invoke("""{"id":"$id","scope":"next"}""")
+            val r = t.invoke("""{"id":"$id","scope":"next"}""", CallOrigin.MODEL)
             assertTrue(r.message, r.ok)
             assertTrue(g.store.all().isEmpty())
         }
@@ -331,7 +334,7 @@ class RecurringRemindersTest {
         set("""{"text":"x","at":"2026-10-30T08:00","repeat":{"freq":"daily"}}""")
         val old = only()
         g.scheduler.failSchedule = { r -> if (r.triggerAtMillis != old.triggerAtMillis) IllegalStateException("refused") else null }
-        val r = runBlocking { tool(ToolNames.CANCEL_REMINDER).invoke("""{"id":"${old.id}","scope":"next"}""") }
+        val r = runBlocking { tool(ToolNames.CANCEL_REMINDER).invoke("""{"id":"${old.id}","scope":"next"}""", CallOrigin.MODEL) }
         assertFalse(r.ok)
         assertEquals(old, only())
         assertEquals(old.triggerAtMillis, g.scheduler.scheduled[old.id])
@@ -400,7 +403,7 @@ class RecurringRemindersTest {
         runBlocking {
             set("""{"text":"pills","at":"2026-10-30T08:00","repeat":{"freq":"weekly","days":["FRI","MON"]}}""")
             set("""{"text":"call mom","at":"2026-10-29T18:00"}""")
-            val r = tool(ToolNames.LIST_REMINDERS).invoke("{}")
+            val r = tool(ToolNames.LIST_REMINDERS).invoke("{}", CallOrigin.MODEL)
             assertEquals(
                 "You have 2 reminders: \"call mom\" at 6:00 PM today; \"pills\" every week on Mon, Fri, next at 8:00 AM tomorrow.",
                 r.message,

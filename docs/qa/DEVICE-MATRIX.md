@@ -378,8 +378,9 @@ shows which build is installed). **None of them has been run yet.**
   chat model…**) stop the model loading on that phone until the app is updated (a new versionCode) or Clear storage. A load that
   finishes, such as a Try again after one, clears the count. Don't Force stop during loading.
 - **French strings from #143.** Its new card lines in French go to Store & Licensing for review under STORE.md OPEN-9
-  now that #143 has merged (`f7933b7`). The drafts (the current card strings and #143's four, marked [FUTURE – PENDING #143]) are in
-  [docs/fr/MODEL-SETUP-STRINGS.md](../fr/MODEL-SETUP-STRINGS.md); they aren't in the app (`values-fr` stays crisis-only).
+  now that #143 has merged (`f7933b7`). The drafts (the current card strings and #143's four, no longer marked pending
+  since #202, `52a0f1f`) are in [docs/fr/MODEL-SETUP-STRINGS.md](../fr/MODEL-SETUP-STRINGS.md); they aren't in the app
+  (`values-fr` stays crisis-only).
 
 ## Who runs what
 

@@ -41,7 +41,7 @@ again" for that tool (`allowsAutoApprove`, off by default, revocable). Calendar 
 - **Permission order:** nothing is stored until all of these pass.
   1. API 33+ without POST_NOTIFICATIONS → `needsPermission = "android.permission.POST_NOTIFICATIONS"`.
   2. Notifications switched off in Settings (any API level, 26+) → `data.error = notifications_disabled`, nothing saved, and `needsPermission = "android.settings.APP_NOTIFICATION_SETTINGS"`. That isn't a permission (no manifest entry): no dialog can fix it, so the chat card's button reads "Open settings" and opens `Settings.ACTION_APP_NOTIFICATION_SETTINGS` with `EXTRA_APP_PACKAGE`. Coming back with them on re-runs the approved call once; still off ends it with "No worries, I won't do it without permission", and nothing is ever reported as set. The same check (`PermissionStatusHelper.notifications()`, app switch and Reminders channel) drives the onboarding Notifications step, which now also shows below 33 when they're off.
-     - Only the **Reminders** channel blocked (`DevicePermissions.reminderChannelEnabled()`, importance NONE) with the app's notifications on → `data.error = reminders_channel_disabled`, nothing saved, `needsPermission = "android.settings.CHANNEL_NOTIFICATION_SETTINGS"`. The card ("Open settings") opens `Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS` with `EXTRA_APP_PACKAGE` and `EXTRA_CHANNEL_ID` (`CompanionPermission.REMINDERS_CHANNEL_ID`), falling back to the app's notification settings, then app details. A channel not created yet counts as enabled. The tool's message is the same text as the card, `PersonaLines.REMINDERS_CHANNEL_OFF`: "Reminder notifications are switched off, so I can't ping you. Tap Open settings and turn on Reminders. If you do it in the next couple of minutes, I'll set it then; after that, just ask me again."
+     - Only the **Reminders** channel blocked (`DevicePermissions.reminderChannelEnabled()`, importance NONE) with the app's notifications on → `data.error = reminders_channel_disabled`, nothing saved, `needsPermission = "android.settings.CHANNEL_NOTIFICATION_SETTINGS"`. The card ("Open settings") opens `Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS` with `EXTRA_APP_PACKAGE` and `EXTRA_CHANNEL_ID` (`CompanionPermission.REMINDERS_CHANNEL_ID`), falling back to the app's notification settings, then app details. A channel not created yet counts as enabled. The tool's message is the same text as the card, `PersonaLines.REMINDERS_CHANNEL_OFF`: "Reminder notifications are switched off, so I can't ping you. Tap Open settings and turn on Reminders. If you're back within two minutes of tapping Allow, I'll set it then; after that, just ask me again."
      - If none of those Settings screens opens (each throws `ActivityNotFoundException` or `SecurityException`), the chat records `data.error = settings_unavailable` (`CompanionPermission.SETTINGS_UNAVAILABLE_ERROR`; `ActivityPermissionRequester` returns `PermissionStatus.SETTINGS_UNAVAILABLE`, the card-only path calls `ChatController.onSettingsUnavailable()`), drops the approval so no 2-minute retry is waiting, and says `PersonaLines.SETTINGS_COULDNT_OPEN`: "I couldn't open Settings on this phone, so I haven't set it. You can turn on Reminders for Companion in your phone's Settings, then ask me again."
      - Half fixed (back from the app's notification settings with the app switch on but the Reminders channel still off): the call is re-dispatched once, returns `reminders_channel_disabled`, and the chat shows the channel card. It never re-dispatches again for the same request, so one request sets at most one reminder.
   3. API 31+ with exact alarms not allowed → `needsPermission = "android.permission.SCHEDULE_EXACT_ALARM"`, **once only** (remembered in prefs `companion_actions/exact_alarm_prompted`). The UI should open `Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM`.
@@ -122,12 +122,17 @@ only if the store didn't change in between; an `id` is stable.
 
 ### delete_note
 
-Deletes one note by `id` (as returned by `list_notes`; no text matching). `requiresConfirmation = true` and
+Deletes one note by `id` (as returned by `list_notes`) or by `text` (words from its title or body; several hits narrow
+to an exact title / first-line match). `requiresConfirmation = true` and
 `allowsAutoApprove = false`, so it always shows a card and "Don't ask again" can never skip it. `bindForApproval`
-looks the note up before the card is shown: unknown id → `not_found` with no card; missing/blank id → `invalid_args`.
+looks the note up before the card is shown: missing/blank id and text → `invalid_args`. Several matches or none are a
+plain **answer**, not an error: ok=true with `{"answered":true,"deleted":false,"match":"several"|"none"}` (plus
+`candidates` for several), message `A few notes match: "…"; "…". Which one?` or `I couldn't find that note. It may
+already be deleted.`, with no card. On the typed path the registry's `Reject` still reports it as ok=false, so the
+chat goes by `answered` and reads the message back as-is (no "couldn't do that" wrapper, no celebrate).
 The approval is bound to that id, so an Allow can't be redeemed for another note (`approval_mismatch`). If the note
-is gone by the time Allow is tapped (deleted from chat or the screen meanwhile), it answers `not_found` and deletes
-nothing. On success it returns the note JSON plus `"deleted":true`; other notes (and unreadable entries) are kept.
+is gone by the time Allow is tapped (deleted from chat or the screen meanwhile), it gives the same "couldn't find"
+answer and deletes nothing. On success it returns the note JSON plus `"deleted":true`; other notes (and unreadable entries) are kept.
 
 ## Reminders & Notes screen
 

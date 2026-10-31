@@ -148,8 +148,42 @@ class IntentParser(
             Regex("^(?:don't|dont|do\\s+not)\\s+remind\\s+me\\s+(?:to|about|of)\\s+(.+)$", RegexOption.IGNORE_CASE),
         )
 
+    // K6: delete one note by typing. Never "all": the plural forms only ask which one, and the tool binds the card to
+    // exactly one note (several matches are listed back without a card).
+    private val deleteNoteVerb = "(?:delete|remove|erase|trash|bin|scrap|get\\s+rid\\s+of|throw\\s+(?:away|out))"
+
+    private val deleteNoteRes =
+        listOf(
+            // "delete my note about groceries", "remove the note called gift ideas", "delete note titled wifi"
+            Regex(
+                "^$deleteNoteVerb\\s+(?:the\\s+|my\\s+|that\\s+)?note\\s+" +
+                    "(?:about|on|for|called|named|titled|with|that\\s+says|saying|that\\s+mentions|mentioning)\\s+(.+)$",
+                RegexOption.IGNORE_CASE,
+            ),
+            // "delete the note "groceries"", "delete my note: groceries"
+            Regex("^$deleteNoteVerb\\s+(?:the\\s+|my\\s+|that\\s+)?note\\s*(?::\\s*|\"|')(.+?)[\"']?$", RegexOption.IGNORE_CASE),
+            // "delete the groceries note", "get rid of my wifi password note"
+            Regex("^$deleteNoteVerb\\s+(?:the|my|that)\\s+(.+?)\\s+note$", RegexOption.IGNORE_CASE),
+            // "delete a note", "remove one of my notes", "delete my notes": which one?
+            Regex("^$deleteNoteVerb\\s+(?:the|my|that|a|one|one\\s+of\\s+my|one\\s+of\\s+the)\\s+notes?()$", RegexOption.IGNORE_CASE),
+        )
+
+    private fun deleteNote(req: String): Intent? {
+        for (re in deleteNoteRes) {
+            val m = re.matchEntire(req) ?: continue
+            val text =
+                cleanup(m.groupValues[1])
+                    .replace(Regex("^(?:the|my)\\s+", RegexOption.IGNORE_CASE), "")
+                    .trim('"', '\'', ' ')
+            if (text.isEmpty()) return Intent.NeedsDetail(ToolNames.DELETE_NOTE, "text")
+            return tool(ToolNames.DELETE_NOTE, "text" to text)
+        }
+        return null
+    }
+
     private fun listOrCancel(req: String): Intent? {
         if (listRemindersRes.any { it.matches(req) }) return tool(ToolNames.LIST_REMINDERS)
+        deleteNote(req)?.let { return it }
         for (re in listNotesRes) {
             val m = re.matchEntire(req) ?: continue
             val q =

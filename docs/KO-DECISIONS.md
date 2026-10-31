@@ -2,72 +2,54 @@
 
 One page with every open choice that needs **Ko**, in plain language. Each row says what to decide, what it holds up, what we suggest (with a link to the details) and who suggested it. Nothing here is legal advice.
 
-## Summary for Ko: what's open (2026-10-30, `main` @ `06833b2`)
+## Waiting on Ko (2026-10-30, `main` @ `cfa3128`)
 
-This is the short version of the rows below, refreshed against `main` @ `06833b2` (after #169). The code refs here were re-checked at that commit. Play Help pages marked "read 2026-10-30" were fetched again at about 12:15 MDT that day. If anything here differs from a row or its linked doc, the row and the doc win. Nothing here is legal advice.
+This is the short list, re-checked against `main` @ `cfa3128` on 2026-10-30 at about 16:55 MDT. Each item gives the question, the suggested default with its reason and source, and what it holds up. If anything here differs from a row below or from its linked doc, the row and the doc win. Nothing here is legal advice, and nothing here is decided for you.
 
-**Decided since the last summary**
-- **Play target audience: 13+ (C1).** Your words: "Keep the Play target audience at 13+." It's recorded as decided (§4) and replaces Lead's earlier 18+-only recommendation ([STORE §5](STORE.md#5-decisions-for-ko) row 13, [§6.7](STORE.md#67-roster-four-adult-companions-and-what-changes-for-the-store)). The code still locks out under-18s, so one follow-up is open: C1 below.
-- **P12's build check is done.** QA checked the real `playRelease` billing build for copyleft (G4, #96; [NOTICES-REVIEW §3a](NOTICES-REVIEW.md#3a-release-apk-check-g4-2026-10-30)). Only the question of whether to rely on it stays with you or a lawyer (P12).
+1. **Can 13–17-year-olds use the app? (C1 follow-up, kept OPEN.)** You set the Play target audience to 13+ ([§4](#4-already-decided-for-reference)). The app still locks out anyone under 18: `AgeGate.kt:11` (`ADULT_AGE = 18`), and "This app is for ages 18 and over" in `ComplianceCopy.kt:52`, `:58` and `SafetyProtocol.kt:41` (all under `chat/src/main/kotlin/com/kokannadian/companion/chat/compliance/`).
+   - **Suggested:** yes, but only after a teen setup is built and a lawyer has checked it (P9, OPEN-4). The teen setup moves the gate to 13 and makes the flirting switch (`app/src/main/kotlin/com/kokannadian/companion/app/settings/CompanionSection.kt:115-118`, the same for every age today) unavailable under 18. This is the #172 recommendation ([C1 row](#1-before-the-closed-test-20-items)), sized in [TEEN-MODE-IMPACT](TEEN-MODE-IMPACT.md).
+   - **Two doc sweeps are ready, one per answer.** Neither has a PR, and both branch from `c2c3da5`, which is older than `main`:
+     - `feature/c1-teen-yes` @ `34c7b7f`: 13+ with a teen setup;
+     - `feature/c1-adult-only` @ `2d91d3f`: 18+ only, with Restrict Minor Access.
+   - **Blocks:** a truthful Target audience form. Restrict Minor Access needs "18 and over as your app's only target age group" ([Play Help 9867159](https://support.google.com/googleplay/android-developer/answer/9867159?hl=en), read 2026-10-30). It also blocks the gate, onboarding and block copy, the safety page, the listing, the privacy policy and the reviewer steps ([STORE §6.7a](STORE.md#67a-what-still-depends-on-18-after-kos-13-answer-2026-10-29)). Until the gate changes, closed testers have to be adults (C17).
+2. **App name and package name (C2).**
+   - **Suggested:** Rascalette, then Glintkin, then Fizzimp, checked by a trademark agent first ([STORE §2.2](STORE.md#22-new-coined-names-knockout-screen-not-legal-clearance)).
+   - **Trademark knockout pre-screen** of 2026-10-30, not legal clearance: Rascalette **low** (provisional), Glintkin **medium**, Fizzimp **high** ([NAME-TRADEMARK-PRESCREEN §5](NAME-TRADEMARK-PRESCREEN.md#5-summary)).
+   - **Why it's urgent:** package names "can't be deleted or re-used" ([Play Help 9859152](https://support.google.com/googleplay/android-developer/answer/9859152?hl=en)). The code still has the placeholder `com.kokannadian.companion` (`app/build.gradle.kts:123`).
+   - **Blocks:** Create app in Play Console, the first upload, the store art and any domain.
+3. **Price (C10).**
+   - **Suggested:** US$9.99, then Play's suggested local prices for the first release. The reasons are the sourced comparison of similar apps and the fact that Play prices can be changed later ([PRICING §2](PRICING.md#2-price-points-for-our-model), [§2.1](PRICING.md#21-local-prices-for-us999-indicative-only-checked-2026-10-30), [§7](PRICING.md#7-decisions-for-ko) item 1).
+   - **Also needed: are you registered for GST/HST?** Only you can say, so there's no suggestion. The answer decides who collects Canadian sales tax ([PRICING §2.1](PRICING.md#21-local-prices-for-us999-indicative-only-checked-2026-10-30)).
+   - **Blocks:** the in-app product (C11) and the billing build.
+4. **Store (sales channel) and countries.**
+   - **Store, suggested:** Google Play first, Gumroad later if people ask ([STORE §4](STORE.md#4-store-pick-one), [§5](STORE.md#5-decisions-for-ko) row 9). This hasn't been recorded as your decision: it's one of the built defaults you confirm in C16. The app and the docs are built for Play today (Play billing build, [PLAY_SUBMISSION §6](PLAY_SUBMISSION.md#6-test-builds-and-licensing-flags)).
+   - **Countries (P7), suggested:** the lawyer gets a first wave to discuss, Canada (English) and the US, then the UK and Ireland. That suggestion is "not legal advice" ([COUNTRY-LAUNCH-BRIEF §6](COUNTRY-LAUNCH-BRIEF.md#6-suggested-first-wave-my-suggestion-not-legal-advice)). Ask the lawyer first ([STORE §6.6](STORE.md#66-open-items-for-ko-lawyer-needed-unless-marked) OPEN-1).
+   - **Blocks:** the production country list and which local prices matter. Every Play step in §1 assumes Play is the store.
+5. **Voice for French-speaking users (P18).** The three bundled Piper voices are English only (`voice/src/main/kotlin/com/kokannadian/companion/voice/piper/PiperVoiceCatalog.kt:101`, `:123`, `:145`), and the system voice falls back to US English (`voice/src/main/kotlin/com/kokannadian/companion/voice/android/AndroidTtsEngine.kt:120`). The options are:
+   - (a) a French voice;
+   - (b) a French text disclosure only;
+   - (c) voice in English only.
+   - **No recommendation yet.** This waits on the lawyer's answer to [COUNTRY-LAUNCH-BRIEF §5](COUNTRY-LAUNCH-BRIEF.md#5-questions-for-the-lawyer) Q14. The options come from [fr/AI-BANNER-DRAFT §6](fr/AI-BANNER-DRAFT.md#6-open-questions) item 6.
+   - **Blocks:** voice for French users in Quebec or the EU.
+6. **CI billing (T3).** GitHub Actions still doesn't start. The run on `cfa3128` (run 41140491343, 2026-10-30 16:48 MDT) ended "failure" with *"The job was not started because recent account payments have failed or your spending limit needs to be increased"*. Lead reported that you chose to keep merging on local builds ([§4](#4-already-decided-for-reference)), so that part is decided. Whether and when to fix the billing is still your call.
+   - **No recommendation yet:** no doc argues for one ([PLAY_SUBMISSION status](PLAY_SUBMISSION.md#status-at-a-glance) row G3 records the failure).
+   - **Blocks:** CI checks on every PR. Until then, the unit tests, `check-site.sh` and `check-bundled-notices.sh` only run when someone runs them locally.
+7. **Publishing a new test APK (T1).** The only published pre-release is still `v0.0.1-73691c9` (`gh release list`, 2026-10-30). Everything merged since then is unpublished ([qa/RELEASE-NOTES-NEXT](qa/RELEASE-NOTES-NEXT.md)), and QA's last candidate (`b7fcf19`) is stale ([qa/NEXT-APK-READINESS](qa/NEXT-APK-READINESS.md) line 3).
+   - **Question:** once a new candidate is built and checked, publish it as a pre-release for testers, or sideload it on your phone first ([NEXT-APK-READINESS §5](qa/NEXT-APK-READINESS.md#5-open-questions-for-ko) Q2)?
+   - **No recommendation yet.** The rule is that nothing is published without your yes, and only Lead publishes ([NEXT-APK-READINESS §4](qa/NEXT-APK-READINESS.md#4-building-the-candidate)).
+   - **Blocks:** testers getting the current build.
+8. **Phone testing (T2).** Which phone and Android version do you have? If it runs Android 16, it becomes D6, the full run. It also runs whichever model-build tier (M1–M3) it falls in ([qa/DEVICE-MATRIX](qa/DEVICE-MATRIX.md#open-questions) question 1, [Who runs what](qa/DEVICE-MATRIX.md#who-runs-what); [NEXT-APK-READINESS §5](qa/NEXT-APK-READINESS.md#5-open-questions-for-ko) Q1). If an old copy is installed, uninstalling it wipes the app's data on the phone, so QA only does it with your OK ([D6 adb runbook](qa/DEVICE-MATRIX.md#d6-adb-runbook)).
+   - **No recommendation:** this is a fact only you can give.
+   - **Blocks:** the D6 row and the M-tier runs.
 
-**Before the closed test** ([§1](#1-before-the-closed-test-20-items))
-- **Under-18 users in the app (C1 follow-up).** Does 13+ mean that 13–17-year-olds can use the app?
-  - **Today that isn't possible.** The age gate locks out anyone under 18 (`chat/.../compliance/AgeGate.kt:11`, `ADULT_AGE = 18`), and the app says "This app is for ages 18 and over" (`ComplianceCopy.kt:52`, `:58`; `SafetyProtocol.kt:41`).
-  - **What Play says.** Play asks you to select only the age groups the app is designed for. Restrict Minor Access needs "18 and over as your app's only target age group" ([Play Help 9867159](https://support.google.com/googleplay/android-developer/answer/9867159?hl=en), read 2026-10-30).
-  - **We suggest yes, after a teen setup is built.** Lead and Persona would:
-    - move the gate to 13;
-    - make the flirting opt-in (`app/.../settings/CompanionSection.kt:104-120`, not age-aware today) unavailable under 18;
-    - update the other items in [STORE §6.7a](STORE.md#67a-what-still-depends-on-18-after-kos-13-answer-2026-10-29).
+**Also open (unchanged, see the tables):** the rest of [§1](#1-before-the-closed-test-20-items) (C3–C9, C11–C20), [§2](#2-before-production-18-items) (P1–P17) and [§3](#3-later-9-items) (L1–L9). Between `06833b2` and `cfa3128`, the merged PRs changed code, copy, tests and doc state, but none of them recorded a new decision by you.
 
-    A lawyer should check this first (P9, OPEN-4).
-  - **Blocks:** a truthful Target audience form, plus the gate, the onboarding and block-screen copy, the safety protocol, the listing's age bullet, the privacy policy and the reviewer steps (all listed in STORE §6.7a).
-  - **Until the gate changes,** closed testers have to be adults (C17).
-- **App name and package name (C2).** Pick the store name and the package name.
-  - **Why it matters:** the package name is permanent ("Package names can't be deleted or re-used", [Play Help 9859152](https://support.google.com/googleplay/android-developer/answer/9859152?hl=en), read 2026-10-30). The code still has the placeholder `com.kokannadian.companion` (`app/build.gradle.kts:123`).
-  - **We suggest Rascalette** (then Glintkin, then Fizzimp), checked by a trademark agent first, because it came top of the repo's name screen ([STORE §2.2](STORE.md#22-new-coined-names-knockout-screen-not-legal-clearance)).
-  - **Re-checked 2026-10-30, about 12:15 MDT:**
-    - A US Play search still shows no package with any of the three names. It returned 13, 0 and 29 results, as in §2.2.
-    - rascalette.com and rascalette.app still have no registry record (RDAP 404).
-    - glintkin.com is still registered.
-  - **Trademark knockout pre-screen (2026-10-30, 13:28 to 13:37 MDT, not legal clearance):** Rascalette low, Glintkin medium, Fizzimp high, in [NAME-TRADEMARK-PRESCREEN.md](NAME-TRADEMARK-PRESCREEN.md).
-  - **Blocks:** Create app in Play Console, the first upload, the art and any domain.
-- **Price (C10).** Three parts:
-  - **Price.** Choose US$4.99, 9.99 or 14.99. We suggest **US$9.99**, from PRICING's sourced comparison of similar apps and Google's fee page ([PRICING §2](PRICING.md#2-price-points-for-our-model)). Re-read 2026-10-30: if you're enrolled in the 15% tier, the fee is 15% on the first US$1M a year outside the new-fee regions (P4). In the US, EEA, UK, Australia and Japan it's "10% + 5% billing fee" ([Play Help 112622](https://support.google.com/googleplay/android-developer/answer/112622?hl=en)).
-  - **Local prices.** Accept Play's suggested prices, or set round ones (CA$12.99 style). We suggest **Play's suggested prices for the first release**, because Play lets you change prices later ("You can update prices when desired", [PC/16430488](https://support.google.com/googleplay/android-developer/answer/16430488?hl=en), quoted in [PRICING §2.1](PRICING.md#21-local-prices-for-us999-indicative-only-checked-2026-10-30)). The indicative price is about CA$13.97 before tax (not set).
-  - **GST/HST.** Tell us whether you're registered for GST/HST. If you have a GST/HST ID, you collect the tax; if not, Google does (PRICING §2.1, Canada row). This is a fact only you can give us, so there's no suggestion. Still open for an accountant: whether Play's fee is charged before or after tax ([PRICING §2.2](PRICING.md#22-is-the-fee-taken-before-or-after-tax-checked-2026-10-30-still-open)).
-  - **Blocks:** the in-app product (C11) and the billing build.
-- **Store and countries.**
-  - **Store:** Google Play first ([STORE §4](STORE.md#4-store-pick-one) recommendation A, [§5](STORE.md#5-decisions-for-ko) row 9). You confirm it as part of C16.
-  - **Countries (P7, before production):** US + Canada only, or worldwide. Ask a lawyer first ([STORE §6.6](STORE.md#66-open-items-for-ko-lawyer-needed-unless-marked) OPEN-1).
-  - **Linked items:** Piper voices outside the US (P8; one option there is US-only at first) and selling in the EU (OPEN-5).
-  - **Blocks:** the production country list, and which local prices matter.
-- **Store category (C19).** We suggest **Productivity**, because what works today is reminders, alarms, timers and notes. Not News or Dating ([PLAY-CONSOLE-RUNBOOK §3.1](PLAY-CONSOLE-RUNBOOK.md#31-store-settings-category-tags-contact-details)).
-  - Re-read 2026-10-30, Play's examples for Productivity are "Notepad, to-do list, keyboard, printing, calendar, backup, calculator, conversion". Dating's examples are "Matchmaking, courtship, relationship building, meeting new people, finding love" ([Play Help 9859673](https://support.google.com/googleplay/android-developer/answer/9859673?hl=en)).
-  - **Blocks:** publishing the listing.
-- **Approximate location for downloads (C20).** When you tap Download, Hugging Face (and, for voices, GitHub) sees the phone's IP address. Should Data safety declare "Approximate location"?
-  - The model URL is a Hugging Face file (`ModelCatalog.kt:27`). The request carries only a generic `CompanionApp/<version>` User-Agent (`ModelDownloader.kt:21`, `:82-85`).
-  - **We suggest not declaring it:** we send no user data and never receive the IP. An answer is ready if a reviewer reads it the other way.
-  - Play has no FAQ on this exact case **[UNVERIFIED]** ([DATA_SAFETY §5](DATA_SAFETY.md#5-model-download-requests-how-theyre-treated)).
-  - **Blocks:** the Data safety form.
-- **Also needed from you before the test:**
-  - **C4:** one address for both the contact email and the report email.
-  - **C7:** where to host the privacy, support and safety pages. We suggest GitHub Pages.
-  - **C11:** the real product ID, created in Play Console. The code still has `TODO_KO_full_unlock` (`app/build.gradle.kts:62`), and the billing build refuses to run with it (`:70-74`).
-  - **C12:** the trial terms. Today it's 3 days or 50 messages (`licensing/.../TrialConfig.kt:13`, `:16`), counted from first launch. PRICING lists the options and doesn't pick one.
-  - **C17:** recruiting the testers. Invite about 20 adults; testers have to be adults while the gate is 18 (C1).
-  - **C18:** the opt-in link, which exists only once the build is published.
-
-**Before production** ([§2](#2-before-production-18-items))
-- **LLVM licence texts (P17), for the lawyer.** The release build ships two LLVM runtime libraries, and we bundled their full licence texts (`app/src/main/assets/licences/index.tsv:27-28`). We suggest keeping the texts and asking the lawyer about the texts together with NOTICES-REVIEW items 1–3 ([NOTICES-REVIEW §3b](NOTICES-REVIEW.md#3b-native-model-build-since-126-checked-2026-10-30-at-a760f76)). **Blocks:** the notices for the production launch.
-- **French store listing (P16).** We suggest English only until the app is translated.
-  - The app's only French resource file is still the crisis card (`app/src/main/res/values-fr/strings_crisis.xml`).
-  - #165 added French drafts of the model-card strings as a doc only ([fr/MODEL-SETUP-STRINGS.md](fr/MODEL-SETUP-STRINGS.md), "brouillon, pas dans l'application").
-  - **Blocks:** adding French to the listing.
-
-**Later** ([§3](#3-later-9-items))
-- **"Remove chat model" control (L9).** Today the ~1.1 GB model can only be removed with Clear storage (which also deletes reminders and notes) or by uninstalling. `unload()` frees memory but keeps the file (`ModelSetup.kt:149-155`). We suggest adding a Remove button in Settings later. Play doesn't require it, because the model isn't user data ([DATA_SAFETY §8](DATA_SAFETY.md#8-data-deletion-and-account-deletion-checked-live-2026-10-30)). **Blocks:** nothing now.
-
-**Also open:** the rest of §2 (P1–P15) and §3 (L1–L8). No other item was settled on `main` between `ea894d2` and `06833b2`: the merged PRs changed refs, copy and tests, not decisions (from a search of their doc diffs for item IDs and "for Ko" wording).
+**Decided** (detail in [§4](#4-already-decided-for-reference); nothing is erased there):
+- **Play target audience 13+:** your words, 2026-10-29, recorded 2026-10-30 ([STORE §6.7a](STORE.md#67a-what-still-depends-on-18-after-kos-13-answer-2026-10-29)). Whether teens can use the app is still open (item 1).
+- **Keep merging on local builds while CI is down:** as reported by Lead, 2026-10-30. The billing fix is still open (item 6).
+- **Four selectable adult companions:** your words ([STORE §6.7](STORE.md#67-roster-four-adult-companions-and-what-changes-for-the-store)).
+- **The "slightly flirty" line stays in CONTENT_POLICY** ([LISTING §4](LISTING.md#4-decisions-for-ko-via-companion-lead) item 5).
+- **Done, but not a decision:** P12's build check (QA's G4 copyleft check of the real `playRelease` build, #96). Whether to rely on it is still open (P12).
 
 ## About this list
 
@@ -75,7 +57,7 @@ This is the short version of the rows below, refreshed against `main` @ `06833b2
   - **Lead** is the Companion Lead.
   - **Grok Bot** is Ko's assistant, which wrote PRICING.md and NOTICES-REVIEW.md.
   - Where a doc doesn't say who wrote a suggestion, the "From" column names the doc.
-- **How this list was made** (2026-10-29, `main` at `348b84a`; refreshed 2026-10-30 at `06833b2`, see the summary):
+- **How this list was made** (2026-10-29, `main` at `348b84a`; refreshed 2026-10-30 at `06833b2` and again at `cfa3128`, see the list at the top):
   - We searched the docs and code for `TODO_KO`, `TODO(Ko)`, `OPEN-`, "Ko decides", "for Ko", `[DECISION]`, `CONFLICT`, "Needs Ko", "Ko to confirm/pick" and "Ko must".
   - We also read every "Decisions for Ko" section.
   - If something here disagrees with the linked doc, the linked doc wins.
@@ -108,7 +90,7 @@ Play needs the app set up before a closed test can start ("You can start a close
 | C12 | **Trial terms**: size (3 days or 50 messages today) and when it starts (first launch today, or first message) | What closed testers see | Option A (keep today's) or B (start at the first message) ([PRICING §3](PRICING.md#3-trial-options); [STORE §5](STORE.md#5-decisions-for-ko) rows 8, 8a). PRICING lists both without picking one | Grok Bot |
 | C13 | **Ship Maya's home-screen overlay?** It needs a foreground-service declaration and a demo video | Upload with the overlay in; the declaration form | **Yes, opt-in and off by default**; fall back to in-app only if Play rejects it ([STORE §5](STORE.md#5-decisions-for-ko) row 2; [PLAY_SUBMISSION §7](PLAY_SUBMISSION.md#7-open-items-for-ko--lead) item 5) | Store brief |
 | C14 | **How the Play reviewer gets past the trial** | "Sign-in details" form | The form answer is **Yes** (a one-time product restricts chat after the trial; [APP-CONTENT-ANSWERS §4](APP-CONTENT-ANSWERS.md#4-sign-in-details-formerly-app-access)). Ko decides how the reviewer continues past the trial (for example licence testers **[UNVERIFIED]** for reviewers), and Report must be reachable in the first few messages ([PLAY_SUBMISSION §3.2](PLAY_SUBMISSION.md#32-reviewer-access-instructions-future-until-the-model-ships)). The earlier "Option A: no special access" is withdrawn | Play submission doc |
-| C15 | **Re-render Maya so she clearly reads as an adult**, and add a "Choose your companion" frame | Store graphics (screenshots, icon, feature graphic) | Adult proportions and settings; no school or childlike cues ([STORE §5](STORE.md#5-decisions-for-ko) row 16, [§6.7](STORE.md#67-roster-four-adult-companions-and-what-changes-for-the-store); [LISTING §4](LISTING.md#4-decisions-for-ko-via-companion-lead) item 8) | Store brief |
+| C15 | **Re-render Maya to read clearly as an adult**, and add a "Choose your companion" frame | Store graphics (screenshots, icon, feature graphic) | Adult proportions and settings; no school or childlike cues ([STORE §5](STORE.md#5-decisions-for-ko) row 16, [§6.7](STORE.md#67-roster-four-adult-companions-and-what-changes-for-the-store); [LISTING §4](LISTING.md#4-decisions-for-ko-via-companion-lead) item 8) | Store brief |
 | C16 | **Content rating and the built defaults.** Confirm the content rating target, and the Play-safe defaults the code already follows: no Accessibility automation, data-only downloads, `SCHEDULE_EXACT_ALARM`, no `direct` build for v1, Google Play first | IARC questionnaire; what's in the uploaded build | Rating: **Teen / PG-13**, declaring mild suggestive themes. Defaults: keep them all ([STORE §5](STORE.md#5-decisions-for-ko) rows 1–5, 9, 11) | Store brief |
 | C17 | **Recruiting the closed testers**: who to ask, how many, where to find testers, and a Google Group or an email list (the same list must also feed Settings › License testing). Adults (18+) only while the in-app gate is 18 (C1) | Starting the 14 days; the invite's `{{group_join_step}}` ([TESTER-INVITE](TESTER-INVITE.md)) | Invite about 20 so that at least 15 opt in; one Google Group used for both the closed test and licence testing ([CLOSED-TEST-PLAN §2–3](CLOSED-TEST-PLAN.md#2-how-many-testers-aim-for-1520-kos-decision)) | Closed-test plan |
 | C18 | **The Play opt-in link** (`{{opt_in_url}}`) to put in the invite. Play makes it only once the closed-test release is **Published**; Ko (or whoever has Console access) copies it from Closed testing › Testers and confirms it works with one test account | Sending the invite ([TESTER-INVITE](TESTER-INVITE.md)) | Publish the billing build to the closed track first (C10, C11), then copy the link ([CLOSED-TEST-PLAN §3](CLOSED-TEST-PLAN.md#3-google-group-or-email-list-kos-decision) opt-in flow) | Tester invite |
@@ -134,7 +116,7 @@ Play needs the app set up before a closed test can start ("You can start a close
 | P13 | **NOTICES-REVIEW 3, 4 and 6**: Apache NOTICE files; whether the in-app licences screen is enough; ICOT and export conditions | Paid release | Ask a lawyer ([NOTICES-REVIEW §5](NOTICES-REVIEW.md#5-needs-ko--a-lawyer)) | Grok Bot |
 | P14 | **NOTICES-REVIEW 5: patent clauses.** Some licences end if *we* start a patent lawsuit | Nothing now; know this before any patent dispute | Note it ([NOTICES-REVIEW §5](NOTICES-REVIEW.md#5-needs-ko--a-lawyer)) | Grok Bot |
 | P15 | **Kokoro voice** (trained partly on other companies' TTS output). Is that OK in a paid app? | Only if we ever ship Kokoro; it's unused until Ko says yes | The doc gives no recommendation; Kokoro stays flagged and unused until Ko says yes ([VOICE](VOICE.md#questions-for-ko) Q1) | Voice doc |
-| P16 | **Publish a French (fr-CA) store listing at all?** The app UI is English-only apart from the crisis card (`app/src/main/res/values-fr/strings_crisis.xml`; `ComplianceCopy.CRISIS_LINE_FR`), so French-speaking users would land on English screens and buttons ("Mic", "Done", "Allow", "Report this reply") | Adding French to the Play listing; the native review of `docs/fr/` | The docs agent's suggestion, not Lead's: **English listing only until the app UI is translated**, or ship French with a line saying the app is in English. Whether Play has a rule on a listing language the app doesn't support is **[UNVERIFIED]**; no such rule was found ([fr/LISTING](fr/LISTING.md) "Points à vérifier") | French listing doc (#84) |
+| P16 | **Publish a French (fr-CA) store listing at all?** The app UI is still mostly English. French on `main`, all pending native review (STORE OPEN-9): the crisis card (`app/src/main/res/values-fr/strings_crisis.xml`; `ComplianceCopy.CRISIS_LINE_FR`), the held-Send hint "S'envoie quand %1$s aura terminé…" (`app/src/main/res/values-fr/strings.xml:8`, #206) and the six E1 "Texte de %1$s (IA)" labels (`actions/src/main/res/values-fr/strings.xml:19-29`, #196). Everything else is English, so French-speaking users would still land on English screens and buttons ("Mic", "Done", "Allow", "Report this reply") | Adding French to the Play listing; the native review of `docs/fr/` | The docs agent's suggestion, not Lead's: **English listing only until the app UI is translated**, or ship French with a line saying the app is in English. Whether Play has a rule on a listing language the app doesn't support is **[UNVERIFIED]**; no such rule was found ([fr/LISTING](fr/LISTING.md) "Points à vérifier") | French listing doc (#84) |
 | P17 | **LLVM runtime libraries in the native release build.** Since #126 the release APK/AAB ships `libc++_shared.so` (LLVM libc++) and, on arm64, `libomp.so` (LLVM OpenMP), copied from the Android NDK r27d next to our llama.cpp library. Both are Apache-2.0 WITH LLVM-exception. The exception waives notice duties only for LLVM code *embedded in our object code*; these ship as separate `.so` files, so we added both full licence texts to the in-app list. Is that enough, and is anything else needed (e.g. an NDK NOTICE)? **[NOT LEGAL ADVICE]** | Production launch (notices) | Keep the bundled texts (the conservative reading). Ask the lawyer together with NOTICES-REVIEW §5 items 1-3 ([NOTICES-REVIEW §3b](NOTICES-REVIEW.md), item 8 of §5) | Model-download compliance (`a760f76`) |
 | P18 | **Voice for French-speaking users.** The three Piper voices are English only (`voice/src/main/kotlin/com/kokannadian/companion/voice/piper/PiperVoiceCatalog.kt:101`, `:123`, `:145`); only the system voice follows the phone's language, falling back to US English (`voice/src/main/kotlin/com/kokannadian/companion/voice/android/AndroidTtsEngine.kt:120`). So the planned spoken AI line (spec D2) would be in English for French users. Pick one: (a) ship a French voice, (b) drop the French spoken line and rely on the French text disclosure on screen, or (c) limit voice to English | Voice for French users in Quebec or the EU; the French D2 line ([fr/AI-BANNER-DRAFT](fr/AI-BANNER-DRAFT.md#6-open-questions) item 6) | No pick yet: wait for the lawyer's answer to [COUNTRY-LAUNCH-BRIEF §5](COUNTRY-LAUNCH-BRIEF.md#5-questions-for-the-lawyer) Q14. (a) needs a French voice whose licence works for a paid app (none checked; see P8); (b) is a small change if the lawyer accepts text-only; (c) needs no new voice | Store & Licensing (#192 follow-up) |
 
@@ -171,3 +153,13 @@ Play needs the app set up before a closed test can start ("You can start a close
 
 **Resolved, but the doc doesn't say who decided**
 - The age screen stores only an "adult" flag and the check date, never the birth year ([COMPLIANCE](COMPLIANCE.md#decisions-for-ko--lead) item 1, "resolved").
+
+## 5. Test APK, phones and CI (3 items)
+
+These were open questions in the QA docs and the status table, but this list didn't track them until 2026-10-30 (`cfa3128`). They don't block Play, but they do block testing.
+
+| # | Decide | Blocks | Suggestion (details) | From |
+|---|---|---|---|---|
+| T1 | **Publish the next test APK as a pre-release for testers, or sideload it on Ko's phone first?** The only published pre-release is `v0.0.1-73691c9`. Nothing is published without Ko's yes, and only Lead publishes ([qa/NEXT-APK-READINESS §4](qa/NEXT-APK-READINESS.md#4-building-the-candidate)) | Testers getting a current build | No recommendation yet ([qa/NEXT-APK-READINESS §5](qa/NEXT-APK-READINESS.md#5-open-questions-for-ko) Q2) | QA |
+| T2 | **Ko's phone: model and Android version.** If it runs Android 16, it's D6 (full run). It also runs its M-tier. Uninstalling an old copy wipes its data, so that needs Ko's OK | The D6 row and the M1–M3 model-build runs | None: only Ko knows ([qa/DEVICE-MATRIX](qa/DEVICE-MATRIX.md#open-questions) question 1; [qa/NEXT-APK-READINESS §5](qa/NEXT-APK-READINESS.md#5-open-questions-for-ko) Q1) | QA |
+| T3 | **Fix GitHub Actions billing?** No CI job starts: *"recent account payments have failed or your spending limit needs to be increased"* (run 41140491343 on `cfa3128`, 2026-10-30). Keeping merging on local builds is already decided ([§4](#4-already-decided-for-reference)) | CI checks on PRs; G3 runs only locally ([PLAY_SUBMISSION status](PLAY_SUBMISSION.md#status-at-a-glance)) | No recommendation yet; Ko's call | Lead (reported) |

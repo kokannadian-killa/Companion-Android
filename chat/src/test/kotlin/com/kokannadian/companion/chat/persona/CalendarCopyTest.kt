@@ -2,6 +2,7 @@ package com.kokannadian.companion.chat.persona
 
 import com.kokannadian.companion.core.text.CalendarText
 import com.kokannadian.companion.core.tools.ToolNames
+import com.kokannadian.companion.core.tools.ToolResult
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -10,6 +11,7 @@ import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.ZoneId
 import java.util.Locale
 
 /**
@@ -244,5 +246,87 @@ class CalendarCopyTest {
         for (args in listOf("{}", """{"start":"tomorrow-ish"}""", """{"title":"","start":"nope"}""", "not json")) {
             assertEquals(args, "Want me to $fallback? Tap Allow, then tap Save there to keep it.", prompt(args))
         }
+    }
+
+    private val opened =
+        ToolResult.success("Opened your calendar with \"Dentist\" filled in for 3:00 PM tomorrow at Riverside Clinic. Tap Save to keep it.")
+    private val withPlace = """{"title":"Dentist","start":"2026-10-30T15:00","end":"2026-10-30T16:00","location":"Riverside Clinic"}"""
+
+    private fun success(
+        args: String,
+        v: Int,
+        flirty: Boolean,
+        l: PersonaLines = lines,
+    ) = l.success(ToolNames.ADD_CALENDAR_EVENT, args, opened, v, flirty)
+
+    @Test fun successLinesUseTheSharedDetailsWithTheLocation() {
+        val d = "your calendar with \"Dentist\" filled in for 3:00 PM tomorrow at Riverside Clinic"
+        assertEquals(d, CalendarText.details("Dentist", tomorrow3pm, "Riverside Clinic"))
+        assertEquals("I opened $d. It's ready for you to save: tap Save to keep it.", success(withPlace, 0, false))
+        assertEquals("There you go, I opened $d, ready for you to save. Tap Save to keep it.", success(withPlace, 1, false))
+        assertEquals("I opened $d, ready for you to save. Tap Save and look at you, all organised.", success(withPlace, 0, true))
+        assertEquals("I opened $d and it's ready for you to save. One tap on Save and it's yours.", success(withPlace, 1, true))
+    }
+
+    /**
+     * QA: Maya's after-Allow line formats the time with the card's helper (#173: the copy's locale, not the phone's, and the
+     * phone's 24-hour setting), with the location and no double quotes, on en-US, en-CA and fr-CA phones.
+     */
+    @Test fun successLinesMatchTheCardOnEnUsEnCaAndFrCaPhonesAnd24Hour() {
+        val json = """{"title":"\"Dentist\"","start":"2026-10-30T15:00","location":"Riverside Clinic"}"""
+        for (tag in listOf("en-US", "en-CA", "fr-CA")) {
+            Locale.setDefault(Locale.forLanguageTag(tag))
+            for ((h24, time) in listOf(false to "3:00 PM", true to "15:00")) {
+                CalendarText.is24HourClock = { h24 }
+                val label = "$tag 24h=$h24"
+                val d = "your calendar with \"Dentist\" filled in for $time tomorrow at Riverside Clinic"
+                // Same middle as the card summary and Maya's card prompt.
+                val whenText = CalendarText.describeWhen(LocalDateTime.of(2026, 10, 30, 15, 0), today)
+                assertEquals(label, "open $d", CalendarText.summary("\"Dentist\"", whenText, "Riverside Clinic"))
+                assertEquals(label, "Want me to open $d? Tap Allow, then tap Save there to keep it.", prompt(json))
+                assertEquals(label, "I opened $d. It's ready for you to save: tap Save to keep it.", success(json, 0, false))
+                assertEquals(label, "There you go, I opened $d, ready for you to save. Tap Save to keep it.", success(json, 1, false))
+                assertEquals(label, "I opened $d, ready for you to save. Tap Save and look at you, all organised.", success(json, 0, true))
+                assertEquals(label, "I opened $d and it's ready for you to save. One tap on Save and it's yours.", success(json, 1, true))
+            }
+        }
+    }
+
+    @Test fun successLinesLeaveOutMissingPartsCleanly() {
+        assertEquals(
+            "I opened your calendar with \"Dentist\" filled in for 3:00 PM tomorrow. It's ready for you to save: tap Save to keep it.",
+            success("""{"title":"Dentist","start":"2026-10-30T15:00"}""", 0, false),
+        )
+        assertEquals(
+            "I opened your calendar with a new event filled in. It's ready for you to save: tap Save to keep it.",
+            success("{}", 0, false),
+        )
+    }
+
+    /** F3: the card and the success line read every form the tool accepts (ReminderTime.parseIso = IsoTime.parse). */
+    @Test fun offsetZuluSpaceAndZonedStartsAreShownInThePhonesTime() {
+        val edmonton = PersonaLines({ today }, Locale.US, ZoneId.of("America/Edmonton")) // UTC-6 on Oct 30, 2026
+        val want =
+            "Want me to open your calendar with \"Dentist\" filled in for 3:00 PM tomorrow? Tap Allow, then tap Save there to keep it."
+        for (start in listOf(
+            "2026-10-30T15:00",
+            "2026-10-30T15:00:00",
+            "2026-10-30 15:00",
+            "2026-10-30T15:00:00-06:00",
+            "2026-10-30T21:00:00Z",
+            "2026-10-30T17:00-04:00",
+            "2026-10-30T15:00-06:00[America/Edmonton]",
+        )) {
+            val json = """{"title":"Dentist","start":"$start"}"""
+            assertEquals(start, want, edmonton.confirmPrompt(ToolNames.ADD_CALENDAR_EVENT, json))
+            val line = success(json, 0, false, edmonton)
+            assertTrue("$start: $line", "filled in for 3:00 PM tomorrow." in line)
+            assertEquals(start, "at 3:00 PM tomorrow", edmonton.when2(start))
+        }
+        assertEquals("at the time you asked", edmonton.when2("tomorrow-ish"))
+        assertEquals(
+            "Want me to open your calendar with \"Dentist\" filled in? Tap Allow, then tap Save there to keep it.",
+            edmonton.confirmPrompt(ToolNames.ADD_CALENDAR_EVENT, """{"title":"Dentist","start":"soon"}"""),
+        )
     }
 }
