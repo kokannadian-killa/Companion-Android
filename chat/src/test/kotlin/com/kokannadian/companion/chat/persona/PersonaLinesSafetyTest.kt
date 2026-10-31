@@ -44,7 +44,8 @@ class PersonaLinesSafetyTest {
         add(lines.permissionDenied())
         listOf(ToolNames.SET_REMINDER to "at", ToolNames.SET_REMINDER to "text", ToolNames.SET_ALARM to "time",
             ToolNames.START_TIMER to "seconds", ToolNames.ADD_CALENDAR_EVENT to "start", ToolNames.CREATE_NOTE to "body",
-            ToolNames.OPEN_APP to "app_name").forEach { (t, m) -> add(lines.askFor(t, m)) }
+            ToolNames.OPEN_APP to "app_name", ToolNames.CANCEL_REMINDER to "text",
+            ToolNames.DELETE_NOTE to "text").forEach { (t, m) -> add(lines.askFor(t, m)) }
     }
 
     @Test fun everyLinePassesSafetyAndDenylist() {

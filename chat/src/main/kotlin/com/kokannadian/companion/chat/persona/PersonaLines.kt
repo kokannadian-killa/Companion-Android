@@ -336,6 +336,7 @@ class PersonaLines(
             ToolNames.ADD_CALENDAR_EVENT to "title" -> "What should I call the event?"
             ToolNames.CREATE_NOTE to "body" -> "What should the note say?"
             ToolNames.CANCEL_REMINDER to "text" -> "Sure. Which reminder should I cancel?"
+            ToolNames.DELETE_NOTE to "text" -> "Sure. Which note should I delete?"
             else -> "Tell me a bit more and I'll sort it out."
         }
 
@@ -364,6 +365,7 @@ class PersonaLines(
             ToolNames.ADD_CALENDAR_EVENT to "add dentist to my calendar tomorrow at 3 pm",
             ToolNames.CREATE_NOTE to "take a note: buy milk",
             ToolNames.CANCEL_REMINDER to "cancel the dentist reminder",
+            ToolNames.DELETE_NOTE to "delete the groceries note",
         )
 
     // ---- formatting helpers ---------------------------------------------------------------------
