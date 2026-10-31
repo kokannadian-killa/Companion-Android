@@ -136,6 +136,17 @@ class ToolRoutingWithoutModelTest {
             assertEquals(0, echo.calls)
         }
 
+    @Test fun `a bare delete a note asks which note with the one-message example, never the model`() =
+        runTest {
+            val c = controller()
+            val text = "delete a note"
+            assertTrue(parser.parse(text) is Intent.NeedsDetail)
+            val reply = c.send(text)
+            val asked = "Sure. Which note should I delete? Please send it all in one message, like \"delete the groceries note\"."
+            assertTrue(reply, reply.contains(asked))
+            assertEquals(0, echo.calls)
+        }
+
     @Test fun `every one-message example the companion suggests parses as a complete command`() {
         val lines = PersonaLines({ LocalDate.of(2026, 10, 30) }, Locale.US)
         val examples = lines.wholeCommandExamples()
