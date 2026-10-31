@@ -140,7 +140,15 @@ class DeleteNoteTool(
         match: String,
         message: String,
         extra: JSONObject.() -> Unit = {},
-    ): ToolResult = Results.success(message, JSONObject().put("answered", true).put("deleted", false).put("match", match).apply(extra))
+    ): ToolResult =
+        Results.success(
+            message,
+            JSONObject()
+                .put("answered", true)
+                .put("deleted", false)
+                .put("match", match)
+                .apply(extra),
+        )
 
     internal companion object {
         const val MAX_TEXT = 200
