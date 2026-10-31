@@ -89,6 +89,7 @@ fun VoiceSettingsSection(
             PiperActions(
                 onEngine = state::setEngine,
                 onSelectVoice = state::selectPiperVoice,
+                onFollowCompanion = state::followCompanionVoice,
                 onRequestDownload = state::requestPiperDownload,
                 onApproveDownload = state::approvePendingDownload,
                 onDismissDownload = state::dismissPendingDownload,
