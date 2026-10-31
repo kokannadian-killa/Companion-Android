@@ -3,14 +3,14 @@
 Draft by QA for the next sideloaded test APK after pre-release **v0.0.1-73691c9**. The pre-release
 [v0.0.1-5465eeb](https://github.com/kokannadian-killa/Companion-Android/releases/tag/v0.0.1-5465eeb) (`5465eeb`,
 sha256 `58632f7e922f6e3a4256919550c8290fd6d69233e0c5d84506eb70cdd7b88d51`, versionName `0.0.1+5465eeb`) was built from
-this draft's changes up to [#203]; since then only docs PRs ([#205], [#208], [#207]) have merged. This draft itself isn't published. Every
+this draft's changes up to [#203]; since then docs PRs ([#205], [#208], [#207]) and [#196] (app code, not in that APK) have merged. This draft itself isn't published. Every
 item links the merged PR it comes from. Where the code on `main` says something different from a PR description, the
 code wins, and the note says so. How to test all of it: [TEST_APK.md](../TEST_APK.md) (smoke test plus the full run).
 
-Range: `git log v0.0.1-73691c9..origin/main` (main at `adb6ae3`). That's PRs [#37], [#40] and [#46]–[#53], which merged
-just after the tag, plus every merged PR from [#54] to [#208] ([#196] and [#206] are still open). [#126] merged as `f599e3f`, [#152] as `aa10c61`, [#153] as `a720c79`, [#155] as `430ac25`, [#156] as
+Range: `git log v0.0.1-73691c9..origin/main` (main at `0c6e261`). That's PRs [#37], [#40] and [#46]–[#53], which merged
+just after the tag, plus every merged PR from [#54] to [#208], and [#196] ([#206] is still open). [#126] merged as `f599e3f`, [#152] as `aa10c61`, [#153] as `a720c79`, [#155] as `430ac25`, [#156] as
 `9fd61e2`, [#157] as `8fcbd4e`, [#158] as `7a8ba12`, [#159] as `a8a815c`, [#160] as `a8fcdb4`, [#161] as `83f9046`, [#162] as `bedfd1b`, [#164] as `3ad4b5e`, [#151] as `d386b53`, [#154] as `0110cef`, [#163] as `1c0378b`, [#165] as `cc5c809`, [#166] as `3f930e1`, [#167] as `8009c0d`, [#168] as `31d1769`, [#142] as `5ea5880`, [#171] as `925b3ff`, [#169] as `06833b2`, [#172] as `e2a414f`, [#173] as `fbb1faa`, [#176] as `f171ffb`, [#170] as `c2c3da5`, [#177] as `69696bb`, [#175] as `1323e3c`, [#180] as `c64cabe`, [#182] as `7188cbe`, [#183] as `7cda8e4`,
-[#179] as `be8a0ca`, [#184] as `7654683`, [#188] as `ef53d4c`, [#185] as `36a84f6`, [#189] as `18782dd`, [#139] as `c4b829e`, [#187] as `fc982eb`, [#181] as `784592d`, [#178] as `222537d`, [#190] as `318720a`, [#192] as `061fe55`, [#143] as `f7933b7`, [#141] as `6565e1f`, [#191] as `d8d8f30`, [#193] as `3a3ab4b`, [#195] as `c04b0d8`, [#174] as `ff98ad1`, [#197] as `dbe43aa`, [#199] as `418a7cb`, [#200] as `17dcea5`, [#186] as `5ae7e69`, [#194] as `2506457`, [#202] as `52a0f1f`, [#198] as `bf32c97`, [#201] as `cfa3128`, [#204] as `9134d76`, [#203] as `5465eeb`, [#205] as `b4d52ef`, [#208] as `6f453ca` and [#207] as `adb6ae3`. [#119] (`75d05c4`) and [#121] are both in main from
+[#179] as `be8a0ca`, [#184] as `7654683`, [#188] as `ef53d4c`, [#185] as `36a84f6`, [#189] as `18782dd`, [#139] as `c4b829e`, [#187] as `fc982eb`, [#181] as `784592d`, [#178] as `222537d`, [#190] as `318720a`, [#192] as `061fe55`, [#143] as `f7933b7`, [#141] as `6565e1f`, [#191] as `d8d8f30`, [#193] as `3a3ab4b`, [#195] as `c04b0d8`, [#174] as `ff98ad1`, [#197] as `dbe43aa`, [#199] as `418a7cb`, [#200] as `17dcea5`, [#186] as `5ae7e69`, [#194] as `2506457`, [#202] as `52a0f1f`, [#198] as `bf32c97`, [#201] as `cfa3128`, [#204] as `9134d76`, [#203] as `5465eeb`, [#205] as `b4d52ef`, [#208] as `6f453ca`, [#207] as `adb6ae3` and [#196] as `0c6e261`. [#119] (`75d05c4`) and [#121] are both in main from
 `3678880` on. Docs-only, test-only and build-only PRs are listed at the end.
 
 ## What's new since v0.0.1-73691c9
@@ -100,6 +100,14 @@ just after the tag, plus every merged PR from [#54] to [#208] ([#196] and [#206]
   phone (a count only). ([#59])
 
 ### Reminders, notes and actions
+- **AI-written label** (EU-AI-OUTPUT-MARKING-SPEC E1, [#196]): a reminder or note the **chat model** wrote shows
+  **Written by Maya (AI)** under it in Settings › Reminders & Notes (screen reader: "Written by Maya, your AI
+  companion"), and such a reminder's notification shows **Maya · AI companion**. The name is the active companion's
+  (it follows a rename; blank: "Written by your AI companion" / "AI companion"). French: **Texte de Maya (IA)** and
+  **Maya · compagnon IA**, a draft pending native review. Typed commands the app understands itself ("remind me in 30
+  minutes to call mom", "make a note: …") count as yours and get no label, through Allow, permission steps, "ask
+  again" and "don't ask again". Editing a reminder in Reminders & Notes clears its label. No setting turns it off. The
+  placeholder build never labels anything, because it never makes a tool call itself. TEST_APK 24a–24f and 54a.
 - **Repeating reminders:** in Settings › Reminders & Notes, **Edit** changes a reminder's text, next time and repeat
   (doesn't repeat, every day, every weekday, every week or every month). Repeating ones show "Repeats …" with the
   next time, plus **Skip next** and **Delete all**. Every change goes through the Allow / Not now card, showing old →

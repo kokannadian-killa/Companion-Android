@@ -68,11 +68,11 @@ the download, deletes only the partial file and goes back to **Download**. Step 
 It didn't change 11l or 11m (#143's memory steps, live since #191). Before it: #141 as `6565e1f` (127d live, native
 HOLD lifted), #191 as `d8d8f30`, #193 as `3a3ab4b`, #195 as `c04b0d8`. No TEST_APK step is PENDING.
 
-Still open, **not blocking a test APK** (needed before a public release):
+Still open or newly merged, **not blocking a test APK** (needed before a public release):
 
 | Work | Owner | State | Head | Conflicts with `main` | What it changes for users | Steps it unblocks |
 |---|---|---|---|---|---|---|
-| [#196](https://github.com/kokannadian-killa/Companion-Android/pull/196) `feature/ai-written-label` (EU-AI-OUTPUT-MARKING-SPEC E1) | Actions, with Persona's EN copy | open | `527698f` | none at `adb6ae3` (`git merge-tree`) | Reminders and notes made from the chat get a **Written by Maya (AI)** label in **Settings › Reminders & Notes**, and a reminder's notification gets **Maya · AI companion**; no setting | TEST_APK 24a–24d and 54a, marked **PENDING #196** (`feature/qa-steps-196`, to merge after #196) |
+| [#196](https://github.com/kokannadian-killa/Companion-Android/pull/196) `feature/ai-written-label` (EU-AI-OUTPUT-MARKING-SPEC E1) | Actions, with Persona's EN copy | **merged** as `0c6e261` | `0852041` | none (merged) | Only reminders and notes the **chat model** wrote get **Written by Maya (AI)** in **Settings › Reminders & Notes**, and only such a reminder's notification gets **Maya · AI companion**. Typed commands the app understands itself (**remind me in …**, **make a note: …**) count as yours: no label. No setting. Not in v0.0.1-5465eeb | TEST_APK 24a, 24b and 54a (no label, any build); 24c–24f (label, EN and FR, on-device model build only; the placeholder never makes a tool call itself) |
 
 ## 4. Building the candidate
 
@@ -91,7 +91,8 @@ passed, 0 failed, 23 skipped; Android Lint 0 errors. Companion Lead published it
 | Signing | Android Debug certificate (`C=US, O=Android, CN=Android Debug`, SHA-256 `96cb9dd9…161898`); no keystore |
 | Build | Placeholder (Echo) build: no on-device model, so the model-only steps are skipped ([PHONE-CHECKLIST-5465eeb](PHONE-CHECKLIST-5465eeb.md)) |
 
-`main` has moved on since: #205 (`b4d52ef`) is docs only, so the APK's app code matches `main`. The model candidate
+`main` has moved on since: #205 (`b4d52ef`), #208 (`6f453ca`) and #207 (`adb6ae3`) are docs only, but #196 (`0c6e261`)
+changes app code (the AI-written label), so the next candidate needs `0c6e261` or later. The model candidate
 (`tools/release-apk.sh --native`) is still to build; it needs the rules below:
 
 - Free disk at least **12 GB** (`companion_disk_ok` alone allows 8 GB) and MemAvailable at least **4 GB**
