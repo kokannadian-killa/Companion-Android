@@ -25,18 +25,17 @@ or listing first. The short tagline and the listing blurb aren't in the app; the
 - **Listing blurb:** one sentence that restates the card line and says "AI companion" (or "AI hype friend"), so the
   listing never reads as a person. Counts in brackets are characters; they aren't part of the copy.
 
-## Card lines on `main` vs #233
+## Old card lines (don't use)
 
-The card lines above are from #233 (`feature/companion-personalities`, head `2557eef`, not merged when this was
-written). Until it merges, `main` still has two older lines:
+#233 merged into `main` (`58d35a3d`), so the table above is what the app shows. Two older lines from before #233 may
+still be in old drafts or screenshots:
 
-| Companion | On `main` today (old) | From #233 (use this) |
+| Companion | Old line (don't use) | Current line |
 |---|---|---|
 | Juno | "Warm and wry. Has her life together and helps you sort yours." | "Warm and wry. Turns a messy week into a plan, one step at a time." |
 | Kai | "Easygoing hype guy. Loyal, goofy, always in your corner." | "Easygoing hype friend. Loyal, goofy, always in your corner." |
 
-Maya's and Rowan's lines are the same on both. Don't use the old Juno and Kai lines anywhere: one uses a pronoun and
-implies a lived life, the other is gendered.
+Don't use the old Juno and Kai lines anywhere: one uses a pronoun and implies a lived life, the other is gendered.
 
 ## How the picker shows it today
 

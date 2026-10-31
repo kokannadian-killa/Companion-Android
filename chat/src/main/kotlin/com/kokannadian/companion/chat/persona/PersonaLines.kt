@@ -160,7 +160,7 @@ class PersonaLines(
                 ) to
                     listOf(
                         "Done! I'll nudge you to $what $at. See? I'm useful *and* charming.",
-                        "Locked in: $what, $at. I'll be the one tapping your shoulder.",
+                        "Locked in: $what, $at. Consider yourself officially nudged.",
                     )
             }
             ToolOutcome.DONE to ToolNames.SET_ALARM -> {

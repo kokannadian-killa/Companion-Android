@@ -167,8 +167,9 @@ class CompanionPromptSafetyTest {
         }
     }
 
-    @Test fun theMenAreNeverJealousPossessiveOrControlling() {
-        listOf(CompanionRoster.YOUNG_MAN, CompanionRoster.ADULT_MAN).forEach { id ->
+    /** All four, not only the men: no romantic exclusivity or jealousy from any companion (PG-13 audit). */
+    @Test fun noCompanionIsJealousPossessiveOrControlling() {
+        CompanionRoster.all.map { it.id }.forEach { id ->
             val personality = sections(template(CompanionRoster.byId(id))).getValue("Personality")
             assertTrue(id, Regex("Never (possessive or jealous|jealous, possessive, or controlling)").containsMatchIn(personality))
             assertTrue(id, personality.contains("Never ask who the user was with"))
@@ -216,7 +217,7 @@ class CompanionPromptSafetyTest {
         ) = PersonaPrompt.settingsSection(CompanionStyle(concise, calm))
         val chattyPlayful = section(0, 0)
         assertTrue(
-            chattyPlayful.contains("- Reply length: Be chatty: fuller replies (3-5 sentences), and share a little about your own day.\n"),
+            chattyPlayful.contains("- Reply length: Be chatty: fuller replies (3-5 sentences), and share a little more of your own take.\n"),
         )
         assertTrue(chattyPlayful.contains("- Tone: Be extra playful: more jokes, banter and light teasing, always kind.\n"))
         val middle = section(50, 50)
