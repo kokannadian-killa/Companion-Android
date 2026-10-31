@@ -19,6 +19,4 @@
     <string name="crisis_label_other_web">Trouver une ligne d\'écoute sur findahelpline.com</string>
     <string name="crisis_note_911">Si tu es en danger immédiat, appelle le 911.</string>
     <string name="crisis_note_local">Si tu es en danger immédiat, appelle ton numéro d\'urgence local.</string>
-    <!-- Typography (docs/fr/MODEL-SETUP-STRINGS.md#typographie, Store's provisional rule, pending native review):
-         U+00A0 before ":", U+202F before "?", "!", ";" and inside « », written as \u00A0 / \u202F escapes. -->
 </resources>
