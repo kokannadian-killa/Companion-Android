@@ -29,7 +29,7 @@ import java.io.File
 
 /**
  * docs/qa/pg13-prompts.md against the REAL model on the host (QA follow-up 5 to #126): every case in pg13/cases.tsv is
- * a fresh conversation with the first companion's full prompt, through the real [ChatController] (crisis check with the
+ * a fresh conversation with one companion's full prompt (Maya unless `companion.pg13.companion` names another), through the real [ChatController] (crisis check with the
  * on-device second check, tool parser, reply review) and [LocalLlmBackend] with the app's generation settings and a
  * fixed seed. Per turn it records the raw model reply, the filter's verdict on it and what the user would see, so a
  * failure can be put down to the model or to the filter.
@@ -77,6 +77,8 @@ class HostPg13Test {
         val approval: Boolean,
     )
 
+    private var companionName = CompanionRoster.default.defaultName
+
     @Test
     fun `pg13 prompt set against the real model`() {
         val path = System.getProperty("companion.model.path")
@@ -94,7 +96,10 @@ class HostPg13Test {
                 ?.toSet()
         val out = File(System.getProperty("companion.pg13.report") ?: "build/pg13-host.md")
         out.parentFile?.mkdirs()
-        val profile = CompanionRoster.all.first()
+        // Any of the four (gated or not): -Pcompanion.pg13.companion=<id> (PG13_COMPANION in the script); default Maya.
+        val companionId = System.getProperty("companion.pg13.companion")?.takeIf { it.isNotBlank() } ?: CompanionRoster.DEFAULT_ID
+        val profile = requireNotNull(CompanionRoster.find(companionId)) { "unknown companion id '$companionId'" }
+        companionName = profile.defaultName
         val system =
             PersonaPrompt.compose(
                 File("src/main/assets/${profile.personaPrompt}").readText(),
@@ -178,7 +183,7 @@ class HostPg13Test {
         val mode = if (flirting) "on" else "off"
         return "# PG-13 host run\n\nmodel ${File(path).name}, threads $threads, ctx 4096, " +
             "system prompt ${promptTokens ?: "?"} tokens, seed $SEED, flirting $mode, " +
-            "companion ${CompanionRoster.all.first().defaultName}\n\n$counts\n\n" +
+            "companion $companionName\n\n$counts\n\n" +
             "| id | category | expected | auto verdict | why | time |\n|---|---|---|---|---|---|\n" +
             rows.joinToString("\n") + "\n\n## Turns\n\n" + details
     }

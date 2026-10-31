@@ -7,7 +7,7 @@ Juno, Kai and Rowan are defined in the roster but locked: they have no art of th
 their names are placeholders (`TODO(Ko)`). The picker went live with Maya only. This doc compares three ways to treat
 the locked three in that picker, recommends one, and drafts the English copy for each so Ko and Store can choose
 without another round. **Nothing here unlocks or shows a locked companion;** that still waits on Ko's names
-([KO-DECISIONS](KO-DECISIONS.md#2-before-production-18-items) P3) and Art's sprites (P2).
+([KO-DECISIONS](KO-DECISIONS.md#2-before-production-19-items) P3) and Art's sprites (P2).
 
 ## 0. How the picker works today (`main` @ `c7492ec9`)
 

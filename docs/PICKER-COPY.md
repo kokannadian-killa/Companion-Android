@@ -25,12 +25,19 @@ or listing first. The short tagline and the listing blurb aren't in the app; the
 - **Listing blurb:** one sentence that restates the card line and says "AI companion" (or "AI hype friend"), so the
   listing never reads as a person. Counts in brackets are characters; they aren't part of the copy.
 
-## Card lines on `main`
+## Old card lines (don't use)
 
-#233 (`feature/companion-personalities`) has merged, so since `main` @ `c7492ec9` the four card lines in the table above
-are the ones in `CompanionRoster.kt` (`:27`, `:37`, `:46`, `:55`). The two older lines it replaced, for Juno and Kai, are
-no longer in the app. Don't bring them back in screenshots, the listing or anywhere else: one used a pronoun and
-implied a lived life, the other was gendered.
+#233 (`feature/companion-personalities`) merged into `main` (`58d35a3d`), so the four card lines in the table above are
+the ones in `CompanionRoster.kt` (`:27`, `:37`, `:46`, `:55`) and the ones the app shows. Two older lines from before
+#233, for Juno and Kai, are no longer in the app but may still be in old drafts or screenshots:
+
+| Companion | Old line (don't use) | Current line |
+|---|---|---|
+| Juno | "Warm and wry. Has her life together and helps you sort yours." | "Warm and wry. Turns a messy week into a plan, one step at a time." |
+| Kai | "Easygoing hype guy. Loyal, goofy, always in your corner." | "Easygoing hype friend. Loyal, goofy, always in your corner." |
+
+Don't bring them back in screenshots, the listing or anywhere else: one used a pronoun and implied a lived life, the
+other was gendered.
 
 ## How the picker shows it today
 
