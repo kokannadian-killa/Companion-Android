@@ -159,6 +159,14 @@ class PersonaHonestyTest {
         )
     }
 
+    @Test fun `the settings-couldn't-open generic line reads exactly`() {
+        assertEquals(
+            "I couldn't open that Settings page on this phone, so I haven't done it. " +
+                "You can change it in your phone's Settings app, then ask me again.",
+            PersonaLines.SETTINGS_COULDNT_OPEN_GENERIC,
+        )
+    }
+
     @Test fun `settings-couldn't-open lines claim nothing and promise no retry`() {
         val retryPromise = Regex("""(?i)\bI(?:'ll| will)\b|\bonce\b|\bwhenever\b|\bif you do it\b|\bcome back\b""")
         for (line in listOf(PersonaLines.SETTINGS_COULDNT_OPEN, PersonaLines.SETTINGS_COULDNT_OPEN_NOTIFICATIONS)) {
