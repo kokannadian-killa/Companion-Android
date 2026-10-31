@@ -19,6 +19,9 @@ import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.material3.Surface
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -254,6 +257,30 @@ class StoreScreenCaptureTest {
         println("capture: $name state=${session.controller.state.value}")
     }
 
+    /** Capture check: the first visible chat item starts at or below the list's top edge (no part-hidden sliver). */
+    private fun checkNoClippedTopItem() {
+        repeat(60) { step() }
+        val list = compose.onNode(hasScrollToIndexAction()).fetchSemanticsNode()
+        val top = list.positionInRoot.y
+        val clipped = list.children.filter { it.positionInRoot.y < top && it.positionInRoot.y + it.size.height > top }
+        check(clipped.isEmpty()) {
+            "a chat item is cut off at the top of the list: " +
+                clipped.map { (it.positionInRoot.y - top).toInt() to (it.positionInRoot.y + it.size.height - top).toInt() }
+        }
+    }
+
+    /** Capture check: exactly one approval card (Allow / Not now), and its ask isn't repeated in a chat line. */
+    private fun checkSingleAsk(ask: String) {
+        repeat(60) { step() }
+        check(compose.onAllNodes(hasText("Not now")).fetchSemanticsNodes().size == 1) { "expected exactly one approval card" }
+        check(compose.onAllNodes(hasText("Allow")).fetchSemanticsNodes().size == 1) { "expected exactly one Allow button" }
+        val asks =
+            compose.onAllNodes(hasText(ask, substring = true)).fetchSemanticsNodes().filter {
+                it.config.contains(SemanticsProperties.Text)
+            }
+        check(asks.size == 1) { "the ask \"$ask\" shows ${asks.size} times, expected once (on the card)" }
+    }
+
     private fun tap(
         activity: Activity,
         x: Float,
@@ -266,13 +293,17 @@ class StoreScreenCaptureTest {
         settle(600)
     }
 
-    /** Frame 02: light chat, a finished timer request, then "remind me…" with its approval card. */
+    /**
+     * Frame 02: light chat, a running timer request, then "remind me…" with its approval card. The two-line first request
+     * puts the timer bubble flush with the top of the list, so no sliver of the AI banner (scrolled off above it) shows.
+     */
     @Test fun chatReminderLight() {
         val c = Robolectric.buildActivity(ChatActivity::class.java).setup()
         settle(800)
-        say("set a 10 min timer for pasta")
+        say("please set a 10 min timer for the pasta")
         allow()
         say("Remind me to call Mom tomorrow at 9am")
+        checkNoClippedTopItem()
         snap(c.get(), "chat-reminder-light.png")
         c.pause().stop().destroy()
     }
@@ -302,6 +333,8 @@ class StoreScreenCaptureTest {
         val c = Robolectric.buildActivity(ChatActivity::class.java).setup()
         settle(800)
         say("open the Calculator app")
+        checkNoClippedTopItem()
+        checkSingleAsk("Want me to open Calculator?")
         snap(c.get(), "chat-open-app.png")
         c.pause().stop().destroy()
     }
