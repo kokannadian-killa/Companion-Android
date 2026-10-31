@@ -3,7 +3,7 @@
 **Date:** 2026-10-30 (UTC-6). **Checked against `main` @ `c72c202`** (with #101 recurring reminders and #108 companion copy merged); K9 rechecked
 on `7cf2468` (#110 roster gate merged); K18 added on `eb79515` (#119 calendar copy merged); K1–K4 rechecked, K2 and K18 marked fixed and K19 added on
 `f599e3f` (#126 on-device chat model merged); K20 added on `fe4954b` (#150 notifications-off card merged) and marked fixed on `3ad4b5e` (#164 merged); K21 and K22 added on
-`8fcbd4e` (TEST_APK steps 11a–11m); K21 updated and K23 added on `7a8ba12` (Lead's answers to #158); K20 updated and K24 added on `925b3ff` (#168, #171); K20 follow-ups and K24 updated on `fbb1faa` (#173); K19 updated and K25 added on `fc982eb` (#139 merged as `c4b829e`); K22 marked fixed on `f7933b7` (#143); K21 marked fixed on `ff98ad1` (#174); K25 marked fixed on `bf32c97` (#198); K6 marked fixed on `7eed841` (#213); K24 marked fixed on `1b8b499` (#209). Owner of this page: QA & Release.
+`8fcbd4e` (TEST_APK steps 11a–11m); K21 updated and K23 added on `7a8ba12` (Lead's answers to #158); K20 updated and K24 added on `925b3ff` (#168, #171); K20 follow-ups and K24 updated on `fbb1faa` (#173); K19 updated and K25 added on `fc982eb` (#139 merged as `c4b829e`); K22 marked fixed on `f7933b7` (#143); K21 marked fixed on `ff98ad1` (#174); K25 marked fixed on `bf32c97` (#198); K6 marked fixed on `7eed841` (#213); K24 marked fixed on `1b8b499` (#209); K8 updated by #217 (keyboard avoidance, not merged yet; TEST_APK step 97 now has one result box per check and is PENDING #217). Owner of this page: QA & Release.
 
 Before you report something, look for it here. If it's listed, do what the **What to do** line says. Anything that
 isn't listed: report it, even if you're not sure. That's always fine.
@@ -142,9 +142,16 @@ opens the chat.
 ### K8
 
 **Maya can sit behind the keyboard.** When the keyboard opens, it can cover her.
-- **What to do:** expected. **FAIL only if** she sits on top of the keys and blocks your typing.
+- **What to do:** open a text box in another app (step 97). Since the fix she should move **above** the keyboard, at
+  the same left-right spot, and go back **exactly** where she was when it closes. Write ABOVE or BEHIND, with the phone
+  model, Android version and keyboard app. **FAIL only if** she sits on top of the keys and blocks your typing, or
+  doesn't come back down after the keyboard closes.
+- **How it works:** an overlay doesn't hear about other apps' keyboards, so Companion adds an invisible, untouchable
+  1-pixel "probe" window that Android places behind the keyboard and reads where the keyboard starts (Android 11+:
+  its window insets; every version: its visible area). No new permission and no accessibility service. If a phone or
+  keyboard app doesn't tell the probe, she stays where she is, as before (BEHIND is still expected there).
 - **Where:** TEST_APK step 97 (overlay plan O18).
-- **Owner:** Actions. **Status:** no fix planned yet.
+- **Owner:** Actions. **Status:** fix in review (feature/overlay-ime-avoid), not yet tried on a real phone.
 
 ### K9
 

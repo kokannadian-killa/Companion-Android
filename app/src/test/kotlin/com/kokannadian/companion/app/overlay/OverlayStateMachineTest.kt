@@ -201,4 +201,47 @@ class OverlayStateMachineTest {
         assertTrue(sm.x <= 600 - 192)
         assertEquals(1500 - sm.frame().clip.anchorY, sm.frame().y)
     }
+
+    // ---- K8: the keyboard ----
+
+    private val keyboardUp = testBounds.copy(floorY = 1500) // restFloorY stays 2337
+
+    @Test fun onTheFloorSheRidesUpWithTheKeyboardAndBackDown() {
+        val before = sm.frame().y
+        sm.updateBounds(keyboardUp)
+        assertEquals(1500 - sm.frame().clip.anchorY, sm.frame().y)
+        sm.updateBounds(testBounds)
+        assertEquals(before, sm.frame().y)
+    }
+
+    @Test fun onASideEdgeTheSavedSpotIsRestoredExactlyWhenTheKeyboardCloses() {
+        sm.startDrag(10f, 2000f)
+        sm.endDrag(10f, 2000f)
+        assertEquals(OverlayEdge.LEFT, sm.edge)
+        val saved = sm.savedSideFloorY
+        val before = sm.frame().y
+        sm.updateBounds(keyboardUp)
+        assertEquals(1500f, sm.floorY)
+        assertEquals("the keyboard never changes the saved spot", saved, sm.savedSideFloorY)
+        sm.updateBounds(testBounds)
+        assertEquals(before, sm.frame().y)
+    }
+
+    @Test fun aDragWhileTheKeyboardIsUpIsKeptWhenItCloses() {
+        sm.updateBounds(keyboardUp)
+        sm.startDrag(10f, 900f)
+        sm.endDrag(10f, 900f)
+        assertEquals(OverlayEdge.LEFT, sm.edge)
+        val dropped = sm.frame().y
+        sm.updateBounds(testBounds)
+        assertEquals(dropped, sm.frame().y)
+    }
+
+    @Test fun whileHeldTheKeyboardDoesNotMoveHer() {
+        sm.startDrag(500f, 1000f)
+        val held = sm.frame()
+        sm.updateBounds(keyboardUp)
+        assertEquals(held.x, sm.frame().x)
+        assertEquals(held.y, sm.frame().y)
+    }
 }

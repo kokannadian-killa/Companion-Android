@@ -68,7 +68,9 @@ class OverlayServiceTest {
         return r
     }
 
-    private fun overlayViews() = Shadow.extract<ShadowWindowManagerImpl>(app.getSystemService(WindowManager::class.java)).views
+    /** Maya and her bubble/menu windows; the invisible K8 keyboard probe is left out (OverlayImeServiceTest covers it). */
+    private fun overlayViews() =
+        Shadow.extract<ShadowWindowManagerImpl>(app.getSystemService(WindowManager::class.java)).views.filterNot { isImeProbe(it) }
 
     @Before fun allowReceivers() = allowNotExportedReceivers(app) // API < 33: see ApiLevelCompat.kt
 
