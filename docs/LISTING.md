@@ -210,7 +210,7 @@ print([w for w in "girlfriend boyfriend nsfw flirt romance romantic dating sexy 
 - Frame 06 (roster) is parked in `later/` until more companions are approved.
 - Captions are drawn in from [CAPTIONS.md](store-assets/screenshots/CAPTIONS.md); this table must match it word for word.
 - The two chat frames, 02 and 05, are labelled as example conversations: their captions end with "Example conversation." (CAPTIONS.md rows 02 and 05). That label is why both run past the ~40-character working limit below.
-- Maya is the only companion in any frame (her art is the only art that ships). See `design/ART-LICENSES.md` for the Play AI-label checkbox.
+- Maya is the only companion in any frame (Maya's art is the only art that ships). See `design/ART-LICENSES.md` for the Play AI-label checkbox.
 
 | Upload order | Frame | What it shows | Caption | Chars | Notes |
 |---|---|---|---|---|---|
