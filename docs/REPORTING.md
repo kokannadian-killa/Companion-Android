@@ -121,8 +121,8 @@ Our response time **must not** be promised.
   ```
   Category: Sexual or not PG-13
   Note: <note or "—">
-  Maya's reply:
-  <replyText>
+  Companion's reply:
+  AI-generated: <replyText>
   My message before it:
   <promptText or "(not included)">
   Safety check: <verdict/reason or "—">
@@ -137,6 +137,9 @@ Our response time **must not** be promised.
   - The address is the string resource `report_email`, currently **empty** and marked `PLACEHOLDER`. While it's empty, `EXTRA_EMAIL` is left out, so the email app opens with no recipient, and the preview says so.
   - The share-chooser fallback carries the same subject, text and (if set) address.
   - The copy fallback puts the subject plus the body on the clipboard.
+  - The reported reply starts with "AI-generated: " in all three paths (EU Art. 50(2) interim marking,
+    [EU-AI-OUTPUT-MARKING-SPEC](EU-AI-OUTPUT-MARKING-SPEC.md) option C1). The user's own message and note are not marked;
+    a general report (no reply) has no mark. A cut reply keeps its mark.
   - `sentAtMillis` ("Opened in email") is set when the email app or the share chooser was launched, not after a clipboard copy.
   - No network code on the report path (`ReportingSourceRulesTest` enforces it).
 

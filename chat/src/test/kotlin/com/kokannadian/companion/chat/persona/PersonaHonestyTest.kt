@@ -151,6 +151,27 @@ class PersonaHonestyTest {
         }
     }
 
+    @Test fun `the settings-couldn't-open notifications line reads exactly`() {
+        assertEquals(
+            "I couldn't open Settings on this phone, so I haven't set it. " +
+                "You can turn on notifications for Companion in your phone's Settings, then ask me again.",
+            PersonaLines.SETTINGS_COULDNT_OPEN_NOTIFICATIONS,
+        )
+    }
+
+    @Test fun `settings-couldn't-open lines claim nothing and promise no retry`() {
+        val retryPromise = Regex("""(?i)\bI(?:'ll| will)\b|\bonce\b|\bwhenever\b|\bif you do it\b|\bcome back\b""")
+        for (line in listOf(PersonaLines.SETTINGS_COULDNT_OPEN, PersonaLines.SETTINGS_COULDNT_OPEN_NOTIFICATIONS)) {
+            assertFalse(line, ToolOutcome.claimsCompletion(line))
+            assertFalse(line, calendarOverclaim.containsMatchIn(line))
+            // Nothing retries after settings_unavailable, so the line only hands the next step back to the user.
+            assertFalse(line, retryPromise.containsMatchIn(line))
+            assertTrue(line, line.contains("I haven't set it") && line.endsWith("then ask me again."))
+            assertTrue(line, line.contains("turn on") && !Regex("(?i)switch(ed)? (\\w+ )?on\\b").containsMatchIn(line))
+        }
+        assertTrue(PersonaLines.SETTINGS_COULDNT_OPEN_NOTIFICATIONS.contains("turn on notifications for Companion"))
+    }
+
     @Test fun `result kinds come from the ToolResult, not the tool's wording`() {
         val req = ApprovalRequest("id", ToolNames.SET_ALARM, "{}", "set an alarm", 0L, 1L)
         assertEquals(ToolOutcome.NEEDS_CONFIRMATION, ToolOutcome.of(ToolNames.SET_ALARM, ToolResult(false, "x", approvalRequest = req)))

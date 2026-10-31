@@ -75,7 +75,10 @@ class SafetyFollowupsAppTest {
         val en = names.findAll(File("src/main/res/values/strings_crisis.xml").readText()).map { it.groupValues[1] }.toSet()
         val fr = names.findAll(File("src/main/res/values-fr/strings_crisis.xml").readText()).map { it.groupValues[1] }.toSet()
         assertEquals(en, fr)
-        assertEquals(listOf("strings_crisis.xml"), File("src/main/res/values-fr").list()!!.toList())
+        // Crisis-only, plus the one held-Send hint that promises crisis lines (values-fr/strings.xml, Store on #205).
+        assertEquals(listOf("strings.xml", "strings_crisis.xml"), File("src/main/res/values-fr").list()!!.sorted())
+        val frStrings = names.findAll(File("src/main/res/values-fr/strings.xml").readText()).map { it.groupValues[1] }.toList()
+        assertEquals(listOf("chat_held_while_replying"), frStrings)
         val card = File(main, "safety/SafetyCards.kt").readText()
         assertTrue(card.contains("SystemCard.CRISIS -> CrisisCard(message.text, message.language)"))
         assertFalse(card.contains("\"Support is available\""))
