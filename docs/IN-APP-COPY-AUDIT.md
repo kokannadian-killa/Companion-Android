@@ -175,13 +175,14 @@ The AI-disclosure strings (`ComplianceCopy`, `AiHonesty`, `companion_ai_*`) are 
 
 ### French strings that differ in meaning
 
-Only `app/src/main/res/values-fr/strings_crisis.xml` and `ComplianceCopy.CRISIS_LINE_FR` / `CRISIS_LINE_REPEAT_FR` (`ComplianceCopy.kt:45-53`) are translated. `CRISIS_LINE_FR` and `CRISIS_LINE_REPEAT_FR` match EN (`:35-42`).
+Only `app/src/main/res/values-fr/strings_crisis.xml`, the held-Send hint `chat_held_while_replying` (`values-fr/strings.xml`, the one exception to crisis-only: it promises crisis lines, Store on #205; **[NEEDS NATIVE REVIEW]**) and `ComplianceCopy.CRISIS_LINE_FR` / `CRISIS_LINE_REPEAT_FR` (`ComplianceCopy.kt:45-53`) are translated. `CRISIS_LINE_FR` and `CRISIS_LINE_REPEAT_FR` match EN (`:35-42`).
 
 | fr string | Difference | Effect |
 |---|---|---|
 | `crisis_headline_us` | adds "(États-Unis)" | Clarifies the country. Not a claim change |
 | `crisis_label_us_text_home` | adds "(Crisis Text Line, en anglais)" | **Adds** that the text line is in English. More accurate than EN; EN doesn't need it |
 | others (`crisis_headline_other`, `crisis_note_911`, …) | informal "tu" | Same meaning |
+| `chat_held_while_replying` | "S'envoie quand %1$s aura terminé. Un message sur le suicide ou l'automutilation part quand même tout de suite, avec les lignes d'écoute." | Same meaning. `%1$s` (the name) untranslated; "aura terminé" has no gender agreement |
 
 No fr string claims a capability the EN one doesn't.
 
