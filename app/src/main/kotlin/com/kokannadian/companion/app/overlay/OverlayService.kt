@@ -511,12 +511,15 @@ class OverlayService :
                 }
                 probe = v
             }
-        probeAdded = runCatching { wm.addView(v, probeParams()) }.isSuccess
+        val added = runCatching { wm.addView(v, probeParams()) }
+        probeAdded = added.isSuccess
+        if (probeAdded) OverlayImeDiagnostics.probeAdded() else OverlayImeDiagnostics.probeFailed(added.exceptionOrNull())
     }
 
     private fun removeProbe() {
         val v = probe
         if (probeAdded && v != null) runCatching { wm.removeView(v) }
+        if (probeAdded) OverlayImeDiagnostics.probeRemoved()
         probeAdded = false
         onIme(probe = ImeState.HIDDEN)
     }
@@ -527,17 +530,20 @@ class OverlayService :
         probeReadingForTest?.let { return onIme(probe = it) }
         val frame = Rect().also { v.getWindowVisibleDisplayFrame(it) }.bottom.takeIf { it > 0 }
         val m = screen()
-        onIme(
-            probe =
-                OverlayImeSignal.fromProbe(
-                    insetsVisible = insets?.isVisible(WindowInsetsCompat.Type.ime()),
-                    insetsBottom = insets?.getInsets(WindowInsetsCompat.Type.ime())?.bottom ?: 0,
-                    visibleFrameBottom = frame,
-                    screenH = m.h,
-                    navBottom = m.navBottom,
-                    minImePx = dp(MIN_IME_DP),
-                ),
-        )
+        val insetsVisible = insets?.isVisible(WindowInsetsCompat.Type.ime())
+        val insetsBottom = insets?.getInsets(WindowInsetsCompat.Type.ime())?.bottom ?: 0
+        val minImePx = dp(MIN_IME_DP)
+        val reading =
+            OverlayImeSignal.fromProbe(
+                insetsVisible = insetsVisible,
+                insetsBottom = insetsBottom,
+                visibleFrameBottom = frame,
+                screenH = m.h,
+                navBottom = m.navBottom,
+                minImePx = minImePx,
+            )
+        OverlayImeDiagnostics.reading(reading, OverlayImeDiagnostics.sourceOf(reading, insetsVisible, insetsBottom, minImePx))
+        onIme(probe = reading)
     }
 
     /** A reader saw the keyboard change: move the floor (and Maya) if the combined answer changed. */
