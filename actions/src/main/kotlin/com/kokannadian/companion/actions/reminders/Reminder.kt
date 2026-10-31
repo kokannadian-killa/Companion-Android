@@ -35,6 +35,13 @@ data class Reminder(
     val occurrence: Int = 1,
     /** A Snooze tap on a repeating reminder: one extra showing at this time; the series itself is unchanged. */
     val snoozeAtMillis: Long? = null,
+    /**
+     * True when the model wrote it (set_reminder / edit_reminder with [com.kokannadian.companion.core.tools.CallOrigin.MODEL]).
+     * Snooze and the next occurrence of a repeat keep it (they're copies); an edit in the app UI clears it. Shown as the
+     * "Written by …" label in the list and as the notification's subText (EU-AI-OUTPUT-MARKING-SPEC E1).
+     * Stored as `ai_written` only when true; absent = false (older files).
+     */
+    val aiWritten: Boolean = false,
 ) {
     /** When the alarm should go off next: the snooze if one is pending and earlier, else the occurrence. */
     val nextFireMillis: Long get() = snoozeAtMillis?.let { minOf(it, triggerAtMillis) } ?: triggerAtMillis
@@ -62,6 +69,7 @@ data class Reminder(
             .put("repeat", repeat.toJsonOrNull() ?: JSONObject.NULL)
             .put("repeat_label", ReminderTime.repeatLabel(repeat, anchorIn(zone(zone))))
             .put("missed", missed)
+            .put("ai_written", aiWritten)
             .apply { snoozeAtMillis?.let { put("snoozed_until_epoch_ms", it) } }
 
     internal fun toStorageJson(): JSONObject =
@@ -77,6 +85,7 @@ data class Reminder(
                 anchor?.let { put("anchor", it.toString()) }
                 if (occurrence != 1) put("occurrence", occurrence)
                 snoozeAtMillis?.let { put("snooze_at_epoch_ms", it) }
+                if (aiWritten) put("ai_written", true)
             }
 
     internal companion object {
@@ -93,6 +102,7 @@ data class Reminder(
                 anchor = o.optString("anchor", "").ifBlank { null }?.let { runCatching { LocalDateTime.parse(it) }.getOrNull() },
                 occurrence = o.optInt("occurrence", 1).coerceAtLeast(1),
                 snoozeAtMillis = if (o.has("snooze_at_epoch_ms")) o.optLong("snooze_at_epoch_ms") else null,
+                aiWritten = o.optBoolean("ai_written", false),
             )
 
         private fun repeatFromStorage(v: Any?): Repeat =

@@ -12,6 +12,7 @@ import com.kokannadian.companion.actions.tools.CreateNoteTool
 import com.kokannadian.companion.actions.tools.OpenAppTool
 import com.kokannadian.companion.actions.tools.SetAlarmTool
 import com.kokannadian.companion.actions.tools.StartTimerTool
+import com.kokannadian.companion.core.tools.CallOrigin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -34,7 +35,7 @@ class IntentToolsTest {
 
     @Test fun alarmSendsSetAlarmIntentSkippingUi() =
         runBlocking {
-            val r = SetAlarmTool(launcher).invoke("""{"hour":7,"minute":5,"label":"gym"}""")
+            val r = SetAlarmTool(launcher).invoke("""{"hour":7,"minute":5,"label":"gym"}""", CallOrigin.MODEL)
             assertTrue(r.ok)
             assertEquals("Alarm set for 7:05 (gym).", r.message)
             val s = launcher.launched.single()
@@ -48,10 +49,10 @@ class IntentToolsTest {
     @Test fun alarmArgValidation() =
         runBlocking {
             val t = SetAlarmTool(launcher)
-            assertEquals("invalid_args", error(t.invoke("""{"hour":24,"minute":0}""")))
-            assertEquals("invalid_args", error(t.invoke("""{"hour":7,"minute":60}""")))
-            assertEquals("invalid_args", error(t.invoke("""{"minute":0}""")))
-            assertTrue(t.invoke("""{"hour":"6"}""").ok) // minute defaults to 0, numeric strings ok
+            assertEquals("invalid_args", error(t.invoke("""{"hour":24,"minute":0}""", CallOrigin.MODEL)))
+            assertEquals("invalid_args", error(t.invoke("""{"hour":7,"minute":60}""", CallOrigin.MODEL)))
+            assertEquals("invalid_args", error(t.invoke("""{"minute":0}""", CallOrigin.MODEL)))
+            assertTrue(t.invoke("""{"hour":"6"}""", CallOrigin.MODEL).ok) // minute defaults to 0, numeric strings ok
             assertFalse(
                 launcher.launched
                     .last()
@@ -62,7 +63,7 @@ class IntentToolsTest {
 
     @Test fun alarmWithoutClockAppIsUnavailable() =
         runBlocking {
-            val r = SetAlarmTool(FakeLauncher { LaunchOutcome.NO_HANDLER }).invoke("""{"hour":7,"minute":0}""")
+            val r = SetAlarmTool(FakeLauncher { LaunchOutcome.NO_HANDLER }).invoke("""{"hour":7,"minute":0}""", CallOrigin.MODEL)
             assertFalse(r.ok)
             assertEquals("unavailable", error(r))
         }
@@ -71,7 +72,7 @@ class IntentToolsTest {
 
     @Test fun timerSendsLength() =
         runBlocking {
-            val r = StartTimerTool(launcher).invoke("""{"seconds":5400,"label":"pasta"}""")
+            val r = StartTimerTool(launcher).invoke("""{"seconds":5400,"label":"pasta"}""", CallOrigin.MODEL)
             assertTrue(r.ok)
             assertEquals("Started a 90-minute timer (pasta).", r.message)
             val s = launcher.launched.single()
@@ -88,11 +89,11 @@ class IntentToolsTest {
             assertEquals("start a 90-second timer", t.approvalSummary("""{"seconds":90}"""))
             assertEquals("start a 2-hour timer", t.approvalSummary("""{"seconds":7200}"""))
             assertEquals("start a 10-minute timer", t.approvalSummary("""{"minutes":10}"""))
-            assertEquals("Started a 10-minute timer.", t.invoke("""{"seconds":600}""").message)
-            assertEquals("Started a 90-second timer (eggs).", t.invoke("""{"seconds":90,"label":"eggs"}""").message)
-            assertEquals("Started a 2-hour timer.", t.invoke("""{"seconds":7200}""").message)
+            assertEquals("Started a 10-minute timer.", t.invoke("""{"seconds":600}""", CallOrigin.MODEL).message)
+            assertEquals("Started a 90-second timer (eggs).", t.invoke("""{"seconds":90,"label":"eggs"}""", CallOrigin.MODEL).message)
+            assertEquals("Started a 2-hour timer.", t.invoke("""{"seconds":7200}""", CallOrigin.MODEL).message)
             for (secs in listOf(1, 60, 90, 600, 3600, 5400, 7200)) {
-                val text = t.approvalSummary("""{"seconds":$secs}""") + " " + t.invoke("""{"seconds":$secs}""").message
+                val text = t.approvalSummary("""{"seconds":$secs}""") + " " + t.invoke("""{"seconds":$secs}""", CallOrigin.MODEL).message
                 assertFalse(text, Regex("\\d+ (seconds?|minutes?|hours?) timer").containsMatchIn(text))
             }
         }
@@ -100,10 +101,10 @@ class IntentToolsTest {
     @Test fun timerArgValidation() =
         runBlocking {
             val t = StartTimerTool(launcher)
-            assertEquals("invalid_args", error(t.invoke("""{"seconds":0}""")))
-            assertEquals("invalid_args", error(t.invoke("""{"seconds":86401}""")))
-            assertEquals("invalid_args", error(t.invoke("""{}""")))
-            assertTrue(t.invoke("""{"minutes":3}""").ok)
+            assertEquals("invalid_args", error(t.invoke("""{"seconds":0}""", CallOrigin.MODEL)))
+            assertEquals("invalid_args", error(t.invoke("""{"seconds":86401}""", CallOrigin.MODEL)))
+            assertEquals("invalid_args", error(t.invoke("""{}""", CallOrigin.MODEL)))
+            assertTrue(t.invoke("""{"minutes":3}""", CallOrigin.MODEL).ok)
             assertEquals(180, launcher.launched.last().extras[AlarmClockApi.EXTRA_LENGTH])
             assertEquals("1 minute 1 second", StartTimerTool.describeSeconds(61))
         }
@@ -114,7 +115,7 @@ class IntentToolsTest {
         runBlocking {
             val t = AddCalendarEventTool(launcher, MutableClock())
             assertTrue(t.requiresConfirmation)
-            val r = t.invoke("""{"title":"Dentist","start":"2026-10-30T15:00","location":"Main St"}""")
+            val r = t.invoke("""{"title":"Dentist","start":"2026-10-30T15:00","location":"Main St"}""", CallOrigin.MODEL)
             assertTrue(r.message, r.ok)
             val d = r.data!!.json()
             assertTrue(d.getBoolean("opened_editor"))
@@ -132,10 +133,11 @@ class IntentToolsTest {
     @Test fun calendarValidation() =
         runBlocking {
             val t = AddCalendarEventTool(launcher, MutableClock())
-            assertEquals("invalid_args", error(t.invoke("""{"start":"2026-10-30T15:00"}""")))
-            assertEquals("invalid_args", error(t.invoke("""{"title":"x"}""")))
-            assertEquals("invalid_args", error(t.invoke("""{"title":"x","start":"soon"}""")))
-            assertEquals("invalid_args", error(t.invoke("""{"title":"x","start":"2026-10-30T15:00","end":"2026-10-30T14:00"}""")))
+            assertEquals("invalid_args", error(t.invoke("""{"start":"2026-10-30T15:00"}""", CallOrigin.MODEL)))
+            assertEquals("invalid_args", error(t.invoke("""{"title":"x"}""", CallOrigin.MODEL)))
+            assertEquals("invalid_args", error(t.invoke("""{"title":"x","start":"soon"}""", CallOrigin.MODEL)))
+            val endBeforeStart = """{"title":"x","start":"2026-10-30T15:00","end":"2026-10-30T14:00"}"""
+            assertEquals("invalid_args", error(t.invoke(endBeforeStart, CallOrigin.MODEL)))
         }
 
     // ---- create_note ----
@@ -144,14 +146,14 @@ class IntentToolsTest {
         runBlocking {
             val store = JsonFileNoteStore(File(tmp.root, JsonFileNoteStore.FILE_NAME))
             val t = CreateNoteTool(store, MutableClock(), Dispatchers.Unconfined) { "n1" }
-            val r = t.invoke("""{"title":"Gift ideas","body":"scarf, book"}""")
+            val r = t.invoke("""{"title":"Gift ideas","body":"scarf, book"}""", CallOrigin.MODEL)
             assertTrue(r.ok)
             assertEquals("Saved your note \"Gift ideas\".", r.message)
             assertEquals(
-                listOf(Note("n1", "Gift ideas", "scarf, book", TEST_NOW.toEpochMilli())),
+                listOf(Note("n1", "Gift ideas", "scarf, book", TEST_NOW.toEpochMilli(), aiWritten = true)), // the model wrote it (E1)
                 JsonFileNoteStore(File(tmp.root, JsonFileNoteStore.FILE_NAME)).all(),
             )
-            assertEquals("invalid_args", error(t.invoke("""{"title":"empty"}""")))
+            assertEquals("invalid_args", error(t.invoke("""{"title":"empty"}""", CallOrigin.MODEL)))
         }
 
     // ---- open_app ----
@@ -177,7 +179,7 @@ class IntentToolsTest {
     @Test fun openAppLaunchesPackage() =
         runBlocking {
             val catalog = FakeCatalog()
-            val r = OpenAppTool(catalog, launcher, Dispatchers.Unconfined).invoke("""{"app_name":"Spotify"}""")
+            val r = OpenAppTool(catalog, launcher, Dispatchers.Unconfined).invoke("""{"app_name":"Spotify"}""", CallOrigin.MODEL)
             assertTrue(r.ok)
             assertEquals("Opening Spotify.", r.message)
             assertEquals(listOf("com.spotify.music"), catalog.launched)
@@ -185,7 +187,7 @@ class IntentToolsTest {
 
     @Test fun missingAppOffersGetAppAndOpensNothing() =
         runBlocking {
-            val r = OpenAppTool(FakeCatalog(), launcher, Dispatchers.Unconfined).invoke("""{"app_name":"Duolingo"}""")
+            val r = OpenAppTool(FakeCatalog(), launcher, Dispatchers.Unconfined).invoke("""{"app_name":"Duolingo"}""", CallOrigin.MODEL)
             assertFalse(r.ok)
             assertEquals("not_installed", error(r))
             assertTrue("nothing opens before the get_app card is allowed", launcher.launched.isEmpty())
@@ -195,6 +197,7 @@ class IntentToolsTest {
             assertEquals("open_app", offer.getString("for_tool"))
             assertEquals("""{"app_name":"Duolingo"}""", offer.getString("for_args"))
 
-            assertEquals("invalid_args", error(OpenAppTool(FakeCatalog(), launcher, Dispatchers.Unconfined).invoke("""{}""")))
+            val openApp = OpenAppTool(FakeCatalog(), launcher, Dispatchers.Unconfined)
+            assertEquals("invalid_args", error(openApp.invoke("""{}""", CallOrigin.MODEL)))
         }
 }

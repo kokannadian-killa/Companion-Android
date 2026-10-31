@@ -6,6 +6,7 @@ import com.kokannadian.companion.chat.PendingAction
 import com.kokannadian.companion.chat.SystemCard
 import com.kokannadian.companion.chat.UiMessage
 import com.kokannadian.companion.chat.compliance.ComplianceCopy
+import com.kokannadian.companion.core.tools.CallOrigin
 import com.kokannadian.companion.core.voice.SpeechSynthesizer
 import com.kokannadian.companion.voice.MicState
 import com.kokannadian.companion.voice.MicUnavailableReason
@@ -258,7 +259,7 @@ class PushToTalkSessionTest {
             chat.update {
                 it.copy(
                     messages = it.messages + UiMessage(99, false, "I can set that alarm."),
-                    pending = PendingAction.Confirm("set_alarm", "{}", "Set alarm for 7:00?"),
+                    pending = PendingAction.Confirm("set_alarm", "{}", "Set alarm for 7:00?", CallOrigin.MODEL),
                 )
             }
             assertEquals("I can set that alarm.\n${PushToTalkSession.CARD_WAITING}", s.reply.value)
@@ -274,7 +275,8 @@ class PushToTalkSessionTest {
             replyText = null
             s.press()
             s.release()
-            chat.update { it.copy(pending = PendingAction.Confirm("start_timer", "{}", "Want me to start a 10-minute timer? Tap Allow.")) }
+            val card = PendingAction.Confirm("start_timer", "{}", "Want me to start a 10-minute timer? Tap Allow.", CallOrigin.MODEL)
+            chat.update { it.copy(pending = card) }
             assertEquals("Want me to start a 10-minute timer? Tap Allow.\n${PushToTalkSession.CARD_WAITING}", s.reply.value)
             assertEquals(listOf("Want me to start a 10-minute timer? Tap Allow."), speaker.spoken)
             assertTrue(s.openChatSuggested.value)
@@ -294,7 +296,7 @@ class PushToTalkSessionTest {
         runTest(UnconfinedTestDispatcher()) {
             val (_, s) = session()
             s.press()
-            chat.update { it.copy(pending = PendingAction.Confirm("set_alarm", "{}", "Set alarm?")) }
+            chat.update { it.copy(pending = PendingAction.Confirm("set_alarm", "{}", "Set alarm?", CallOrigin.MODEL)) }
             s.release()
             assertTrue("speech never answers a card", sent.isEmpty())
             assertEquals(PushToTalkSession.CARD_WAITING, s.notice.value)

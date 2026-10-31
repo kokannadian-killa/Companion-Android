@@ -31,7 +31,13 @@ class ReminderActionReceiver : BroadcastReceiver() {
     ) {
         val id = intent.getStringExtra(AlarmReminderScheduler.EXTRA_ID) ?: return
         val engine = ActionsGraph.get(context).reminderEngine
-        ReminderActions.handle(intent.action, id, intent.getStringExtra(AndroidReminderNotifier.EXTRA_TEXT).orEmpty(), engine)
+        ReminderActions.handle(
+            intent.action,
+            id,
+            intent.getStringExtra(AndroidReminderNotifier.EXTRA_TEXT).orEmpty(),
+            engine,
+            aiWritten = intent.getBooleanExtra(AndroidReminderNotifier.EXTRA_AI_WRITTEN, false),
+        )
     }
 }
 
@@ -43,9 +49,10 @@ internal object ReminderActions {
         id: String,
         text: String,
         engine: ReminderEngine,
+        aiWritten: Boolean = false,
     ): Boolean =
         when (action) {
-            AndroidReminderNotifier.ACTION_SNOOZE -> runCatching { engine.snooze(id, text) }.isSuccess
+            AndroidReminderNotifier.ACTION_SNOOZE -> runCatching { engine.snooze(id, text, aiWritten = aiWritten) }.isSuccess
             AndroidReminderNotifier.ACTION_DONE -> runCatching { engine.done(id) }.isSuccess
             else -> false
         }

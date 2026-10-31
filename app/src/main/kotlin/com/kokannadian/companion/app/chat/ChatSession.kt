@@ -13,6 +13,7 @@ import com.kokannadian.companion.BuildConfig
 import com.kokannadian.companion.R
 import com.kokannadian.companion.actions.ActionTools
 import com.kokannadian.companion.actions.ResumeOffer
+import com.kokannadian.companion.actions.reminders.CompanionNameMirror
 import com.kokannadian.companion.app.licensing.Licensing
 import com.kokannadian.companion.app.licensing.SendGate
 import com.kokannadian.companion.app.onboarding.OnboardingPrefs
@@ -287,6 +288,10 @@ class ChatSession private constructor(
         settings.companionName.stateIn(scope, SharingStarted.Eagerly, PersonaPrompt.DEFAULT_COMPANION_NAME)
 
     init {
+        // The reminder notification's subText names the active companion (EU-AI-OUTPUT-MARKING-SPEC E1). It reads the
+        // name from CompanionNameMirror itself (reminders fire in fresh processes), so keep that copy in step with the
+        // saved selection. This is the settings flow, not the stateIn above, so the placeholder default is never written.
+        scope.launch { settings.companionName.collect { CompanionNameMirror.write(app, it) } }
         scope.launch(Dispatchers.IO) { model.start() } // loads an already-downloaded model; never downloads by itself
         scope.launch {
             settings.migrateLegacyName()
