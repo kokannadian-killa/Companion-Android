@@ -2,12 +2,12 @@
 
 One page with every open choice that needs **Ko**, in plain language. Each row says what to decide, what it holds up, what we suggest (with a link to the details) and who suggested it. Nothing here is legal advice.
 
-## Waiting on Ko (2026-10-30, `main` @ `cfa3128`)
+## Waiting on Ko (2026-10-31, `main` @ `dc48c03`)
 
-This is the short list, re-checked against `main` @ `cfa3128` on 2026-10-30 at about 16:55 MDT. Each item gives the question, the suggested default with its reason and source, and what it holds up. If anything here differs from a row below or from its linked doc, the row and the doc win. Nothing here is legal advice, and nothing here is decided for you.
+This is the short list, re-checked against `main` @ `dc48c03` on 2026-10-31 at about 08:20 MDT (UTC-6), after the PRs merged since `cfa3128` (#196 to #229). Each item gives the question, the suggested default with its reason and source, and what it holds up. If anything here differs from a row below or from its linked doc, the row and the doc win. Nothing here is legal advice, and nothing here is decided for you.
 
 1. **Can 13–17-year-olds use the app? (C1 follow-up, kept OPEN.)** You set the Play target audience to 13+ ([§4](#4-already-decided-for-reference)). The app still locks out anyone under 18: `AgeGate.kt:11` (`ADULT_AGE = 18`), and "This app is for ages 18 and over" in `ComplianceCopy.kt:52`, `:58` and `SafetyProtocol.kt:41` (all under `chat/src/main/kotlin/com/kokannadian/companion/chat/compliance/`).
-   - **Suggested:** yes, but only after a teen setup is built and a lawyer has checked it (P9, OPEN-4). The teen setup moves the gate to 13 and makes the flirting switch (`app/src/main/kotlin/com/kokannadian/companion/app/settings/CompanionSection.kt:115-118`, the same for every age today) unavailable under 18. This is the #172 recommendation ([C1 row](#1-before-the-closed-test-20-items)), sized in [TEEN-MODE-IMPACT](TEEN-MODE-IMPACT.md).
+   - **Suggested:** yes, but only after a teen setup is built and a lawyer has checked it (P9, OPEN-4). The teen setup moves the gate to 13 and makes the flirting switch (`app/src/main/kotlin/com/kokannadian/companion/app/settings/CompanionSection.kt:104-120`, the same for every age today) unavailable under 18. This is the #172 recommendation ([C1 row](#1-before-the-closed-test-20-items)), sized in [TEEN-MODE-IMPACT](TEEN-MODE-IMPACT.md).
    - **Two doc sweeps are ready, one per answer.** Neither has a PR, and both branch from `c2c3da5`, which is older than `main`:
      - `feature/c1-teen-yes` @ `34c7b7f`: 13+ with a teen setup;
      - `feature/c1-adult-only` @ `2d91d3f`: 18+ only, with Restrict Minor Access.
@@ -31,25 +31,35 @@ This is the short list, re-checked against `main` @ `cfa3128` on 2026-10-30 at a
    - (c) voice in English only.
    - **No recommendation yet.** This waits on the lawyer's answer to [COUNTRY-LAUNCH-BRIEF §5](COUNTRY-LAUNCH-BRIEF.md#5-questions-for-the-lawyer) Q14. The options come from [fr/AI-BANNER-DRAFT §6](fr/AI-BANNER-DRAFT.md#6-open-questions) item 6.
    - **Blocks:** voice for French users in Quebec or the EU.
-6. **CI billing (T3).** GitHub Actions still doesn't start. The run on `cfa3128` (run 41140491343, 2026-10-30 16:48 MDT) ended "failure" with *"The job was not started because recent account payments have failed or your spending limit needs to be increased"*. Lead reported that you chose to keep merging on local builds ([§4](#4-already-decided-for-reference)), so that part is decided. Whether and when to fix the billing is still your call.
+6. **CI billing (T3).** GitHub Actions still doesn't start. The latest run, on `dc48c03` (run 41209086392, 2026-10-31 08:12 MDT), still ended "failure" with *"The job was not started because recent account payments have failed or your spending limit needs to be increased"*. Lead reported that you chose to keep merging on local builds ([§4](#4-already-decided-for-reference)), so that part is decided. Whether and when to fix the billing is still your call.
    - **No recommendation yet:** no doc argues for one ([PLAY_SUBMISSION status](PLAY_SUBMISSION.md#status-at-a-glance) row G3 records the failure).
    - **Blocks:** CI checks on every PR. Until then, the unit tests, `check-site.sh` and `check-bundled-notices.sh` only run when someone runs them locally.
-7. **Publishing a new test APK (T1).** The only published pre-release is still `v0.0.1-73691c9` (`gh release list`, 2026-10-30). Everything merged since then is unpublished ([qa/RELEASE-NOTES-NEXT](qa/RELEASE-NOTES-NEXT.md)), and QA's last candidate (`b7fcf19`) is stale ([qa/NEXT-APK-READINESS](qa/NEXT-APK-READINESS.md) line 3).
-   - **Question:** once a new candidate is built and checked, publish it as a pre-release for testers, or sideload it on your phone first ([NEXT-APK-READINESS §5](qa/NEXT-APK-READINESS.md#5-open-questions-for-ko) Q2)?
+7. **Publishing the model test APK (T1).** Lead published the placeholder (Echo) build as the pre-release `v0.0.1-5465eeb` on 2026-10-30 at 17:36 MDT ([qa/NEXT-APK-READINESS §4](qa/NEXT-APK-READINESS.md#4-building-the-candidate); `gh release list`). The repo doesn't record whether you agreed to that one. The on-device model candidate (`tools/release-apk.sh --native`) isn't built yet, and the next candidate needs `7eed841` or later.
+   - **Question:** once the model candidate is built and checked, publish it as a pre-release for testers the same way, or sideload it on your phone first ([NEXT-APK-READINESS §5](qa/NEXT-APK-READINESS.md#5-open-questions-for-ko) Q2)?
    - **No recommendation yet.** The rule is that nothing is published without your yes, and only Lead publishes ([NEXT-APK-READINESS §4](qa/NEXT-APK-READINESS.md#4-building-the-candidate)).
-   - **Blocks:** testers getting the current build.
+   - **Blocks:** testers getting a build with the chat model.
 8. **Phone testing (T2).** Which phone and Android version do you have? If it runs Android 16, it becomes D6, the full run. It also runs whichever model-build tier (M1–M3) it falls in ([qa/DEVICE-MATRIX](qa/DEVICE-MATRIX.md#open-questions) question 1, [Who runs what](qa/DEVICE-MATRIX.md#who-runs-what); [NEXT-APK-READINESS §5](qa/NEXT-APK-READINESS.md#5-open-questions-for-ko) Q1). If an old copy is installed, uninstalling it wipes the app's data on the phone, so QA only does it with your OK ([D6 adb runbook](qa/DEVICE-MATRIX.md#d6-adb-runbook)).
    - **No recommendation:** this is a fact only you can give.
    - **Blocks:** the D6 row and the M-tier runs.
 
-**Also open (unchanged, see the tables):** the rest of [§1](#1-before-the-closed-test-20-items) (C3–C9, C11–C20), [§2](#2-before-production-18-items) (P1–P17) and [§3](#3-later-9-items) (L1–L9). Between `06833b2` and `cfa3128`, the merged PRs changed code, copy, tests and doc state, but none of them recorded a new decision by you.
+9. **A lawyer, a clinician and a native French reviewer (P9, P7, P8, P11, P13, P17, OPEN-9).** Nothing in the repo shows that any of them has been engaged.
+   - **Lawyer:** the questions are ready to hand over: [COUNTRY-LAUNCH-BRIEF §5](COUNTRY-LAUNCH-BRIEF.md#5-questions-for-the-lawyer) Q1–Q14 (which includes the EU questions in [EU-AI-OUTPUT-MARKING-SPEC §8](EU-AI-OUTPUT-MARKING-SPEC.md#8-questions-for-the-lawyer) Q1–Q7) and [NOTICES-REVIEW §5](NOTICES-REVIEW.md#5-needs-ko--a-lawyer). The cheap EU items the spec could do without a lawyer are now on `main`: D1, no saved TTS audio (#194, `2506457`); E1, the AI-written label (#196, `0c6e261`); and C1, the marked report reply (#211, `baa272e`). The rest of OPEN-5 waits on the lawyer.
+   - **Clinician:** sign-off on the crisis word list (OPEN-3).
+   - **Native French reviewer** (STORE OPEN-9, no lawyer needed). Needed for every French string on `main`: the crisis card, the held-Send hint (#206) and the E1 labels (#196). Also for the `docs/fr/` drafts, including the typography rule (#219, applied to the crisis headlines in #220, `10b332f`).
+   - **Suggested:** get the lawyer first. Per STORE row 15, OPEN-1 (where to launch, P7) and OPEN-2 are the most urgent ([STORE §6.6](STORE.md#66-open-items-for-ko-lawyer-needed-unless-marked)).
+   - **Blocks:** production in any market, the country list, items 1 and 5, and any French listing (P16).
+
+**Also open (see the tables):** the rest of [§1](#1-before-the-closed-test-20-items) (C3–C9, C11–C20), [§2](#2-before-production-18-items) (P1–P17) and [§3](#3-later-9-items) (L1–L9). Between `cfa3128` and `dc48c03` (#196–#229), the merged PRs changed code, copy, tests and doc state, but none of them recorded a new decision by you. P2 changed in substance: since the roster gate (#110, `7cf2468`), only Maya can be picked until the other three have their own art (see the P2 row).
 
 **Decided** (detail in [§4](#4-already-decided-for-reference); nothing is erased there):
 - **Play target audience 13+:** your words, 2026-10-29, recorded 2026-10-30 ([STORE §6.7a](STORE.md#67a-what-still-depends-on-18-after-kos-13-answer-2026-10-29)). Whether teens can use the app is still open (item 1).
 - **Keep merging on local builds while CI is down:** as reported by Lead, 2026-10-30. The billing fix is still open (item 6).
-- **Four selectable adult companions:** your words ([STORE §6.7](STORE.md#67-roster-four-adult-companions-and-what-changes-for-the-store)).
+- **Four selectable adult companions:** your words ([STORE §6.7](STORE.md#67-roster-four-adult-companions-and-what-changes-for-the-store)). Today only Maya can be picked: the roster gate (#110) waits on art for the other three (P2).
 - **The "slightly flirty" line stays in CONTENT_POLICY** ([LISTING §4](LISTING.md#4-decisions-for-ko-via-companion-lead) item 5).
-- **Done, but not a decision:** P12's build check (QA's G4 copyleft check of the real `playRelease` build, #96). Whether to rely on it is still open (P12).
+- **Done, but not decisions:**
+  - P12's build check (QA's G4 copyleft check of the real `playRelease` build, #96). Whether to rely on it is still open (P12).
+  - The placeholder test APK `v0.0.1-5465eeb`, published by Lead (item 7).
+  - The EU spec's D1, E1 and C1 (item 9).
 
 ## About this list
 
@@ -57,7 +67,7 @@ This is the short list, re-checked against `main` @ `cfa3128` on 2026-10-30 at a
   - **Lead** is the Companion Lead.
   - **Grok Bot** is Ko's assistant, which wrote PRICING.md and NOTICES-REVIEW.md.
   - Where a doc doesn't say who wrote a suggestion, the "From" column names the doc.
-- **How this list was made** (2026-10-29, `main` at `348b84a`; refreshed 2026-10-30 at `06833b2` and again at `cfa3128`, see the list at the top):
+- **How this list was made** (2026-10-29, `main` at `348b84a`; refreshed 2026-10-30 at `06833b2` and `cfa3128`, and 2026-10-31 at `dc48c03`; see the list at the top):
   - We searched the docs and code for `TODO_KO`, `TODO(Ko)`, `OPEN-`, "Ko decides", "for Ko", `[DECISION]`, `CONFLICT`, "Needs Ko", "Ko to confirm/pick" and "Ko must".
   - We also read every "Decisions for Ko" section.
   - If something here disagrees with the linked doc, the linked doc wins.
@@ -102,7 +112,7 @@ Play needs the app set up before a closed test can start ("You can start a close
 | # | Decide | Blocks | Suggestion (details) | From |
 |---|---|---|---|---|
 | P1 | **Rights to the AI-generated art.** The image tool's commercial-use terms aren't stated | Paid release | Confirm the rights or have the art redrawn ([ART_PROVENANCE](ART_PROVENANCE.md); [design/ART-LICENSES](../design/ART-LICENSES.md); [PLAY_SUBMISSION §7](PLAY_SUBMISSION.md#7-open-items-for-ko--lead) item 7) | Art provenance doc |
-| P2 | **Art for Juno, Kai and Rowan**: new adult-styled art, starting with Kai. Today they fall back to Maya's art ([PERSONAS](PERSONAS.md)) | Listing claims about four companions; screenshots | Draw them to the same standard as the Maya re-render ([STORE §5](STORE.md#5-decisions-for-ko) row 16) | Store brief |
+| P2 | **Art for Juno, Kai and Rowan**: new adult-styled art, starting with Kai. Today they can't be picked at all: the roster gate makes only companions with their own art selectable (`core/src/main/kotlin/com/kokannadian/companion/core/companion/CompanionRoster.kt:7`, `:69-71`; #110, `7cf2468`), which is only Maya ([PERSONAS](PERSONAS.md)) | Listing claims about four companions; screenshots | Draw them to the same standard as the Maya re-render ([STORE §5](STORE.md#5-decisions-for-ko) row 16) | Store brief |
 | P3 | **Names for the other three companions**: Juno, Kai, Rowan (`TODO(Ko)` in `core/.../CompanionRoster.kt`) | Final in-app names and listing copy | Pick one each: Juno / Clara / Nadia; Kai / Theo / Leo; Rowan / Elias / Marcus. The first of each is in the code today ([PERSONAS](PERSONAS.md)) | Persona doc |
 | P4 | **Enrol in Play's 15% fee tier.** Without it, Canadian sales pay 30% | The first sale | **Enrol** ([PRICING §2](PRICING.md#2-price-points-for-our-model), §7 item 2) | Grok Bot |
 | P5 | **Launch discount** | Production pricing | None, or a Play discount offer later. It doesn't need a new product ([PRICING §2](PRICING.md#2-price-points-for-our-model), §7 item 6) | Grok Bot |
@@ -160,6 +170,6 @@ These were open questions in the QA docs and the status table, but this list did
 
 | # | Decide | Blocks | Suggestion (details) | From |
 |---|---|---|---|---|
-| T1 | **Publish the next test APK as a pre-release for testers, or sideload it on Ko's phone first?** The only published pre-release is `v0.0.1-73691c9`. Nothing is published without Ko's yes, and only Lead publishes ([qa/NEXT-APK-READINESS §4](qa/NEXT-APK-READINESS.md#4-building-the-candidate)) | Testers getting a current build | No recommendation yet ([qa/NEXT-APK-READINESS §5](qa/NEXT-APK-READINESS.md#5-open-questions-for-ko) Q2) | QA |
+| T1 | **Publish the model test APK as a pre-release for testers, or sideload it on Ko's phone first?** The latest pre-release is the placeholder build `v0.0.1-5465eeb`, published by Lead on 2026-10-30 at 17:36 MDT ([qa/NEXT-APK-READINESS §4](qa/NEXT-APK-READINESS.md#4-building-the-candidate)); the model candidate isn't built yet. Nothing is published without Ko's yes, and only Lead publishes ([qa/NEXT-APK-READINESS §4](qa/NEXT-APK-READINESS.md#4-building-the-candidate)) | Testers getting a current build | No recommendation yet ([qa/NEXT-APK-READINESS §5](qa/NEXT-APK-READINESS.md#5-open-questions-for-ko) Q2) | QA |
 | T2 | **Ko's phone: model and Android version.** If it runs Android 16, it's D6 (full run). It also runs its M-tier. Uninstalling an old copy wipes its data, so that needs Ko's OK | The D6 row and the M1–M3 model-build runs | None: only Ko knows ([qa/DEVICE-MATRIX](qa/DEVICE-MATRIX.md#open-questions) question 1; [qa/NEXT-APK-READINESS §5](qa/NEXT-APK-READINESS.md#5-open-questions-for-ko) Q1) | QA |
-| T3 | **Fix GitHub Actions billing?** No CI job starts: *"recent account payments have failed or your spending limit needs to be increased"* (run 41140491343 on `cfa3128`, 2026-10-30). Keeping merging on local builds is already decided ([§4](#4-already-decided-for-reference)) | CI checks on PRs; G3 runs only locally ([PLAY_SUBMISSION status](PLAY_SUBMISSION.md#status-at-a-glance)) | No recommendation yet; Ko's call | Lead (reported) |
+| T3 | **Fix GitHub Actions billing?** No CI job starts: *"recent account payments have failed or your spending limit needs to be increased"* (run 41209086392 on `dc48c03`, 2026-10-31 08:12 MDT). Keeping merging on local builds is already decided ([§4](#4-already-decided-for-reference)) | CI checks on PRs; G3 runs only locally ([PLAY_SUBMISSION status](PLAY_SUBMISSION.md#status-at-a-glance)) | No recommendation yet; Ko's call | Lead (reported) |
