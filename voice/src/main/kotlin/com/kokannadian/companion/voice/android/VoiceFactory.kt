@@ -12,7 +12,9 @@ import com.kokannadian.companion.voice.NoopSpeechRecognizer
 import com.kokannadian.companion.voice.NoopSpeechSynthesizer
 import com.kokannadian.companion.voice.RoutingTtsEngine
 import com.kokannadian.companion.voice.VoiceController
+import com.kokannadian.companion.voice.piper.installedIds
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.map
 
 /**
  * Builds the app's [VoiceController] from Android's built-in engines (plus optional downloaded Piper voices).
@@ -29,7 +31,8 @@ object VoiceFactory {
     ): VoiceController {
         val app = context.applicationContext
         // System TTS, plus downloaded Piper voices when the user picks one (falls back to system TTS on failure).
-        val piper = PiperVoices.engineProvider(PiperVoices.manager(app))
+        val manager = PiperVoices.manager(app)
+        val piper = PiperVoices.engineProvider(manager)
         val synthesizer: SpeechSynthesizer =
             AndroidTtsEngine
                 .create(app)
@@ -50,7 +53,11 @@ object VoiceFactory {
             scope = scope,
             hasMicPermission = { hasMicPermission(app) },
             speechInput = { AndroidRecognizerEngine.availability(app) },
-        ).also { controller = it }
+        ).also {
+            controller = it
+            // Each companion's own Piper voice is used once it's downloaded (RosterVoices); system voice otherwise.
+            it.bindInstalledPiperVoices(manager.states.map { it.installedIds() })
+        }
     }
 
     fun hasMicPermission(context: Context): Boolean =

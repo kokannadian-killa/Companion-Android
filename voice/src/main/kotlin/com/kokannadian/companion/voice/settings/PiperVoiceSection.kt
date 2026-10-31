@@ -30,6 +30,7 @@ import java.util.Locale
 data class PiperActions(
     val onEngine: (TtsEngineChoice) -> Unit = {},
     val onSelectVoice: (String) -> Unit = {},
+    val onFollowCompanion: () -> Unit = {},
     val onRequestDownload: (String) -> Unit = {},
     val onApproveDownload: () -> Unit = {},
     val onDismissDownload: () -> Unit = {},
@@ -41,6 +42,28 @@ data class PiperActions(
     val onConfirmClearPartial: () -> Unit = {},
     val onDismissClearPartial: () -> Unit = {},
 )
+
+/** Marks the active companion's own voice in the list. */
+internal const val COMPANION_VOICE_TAG = "Your companion's voice"
+
+/** Why the system voice is speaking although the Piper engine is chosen. */
+internal fun piperFallbackNote(ui: VoiceSettingsUiState): String =
+    if (ui.followsCompanion) {
+        val name = ui.companionPiperVoice?.displayName
+        if (name != null) {
+            "Using the system voice until your companion's voice ($name) is downloaded."
+        } else {
+            "Using the system voice: your companion's voice isn't available to download yet."
+        }
+    } else {
+        "Using the system voice until you download and pick a Piper voice."
+    }
+
+/** Subtitle of the "Match my companion" row. */
+internal fun matchCompanionSubtitle(ui: VoiceSettingsUiState): String {
+    val name = ui.companionPiperVoice?.displayName ?: return "Each companion speaks with their own voice once it's downloaded."
+    return "Each companion speaks with their own voice once it's downloaded. This one uses $name."
+}
 
 internal fun formatMb(bytes: Long): String = String.format(Locale.US, "%.1f MB", bytes / 1_000_000.0)
 
@@ -68,10 +91,17 @@ internal fun EngineChoice(
         if (ui.settings.engine == TtsEngineChoice.PIPER && supported) {
             if (ui.activePiperVoice == null) {
                 Text(
-                    "Using the system voice until you download and pick a Piper voice.",
+                    piperFallbackNote(ui),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+            if (ui.companionPiperVoiceId != null && ui.piperVoices.isNotEmpty()) {
+                EngineRow(
+                    "Match my companion",
+                    matchCompanionSubtitle(ui),
+                    ui.followsCompanion,
+                ) { actions.onFollowCompanion() }
             }
             PiperVoiceList(ui, actions)
         }
@@ -116,11 +146,17 @@ private fun PiperVoiceList(
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (row.state == PiperInstallState.Installed) {
-                        RadioButton(selected = ui.settings.piperVoiceId == v.id, onClick = { actions.onSelectVoice(v.id) })
+                        RadioButton(
+                            selected = !ui.followsCompanion && ui.settings.piperVoiceId == v.id,
+                            onClick = { actions.onSelectVoice(v.id) },
+                        )
                     }
                     Column(Modifier.weight(1f)) {
                         Text(v.displayName, style = MaterialTheme.typography.bodyLarge)
                         Text("${v.description} · ${formatMb(v.sizeBytes)}", style = MaterialTheme.typography.bodySmall)
+                        if (v.id == ui.companionPiperVoiceId) {
+                            Text(COMPANION_VOICE_TAG, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                        }
                     }
                 }
                 when (val s = row.state) {

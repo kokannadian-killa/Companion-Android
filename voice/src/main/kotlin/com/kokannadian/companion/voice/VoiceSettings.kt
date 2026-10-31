@@ -19,6 +19,11 @@ data class VoiceSettings(
     val engine: TtsEngineChoice = TtsEngineChoice.SYSTEM,
     /** [com.kokannadian.companion.voice.piper.PiperVoice.id] of the chosen downloaded Piper voice. */
     val piperVoiceId: String? = null,
+    /**
+     * "Match my companion": with the Piper engine, each companion speaks with its own Piper voice
+     * ([RosterVoices]) when that voice is downloaded, else with the system voice. Picking a voice turns it off.
+     */
+    val piperFollowsCompanion: Boolean = true,
 ) {
     companion object {
         const val MIN_RATE = 0.5f

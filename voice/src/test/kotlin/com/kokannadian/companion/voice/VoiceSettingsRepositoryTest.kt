@@ -89,4 +89,28 @@ class VoiceSettingsRepositoryTest {
             assertEquals(0, store.writes)
             assertFalse(repo.settings.first().micPermissionRequested)
         }
+
+    @Test fun matchMyCompanionIsOnByDefaultAndPickingAVoiceTurnsItOff() =
+        runTest {
+            assertTrue(repo.settings.first().piperFollowsCompanion)
+            repo.setPiperVoice("en_US-kristin-medium") // auto-selected after a download: not the user's pick
+            assertTrue(repo.settings.first().piperFollowsCompanion)
+            repo.pickPiperVoice("en_GB-cori-high")
+            assertEquals("en_GB-cori-high", repo.settings.first().piperVoiceId)
+            assertFalse(repo.settings.first().piperFollowsCompanion)
+            repo.setPiperVoice(null) // the picked voice was removed: still the user's setting, still off
+            assertFalse(repo.settings.first().piperFollowsCompanion)
+            repo.setPiperFollowsCompanion(true)
+            assertTrue(repo.settings.first().piperFollowsCompanion)
+            repo.resetVoice()
+            assertEquals(VoiceSettings(), repo.settings.first())
+        }
+
+    @Test fun aVoiceSavedBeforeRosterVoicesStaysTheUsersPick() =
+        runTest {
+            val old = VoiceSettingsRepository(InMemoryPreferencesDataStore(preferencesOf(stringPreferencesKey("piper_voice_id") to "x")))
+            assertFalse(old.settings.first().piperFollowsCompanion)
+            old.setPiperVoice("y")
+            assertFalse(old.settings.first().piperFollowsCompanion)
+        }
 }

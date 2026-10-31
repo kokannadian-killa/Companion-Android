@@ -68,13 +68,25 @@ data class VoiceSettingsUiState(
     val pendingRemoval: RemovalRequest? = null,
     /** "Clear partial download" confirmation to show. */
     val pendingPartialClear: PartialClearRequest? = null,
+    /** The active companion's own Piper voice id (RosterVoices), or null when there is no companion hint. */
+    val companionPiperVoiceId: String? = null,
 ) {
-    /** The selected Piper voice if it is installed; otherwise Piper falls back to the system voice. */
+    /** "Match my companion" is in effect: the companion has its own voice and the user hasn't picked one. */
+    val followsCompanion: Boolean get() = settings.piperFollowsCompanion && companionPiperVoiceId != null
+
+    /** The voice Piper speaks with if it is installed (the companion's own, or the user's pick); else null. */
+    private val effectivePiperVoiceId: String?
+        get() = if (followsCompanion) companionPiperVoiceId else settings.piperVoiceId
+
+    /** The Piper voice in use if it is installed; otherwise Piper falls back to the system voice. */
     val activePiperVoice: PiperVoice?
         get() =
             piperVoices
-                .firstOrNull { it.voice.id == settings.piperVoiceId && it.state == PiperInstallState.Installed }
+                .firstOrNull { it.voice.id == effectivePiperVoiceId && it.state == PiperInstallState.Installed }
                 ?.voice
+
+    /** The companion's own voice (installed or not), for the "Match my companion" row. */
+    val companionPiperVoice: PiperVoice? get() = piperVoices.firstOrNull { it.voice.id == companionPiperVoiceId }?.voice
 
     /** Label of the selected voice, falling back to default if the saved voice was uninstalled. */
     val selectedVoice: TtsVoice? get() = voices.firstOrNull { it.name == settings.voiceName }
@@ -145,9 +157,11 @@ class VoiceSettingsStateHolder(
             voice.micUnavailableReason,
             piper?.states ?: flowOf(emptyMap()),
             dialogs,
-        ) { state, reason, piperStates, d ->
+            voice.companionPiperVoice,
+        ) { state, reason, piperStates, d, companionVoice ->
             state.copy(
                 micUnavailableReason = reason,
+                companionPiperVoiceId = companionVoice,
                 piperVoices = piper?.voices.orEmpty().map { PiperVoiceRow(it, piperStates[it.id] ?: PiperInstallState.NotInstalled()) },
                 pendingDownload = d.download,
                 pendingRemoval = d.removal,
@@ -177,14 +191,24 @@ class VoiceSettingsStateHolder(
 
     fun setEngine(engine: TtsEngineChoice) = write { repository.setEngine(engine) }
 
-    /** Uses an installed Piper voice (and switches the engine to Piper). */
+    /**
+     * Uses an installed Piper voice for every companion (and switches the engine to Piper): the user's pick
+     * overrides each companion's own voice, so "Match my companion" turns off.
+     */
     fun selectPiperVoice(id: String) {
         if (piper?.isInstalled(id) != true) return
         write {
-            repository.setPiperVoice(id)
+            repository.pickPiperVoice(id)
             repository.setEngine(TtsEngineChoice.PIPER)
         }
     }
+
+    /** "Match my companion": each companion uses its own Piper voice once downloaded (system voice until then). */
+    fun followCompanionVoice() =
+        write {
+            repository.setPiperFollowsCompanion(true)
+            repository.setEngine(TtsEngineChoice.PIPER)
+        }
 
     /** Opens the approval dialog (name, size, source, licence). Downloads nothing. */
     fun requestPiperDownload(id: String) {

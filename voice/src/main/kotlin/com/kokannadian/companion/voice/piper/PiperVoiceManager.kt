@@ -49,6 +49,9 @@ val PiperInstallState.partialBytes: Long
             else -> 0L
         }
 
+/** Ids of the voices that are fully installed in [this] (a [PiperVoiceManager.states] value). */
+fun Map<String, PiperInstallState>.installedIds(): Set<String> = filterValues { it == PiperInstallState.Installed }.keys
+
 /** Files sherpa-onnx needs to load an installed voice. */
 data class PiperVoiceFiles(
     val model: File,
