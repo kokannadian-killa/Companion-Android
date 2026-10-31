@@ -497,7 +497,8 @@ class ChatController(
     /**
      * The card had to open a Settings screen and none opened on this phone (UI path without a requester; the
      * requester path gets [PermissionStatus.SETTINGS_UNAVAILABLE] from [allowPermission]). Nothing runs, the re-armed
-     * approval is dropped so no 2-minute retry is waiting, and Maya says [PersonaLines.SETTINGS_COULDNT_OPEN].
+     * approval is dropped so no 2-minute retry is waiting, and Maya says [PersonaLines.SETTINGS_COULDNT_OPEN_NOTIFICATIONS]
+     * (the app's notification settings) or [PersonaLines.SETTINGS_COULDNT_OPEN] (the Reminders channel).
      */
     suspend fun onSettingsUnavailable(): String =
         lock.withLock {
@@ -533,17 +534,24 @@ class ChatController(
     /** No Settings screen opened: a distinct outcome (`settings_unavailable`), never the 2-minute retry. */
     private fun settingsUnavailable(p: PendingAction.Permission): Draft {
         p.request?.let { tools.deny(it.id) } // nothing re-armed: no retry is waiting for the user
+        // Which Settings screen was asked for: the app's notifications (APP_NOTIFICATION_SETTINGS) or the Reminders channel.
+        val line =
+            if (p.permission == CompanionPermission.NOTIFICATION_SETTINGS) {
+                PersonaLines.SETTINGS_COULDNT_OPEN_NOTIFICATIONS
+            } else {
+                PersonaLines.SETTINGS_COULDNT_OPEN
+            }
         record(
             toolMessage(
                 p.toolName,
                 ToolResult(
                     false,
-                    PersonaLines.SETTINGS_COULDNT_OPEN,
+                    line,
                     data = """{"error":"${CompanionPermission.SETTINGS_UNAVAILABLE_ERROR}"}""",
                 ),
             ),
         )
-        return Draft(PersonaLines.SETTINGS_COULDNT_OPEN, Outcome.TOOL_FAILED)
+        return Draft(line, Outcome.TOOL_FAILED)
     }
 
     private fun denied(p: PendingAction.Permission): Draft {
@@ -559,7 +567,7 @@ class ChatController(
     ): Draft {
         // Half fixed: back from the app's notification settings with the app switch on but the Reminders channel still
         // off reads as "not granted". Re-dispatch once so the tool can say which: reminders_channel_disabled gets the
-        // channel card (REMINDERS_CHANNEL_OFF) below; anything else is the plain denial. The channel step is never
+        // channel card (REMINDERS_CHANNEL_STILL_OFF) below; anything else is the plain denial. The channel step is never
         // retried this way (it's in `asked` after this), so there is no loop, and a blocked tool saves nothing.
         val halfFixedCheck =
             !granted &&
@@ -588,7 +596,13 @@ class ChatController(
                 // The one approval-free retry is spent: a second retry needs a fresh Allow card after this grant, so
                 // drop the re-armed request (request = null -> the next dispatch gets a new card from the registry).
                 p.request?.let { tools.deny(it.id) }
-                val prompt = lines.permissionPrompt(next)
+                // Half fixed (app notifications now on, Reminders channel still off): say so, not the first-time card.
+                val prompt =
+                    if (halfFixedCheck && next == CompanionPermission.CHANNEL_NOTIFICATION_SETTINGS) {
+                        PersonaLines.REMINDERS_CHANNEL_STILL_OFF
+                    } else {
+                        lines.permissionPrompt(next)
+                    }
                 setPending(PendingAction.Permission(p.toolName, p.argsJson, next, prompt, p.origin, null, asked))
                 Draft(prompt, onCard = true)
             }
