@@ -111,6 +111,20 @@ class CompanionPersonalityTest {
             livedLifeClaims.forEach { claim ->
                 claim.find(p.vibe)?.let { throw AssertionError("${p.id}: lived-life claim '${it.value}' in vibe") }
             }
+            // The roster has no pronouns (strings_overlay.xml): card lines name the companion or address "you".
+            genderedPronouns.find(p.vibe)?.let { throw AssertionError("${p.id}: pronoun '${it.value}' in vibe '${p.vibe}'") }
+            memoryPromises.find(p.vibe)?.let { throw AssertionError("${p.id}: memory promise '${it.value}' in vibe") }
+        }
+    }
+
+    /**
+     * No saved memory exists and the on-device context is small (3072-4096 tokens, DeviceGuards), so companion-written
+     * prompt text never promises to remember things across chats or for later; "earlier in this chat" is the most it says.
+     */
+    @Test fun noPromptPromisesMemoryBeyondTheChat() {
+        CompanionRoster.all.forEach { p ->
+            val companionText = template(p).lines().filterNot { it.startsWith("User:") }.joinToString("\n")
+            memoryPromises.find(companionText)?.let { throw AssertionError("${p.id}: memory promise '${it.value}'") }
         }
     }
 
@@ -126,6 +140,17 @@ class CompanionPersonalityTest {
         const val MAX_PROMPT_CHARS = 6000
 
         private val ignoreCase = setOf(RegexOption.IGNORE_CASE)
+
+        val gendered = "she|her|hers|herself|he|him|his|himself"
+        val genderedPronouns = Regex("\\b($gendered)\\b", ignoreCase)
+
+        /** Promises of memory past the current chat (no saved memory; small context). */
+        val memoryPromises =
+            Regex(
+                "\\b(remember(s|ed|ing)?|recall(s|ed)?|won't forget|never forget|next time we (talk|chat)|" +
+                    "last time we (talked|chatted)|from our last (chat|talk)|told (me|him|her) before)\\b",
+                ignoreCase,
+            )
 
         /** First-person (and "you work at ..." style) claims of a human life: jobs, homes, places, physical activities. */
         val livedLifeClaims =
