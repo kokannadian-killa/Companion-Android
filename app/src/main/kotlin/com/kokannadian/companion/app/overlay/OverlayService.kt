@@ -901,26 +901,19 @@ class OverlayService :
     }
 
     private fun screen(): Screen {
-        val w: Int
-        val h: Int
-        val navBottom: Int
-        val top: Int
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val m = wm.maximumWindowMetrics
-            val ins = m.windowInsets.getInsets(WindowInsets.Type.navigationBars() or WindowInsets.Type.displayCutout())
-            val status = m.windowInsets.getInsets(WindowInsets.Type.statusBars())
-            w = m.bounds.width()
-            h = m.bounds.height()
-            navBottom = ins.bottom
-            top = status.top
-        } else {
-            val dm = resources.displayMetrics
-            w = dm.widthPixels
-            h = dm.heightPixels + dp(LEGACY_NAV_DP) // displayMetrics excludes the nav bar before R
-            navBottom = dp(LEGACY_NAV_DP)
-            top = dp(LEGACY_STATUS_DP)
+            // An empty window bounds (seen from a Service context under Robolectric) would put the floor at 0 and
+            // make every keyboard height 0 (K8): fall back to the display metrics, as before R.
+            if (!m.bounds.isEmpty) {
+                val ins = m.windowInsets.getInsets(WindowInsets.Type.navigationBars() or WindowInsets.Type.displayCutout())
+                val status = m.windowInsets.getInsets(WindowInsets.Type.statusBars())
+                return Screen(m.bounds.width(), m.bounds.height(), ins.bottom, status.top)
+            }
         }
-        return Screen(w, h, navBottom, top)
+        val dm = resources.displayMetrics
+        // displayMetrics excludes the nav bar before R
+        return Screen(dm.widthPixels, dm.heightPixels + dp(LEGACY_NAV_DP), dp(LEGACY_NAV_DP), dp(LEGACY_STATUS_DP))
     }
 
     companion object {
