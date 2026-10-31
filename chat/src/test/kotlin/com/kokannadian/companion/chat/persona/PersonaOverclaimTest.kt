@@ -116,8 +116,8 @@ class PersonaOverclaimTest {
     }
 
     /**
-     * The two new lines (not mapped yet; Actions wires them): back from Settings with Reminders still off, and no
-     * Settings screen opened on the notifications route. Nothing was set and nothing retries, so neither may claim a
+     * The two lines Actions mapped in #227: back from Settings with Reminders still off, and no Settings screen opened
+     * on the notifications route. Nothing was set and nothing retries, so neither may claim a
      * completion (against an empty result message: any claim fails) or promise to finish later.
      */
     @Test fun `the still-off and couldn't-open-notifications lines claim nothing and promise no retry`() {
@@ -138,5 +138,21 @@ class PersonaOverclaimTest {
                 PersonaLines.REMINDERS_CHANNEL_OFF,
             ),
         )
+    }
+
+    /**
+     * The generic settings_unavailable fallback (not mapped yet; Actions maps future routes such as exact alarms to it):
+     * nothing was done and nothing retries, so it may not claim a completion or promise to finish later, and it names no
+     * setting, so it can't send the user to the wrong switch.
+     */
+    @Test fun `the generic couldn't-open line claims nothing, promises no retry and names no setting`() {
+        val line = PersonaLines.SETTINGS_COULDNT_OPEN_GENERIC
+        val noRetry = Regex("""(?i)\bI(?:'ll| will)\b|\bonce\b|\bwhenever\b|\bin the next\b|\bwithin\b|\bcome back\b""")
+        assertFalse(line, PersonaLines.overclaims(ToolOutcome.NEEDS_PERMISSION, line, ""))
+        assertFalse(line, PersonaLines.overclaims(ToolOutcome.FAILED, line, ""))
+        assertFalse(line, ToolOutcome.claimsCompletion(line))
+        assertFalse(line, noRetry.containsMatchIn(line))
+        assertTrue(line, line.contains("I haven't done it") && line.endsWith("then ask me again."))
+        assertFalse(line, Regex("(?i)\\b(?:reminders?|notifications?|alarms?|exact)\\b").containsMatchIn(line))
     }
 }

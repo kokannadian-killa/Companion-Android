@@ -85,6 +85,7 @@ class NotificationsRetryCopyTest {
                 PersonaLines.REMINDERS_CHANNEL_STILL_OFF,
                 PersonaLines.SETTINGS_COULDNT_OPEN,
                 PersonaLines.SETTINGS_COULDNT_OPEN_NOTIFICATIONS,
+                PersonaLines.SETTINGS_COULDNT_OPEN_GENERIC,
             )
         for (line in lines) {
             assertFalse(line, Regex("(?i)switch(ed)? (\\w+ )?on\\b").containsMatchIn(line))
