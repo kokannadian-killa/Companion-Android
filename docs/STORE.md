@@ -54,14 +54,14 @@ No store reviews these permissions, but Android itself still adds friction:
 ### 1.4 Recommended design (stays approvable on Play)
 
 1. **Maya overlay:** opt-in, **off by default**. The user turns on "Show {companion} on your home screen" (onboarding page or `PermissionsActivity`; the card explains it), then grants Android's "display over other apps" setting.
-   - Maya is small and draggable. Tap her to chat; double-tap for a menu (Open chat, Hide, Stop); drop her on the × to stop. She's hidden while the screen is off or locked and while the app's chat is open. Her windows are `TYPE_APPLICATION_OVERLAY` and not focusable, so she shouldn't take the keyboard; that she never covers system dialogs is **[UNVERIFIED on a device]**.
-   - She runs in a `specialUse` FGS with a persistent notification offering **Hide**/**Show** and **Stop**. **Hide keeps the service running; only Stop ends it** (Lead's decision, from Lead, not Ko).
+   - Maya is small and draggable. Tap Maya to chat; double-tap for a menu (Open chat, Hide, Stop); drop Maya on the × to stop. Maya is hidden while the screen is off or locked and while the app's chat is open. The overlay's windows are `TYPE_APPLICATION_OVERLAY` and not focusable, so they shouldn't take the keyboard; that the overlay never covers system dialogs is **[UNVERIFIED on a device]**.
+   - The overlay runs in a `specialUse` FGS with a persistent notification offering **Hide**/**Show** and **Stop**. **Hide keeps the service running; only Stop ends it** (Lead's decision, from Lead, not Ko).
    - File the FGS declaration and video ([PLAY_SUBMISSION.md §1](PLAY_SUBMISSION.md)). As a fallback if Play rejects `specialUse`, Maya lives in the app and sends notifications, with no permanent overlay.
    - **On `main` since PR #56 (`6222ec6`; re-checked at `13d319c`):** built this way (`app/.../app/overlay/`; subtype `floating_companion_overlay`; never started at boot; `START_NOT_STICKY`). Hide matches the decision: `ACTION_HIDE` keeps the service and notification; Stop, the menu's Stop and the × call `stopSelf`. Gaps ([PLAY_SUBMISSION.md §1.2, §1.4, §1.5](PLAY_SUBMISSION.md)):
-     - **Fixed on `feature/overlay-followups`:** the hidden notification says "{companion} is hidden but still running. Tap Show to bring her back or Stop to end." with **Show** and **Stop**;
-     - **Fixed:** Stop (notification, menu, ×) turns the switch off and saves it, so she stays off until the user turns her back on;
+     - **Fixed on `feature/overlay-followups`:** the hidden notification says "{companion} is hidden but still running. Tap Show to bring {companion} back or Stop to end." with **Show** and **Stop**;
+     - **Fixed:** Stop (notification, menu, ×) turns the switch off and saves it, so the overlay stays off until the user turns it back on;
      - **Fixed:** Settings › Permissions opens `PermissionsActivity`, which has the switch;
-     - **Fixed:** a long-press always opens the app's push-to-talk activity (`OverlayHooks.ACTION_PUSH_TO_TALK`, Companion Voice's screen; "Voice chat isn't ready yet" until it ships), and the card says "She never listens from the home screen. Long-press her to open voice chat in the app."
+     - **Fixed:** a long-press always opens the app's push-to-talk activity (`OverlayHooks.ACTION_PUSH_TO_TALK`, Companion Voice's screen; "Voice chat isn't ready yet" until it ships), and the card says "{companion} never listens from the home screen. Long-press {companion} to open voice chat in the app."
 2. **Actions are intents, not accessibility:**
    - `set_alarm`/`start_timer` → `AlarmClock`
    - `add_calendar_event` → `CalendarContract` insert intent
@@ -293,7 +293,7 @@ The screenshots are **mock compositions with placeholder copy and no app name**.
 | # | Decision | Recommendation |
 |---|---|---|
 | 1 | **Accessibility automation:** keep Maya to intents and confirmation cards on Play, or build LLM-driven tapping inside other apps? | **Intents only on Play.** Play bans autonomous agents on the Accessibility API (§1.1). If you want it, put it in a direct-APK-only flavor |
-| 2 | **Walking overlay on Play:** ship Maya as an opt-in overlay with a `specialUse` FGS and a declaration, or keep her in the app with notifications only? | **Opt-in overlay, off by default,** with the declaration and video filed. Fall back to in-app only if Play rejects it |
+| 2 | **Walking overlay on Play:** ship Maya as an opt-in overlay with a `specialUse` FGS and a declaration, or keep Maya in the app with notifications only? | **Opt-in overlay, off by default,** with the declaration and video filed. Fall back to in-app only if Play rejects it |
 | 3 | **"Download what a task needs":** model and asset data only, or also installing apps? | **Data only.** For apps, Maya opens the Play Store page and you install. No `REQUEST_INSTALL_PACKAGES` on Play |
 | 4 | **Alarm permission:** `SCHEDULE_EXACT_ALARM` (user-granted) vs `USE_EXACT_ALARM` | **`SCHEDULE_EXACT_ALARM`** with an inexact fallback |
 | 5 | **A second `direct` build** with the extra powers (accessibility, installs, exact alarms) | **Not for v1.** Decide after the Play launch |
@@ -487,7 +487,7 @@ A flirty companion that *looks* young is the worst combination. So:
 - Every companion needs clearly adult proportions, faces, clothes and settings, such as a coffee shop, an office or an apartment. No school uniforms, toys, chibi styling or childlike poses.
 - No suggestive poses or revealing outfits for any of the four.
 - Show each companion's name and age in their profile and on the picker.
-- Today's Maya art is big-eyed anime in an oversized hoodie, which reads as **age-ambiguous** (my judgement). Re-render her before upload, and draw Kai to the same standard.
+- Today's Maya art is big-eyed anime in an oversized hoodie, which reads as **age-ambiguous** (my judgement). Re-render Maya before upload, and draw Kai to the same standard.
 - Add a "Choose your companion" frame (LISTING.md §1.7).
 
 > **Superseded (2026-10-30):** Ko decided the target audience is 13+ (§6.7a, §5 row 13). The text below is kept as the record of Lead's earlier advice and as the list of risks a teen setup has to handle.
