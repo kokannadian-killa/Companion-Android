@@ -32,8 +32,8 @@ import androidx.compose.ui.unit.dp
 import com.kokannadian.companion.BuildConfig
 import com.kokannadian.companion.R
 import com.kokannadian.companion.app.BuildInfo
-import com.kokannadian.companion.app.overlay.OverlayImeDiagnostics
 import com.kokannadian.companion.app.lists.RemindersNotesActivity
+import com.kokannadian.companion.app.overlay.OverlayImeDiagnostics
 import com.kokannadian.companion.app.report.SafetyReportsPage
 import com.kokannadian.companion.app.safety.SafetyPrefs
 import com.kokannadian.companion.app.safety.SafetyProtocolSection

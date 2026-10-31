@@ -42,7 +42,8 @@ object OverlayImeDiagnostics {
 
     fun probeFailed(error: Throwable?) {
         val reason =
-            error?.let { e -> listOfNotNull(e.javaClass.simpleName, e.message?.takeIf { it.isNotBlank() }).joinToString(": ") }
+            error
+                ?.let { e -> listOfNotNull(e.javaClass.simpleName, e.message?.takeIf { it.isNotBlank() }).joinToString(": ") }
                 ?.let { if (it.length > MAX_REASON) it.take(MAX_REASON - 1) + "…" else it }
         state = state.copy(status = ImeProbeState.Status.FAILED, failure = reason)
     }
