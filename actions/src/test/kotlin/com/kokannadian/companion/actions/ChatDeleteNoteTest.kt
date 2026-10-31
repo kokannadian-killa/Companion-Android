@@ -61,7 +61,7 @@ class ChatDeleteNoteTest {
             val ask = c.send("delete my note about groceries")
             val card = c.card()!!
             assertEquals(ToolNames.DELETE_NOTE, card.toolName)
-            assertEquals("""{"id":"n1"}""", card.argsJson)
+            assertEquals("the approval is bound to that note's id", """{"id":"n1"}""", card.request?.argsJson)
             assertEquals("Want me to delete your note \"groceries\"? Tap Allow.", card.prompt)
             assertTrue(ask, ask.contains("groceries"))
             assertEquals("nothing deleted before Allow", 2, g.notes.all().size)
