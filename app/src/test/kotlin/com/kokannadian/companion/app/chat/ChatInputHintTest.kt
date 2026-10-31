@@ -32,6 +32,18 @@ class ChatInputHintTest {
         assertFalse("works for any companion's name", line.contains("'s done"))
     }
 
+    @Test fun `the French hint keeps the name placeholder and the crisis promise and is marked pending review`() {
+        val xml = File("src/main/res/values-fr/strings.xml").readText()
+        val line = Regex("<string name=\"chat_held_while_replying\">(.*?)</string>").find(xml)!!.groupValues[1]
+        assertEquals(
+            "S\\'envoie quand %1\$s aura terminé. Un message sur le suicide ou l\\'automutilation part quand même " +
+                "tout de suite, avec les lignes d\\'écoute.",
+            line,
+        )
+        assertEquals("one name placeholder, untranslated", 1, Regex("%1\\\$s").findAll(line).count())
+        assertTrue(xml.contains("PENDING NATIVE-SPEAKER REVIEW"))
+    }
+
     @Test fun `the chat screen shows the hint and never disables Send`() {
         assertTrue(screen.contains("if (ChatInputHint.showHeld(state.busy, input))"))
         assertTrue(screen.contains("stringResource(R.string.chat_held_while_replying, name)"))
