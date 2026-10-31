@@ -25,18 +25,12 @@ or listing first. The short tagline and the listing blurb aren't in the app; the
 - **Listing blurb:** one sentence that restates the card line and says "AI companion" (or "AI hype friend"), so the
   listing never reads as a person. Counts in brackets are characters; they aren't part of the copy.
 
-## Card lines on `main` vs #233
+## Card lines on `main`
 
-The card lines above are from #233 (`feature/companion-personalities`, head `2557eef`, not merged when this was
-written). Until it merges, `main` still has two older lines:
-
-| Companion | On `main` today (old) | From #233 (use this) |
-|---|---|---|
-| Juno | "Warm and wry. Has her life together and helps you sort yours." | "Warm and wry. Turns a messy week into a plan, one step at a time." |
-| Kai | "Easygoing hype guy. Loyal, goofy, always in your corner." | "Easygoing hype friend. Loyal, goofy, always in your corner." |
-
-Maya's and Rowan's lines are the same on both. Don't use the old Juno and Kai lines anywhere: one uses a pronoun and
-implies a lived life, the other is gendered.
+#233 (`feature/companion-personalities`) has merged, so since `main` @ `c7492ec9` the four card lines in the table above
+are the ones in `CompanionRoster.kt` (`:27`, `:37`, `:46`, `:55`). The two older lines it replaced, for Juno and Kai, are
+no longer in the app. Don't bring them back in screenshots, the listing or anywhere else: one used a pronoun and
+implied a lived life, the other was gendered.
 
 ## How the picker shows it today
 
@@ -56,7 +50,9 @@ implies a lived life, the other is gendered.
 - **Maya:** all four columns, now.
 - **Juno, Kai and Rowan:** not yet. Their rows are ready for when their art ships and they become selectable. Until
   then, no screenshot may show their cards or a four-card picker, and the listing may not say there are four companions
-  to choose from ([LISTING.md § Coming soon](LISTING.md#14a-coming-soon-not-in-the-copy)).
+  to choose from ([LISTING.md § Coming soon](LISTING.md#14a-coming-soon-not-in-the-copy)). How the locked three should
+  appear in the picker meanwhile (hidden, a "coming soon" card or one neutral line) is a proposal waiting on Ko and
+  Store: [LOCKED-COMPANIONS.md](LOCKED-COMPANIONS.md). None of its copy is in the app.
 - **The personalities depend on the chat model:** the copy audit marks the card lines "true only after chat-native"
   ([IN-APP-COPY-AUDIT.md § 3](IN-APP-COPY-AUDIT.md#3-characters-avatars-and-personality)). Use them only for a build
   that ships the on-device model.
