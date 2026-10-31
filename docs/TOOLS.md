@@ -88,7 +88,7 @@ speaks it once (`ChatVoiceBridge`, `PushToTalkSession`). A reply that differs fr
   reminder id before the card is shown, so the card names that reminder and only that id can be cancelled. No match or
   several matches → answered without a card.
   `delete_note` does the same for one note, by `id` or by `text` from its title or body (K6: "delete my note about
-  groceries" typed in the chat); several matches are listed back without a card. `edit_reminder` binds the resolved change (absolute time, only the
+  groceries" typed in the chat); several matches or none are a plain answer (`"answered":true`, nothing deleted) with no card, read back as-is. `edit_reminder` binds the resolved change (absolute time, only the
   changed fields) and its card shows old → new; unknown id or nothing to change → answered without a card.
 - "Don't ask again": per tool, off by default, revocable (`setAutoApprove`). Kept **in memory only** for now (`InMemoryAutoApproveStore`): it resets when the app restarts. Only tools with
   `allowsAutoApprove = true` qualify, and never `ToolNames.NEVER_AUTO_APPROVE` (downloads, dialing calls, calendar

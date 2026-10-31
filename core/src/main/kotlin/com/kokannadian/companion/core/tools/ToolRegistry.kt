@@ -178,6 +178,7 @@ class ToolRegistry(
         if (!tool.requiresConfirmation) return run(tool, argsJson, origin)
         if (approval == null) {
             val bound = bind(tool, argsJson)
+            // ok=false even with data.answered (chat shows it plain): ChatDeleteNoteTest.typedRejectIsPlainInChatButAFailureInRegistry
             if (bound is ApprovalBinding.Reject) return bound.result.copy(ok = false, approvalRequest = null)
             val boundArgs = (bound as ApprovalBinding.Bind).argsJson
             return gateWithoutApproval(tool, boundArgs, callerArgs = argsJson) ?: run(tool, argsJson, origin)

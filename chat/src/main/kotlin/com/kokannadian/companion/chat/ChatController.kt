@@ -841,6 +841,7 @@ class ChatController(
     ): Draft =
         when {
             r.ok -> okDraft(name, argsJson, r)
+            isAnswer(name, r) -> Draft(r.message) // ok=false only because the registry's Reject says so: see [isAnswer]
             r.needsPermission != null -> {
                 val prompt = lines.permissionPrompt(r.needsPermission!!)
                 setPending(PendingAction.Permission(name, argsJson, r.needsPermission!!, prompt, origin, request))
@@ -907,7 +908,9 @@ class ChatController(
         argsJson: String,
         r: ToolResult,
     ): Draft =
-        if (name in RESULT_TEXT_TOOLS) {
+        if (isAnswer(name, r)) {
+            Draft(r.message)
+        } else if (name in RESULT_TEXT_TOOLS) {
             Draft(r.message, Outcome.TOOL_OK)
         } else {
             Draft(lines.success(name, argsJson, r, variant, flirty()), Outcome.TOOL_OK)
@@ -930,6 +933,18 @@ class ChatController(
         record(toolMessage(name, r))
         return r
     }
+
+    /**
+     * A list/cancel tool's plain answer that changed nothing (`data.answered == true`), such as delete_note's
+     * "A few notes match: …. Which one?" or "I couldn't find that note…" (K6 follow-up). Maya says the tool's message
+     * as-is: no "Hmm, I couldn't do that (…)" wrapper, no celebrating or fretting, and no card. It counts as ok or not:
+     * a typed request is answered from the tool's [com.kokannadian.companion.core.tools.ApprovalBinding.Reject], which the
+     * registry always reports as ok=false. Only [RESULT_TEXT_TOOLS] are trusted with it.
+     */
+    private fun isAnswer(
+        name: String,
+        r: ToolResult,
+    ): Boolean = name in RESULT_TEXT_TOOLS && r.data?.let { MiniJson.parseObject(it)?.get("answered") } == true
 
     private fun errorOf(r: ToolResult): String? = r.data?.let { MiniJson.parseObject(it)?.get("error") as? String }
 
