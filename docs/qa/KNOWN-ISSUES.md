@@ -134,7 +134,7 @@ day, Every weekday, Every week or Every month).
 installing while only Maya is on your home screen, she should offer an "… is installed" bubble for about 12 seconds that
 opens the chat.
 - **What to do:** write what you saw, don't FAIL. Your result is what decides whether this works.
-- **Where:** TEST_APK step 90 (overlay plan O81).
+- **Where:** TEST_APK step 90 (overlay plan O81). Full phone test: [K7-PHONE-TEST](K7-PHONE-TEST.md).
 - **Owner:** Actions. **Status:** built; waiting for a phone result.
 
 ### K8
