@@ -82,16 +82,21 @@ class PersonaLines(
             "Notifications are on now, but Reminders are still switched off, so I haven't set it. " +
                 "Tap Open settings and turn on Reminders."
 
-        /** No Settings screen opened at all (error `settings_unavailable`): nothing was set and nothing will retry. Persona's wording. */
+        /**
+         * No Settings screen opened at all (error `settings_unavailable`): nothing was set and nothing will retry. Persona's
+         * wording. Since #230 only `SettingsRoute.CHANNEL_NOTIFICATION_SETTINGS` (the Reminders channel) gets it
+         * (`ChatController.settingsUnavailableLine`), so it never names Reminders for another setting.
+         */
         const val SETTINGS_COULDNT_OPEN =
             "I couldn't open Settings on this phone, so I haven't set it. " +
                 "You can turn on Reminders for Companion in your phone's Settings, then ask me again."
 
         /**
          * Like [SETTINGS_COULDNT_OPEN], for when it's the app's notifications that are off: no Settings screen opened, nothing
-         * was set and nothing will retry. Persona's wording. Mapped in #227: `ChatController.settingsUnavailable` says it
-         * when the card's permission is NOTIFICATION_SETTINGS; every other permission (today only the Reminders channel,
-         * CHANNEL_NOTIFICATION_SETTINGS) gets [SETTINGS_COULDNT_OPEN].
+         * was set and nothing will retry. Persona's wording. Mapped in #227, routes per #230:
+         * `ChatController.settingsUnavailableLine` says it for `SettingsRoute.APP_NOTIFICATION_SETTINGS` and
+         * `SettingsRoute.POST_NOTIFICATIONS_DENIED`; only the Reminders channel route gets [SETTINGS_COULDNT_OPEN], and every
+         * other route gets [SETTINGS_COULDNT_OPEN_GENERIC].
          */
         const val SETTINGS_COULDNT_OPEN_NOTIFICATIONS =
             "I couldn't open Settings on this phone, so I haven't set it. " +
@@ -99,9 +104,10 @@ class PersonaLines(
 
         /**
          * Neutral fallback for a `settings_unavailable` route that is neither the app's notifications nor the Reminders
-         * channel (e.g. a future exact-alarms route): no Settings page opened, nothing was done and nothing will retry.
-         * It names no setting, so it can't send the user to the wrong switch. Persona's wording. Not mapped yet; Actions
-         * maps it (today `ChatController.settingsUnavailable` sends every non-notifications route to [SETTINGS_COULDNT_OPEN]).
+         * channel: no Settings page opened, nothing was done and nothing will retry. It names no setting, so it can't send
+         * the user to the wrong switch. Persona's wording. Mapped in #230: `ChatController.settingsUnavailableLine` says it
+         * for `SettingsRoute.EXACT_ALARMS`, `SettingsRoute.CALENDAR` and any card value no route lists (never the
+         * Reminders line).
          */
         const val SETTINGS_COULDNT_OPEN_GENERIC =
             "I couldn't open that Settings page on this phone, so I haven't done it. " +
