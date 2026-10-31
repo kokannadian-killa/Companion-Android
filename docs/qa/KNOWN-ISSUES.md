@@ -3,7 +3,7 @@
 **Date:** 2026-10-30 (UTC-6). **Checked against `main` @ `c72c202`** (with #101 recurring reminders and #108 companion copy merged); K9 rechecked
 on `7cf2468` (#110 roster gate merged); K18 added on `eb79515` (#119 calendar copy merged); K1–K4 rechecked, K2 and K18 marked fixed and K19 added on
 `f599e3f` (#126 on-device chat model merged); K20 added on `fe4954b` (#150 notifications-off card merged) and marked fixed on `3ad4b5e` (#164 merged); K21 and K22 added on
-`8fcbd4e` (TEST_APK steps 11a–11m); K21 updated and K23 added on `7a8ba12` (Lead's answers to #158); K20 updated and K24 added on `925b3ff` (#168, #171); K20 follow-ups and K24 updated on `fbb1faa` (#173); K19 updated and K25 added on `fc982eb` (#139 merged as `c4b829e`); K22 marked fixed on `f7933b7` (#143); K21 marked fixed on `ff98ad1` (#174); K25 marked fixed on `bf32c97` (#198). Owner of this page: QA & Release.
+`8fcbd4e` (TEST_APK steps 11a–11m); K21 updated and K23 added on `7a8ba12` (Lead's answers to #158); K20 updated and K24 added on `925b3ff` (#168, #171); K20 follow-ups and K24 updated on `fbb1faa` (#173); K19 updated and K25 added on `fc982eb` (#139 merged as `c4b829e`); K22 marked fixed on `f7933b7` (#143); K21 marked fixed on `ff98ad1` (#174); K25 marked fixed on `bf32c97` (#198); K6 marked fixed on `7eed841` (#213). Owner of this page: QA & Release.
 
 Before you report something, look for it here. If it's listed, do what the **What to do** line says. Anything that
 isn't listed: report it, even if you're not sure. That's always fine.
@@ -31,7 +31,7 @@ don't tick FAIL unless the item below says when to.
 | [K3](#k3) | Placeholder build: the personality sliders don't change her replies | Expected, don't report | 114 | Persona & Chat |
 | [K4](#k4) | Placeholder build: the support card shows up for almost any sad or worried message | Expected; report only if it **doesn't** show for a clear crisis message | 126 | Persona & Chat |
 | [K5](#k5) | "Remind me every day…" in the chat doesn't make a repeating reminder (Settings › Reminders & Notes › Edit does) | Write what you saw; FAIL only on a crash | 29 | Persona & Chat |
-| [K6](#k6) | You can't delete a note by typing in the chat | Workaround: delete it in Settings › Reminders & Notes | 17 | Persona & Chat |
+| [K6](#k6) | ~~You can't delete a note by typing in the chat~~ **Fixed** by #213 (`7eed841`) | Nothing to do: step 17 now deletes a note by typing (17a–17f and 26a check the edge cases); 17b keeps the Settings way | 17 | Persona & Chat |
 | [K7](#k7) | After an app installs, Maya's "is installed" bubble on the home screen is untested | Write what you saw, don't FAIL | 90 | Actions |
 | [K8](#k8) | Maya can end up behind the keyboard | Expected; FAIL only if she covers the keys | 97 | Actions |
 | [K9](#k9) | Maya is the only companion you can pick; Juno, Kai and Rowan are hidden | Expected, don't report | 4, 112 | Art & Branding; names: Ko |
@@ -116,11 +116,17 @@ day, Every weekday, Every week or Every month).
 
 ### K6
 
-**You can't delete a note by typing.** "Delete the note…" doesn't work in the chat.
-- **What to do:** workaround: open **Settings › Reminders & Notes** and tap **Delete** next to the note.
-- **Where:** TEST_APK step 17 (the Settings way).
-- **Owner:** Persona & Chat. **Status:** still true on `c72c202`: neither #101 nor #108 added a note-deleting phrase
-  (typing "delete …" only works for reminders). No fix branch yet.
+**Fixed** by #213 (`7eed841`). Kept as history.
+
+~~**You can't delete a note by typing.** "Delete the note…" doesn't work in the chat.~~
+- **Old workaround:** open **Settings › Reminders & Notes** and tap **Delete** next to the note (still TEST_APK step
+  17b).
+- **Now:** typing **delete the groceries note** (or "delete my note about …", "the note called …", "the note: …") shows a
+  card naming that one note, and **Allow** deletes only it. Several matches are listed back with no card; no match
+  says **I couldn't find that note. It may already be deleted.**; **delete a note** asks which one; **delete all my
+  notes** deletes nothing. TEST_APK steps 17–17f and 26a.
+- **Owner:** Persona & Chat. **Old status:** still true on `c72c202`: neither #101 nor #108 added a note-deleting
+  phrase (typing "delete …" only works for reminders).
 
 ### K7
 
@@ -128,7 +134,7 @@ day, Every weekday, Every week or Every month).
 installing while only Maya is on your home screen, she should offer an "… is installed" bubble for about 12 seconds that
 opens the chat.
 - **What to do:** write what you saw, don't FAIL. Your result is what decides whether this works.
-- **Where:** TEST_APK step 90 (overlay plan O81).
+- **Where:** TEST_APK step 90 (overlay plan O81). Full phone test: [K7-PHONE-TEST](K7-PHONE-TEST.md).
 - **Owner:** Actions. **Status:** built; waiting for a phone result.
 
 ### K8

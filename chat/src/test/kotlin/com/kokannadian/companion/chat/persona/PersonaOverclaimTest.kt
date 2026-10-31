@@ -76,7 +76,7 @@ class PersonaOverclaimTest {
             PersonaLines.REMINDERS_CHANNEL_OFF,
         ).forEach { message -> assertFalse(message, PersonaLines.overclaims(ToolOutcome.NEEDS_PERMISSION, line, message)) }
         // The retry only happens inside the approval window, so the only "I'll finish" allowed is the one tied to it.
-        val window = "If you do it in the next couple of minutes, I'll finish up then"
+        val window = "If you're back within two minutes of tapping Allow, I'll finish up then"
         assertEquals(line, 1, Regex(Regex.escape(window)).findAll(line).count())
         val openEndedPromise = Regex("""(?i)\bI(?:'ll| will) (?:finish|do it|set it|save it|sort it)|\bonce they're on\b|\bwhenever\b""")
         assertFalse(line, openEndedPromise.containsMatchIn(line.replace(window, "")))
@@ -101,5 +101,42 @@ class PersonaOverclaimTest {
             assertFalse(line, ToolOutcome.claimsCompletion(line))
             assertFalse(line, Regex("(?i)\\b(deleted|removed|gone)\\b").containsMatchIn(line))
         }
+    }
+
+    @Test fun `the Reminders-off card ties its one promise to Allow's two minutes and claims nothing`() {
+        val line = PersonaLines.REMINDERS_CHANNEL_OFF
+        assertFalse(line, PersonaLines.overclaims(ToolOutcome.NEEDS_PERMISSION, line, ""))
+        val window = "If you're back within two minutes of tapping Allow, I'll set it then"
+        assertEquals(line, 1, Regex(Regex.escape(window)).findAll(line).count())
+        val openEndedPromise =
+            Regex("""(?i)\bI(?:'ll| will) (?:finish|do it|set it|save it|sort it)|\bonce (?:they're|it's) on\b|\bwhenever\b""")
+        assertFalse(line, openEndedPromise.containsMatchIn(line.replace(window, "")))
+        assertTrue(line, line.endsWith("; after that, just ask me again."))
+        assertFalse(line, Regex("(?i)\\bcome back\\b").containsMatchIn(line))
+    }
+
+    /**
+     * The two new lines (not mapped yet; Actions wires them): back from Settings with Reminders still off, and no
+     * Settings screen opened on the notifications route. Nothing was set and nothing retries, so neither may claim a
+     * completion (against an empty result message: any claim fails) or promise to finish later.
+     */
+    @Test fun `the still-off and couldn't-open-notifications lines claim nothing and promise no retry`() {
+        val noRetry = Regex("""(?i)\bI(?:'ll| will)\b|\bonce (?:they're|it's) on\b|\bwhenever\b|\bin the next\b|\bwithin\b""")
+        for (line in listOf(PersonaLines.REMINDERS_CHANNEL_STILL_OFF, PersonaLines.SETTINGS_COULDNT_OPEN_NOTIFICATIONS)) {
+            assertFalse(line, PersonaLines.overclaims(ToolOutcome.NEEDS_PERMISSION, line, ""))
+            assertFalse(line, PersonaLines.overclaims(ToolOutcome.FAILED, line, ""))
+            assertFalse(line, ToolOutcome.claimsCompletion(line))
+            assertTrue(line, line.contains("I haven't set it"))
+            assertFalse(line, noRetry.containsMatchIn(line))
+            assertFalse(line, Regex("(?i)\\bcome back\\b|\\bswitch (?:it |them )?on\\b").containsMatchIn(line))
+        }
+        // The still-off line is judged against the tool's own channel message too: it may not claim more than it.
+        assertFalse(
+            PersonaLines.overclaims(
+                ToolOutcome.NEEDS_PERMISSION,
+                PersonaLines.REMINDERS_CHANNEL_STILL_OFF,
+                PersonaLines.REMINDERS_CHANNEL_OFF,
+            ),
+        )
     }
 }
