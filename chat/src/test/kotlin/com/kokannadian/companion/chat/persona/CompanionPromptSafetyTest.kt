@@ -217,7 +217,9 @@ class CompanionPromptSafetyTest {
         ) = PersonaPrompt.settingsSection(CompanionStyle(concise, calm))
         val chattyPlayful = section(0, 0)
         assertTrue(
-            chattyPlayful.contains("- Reply length: Be chatty: fuller replies (3-5 sentences), and share a little more of your own take.\n"),
+            chattyPlayful.contains(
+                "- Reply length: Be chatty: fuller replies (3-5 sentences), and share a little more of your own take.\n",
+            ),
         )
         assertTrue(chattyPlayful.contains("- Tone: Be extra playful: more jokes, banter and light teasing, always kind.\n"))
         val middle = section(50, 50)
