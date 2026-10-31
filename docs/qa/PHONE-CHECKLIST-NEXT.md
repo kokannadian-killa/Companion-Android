@@ -1,42 +1,43 @@
 # Phone checklist: next test APK (draft)
 
-QA, 2026-10-30. **Draft:** the candidate isn't built yet. What to run on Ko's own phone for the next test APK, built
-from `main` @ `70bdea9` or later. Every step ID below is a row in [TEST_APK.md](../TEST_APK.md): do what that row says
+QA, 2026-10-30; candidate filled in 2026-10-31 (UTC−6). **Candidate built, not published yet:** Companion Lead publishes it. What to run on Ko's
+own phone for the next test APK, built from `main` @ `dc48c03`. Every step ID below is a row in [TEST_APK.md](../TEST_APK.md): do what that row says
 and tick its box there. This page only picks the rows and the order. The last published test APK is the pre-release
 [v0.0.1-5465eeb](https://github.com/kokannadian-killa/Companion-Android/releases/tag/v0.0.1-5465eeb)
 ([PHONE-CHECKLIST-5465eeb](PHONE-CHECKLIST-5465eeb.md)), so the rows below cover what changed since then
 ([RELEASE-NOTES-NEXT](RELEASE-NOTES-NEXT.md)).
 
-Everything written **`TBD-…`** below is filled in when the candidate is built and published. Until then, don't
-install anything from this page.
+The file details below are from QA's build of the candidate (verify PASS at `dc48c03`). The release tag is the one
+`tools/release-apk.sh` proposes; until Lead publishes it, the release page doesn't exist, so don't install anything
+from this page yet.
 
 | | |
 |---|---|
-| Release | **`TBD-TAG`** (pre-release, `v0.0.1-<sha>`), built from `main` @ **`TBD-SHA`** (`70bdea9` or later) |
-| File | **`TBD-FILE`** (`companion-0.0.1-<sha>-debug.apk`, or `companion-0.0.1-<sha>-native-debug.apk` for a model build), **`TBD-BYTES`** bytes |
-| sha256 | **`TBD-SHA256`** |
-| Version | versionName **`TBD-VERSIONNAME`** (`0.0.1+<sha>`), versionCode 1, debug build, signed with the Android Debug certificate |
-| Kind of build | **`TBD-BUILD`**: placeholder build (no on-device model) or on-device model build (`tools/release-apk.sh --native`) |
-| PRs expected in it | App code: #196, #213, #209 (`1b8b499`), #211 (`baa272e`), #206 (`70bdea9`), #215 (`e7de7ad`), #218 (`2c42922`), #217 (`c1b9f61`), #227 (`c6665d5`), #220 (`10b332f`), #228 (`e70a0c2`) and #229 (`dc48c03`); docs: #212, #210, #214, #219, #221, #222, #216, #223, #224, #225 and #226. All merged; the release's notes list them all. Not in it: #230 (open at build time) |
+| Release | **`v0.0.1-dc48c03`** (pre-release; candidate, pending Lead's publish), built from `main` @ **`dc48c03`** |
+| File | **`companion-0.0.1-dc48c03-debug.apk`**, **40077636** bytes (38.2 MiB) |
+| sha256 | **`a69102b0b7d21915799b59f648d0154c8df00e446555c819b26a4bd1b1baafb0`** |
+| Version | versionName **`0.0.1+dc48c03`**, versionCode 1, debug build (`application-debuggable`), `arm64-v8a` only, signed with the Android Debug certificate (`CN=Android Debug`, SHA-256 `96cb9dd9…161898`) |
+| Kind of build | **Placeholder build** (Echo replies, no on-device model; `tools/release-apk.sh` without `--native`) |
+| PRs expected in it | App code: #196, #213, #209 (`1b8b499`), #211 (`baa272e`), #206 (`70bdea9`), #215 (`e7de7ad`), #218 (`2c42922`), #217 (`c1b9f61`), #227 (`c6665d5`), #220 (`10b332f`), #228 (`e70a0c2`) and #229 (`dc48c03`); docs: #212, #210, #214, #219, #221, #222, #216, #223, #224, #225 and #226. All merged and in `dc48c03`. Not in it: #230 (open at build time), and the docs-only #232, #234, #235 and #237 (merged after `dc48c03`; no app change) |
 | Device | Ko's phone. Model and Android version: Ko to confirm (DEVICE-MATRIX D6 is still unanswered). Tier: TBD |
 
 ## 1. Download and check the file
 
-1. On a computer, or on the phone, open the release page and download **`TBD-FILE`**.
+1. On a computer, or on the phone, open the release page and download **`companion-0.0.1-dc48c03-debug.apk`**.
 2. Check its sha256 against the line above (it's also in the release's `.sha256` file):
-   - macOS: `shasum -a 256 TBD-FILE`
-   - Linux: `sha256sum TBD-FILE`
-   - Windows: `certutil -hashfile TBD-FILE SHA256`
+   - macOS: `shasum -a 256 companion-0.0.1-dc48c03-debug.apk`
+   - Linux: `sha256sum companion-0.0.1-dc48c03-debug.apk`
+   - Windows: `certutil -hashfile companion-0.0.1-dc48c03-debug.apk SHA256`
    - On the phone only: skip this check and write **sha256 not checked**.
 
    A different value: don't install it. Write down the value you got and send it back.
-3. Install: TEST_APK step **1** (smoke S1). With adb on your computer instead: `adb install -r TBD-FILE`
+3. Install: TEST_APK step **1** (smoke S1). With adb on your computer instead: `adb install -r companion-0.0.1-dc48c03-debug.apk`
    ([TEST_APK Appendix A](../TEST_APK.md#appendix-a-advanced-checks-optional-needs-a-computer-with-adb)).
 
 ## 2. Smoke test first
 
 Run the [smoke test](../TEST_APK.md#smoke-test-about-20-minutes) **S1–S9** on a fresh install, in order. If any smoke
-step fails, stop and send the results back. S6 is the calendar check: since #209 (`1b8b499`) her reply after Allow
+step fails, stop and send the results back. S6 is the calendar check: since #209 (`1b8b499`) Maya's reply after Allow
 matches the card, also on a 24-hour phone ([K24](KNOWN-ISSUES.md#k24), fixed): `…filled in for 3:00 PM tomorrow`, or
 `…filled in for 15:00 tomorrow` on a 24-hour phone. A reply whose time differs from the card's is now a FAIL.
 
@@ -60,10 +61,10 @@ placeholder build write **skipped – placeholder build**).
 | Several matches and no match are plain replies | 17c, 17d | Any build | #218 |
 | Maya moves above the keyboard and back; **K8 probe:** line in Settings › About (debug build) | 97 | Any build | #217, #228 ([K8](KNOWN-ISSUES.md#k8)) |
 | French crisis card headline (optional) | 126, on a phone set to **Français** with the region Canada | Any build | #220 |
-| Version line | 129 | Any build | should read **`TBD-VERSIONNAME`** |
+| Version line | 129 | Any build | should read **`0.0.1+dc48c03`** |
 
 Notes on these rows:
-- **17c and 17d (#218).** When several notes match she says just **A few notes match: "gift ideas for mom"; "gift
+- **17c and 17d (#218).** When several notes match Maya says just **A few notes match: "gift ideas for mom"; "gift
   ideas for dad". Which one?**, and when none matches just **I couldn't find that note. It may already be deleted.**,
   as plain replies with no "Hmm, I couldn't do that (…)" or "That didn't work…" around them. A reply wrapped in one
   of those is now a FAIL. No card and nothing deleted.
@@ -81,7 +82,7 @@ Notes on these rows:
   settings**, turn only the app's notifications on and press Back. The next card should say **Notifications are on
   now, but Reminders are still switched off, so I haven't set it. Tap Open settings and turn on Reminders.** Write
   what you saw next to 69; nothing should be set until Reminders is on.
-- **#209 (S6, 59, 60, 65, 69).** #209 updated these TEST_APK rows; use them as they are. Her reply after Allow at S6
+- **#209 (S6, 59, 60, 65, 69).** #209 updated these TEST_APK rows; use them as they are. Maya's reply after Allow at S6
   and 60 now reads `I opened your calendar with "dentist" filled in for 3:00 PM tomorrow. It's ready for you to save:
   tap Save to keep it.` (or one of the other lines step 60 lists), with the time written as on the card. The cards at
   65 and 69 now end **If you're back within two minutes of tapping Allow, I'll finish up then; after that, just ask me
@@ -97,7 +98,7 @@ Notes on these rows:
 
 ## 4. Steps to skip on a placeholder build
 
-If **`TBD-BUILD`** is the placeholder build, write **skipped – placeholder build** for:
+This candidate is the placeholder build, so write **skipped – placeholder build** for:
 - **10b–10g** and **11a–11m** (11k included): the on-device model steps.
 - **24c–24f**: the AI-written label only shows on items the model wrote.
 - **127a–127h**: the PG-13 checks with the model.
