@@ -97,7 +97,14 @@ class RemindersNotesViewModelTest {
             notes.entries.drop(offset).take(limit).forEach { (id, v) ->
                 arr.put(JSONObject().put("id", id).put("title", v.first ?: JSONObject.NULL).put("body", v.second))
             }
-            return ToolResult.success("ok", JSONObject().put("notes", arr).put("total", notes.size).put("offset", offset).toString())
+            return ToolResult.success(
+                "ok",
+                JSONObject()
+                    .put("notes", arr)
+                    .put("total", notes.size)
+                    .put("offset", offset)
+                    .toString(),
+            )
         }
     }
 
@@ -227,7 +234,10 @@ class RemindersNotesViewModelTest {
             vm.allow()
             assertEquals(listOf("delete_note n110"), calls)
             assertEquals(119, vm.ui.value.notes.size)
-            assertFalse(vm.ui.value.notes.any { it.id == "n110" })
+            assertFalse(
+                vm.ui.value.notes
+                    .any { it.id == "n110" },
+            )
         }
 
     @Test fun pagesStopAt2000NotesAndTheRestIsCounted() =

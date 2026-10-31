@@ -138,6 +138,7 @@ class ListCancelAndSummaryTest {
         runBlocking {
             val t = ListNotesTool(g.notes)
             (1..5).forEach { g.notes.add(Note("$it", null, "note $it", it.toLong())) }
+
             fun ids(r: com.kokannadian.companion.core.tools.ToolResult) =
                 r.data!!
                     .json()
