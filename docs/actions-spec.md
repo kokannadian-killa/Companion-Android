@@ -122,12 +122,17 @@ only if the store didn't change in between; an `id` is stable.
 
 ### delete_note
 
-Deletes one note by `id` (as returned by `list_notes`; no text matching). `requiresConfirmation = true` and
+Deletes one note by `id` (as returned by `list_notes`) or by `text` (words from its title or body; several hits narrow
+to an exact title / first-line match). `requiresConfirmation = true` and
 `allowsAutoApprove = false`, so it always shows a card and "Don't ask again" can never skip it. `bindForApproval`
-looks the note up before the card is shown: unknown id → `not_found` with no card; missing/blank id → `invalid_args`.
+looks the note up before the card is shown: missing/blank id and text → `invalid_args`. Several matches or none are a
+plain **answer**, not an error: ok=true with `{"answered":true,"deleted":false,"match":"several"|"none"}` (plus
+`candidates` for several), message `A few notes match: "…"; "…". Which one?` or `I couldn't find that note. It may
+already be deleted.`, with no card. On the typed path the registry's `Reject` still reports it as ok=false, so the
+chat goes by `answered` and reads the message back as-is (no "couldn't do that" wrapper, no celebrate).
 The approval is bound to that id, so an Allow can't be redeemed for another note (`approval_mismatch`). If the note
-is gone by the time Allow is tapped (deleted from chat or the screen meanwhile), it answers `not_found` and deletes
-nothing. On success it returns the note JSON plus `"deleted":true`; other notes (and unreadable entries) are kept.
+is gone by the time Allow is tapped (deleted from chat or the screen meanwhile), it gives the same "couldn't find"
+answer and deletes nothing. On success it returns the note JSON plus `"deleted":true`; other notes (and unreadable entries) are kept.
 
 ## Reminders & Notes screen
 

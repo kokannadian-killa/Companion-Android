@@ -119,17 +119,36 @@ class DeleteNoteTool(
         return Results.success("Deleted your note ${quoteForCard(label(removed))}.", removed.toJson().put("deleted", true))
     }
 
+    /**
+     * Several notes match, or none does (K6 follow-up): a plain answer, not a failure. It is ok=true with `"answered": true`
+     * and `"deleted": false`, so the chat reads the message back as-is with no "couldn't do that" wrapper. Nothing was
+     * deleted and no card is shown. On the typed path the registry's [ApprovalBinding.Reject] still reports ok=false
+     * (a rejected binding never counts as done), and the `answered` flag is what the chat goes by.
+     */
     private fun noUniqueMatch(m: Match): ToolResult =
         when (m) {
             is Match.Many ->
-                Results.error(
-                    "ambiguous",
-                    "A few notes match: ${m.candidates.joinToString("; ") { quoteForCard(label(it)) }}. Which one?",
-                ) { put("candidates", JSONArray(m.candidates.map { it.toJson() })) }
+                answer("several", "A few notes match: ${m.candidates.joinToString("; ") { quoteForCard(label(it)) }}. Which one?") {
+                    put("candidates", JSONArray(m.candidates.map { it.toJson() }))
+                }
             else -> notFound()
         }
 
-    private fun notFound() = Results.error("not_found", "I couldn't find that note. It may already be deleted.")
+    private fun notFound() = answer("none", "I couldn't find that note. It may already be deleted.")
+
+    private fun answer(
+        match: String,
+        message: String,
+        extra: JSONObject.() -> Unit = {},
+    ): ToolResult =
+        Results.success(
+            message,
+            JSONObject()
+                .put("answered", true)
+                .put("deleted", false)
+                .put("match", match)
+                .apply(extra),
+        )
 
     internal companion object {
         const val MAX_TEXT = 200

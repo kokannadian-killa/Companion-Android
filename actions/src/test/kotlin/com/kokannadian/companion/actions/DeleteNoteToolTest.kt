@@ -34,6 +34,10 @@ class DeleteNoteToolTest {
 
     private fun error(data: String?) = data?.json()?.optString("error")
 
+    /** A plain "nothing deleted" answer (K6 follow-up): its `match` ("several" / "none"), else null. No `error` code. */
+    private fun answer(data: String?): String? =
+        data?.json()?.takeIf { it.optBoolean("answered") && !it.optBoolean("deleted", true) && !it.has("error") }?.optString("match")
+
     @Test fun deleteAsksFirstNamesTheNoteAndOnlyRunsAfterAllow() =
         runBlocking {
             note("n1", "groceries", "milk, eggs")
@@ -98,7 +102,8 @@ class DeleteNoteToolTest {
             val r = reg.dispatch(ToolNames.DELETE_NOTE, """{"id":"ghost"}""")
             assertFalse(r.ok)
             assertNull(r.approvalRequest)
-            assertEquals("not_found", error(r.data))
+            assertEquals("none", answer(r.data))
+            assertEquals("I couldn't find that note. It may already be deleted.", r.message)
             assertTrue(reg.pendingRequests.value.isEmpty())
         }
 
@@ -119,8 +124,9 @@ class DeleteNoteToolTest {
             val req = reg.dispatch(ToolNames.DELETE_NOTE, """{"id":"n1"}""").approvalRequest!!
             g.notes.remove("n1") // deleted elsewhere (e.g. from chat) before Allow
             val r = reg.dispatch(ToolNames.DELETE_NOTE, req.argsJson, reg.approve(req.id))
-            assertFalse(r.ok)
-            assertEquals("not_found", error(r.data))
+            assertTrue("a plain answer, not a failure", r.ok)
+            assertEquals("none", answer(r.data))
+            assertEquals("I couldn't find that note. It may already be deleted.", r.message)
             assertEquals("the other note is untouched", listOf("n2"), g.notes.all().map { it.id })
         }
 
@@ -181,7 +187,7 @@ class DeleteNoteToolTest {
             val r = reg.dispatch(ToolNames.DELETE_NOTE, """{"text":"gift ideas"}""")
             assertFalse(r.ok)
             assertNull(r.approvalRequest)
-            assertEquals("ambiguous", error(r.data))
+            assertEquals("several", answer(r.data))
             assertEquals("A few notes match: \"gift ideas for mom\"; \"gift ideas for dad\". Which one?", r.message)
             assertEquals(
                 2,
@@ -207,7 +213,7 @@ class DeleteNoteToolTest {
             note("n1", "groceries", "milk")
             val r = reg.dispatch(ToolNames.DELETE_NOTE, """{"text":"passport"}""")
             assertNull(r.approvalRequest)
-            assertEquals("not_found", error(r.data))
+            assertEquals("none", answer(r.data))
             for (args in listOf("""{"text":""}""", """{"text":"  "}""", """{"text":7}""")) {
                 val bad = reg.dispatch(ToolNames.DELETE_NOTE, args)
                 assertNull(args, bad.approvalRequest)
@@ -222,5 +228,21 @@ class DeleteNoteToolTest {
             note("n2", "gifts", "scarf")
             val req = reg.dispatch(ToolNames.DELETE_NOTE, """{"id":"n2","text":"groceries"}""").approvalRequest!!
             assertEquals("""{"id":"n2"}""", req.argsJson)
+        }
+
+    @Test fun severalOrNoMatchesAreAnOkAnswerFromTheToolItself() =
+        runBlocking {
+            note("n1", "gift ideas for mom", "scarf")
+            note("n2", "gift ideas for dad", "book")
+            val t = g.graph.tools.single { it.name == ToolNames.DELETE_NOTE }
+            val many = t.invoke("""{"text":"gift ideas"}""")
+            assertTrue(many.message, many.ok)
+            assertEquals("several", answer(many.data))
+            assertEquals("A few notes match: \"gift ideas for mom\"; \"gift ideas for dad\". Which one?", many.message)
+            val none = t.invoke("""{"text":"passports"}""")
+            assertTrue(none.message, none.ok)
+            assertEquals("none", answer(none.data))
+            assertEquals("I couldn't find that note. It may already be deleted.", none.message)
+            assertEquals("nothing deleted", 2, g.notes.all().size)
         }
 }

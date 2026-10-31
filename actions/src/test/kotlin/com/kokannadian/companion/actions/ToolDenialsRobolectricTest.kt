@@ -272,7 +272,13 @@ class ToolDenialsRobolectricTest {
                 .getJSONObject(0)
                 .getString("id")
         assertTrue(run(ToolNames.DELETE_NOTE, """{"id":"$noteId"}""").ok)
-        assertFriendlyFailure(run(ToolNames.DELETE_NOTE, """{"id":"$noteId"}"""))
+        // #218: a note that's already gone is a plain answer (ok=true, "answered", nothing deleted), not a failure.
+        val deleteAgain = run(ToolNames.DELETE_NOTE, """{"id":"$noteId"}""")
+        assertTrue("API $sdk: ${deleteAgain.message}", deleteAgain.ok)
+        assertEquals("I couldn't find that note. It may already be deleted.", deleteAgain.message)
+        val again = JSONObject(deleteAgain.data!!)
+        assertTrue("API $sdk answered", again.getBoolean("answered"))
+        assertFalse("API $sdk deleted", again.getBoolean("deleted"))
     }
 
     // ---- alarms, timers, calendar: no handler / platform throws -----------------------------------------------------
