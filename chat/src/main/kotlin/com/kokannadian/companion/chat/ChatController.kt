@@ -549,15 +549,16 @@ class ChatController(
     }
 
     /**
-     * What Maya says when no Settings screen opened for the card's [permission]. Only the two [SettingsRoute]s get their
-     * own line (an exhaustive `when`, so a new route doesn't compile until it's mapped). Only the Reminders channel route
-     * gets the Reminders line. Every other value (e.g. exact alarms or POST_NOTIFICATIONS, if a requester ever returns
-     * SETTINGS_UNAVAILABLE for them) gets the generic "couldn't do that" line, which never mentions Reminders.
+     * What Maya says when no Settings screen opened for the card's [permission]. Each [SettingsRoute] gets its own line
+     * (an exhaustive `when`, so a new route doesn't compile until it's mapped), and only the Reminders channel route gets
+     * the Reminders line. Every other value (e.g. exact alarms, if a requester ever returns SETTINGS_UNAVAILABLE for it)
+     * gets the generic "couldn't do that" line, which never mentions Reminders.
      */
     internal fun settingsUnavailableLine(permission: String): String =
         when (SettingsRoute.of(permission)) {
             SettingsRoute.APP_NOTIFICATION_SETTINGS -> PersonaLines.SETTINGS_COULDNT_OPEN_NOTIFICATIONS
             SettingsRoute.CHANNEL_NOTIFICATION_SETTINGS -> PersonaLines.SETTINGS_COULDNT_OPEN
+            SettingsRoute.POST_NOTIFICATIONS_DENIED -> PersonaLines.SETTINGS_COULDNT_OPEN_NOTIFICATIONS
             // TODO(Persona): swap in Persona's pending neutral "couldn't open Settings" line once it lands in PersonaLines.
             // Until then, use the existing generic failure line with no tool name ("Hmm, I couldn't do that. Want to try again?").
             null -> lines.failure(toolName = "", message = null)

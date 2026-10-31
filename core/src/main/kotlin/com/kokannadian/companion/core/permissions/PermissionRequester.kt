@@ -43,23 +43,29 @@ enum class CompanionPermission(
 }
 
 /**
- * The Settings screens a permission card can open where "no Settings screen opened" ([PermissionStatus.SETTINGS_UNAVAILABLE])
+ * The card values (ToolResult.needsPermission) whose "no Settings screen opened" ([PermissionStatus.SETTINGS_UNAVAILABLE])
  * gets its own line. ChatController maps these with an exhaustive `when`, so a new route doesn't compile until it has a
  * line. Any other card value that ends in SETTINGS_UNAVAILABLE gets a generic line that never mentions Reminders.
  */
 enum class SettingsRoute(
-    val action: String,
+    val cardValue: String,
 ) {
     /** The app's notification settings ([CompanionPermission.NOTIFICATION_SETTINGS]). */
     APP_NOTIFICATION_SETTINGS(CompanionPermission.NOTIFICATION_SETTINGS),
 
     /** The Reminders channel's settings ([CompanionPermission.CHANNEL_NOTIFICATION_SETTINGS]). */
     CHANNEL_NOTIFICATION_SETTINGS(CompanionPermission.CHANNEL_NOTIFICATION_SETTINGS),
+
+    /**
+     * POST_NOTIFICATIONS permanently denied: the system dialog won't show again, so the requester opens the app's
+     * notification settings instead (NotificationAsk.OPEN_SETTINGS).
+     */
+    POST_NOTIFICATIONS_DENIED("android.permission.POST_NOTIFICATIONS"),
     ;
 
     companion object {
         /** The route for a card's permission value (ToolResult.needsPermission), or null if it isn't one of these. */
-        fun of(name: String): SettingsRoute? = entries.firstOrNull { it.action == name }
+        fun of(name: String): SettingsRoute? = entries.firstOrNull { it.cardValue == name }
     }
 }
 

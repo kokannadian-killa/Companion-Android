@@ -65,7 +65,9 @@ class PermissionRouteTest {
             when (r) {
                 PermissionRoute.NotificationSettings -> SettingsRoute.APP_NOTIFICATION_SETTINGS
                 PermissionRoute.ChannelNotificationSettings -> SettingsRoute.CHANNEL_NOTIFICATION_SETTINGS
-                // These never call settingsUnavailable(): a dialog, the exact-alarm page (no fallback chain) or nothing.
+                // These never call settingsUnavailable() on the card-only path: a dialog (POST_NOTIFICATIONS included; a
+                // permanently denied one just answers "denied"), the exact-alarm page (no fallback chain) or nothing.
+                // The requester path's permanently denied POST_NOTIFICATIONS is SettingsRoute.POST_NOTIFICATIONS_DENIED.
                 PermissionRoute.AlreadyGranted, PermissionRoute.ExactAlarmSettings, is PermissionRoute.Runtime -> null
             }
         val card = { p: String -> PermissionRoute.forPermission(p, 34, { false }, { false }, { false }) }
@@ -77,9 +79,13 @@ class PermissionRouteTest {
             SettingsRoute.CHANNEL_NOTIFICATION_SETTINGS,
             settingsRouteFor(card(CompanionPermission.CHANNEL_NOTIFICATION_SETTINGS)),
         )
-        for (r in SettingsRoute.entries) assertEquals(r, SettingsRoute.of(r.action))
+        for (r in SettingsRoute.entries) assertEquals(r, SettingsRoute.of(r.cardValue))
         assertEquals(
-            setOf(SettingsRoute.APP_NOTIFICATION_SETTINGS, SettingsRoute.CHANNEL_NOTIFICATION_SETTINGS),
+            setOf(
+                SettingsRoute.APP_NOTIFICATION_SETTINGS,
+                SettingsRoute.CHANNEL_NOTIFICATION_SETTINGS,
+                SettingsRoute.POST_NOTIFICATIONS_DENIED,
+            ),
             SettingsRoute.entries.toSet(),
         )
     }

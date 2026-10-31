@@ -701,7 +701,7 @@ class ChatControllerTest {
     /**
      * Pin: every card value that can reach settings_unavailable, and the line it gets. On the requester path that's any
      * value [CompanionPermission.fromAndroidName] maps (the requester interface may return SETTINGS_UNAVAILABLE for any
-     * group). On the card-only path it's the two notification Settings routes. Only [SettingsRoute]s get an explicit line,
+     * group). On the card-only path it's the notification Settings routes, and the mapping is the same for any value. Only [SettingsRoute]s get an explicit line,
      * and only the Reminders channel gets the Reminders line. Everything else gets the generic default.
      */
     @Test fun everySettingsUnavailableRouteIsExplicitlyMappedOrGetsTheNeutralDefault() = runTest {
@@ -709,13 +709,14 @@ class ChatControllerTest {
             mapOf(
                 SettingsRoute.APP_NOTIFICATION_SETTINGS to PersonaLines.SETTINGS_COULDNT_OPEN_NOTIFICATIONS,
                 SettingsRoute.CHANNEL_NOTIFICATION_SETTINGS to PersonaLines.SETTINGS_COULDNT_OPEN,
+                SettingsRoute.POST_NOTIFICATIONS_DENIED to PersonaLines.SETTINGS_COULDNT_OPEN_NOTIFICATIONS,
             )
         // A new SettingsRoute fails here until its line is pinned above (production's `when` won't compile either).
         assertEquals(SettingsRoute.entries.toSet(), explicit.keys)
         val neutral = PersonaLines().failure("", null) // TODO(Persona): their pending neutral "couldn't open Settings" line
         assertFalse(neutral, neutral.contains("Reminders"))
         val routes =
-            (CompanionPermission.entries.flatMap { it.androidNames } + SettingsRoute.entries.map { it.action })
+            (CompanionPermission.entries.flatMap { it.androidNames } + SettingsRoute.entries.map { it.cardValue })
                 .distinct()
         assertTrue(routes.containsAll(listOf("android.permission.SCHEDULE_EXACT_ALARM", "android.permission.POST_NOTIFICATIONS")))
         for (route in routes) {
@@ -743,6 +744,34 @@ class ChatControllerTest {
             now += 60_000
             assertEquals(route, "", c.onPermissionResult(granted = true))
             assertEquals(route, 1, rem.calls.size)
+        }
+    }
+
+    @Test fun permanentlyDeniedPostNotificationsWithNoSettingsScreenSaysTurnOnNotifications() = runTest {
+        val post = "android.permission.POST_NOTIFICATIONS"
+        assertEquals(SettingsRoute.POST_NOTIFICATIONS_DENIED, SettingsRoute.of(post))
+        // Requester path: permanently denied, so ActivityPermissionRequester opens the app's notification settings, and none opens.
+        // Card-only path: the same card answered with onSettingsUnavailable() gets the same line.
+        for (requester in listOf(true, false)) {
+            val rem = gatedReminder(ToolResult.permissionRequired(post, "off"), ToolResult.success("Reminder set"))
+            val reg = ToolRegistry(listOf(rem), clock = { now })
+            val c =
+                if (requester) {
+                    requesterChat(rem, FakeRequester(PermissionStatus.SETTINGS_UNAVAILABLE), reg)
+                } else {
+                    ChatController(tools = reg, backend = backend, systemPrompt = "t", reactionMs = 0, clock = { now })
+                }
+            c.send("remind me to call mom in 10 minutes")
+            val card = (c.state.value.pending as PendingAction.Confirm).request!!
+            c.respondToConfirmation(true)
+            val r = if (requester) c.allowPermission() else c.onSettingsUnavailable()
+            assertEquals("requester=$requester", PersonaLines.SETTINGS_COULDNT_OPEN_NOTIFICATIONS, r)
+            assertFalse(r, r.contains("Reminders"))
+            assertNull(c.state.value.pending)
+            assertNull(reg.approve(card.id))
+            now += 60_000
+            assertEquals("", c.onPermissionResult(granted = true))
+            assertEquals(1, rem.calls.size)
         }
     }
 
