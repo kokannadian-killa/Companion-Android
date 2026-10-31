@@ -81,6 +81,8 @@ Checked against `main` @ `a6ea916` on 2026-10-30. Docs only: no `.kt` or `.xml` 
 | `app/…/chat/ChatScreen.kt:154` | greeting | "Hi! I'm $name. What's on your mind?" | Open conversation | **Chat-native** | Echo can't talk about what's on your mind | Android |
 | `app/…/onboarding/OnboardingContent.kt:58` | `Hello` body | "I'm here to chat, keep you company, and help with the little things in your day." | Chat and company | **Chat-native** | "Help with little things" is true (tools); chat needs the model | Android |
 
+The picker's names and card lines, with a short tagline and a listing blurb for each, are collected for Art and Store in [PICKER-COPY.md](PICKER-COPY.md). The `vibe` strings in `CompanionRoster.kt` stay the source of truth.
+
 ## 4. Memory and history
 
 | file:line | ID / location | Text (shortened) | Claim | Verdict | Evidence | Owner |
