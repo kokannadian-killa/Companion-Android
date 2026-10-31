@@ -97,13 +97,13 @@ Known on `main`: Settings shows a literal **"Unlock {{app_name}}"** row (`licens
 
 ## 3. Invitation (français canadien) [NEEDS NATIVE REVIEW]
 
-Formal *vous*, Canadian French ("courriel", "téléphone", "magasin Google Play"). Same placeholders as the English. The app itself is in **English** apart from the crisis card (KO-DECISIONS P16), so the invite says so.
+Formal *vous*, Canadian French ("courriel", "téléphone", "magasin Google Play"). Same placeholders as the English. The app itself is still mostly in **English**: French so far covers only the crisis card, the held-Send hint and the AI-written labels on reminders and notes, all pending native review (`app/src/main/res/values-fr/strings_crisis.xml`, `app/src/main/res/values-fr/strings.xml:8`, `actions/src/main/res/values-fr/strings.xml:19-29`; KO-DECISIONS P16). The invite says so.
 
 > **Objet : Aidez-nous à tester {{app_name}} sur Android (14 jours, adultes seulement)**
 >
 > Bonjour,
 >
-> Merci de nous aider à tester **{{app_name}}**, une application compagne pour Android, encore en développement. Vous clavardez avec Maya, un personnage d'IA. Elle peut créer des rappels, des alarmes et des minuteries, prendre des notes, ouvrir votre agenda ou d'autres applications (toujours après que vous avez touché **Allow**), vous parler à voix haute et s'afficher sur votre écran d'accueil si vous l'activez. **L'application est en anglais pour l'instant.**
+> Merci de nous aider à tester **{{app_name}}**, une application compagne pour Android, encore en développement. Vous clavardez avec Maya, un personnage d'IA. Elle peut créer des rappels, des alarmes et des minuteries, prendre des notes, ouvrir votre agenda ou d'autres applications (toujours après que vous avez touché **Allow**), vous parler à voix haute et s'afficher sur votre écran d'accueil si vous l'activez. **L'application est surtout en anglais pour l'instant.** Seuls quelques textes sont déjà en français, dont la carte d'aide en cas de crise.
 >
 > **À lire d'abord : le clavardage est provisoire dans cette version.** Le modèle d'IA qui rédigera les réponses de Maya n'est pas encore dans l'application ; il arrivera dans une version ultérieure. Pour une conversation ordinaire, elle répète ce que vous avez écrit, avec une note fixe. C'est normal : inutile de le signaler. Ce que nous voulons tester, c'est tout le reste : les rappels, les cartes **Allow**, la voix, Maya sur l'écran d'accueil et l'écran de déverrouillage avec un achat test.
 >
