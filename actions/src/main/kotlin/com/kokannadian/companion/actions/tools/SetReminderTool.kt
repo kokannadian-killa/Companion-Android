@@ -214,7 +214,7 @@ class SetReminderTool(
                 AndroidPermissionNames.CHANNEL_NOTIFICATION_SETTINGS,
                 // Same words as PersonaLines.REMINDERS_CHANNEL_OFF (pinned by NotificationsRetryCopyTest); nothing was saved.
                 "Reminder notifications are switched off, so I can't ping you. Tap Open settings and turn on Reminders. " +
-                    "If you do it in the next couple of minutes, I'll set it then; after that, just ask me again.",
+                    "If you're back within two minutes of tapping Allow, I'll set it then; after that, just ask me again.",
                 error = "reminders_channel_disabled",
             )
         }
