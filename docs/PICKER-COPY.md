@@ -27,15 +27,17 @@ or listing first. The short tagline and the listing blurb aren't in the app; the
 
 ## Old card lines (don't use)
 
-#233 merged into `main` (`58d35a3d`), so the table above is what the app shows. Two older lines from before #233 may
-still be in old drafts or screenshots:
+#233 (`feature/companion-personalities`) merged into `main` (`58d35a3d`), so the four card lines in the table above are
+the ones in `CompanionRoster.kt` (`:27`, `:37`, `:46`, `:55`) and the ones the app shows. Two older lines from before
+#233, for Juno and Kai, are no longer in the app but may still be in old drafts or screenshots:
 
 | Companion | Old line (don't use) | Current line |
 |---|---|---|
 | Juno | "Warm and wry. Has her life together and helps you sort yours." | "Warm and wry. Turns a messy week into a plan, one step at a time." |
 | Kai | "Easygoing hype guy. Loyal, goofy, always in your corner." | "Easygoing hype friend. Loyal, goofy, always in your corner." |
 
-Don't use the old Juno and Kai lines anywhere: one uses a pronoun and implies a lived life, the other is gendered.
+Don't bring them back in screenshots, the listing or anywhere else: one used a pronoun and implied a lived life, the
+other was gendered.
 
 ## How the picker shows it today
 
@@ -55,7 +57,9 @@ Don't use the old Juno and Kai lines anywhere: one uses a pronoun and implies a 
 - **Maya:** all four columns, now.
 - **Juno, Kai and Rowan:** not yet. Their rows are ready for when their art ships and they become selectable. Until
   then, no screenshot may show their cards or a four-card picker, and the listing may not say there are four companions
-  to choose from ([LISTING.md § Coming soon](LISTING.md#14a-coming-soon-not-in-the-copy)).
+  to choose from ([LISTING.md § Coming soon](LISTING.md#14a-coming-soon-not-in-the-copy)). How the locked three should
+  appear in the picker meanwhile (hidden, a "coming soon" card or one neutral line) is a proposal waiting on Ko and
+  Store: [LOCKED-COMPANIONS.md](LOCKED-COMPANIONS.md). None of its copy is in the app.
 - **The personalities depend on the chat model:** the copy audit marks the card lines "true only after chat-native"
   ([IN-APP-COPY-AUDIT.md § 3](IN-APP-COPY-AUDIT.md#3-characters-avatars-and-personality)). Use them only for a build
   that ships the on-device model.

@@ -42,11 +42,25 @@ class VoiceSettingsRepository(
 
     suspend fun setEngine(engine: TtsEngineChoice) = edit { it[ENGINE] = engine.name }
 
-    /** null = no Piper voice chosen. */
+    /**
+     * null = no Piper voice chosen. Doesn't change "Match my companion": its current value is written first, so a
+     * store that only had the derived default keeps reading the same value afterwards.
+     */
     suspend fun setPiperVoice(id: String?) =
         edit {
+            it[PIPER_FOLLOWS_COMPANION] = followsCompanion(it)
             if (id == null) it.remove(PIPER_VOICE) else it[PIPER_VOICE] = id
         }
+
+    /** The user picked [id] themselves: it overrides every companion's own voice ("Match my companion" off). */
+    suspend fun pickPiperVoice(id: String) =
+        edit {
+            it[PIPER_VOICE] = id
+            it[PIPER_FOLLOWS_COMPANION] = false
+        }
+
+    /** "Match my companion" on or off (see [VoiceSettings.piperFollowsCompanion]). Keeps the picked voice. */
+    suspend fun setPiperFollowsCompanion(follow: Boolean) = edit { it[PIPER_FOLLOWS_COMPANION] = follow }
 
     /** Privacy opt-in for the system (possibly cloud) recognizer. Not touched by [resetVoice]. */
     suspend fun setAllowOnlineRecognition(allowed: Boolean) = edit { it[ALLOW_ONLINE_RECOGNITION] = allowed }
@@ -62,6 +76,7 @@ class VoiceSettingsRepository(
             it.remove(PITCH)
             it.remove(ENGINE)
             it.remove(PIPER_VOICE)
+            it.remove(PIPER_FOLLOWS_COMPANION)
         }
 
     private suspend fun edit(block: (MutablePreferences) -> Unit) {
@@ -79,8 +94,15 @@ class VoiceSettingsRepository(
             allowOnlineRecognition = p[ALLOW_ONLINE_RECOGNITION] ?: false,
             engine = TtsEngineChoice.entries.firstOrNull { it.name == p[ENGINE] } ?: TtsEngineChoice.SYSTEM,
             piperVoiceId = p[PIPER_VOICE],
+            piperFollowsCompanion = followsCompanion(p),
         )
     }
+
+    /**
+     * Stored value, else derived: a Piper voice saved before roster voices existed was the user's pick, so it keeps
+     * overriding (off); with no saved voice, companions use their own voices (on).
+     */
+    private fun followsCompanion(p: Preferences): Boolean = p[PIPER_FOLLOWS_COMPANION] ?: (p[PIPER_VOICE] == null)
 
     private companion object {
         val SPEAK_REPLIES = booleanPreferencesKey("speak_replies")
@@ -91,5 +113,6 @@ class VoiceSettingsRepository(
         val ALLOW_ONLINE_RECOGNITION = booleanPreferencesKey("allow_online_recognition")
         val ENGINE = stringPreferencesKey("tts_engine")
         val PIPER_VOICE = stringPreferencesKey("piper_voice_id")
+        val PIPER_FOLLOWS_COMPANION = booleanPreferencesKey("piper_follows_companion")
     }
 }

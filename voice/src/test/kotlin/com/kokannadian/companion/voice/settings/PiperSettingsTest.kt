@@ -163,4 +163,28 @@ class PiperSettingsTest {
             holder.selectPiperVoice("kristin")
             assertNull(holder.uiState.value.settings.piperVoiceId)
         }
+
+    @Test fun pickingAVoiceOverridesTheCompanionAndMatchMyCompanionTurnsItBack() =
+        runTest(UnconfinedTestDispatcher()) {
+            val (holder, manager) = setup()
+            holder.requestPiperDownload("kristin")
+            holder.approvePendingDownload()
+            waitFor { manager.isInstalled("kristin") }
+            assertTrue(holder.uiState.value.settings.piperFollowsCompanion)
+
+            holder.selectPiperVoice("kristin")
+            waitFor { !holder.uiState.value.settings.piperFollowsCompanion }
+            assertEquals(TtsEngineChoice.PIPER, holder.uiState.value.settings.engine)
+            assertEquals("kristin", holder.uiState.value.settings.piperVoiceId)
+
+            holder.followCompanionVoice()
+            waitFor { holder.uiState.value.settings.piperFollowsCompanion }
+            assertEquals("kristin", holder.uiState.value.settings.piperVoiceId) // kept for when the user picks again
+            // No companion hint bound here, so the user's voice is still the one in use.
+            assertEquals(
+                "kristin",
+                holder.uiState.value.activePiperVoice
+                    ?.id,
+            )
+        }
 }

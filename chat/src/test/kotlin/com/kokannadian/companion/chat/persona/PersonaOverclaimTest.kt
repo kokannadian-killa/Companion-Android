@@ -141,7 +141,7 @@ class PersonaOverclaimTest {
     }
 
     /**
-     * The generic settings_unavailable fallback (not mapped yet; Actions maps future routes such as exact alarms to it):
+     * The generic settings_unavailable fallback (mapped in #230: exact alarms, calendar and any unlisted card value):
      * nothing was done and nothing retries, so it may not claim a completion or promise to finish later, and it names no
      * setting, so it can't send the user to the wrong switch.
      */
