@@ -1,0 +1,106 @@
+package com.kokannadian.companion.actions
+
+import com.kokannadian.companion.actions.notes.Note
+import com.kokannadian.companion.chat.ChatController
+import com.kokannadian.companion.chat.PendingAction
+import com.kokannadian.companion.chat.intent.IntentParser
+import com.kokannadian.companion.chat.persona.PersonaLines
+import com.kokannadian.companion.core.tools.InMemoryAutoApproveStore
+import com.kokannadian.companion.core.tools.ToolNames
+import com.kokannadian.companion.core.tools.ToolRegistry
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.util.Locale
+
+/**
+ * K6 through the real ChatController and the real :actions tools, no chat model: typing "delete my note about …" asks
+ * first with a card naming that one note, deletes only it after Allow, and deletes nothing on Not now. Several matches
+ * or none are answered without a card.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class ChatDeleteNoteTest {
+    private val g = TestGraph()
+
+    private fun TestScope.chat(): ChatController {
+        val clock = { testScheduler.currentTime }
+        val registry = ToolRegistry(g.graph.tools, clock = clock, autoApprove = InMemoryAutoApproveStore(), expiryScope = backgroundScope)
+        return ChatController(
+            tools = registry,
+            parser = IntentParser { LocalDateTime.of(2026, 10, 30, 18, 0) },
+            lines = PersonaLines({ LocalDate.of(2026, 10, 30) }, Locale.US),
+            systemPrompt = "test persona",
+            streamChunkDelayMs = 0,
+            reactionMs = 0,
+            clock = clock,
+            expiryScope = backgroundScope,
+        )
+    }
+
+    private fun note(
+        id: String,
+        title: String?,
+        body: String,
+    ) = g.notes.add(Note(id, title, body, TEST_NOW.toEpochMilli()))
+
+    private fun ChatController.card() = state.value.pending as? PendingAction.Confirm
+
+    @Test fun typedDeleteAsksWithTheNotesNameAndDeletesOnlyItAfterAllow() =
+        runTest {
+            note("n1", "groceries", "milk, eggs")
+            note("n2", "gift ideas", "scarf")
+            val c = chat()
+            val ask = c.send("delete my note about groceries")
+            val card = c.card()!!
+            assertEquals(ToolNames.DELETE_NOTE, card.toolName)
+            assertEquals("""{"id":"n1"}""", card.argsJson)
+            assertEquals("Want me to delete your note \"groceries\"? Tap Allow.", card.prompt)
+            assertTrue(ask, ask.contains("groceries"))
+            assertEquals("nothing deleted before Allow", 2, g.notes.all().size)
+
+            val done = c.respondToConfirmation(true)
+            assertTrue(done, done.contains("Deleted your note \"groceries\""))
+            assertEquals(listOf("n2"), g.notes.all().map { it.id })
+        }
+
+    @Test fun notNowDeletesNothing() =
+        runTest {
+            note("n1", "groceries", "milk")
+            val c = chat()
+            c.send("delete the groceries note")
+            assertNotNull(c.card())
+            c.respondToConfirmation(false)
+            assertNull(c.card())
+            assertEquals(1, g.notes.all().size)
+        }
+
+    @Test fun severalMatchesAreListedBackWithoutACard() =
+        runTest {
+            note("n1", "gift ideas for mom", "scarf")
+            note("n2", "gift ideas for dad", "book")
+            val c = chat()
+            val reply = c.send("delete my note about gift ideas")
+            assertNull(c.card())
+            assertTrue(reply, reply.contains("\"gift ideas for mom\"") && reply.contains("\"gift ideas for dad\""))
+            assertEquals(2, g.notes.all().size)
+        }
+
+    @Test fun noMatchSaysSoWithoutACard() =
+        runTest {
+            note("n1", "groceries", "milk")
+            val c = chat()
+            val reply = c.send("delete my note about passports")
+            assertNull(c.card())
+            assertTrue(reply, reply.contains("couldn't find that note"))
+            assertFalse(reply, reply.contains("Deleted"))
+            assertEquals(1, g.notes.all().size)
+        }
+}

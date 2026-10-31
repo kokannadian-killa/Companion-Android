@@ -87,7 +87,8 @@ speaks it once (`ChatVoiceBridge`, `PushToTalkSession`). A reply that differs fr
 - Tools may bind the approval to a resolved target (`bindForApproval`): `cancel_reminder` resolves its query to one
   reminder id before the card is shown, so the card names that reminder and only that id can be cancelled. No match or
   several matches → answered without a card.
-  `delete_note` does the same for one note id. `edit_reminder` binds the resolved change (absolute time, only the
+  `delete_note` does the same for one note, by `id` or by `text` from its title or body (K6: "delete my note about
+  groceries" typed in the chat); several matches are listed back without a card. `edit_reminder` binds the resolved change (absolute time, only the
   changed fields) and its card shows old → new; unknown id or nothing to change → answered without a card.
 - "Don't ask again": per tool, off by default, revocable (`setAutoApprove`). Kept **in memory only** for now (`InMemoryAutoApproveStore`): it resets when the app restarts. Only tools with
   `allowsAutoApprove = true` qualify, and never `ToolNames.NEVER_AUTO_APPROVE` (downloads, dialing calls, calendar
@@ -127,6 +128,6 @@ All of these are implemented in `:actions` (`ActionTools.all(context)`), plus `l
 (read-only; shows each repeat rule and next time), `cancel_reminder` (needs Allow; `scope` `"next"` skips one
 occurrence of a repeating reminder, `"all"` (default) cancels it), `edit_reminder` (by id: `text`, `at` / `in_minutes`,
 `repeat` or `repeat: null` to stop repeating; needs Allow, the card shows old → new; atomic cancel + re-arm) and
-`delete_note` (by id, needs Allow, never auto-approved; the card names the note). The notification's Snooze 10 min
+`delete_note` (by id or by `text`, needs Allow, never auto-approved; the card names the note). The notification's Snooze 10 min
 and Done buttons need no card: they are the user's own taps on our own notification (see docs/actions-spec.md). The Settings → Reminders & Notes screen uses the same tools and the same approval cards. See
 docs/actions-spec.md.
