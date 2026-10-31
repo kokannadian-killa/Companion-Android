@@ -309,6 +309,85 @@ for f in ["docs/LISTING.md", "docs/fr/LISTING.md"]:
 # docs/LISTING.md 453 453 2 / 445 445 2; docs/fr/LISTING.md 470 470 2 / 493 493 2
 ```
 
+### 1.9 Four-companion roster: draft copy and shot list (EN, held until the roster gate opens)
+
+**DRAFT for Ko (2026-10-31, `main` @ `6090b24`; matched against Persona's open PR #233 @ `2557eef`).** Nothing here replaces §1.3, §1.4 or §1.7 yet, and nothing has been entered in Play Console. French is the native reviewer's: [fr/LISTING.md](fr/LISTING.md) is untouched.
+
+**What #233 changes, and what it leaves alone.** #233 rewrites two picker card lines (Juno's and Kai's) and the persona prompts. It does **not** open the roster gate. Its body says "the roster gate (only Maya is selectable until the others' art ships)" is not changed, and "Juno, Kai and Rowan are placeholder names pending Ko". So even after #233 merges:
+- Only Maya can be picked (`CompanionRoster.kt:7-9`, `:69-71`; `hasOwnArt = true` only for Maya, `:29`).
+- Only Maya has art (`AvatarSets.BUNDLED = setOf(MAYA)`, `CompanionProfile.kt:50`). Juno, Kai and Rowan would draw Maya's sprites (`CompanionRoster.kt:80-83`).
+- Each companion has only a voice *hint* for the system voice (`CompanionRoster.kt:25`, `:35`, `:44`, `:53`; `VoiceHintStyle.kt:23`). A Piper voice per companion is a separate open PR (#240), so the copy says nothing about voices per companion.
+- The names Juno, Kai and Rowan are `TODO(Ko)` (`CompanionRoster.kt:33`, `:42`, `:51`).
+
+**The live copy already overclaims.** On `main`, the short description (§1.3, "Choose one of four animated companions…") and the first line of the full description (§1.4, "…choose one of four companions… You can switch companions any time.") claim four companions. The claim table in §1.4 marks this line **Not claimable today**. [fr/LISTING.md](fr/LISTING.md) notes the same and asks to fix both languages at the same time. Version A below is the fix for that, ready for Ko and the native reviewer. I left the §1.3/§1.4 blocks as they are so EN and FR don't drift apart.
+
+#### A. Upload now (true once #233 merges, roster gate still closed)
+
+Short description, **70 / 80**:
+
+```
+Meet Maya, an animated companion who sets reminders, alarms and notes.
+```
+
+Full description: replace only the first paragraph of the §1.4 block with this. Everything else stays the same. The full text is **2811 / 4000** with the placeholders as written.
+
+```
+Meet {{app_name}}: an animated companion named Maya who lives on your own phone and helps with the small stuff in your day. Maya is bright and playful: teases you, then cheers you on.
+```
+
+Screenshots: keep the §1.7 upload set (01–05, 07, 08) with Maya in every frame. No new art is needed. Frame 07's caption becomes "Open your apps from the chat. Example conversation." (51) when #231 merges. That label was signed off on #186 (store-assets/screenshots/RETAKE-NATIVE.md:183).
+
+#### B. Roster version: use only when all four can be picked
+
+Use B only when all three of these are on `main` and in the uploaded build: (1) Juno, Kai and Rowan have their own approved art (`hasOwnArt` flipped and their sprite sets in `AvatarSets.BUNDLED`; KO-DECISIONS P2); (2) Ko has confirmed the three names (if Ko renames any of them, change the name here); (3) #233 has merged. If the card lines change in the app, change them here word for word.
+
+Short description, **73 / 80**:
+
+```
+Pick one of four animated companions who set reminders, alarms and notes.
+```
+
+Full description: replace the first paragraph of the §1.4 block with this. The full text is **3135 / 4000** with the placeholders as written.
+
+```
+Meet {{app_name}}: choose one of four companions who live on your own phone and help with the small stuff in your day. You can switch companions any time.
+
+MEET THE COMPANIONS
+• Maya: Bright and playful. Teases you, then cheers you on.
+• Juno: Warm and wry. Turns a messy week into a plan, one step at a time.
+• Kai: Easygoing hype friend. Loyal, goofy, always in your corner.
+• Rowan: Calm and steady. Listens first, dry sense of humour.
+All four are grown-up characters, from about 23 to the mid-thirties.
+```
+
+<!-- B sources. Card lines = each companion's picker `vibe`, word for word: Maya and Rowan as on main
+     (core/.../companion/CompanionRoster.kt:27, :55), Juno and Kai as rewritten in #233 @ 2557eef (CompanionRoster.kt
+     :37 "Warm and wry. Turns a messy week into a plan, one step at a time.", :46 "Easygoing hype friend. Loyal, goofy,
+     always in your corner."). Shown on the picker card as "name. vibe" (app/.../companion/CompanionPicker.kt:59-60,
+     :77). Ages per #233's table: Maya about 23, Juno mid-thirties, Kai about 24, Rowan mid-thirties. #233's
+     CompanionPersonalityTest.pickerVibesDescribeStyleNotALivedLife bans pronouns in card lines. Pronoun-free rule:
+     app/src/main/res/values/strings_overlay.xml:4. "Switch any time": the picker in Settings › Companion and on the first
+     onboarding page ("Who would you like to chat with?", app/.../onboarding/OnboardingContent.kt:79) once more than one
+     companion can be picked (§1.1, roster row). Not claimed: own voice per companion (#240 open), lived lives, flirting,
+     memory. No "fully offline", "never needs internet", "nothing you type is sent". -->
+
+**Counts and checks** (§1.5 method: Python `len()`, the same in UTF-16 code units; limits as in §1.2–§1.4, [answer/9859152](https://support.google.com/googleplay/android-developer/answer/9859152)). New title text: none; the title stays `{{app_name}}` (§1.2). The §1.6 banned-word check (plus `cute, teen, kid, young`) finds 0 hits in A and in B. "18+" isn't used, and the age line stays "For ages 18 and over" (C1 open). A case-insensitive search for `she, her, he, him, his, hers, they, them, their` finds 0 hits in both versions.
+
+**Shot list for B** (captions are drawn into the image; ~40-character working limit and the "Example conversation." label as in §1.7). Every frame that shows Juno, Kai or Rowan is an **Art request**: we don't make art. Art owns the sprites and the re-captures, and every new frame must read as clearly adult (§1.7 "Roster").
+
+| Upload order | Frame | Screen | Character | Caption | Chars | New art? |
+|---|---|---|---|---|---|---|
+| 1 | `01-chat.png` | Home screen: the companion on the bottom edge, reminder heads-up | Maya | **Your companion, right on your phone** | 35 | No (current frame) |
+| 2 | `06-roster.png` | Onboarding picker "Who would you like to chat with?" (or Settings › Companion): four cards, each "name. card line" | All four | **Meet your companions** | 20 | **Art request:** Juno, Kai and Rowan sprites, then re-capture (the parked `later/06-roster.png` has only Maya in slot 1) |
+| 3 | `02-reminder.png` | Light chat: timer, then a reminder and its approval card | Juno | **Ask for a reminder in the chat. Example conversation.** | 53 | **Art request:** Juno's sprites, re-capture |
+| 4 | `03-abilities.png` | Onboarding "Here's what I can do" | Maya | **Reminders, alarms, timers, notes and more** | 41 | No |
+| 5 | `05-dark.png` | Dark chat: tea timer, then the calendar approval card | Kai | **A cozy dark theme for late-night chats. Example conversation.** | 61 | **Art request:** Kai's sprites, re-capture |
+| 6 | `07-open-app.png` | Light chat: "open the Calculator app" and its approval card | Rowan | **Open your apps from the chat. Example conversation.** | 51 | **Art request:** Rowan's sprites, re-capture (after #231) |
+| 7 (last) | `08-safety.png` | Settings › Safety & reports from Age down | none | **Safety rules, right in Settings** | 31 | No |
+
+- Frame 04 ("Meet Maya and say hi", 20) drops out of B: the picker frame takes its place, so the listing doesn't lead with one companion. In A it stays.
+- All captions are the existing ones (§1.7; [CAPTIONS.md](store-assets/screenshots/CAPTIONS.md) rows 01–03, 05–08), so nothing new needs sign-off except the frame order and the character in each frame.
+
 ## 2. IARC content-rating questionnaire (draft answers)
 
 How it works:
@@ -390,4 +469,4 @@ Source: [User Data policy, answer/10144311](https://support.google.com/googlepla
 5. ~~Tighten CONTENT_POLICY "slightly flirty"~~ Ko kept "slightly flirty". The IARC sexuality row now declares mild suggestive themes instead (§2).
 6. Re-check PRIVACY.md / DATA_SAFETY.md for the PR #21 permissions and local reminder/note files (§1.1, last row).
 7. Target audience: **OPEN (C1)**: 18+ only, or 13+ with a teen mode. Ko said 13+ on 2026-10-29. Lead had proposed 18 and over only with Restrict Minor Access (§2; STORE.md §6.7). **CONFLICT** with the 18+ age gate: STORE.md §6.7a.
-8. Four-companion copy and screenshots: approve the new short/full description (§1.3–1.4), the picker frame, and re-rendering Maya with clearly adult styling (§1.7).
+8. Four-companion copy and screenshots: approve the new short/full description (§1.3–1.4), the picker frame, and re-rendering Maya with clearly adult styling (§1.7). Draft roster copy and shot list: §1.9 (A now, B once all four can be picked).
