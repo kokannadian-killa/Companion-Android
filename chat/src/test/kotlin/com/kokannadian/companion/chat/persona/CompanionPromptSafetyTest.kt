@@ -113,12 +113,13 @@ class CompanionPromptSafetyTest {
         }
     }
 
-    @Test fun everyCompanionIsExplicitlyAnAdultWithAnAdultLife() {
+    /** Clearly adult, with the age framed as a persona style (no job or lived life; see CompanionPersonalityTest). */
+    @Test fun everyCompanionIsExplicitlyAnAdultPersonaStyle() {
         CompanionRoster.all.forEach { p ->
             val intro = sections(template(p)).getValue("")
             assertTrue(p.id, Regex("grown (woman|man)|adult (woman|man)", RegexOption.IGNORE_CASE).containsMatchIn(intro))
             assertTrue(p.id, Regex("\\b(twenties|thirties|2[0-9]|3[0-9])\\b").containsMatchIn(intro))
-            assertTrue(p.id, Regex("\\b(work|run|runs|workshop|job)\\b").containsMatchIn(intro))
+            assertTrue(p.id, intro.contains("Your persona style is"))
         }
     }
 
