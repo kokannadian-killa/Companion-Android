@@ -141,12 +141,38 @@ class VoiceController(
 
     private var hintJob: Job? = null
 
+    private val _companionPiperVoice = MutableStateFlow<String?>(null)
+
+    /** The active companion's own Piper voice id ([RosterVoices.piperVoiceFor]); null until a known hint is set. */
+    val companionPiperVoice: StateFlow<String?> = _companionPiperVoice.asStateFlow()
+
+    private val installedPiperVoices = MutableStateFlow<Set<String>>(emptySet())
+    private var installedJob: Job? = null
+
     /** Uses the companion's `CompanionProfile.voiceHint` (null, blank or unknown = the default voice). */
     fun setVoiceHint(hint: String?) {
         val style = VoiceHintStyle.forHint(hint)
-        if (style == _voiceHint.value) return
+        val piperVoice = RosterVoices.piperVoiceFor(hint)
+        if (style == _voiceHint.value && piperVoice == _companionPiperVoice.value) return
         _voiceHint.value = style
+        _companionPiperVoice.value = piperVoice
         pushToSpeaker()
+    }
+
+    /**
+     * Follows which Piper voices are downloaded (e.g. `PiperVoiceManager.states`, installed ids only) until [close],
+     * so a companion switches to its own Piper voice as soon as it is installed, and back to the system voice when
+     * it is removed.
+     */
+    fun bindInstalledPiperVoices(installed: Flow<Set<String>>) {
+        installedJob?.cancel()
+        installedJob =
+            scope.launch {
+                installed.distinctUntilChanged().collect {
+                    installedPiperVoices.value = it
+                    pushToSpeaker()
+                }
+            }
     }
 
     /** Follows the active companion's hint (e.g. `ChatSession.active.map { it.profile.voiceHint }`) until [close]. */
@@ -173,8 +199,16 @@ class VoiceController(
             }
     }
 
-    /** The settings the speaker actually gets: the user's, with the voice hint applied. */
-    fun effectiveSettings(): VoiceSettings = VoiceHintStyle.effectiveSettings(_settings.value, _voiceHint.value, availableVoices())
+    /**
+     * The settings the speaker actually gets: the user's, with the voice hint applied to the system voice and the
+     * companion's own Piper voice chosen when the rules in [RosterVoices.applyCompanionVoice] allow it.
+     */
+    fun effectiveSettings(): VoiceSettings =
+        RosterVoices.applyCompanionVoice(
+            VoiceHintStyle.effectiveSettings(_settings.value, _voiceHint.value, availableVoices()),
+            _companionPiperVoice.value,
+            installedPiperVoices.value,
+        )
 
     private fun pushToSpeaker() {
         val speaker = synthesizer as? ConfigurableSpeaker ?: return
@@ -314,6 +348,7 @@ class VoiceController(
     override fun close() {
         settingsJob?.cancel()
         hintJob?.cancel()
+        installedJob?.cancel()
         companionJob?.cancel()
         listenJob?.cancel()
         recognizer.cancel()

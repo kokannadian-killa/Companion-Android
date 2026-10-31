@@ -7,7 +7,7 @@ import org.junit.Test
 class PiperVoiceCatalogTest {
     @Test fun offersOnlyTheCommercialPublicDomainVoices() {
         assertEquals(
-            listOf("en_US-kristin-medium", "en_US-ljspeech-high", "en_GB-cori-high"),
+            listOf("en_US-kristin-medium", "en_US-ljspeech-high", "en_GB-cori-high", "en_US-john-medium", "en_US-norman-medium"),
             PiperVoiceCatalog.offered().map { it.id },
         )
     }
@@ -16,6 +16,12 @@ class PiperVoiceCatalogTest {
         val offered = PiperVoiceCatalog.offered().map { it.id }.toSet()
         val skipped = PiperVoiceCatalog.reviewed.filter { it.licenseStatus != LicenseStatus.COMMERCIAL_OK }
         assertTrue(skipped.map { it.id }.containsAll(listOf("en_US-hfc_female-medium", "en_US-lessac-medium", "en_US-amy-medium")))
+        // Male voices reviewed for the roster: non-commercial, lessac/ryan-derived or unclear base.
+        assertTrue(
+            skipped.map { it.id }.containsAll(
+                listOf("en_US-ryan-medium", "en_US-bryce-medium", "en_US-joe-medium", "en_GB-northern_english_male-medium"),
+            ),
+        )
         skipped.forEach { assertTrue(it.id !in offered) }
     }
 
