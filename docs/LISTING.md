@@ -312,17 +312,17 @@ for f in ["docs/LISTING.md", "docs/fr/LISTING.md"]:
 
 ### 1.9 Four-companion roster: draft copy and shot list (EN, held until the roster gate opens)
 
-**DRAFT for Ko (2026-10-31, `main` @ `6090b24`; matched against Persona's open PR #233 @ `2557eef`).** Nothing here replaces §1.3, §1.4 or §1.7 yet, and nothing has been entered in Play Console. French is the native reviewer's: [fr/LISTING.md](fr/LISTING.md) is untouched.
+**DRAFT for Ko (2026-10-31, `main` @ `6090b24`; matched against Persona's PR #233 @ `2557eef`, re-checked at `main` @ `9251b42` after #233, #240, #241, #244 and #246 merged).** Version A is what §1.3 and §1.4 already say on `main` since #244; B replaces nothing yet, and nothing has been entered in Play Console. French is the native reviewer's: [fr/LISTING.md](fr/LISTING.md) is untouched.
 
-**What #233 changes, and what it leaves alone.** #233 rewrites two picker card lines (Juno's and Kai's) and the persona prompts. It does **not** open the roster gate. Its body says "the roster gate (only Maya is selectable until the others' art ships)" is not changed, and "Juno, Kai and Rowan are placeholder names pending Ko". So even after #233 merges:
+**What #233 changed, and what it left alone.** #233 (merged) rewrote two picker card lines (Juno's and Kai's) and the persona prompts. It did **not** open the roster gate. Its body says "the roster gate (only Maya is selectable until the others' art ships)" is not changed, and "Juno, Kai and Rowan are placeholder names pending Ko". So on `main` @ `9251b42`:
 - Only Maya can be picked (`CompanionRoster.kt:7-9`, `:69-71`; `hasOwnArt = true` only for Maya, `:29`).
 - Only Maya has art (`AvatarSets.BUNDLED = setOf(MAYA)`, `CompanionProfile.kt:50`). Juno, Kai and Rowan would draw Maya's sprites (`CompanionRoster.kt:80-83`).
-- Each companion has only a voice *hint* for the system voice (`CompanionRoster.kt:25`, `:35`, `:44`, `:53`; `VoiceHintStyle.kt:23`). A Piper voice per companion is a separate open PR (#240), so the copy says nothing about voices per companion.
+- Each companion has a voice *hint* for the system voice (`CompanionRoster.kt:25`, `:35`, `:44`, `:53`; `VoiceHintStyle.kt:23`). Since #240 each one also has its own downloadable Piper voice (`RosterVoices.kt`), but only with the Piper engine chosen, "Match my companion" on and that voice downloaded; otherwise the system voice speaks ([VOICE.md](VOICE.md), "Roster voices"). That's opt-in and only Maya can be picked, so the copy still says nothing about voices per companion.
 - The names Juno, Kai and Rowan are `TODO(Ko)` (`CompanionRoster.kt:33`, `:42`, `:51`).
 
-**The live copy already overclaims.** On `main`, the short description (§1.3, "Choose one of four animated companions…") and the first line of the full description (§1.4, "…choose one of four companions… You can switch companions any time.") claim four companions. The claim table in §1.4 marks this line **Not claimable today**. [fr/LISTING.md](fr/LISTING.md) notes the same and asks to fix both languages at the same time. Version A below is the fix for that, ready for Ko and the native reviewer. I left the §1.3/§1.4 blocks as they are so EN and FR don't drift apart.
+**Live copy.** Version A is on `main` since #244: §1.3 (:57) and the first paragraph of §1.4 (:69).
 
-#### A. Upload now (true once #233 merges, roster gate still closed)
+#### A. Live now (#244; roster gate still closed)
 
 Short description, **70 / 80**:
 
@@ -340,7 +340,7 @@ Screenshots: keep the §1.7 upload set (01–05, 07, 08) with Maya in every fram
 
 #### B. Roster version: use only when all four can be picked
 
-Use B only when all three of these are on `main` and in the uploaded build: (1) Juno, Kai and Rowan have their own approved art (`hasOwnArt` flipped and their sprite sets in `AvatarSets.BUNDLED`; KO-DECISIONS P2); (2) Ko has confirmed the three names (if Ko renames any of them, change the name here); (3) #233 has merged. If the card lines change in the app, change them here word for word.
+Use B only when all three of these are on `main` and in the uploaded build: (1) Juno, Kai and Rowan have their own approved art (`hasOwnArt` flipped and their sprite sets in `AvatarSets.BUNDLED`; KO-DECISIONS P2); (2) Ko has confirmed the three names (if Ko renames any of them, change the name here); (3) #233 has merged (done). If the card lines change in the app, change them here word for word. The four card lines match Persona's [PICKER-COPY.md](PICKER-COPY.md) (#241) word for word, including "humour"; `CompanionRoster.kt` is the source of truth if they ever differ. PICKER-COPY's listing blurbs (Maya: "A bright, playful AI companion who teases you, then cheers you on.") are the alternative if Ko or Store want "AI companion" in each bullet; B uses the card lines.
 
 Short description, **73 / 80**:
 
@@ -361,15 +361,15 @@ MEET THE COMPANIONS
 All four are grown-up characters, from about 23 to the mid-thirties.
 ```
 
-<!-- B sources. Card lines = each companion's picker `vibe`, word for word: Maya and Rowan as on main
-     (core/.../companion/CompanionRoster.kt:27, :55), Juno and Kai as rewritten in #233 @ 2557eef (CompanionRoster.kt
+<!-- B sources. Card lines = each companion's picker `vibe`, word for word: all four on main @ 9251b42 since #233
+     (core/.../companion/CompanionRoster.kt:27, :55; Juno and Kai as rewritten in #233,
      :37 "Warm and wry. Turns a messy week into a plan, one step at a time.", :46 "Easygoing hype friend. Loyal, goofy,
-     always in your corner."). Shown on the picker card as "name. vibe" (app/.../companion/CompanionPicker.kt:59-60,
+     always in your corner."); same as docs/PICKER-COPY.md:15-18. Shown on the picker card as "name. vibe" (app/.../companion/CompanionPicker.kt:59-60,
      :77). Ages per #233's table: Maya about 23, Juno mid-thirties, Kai about 24, Rowan mid-thirties. #233's
      CompanionPersonalityTest.pickerVibesDescribeStyleNotALivedLife bans pronouns in card lines. Pronoun-free rule:
      app/src/main/res/values/strings_overlay.xml:4. "Switch any time": the picker in Settings › Companion and on the first
      onboarding page ("Who would you like to chat with?", app/.../onboarding/OnboardingContent.kt:79) once more than one
-     companion can be picked (§1.1, roster row). Not claimed: own voice per companion (#240 open), lived lives, flirting,
+     companion can be picked (§1.1, roster row). Not claimed: own voice per companion (#240, opt-in Piper only), lived lives, flirting,
      memory. No "fully offline", "never needs internet", "nothing you type is sent". -->
 
 **Counts and checks** (§1.5 method: Python `len()`, the same in UTF-16 code units; limits as in §1.2–§1.4, [answer/9859152](https://support.google.com/googleplay/android-developer/answer/9859152)). New title text: none; the title stays `{{app_name}}` (§1.2). The §1.6 banned-word check (plus `cute, teen, kid, young`) finds 0 hits in A and in B. "18+" isn't used, and the age line stays "For ages 18 and over" (C1 open). A case-insensitive search for `she, her, he, him, his, hers, they, them, their` finds 0 hits in both versions.
