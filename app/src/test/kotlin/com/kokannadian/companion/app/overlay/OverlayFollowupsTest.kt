@@ -29,10 +29,12 @@ import java.io.File
 
 /** Follow-ups to #56: hidden notice + Stop, no recording in the overlay, push-to-talk fallback, avatar-set lookup. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [26, 34])
 class OverlayFollowupsTest {
     private val app: Application = ApplicationProvider.getApplicationContext()
     private var controller: ServiceController<OverlayService>? = null
+
+    @Before fun allowReceivers() = allowNotExportedReceivers(app) // API < 33: see ApiLevelCompat.kt
 
     // Daytime: at 23:00-06:00 she'd rest in SLEEPY_OVERLAY (OverlayClockTest covers the night window).
     @Before fun pinDaytime() = pinAvatarClock(10)
@@ -75,8 +77,8 @@ class OverlayFollowupsTest {
         )
         assertEquals("Maya is hidden", title(n))
         assertEquals(listOf("Show", "Stop"), n.actions.map { it.title.toString() })
-        n.actions.forEach { assertTrue(it.title.toString(), it.actionIntent.isImmutable) }
-        assertTrue(n.contentIntent.isImmutable)
+        n.actions.forEach { assertTrue(it.title.toString(), it.actionIntent.createdImmutable) }
+        assertTrue(n.contentIntent.createdImmutable)
         assertTrue(n.flags and android.app.Notification.FLAG_ONGOING_EVENT != 0)
     }
 
@@ -90,7 +92,7 @@ class OverlayFollowupsTest {
         assertEquals("Juno is on your home screen", title(n))
         assertEquals("Tap to chat. Hide or stop any time.", text(n)) // no "her": Kai and Rowan get this notice too
         assertEquals(listOf("Hide", "Stop"), n.actions.map { it.title.toString() })
-        n.actions.forEach { assertTrue(it.actionIntent.isImmutable) }
+        n.actions.forEach { assertTrue(it.actionIntent.createdImmutable) }
     }
 
     @Test fun hideKeepsTheServiceRunningAndUpdatesTheNotice() {
@@ -186,7 +188,9 @@ class OverlayFollowupsTest {
 
     // ---- a) the overlay never records audio ----
 
-    @Test fun overlayServiceIsSpecialUseOnlyWithNoMicrophoneType() {
+    @Config(sdk = [34]) // FOREGROUND_SERVICE_TYPE_SPECIAL_USE is API 34
+    @Test
+    fun overlayServiceIsSpecialUseOnlyWithNoMicrophoneType() {
         val info = app.packageManager.getServiceInfo(ComponentName(app, OverlayService::class.java), 0)
         assertEquals(ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE, info.foregroundServiceType)
         assertEquals(0, info.foregroundServiceType and ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
@@ -203,6 +207,18 @@ class OverlayFollowupsTest {
         assertFalse(requested.contains("android.permission.FOREGROUND_SERVICE_MICROPHONE"))
         assertFalse(requested.contains("android.permission.FOREGROUND_SERVICE_CAMERA"))
         assertTrue(requested.contains("android.permission.FOREGROUND_SERVICE_SPECIAL_USE"))
+    }
+
+    @Test fun appRequestsItsDynamicReceiverNotExportedPermission() {
+        // allowNotExportedReceivers (ApiLevelCompat.kt) grants this unconditionally below 33; this pins that the merged
+        // manifest really requests it, so the grant can't hide it going missing.
+        @Suppress("DEPRECATION")
+        val requested =
+            app.packageManager
+                .getPackageInfo(app.packageName, PackageManager.GET_PERMISSIONS)
+                .requestedPermissions
+                .orEmpty()
+        assertTrue(requested.toList().toString(), "${app.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" in requested)
     }
 
     @Test fun overlaySourcesUseNoRecordingApis() {

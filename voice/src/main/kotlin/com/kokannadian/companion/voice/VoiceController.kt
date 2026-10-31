@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -122,12 +123,62 @@ class VoiceController(
     /** Installed system voices to offer in Voice settings (empty with the no-op synthesizer). */
     fun availableVoices(): List<TtsVoice> = (synthesizer as? ConfigurableSpeaker)?.availableVoices().orEmpty()
 
-    /** Applies rate, pitch and voice to the speaker now, and remembers "speak replies" and the online opt-in. */
+    /**
+     * Applies rate, pitch and voice to the speaker now (shaped by the companion's [voiceHint]), and remembers
+     * "speak replies" and the online opt-in. [settings] keeps the user's own values; the hint is applied on top.
+     */
     fun applySettings(settings: VoiceSettings) {
         val onlineChanged = settings.allowOnlineRecognition != _settings.value.allowOnlineRecognition
         _settings.value = settings
-        (synthesizer as? ConfigurableSpeaker)?.applySettings(settings)
+        pushToSpeaker()
         if (onlineChanged) refreshSpeechInput()
+    }
+
+    private val _voiceHint = MutableStateFlow(VoiceHintStyle.DEFAULT)
+
+    /** The active companion's voice style ([VoiceHintStyle.forHint]); DEFAULT until [setVoiceHint] or [bindVoiceHint]. */
+    val voiceHint: StateFlow<VoiceHintStyle> = _voiceHint.asStateFlow()
+
+    private var hintJob: Job? = null
+
+    /** Uses the companion's `CompanionProfile.voiceHint` (null, blank or unknown = the default voice). */
+    fun setVoiceHint(hint: String?) {
+        val style = VoiceHintStyle.forHint(hint)
+        if (style == _voiceHint.value) return
+        _voiceHint.value = style
+        pushToSpeaker()
+    }
+
+    /** Follows the active companion's hint (e.g. `ChatSession.active.map { it.profile.voiceHint }`) until [close]. */
+    fun bindVoiceHint(hints: Flow<String?>) {
+        hintJob?.cancel()
+        hintJob = scope.launch { hints.collect(::setVoiceHint) }
+    }
+
+    private var companionJob: Job? = null
+
+    /**
+     * Follows the active companion's id: switching companions stops speech at once (queued chunks included), so the
+     * previous companion's reply is never finished in the new companion's voice. The first id only sets the baseline.
+     */
+    fun bindCompanion(ids: Flow<String>) {
+        companionJob?.cancel()
+        companionJob =
+            scope.launch {
+                var last: String? = null
+                ids.distinctUntilChanged().collect { id ->
+                    if (last != null && id != last) stopSpeaking()
+                    last = id
+                }
+            }
+    }
+
+    /** The settings the speaker actually gets: the user's, with the voice hint applied. */
+    fun effectiveSettings(): VoiceSettings = VoiceHintStyle.effectiveSettings(_settings.value, _voiceHint.value, availableVoices())
+
+    private fun pushToSpeaker() {
+        val speaker = synthesizer as? ConfigurableSpeaker ?: return
+        speaker.applySettings(effectiveSettings())
     }
 
     /**
@@ -156,9 +207,15 @@ class VoiceController(
         settingsJob = scope.launch { settings.collect(::applySettings) }
     }
 
-    /** Speaks a chat reply, unless the user turned "Speak replies" off. */
+    /**
+     * Speaks a finished chat reply or card prompt, unless the user turned "Speak replies" off. The text goes through
+     * [SpeechText.clean] first (no markdown, roleplay actions or emoji read aloud), then is spoken in sentence-sized
+     * chunks; [stopSpeaking] drops the chunks not yet spoken.
+     */
     suspend fun sayReply(text: String) {
-        if (_settings.value.speakReplies) say(text)
+        if (!_settings.value.speakReplies) return
+        val speech = SpeechText.clean(text)
+        if (speech.isNotEmpty()) say(speech)
     }
 
     /** Plays a short sample with the current settings, even when "Speak replies" is off. */
@@ -256,6 +313,8 @@ class VoiceController(
 
     override fun close() {
         settingsJob?.cancel()
+        hintJob?.cancel()
+        companionJob?.cancel()
         listenJob?.cancel()
         recognizer.cancel()
         synthesizer.stop()

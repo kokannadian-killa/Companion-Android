@@ -10,6 +10,11 @@ data class Note(
     val title: String?,
     val body: String,
     val createdAtMillis: Long,
+    /**
+     * True when the model wrote it (create_note with [com.kokannadian.companion.core.tools.CallOrigin.MODEL]); the list
+     * then shows the "Written by …" label (EU-AI-OUTPUT-MARKING-SPEC E1). Stored as `ai_written`; absent = false.
+     */
+    val aiWritten: Boolean = false,
 ) {
     fun toJson(): JSONObject =
         JSONObject()
@@ -17,6 +22,7 @@ data class Note(
             .put("title", title ?: JSONObject.NULL)
             .put("body", body)
             .put("created_at_epoch_ms", createdAtMillis)
+            .put("ai_written", aiWritten)
 
     internal companion object {
         fun fromJson(o: JSONObject) =
@@ -25,6 +31,7 @@ data class Note(
                 title = if (o.isNull("title")) null else o.optString("title"),
                 body = o.getString("body"),
                 createdAtMillis = o.optLong("created_at_epoch_ms"),
+                aiWritten = o.optBoolean("ai_written", false),
             )
     }
 }

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kokannadian.companion.core.tools.ApprovalErrors
 import com.kokannadian.companion.core.tools.ApprovalRequest
+import com.kokannadian.companion.core.tools.CallOrigin
 import com.kokannadian.companion.core.tools.ToolNames
 import com.kokannadian.companion.core.tools.ToolRegistry
 import com.kokannadian.companion.core.tools.ToolResult
@@ -37,6 +38,8 @@ data class ReminderRow(
     val repeatLabel: String = "",
     /** `repeat.freq` ("daily", "weekdays", "weekly", "monthly") or "none": the edit dialog's starting choice. */
     val freq: String = "none",
+    /** The model wrote it (`ai_written`): the row shows the "Written by …" label (EU-AI-OUTPUT-MARKING-SPEC E1). */
+    val aiWritten: Boolean = false,
 ) {
     val repeating: Boolean get() = freq != "none"
 }
@@ -46,6 +49,8 @@ data class NoteRow(
     val title: String,
     /** Body, one line, shortened; empty when the title already is the body's first line. */
     val preview: String,
+    /** The model wrote it (`ai_written`): the row shows the "Written by …" label. */
+    val aiWritten: Boolean = false,
 )
 
 /** The Allow / Not now card on this screen, mirroring the registry's state for [request]. */
@@ -173,7 +178,7 @@ class RemindersNotesViewModel(
                 expiredFromRegistry(req.id, force = true)
                 return@launch
             }
-            val r = withContext(io) { tools.dispatch(req.tool, req.argsJson, approval) }
+            val r = withContext(io) { tools.dispatch(req.tool, req.argsJson, CallOrigin.USER, approval) }
             if (errorOf(r) == ApprovalErrors.EXPIRED) {
                 expiredFromRegistry(req.id, force = true)
                 return@launch
@@ -217,7 +222,7 @@ class RemindersNotesViewModel(
             return
         }
         viewModelScope.launch {
-            val r = withContext(io) { tools.dispatch(tool, args.toString()) }
+            val r = withContext(io) { tools.dispatch(tool, args.toString(), CallOrigin.USER) }
             val req = r.approvalRequest
             if (req != null) {
                 _ui.update { it.copy(card = ListApprovalCard(req), message = null) }
@@ -245,8 +250,8 @@ class RemindersNotesViewModel(
     }
 
     private suspend fun reload() {
-        val rem = withContext(io) { tools.dispatch(ToolNames.LIST_REMINDERS, "{}") }
-        val notes = withContext(io) { tools.dispatch(ToolNames.LIST_NOTES, """{"limit":$NOTES_PAGE}""") }
+        val rem = withContext(io) { tools.dispatch(ToolNames.LIST_REMINDERS, "{}", CallOrigin.USER) }
+        val notes = withContext(io) { tools.dispatch(ToolNames.LIST_NOTES, """{"limit":$NOTES_PAGE}""", CallOrigin.USER) }
         val exact = runCatching { exactAlarms() }.getOrDefault(false)
         val failed = listOf(rem, notes).firstOrNull { !it.ok }
         _ui.update {
@@ -283,6 +288,7 @@ class RemindersNotesViewModel(
                     missed = o.optBoolean("missed", false),
                     repeatLabel = repeatPhrase(label),
                     freq = freq,
+                    aiWritten = o.optBoolean("ai_written", false),
                 )
             }.sortedBy { it.atMillis }
     }
@@ -297,7 +303,7 @@ class RemindersNotesViewModel(
                 val title = if (n.isNull("title")) null else n.optString("title").takeIf { it.isNotBlank() }
                 val firstLine = body.lineSequence().firstOrNull().orEmpty()
                 val rest = if (title == null) body.lines().drop(1).joinToString(" ") else body
-                NoteRow(n.optString("id"), title ?: firstLine, oneLine(rest))
+                NoteRow(n.optString("id"), title ?: firstLine, oneLine(rest), aiWritten = n.optBoolean("ai_written", false))
             }
         return rows to (o.optInt("total", rows.size) - rows.size).coerceAtLeast(0)
     }

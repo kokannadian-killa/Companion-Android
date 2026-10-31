@@ -7,6 +7,7 @@ import com.kokannadian.companion.actions.reminders.ReminderEngine
 import com.kokannadian.companion.actions.reminders.ReminderScheduler
 import com.kokannadian.companion.actions.reminders.RescheduleBroadcast
 import com.kokannadian.companion.actions.tools.SetReminderTool
+import com.kokannadian.companion.core.tools.CallOrigin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -62,7 +63,9 @@ class ExactAlarmAccessTest {
                     override fun cancel(id: String) {}
                 }
             val engine = ReminderEngine(g.store, throwing, g.notifier, g.clock)
-            val r = SetReminderTool(engine, g.permissions, g.prompt, Dispatchers.Unconfined).invoke("""{"text":"x","in_minutes":2}""")
+            val r =
+                SetReminderTool(engine, g.permissions, g.prompt, Dispatchers.Unconfined)
+                    .invoke("""{"text":"x","in_minutes":2}""", CallOrigin.MODEL)
             assertFalse(r.ok)
             assertEquals("internal", r.data!!.json().getString("error"))
         }
@@ -71,11 +74,11 @@ class ExactAlarmAccessTest {
         runBlocking {
             val perms = FakePermissions(sdkInt = 34, exact = false)
             val w = Wired(perms, FakePromptMemory())
-            val first = w.tool.invoke("""{"text":"x","in_minutes":2}""")
+            val first = w.tool.invoke("""{"text":"x","in_minutes":2}""", CallOrigin.MODEL)
             assertFalse(first.ok)
             assertEquals(AndroidPermissionNames.SCHEDULE_EXACT_ALARM, first.needsPermission)
             assertTrue(first.message.length < 140)
-            val second = w.tool.invoke("""{"text":"x","in_minutes":2}""")
+            val second = w.tool.invoke("""{"text":"x","in_minutes":2}""", CallOrigin.MODEL)
             assertTrue(second.ok)
             assertNull(second.needsPermission)
             assertFalse(second.data!!.json().getBoolean("exact"))
@@ -112,11 +115,12 @@ class ExactAlarmAccessTest {
         runBlocking {
             val perms = FakePermissions(sdkInt = 34, exact = false)
             val w = Wired(perms, FakePromptMemory())
-            assertEquals(AndroidPermissionNames.SCHEDULE_EXACT_ALARM, w.tool.invoke("""{"text":"x","in_minutes":2}""").needsPermission)
+            val needs = w.tool.invoke("""{"text":"x","in_minutes":2}""", CallOrigin.MODEL).needsPermission
+            assertEquals(AndroidPermissionNames.SCHEDULE_EXACT_ALARM, needs)
             perms.exact = true
-            assertTrue(w.tool.invoke("""{"text":"x","in_minutes":2}""").ok)
+            assertTrue(w.tool.invoke("""{"text":"x","in_minutes":2}""", CallOrigin.MODEL).ok)
             perms.exact = false // Settings › Special app access › Alarms & reminders: off
-            val r = w.tool.invoke("""{"text":"x","in_minutes":2}""")
+            val r = w.tool.invoke("""{"text":"x","in_minutes":2}""", CallOrigin.MODEL)
             assertEquals(AndroidPermissionNames.SCHEDULE_EXACT_ALARM, r.needsPermission)
         }
 

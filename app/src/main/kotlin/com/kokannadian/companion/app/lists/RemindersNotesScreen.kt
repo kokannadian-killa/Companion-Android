@@ -29,13 +29,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import com.kokannadian.companion.R
+import com.kokannadian.companion.actions.reminders.AiWrittenCopy
 
 /** UI-test tags. */
 object ListsTags {
@@ -44,6 +49,29 @@ object ListsTags {
     const val NOTES_EMPTY = "notes_empty"
     const val REPEAT_LABEL = "reminder_repeat_label"
     const val EDIT_DIALOG = "reminder_edit_dialog"
+    const val AI_WRITTEN = "ai_written_label"
+}
+
+/**
+ * "Written by <companion> (AI)" under a reminder or note the model wrote (EU-AI-OUTPUT-MARKING-SPEC E1); a screen
+ * reader hears "Written by <companion>, your AI companion" instead. Blank name: the [AiWrittenCopy] fallbacks.
+ */
+@Composable
+private fun AiWrittenLabel(companionName: String) {
+    val res = LocalContext.current.resources
+    val a11y = AiWrittenCopy.a11y(res, companionName)
+    val label = AiWrittenCopy.label(res, companionName)
+    Text(
+        label,
+        // TalkBack reads the content description when there is one; the text stays in semantics for tests.
+        modifier =
+            Modifier.testTag(ListsTags.AI_WRITTEN).clearAndSetSemantics {
+                contentDescription = a11y
+                text = AnnotatedString(label)
+            },
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 /**
@@ -65,6 +93,8 @@ fun RemindersNotesScreen(
     onNotNow: () -> Unit,
     onDismissCard: () -> Unit,
     onClose: () -> Unit,
+    /** The active companion's saved display name, for the "Written by …" label ("" = the generic fallback). */
+    companionName: String = "",
 ) {
     val busy = ui.card != null && ui.card.status != ListApprovalCard.Status.EXPIRED
     var editing by remember { mutableStateOf<ReminderRow?>(null) }
@@ -103,6 +133,7 @@ fun RemindersNotesScreen(
             items(ui.reminders, key = { "r:" + it.id }) { r ->
                 ReminderItem(
                     r,
+                    companionName,
                     ui.exactAlarms,
                     enabled = !busy,
                     onEdit = { editing = r },
@@ -116,7 +147,7 @@ fun RemindersNotesScreen(
                 item { EmptyLine("No notes yet. Ask me to save a note.", ListsTags.NOTES_EMPTY) }
             }
             items(ui.notes, key = { "n:" + it.id }) { n ->
-                NoteItem(n, enabled = !busy) { onDeleteNote(n.id) }
+                NoteItem(n, companionName, enabled = !busy) { onDeleteNote(n.id) }
             }
             if (ui.moreNotes > 0) item { EmptyLine("…and ${ui.moreNotes} older notes not shown.", null) }
         }
@@ -157,6 +188,7 @@ private fun ApprovalCardView(
 @Composable
 private fun ReminderItem(
     r: ReminderRow,
+    companionName: String,
     exact: Boolean,
     enabled: Boolean,
     onEdit: () -> Unit,
@@ -165,6 +197,7 @@ private fun ReminderItem(
 ) {
     Column(Modifier.fillMaxWidth()) {
         Text(r.text, style = MaterialTheme.typography.bodyLarge)
+        if (r.aiWritten) AiWrittenLabel(companionName)
         Text(r.whenLabel, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (r.repeating && r.repeatLabel.isNotEmpty()) {
             Text(
@@ -247,12 +280,14 @@ private fun EditReminderDialog(
 @Composable
 private fun NoteItem(
     n: NoteRow,
+    companionName: String,
     enabled: Boolean,
     onDelete: () -> Unit,
 ) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(n.title, style = MaterialTheme.typography.bodyLarge)
+            if (n.aiWritten) AiWrittenLabel(companionName)
             if (n.preview.isNotEmpty()) {
                 Text(n.preview, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

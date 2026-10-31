@@ -1,7 +1,10 @@
 package com.kokannadian.companion.app.chat
 
+import android.app.ActivityManager
 import android.content.Context
+import android.os.StatFs
 import android.os.SystemClock
+import android.os.storage.StorageManager
 import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -10,6 +13,7 @@ import com.kokannadian.companion.BuildConfig
 import com.kokannadian.companion.R
 import com.kokannadian.companion.actions.ActionTools
 import com.kokannadian.companion.actions.ResumeOffer
+import com.kokannadian.companion.actions.reminders.CompanionNameMirror
 import com.kokannadian.companion.app.licensing.Licensing
 import com.kokannadian.companion.app.licensing.SendGate
 import com.kokannadian.companion.app.onboarding.OnboardingPrefs
@@ -29,8 +33,10 @@ import com.kokannadian.companion.chat.compliance.ChatBackendKind
 import com.kokannadian.companion.chat.compliance.ComplianceCopy
 import com.kokannadian.companion.chat.llm.ApprovedModelDownload
 import com.kokannadian.companion.chat.llm.ChatReadiness
+import com.kokannadian.companion.chat.llm.DeviceMemory
 import com.kokannadian.companion.chat.llm.LlamaCppEngine
 import com.kokannadian.companion.chat.llm.LlmEngine
+import com.kokannadian.companion.chat.llm.LlmTimingLog
 import com.kokannadian.companion.chat.llm.LocalLlmBackend
 import com.kokannadian.companion.chat.llm.ModelDownloader
 import com.kokannadian.companion.chat.llm.ModelSetup
@@ -143,6 +149,9 @@ class ChatSession private constructor(
      */
     private val backend = SwitchableLlmBackend(EchoLlmBackend(), fallbackAllowed = !nativeCompiledIn)
 
+    /** Per-reply timings for TEST_APK 10g ([LlmTimingLog]: numbers only, app-private). */
+    private val timings = LlmTimingLog(File(app.filesDir, LlmTimingLog.FILE_NAME))
+
     /** The llama.cpp bridge. Its library is loaded only off the main thread ([model]'s start / download). */
     private val llama = LlamaCppEngine()
 
@@ -174,13 +183,20 @@ class ChatSession private constructor(
                 downloader = ModelDownloader(userAgent = ModelDownloader.userAgent(BuildConfig.VERSION_NAME)),
                 onReady = { e, spec ->
                     localEngine = e
-                    backend.useLocal(spec.id, LocalLlmBackend(e, spec.template))
+                    // Timing only (TEST_APK 10g): numbers in an app-private file, no logcat (R14), never sent anywhere.
+                    backend.useLocal(spec.id, LocalLlmBackend(e, spec.template, log = timings::append))
                 },
                 onUnavailable = {
                     backend.useFallback()
                     localEngine = null
                 },
                 initialState = ModelState.Checking,
+                // StorageCheck: what's left to download + about 200 MB must be free in the model folder.
+                freeBytes = { dir -> allocatableBytes(app, dir) },
+                // RamPolicy: can't-run before any download prompt, and the context length at load.
+                memory = { deviceMemory(app) },
+                // LoadMarker: an update gets a fresh crash count (the new version may not crash while loading).
+                appVersionCode = BuildConfig.VERSION_CODE.toLong(),
             )
         }
 
@@ -194,11 +210,39 @@ class ChatSession private constructor(
     /** "Not now" on the model prompt: hidden until the app process restarts (it is asked again next time). */
     val modelPromptDismissed = MutableStateFlow(false)
 
+    /**
+     * A push-to-talk transcript held because the model isn't ready (PushToTalkSession): the chat screen moves it into
+     * the input box, like its own spoken messages, so nothing said is lost. Never sent on its own.
+     */
+    val heldSpoken = MutableStateFlow<String?>(null)
+
     /** The user tapped Download on the size / Wi-Fi prompt. Runs in the session scope so it survives the screen. */
     fun downloadModel(approved: ApprovedModelDownload) = scope.launch(Dispatchers.IO) { model.download(approved) }
 
+    /** Cancel on the download card: stops the download and deletes its partial file ([ModelSetup.cancelDownload]). */
+    fun cancelModelDownload() = model.cancelDownload()
+
     /** "Try again" after a load failure (the file is already here). */
-    fun retryModelLoad() = scope.launch(Dispatchers.IO) { model.start() }
+    fun retryModelLoad() = scope.launch(Dispatchers.IO) { model.retryLoad() }
+
+    /**
+     * Bytes the app can get in [dir], counting cache the system would clear for us (StorageManager), so "Free up about X GB"
+     * doesn't ask for more than needed. Falls back to plain free space if the volume can't be asked.
+     */
+    private fun allocatableBytes(
+        context: Context,
+        dir: File,
+    ): Long =
+        runCatching {
+            val storage = context.getSystemService(StorageManager::class.java)
+            storage.getAllocatableBytes(storage.getUuidForPath(dir))
+        }.getOrElse { StatFs(dir.path).availableBytes }
+
+    private fun deviceMemory(app: Context): DeviceMemory? {
+        val am = app.getSystemService(ActivityManager::class.java) ?: return null
+        val info = ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
+        return DeviceMemory(info.totalMem, info.availMem, am.isLowRamDevice, info.lowMemory)
+    }
 
     /** Mirrors the opt-in flirting toggle for [ChatController]'s scripted lines (off until settings load). */
     @Volatile private var flirtingOn = false
@@ -244,6 +288,10 @@ class ChatSession private constructor(
         settings.companionName.stateIn(scope, SharingStarted.Eagerly, PersonaPrompt.DEFAULT_COMPANION_NAME)
 
     init {
+        // The reminder notification's subText names the active companion (EU-AI-OUTPUT-MARKING-SPEC E1). It reads the
+        // name from CompanionNameMirror itself (reminders fire in fresh processes), so keep that copy in step with the
+        // saved selection. This is the settings flow, not the stateIn above, so the placeholder default is never written.
+        scope.launch { settings.companionName.collect { CompanionNameMirror.write(app, it) } }
         scope.launch(Dispatchers.IO) { model.start() } // loads an already-downloaded model; never downloads by itself
         scope.launch {
             settings.migrateLegacyName()
@@ -301,6 +349,9 @@ class ChatSession private constructor(
         }
     }
 
+    /** The one Send held while a reply is in progress ([submit] with holdWhileBusy); see [HeldSend]. */
+    private val heldSend = HeldSend(controller.state.map { it.busy })
+
     /**
      * A message the user typed or spoke. [ChatSubmitPolicy] decides: [SendGate.Decision.SEND] counts it once and sends
      * it; [SendGate.Decision.PAYWALL] sends and counts nothing; [SendGate.Decision.MODEL_NOT_READY] (native build, model
@@ -310,11 +361,19 @@ class ChatSession private constructor(
      */
     fun submit(
         text: String,
+        holdWhileBusy: Boolean = false,
         onDecision: (SendGate.Decision) -> Unit,
     ) {
+        val ticket = heldSend.ticket()
         scope.launch {
             val crisis = controller.isCrisis(text)
-            val decision = ChatSubmitPolicy.decide(crisis, readinessNow()) { licensing.sendGate.admit(it) }
+            // Send stays enabled during a reply so a crisis message can interrupt it (ChatController.send cancels the
+            // generation and the word reveal). Any other typed message stays in the input box and sends by itself once
+            // the reply is done (QA item 2, [HeldSend]), unless a newer Send replaced it ([onDecision] not called then).
+            if (holdWhileBusy && !crisis && controller.state.value.busy && !heldSend.awaitReplyDone(ticket)) return@launch
+            // K19: reminders, alarms, timers, notes and calendar typed in chat work without the model.
+            val toolIntent = controller.handlesWithoutModel(text)
+            val decision = ChatSubmitPolicy.decide(crisis, readinessNow(), toolIntent) { licensing.sendGate.admit(it) }
             onDecision(decision)
             if (decision == SendGate.Decision.SEND) {
                 lastInputAt = SystemClock.elapsedRealtime()
@@ -353,7 +412,13 @@ class ChatSession private constructor(
     /** Allow ([accept]=true) or Not now on the approval card. */
     fun confirm(accept: Boolean) = input { controller.respondToConfirmation(accept) }
 
-    fun permissionResult(granted: Boolean) = input { controller.onPermissionResult(granted) }
+    fun permissionResult(
+        granted: Boolean,
+        backFromSettings: Boolean = false,
+    ) = input { controller.onPermissionResult(granted, backFromSettings) }
+
+    /** No Settings screen opened for the permission card: Maya says so; nothing retries. */
+    fun settingsUnavailable() = input { controller.onSettingsUnavailable() }
 
     /** Allow on a permission card when a real requester is attached: it asks Android, then re-dispatches. */
     fun allowPermission() = input { controller.allowPermission() }

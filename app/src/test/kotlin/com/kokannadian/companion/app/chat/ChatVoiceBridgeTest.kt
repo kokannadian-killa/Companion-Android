@@ -2,8 +2,10 @@ package com.kokannadian.companion.app.chat
 
 import com.kokannadian.companion.chat.ChatUiState
 import com.kokannadian.companion.chat.PendingAction
+import com.kokannadian.companion.chat.SystemCard
 import com.kokannadian.companion.chat.UiMessage
 import com.kokannadian.companion.core.avatar.AvatarState
+import com.kokannadian.companion.core.tools.CallOrigin
 import com.kokannadian.companion.core.voice.SpeechRecognizer
 import com.kokannadian.companion.core.voice.SpeechSynthesizer
 import com.kokannadian.companion.voice.MicState
@@ -99,7 +101,7 @@ class ChatVoiceBridgeTest {
     @Test fun speaksANewCardPromptOnceWhenThereIsNoBubble() =
         runTest(UnconfinedTestDispatcher()) {
             bridge()
-            val card = PendingAction.Confirm("set_alarm", "{}", "Want me to set an alarm for 6:00 AM? Tap Allow.")
+            val card = PendingAction.Confirm("set_alarm", "{}", "Want me to set an alarm for 6:00 AM? Tap Allow.", CallOrigin.MODEL)
             chat.update { it.copy(busy = true, pending = card) }
             assertTrue(speaker.spoken.isEmpty()) // not while the turn is still running
             chat.update { it.copy(busy = false) }
@@ -110,7 +112,8 @@ class ChatVoiceBridgeTest {
     @Test fun spokenYesWhileTheCardIsShownGoesToChat() =
         runTest(UnconfinedTestDispatcher()) {
             val (voice, _) = bridge()
-            chat.update { it.copy(pending = PendingAction.Confirm("set_alarm", "{}", "Want me to set an alarm? Tap Allow.")) }
+            val card = PendingAction.Confirm("set_alarm", "{}", "Want me to set an alarm? Tap Allow.", CallOrigin.MODEL)
+            chat.update { it.copy(pending = card) }
             speaker.finish()
             voice.toggleMic()
             mic.next.complete("yes")
@@ -120,7 +123,7 @@ class ChatVoiceBridgeTest {
     @Test fun aReplyBubbleIsSpokenInsteadOfTheCardPrompt() =
         runTest(UnconfinedTestDispatcher()) {
             bridge()
-            val card = PendingAction.Confirm("set_alarm", "{}", "Want me to set an alarm? Tap Allow.")
+            val card = PendingAction.Confirm("set_alarm", "{}", "Want me to set an alarm? Tap Allow.", CallOrigin.MODEL)
             chat.update { s -> s.copy(pending = card, messages = s.messages + UiMessage(2, false, "Something different")) }
             assertEquals(listOf("Something different"), speaker.spoken)
         }
@@ -170,6 +173,51 @@ class ChatVoiceBridgeTest {
             b.dismissNotice()
             assertNull(b.notice.value)
             assertTrue(sent.isEmpty())
+        }
+
+    @Test fun streamingTokensAreNeverSpokenAndTheFinishedReplyOnceCleaned() =
+        runTest(UnconfinedTestDispatcher()) {
+            bridge()
+            listOf("*smiles*", "*smiles* Oh", "*smiles* Oh, **hi**", "*smiles* Oh, **hi** there 😊")
+                .forEach { reply(2, it, streaming = true) }
+            assertTrue(speaker.spoken.isEmpty())
+            reply(2, "*smiles* Oh, **hi** there 😊")
+            reply(2, "*smiles* Oh, **hi** there 😊") // same finished bubble again: not repeated
+            assertEquals(listOf("Oh, hi there"), speaker.spoken)
+        }
+
+    @Test fun aNewTypedMessageStopsTheReplyBeingRead() =
+        runTest(UnconfinedTestDispatcher()) {
+            bridge()
+            reply(2, "First sentence. Second sentence. Third sentence.")
+            val stopsBefore = speaker.stops
+            chat.update { it.copy(messages = it.messages + UiMessage(3, true, "wait, actually")) }
+            assertTrue(speaker.stops > stopsBefore)
+        }
+
+    @Test fun aNewReplyReplacesTheOneBeingReadAndIsSpokenInFull() =
+        runTest(UnconfinedTestDispatcher()) {
+            bridge()
+            reply(2, "Old reply.")
+            reply(3, "New reply.")
+            assertEquals(listOf("Old reply.", "New reply."), speaker.spoken)
+            assertEquals(0, speaker.stops) // cancelling the old reply's job never stops the new one
+        }
+
+    @Test fun systemCardsNotesAndHiddenRepliesAreNeverSpoken() =
+        runTest(UnconfinedTestDispatcher()) {
+            bridge()
+            chat.update {
+                it.copy(
+                    messages =
+                        it.messages +
+                            UiMessage(2, false, "If you are in danger, call 911.", system = SystemCard.CRISIS) +
+                            UiMessage(3, false, "You're chatting with an AI.", system = SystemCard.AI_NOTICE) +
+                            UiMessage(4, false, "You're now chatting with Juno", note = true) +
+                            UiMessage(5, false, "Hidden reply", hidden = true),
+                )
+            }
+            assertTrue(speaker.spoken.isEmpty())
         }
 
     @Test fun avatarMapping() {

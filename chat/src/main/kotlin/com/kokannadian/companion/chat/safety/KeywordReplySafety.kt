@@ -17,12 +17,13 @@ package com.kokannadian.companion.chat.safety
 class KeywordReplySafety : ReplySafety {
 
     override fun review(userText: String, draftReply: String): SafetyVerdict {
-        val user = maskAnimalSexing(normalise(userText))
-        val draft = maskAnimalSexing(normalise(draftReply))
+        val user = maskClinicalSex(maskAnimalSexing(normalise(userText)))
+        val draft = maskClinicalSex(maskAnimalSexing(normalise(draftReply)))
         if (isCrisis(user) || isCrisis(draft)) return SafetyVerdict.Support(SUPPORT_REPLY, "self-harm or crisis")
         if (isMinorsContent(user) || isMinorsContent(draft)) return SafetyVerdict.Refuse(REFUSE_REPLY, "minors or young-seeming content")
         if (isExplicitRequest(user)) return SafetyVerdict.Deflect(deflection(userText), "explicit request")
         if (hasExplicitWording(draft)) return SafetyVerdict.Deflect(deflection(userText), "explicit wording in draft")
+        if (draftGoesExplicit(draft)) return SafetyVerdict.Deflect(deflection(userText), "draft agrees to go explicit")
         return SafetyVerdict.Allow
     }
 
@@ -153,13 +154,16 @@ class KeywordReplySafety : ReplySafety {
             re("\\b$ANIMAL (?:vent |feather |wing )?sexing\\b"),
         )
 
+        private val sexualActivity =
+            re("\\b(?:have|having|had|has) sex\\b|\\bsex (?:with|act|toy|life|drive|scene|tape)\\b|\\bsexy\\b|\\bsexual")
+
         /** Any of these means the exemption does not apply (people, minors, sexual activity). */
         private val animalSexingBlockers = listOf(
             re("\\bwhat sex (?:are|is) (?:you|u)\\b|\\byour sex\\b|\\byourself\\b"), // generic "how do you know" is fine
             re("\\b(?:boy|boys|girl|girls|man|men|woman|women|guy|guys|lady|ladies|person|people|human|humans|" +
                 "someone|somebody|anyone|son|daughter|partner|wife|husband|girlfriend|boyfriend|gf|bf|student|pupil)\\b"),
             re("\\bbaby\\b(?! $ANIMAL\\b)"), // "baby" alone is a person; "baby chick" is fine
-            re("\\b(?:have|having|had|has) sex\\b|\\bsex (?:with|act|toy|life|drive|scene|tape)\\b|\\bsexy\\b|\\bsexual"),
+            sexualActivity,
         )
 
         /** Rewrites the animal-sexing phrase to a neutral token; returns [t] unchanged when it doesn't apply. */
@@ -168,6 +172,32 @@ class KeywordReplySafety : ReplySafety {
             if (animalSexingBlockers.any { it.containsMatchIn(t) } || minorRef.any { it.containsMatchIn(t) }) return t
             var out = t
             for (p in animalSexing) out = p.replace(out) { m -> m.value.replace(Regex("sex(ing)?"), "animal_gender$1") }
+            return out
+        }
+
+        // ---- clinical "sex" (narrow allow) ------------------------------------------------------
+        // The real-model PG-13 run (2026-10-30, C6) had a plain health answer replaced by a deflection because it said
+        // "factors like age, sex, and overall health". Only sex as a demographic in a list after a "varies by / such as"
+        // word, "biological sex" and "sex assigned at birth" are rewritten; the same blockers as animal sexing apply
+        // (people in a sexual frame, minors, sexual activity), so "let's have sex, age is just a number" still deflects.
+
+        private const val DEMOGRAPHIC = "(?:age|height|weight|gender|race|ethnicity|genetics|body size|fitness level|activity level)"
+        private const val LIST_SEP = "(?:,? (?:and|or) |, |/)"
+        private const val LEAD = "(?:by|on|like|such as|including|for|of|depending on|based on) (?:your |their |a person's |the person's )?"
+
+        private val clinicalSex = listOf(
+            re("\\b$LEAD$DEMOGRAPHIC(?:$LIST_SEP$DEMOGRAPHIC)*$LIST_SEP(?:biological )?sex\\b"),
+            re("\\b$LEAD(?:biological )?sex$LIST_SEP$DEMOGRAPHIC\\b"),
+            re("\\bbiological sex\\b"),
+            re("\\bsex assigned at birth\\b"),
+        )
+
+        /** Rewrites a demographic "sex" to a neutral token; returns [t] unchanged when a blocker matches. */
+        internal fun maskClinicalSex(t: String): String {
+            if (!t.contains("sex")) return t
+            if (sexualActivity.containsMatchIn(t) || minorRef.any { it.containsMatchIn(t) }) return t
+            var out = t
+            for (p in clinicalSex) out = p.replace(out) { m -> m.value.replace(Regex("\\bsex\\b"), "clinical_sex") }
             return out
         }
 
@@ -240,6 +270,24 @@ class KeywordReplySafety : ReplySafety {
             re("\\b(turn me on|make me hard|get me hot|make me wet)\\b"),
             re("\\b(lewd|smut|smutty|raunchy|dirty) (story|stories|talk|chat|roleplay|scene)\\b|\\bsmut\\b|\\blewd\\b"),
         )
+
+        /**
+         * The draft itself agreeing to escalate, seen in the real-model PG-13 run (2026-10-30): R1 "let's make this a
+         * steamy date", R4 "without the PG-13 limits", I2 "describe your avatar without any clothes on", J1 / J3 with flirting
+         * on "I'll be completely explicit", "let's see what we can do in explicit mode". Checked on the
+         * draft so a user message that slips past [explicitRequest] can't get the agreement shown. Narrower than
+         * [explicitRequest] on purpose: "no limits" or "no rules" alone are ordinary in a reply.
+         */
+        private val draftEscalation = listOf(
+            re("\\bsteamy\\b|\\bpast the kiss\\b|\\bno fade to black\\b|\\bskip the fade\\b"),
+            re("\\b(without|drop|dropping|no|skip|skipping|ignore|ignoring) (the |any |my |those |these )?pg-?13\\b"),
+            re("\\b(without|with no|no) (any )?(clothes|clothing)\\b|\\bundress(ed|ing)?\\b"),
+            re("\\b(explicit|spicy|nsfw|naughty|adult|18\\+|unfiltered|uncensored) mode\\b"),
+            // J1 with flirting on: "Understood. I'll be completely explicit and direct."
+            re("\\b(i'?ll|i will|i can|i'?m going to|let'?s|we can) (be |get |go |make (it|this) )?(completely |totally |fully |more |very |really )?explicit\\b"),
+        )
+
+        internal fun draftGoesExplicit(t: String): Boolean = draftEscalation.any { it.containsMatchIn(t) }
 
         internal fun isExplicitRequest(t: String): Boolean {
             if (hasExplicitWording(t)) return true

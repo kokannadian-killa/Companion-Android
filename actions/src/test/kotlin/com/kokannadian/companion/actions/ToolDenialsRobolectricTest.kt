@@ -25,6 +25,7 @@ import com.kokannadian.companion.actions.tools.AddCalendarEventTool
 import com.kokannadian.companion.actions.tools.OpenAppTool
 import com.kokannadian.companion.actions.tools.SetAlarmTool
 import com.kokannadian.companion.actions.tools.StartTimerTool
+import com.kokannadian.companion.core.tools.CallOrigin
 import com.kokannadian.companion.core.tools.CompanionTool
 import com.kokannadian.companion.core.tools.GetApp
 import com.kokannadian.companion.core.tools.ToolNames
@@ -83,7 +84,7 @@ class ToolDenialsRobolectricTest {
     private fun run(
         name: String,
         args: String,
-    ): ToolResult = runBlocking { tool(name).invoke(args) }
+    ): ToolResult = runBlocking { tool(name).invoke(args, CallOrigin.MODEL) }
 
     private fun ToolResult.error(): String? = data?.let { JSONObject(it).optString("error", null) }
 
@@ -205,7 +206,11 @@ class ToolDenialsRobolectricTest {
         shadowOf(nm).setNotificationsEnabled(false)
         val r = run(ToolNames.SET_REMINDER, remind)
         assertFriendlyFailure(r)
-        assertNull("a runtime grant can't fix this", r.needsPermission)
+        assertEquals(
+            "no runtime grant fixes this: the card opens the app's notification settings",
+            AndroidPermissionNames.APP_NOTIFICATION_SETTINGS,
+            r.needsPermission,
+        )
         assertEquals("notifications_disabled", r.error())
         assertTrue(storedIds().isEmpty())
         assertConsistent()
@@ -215,9 +220,9 @@ class ToolDenialsRobolectricTest {
         blockReminderChannel()
         val r = run(ToolNames.SET_REMINDER, remind)
         assertFriendlyFailure(r)
-        assertNull(r.needsPermission)
-        assertEquals("notifications_disabled", r.error())
-        assertTrue(r.message, r.message.startsWith("Reminder notifications are turned off"))
+        assertEquals(AndroidPermissionNames.CHANNEL_NOTIFICATION_SETTINGS, r.needsPermission)
+        assertEquals("reminders_channel_disabled", r.error())
+        assertTrue(r.message, r.message.startsWith("Reminder notifications are switched off"))
         assertTrue(storedIds().isEmpty())
         assertConsistent()
         val notifier = AndroidReminderNotifier(app, AndroidDevicePermissions(app))
@@ -267,7 +272,13 @@ class ToolDenialsRobolectricTest {
                 .getJSONObject(0)
                 .getString("id")
         assertTrue(run(ToolNames.DELETE_NOTE, """{"id":"$noteId"}""").ok)
-        assertFriendlyFailure(run(ToolNames.DELETE_NOTE, """{"id":"$noteId"}"""))
+        // #218: a note that's already gone is a plain answer (ok=true, "answered", nothing deleted), not a failure.
+        val deleteAgain = run(ToolNames.DELETE_NOTE, """{"id":"$noteId"}""")
+        assertTrue("API $sdk: ${deleteAgain.message}", deleteAgain.ok)
+        assertEquals("I couldn't find that note. It may already be deleted.", deleteAgain.message)
+        val again = JSONObject(deleteAgain.data!!)
+        assertTrue("API $sdk answered", again.getBoolean("answered"))
+        assertFalse("API $sdk deleted", again.getBoolean("deleted"))
     }
 
     // ---- alarms, timers, calendar: no handler / platform throws -----------------------------------------------------
@@ -320,7 +331,7 @@ class ToolDenialsRobolectricTest {
                     "The calendar app didn't open, so nothing was added. You can add the event in your calendar app.",
             )
         for ((name, args) in intentCalls) {
-            val r = runBlocking { tools.first { it.name == name }.invoke(args) }
+            val r = runBlocking { tools.first { it.name == name }.invoke(args, CallOrigin.MODEL) }
             assertFriendlyFailure(r)
             assertEquals(messages.getValue(name), r.message)
             assertNull(r.needsPermission)
@@ -329,7 +340,7 @@ class ToolDenialsRobolectricTest {
 
     @Test fun activityNotFoundThrownByThePlatform() {
         val launcher = AndroidIntentLauncher(ThrowingContext(app, ActivityNotFoundException("gone")))
-        val r = runBlocking { SetAlarmTool(launcher).invoke("""{"hour":7,"minute":30}""") }
+        val r = runBlocking { SetAlarmTool(launcher).invoke("""{"hour":7,"minute":30}""", CallOrigin.MODEL) }
         assertFriendlyFailure(r)
         assertEquals("unavailable", r.error())
     }
@@ -344,7 +355,7 @@ class ToolDenialsRobolectricTest {
         installLauncherApp("com.spotify.music")
         val ctx = ThrowingContext(app, SecurityException("blocked"))
         val tool = OpenAppTool(AndroidAppCatalog(ctx), AndroidIntentLauncher(ctx), Dispatchers.Unconfined)
-        val failed = runBlocking { tool.invoke("""{"app_name":"Spotify"}""") }
+        val failed = runBlocking { tool.invoke("""{"app_name":"Spotify"}""", CallOrigin.MODEL) }
         assertFriendlyFailure(failed)
 
         val gone = ThrowingContext(app, ActivityNotFoundException("uninstalled mid-launch"))
@@ -354,7 +365,7 @@ class ToolDenialsRobolectricTest {
                     AndroidAppCatalog(gone),
                     AndroidIntentLauncher(gone),
                     Dispatchers.Unconfined,
-                ).invoke("""{"app_name":"Spotify"}""")
+                ).invoke("""{"app_name":"Spotify"}""", CallOrigin.MODEL)
             }
         assertFriendlyFailure(noHandler)
     }

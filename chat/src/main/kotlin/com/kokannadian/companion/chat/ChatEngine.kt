@@ -3,6 +3,7 @@ package com.kokannadian.companion.chat
 import com.kokannadian.companion.core.llm.ChatMessage
 import com.kokannadian.companion.core.llm.LlmBackend
 import com.kokannadian.companion.core.llm.LlmReply
+import com.kokannadian.companion.core.tools.CallOrigin
 import com.kokannadian.companion.core.tools.ToolRegistry
 
 /** Persona + conversation loop. Calls the LLM, runs any tool calls through the registry, returns the reply. */
@@ -35,7 +36,7 @@ class SimpleChatEngine(
         val reply = backend.complete(messages, toolsJsonSchema = null)
         val toolNotes =
             reply.toolCalls.map { call ->
-                val result = tools.dispatch(call.name, call.argsJson)
+                val result = tools.dispatch(call.name, call.argsJson, CallOrigin.MODEL)
                 messages += ChatMessage(ChatMessage.Role.TOOL, result.message, toolName = call.name)
                 result.message
             }

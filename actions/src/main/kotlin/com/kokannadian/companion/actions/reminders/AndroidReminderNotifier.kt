@@ -16,6 +16,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import com.kokannadian.companion.actions.R
 import com.kokannadian.companion.actions.platform.DevicePermissions
+import com.kokannadian.companion.core.permissions.CompanionPermission
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -114,6 +115,7 @@ class AndroidReminderNotifier(
                 .setPublicVersion(publicVersion)
                 .setWhen(reminder.triggerAtMillis)
                 .setShowWhen(true)
+                .apply { aiWrittenSubText(context, reminder)?.let { setSubText(it) } }
                 .setAutoCancel(true)
                 .apply { contentIntent?.let { setContentIntent(it) } }
                 // The user's own taps on our own notification: no approval card (docs/actions-spec.md, "Snooze and Done").
@@ -139,6 +141,7 @@ class AndroidReminderNotifier(
                     .setData("$scheme://${reminder.id}".toUri())
                     .putExtra(AlarmReminderScheduler.EXTRA_ID, reminder.id)
                     .putExtra(EXTRA_TEXT, reminder.text)
+                    .putExtra(EXTRA_AI_WRITTEN, reminder.aiWritten)
             return PendingIntent.getBroadcast(
                 context,
                 ("$scheme:${reminder.id}").hashCode(),
@@ -150,10 +153,26 @@ class AndroidReminderNotifier(
         internal const val ACTION_SNOOZE = "com.kokannadian.companion.actions.REMINDER_SNOOZE"
         internal const val ACTION_DONE = "com.kokannadian.companion.actions.REMINDER_DONE"
         internal const val EXTRA_TEXT = "reminder_text"
+        internal const val EXTRA_AI_WRITTEN = "reminder_ai_written"
+
+        /**
+         * The active companion's display name, for the "%1${'$'}s · AI companion" subText. The notifier reads it itself
+         * from [CompanionNameMirror] (the saved selection), because a reminder usually fires in a fresh process with
+         * no ChatSession. Nothing saved = "" = the "AI companion" fallback; never the roster's default companion.
+         */
+        @Volatile
+        var companionName: (Context) -> String = { CompanionNameMirror.read(it) }
+
+        /** The subText for a model-written reminder (EU-AI-OUTPUT-MARKING-SPEC E1), or null for the user's own. */
+        fun aiWrittenSubText(
+            context: Context,
+            reminder: Reminder,
+        ): String? = if (reminder.aiWritten) AiWrittenCopy.subText(context.resources, companionName(context)) else null
+
         private const val SNOOZE_SCHEME = "companion-reminder-snooze"
         private const val DONE_SCHEME = "companion-reminder-done"
 
-        const val CHANNEL_ID = "reminders"
+        const val CHANNEL_ID = CompanionPermission.REMINDERS_CHANNEL_ID
         const val NOTIFICATION_TAG = "companion_reminder"
     }
 }

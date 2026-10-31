@@ -2,7 +2,13 @@
 
 **DRAFT for Ko — not submitted.** Nothing here has been entered in Play Console. **[NOT LEGAL ADVICE]** throughout.
 
-Written 2026-10-30 (America/Edmonton) against `main` @ `c8d50f5`. Every Help page was read live on 2026-10-30 with `curl` (copies are in `/tmp/app-content/`).
+Written 2026-10-30 (America/Edmonton) against `main` @ `c8d50f5`. **Re-checked at `cc5c809`** (2026-10-30, about 11:10 MDT, after #144, #150, #157 and #164): §1.1 and §1.2 line numbers, §11, §12 and §14.4. No answer changes; the one new permission, `ACCESS_NETWORK_STATE`, is normal and needs no form (§14.4). PC/13161072, PC/9214102, PC/13392821 and PC/9859655 were re-read with `curl` then, and the quotes below are still on them. Every Help page was read live on 2026-10-30 with `curl` (copies are in `/tmp/app-content/`).
+
+**Re-checked at `c04b0d8`** (2026-10-30, about 15:30 MDT, after #143 device guards; #194 and #196 still **open** on GitHub): see §17. **No answer changes.** Line numbers in §1.2 ("Unrestricted internet", "Which build to rate") and §14.4 refreshed for `c04b0d8`. #194 (TTS audio never stored) and #196 (AI-written label) were then described only as pending, never as live.
+
+**Update at `2506457`** (2026-10-30, about 16:20 MDT): #194 **merged** as `2506457`, so its marker is flipped in §17 (tests and VOICE.md only; **no answer changes**). #196 was then still pending.
+
+**Update at `0c6e261`** (2026-10-30, about 18:00 MDT): #196 **merged** as `0c6e261`, so its markers are flipped in §17. Only model tool-call items are labelled. **No answer changes.**
 
 **Conventions**
 - **[UNVERIFIED]**: anything we can't see without a Console login, including the IARC questions themselves, or anything Google doesn't state publicly.
@@ -50,13 +56,13 @@ Source for all three: [Content rating requirements, PC/9859655](https://support.
 ### 1.1 The Light flirting setting (checked in code)
 
 - **It exists, and it's off by default.**
-  - The default comes from `app/src/main/kotlin/com/kokannadian/companion/app/settings/CompanionSettings.kt:68` (`it[FLIRTING] ?: false`).
-  - The toggle is in Settings › Companion (`CompanionSection.kt:87-97`).
-  - Its label is `strings.xml:100-101`: "Light flirting" / *"Off by default. When on, light flirting only if you start it, always PG-13."*
+  - The default comes from `app/src/main/kotlin/com/kokannadian/companion/app/settings/CompanionSettings.kt:75` (`it[FLIRTING] ?: false`).
+  - The toggle is in Settings › Companion (`CompanionSection.kt:104-118`).
+  - Its label is `strings.xml:108-109`: "Light flirting" / *"Off by default. When on, light flirting only if you start it, always PG-13."*
 - **What turning it on changes:**
   - The model prompt switches to `PersonaPrompt.FLIRTING_ON` (`chat/.../PersonaPrompt.kt:77-78`): *"Light, playful flirting is okay only if the user starts it. Never explicit, always PG-13"*. When it's off, the prompt uses `FLIRTING_OFF` (line 74).
-  - Today, with the echo backend, it already switches the scripted tool lines to their flirty pool (`chat/.../persona/PersonaLines.kt:88`; `app/.../chat/ChatSession.kt:105-115`).
-- **What it can never turn on:** explicit content. The safety filter still applies, and flirting is off for the rest of the session after a crisis (`ChatController.kt:123-125`).
+  - It also switches the scripted tool lines to their flirty pool (`chat/.../persona/PersonaLines.kt:61`; `app/.../chat/ChatSession.kt:209-219`, `:261-262`).
+- **What it can never turn on:** explicit content. The safety filter still applies, and flirting is off for the rest of the session after a crisis (`ChatController.kt:133`, `:789`, `:812`).
 - **The rule this implies.** It's a user toggle, so flirting content is reachable by anyone who installs the app. IARC asks about the content in the product (IARC terms: responses must *"take into account all content in your product"*, [IARC Terms](https://web.iarcservices.com/Terms)). So **answer with flirting ON**, as [STORE.md §6.7](STORE.md) and LISTING §2 already say.
 - **Not a contradiction.** CONTENT_POLICY.md describes a *"slightly flirty friend"* (line 3), while the code is stricter: flirting is opt-in and off by default. CONTENT_POLICY stays unchanged.
 
@@ -73,10 +79,10 @@ Source for all three: [Content rating requirements, PC/9859655](https://support.
 | User-generated content shared with others | **No** | Same | Reports leave the phone only by the user's own email ([REPORTING.md](REPORTING.md)); nothing is published |
 | Location sharing | **No** | Same | No location permission in any manifest (§14.4) |
 | Digital purchases | **Yes** (one-time unlock) | Same | `PlayStoreBillingClient.kt:72,109` uses `ProductType.INAPP` only. **[KO DECISION]** C10/C11 decide the price and product, not whether a purchase exists |
-| Unrestricted internet | **No** | Same | No browser or search. `INTERNET` (`chat/src/main/AndroidManifest.xml:5`) is used for optional downloads only: Piper voices (`voice/.../piper/VoiceDataDownloader.kt`) and the model once 7c lands (`ModelDownloader` has no caller today) |
+| Unrestricted internet | **No** | Same | No browser or search. `INTERNET` (`chat/src/main/AndroidManifest.xml:9`) is used for optional downloads only: Piper voices (`voice/.../piper/VoiceDataDownloader.kt`) and the chat model (release builds, only after the user taps Download: `app/.../chat/ChatViewModel.kt:176-181` → `chat/.../llm/ModelSetup.kt:166-174` (prompt, then the download behind the approval; lines at `c04b0d8`); re-checked at `cc5c809`, DATA_SAFETY.md §5) |
 | Generative AI (if asked) | **Yes**: conversational AI text, on-device, filtered, reportable | Same | No IARC AI question confirmed **[UNVERIFIED]**; the Play AI policy is §14.1 |
 
-**Which build to rate.** Today's chat is `EchoLlmBackend` (`ChatSession.kt:113`), so generated content doesn't exist yet. Rate the real-model build, because that's what the closed test needs ([PLAY_SUBMISSION](PLAY_SUBMISSION.md) step 7c). If an echo build is ever uploaded first, **retake** the questionnaire when the model lands (PC/9859655, above).
+**Which build to rate.** ~~Today's chat is `EchoLlmBackend` (`ChatSession.kt:113`), so generated content doesn't exist yet.~~ **Updated at `a760f76`:** every release build has the on-device model (`chat/build.gradle.kts:10-14`, `:30-38`), and its replies come from `LocalLlmBackend` (`ChatSession.kt:186` at `c04b0d8`); `EchoLlmBackend` is only the debug placeholder (`ChatSession.kt:149`, `fallbackAllowed = !nativeCompiledIn`; LISTING.md §1.0). Rate the real-model build, because that's what the closed test needs ([PLAY_SUBMISSION](PLAY_SUBMISSION.md) step 7c). If an echo build is ever uploaded first, **retake** the questionnaire when the model lands (PC/9859655, above).
 
 ### 1.3 Likely rating by region **[UNVERIFIED: IARC calculates it; these are our reading of the published descriptions]**
 
@@ -207,7 +213,7 @@ Use [DATA_SAFETY.md](DATA_SAFETY.md) as the source of truth, including §8 on de
   - a use case: *"if you do not see your use case listed, you can enter your use case manually"*.
 
   It also says *"In limited scenarios … you may declare the foreground service TYPE_SPECIAL_USE type. All foreground service types are subject to review."* Source for both: [PC/13392821](https://support.google.com/googleplay/android-developer/answer/13392821?hl=en).
-- **Manifest** (`app/src/main/AndroidManifest.xml:64-70`): `.app.overlay.OverlayService`, `foregroundServiceType="specialUse"`, `PROPERTY_SPECIAL_USE_FGS_SUBTYPE` = **`floating_companion_overlay`**. It's the only FGS, and there's no microphone type ([PLAY_SUBMISSION §1.2](PLAY_SUBMISSION.md)).
+- **Manifest** (`app/src/main/AndroidManifest.xml:67-74`): `.app.overlay.OverlayService`, `foregroundServiceType="specialUse"`, `PROPERTY_SPECIAL_USE_FGS_SUBTYPE` = **`floating_companion_overlay`**. It's the only FGS, and there's no microphone type ([PLAY_SUBMISSION §1.2](PLAY_SUBMISSION.md)).
 - **Declaration text.** The source of truth is [PLAY_SUBMISSION §1.3](PLAY_SUBMISSION.md#13-console-declaration-text-console). Form labels are **[UNVERIFIED]**.
   - **Type:** Special use.
   - **Use case (manual):** "Floating companion overlay (user-enabled)".
@@ -227,6 +233,8 @@ Use [DATA_SAFETY.md](DATA_SAFETY.md) as the source of truth, including §8 on de
   - it's only for reminders the user asks for (`SetReminderTool`);
   - access is requested on the system "Alarms & reminders" page (`ActivityPermissionRequester`), and the user can skip it;
   - if declined, reminders fall back to inexact alarms and the user is told they "may be up to about an hour late" (`PermissionCopy.EXACT_SKIP_NOTE`).
+  - since #150 and #164, if notifications or the Reminders channel are switched off, nothing is saved and the card opens Android's notification settings (`SetReminderTool.kt:194-211`); no new permission.
+- **Re-read 2026-10-30, about 11:10 MDT:** PC/13161072's *"Complete Play Console declaration to indicate app functionality"* sits under `USE_EXACT_ALARM`, which isn't declared.
 
 ## 13. Overlay: `SYSTEM_ALERT_WINDOW`
 
@@ -265,14 +273,15 @@ Use [DATA_SAFETY.md](DATA_SAFETY.md) as the source of truth, including §8 on de
 | `POST_NOTIFICATIONS` | `actions/…/AndroidManifest.xml:5` | None; it's a runtime dialog |
 | `SCHEDULE_EXACT_ALARM` | `actions/…:8` | §12 |
 | `RECEIVE_BOOT_COMPLETED`, `com.android.alarm.permission.SET_ALARM` | `actions/…:10,12` | None (normal permissions) |
-| `INTERNET` | `chat/…:5` | None (normal); Data safety covers downloads |
+| `INTERNET` | `chat/…:9` | None (normal); Data safety covers downloads |
+| `ACCESS_NETWORK_STATE` | `app/…:13` (since #126; listed here at `cc5c809`) | None (normal). Only the metered check before the model download (`ChatViewModel.kt:197-199` at `c04b0d8`); sends nothing (DATA_SAFETY §5a) |
 | `RECORD_AUDIO` | `voice/…:5` | No form found **[UNVERIFIED]**. It's a runtime permission used only on in-app screens; Data safety covers audio (DATA_SAFETY §3, §5d) |
 | `SYSTEM_ALERT_WINDOW` | `app/…:8` | §13 |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` | `app/…:9-10` | §11 |
-| `com.android.vending.BILLING`, `ACCESS_NETWORK_STATE` | Merged from Play Billing (`-PplayBilling=true` only; PLAY_SUBMISSION §0) | None |
+| `com.android.vending.BILLING` | Merged from Play Billing (`-PplayBilling=true` only; PLAY_SUBMISSION §0) | None |
 | Package visibility | `actions/…:16` `<queries>` launcher intent only; *"Never QUERY_ALL_PACKAGES"* (line 14) | None; `QUERY_ALL_PACKAGES` would need a declaration |
 
-No location, contacts, SMS, call log, accessibility, `QUERY_ALL_PACKAGES`, `AD_ID` or `USE_FULL_SCREEN_INTENT` permission is declared.
+No location, contacts, calendar, SMS, call log, accessibility, `QUERY_ALL_PACKAGES`, `AD_ID`, `USE_EXACT_ALARM` or `USE_FULL_SCREEN_INTENT` permission is declared (source manifests and the merged `playRelease` manifest for `cc5c809`, PLAY_SUBMISSION §0). `add_calendar_event` opens the calendar app instead (DATA_SAFETY §3a). Play asks for *"dangerous permissions (for example, READ_CALENDAR)"* to be requested *"with a runtime request and a clear explanation"* (PC/13161072); that doesn't apply while none is declared.
 
 ## 15. Contradictions found (flagged; other docs not edited beyond links)
 
@@ -281,7 +290,7 @@ No location, contacts, SMS, call log, accessibility, `QUERY_ALL_PACKAGES`, `AD_I
 1. **Sign-in details.** PLAY_SUBMISSION §3.2 recommends "no special access", but the helper text puts one-time products under **Yes** (§4). Recommend Yes (C14).
 2. **Families.** PLAY_SUBMISSION §4 says Families "doesn't apply" with no under-13 group. Help says 13-15 and 16-17 "may be considered to include children in some locales" (§5.2). This matters only under C1 variant B.
 3. **C1 wording.** PLAY_SUBMISSION §4 and step 14 still say "13+ only" as Ko's decision, while KO-DECISIONS C1 is now an open A/B choice. The CONFLICT stands until Ko answers.
-4. **Internet.** LISTING §2 says "The only network use is the model download". Today the model download has no caller, and Piper voice downloads also use the network. The answer (No unrestricted internet) doesn't change.
+4. **Internet.** LISTING §2 says "The only network use is the model download". Since #126 the model download has a caller (the user's Download tap, release builds), and Piper voice downloads also use the network (re-checked at `a760f76`). The answer (No unrestricted internet) doesn't change.
 5. **Digital purchases.** LISTING §2 says "Depends on the price model", while PLAY_SUBMISSION §4 says Yes. The code is INAPP-only, so the answer is **Yes** (§1.2).
 6. **Flirting.** CONTENT_POLICY calls the companion "slightly flirty", while the code is opt-in and off by default. The code is stricter, so this isn't a conflict, and the rating uses the ON state (§1.1).
 
@@ -300,3 +309,53 @@ No location, contacts, SMS, call log, accessibility, `QUERY_ALL_PACKAGES`, `AD_I
 11. News, only if prompted (§6).
 12. FGS (§11, **C13**).
 13. Permissions Declaration Form, only if prompted (§12, §13).
+
+## 17. Re-check at `c04b0d8` (2026-10-30), updated at `2506457` and `0c6e261`: #143, #194 and #196 merged
+
+**State on GitHub (`gh pr view`, 2026-10-30, about 15:25 MDT):** #143 (device guards) **merged** as `f7933b7`. #194 (TTS audio never stored) **OPEN**. #196 (AI-written label on reminders and notes) **OPEN**. Only what is on `main` @ `c04b0d8` is described as built. Everything from #194 and #196 was then marked pending. **Update (`gh pr view`, 2026-10-30, about 16:20 MDT):** #194 **merged** as `2506457`; its rows below now describe the guard on `main`. #196 was then still **OPEN**. **Update (`gh pr view`, 2026-10-30, about 18:00 MDT):** #196 **merged** as `0c6e261`; its rows below now describe the label on `main`.
+
+**What #143 put on `main`** (all in `chat/src/main/kotlin/com/kokannadian/companion/chat/llm/DeviceGuards.kt` unless noted):
+- `StorageCheck` (`:12-36`): what's left to download plus `MARGIN_BYTES` (`:14`, 200 MB) must be free before a download attempt (`ModelSetup.kt:159`, checked in `download`, `ModelSetup.kt:174`). Free space comes from `StorageManager.getAllocatableBytes`, or `StatFs` as a fallback (`app/.../chat/ChatSession.kt:234-235`).
+- `RamPolicy` (`:79-107`): a low-RAM device, under 3 GiB total RAM (`:80`) or under 1 GiB free right now (`:81`) gets a can't-run message instead of the download prompt (`ModelSetup.kt:146`). The values come from `ActivityManager.getMemoryInfo` (`ChatSession.kt:237-240`).
+- `LoadMarker` (`:110-155`): a file `model-loading.marker` (`:152`) holding `"count@versionCode"` (`:141-149`), in the model folder `noBackupFilesDir/models` (`ChatSession.kt:178`, `ModelSetup.kt:109`). After 2 deaths while loading (`:153`) the model isn't loaded again until an app update.
+- New copy only for those states (`app/src/main/res/values/strings_model.xml`: `model_failed_storage`, `model_cant_run_ram`, `model_cant_run_memory_now`, `model_cant_run_crashed`).
+- **No manifest or Gradle change:** `git diff f7933b7^1 f7933b7 -- '*AndroidManifest.xml' '*.gradle.kts'` is empty.
+- **Nothing is sent:** the values are used in memory for the decision. The report code (`chat/.../report/`) doesn't reference `LoadMarker`, `DeviceMemory`, `totalMem` or `availMem` (`git grep` at `c04b0d8`).
+
+**What `main` does with TTS audio today (no #194 needed for this):** the system voice calls `TextToSpeech.speak` (`voice/.../android/AndroidTtsEngine.kt:24`). Piper streams `generateWithCallback` chunks (`voice/.../android/PiperTtsEngine.kt:120`) to an `AudioTrack` in `MODE_STREAM` (`:186`). `git grep` over every `src/main` at `c04b0d8` finds no `synthesizeToFile`, `MediaRecorder`, `GeneratedAudio` or `MODE_STATIC`. **#194 (merged as `2506457`): the guard is on `main`.** `voice/src/test/kotlin/com/kokannadian/companion/voice/TtsNeverStoredTest.kt` scans `app/src/main`, `voice/src/main` and `core/src/main` with comments stripped (`:34`) and fails on `synthesizeToFile`, `MediaRecorder`, `GeneratedAudio`, `MODE_STATIC` and the other audio sinks (`:44`, patterns at `:121-126`). It also fails on a file write in code that speaks (`:65`), or if either engine changes its play-only shape (`:72`), and it checks its patterns against planted examples (`:82`). `app/src/test/kotlin/com/kokannadian/companion/app/chat/TtsNeverStoredRuntimeTest.kt` (Robolectric) speaks a reply on the system voice and on the Piper path (which falls back to the system voice on the JVM) and asserts that `synthesizeToFile` is never called and no app file appears or changes (`:93`, `:105`, `:111`, `:131`). Described in `docs/VOICE.md:328-356`. It is tests and docs only (`git diff 2506457^1 2506457 --stat`), so **no answer changes**.
+
+**#196 (merged as `0c6e261`):** a stored `ai_written` flag on reminders and notes, and a visible label in the list and the reminder notification. **Only model tool-call items are labelled.** The `ai_written` flag and the visible label mark only reminders and notes created by a tool call the chat model emitted (AI-generated). Items the user types themselves, and items the fixed-phrase intent parser (`IntentParser`) builds from the user's words, count as the user's own words and get no label. Set: `chat/…/ChatController.kt:770` and `chat/…/ChatEngine.kt:39` pass `CallOrigin.MODEL`; the tools store `aiWritten = origin == CallOrigin.MODEL` (`actions/…/tools/SetReminderTool.kt:237`, `CreateNoteTool.kt:61`, `EditReminderTool.kt:202`). Not set: the intent parser's calls (`ChatController.kt:733`, parser at `:178`), the app's own re-offered card (`:893`) and the Reminders & Notes screen (`app/…/lists/RemindersNotesViewModel.kt:181`, `:225`) pass `CallOrigin.USER`. Shown: the list label (`app/…/lists/RemindersNotesScreen.kt:200`, `:290`) and the notification subText (`actions/…/reminders/AndroidReminderNotifier.kt:118`, `:170`). The flag sits in the same app-private JSON files as the reminder and note text, which are already "not collected" (DATA_SAFETY §3, Other user-generated content). The companion-name copy for a fresh process (`CompanionNameMirror`, prefs `ai_written_label`, `actions/…/reminders/CompanionNameMirror.kt:13`, `MODE_PRIVATE` at `:19`, `:28`) stays on the device: `allowBackup="false"` (`app/src/main/AndroidManifest.xml:16`), and every `sharedpref` domain is excluded from backup and device transfer (`app/src/main/res/xml/backup_rules.xml:10`, `:15`; `data_extraction_rules.xml:13`, `:18`, `:24`, `:29`).
+
+**Rules relied on (re-read 2026-10-30, about 15:24 MDT):**
+- Content rating ([PC/9859655](https://support.google.com/googleplay/android-developer/answer/9859655?hl=en)): retake for *"All app updates where there has been a change to your content or features that would affect the responses to the questionnaire"*.
+- Data safety ([DS help, answer/10787469](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en)): *"'Collect' means transmitting data from your app off a user's device."* and *"User data accessed by your app that is only processed locally on the user's device and not sent off device does not need to be disclosed."* Data type definitions from the same page: **Crash logs**, *"Crash log data from your app. For example, the number of times your app has crashed, stack traces, or other information directly related to a crash."*; **Diagnostics**, *"Information about the performance of your app. For example battery life, loading time, latency, framerate, or any technical diagnostics."*; **Other audio files**, *"Any other user-created or user-provided audio files."*
+
+### 17.1 Content rating (IARC) and the other App content answers
+
+| Answer | Changes? | Why (citations at `c04b0d8`) |
+|---|---|---|
+| IARC: Violence, Sexuality, Language, Controlled substances, Gambling (§1.2) | **No** | #143 adds only storage, memory and loading-failure messages (`strings_model.xml`, above). No new character, chat or flirting content. PC/9859655's retake trigger isn't met |
+| IARC: Users interact, User-generated content shared, Location sharing (§1.2) | **No** | No user-to-user feature, upload or location code added; no manifest change in #143 |
+| IARC: Digital purchases (§1.2) | **No** | Billing untouched by #143 |
+| IARC: Unrestricted internet (§1.2) | **No** | Still only the user-approved downloads. #143 adds checks *before* the download (`ModelSetup.kt:159`, `:174`), not a new network call. Line numbers refreshed |
+| IARC: Generative AI, if asked (§1.2) | **No** | Still on-device conversational text. On a phone that fails `RamPolicy` or `LoadMarker` there is no chat at all, which removes features rather than adding content. #196 (`0c6e261`) labels output the model already writes (only model tool-call items are labelled); it adds no new kind of content. Re-read at `0c6e261` |
+| Which build to rate (§1) | **No** | Still the real-model release build (`ChatSession.kt:186`, `:149`) |
+| Target audience (§5) | **No, and still OPEN** | **C1** is not touched here. Ko chose a 13+ target audience; whether 13–17-year-olds can use the app is still open |
+| Ads, Advertising ID, Sign-in, News, Government, Financial, Health (§2–§9) | **No** | Nothing in #143 touches ads, IDs, billing access, news, finance or health; no manifest change |
+| FGS, exact alarms, overlay (§11–§13) | **No** | No manifest change; the overlay's push-to-talk only hides a line on the new can't-run steps (`PushToTalkActivity.kt`, `GettingReadyCopy.held`) |
+| AI content policy (§14.1) | **No** | In-app reporting and filters unchanged. #196 (`0c6e261`) adds an extra in-app disclosure: only model tool-call items are labelled. It changes no answer |
+| Permissions table (§14.4) | **No** | No permission added (diff above) |
+
+### 17.2 Data safety ([DATA_SAFETY.md](DATA_SAFETY.md), the source of truth)
+
+| Answer | Changes? | Why (citations at `c04b0d8`) |
+|---|---|---|
+| *"Does your app collect or share any of the required user data types?"* | **No** (still **Yes**, for emailed reports only; C9) | Nothing new leaves the device (above) |
+| App info and performance › **Crash logs** | **No** (still **No**) | `LoadMarker` counts app deaths while loading, which is close to DS help's *"number of times your app has crashed"*. It stays in an app-private, no-backup file (`ChatSession.kt:178`, `DeviceGuards.kt:141-152`) and is never sent, so under "only processed locally" it isn't collected. DATA_SAFETY §5g |
+| App info and performance › **Diagnostics** | **No** (still **Yes**, only via emailed reports) | Total and free RAM and free storage are read on the device (`ChatSession.kt:234-240`) and used in memory only. Reports don't include them (above) |
+| **Device or other IDs** | **No** (still **No**) | The guards read no identifier; `isLowRamDevice` is a device class, not an ID |
+| **Audio** (voice recordings, other audio files) | **No** (still **No**) | TTS output is played, not stored or sent (`AndroidTtsEngine.kt:24`, `PiperTtsEngine.kt:120`, `:186`). It isn't user-created or user-provided audio either. Guarded on `main` since #194 (`2506457`): `TtsNeverStoredTest.kt:44`, `TtsNeverStoredRuntimeTest.kt:93`, `:111` |
+| App activity › **Other user-generated content** | **No** (still **No**) | #196 (`0c6e261`): the `ai_written` flag (only model tool-call items are labelled) stays in the app-private reminder and note files, which are never transmitted; the name copy stays in app-private prefs excluded from backup |
+| Encryption in transit, deletion, account | **No** | No new collected data, no account (DATA_SAFETY §2, §8) |
+
+**Would change these answers:** sending any guard value (RAM, free storage, the loading-crash count) off the device, including in an emailed report. Added to DATA_SAFETY §6.

@@ -5,7 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** The typing bubble shown while the model generates and the filters check the whole reply (feature/chat-native). */
+/** The typing bubble shown while the model generates and the filters check the whole reply (#126). */
 class TypingBubbleTest {
     @Test fun `TalkBack hears who is typing`() {
         assertEquals("Juno is typing", TypingDots.label("Juno"))

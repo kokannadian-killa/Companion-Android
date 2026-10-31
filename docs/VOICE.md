@@ -113,6 +113,36 @@ VoiceSettingsSection(settings)
 The holder calls `voice.bindSettings(repo.settings)`, so changes apply to the live speaker at once. Without the
 settings screen, call `voice.bindSettings(context.voiceSettingsRepository().settings)` yourself.
 
+## Voice hints (companion voice style, `VoiceHintStyle`)
+
+Each companion's `CompanionProfile.voiceHint` (agreed with Persona & Chat, `core.companion.VoiceHints`) shapes how
+replies sound. Chat (`ChatViewModel`) and the push-to-talk screen call
+`voice.bindVoiceHint(ChatSession.active.map { it.profile.voiceHint })`, so switching companions changes the voice at
+once. `VoiceHints.resolve` maps the string; null, blank or unknown = the default voice (no change).
+
+| Hint | Who | Pitch × | Rate × | Voice choice (best-effort) |
+|---|---|---|---|---|
+| `female_bright` | Maya (default) | 1.12 | 1.0 | a female-marked system voice |
+| `female_warm` | Juno | 0.95 | 1.0 | a female-marked system voice |
+| `male_bright` | Kai | 1.0 | 1.0 | a male-marked system voice |
+| `male_deep` | Rowan | 0.8 | 0.9 | a male-marked system voice |
+| null / unknown | | 1.0 | 1.0 | engine default |
+
+- **Rate and pitch multiply the user's sliders** (then clamp to 0.5–2.0). Voice settings still show and save the
+  user's own values; only what the speaker gets changes (`VoiceController.effectiveSettings()`).
+- **A voice the user picked always wins.** Only with "System default" does the hint pick a voice.
+- **Voice choice is best-effort.** Android's `Voice` API has no gender field, so `VoiceHintStyle.pickVoice` looks for
+  name markers on common engines (Google's en-US codes `sfg/tpc/tpf/iob/iog` = female, `iol/iom/tpd` = male;
+  Samsung-style `f00`/`m00`; `female`/`#male`), only among installed offline voices in the device language. No
+  match = the engine default with the hint's pitch/rate. Nothing is downloaded and no voice is cloned.
+- **Piper:** rate applies (sherpa-onnx `speed`, via `RoutingTtsEngine`); pitch does not, since Piper voices have no
+  pitch control and shifting it would need resampling on every utterance. Each Piper voice has one speaker, so the
+  hint never changes which Piper voice is used.
+- **Settings preview** sounds like the active companion: the Voice settings controller binds the selected companion's
+  hint (`VoiceSettingsStateHolder(voiceHints = CompanionSettings.active.map { it.profile.voiceHint })`), the same
+  way chat replies do, so switching companions changes the preview. The sliders still show the user's own values; a
+  voice the user picked overrides the hint, and a null or unknown hint uses the default.
+
 ## Floating overlay API (`OverlayVoice`)
 
 The floating Maya overlay belongs to Android Actions, and `:voice` does not build its service.
@@ -141,9 +171,44 @@ Call it from the main thread. Speaking replies still goes through `VoiceControll
   stay gated by the approval card). The live partial transcript shows above the input while listening.
 - **Mic unavailable:** the tap shows Maya's line from `micNotices` ("… Typing works just as well!") with an OK button.
 - **Spoken replies:** each new, finished assistant bubble goes to `VoiceController.sayReply`, which respects
-  "Speak replies". Bubbles already on screen when the chat opens are not read. Opening the mic stops speech.
+  "Speak replies". Bubbles already on screen when the chat opens are not read. Opening the mic, sending a new
+  message (typed or spoken) or switching companions (`VoiceController.bindCompanion`) stops speech and drops the rest
+  of the reply. See "What is read aloud" below.
 - **Avatar:** LISTENING while the mic is open, TALKING while a reply is spoken, otherwise the chat's own pose.
 - Settings already embeds `VoiceSettingsSection` (Persona & Chat's `SettingsScreen.VoiceSection`); unchanged here.
+
+## What is read aloud (`SpeechText`, chunking, stopping)
+
+On-device models (chat-native, #126) reply with markdown, roleplay actions and emoji. The bubble shows the reply as
+written; `VoiceController.sayReply` reads `SpeechText.clean(reply)`, a pure function in `:voice`
+(`SpeechTextTest`). Chat has no sanitizer of its own, so this is the only one. It applies to the chat screen and the
+push-to-talk screen, and to both the system voice and Piper.
+
+| Reply contains | Read as |
+|---|---|
+| `**bold**`, `*italic*`, `_italic_`, `~~strike~~`, `` `code` ``, code fences | The words, without the markers or fence lines |
+| `## Heading`, `- item`, `1. item`, `> quote`, `---` | The words; headings and list items get a "." pause; rules are dropped |
+| `[text](url)`, `![alt](url)` / bare or `<…>` URL | The text / "link" |
+| Table | "cell, cell." per row; divider rows are dropped |
+| `*smiles*`, `*leans in*` standing apart (line start or end, between sentences) | **Skipped** (see below) |
+| `I *really* mean it` (between words) | Emphasis: "really" is read |
+| Emoji and pictographs, ZWJ sequences, skin tones, flags, keycaps, variation selectors | Skipped; no gap before punctuation |
+| French, accents, `'` `’`, `… : ; « » — ?` | Unchanged |
+
+**Roleplay actions are skipped, not read.** A stage direction read aloud ("smiles. Hey you!") sounds like
+narration, and the action is already visible in the bubble. Emphasis between two words is
+kept, because dropping it would drop meaning. An action in the middle of a sentence ("okay *leans in* so…") can't
+be told apart from emphasis, so it is read.
+
+**Long replies** are split at sentence ends (`. ! ? …` or a line break, then a space, then a hard cut) by
+`chunkForTts` and spoken in order as separate utterances. Each chunk has its own Started/Done, so TALKING and
+lip-sync follow every chunk, and `isSpeaking` stays on between chunks (no avatar flicker). The system voice uses
+`TextToSpeech.getMaxSpeechInputLength()`. While Piper speaks, chunks are at most `RoutingTtsEngine.PIPER_MAX_CHUNK`
+(400 chars), because Piper synthesizes a whole chunk before it plays. `stop()` drops every queued chunk.
+
+**Streaming:** only finished bubbles (`streaming = false`) are read, once each by id. The partial tokens streaming in
+are never spoken. System cards (AI notice, crisis card), centred notes and hidden replies are never spoken (#66,
+STORE.md §6.3 R10).
 
 ## Overlay push-to-talk (`:app` `app.overlay.voice`)
 
@@ -175,7 +240,10 @@ Nothing in Voice sets `OverlayHooks.voice`, so `PushToTalkActivity` is the only 
 (a second long-press reuses it), its own task affinity so it doesn't bring the chat task forward):
 
 - **Hold to talk** (big round button): finger down = listen, finger up = send, drag off the button = cancel. With
-  TalkBack, a tap starts listening and a second tap sends. The live partial transcript shows while listening.
+  TalkBack, a tap starts listening and a second tap sends: the tap action reads "Hold to talk" when idle and "Stop and
+  send" while listening. The live partial transcript shows while listening. TalkBack announces "Thinking…", notices and
+  the held-while-loading line as they appear (polite live regions), but not the partial transcript (it would talk into
+  the open mic) or the reply (the voice already reads it).
 - It closes itself 3 s after a reply finishes, unless Open chat is offered or the user presses again.
 - **Cancel** cancels and closes the screen. Nothing unsent is sent, and a reply that arrives later isn't shown or spoken
   there (it's still in the chat).
@@ -219,6 +287,71 @@ sent. If a reply creates a card, the screen adds "Open chat to see the card." an
 
 **Speech out.** Replies are read with system TTS via `VoiceController.sayReply` (which respects "Speak replies").
 A new press stops her (barge-in).
+
+## Voice while the chat model gets ready (#126)
+
+While the on-device chat model is checking, downloading, loading or has failed (`ChatReadiness.NOT_READY`), voice
+does exactly what typed text does. **Choice: hold, not queue and not disable.** The text UI doesn't send during
+loading: the message stays in the box and the "getting ready" card shows. Voice keeps listening, for two reasons:
+crisis messages still go through (Send shows crisis lines), and tool commands still work (K19, below). So:
+
+- **Same policy.** Every transcript goes through `ChatSession.submit` (`ChatSubmitPolicy`), like typed text. An
+  ordinary turn gets `MODEL_NOT_READY`: not sent, not counted, nothing spoken.
+- **Chat mic.** The words go into the input box (`ChatViewModel.submitSpoken`) and the card shows. Nothing is
+  sent on its own once the model is ready; the user taps Send.
+- **Push-to-talk.** The words go into the chat's box too (`ChatSession.heldSpoken`), and the screen shows the card's
+  own lines (`GettingReadyCopy`, shared with `ModelSetupCard`): the title, the status, live download progress and
+  the "Retrying" line, the held line, and Open chat. A failed load shows the card's **Try again**
+  (`ChatSession.retryModelLoad`). A failed download or checksum points to Open chat, where the card asks about size
+  and Wi-Fi again, just like text. The status clears once the model is ready.
+- **Never spoken:** status or loading lines, `ChatReadiness.NOT_READY_REPLY` (the bubble from a send that raced an
+  unload), partial streams, or a "Thinking" bubble. The bridge and the push-to-talk screen only speak finished
+  companion bubbles.
+- **K19 (#139).** A spoken tool command ("set a timer for ten minutes") uses the same `submit` as typing. Once
+  #139's `ChatSubmitPolicy` lets tool intents through while the model isn't ready, the command routes right away and
+  the model never gets it. `VoiceWhileModelLoadingTest` models that policy.
+- **No new strings.** Every line comes from `strings_model.xml`, the card's own copy.
+
+| State | `GettingReady` | Shown (card and push-to-talk) | Retry | Spoken |
+|---|---|---|---|---|
+| Checking | `CHECKING` | `model_ready_checking` | none | nothing |
+| Needs download | `NEEDS_DOWNLOAD` | `model_ready_needs_download` | Open chat (card's prompt) | nothing |
+| Downloading | `DOWNLOADING` | `model_downloading` + progress bar, `model_retrying` | none | nothing |
+| Loading | `LOADING` | `model_loading` | none | nothing |
+| Failed download / checksum | `FAILED_DOWNLOAD` / `FAILED_CHECKSUM` | `model_failed_download` / `model_failed_checksum` | Open chat (card's prompt) | nothing |
+| Failed load | `FAILED_LOAD` | `model_failed_load` | `model_try_again` | nothing |
+| Unavailable | `UNAVAILABLE` | `model_ready_unavailable` | none | nothing |
+| Ready | null | no status | none | the reply, as usual |
+
+All rows also show `model_ready_title` and `model_ready_held`.
+
+## TTS audio is never stored (EU AI Act Art. 50, option D1)
+
+Spoken replies are played and then gone: no synthesized audio is written to the phone's storage, recorded or shared.
+This is option D1 in [EU-AI-OUTPUT-MARKING-SPEC.md §4](EU-AI-OUTPUT-MARKING-SPEC.md#4-options-per-surface), the
+basis for asking the lawyer whether live TTS fits the ephemeral exception (Q3 in
+[§8](EU-AI-OUTPUT-MARKING-SPEC.md#8-questions-for-the-lawyer)). It is not legal advice.
+
+- **System voice:** `AndroidTtsEngine` only calls `TextToSpeech.speak`, never `synthesizeToFile`.
+- **Piper:** `PiperTtsEngine` uses `generateWithCallback` and streams each chunk of samples straight to an `AudioTrack`
+  in `MODE_STREAM`. It never calls the whole-clip `generate()` or `GeneratedAudio.save()`, which writes a WAV.
+- **Files :voice does write** are voice *data*, never audio: the approved Piper download (`VoiceDataDownloader`) and
+  the install marker plus the CMUdict lexicon (`PiperVoiceManager`).
+
+**Guard.** `voice/src/test/.../TtsNeverStoredTest.kt` scans app/, voice/ and core/ main code (comments stripped) and
+fails on:
+- `synthesizeToFile`, `MediaRecorder`, `MediaMuxer`, `AudioRecord`, `GeneratedAudio` or `AudioTrack.MODE_STATIC`
+  anywhere;
+- a whole-clip `generate(` or an audio file name (`.wav`, `.pcm`, `.mp3`, ...) in :voice;
+- a file write in :voice outside its two voice-data files (a stale allowlist entry fails too);
+- a file write in any file that plays or drives speech (`AudioTrack`, `TextToSpeech`, `OfflineTts`, `TtsEngine`,
+  `VoiceController`, `SpeechSynthesizer`, `sayReply`), including `ChatVoiceBridge` and push-to-talk in :app.
+
+It also checks that its patterns catch planted examples. `app/src/test/.../chat/TtsNeverStoredRuntimeTest.kt`
+(Robolectric) speaks a reply on the real system engine, and on the real Piper engine, which fails to load on the JVM
+and falls back to the system voice. It checks that `synthesizeToFile` is never called and that no file appears or
+changes in the app's data, cache, files or external dirs. A future "save voice" feature would need option D4 (signed
+metadata plus a watermark) and a change to this guard.
 
 ## Piper voices (`:voice`, `piper/` + `android/PiperTtsEngine`)
 

@@ -46,12 +46,13 @@ enum class ToolOutcome {
 
         /**
          * Completion wording: "added", "booked", "sent", "scheduled", "saved", "created", "is on your calendar", and "set"
-         * unless it's the future or a refusal ("want me to set", "I'll set", "couldn't set"). Only a [DONE] outcome may be
-         * shown with one of these.
+         * unless it's the future or a refusal ("want me to set", "I'll set", "couldn't set"). A negated word ("I haven't
+         * saved it", "not added", "never booked") claims nothing. Only a [DONE] outcome may be shown with one of these.
          */
         val COMPLETION_CLAIM =
             Regex(
-                """\b(?:added|booked|sent|scheduled|saved|created)\b|(?<!\bto )(?<!n't )(?<!\bI'll )(?<!\bwill )\bset\b|""" +
+                """(?<!n't )(?<!\bnot )(?<!\bnever )\b(?:added|booked|sent|scheduled|saved|created)\b|""" +
+                    """(?<!\bto )(?<!n't )(?<!\bI'll )(?<!\bwill )\bset\b|""" +
                     """\b(?:is|it's) on your calendar\b""",
                 RegexOption.IGNORE_CASE,
             )

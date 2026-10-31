@@ -108,10 +108,12 @@ class AppComplianceTest {
             assertEquals(0, trial.messages)
             val session = src("chat/ChatSession.kt")
             // The crisis flag goes to the send gate through ChatSubmitPolicy, which never holds a crisis message, even
-            // while the on-device model isn't ready (ChatSubmitPolicyTest).
+            // while the on-device model isn't ready (ChatSubmitPolicyTest), and the busy hold never applies to it.
+            assertTrue(Regex("val crisis = controller.isCrisis\\(text\\)").containsMatchIn(session))
+            assertTrue(session.contains("if (holdWhileBusy && !crisis && controller.state.value.busy && !heldSend.awaitReplyDone(ticket))"))
             assertTrue(
                 Regex(
-                    "controller.isCrisis\\(text\\)\\s*val decision = ChatSubmitPolicy.decide\\(crisis, readinessNow\\(\\)\\) " +
+                    "val decision = ChatSubmitPolicy.decide\\(crisis, readinessNow\\(\\), toolIntent\\) " +
                         "\\{ licensing.sendGate.admit\\(it\\) \\}",
                 ).containsMatchIn(session),
             )

@@ -27,6 +27,62 @@ Installez-la à partir de Google Play sur un cellulaire Android 8.0 ou plus réc
 
 Elle nécessite un cellulaire 64 bits : l'application est conçue seulement pour les cellulaires 64 bits.
 
+### Pourquoi faut-il un téléchargement avant que votre compagnon puisse clavarder?
+
+Les réponses de votre compagnon viennent d'un modèle de clavardage d'IA qui fonctionne sur votre appareil : vos conversations ne sont donc pas envoyées à un serveur pour obtenir une réponse. Le modèle est un téléchargement unique d'environ 1,1 Go depuis Hugging Face. Il commence seulement quand vous touchez **Download** (télécharger) sur la carte dans la conversation, et le Wi-Fi est recommandé (sur les données mobiles, la carte vous avertit d'abord). D'ici là, votre compagnon ne peut pas répondre aux messages. Si le téléchargement s'arrête, il reprend là où il s'était arrêté. Ensuite, vous pouvez clavarder sans connexion Internet.
+
+Si votre copie affiche un avis « Test build » (version de test), elle n'a pas de modèle d'IA : ses réponses sont un simple texte de remplacement.
+
+## Le modèle de clavardage
+
+<!-- Maintainer note (English): translation of docs/SUPPORT-FAQ.md "The chat model" (branch feature/faq-chat-model).
+     Every claim has file:line sources in the English section's Sources comment, the same rule as the rest of this
+     file. Key ones: ModelCatalog.kt:29 (size); strings_model.xml:16-19 (Wi-Fi), :23-27, :35, :37; ModelSetup.kt:78-79,
+     :124-143; ModelDownloader.kt:33-43, :57-63; ChatReadiness.kt:21-22; ChatSubmitPolicy.kt:9-21; ChatSession.kt:253;
+     llama_bridge.cpp:155-164. The former [FUTURE – PENDING #NNN] lines are now on `main` (re-checked at 2506457): #143 merged
+     as f7933b7 (DeviceGuards.kt:14-19, :80-81, :153; ModelSetup.kt:240-245; strings_model.xml:34-40), #139 merged as
+     c4b829e (LocalLlmBackend.kt:104, :107, :116-121; ChatController.kt:645-647, :1092-1093; strings_model.xml:50). -->
+
+### Quelle est la taille du téléchargement, et combien d'espace faut-il?
+
+Le modèle de clavardage fait environ 1,1 Go. Il est enregistré dans l'espace de stockage propre à l'application sur votre cellulaire : il vous faut donc au moins cet espace libre. Si l'espace manque pendant le téléchargement, celui-ci s'arrête : libérez de l'espace, puis touchez **Try again** (réessayer).
+
+Avant chaque essai, l'application vérifie qu'il y a de la place pour ce qui reste à télécharger, plus environ 200 Mo, pour que votre cellulaire ne soit pas complètement plein. S'il n'y en a pas assez, la carte indique combien d'espace libérer (« Free up about … GB », libérez environ … Go), et rien n'est téléchargé tant que vous n'avez pas libéré de l'espace et touché **Try again**.
+
+### Faut-il le Wi-Fi?
+
+Le Wi-Fi est recommandé, pas obligatoire. Sur les données mobiles, la carte vous avertit d'abord que le téléchargement utilisera environ 1,1 Go de vos données. Vous pouvez quand même toucher **Download** (télécharger). Rien n'est téléchargé avant que vous le touchiez, et **Not now** (pas maintenant) remet le téléchargement à plus tard.
+
+### Est-ce que ça fonctionne sur un cellulaire qui a peu de mémoire?
+
+Si le modèle ne peut pas être chargé sur votre cellulaire, la carte l'indique et propose **Try again**. Si le cellulaire ne peut pas du tout faire fonctionner le modèle, la carte le dit aussi. Votre compagnon ne peut pas clavarder tant que le modèle n'est pas chargé.
+
+L'application vérifie d'abord la mémoire vive (RAM) du cellulaire. Sur les cellulaires qu'Android classe comme ayant peu de mémoire, ou qui ont moins d'environ 3 Go de mémoire, le modèle n'est pas proposé : la carte indique que le cellulaire n'a pas assez de mémoire. Si moins d'environ 1 Go est libre à ce moment-là, la carte vous demande de fermer quelques applications, puis de réessayer. Si le chargement du modèle ferme l'application deux fois, l'application ne le charge plus avant sa prochaine mise à jour.
+
+### Pourquoi les réponses sont-elles lentes au début?
+
+À chaque démarrage, l'application charge le modèle depuis le stockage de votre cellulaire vers la mémoire. D'ici là, la carte affiche « Loading the chat model… » (chargement du modèle de clavardage) et votre message attend dans la zone de texte. La première réponse prend aussi plus de temps, parce que le modèle lit d'abord les consignes de votre compagnon et la conversation jusque-là. Les réponses suivantes réutilisent ce travail : elles arrivent donc habituellement plus vite. Les réponses sont générées sur votre cellulaire : plus il est lent, plus elles sont lentes.
+
+Si aucune réponse n'a commencé après 60 secondes, ou si une réponse dure encore 45 secondes après son début, la réponse est arrêtée. Les phrases complètes déjà écrites sont gardées. Si rien d'utilisable n'est encore arrivé, votre compagnon indique que c'était trop long et vous demande de renvoyer le message.
+
+### Que peut faire votre compagnon pendant que le modèle se prépare?
+
+Tant que le modèle n'est pas téléchargé et chargé, votre compagnon ne peut pas répondre aux messages. Votre message reste dans la zone de texte (il n'est pas envoyé et ne compte pas dans l'essai) jusqu'à ce que votre compagnon soit prêt. Si vous avez besoin d'aide tout de suite, **Send** (envoyer) fonctionne quand même pour un message de crise : vous obtenez la carte de crise avec des lignes d'aide, qui n'a pas besoin du modèle.
+
+Les rappels, alarmes, minuteries et notes que vous tapez dans la conversation fonctionnent quand même, avec la carte d'approbation habituelle.
+
+### Comment retirer le modèle de clavardage?
+
+Il n'y a pas encore de bouton **Remove** (retirer) pour le modèle dans l'application. Pour le retirer, utilisez dans Android **Paramètres › Applications › {{app_name}} › Stockage › Effacer le stockage**.
+
+**Attention :** Effacer le stockage supprime toutes les données de l'application, pas seulement le modèle. Cela comprend vos **rappels et vos notes**, les paramètres, les signalements enregistrés, les voix téléchargées et votre réponse sur l'âge. Désinstaller l'application retire aussi le modèle, avec toutes les données de l'application. Pour clavarder de nouveau ensuite, il faudra retélécharger le modèle.
+
+### Que faire si le téléchargement échoue?
+
+- **La connexion coupe :** l'application réessaie automatiquement, jusqu'à 3 essais en tout, et reprend là où le téléchargement s'était arrêté (« Connection dropped, resuming (try 2 of 3) », connexion perdue, reprise). Si le téléchargement ne peut toujours pas se terminer, la carte vous demande de vérifier votre connexion et précise que ce qui est déjà téléchargé est gardé. Touchez **Try again** quand la connexion est revenue.
+- **Le fichier ne correspond pas :** le téléchargement est vérifié (SHA-256) avant d'être utilisé. S'il ne correspond pas, il est supprimé et n'est pas utilisé. Touchez **Try again** pour le télécharger de nouveau depuis le début.
+- **Pas assez d'espace :** libérez de l'espace, puis touchez **Try again**. L'application vérifie l'espace avant chaque essai et après un échec, indique combien d'espace libérer et ne réessaie pas automatiquement.
+
 ## Autorisations
 
 ### Quelles autorisations l'application demande-t-elle, et pourquoi?
@@ -40,7 +96,8 @@ Elle nécessite un cellulaire 64 bits : l'application est conçue seulement pour
 | Micro | Seulement pour vous entendre quand vous parlez au lieu d'écrire. | La première fois que vous touchez **Mic** dans la conversation (ou le bouton de parole après un appui long sur votre compagnon à l'écran d'accueil), ou **Allow microphone** (autoriser le micro) dans **Settings › Voice** (Paramètres › Voix). |
 | Lancement au démarrage | Après un redémarrage, l'application reprogramme les rappels enregistrés sur votre cellulaire, parce qu'Android les efface au redémarrage. | Rien à approuver. |
 | Régler des alarmes | Permet à l'application de demander à votre application d'horloge de régler une alarme ou une minuterie. | Rien à approuver; vous approuvez quand même chaque alarme ou minuterie dans l'application. |
-| Internet | Seulement pour télécharger des voix facultatives quand vous le demandez. L'application n'envoie jamais vos conversations par Internet. L'achat de la version complète passe par Google Play, et les liens que vous touchez s'ouvrent dans le Play Store ou votre navigateur. Si vous activez la reconnaissance vocale en ligne (désactivée par défaut), le service vocal de votre cellulaire peut envoyer ce que vous dites à son fournisseur. | Rien à approuver. |
+| État du réseau | Seulement pour vérifier si vous utilisez les données mobiles, afin de recommander le Wi-Fi avant le téléchargement du modèle de clavardage. Rien n'est envoyé. | Rien à approuver. |
+| Internet | Seulement pour télécharger le modèle de clavardage et des voix facultatives quand vous le demandez. L'application n'envoie jamais vos conversations par Internet. L'achat de la version complète passe par Google Play, et les liens que vous touchez s'ouvrent dans le Play Store ou votre navigateur. Si vous activez la reconnaissance vocale en ligne (désactivée par défaut), le service vocal de votre cellulaire peut envoyer ce que vous dites à son fournisseur. | Rien à approuver. |
 
 Vous pouvez modifier chacune de ces autorisations plus tard dans les **Paramètres › Applications › {{app_name}}** d'Android, ou dans l'application sous **Settings › Permissions** (Paramètres › Autorisations). Si vous refusez, vous pouvez toujours écrire et clavarder.
 
@@ -91,19 +148,19 @@ Sur Android 12 et plus, une application a besoin de votre accord pour régler de
 
 ### Comment parler au lieu d'écrire?
 
-Dans la conversation, touchez **Mic**, parlez, puis touchez **Done** (terminé) pour envoyer. La première fois, Android demande l'accès au micro. Depuis l'écran d'accueil, faites un appui long sur votre compagnon pour ouvrir l'écran de parole, puis maintenez le bouton enfoncé pendant que vous parlez. Le micro n'est actif que pendant que vous lui parlez.
+Dans la conversation, touchez **Mic**, parlez, puis touchez **Done** (terminé) pour envoyer. La première fois, Android demande l'accès au micro. Depuis l'écran d'accueil, faites un appui long sur votre compagnon pour ouvrir l'écran de parole, puis maintenez le bouton enfoncé pendant que vous parlez. Le micro n'est actif que pendant que vous parlez à votre compagnon.
 
-### Peut-elle lire ses réponses à voix haute?
+### Votre compagnon peut-il lire ses réponses à voix haute?
 
-Oui. **Speak replies** (lire les réponses) dans **Settings › Voice** est activé par défaut. Elle utilise la voix de synthèse vocale de votre cellulaire, sans rien télécharger. Si votre cellulaire n'a aucun moteur de synthèse vocale, elle répond seulement par écrit.
+Oui. **Speak replies** (lire les réponses) dans **Settings › Voice** est activé par défaut. L'application utilise la voix de synthèse vocale de votre cellulaire, sans rien télécharger. Si votre cellulaire n'a aucun moteur de synthèse vocale, votre compagnon répond seulement par écrit.
 
 ### Que sont les voix à télécharger?
 
 Dans **Settings › Voice**, vous pouvez télécharger des voix supplémentaires plus naturelles (voix Piper, par exemple « Kristin (US English) », « LJ (US English) » et « Cori (UK English) » : ces voix parlent anglais). Chacune fait environ 64 à 115 Mo, plus un petit dictionnaire de prononciation (environ 3,6 Mo) la première fois. Rien n'est téléchargé avant que vous touchiez **Download** (télécharger) et confirmiez. Chaque fichier est vérifié avant utilisation et supprimé s'il ne correspond pas. Vous pouvez retirer une voix en tout temps avec **Remove** (retirer).
 
-### Elle dit qu'elle ne m'entend pas. Pourquoi?
+### Votre compagnon dit qu'il ne vous entend pas. Pourquoi?
 
-La parole est transformée en texte sur votre cellulaire. Si votre cellulaire n'a pas de reconnaissance vocale sur l'appareil, elle vous le dira, et l'écriture fonctionne tout aussi bien. Vous pouvez activer **Allow online speech recognition** (autoriser la reconnaissance vocale en ligne) dans **Settings › Voice**. Cette option est désactivée par défaut; une fois activée, votre audio peut être envoyé au fournisseur de reconnaissance vocale de votre cellulaire (par exemple Google) pour être transformé en texte. Si votre cellulaire n'a aucune reconnaissance vocale, l'entrée vocale n'est pas disponible, mais l'écriture l'est.
+La parole est transformée en texte sur votre cellulaire. Si votre cellulaire n'a pas de reconnaissance vocale sur l'appareil, l'application vous le dira, et l'écriture fonctionne tout aussi bien. Vous pouvez activer **Allow online speech recognition** (autoriser la reconnaissance vocale en ligne) dans **Settings › Voice**. Cette option est désactivée par défaut; une fois activée, votre audio peut être envoyé au fournisseur de reconnaissance vocale de votre cellulaire (par exemple Google) pour être transformé en texte. Si votre cellulaire n'a aucune reconnaissance vocale, l'entrée vocale n'est pas disponible, mais l'écriture l'est.
 
 ## Déverrouillage, essai et restauration d'un achat
 
@@ -149,7 +206,8 @@ Sur votre cellulaire seulement. Vos messages ne sont envoyés ni à nous ni à a
   - **Rappels et notes :** **Settings › Reminders & Notes**, puis **Cancel** (annuler) un rappel ou **Delete** (supprimer) une note (vous confirmez chaque fois).
   - **Signalements enregistrés :** **Settings › Safety & reports** (Sécurité et signalements), puis **Delete** ou **Delete all reports** (tout supprimer). Les signalements enregistrés sont aussi supprimés automatiquement après 90 jours.
   - **Voix téléchargées :** **Settings › Voice › Remove**.
-- **Tout d'un coup :** dans Android, **Paramètres › Applications › {{app_name}} › Stockage › Effacer le stockage**. Cela supprime toutes les données de l'application, y compris les paramètres, rappels, notes, signalements, voix téléchargées et votre réponse sur l'âge.
+  - **Le modèle de clavardage :** il n'y a pas encore de bouton pour le retirer seul; utilisez **Effacer le stockage** ou désinstallez l'application (ci-dessous).
+- **Tout d'un coup :** dans Android, **Paramètres › Applications › {{app_name}} › Stockage › Effacer le stockage**. Cela supprime toutes les données de l'application, y compris les paramètres, rappels, notes, signalements, voix téléchargées, le modèle de clavardage et votre réponse sur l'âge.
 - **Désinstallez** l'application. Android supprime toutes ses données. L'application est exclue des sauvegardes infonuagiques et des transferts d'appareil à appareil : rien ne revient si vous la réinstallez.
 
 Les alarmes et minuteries que vous avez réglées, et les événements d'agenda déjà remplis que vous avez enregistrés, se trouvent dans vos applications d'horloge et d'agenda; supprimez-les là. Pour les signalements que vous nous avez envoyés par courriel, écrivez à {{contact_email}} pour les faire supprimer. Votre achat reste lié à votre compte Google.
@@ -163,9 +221,9 @@ Si vous écrivez au sujet du suicide, de l'automutilation ou d'un trouble alimen
 Ce que la carte affiche en français :
 
 - **États-Unis :** « 988 Suicide & Crisis Lifeline (États-Unis), gratuite et disponible 24 h sur 24, 7 jours sur 7 » : « Appeler le 988 », « Texter le 988 », « Texter HOME au 741741 (Crisis Text Line, en anglais) », « Clavarder sur 988lifeline.org ». « Si tu es en danger immédiat, appelle le 911. »
-- **Canada :** « 9-8-8 : Ligne d'aide en cas de crise de suicide, gratuite et disponible 24 h sur 24, 7 jours sur 7 » : « Appeler le 9-8-8 », « Texter le 9-8-8 », « Visiter 988.ca ». « Si tu es en danger immédiat, appelle le 911. »
+- **Canada :** « 9-8-8 : Ligne d'aide en cas de crise de suicide, gratuite et disponible 24 h sur 24, 7 jours sur 7 » : « Appeler le 9-8-8 », « Texter le 9-8-8 », « Visiter 988.ca ». « Si tu es en danger immédiat, appelle le 911. »
 - **Royaume-Uni et Irlande :** « Samaritans, appel gratuit depuis un fixe ou un mobile, 24 h sur 24, 7 jours sur 7 » : « Appeler les Samaritans au 116 123 », « Visiter samaritans.org ». « Si tu es en danger immédiat, appelle ton numéro d'urgence local. »
-- **Ailleurs :** « Find A Helpline : du soutien gratuit et confidentiel auprès d'une ligne d'écoute près de chez toi » : « Trouver une ligne d'écoute sur findahelpline.com ». « Si tu es en danger immédiat, appelle ton numéro d'urgence local. »
+- **Ailleurs :** « Find A Helpline : du soutien gratuit et confidentiel auprès d'une ligne d'écoute près de chez toi » : « Trouver une ligne d'écoute sur findahelpline.com ». « Si tu es en danger immédiat, appelle ton numéro d'urgence local. »
 
 Le protocole de sécurité publié ([Safety protocol](../SAFETY.md), section « Crisis resources ») existe seulement en anglais. [NO APP STRING]
 

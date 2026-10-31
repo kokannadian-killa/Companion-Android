@@ -34,7 +34,7 @@ import java.time.Duration
  * [OverlayLauncher]: they start directly from her visible window and fall back to "Tap to open" when blocked.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33, 34, 35])
+@Config(sdk = [26, 33, 34, 35])
 class OverlayLaunchServiceTest {
     private val app: Application = ApplicationProvider.getApplicationContext()
     private val nm get() = app.getSystemService(NotificationManager::class.java)
@@ -45,6 +45,8 @@ class OverlayLaunchServiceTest {
             override val lifecycle: Lifecycle get() = registry
         }
     private val registry: LifecycleRegistry = LifecycleRegistry.createUnsafe(owner).apply { currentState = Lifecycle.State.CREATED }
+
+    @Before fun allowReceivers() = allowNotExportedReceivers(app) // API < 33: see ApiLevelCompat.kt
 
     @Before fun setUp() {
         pinAvatarClock(10)

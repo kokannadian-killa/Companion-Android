@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -39,24 +41,37 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
+import com.kokannadian.companion.R
 import com.kokannadian.companion.app.chat.ChatSession
+import com.kokannadian.companion.app.chat.GettingReady
+import com.kokannadian.companion.app.chat.GettingReadyCopy
 import com.kokannadian.companion.app.companion.AiLabel
 import com.kokannadian.companion.app.overlay.OverlayService
 import com.kokannadian.companion.app.safety.SystemCardItem
 import com.kokannadian.companion.app.ui.theme.CompanionTheme
 import com.kokannadian.companion.chat.SystemCard
+import com.kokannadian.companion.chat.llm.ModelState
 import com.kokannadian.companion.core.overlay.OverlayHooks
 import com.kokannadian.companion.voice.VoiceController
 import com.kokannadian.companion.voice.android.VoiceFactory
 import com.kokannadian.companion.voice.android.voiceSettingsRepository
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
@@ -90,16 +105,27 @@ class PushToTalkActivity : ComponentActivity() {
             val chat = ChatSession.get(applicationContext)
             val v = VoiceFactory.create(applicationContext, lifecycleScope).also { voice = it }
             v.bindSettings(applicationContext.voiceSettingsRepository().settings)
+            v.bindVoiceHint(chat.active.map { it.profile.voiceHint }) // same companion voice style as chat
+            v.bindCompanion(chat.active.map { it.profile.id }) // switching companions stops speech
             session =
                 PushToTalkSession(
                     voice = v,
                     chat = chat.controller.state,
-                    submit = chat::submit,
+                    // Spoken turns aren't held while a reply streams (only typed text is: ChatViewModel).
+                    submit = { text, onDecision -> chat.submit(text, onDecision = onDecision) },
                     hasMicPermission = { VoiceFactory.hasMicPermission(applicationContext) },
                     requestMicPermission = { micPermission.launch(VoiceFactory.MIC_PERMISSION) },
                     scope = lifecycleScope,
                     gatePassed = { PushToTalkGate.passed(applicationContext) },
                     onGateRequired = ::openOnboarding,
+                    // The chat card's step, so a held turn shows the same status text shows (#126 model setup).
+                    modelStatus =
+                        combine(chat.readiness, chat.model.state) { r, m -> GettingReady.of(r, m) }
+                            .stateIn(lifecycleScope, SharingStarted.Eagerly, GettingReady.of(chat.readiness.value, chat.model.state.value)),
+                    onHeld = { text ->
+                        chat.heldSpoken.value = text // into the chat's input box, like a spoken message held there
+                        chat.modelPromptDismissed.value = false // and the card's details come back, as in chat
+                    },
                 )
         }
         setContent {
@@ -107,10 +133,13 @@ class PushToTalkActivity : ComponentActivity() {
                 Surface(Modifier.fillMaxSize()) {
                     session?.let { s ->
                         CloseAfterReply(s) { finish() }
-                        val name by ChatSession.get(applicationContext).companionName.collectAsState()
+                        val chat = ChatSession.get(applicationContext)
+                        val name by chat.companionName.collectAsState()
                         PushToTalkScreen(
                             s,
                             companionName = name,
+                            model = chat.model.state,
+                            onRetryLoad = { chat.retryModelLoad() },
                             onCancel = {
                                 s.cancel()
                                 finish()
@@ -188,6 +217,8 @@ private fun CloseAfterReply(
 internal fun PushToTalkScreen(
     session: PushToTalkSession,
     companionName: String,
+    model: StateFlow<ModelState>? = null,
+    onRetryLoad: () -> Unit = {},
     onCancel: () -> Unit,
     onOpenChat: () -> Unit,
     onOpenAppInfo: () -> Unit,
@@ -223,10 +254,34 @@ internal fun PushToTalkScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             cards.forEach { SystemCardItem(it) } // R2/R3 AI notice, R10 crisis card: system UI, never spoken
-            Text(status, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+            val step by session.gettingReady.collectAsState()
+            val ready = step
+            if (ready != null && state == PushToTalkState.IDLE && model != null) {
+                GettingReadyStatus(ready, model, companionName, onRetryLoad)
+            } else {
+                // TalkBack announces "Thinking…" and notices (Didn't catch that, the paywall, the permission lines) as they
+                // appear. Not while listening (the partial transcript would chatter into the open mic) and not a reply,
+                // which the voice already reads out when Speak replies is on.
+                val announce = state == PushToTalkState.THINKING || (state != PushToTalkState.LISTENING && reply == null)
+                Text(
+                    status,
+                    style = MaterialTheme.typography.bodyLarge,
+                    textAlign = TextAlign.Center,
+                    modifier =
+                        Modifier.testTag(PTT_STATUS_TAG).semantics {
+                            if (announce && status.isNotBlank()) liveRegion = LiveRegionMode.Polite
+                        },
+                )
+            }
         }
         if (state == PushToTalkState.REPLYING || state == PushToTalkState.IDLE) {
-            notice?.takeIf { reply != null }?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            notice?.takeIf { reply != null }?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
         }
         HoldToTalkButton(session, listening = state == PushToTalkState.LISTENING)
         if (blocked) OutlinedButton(onClick = onOpenAppInfo) { Text(PushToTalkSession.OPEN_APP_INFO) }
@@ -235,7 +290,67 @@ internal fun PushToTalkScreen(
     }
 }
 
-/** Press = listen, release = send, drag off the button = cancel. TalkBack: a tap toggles listening. */
+/**
+ * A held turn while the model isn't ready: the chat card's own lines (GettingReadyCopy: status, download progress,
+ * "resuming", "stays in the box") and, for a failed load, its Try again. A failed download's Try again is the size /
+ * Wi-Fi prompt, which lives on the chat card: Open chat (shown with this) goes there. Text only, never spoken.
+ */
+@Composable
+private fun GettingReadyStatus(
+    step: GettingReady,
+    model: StateFlow<ModelState>,
+    companionName: String,
+    onRetryLoad: () -> Unit,
+) {
+    val context = LocalContext.current
+    val state by model.collectAsState()
+    Column(
+        Modifier.fillMaxWidth().testTag("ptt-getting-ready"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(context.getString(R.string.model_ready_title, companionName), style = MaterialTheme.typography.titleSmall)
+        Text(
+            GettingReadyCopy.status(step, state, companionName).resolve(context),
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center,
+        )
+        GettingReadyCopy.progressPercent(state)?.let { pct ->
+            LinearProgressIndicator(progress = { pct / 100f }, modifier = Modifier.fillMaxWidth())
+        }
+        GettingReadyCopy.retrying(state)?.let { Text(it.resolve(context)) }
+        // Announced once when the panel switches to this status (the mic is already closed). The status line above isn't a
+        // live region: while downloading it carries the percentage and would be re-read on every update. No held line on
+        // the RAM and crashed can't-run steps (GettingReadyCopy.held returns null there).
+        GettingReadyCopy.held(step, companionName)?.let {
+            Text(
+                it.resolve(context),
+                style = MaterialTheme.typography.bodySmall,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.testTag(PTT_HELD_TAG).semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
+        if (step.retry == GettingReady.Retry.LOAD) {
+            Button(onClick = onRetryLoad, modifier = Modifier.testTag("ptt-model-retry")) {
+                Text(context.getString(R.string.model_try_again))
+            }
+        }
+    }
+}
+
+/** The hold-to-talk button's test tag (PushToTalkPanelUiTest). */
+internal const val HOLD_TO_TALK_TAG = "ptt-hold"
+
+/** The status line's test tag ("Listening…", "Thinking…", a notice or the reply). */
+internal const val PTT_STATUS_TAG = "ptt-status"
+
+/** The held-while-loading line's test tag ("Your message stays in the box until … is ready."). */
+internal const val PTT_HELD_TAG = "ptt-held"
+
+/**
+ * Press = listen, release = send, drag off the button = cancel. TalkBack: a double tap starts listening ("Double-tap to
+ * hold to talk") and, while listening, a second one sends ("Double-tap to stop and send").
+ */
 @Composable
 private fun HoldToTalkButton(
     session: PushToTalkSession,
@@ -247,9 +362,12 @@ private fun HoldToTalkButton(
             .size(180.dp)
             .clip(CircleShape)
             .background(color)
-            .semantics {
+            .testTag(HOLD_TO_TALK_TAG)
+            // One TalkBack stop that reads the button's own text ("Hold to talk" / "Listening…") with its role and tap
+            // action; without merging, the label sat on a separate text node and the button itself had none.
+            .semantics(mergeDescendants = true) {
                 role = Role.Button
-                onClick(label = PushToTalkSession.HOLD_TO_TALK) {
+                onClick(label = if (listening) PushToTalkSession.STOP_AND_SEND else PushToTalkSession.HOLD_TO_TALK) {
                     if (listening) session.release() else session.press()
                     true
                 }

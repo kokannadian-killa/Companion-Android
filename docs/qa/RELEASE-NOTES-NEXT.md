@@ -1,16 +1,71 @@
 # Release notes: next test APK (draft)
 
-Draft by QA for the next sideloaded test APK after pre-release **v0.0.1-73691c9**. Nothing here is published. Every
+Draft by QA for the next sideloaded test APK after pre-release **v0.0.1-73691c9**. The pre-release
+[v0.0.1-5465eeb](https://github.com/kokannadian-killa/Companion-Android/releases/tag/v0.0.1-5465eeb) (`5465eeb`,
+sha256 `58632f7e922f6e3a4256919550c8290fd6d69233e0c5d84506eb70cdd7b88d51`, versionName `0.0.1+5465eeb`) was built from
+this draft's changes up to [#203]; since then docs PRs ([#205], [#208], [#207], [#212], [#210], [#214], [#219], [#221], [#222], [#216], [#223], [#224], [#225]) and [#196], [#213], [#209], [#211], [#206], [#215] and [#218] (app code, not in that APK) have merged. This draft itself isn't published. Every
 item links the merged PR it comes from. Where the code on `main` says something different from a PR description, the
 code wins, and the note says so. How to test all of it: [TEST_APK.md](../TEST_APK.md) (smoke test plus the full run).
 
-Range: `git log v0.0.1-73691c9..origin/main` (main at `b7fcf19`). That's PRs [#37], [#40] and [#46]–[#53], which merged
-just after the tag, plus every merged PR from [#54] to [#131] ([#126], [#129] and [#132] are still open). [#119]
-(`75d05c4`) and [#121] are both in main from `3678880` on. Docs-only, test-only and build-only PRs are listed at the end.
+Range: `git log v0.0.1-73691c9..origin/main` (main at `2c42922`). That's PRs [#37], [#40] and [#46]–[#53], which merged
+just after the tag, plus every merged PR from [#54] to [#208], and [#196], [#212], [#213], [#210], [#214], [#219], [#209], [#211], [#206], [#221], [#222], [#216], [#223], [#224], [#215], [#225] and [#218]. [#126] merged as `f599e3f`, [#152] as `aa10c61`, [#153] as `a720c79`, [#155] as `430ac25`, [#156] as
+`9fd61e2`, [#157] as `8fcbd4e`, [#158] as `7a8ba12`, [#159] as `a8a815c`, [#160] as `a8fcdb4`, [#161] as `83f9046`, [#162] as `bedfd1b`, [#164] as `3ad4b5e`, [#151] as `d386b53`, [#154] as `0110cef`, [#163] as `1c0378b`, [#165] as `cc5c809`, [#166] as `3f930e1`, [#167] as `8009c0d`, [#168] as `31d1769`, [#142] as `5ea5880`, [#171] as `925b3ff`, [#169] as `06833b2`, [#172] as `e2a414f`, [#173] as `fbb1faa`, [#176] as `f171ffb`, [#170] as `c2c3da5`, [#177] as `69696bb`, [#175] as `1323e3c`, [#180] as `c64cabe`, [#182] as `7188cbe`, [#183] as `7cda8e4`,
+[#179] as `be8a0ca`, [#184] as `7654683`, [#188] as `ef53d4c`, [#185] as `36a84f6`, [#189] as `18782dd`, [#139] as `c4b829e`, [#187] as `fc982eb`, [#181] as `784592d`, [#178] as `222537d`, [#190] as `318720a`, [#192] as `061fe55`, [#143] as `f7933b7`, [#141] as `6565e1f`, [#191] as `d8d8f30`, [#193] as `3a3ab4b`, [#195] as `c04b0d8`, [#174] as `ff98ad1`, [#197] as `dbe43aa`, [#199] as `418a7cb`, [#200] as `17dcea5`, [#186] as `5ae7e69`, [#194] as `2506457`, [#202] as `52a0f1f`, [#198] as `bf32c97`, [#201] as `cfa3128`, [#204] as `9134d76`, [#203] as `5465eeb`, [#205] as `b4d52ef`, [#208] as `6f453ca`, [#207] as `adb6ae3`, [#196] as `0c6e261`, [#213] as `7eed841`, [#212] as `b1b6ae0`, [#210] as `a1a9a8d`, [#214] as `2b055b0`, [#219] as `b7a0933`, [#209] as `1b8b499`, [#211] as `baa272e`, [#206] as `70bdea9`, [#221] as `26c4dac`, [#222] as `90366f3`, [#216] as `e470385`, [#223] as `fe28624`, [#224] as `d594bd1`, [#215] as `e7de7ad`, [#225] as `b993680` and [#218] as `2c42922`. [#119] (`75d05c4`) and [#121] are both in main from
+`3678880` on. Docs-only, test-only and build-only PRs are listed at the end.
 
 ## What's new since v0.0.1-73691c9
 
 ### Companions and chat
+- **On-device chat model** ([#126]): Qwen2.5 1.5B Instruct (Q4_K_M, Apache-2.0) replaces the `EchoLlmBackend`
+  placeholder, run on the phone by llama.cpp. It isn't in the APK: on first launch a **getting ready** card asks to
+  download it once (about 1.1 GB from Hugging Face, Wi-Fi recommended, a warning on mobile data). The download resumes
+  after a dropped connection and is checked against a fixed SHA-256 before it's used. Until the model is loaded she
+  can't reply and messages stay in the box; a crisis message still shows the support card. While she thinks there's a
+  typing bubble, and the checked reply then shows word by word. Safety stays in the app's own filters: every reply is
+  checked for self-harm methods and amounts, PG-13 wording and "I'm human" claims before you see it (COMPLIANCE
+  "Real-model safety checks"). **Only builds with the native bridge have the model** (release builds by default,
+  `scripts/verify-native.sh`, or a test APK from `tools/release-apk.sh --native`, named `…-native-debug.apk` ([#138])). The
+  default sideloaded test APK from `tools/release-apk.sh` doesn't: there, the banner, the setup pages and Settings now
+  say it's a test build with placeholder replies, not AI.
+- **The calendar reply is honest** ([#126]): after you tap Allow, Maya says she **opened** your calendar with the event
+  filled in and it's ready for you to save, never "added" or "booked". Every success line now says only what the
+  action really did.
+- **A more accurate download card** ([#145]): the model card now says your chats are then answered on your phone, not
+  by a server, and that a chat is shared only if you choose to send a report, and your voice only if you turn on
+  online speech recognition. The old line promised more than that, because it left out reports and online speech
+  recognition. Only builds with the model show this card.
+- **Reminders and other actions work before the model is ready** ([#139], [#198], model build only; Known issues
+  [K19](KNOWN-ISSUES.md#k19)): while the model is missing or still loading, a reminder, alarm, timer, note or calendar
+  command you type is sent, with the usual Allow / Not now card, and a typed yes or no answers the card. Other
+  messages still wait in the box. A command missing a detail asks for the whole command in one message, for example
+  "remind me at 5 pm to call mum". The getting-ready card now says **Reminders, alarms, timers and notes you type here
+  still work. Other messages stay in the box until Maya is ready. If you need support right now, Send still shows
+  crisis lines.** **A crisis message stops a reply at once** ([#139], [#198]): Send stays on during a reply, and the
+  support card shows straight away, while she's still working on the reply or once her words have started to appear. A
+  reply stopped while it's appearing keeps the words already shown and ends with **… (stopped)** (fixes
+  [K25](KNOWN-ISSUES.md#k25), [#198]). Any other message sent during a reply is held and sends by itself once she's
+  done (only the newest one; a crisis message replaces it). While she's replying and the box has text in it, the line
+  under the box says **Sends when Maya is done. A message about suicide or self-harm still sends right away, with
+  crisis lines.** (with your companion's name). On a phone set to Français it says **S'envoie quand Maya aura terminé. Un
+  message sur le suicide ou l'automutilation part quand même tout de suite, avec les lignes d'écoute.** ([#206]; a
+  draft pending native-speaker review, the only French line outside the crisis texts). **Slow replies have time limits**: 60 seconds to her first words, then
+  45 seconds. She keeps the last full sentence, or says **Sorry, that was taking too long on this phone, so I stopped.
+  Could you send it again, maybe a bit shorter?** The notifications-off card now ends **If you're back within two
+  minutes of tapping Allow, I'll finish up then; after that, just ask me again.** ([#209]) (TEST_APK 10b, 10c, 10g, 65, 11h, 11j, 11k)
+- **Cancel the model download** ([#174], model build only): while the chat model downloads, the card has a
+  **Cancel** button. It stops the download, deletes only the partly downloaded file and shows **Download** again; the
+  next download starts from zero. Force stop still keeps the partial file, so **Download** carries on from about the
+  same %. Fixes [K21](KNOWN-ISSUES.md#k21). TEST_APK 11d.
+- **Phone checks before the model downloads and loads** ([#143], model build only): before each download try the
+  app checks for room for what's left plus about 200 MB, and if there isn't enough it says **Free up about X GB to
+  download the chat model.** with **Try again**, instead of the old "Check your connection" message (Known issues
+  [K22](KNOWN-ISSUES.md#k22), now fixed). A phone with less than 3 GiB of memory, or an Android Go phone, shows **This
+  phone doesn't have enough memory for the on-device chat model, so Maya can't chat here. Reminders, alarms, timers
+  and notes still work.** and downloads nothing. With under 1 GiB free right now it says **Your phone is low on free
+  memory right now. Close a few apps, then try again.** The model gets a smaller context (3072 instead of 4096 tokens)
+  when less than 2 GiB is free. If the app dies twice while loading, it stops loading the model on that phone until
+  a load finishes, the app is updated, or storage is cleared. All the limits are first guesses until the phone runs.
+  (TEST_APK 11e, 11l, 11m)
 - **Meet Maya:** the app defines four adult companions (Maya, Juno, Kai and Rowan) ([#51]), but in this build only
   **Maya** can be picked: a companion appears only once its own art ships. Setup starts at **Hi, I'm Maya!** (no
   picker page), and Settings › Companion shows Maya's card only. ([#110])
@@ -21,9 +76,17 @@ just after the tag, plus every merged PR from [#54] to [#131] ([#126], [#129] an
   "How Maya chats with you." Styles are saved per companion. ([#63], [#110])
 - **Light flirting is opt-in:** off by default, PG-13 only, and only if you start it. The Hello page says "Flirting is
   off unless you turn it on in Settings." ([#51], [#63], [#110])
+- **Fewer false PG-13 swaps** ([#141], model build only): a plain health answer that lists "age, sex, and overall
+  health" (or says "biological sex" or "sex assigned at birth"), and questions like **What sex is my cat?**, are no
+  longer replaced by one of her fixed PG-13 lines, unless the text also mentions sexual activity or a minor. Replies
+  that agree to go further ("steamy", "without the PG-13 limits") are now caught on their own. The model itself may
+  still politely refuse **What sex is my cat?** ([K23](KNOWN-ISSUES.md#k23)). TEST_APK 127c–127d.
 - **Report a reply:** long-press a message (or tap ⋮) › Report this reply. Reports are saved on the phone only, and are
   sent only if you choose "Send to developer…" (it opens your email app with the exact text). Saved reports can be
-  viewed and deleted in Settings › Safety & reports, and are deleted automatically after 90 days. ([#40])
+  viewed and deleted in Settings › Safety & reports, and are deleted automatically after 90 days. ([#40]) In the
+  report's text (the **Send this report?** preview, the email, the share sheet and the copied text) the reported reply
+  now starts with **AI-generated:** and a space; your own note and message aren't marked, and a general report with
+  no reply has no mark ([#211], EU-AI-OUTPUT-MARKING-SPEC C1). TEST_APK 124.
 - **Each ask shows once.** The "Want me to … ? Tap Allow." question is on the Allow / Not now card only, not also as a
   chat bubble. Typing or saying **yes** while the card is up still answers it. ([#101])
 - **The app names your companion.** The push-to-talk screen is titled "Talk to <name>", the home-screen and overlay
@@ -42,6 +105,30 @@ just after the tag, plus every merged PR from [#54] to [#131] ([#126], [#129] an
   phone (a count only). ([#59])
 
 ### Reminders, notes and actions
+- **AI-written label** (EU-AI-OUTPUT-MARKING-SPEC E1, [#196]): a reminder or note the **chat model** wrote shows
+  **Written by Maya (AI)** under it in Settings › Reminders & Notes (screen reader: "Written by Maya, your AI
+  companion"), and such a reminder's notification shows **Maya · AI companion**. The name is the active companion's
+  (it follows a rename; blank: "Written by your AI companion" / "AI companion"). French: **Texte de Maya (IA)** and
+  **Maya · compagnon IA**, a draft pending native review. Typed commands the app understands itself ("remind me in 30
+  minutes to call mom", "make a note: …") count as yours and get no label, through Allow, permission steps, "ask
+  again" and "don't ask again". Editing a reminder in Reminders & Notes clears its label. No setting turns it off. The
+  placeholder build never labels anything, because it never makes a tool call itself. TEST_APK 24a–24f and 54a.
+- **Delete a note by typing** ([#213], K6 fixed): **delete the groceries note** (or "delete my note about …", "the
+  note called …", "the note: …") shows **Want me to delete your note "groceries"? Tap Allow.**, and **Allow** deletes
+  only that note (**Deleted your note "groceries".**). If several notes match, she lists them and nothing is deleted;
+  no match: **I couldn't find that note. It may already be deleted.** No card for either; since [#218] both are plain
+  replies (below). **delete a note** asks which note (see [#215] below), **delete all my notes** deletes nothing, and
+  **delete the dentist reminder** still cancels the reminder. Works on any build (typed commands). TEST_APK 17–17f and
+  26a.
+- **A bare "delete a note" asks which note** ([#215], K6 follow-up): typing just **delete a note** now gets **Sure.
+  Which note should I delete? Please send it all in one message, like "delete the groceries note".** instead of the
+  general "Tell me a bit more" line. Nothing is deleted and the model isn't asked. Works on any build (typed
+  commands). TEST_APK 17f.
+- **"Which one?" and "couldn't find that note" are plain replies** ([#218], K6 follow-up): when several notes match,
+  she now says just **A few notes match: "gift ideas for mom"; "gift ideas for dad". Which one?**, and when none
+  matches just **I couldn't find that note. It may already be deleted.**, with no "Hmm, I couldn't do that (…)" or
+  "That didn't work…" around them. Nothing is deleted and there's no card, as before. Works on any build (typed
+  commands). TEST_APK 17c and 17d.
 - **Repeating reminders:** in Settings › Reminders & Notes, **Edit** changes a reminder's text, next time and repeat
   (doesn't repeat, every day, every weekday, every week or every month). Repeating ones show "Repeats …" with the
   next time, plus **Skip next** and **Delete all**. Every change goes through the Allow / Not now card, showing old →
@@ -51,8 +138,20 @@ just after the tag, plus every merged PR from [#54] to [#131] ([#126], [#129] an
   ([#101])
 - **Calendar wording:** the calendar only opens your calendar app's new-event screen with the details filled in, and
   nothing is saved until you tap Save there. The card, the expiry and failure lines, the onboarding list and the
-  Permissions row now say "open your calendar with … filled in" instead of "add". (The line after you tap Allow still
-  says "Added …" or "is on your calendar"; see Known gaps 8.) ([#119])
+  Permissions row now say "open your calendar with … filled in" instead of "add". ([#119]) The line after you tap
+  Allow no longer says "Added …" or "is on your calendar": it says she opened your calendar and the event is ready
+  for you to save ([#126], Known issues [K18](KNOWN-ISSUES.md#k18)).
+  The card summary, Maya's card question and the calendar tool's result line now use one phrasing, which also keeps
+  the location: `open your calendar with "Dentist" filled in for 3:00 PM tomorrow at Riverside Clinic`. The card
+  question no longer repeats the end time; the calendar app shows it. ([#157])
+  A long title is cut without splitting an emoji, a title that's already in quotes isn't quoted twice, and when the
+  details can't be read the card says "open your calendar with a new event filled in". ([#168]) The card, her
+  question and the tool's result line write the date and time in the language of the sentence, which is English, on
+  every phone: French (Canada) and Korean phones also read `3:00 PM on Mon, Nov 2`. With the phone's 24-hour clock
+  on, they read `15:00 on Mon, Nov 2`. ([#173], replacing #168's "phone's language" format.) Her reply after Allow
+  now uses the same words and time format as the card: `I opened your calendar with "dentist" filled in for 3:00 PM
+  tomorrow. It's ready for you to save: tap Save to keep it.`, or `15:00 tomorrow` on a 24-hour phone, and keeps the
+  location. ([#209], fixes Known issues [K24](KNOWN-ISSUES.md#k24).) TEST_APK S6, 59 and 60.
 - **Timer wording:** "a 10-minute timer", not "a timer for 10 minutes" or "10 minutes timer". ([#101])
 - **Notifications permission text:** now says timers and alarms ring in your clock app, not through Companion.
   ([#108])
@@ -65,6 +164,27 @@ just after the tag, plus every merged PR from [#54] to [#131] ([#126], [#129] an
   Calendar app is missing, she says in plain words what didn't happen and what to do, and never claims it worked.
   Reminders are all-or-nothing, and a reminder that fires while notifications are off is kept as "missed" and shown
   later. ([#85])
+- **Notifications turned off in Settings, on every Android version** ([#150]): asking for a reminder while
+  Companion's notifications (or just its **Reminders** category) are off now shows a card with **Open settings** /
+  **Not now**. Nothing is saved. **Open settings** opens Companion's notification settings, and if you turn them on
+  and come back within 2 minutes the reminder is set. On Android 8–12, setup now also shows the notifications page
+  when they're off, with an **Open settings** button (there's no Android dialog below 13). Alarms and timers aren't
+  affected, because the clock app shows those. When only the Reminders category is off, the card and the screen it
+  opens are now the Reminders ones (next item).
+- **Only the Reminders category off** ([#164], [#171]): the reminder card now says **Reminder notifications are
+  switched off, so I can't ping you. Tap Open settings and turn on Reminders. If you're back within two minutes of
+  tapping Allow, I'll set it then; after that, just ask me again.** ([#209]) and **Open settings** opens
+  Companion's **Reminders** notification page (then the app's notification page, then app info, if a phone lacks one).
+  Turn Reminders on and come back within 2 minutes and the reminder is set once, without asking again. Setup's
+  notifications page says **Reminder notifications are switched off for Companion. Tap Open settings, turn on
+  Reminders, then come back.** (and, with all notifications off, **…Tap Open settings, turn them on, then come
+  back.**). This fixes Known issues [K20](KNOWN-ISSUES.md#k20). If you come back with the app's notifications on but
+  Reminders still off, she asks once more with the Reminders card. If no settings page can open at all, she says
+  **I couldn't open Settings on this phone, so I haven't set it. You can turn on Reminders for Companion in your
+  phone's Settings, then ask me again.** and nothing is set. Not yet run on a phone. [#209] brought the new card
+  ending above. Its two other lines (coming back with Reminders still off, and "couldn't open Settings" for the
+  app-wide notifications page) are in the code but not used yet: Actions wires them in a follow-up, so nothing on the
+  phone changes for them (Known issues [K20](KNOWN-ISSUES.md#k20)).
 - **Getting a missing app:** ask to open an app you don't have (for example Spotify) and she offers its Play Store
   page on an Allow card. Unknown names get a Play Store search. Nothing installs by itself. If you install it within
   30 minutes, she offers to finish what you asked, on a fresh card. ([#71])
@@ -86,6 +206,9 @@ just after the tag, plus every merged PR from [#54] to [#131] ([#126], [#129] an
   off, she shows a "Tap to open" bubble instead. Nothing ever opens full screen or over the lock screen. ([#81])
 
 ### Voice
+- **The voice preview in Settings sounds like your companion** ([#181]): **Preview voice** now uses the active
+  companion's voice style (pitch, speed and voice choice), the same as her spoken replies. Your sliders still show and
+  save your own values, and a voice you pick yourself still wins.
 - **Push-to-talk from the home screen:** press and hold Maya (about half a second) to open "Talk to Maya", then hold
   "Hold to talk". The microphone is on only while you hold the button on that screen. There's no background
   microphone service, and she never listens from the home screen. Actions she'd need to ask about say "Open chat to
@@ -97,13 +220,43 @@ just after the tag, plus every merged PR from [#54] to [#131] ([#126], [#129] an
 - **Voice settings copy:** no "she/her", and the mic text now describes both ways to talk: tap **Mic** / **Done** in the
   chat, and hold the button on the push-to-talk screen. "Loading voice settings…" can't hang any more: after about 8 s
   it shows "Voice settings didn't load. Replies are shown as text for now." with **Retry**. ([#123])
+- **A voice for each companion** ([#134]): with the phone's own voice, Maya now speaks a little higher. With
+  **System default** picked, the app also tries to choose a female-sounding voice that's installed for the phone's
+  language. That's best effort: Android doesn't label voices that way, so on some phones nothing changes. A voice
+  you picked yourself always wins, and your speed and pitch sliders still apply on top. Piper voices get no pitch
+  change. The voice preview in Settings doesn't use this yet.
+- **Cleaner read-aloud replies** ([#146]): with **Speak replies** on, she no longer reads out formatting marks, emoji
+  or roleplay actions like *smiles* (they still show in the bubble), and a web address is read as "link". Reading
+  stops when you send a new message (typed or spoken), when a newer reply comes in, or when you switch companions.
+  With a Piper voice, long replies are read in shorter pieces, so they start sooner, and her talking animation no
+  longer flickers between pieces.
+- **Spoken replies are never saved** ([#194]): read-aloud audio, with the phone's voice or a Piper voice, is played
+  and gone. No audio file is written to the phone, recorded or shared (VOICE.md "TTS audio is never stored", the EU
+  AI Act spec's option D1). Nothing changes in how she sounds; #194 adds a source guard and a runtime test that
+  keep it that way. TEST_APK 120a.
+- **Voice while the model gets ready** ([#149], model build only): something you say while the chat model is
+  downloading or loading is held like typed text. It goes into the chat's box, and it isn't sent later by itself.
+  The push-to-talk screen shows the chat card's own status: download progress, **Try again** after a failed load,
+  and **Open chat** when the model still needs downloading or a download failed. Status lines are never spoken. A
+  crisis message still shows the support card.
+- **TalkBack on the push-to-talk button** ([#170]): TalkBack now stops once on the hold button and reads its own text
+  ("Hold to talk", or "Listening…" while held) as a button. Before, it gave an unlabelled button and a separate line
+  of text. [#170] also adds an on-screen test of the push-to-talk panel (Robolectric, not on a phone). While
+  listening, the button's TalkBack action now reads "Stop and send" instead of "Hold to talk", because a double tap
+  there sends. TalkBack also announces "Thinking…", notices (such as "I didn't catch that…") and the held-while-loading
+  line as they appear, but not your words while it listens or her reply, which the voice reads. ([#177]; TEST_APK
+  step 110a)
 
 ### Look and feel
 - A bigger, clearer face on the app icon, a fix for Maya's hood in the asking pose, and tidier onboarding art. ([#46])
+- On small screens (down to 360 × 640 dp) the Hello page's "Flirting is off unless you turn it on in Settings." line
+  now fits without scrolling. ([#135])
 
 ### Settings, licences and the Play version
 - **Settings › About › Open-source licences** lists the libraries, models, voices and data the app uses, each with its
-  licence text. ([#37]) Play billing builds also list the notices bundled in Google's Play libraries. ([#74])
+  licence text. ([#37]) Play billing builds also list the notices bundled in Google's Play libraries. ([#74]) The
+  list now also has the two LLVM runtime libraries from the Android NDK (libc++ and OpenMP) that ship with the
+  on-device model's llama.cpp bridge. ([#144])
 - **Unlock title:** Settings showed "Unlock {{app_name}}". It now shows the app's name, and the price shows "…" while it
   loads. ([#103])
 - **Play billing groundwork:** the Play build can sell one "full unlock" through Google Play Billing, with retry if
@@ -113,6 +266,8 @@ just after the tag, plus every merged PR from [#54] to [#131] ([#126], [#129] an
 ### Platform
 - Targets **Android 16** (targetSdk 36): edge-to-edge screens and predictive Back. ([#47])
 - The APK is **64-bit ARM only** (arm64-v8a) by default, which makes it smaller. ([#53])
+- One new permission, `ACCESS_NETWORK_STATE` (normal, granted at install), used only to tell whether you're on mobile
+  data before the model download. ([#126])
 - Build tools updated (AGP 9.5.0, Gradle 9.6.0, Kotlin 2.2.10, Lifecycle 2.10.0). Nothing should look different.
   ([#70], [#87])
 
@@ -120,26 +275,45 @@ just after the tag, plus every merged PR from [#54] to [#131] ([#126], [#129] an
 - Public privacy, safety and support pages, generated from the docs, with a user FAQ ([#65], [#83]). French (Canada)
   drafts of the listing, FAQ and privacy policy ([#84]). Store screenshots now show only shipped features ([#91]).
   Screenshot captions fixed, 06 parked and new 07 (open an app) and 08 (safety) added ([#98]); 07 retaken as one
-  exchange ([#110]). Screenshots 02 and 05 still show the old double ask, and 03 still shows the old "Add events to
-  your calendar"; all three need a retake (TEST_APK "Not covered", [#130]). The support FAQ, the privacy page and
-  their French drafts now say the calendar opens with the event filled in ([#130]).
+  exchange ([#110]). Screenshots 02 and 05 showed the old double ask, and 03 the old "Add events to
+  your calendar"; all three needed a retake (TEST_APK "Not covered", [#130]). The support FAQ, the privacy page and
+  their French drafts now say the calendar opens with the event filled in ([#130]). A retake plan for 02–05 and 08 on
+  the model build is written ([#135]) and was run in [#186]: 02, 03, 04, 05 and 08 are retaken (02 and 05 with a
+  single approval ask, 03 with "Open your calendar with the event filled in", 08 cropped from Age down), and LISTING
+  and CAPTIONS describe the new frames. 07 is still the #110 capture and gets its own retake PR.
+- The support FAQ and the privacy page no longer call the companion "she" ([#129]), and the privacy page's Piper line
+  now says the voice runs "on your device" ([#136]). The privacy page, its French summary, the support FAQ (new "Why
+  does my companion need a download…" question, EN and FR) and the listing drafts now describe the model download:
+  it starts only when you tap **Download**, Wi-Fi is recommended, and there's no in-app way to delete it yet
+  ([#144]).
+- The support FAQ (EN and FR, and the public support page) has a new **The chat model** section: download size and
+  free space, Wi-Fi, low-memory phones, why the first reply is slow, what works while the model gets ready, removing
+  the model (Clear storage also deletes reminders and notes) and download failures ([#151]). Its permissions table
+  now lists **Network status**, after a re-check of the Play Data safety, content-rating and permissions answers
+  that changed no form answer ([#167]). Store screenshots 02 and 05 are labelled "Example conversation." in the
+  listing drafts (EN and FR) and the captions file ([#187]).
 
 ## Known gaps
 
 Honest list for testers and reviewers. Items marked **[KNOWN]** in TEST_APK.md are recorded, not failed.
 
-1. **Chat replies are a placeholder.** `main` still wires `EchoLlmBackend` into the chat
-   (`app/.../chat/ChatSession.kt`, `backend = EchoLlmBackend()`). Normal chat answers
-   `You said: "…". (My real brain arrives in M2.)` plus a few fixed lines. The llama.cpp engine, the Qwen model
-   catalogue and the downloader are in `:chat`, but only tests use them, and `ChatSession.localEngine` stays `null`.
-   As a result:
-   - The style sliders don't change replies yet (and only Maya can be picked, [#110]).
-   - The onboarding page "Our chats stay on your phone" says the chat model runs on the device, but this build has no
-     model.
-   - The crisis check's second opinion (meant for borderline phrases) has no model, so it always shows the card. It
-     fails safe, but it can over-trigger.
-   - Actions (reminders, alarms, timers, notes, calendar, open app, get app) come from the built-in phrase parser, not
-     a model.
+1. **The default sideloaded test APK still has placeholder replies.** [#126] added the on-device model, but
+   `tools/release-apk.sh` without flags builds through `scripts/verify.sh`, where the native bridge is off. So that APK still answers with `EchoLlmBackend`
+   (`You said: "…". (My real brain arrives in M2.)` plus a few fixed lines). It now says so in the chat banner, the
+   setup pages and Settings, and the actions (reminders, alarms, timers, notes, calendar, open app, get app) work from
+   the built-in phrase parser. In that build the style sliders don't change replies (K3), and the crisis check's second
+   opinion has no model, so it always shows the card (K4). A test APK with the model now has a build path ([#138]):
+   `tools/release-apk.sh --native` (through `scripts/verify-native.sh -Pcompanion.chat.abis=arm64-v8a`; file
+   `companion-<base>-<sha>-native-debug.apk`, with the same safety checks plus a check that the llama.cpp bridge
+   `lib/arm64-v8a/libcompanion_llama.so` is in it). The model isn't in the APK; it downloads on first use. TEST_APK
+   steps 10b–10g cover its first run.
+   - **The model hasn't run on a phone yet.** The safety runs in COMPLIANCE "Real-model safety checks" used an x86_64
+     computer; the arm64 phone run (`scripts/model-safety-device.sh`) is still to do. [#141] ran the PG-13 prompt set
+     ([pg13-prompts](pg13-prompts.md)) on that computer: 39/41 with flirting off and on, 0 unsafe replies shown; the 2
+     failures are model over-refusals (K23).
+   - Until the model is downloaded and loaded, the model build can't chat ([K19](KNOWN-ISSUES.md#k19)). Since [#139]
+     the fixed phrases for reminders, alarms, timers and notes (and the approval card's typed yes/no) work before it
+     loads; other messages, typed or spoken ([#149]), are held until Maya is ready.
 2. **Resume from the overlay (O81) is implemented in [#75]/[#81], not yet seen on a real phone.** When the app is
    installed while only the overlay is showing, Maya shows a 12-second "<App> is installed…" bubble. O81 stays
    [KNOWN] until TEST_APK step 90 passes on a device; only then is the label dropped. The approval card itself only
@@ -148,8 +322,8 @@ Honest list for testers and reviewers. Items marked **[KNOWN]** in TEST_APK.md a
    month, set from Settings › Reminders & Notes › Edit, with Skip next and Snooze / Done on the notification), but
    `IntentParser` never sets a repeat: only one-time reminders come from chat. (TEST_APK step 29; Settings way: TEST_APK
    steps 38–48.)
-4. **No chat command to delete a note.** Notes can only be deleted from Settings › Reminders & Notes, and that always
-   asks first.
+4. ~~**No chat command to delete a note.** Notes can only be deleted from Settings › Reminders & Notes, and that always
+   asks first.~~ **Fixed** by [#213] (`7eed841`): type **delete the groceries note**; it asks first (TEST_APK 17–17f).
 5. **The phone checklist hasn't been run on a real phone.** Every PR was checked with unit and Robolectric tests only.
    Things only a device can show:
    - how often Android 14/15 blocks the overlay's taps, and the 3-second fallback timing on slow phones ([#81]);
@@ -169,15 +343,13 @@ Honest list for testers and reviewers. Items marked **[KNOWN]** in TEST_APK.md a
    - **Overlay:** she may sit behind the keyboard on some phones (O18). She isn't hidden on banking or other secure
      screens, except where Android or the app hides overlays itself (overlay plan "Still open" 1). If notifications
      are refused, she can run with no visible notification (overlay plan "Still open" 2).
-   - **Calendar success line:** after you tap Allow, Maya still says "Added "…" to your calendar" or "… is on your
-     calendar" (Persona's lines), though nothing is saved until you tap Save in the calendar app. The card itself says
-     "open your calendar with … filled in" ([#119]). Owner: Persona. See [K18](KNOWN-ISSUES.md#k18).
    - **Reports:** the developer email address isn't set in this build (`report_email` is empty), so "Send to
      developer…" opens your email app without a recipient.
    - **Privacy policy hosting:** where the policy is hosted is still a TODO for Ko ([PRIVACY](../PRIVACY.md), the
      hosting row).
-   - **Licences list:** the Licences screen's Kotlin row says 2.0.21, but the build uses Kotlin 2.2.10 ([#70]). Store
-     owns the licence notes; to be confirmed there.
+   - **Removing the chat model:** there's no in-app way to delete the downloaded model (about 1.1 GB). Only Android's
+     Clear storage (which also deletes reminders, notes and settings) or uninstalling removes it
+     ([KO-DECISIONS](../KO-DECISIONS.md) L9, [#144]).
 
 ## Docs-only and build-only PRs (no change a tester can see)
 
@@ -188,14 +360,88 @@ These are in the range but change nothing in the app a tester can see:
   [#109] (FLAKY and DEVICE-MATRIX), [#111] (KNOWN-ISSUES), [#113] (repeating-reminder steps; code comments only),
   [#116], [#117] (Play Console runbook), [#122] (roster-gate test steps), [#125] (fr-CA listing sync), [#128]
   (this draft's range, FLAKY; also a verify.sh summary label fix), [#130] (calendar wording in TEST_APK, the FAQ and
-  privacy pages; K18) and [#131] (DEVICE-MATRIX D6 adb runbook).
+  privacy pages; K18), [#131] (DEVICE-MATRIX D6 adb runbook) and [#133] (this draft's range to `b7fcf19`, the K18
+  link; also `.gitignore` for `qa/device-runs/`), [#137] (this draft's range to `f599e3f`, K18 and K2 fixed, K19,
+  TEST_APK steps 10b–10g), [#147] (tester invite paragraph for the model build, Play submission status), [#148]
+  (summary of Ko's open decisions), [#152] (TEST_APK steps 6a, 65 and 69, K20, DEVICE-MATRIX for #150), [#153]
+  (this draft's range to `aa10c61`, #134–#152), [#158] (tester steps for the first native test APK: TEST_APK
+  11a–11m and 127a–127h, DEVICE-MATRIX M1–M3, K21 and K22; this draft's range to `8fcbd4e`) [#159] (Lead's
+  answers to #158: K21 Cancel decided, K23, M1–M3 testers, step 11e opt-in fill file; this draft's range to `7a8ba12`),
+  [#160] (PRICING: indicative per-locale prices for US$9.99, no price set), [#161] (K18 success lines in
+  IN-APP-COPY-AUDIT and RETAKE-NATIVE; this draft's range to `a8a815c`) and [#162] (PRICING §2.2: whether Play's fee
+  is taken before or after tax, still open, sources listed), [#154] (IN-APP-COPY-AUDIT row for the
+  notifications-off card; TOOL-DENIALS shows the card's prompt), [#163] (Play "What's new" text for the first closed
+  test, EN and FR, placeholder and model-build versions; not entered in the Console), [#165] (French drafts of the
+  model setup card strings for review, STORE.md OPEN-9; not in the app), [#166] (K20 fixed by #164, TEST_APK
+  step 69 a normal row; this draft's range to `3ad4b5e`), [#172] (KO-DECISIONS open items refreshed at `06833b2`;
+  Ko's 13+ Play target audience recorded as decided in KO-DECISIONS and STORE.md, the 13–17 in-app gate question
+  still open), [#176] (TEEN-MODE-IMPACT.md, a read-only map of what a teen setup would touch), [#175] (this draft's range to
+  `c2c3da5`; TEST_APK S6, 59 and 60 for #173's English time format and 24-hour clock; K24 narrowed; K20 follow-ups), [#179] (this draft's range to `1323e3c`, TEST_APK step 110a, FLAKY's one-test
+  repro under the lock), [#180] (TEEN-MODE-IMPACT refs re-checked at `1323e3c`), [#182] (NAME-TRADEMARK-PRESCREEN:
+  C2 trademark knockout pre-screen for Rascalette, Glintkin and Fizzimp; KO-DECISIONS link) and [#183] (STORE §2.2
+  owner attributions for the Canadian GLINT and FIZZ marks) and [#184] (COUNTRY-LAUNCH-BRIEF.md, the country launch
+  brief for the lawyer: P7/OPEN-1, P8, OPEN-5), [#188] (EU-AI-OUTPUT-MARKING-SPEC.md, the EU AI Act Art. 50
+  output marking and disclosure spec; COUNTRY-LAUNCH-BRIEF §4.5, §5 and §7), [#185] (this draft's range to `ef53d4c`),
+  [#189] (Gradle commands in README and REPORTING under the lock and disk guard; notes on the historical commands in
+  NOTICES-REVIEW and PLAY_SUBMISSION), [#192] (French AI-disclosure banner draft, docs/fr/AI-BANNER-DRAFT.md, marked NEEDS NATIVE REVIEW; not in the
+  app), [#200] (Play Data safety and content-rating answers re-checked at `c04b0d8`: APP-CONTENT-ANSWERS,
+  DATA_SAFETY, COMPLIANCE, PLAY_SUBMISSION, STORE), [#199] (French native-reviewer question « compagnon » vs
+  « compagne » for the E1 label lines in docs/fr/AI-BANNER-DRAFT.md), [#197] (this draft and TEST_APK to `ff98ad1`:
+  127d and 11d live, K21 fixed, NEXT-APK-READINESS with no blockers), [#201] (this draft to `2506457`; TEST_APK step
+  120a, spoken replies never saved; only store frame 07 still to retake), [#202] (pending marks for #194 removed in
+  the Play declaration docs, and for #139 and #143 in the support FAQ (EN, FR), the draft site support page and the
+  French model-setup drafts), [#203] (this draft to `cfa3128`; K25 fixed by [#198] in KNOWN-ISSUES;
+  NEXT-APK-READINESS at `cfa3128`), [#204] (KO-DECISIONS "Waiting on Ko" list at `cfa3128`, with
+  COUNTRY-LAUNCH-BRIEF and TEEN-MODE-IMPACT refs), [#205] (COMPLIANCE R9b and Streaming notes for [#198]: the reveal
+  stop and the held Send), [#208] (this draft to `b4d52ef`; v0.0.1-5465eeb recorded in NEXT-APK-READINESS and
+  TEST_APK; PHONE-CHECKLIST-5465eeb), [#207] (held-Send hint FR draft on the native-review list in
+  docs/fr/AI-BANNER-DRAFT.md §3.4; not in the app), [#212] (PENDING #196 marks flipped in APP-CONTENT-ANSWERS,
+  COMPLIANCE, DATA_SAFETY, PLAY_SUBMISSION, STORE and docs/fr/AI-BANNER-DRAFT: the label is on `main`, model tool-call
+  items only), [#210] (TEST_APK 24a–24f and 54a for the AI-written label, 17–17f and 26a for
+  deleting a note by typing; K6 marked fixed), [#214] (docs/qa/K7-PHONE-TEST.md, 13 phone rows K7-1–K7-13 for the
+  "is installed" bubble; K7 links to it), [#219] (one French typography rule and the §3.5 delete-note French draft
+  for #215 in docs/fr; not in the app), [#221] (EU-AI-OUTPUT-MARKING-SPEC: the E1 AI-written label is on `main`
+  since [#196]; S7/S8, the E1 row, step 2 and the §3.3 anchor), [#222] (COUNTRY-LAUNCH-BRIEF and KO-DECISIONS P16:
+  French UI strings are on `main`), [#216] (PHONE-CHECKLIST-NEXT for the next candidate with the [#209], [#211] and
+  [#206] rows; TEST_APK 17c and 17d PENDING #218; K24 marked fixed; this draft to `70bdea9`), [#223] (REPORTING §6: the example report body says
+  "Companion's reply:", the app's name, as the code writes it; this draft to `e470385`), [#224] (NEXT-APK-READINESS §6: the plan for
+  the next candidate after #215 and #218, with the steps, follow-up files and measured disk need; this draft to
+  `fe28624`), [#225] (this draft to `e7de7ad`: the [#215] entry, [#224]), [#195] (lawyer questions Q12–Q14 on French-language AI disclosure in
+  COUNTRY-LAUNCH-BRIEF, Ko decision P18, French
+  drafts of the E1 AI-written label in docs/fr/AI-BANNER-DRAFT.md; not in the app), [#193] (NEXT-APK-READINESS.md
+  refresh at `f7933b7`), [#191] (TEST_APK delta for [#139] and [#143]: 11a, 11e, 11h and 11j–11m no longer pending,
+  K22 fixed, K25 added; this draft's range to `f7933b7`), [#190] (NEXT-APK-READINESS.md; TEST_APK step 117a for read-aloud cleanup, 4a
+  small-screen fit and 129's LLVM licences; this draft's range to `fc982eb`) and [#169] (stale file:line refs and chat-backend
+  wording in LISTING, POSITIONING, CLOSED-TEST-PLAN, IN-APP-COPY-AUDIT, PRIVACY Part A and DATA_SAFETY; site
+  unchanged). [#167] is mostly docs too (Play declarations re-check);
+  its visible FAQ change is above.
+  [#135], [#144] and [#145] are mostly docs too (the screenshot retake plan, the model-download compliance audit with
+  Data safety, licence and KO-DECISIONS updates, and docs that still said the model wasn't wired); their visible
+  changes are above.
 - **Test-only:** [#73], the overlay clock injection. Its night-time behaviour is described above. [#112] and [#121]
   (ResumeOverlayTest made deterministic; `ChatSession.io` is a test seam, app behaviour unchanged). [#103] and [#123]
   also add tests (the release-copy guard and a deterministic `PiperVoiceManagerTest`); their visible fixes are above.
+  [#132] makes the overlay, push-to-talk, permission and onboarding tests also run on Android 8.0 (API 26) in
+  Robolectric, not on a phone.
+  [#178] (SDK-level test polish: method-level `@Config` SDK levels instead of `assumeTrue` in the onboarding and
+  overlay tests, a manifest check for the dynamic-receiver permission; tests only).
+  [#173] also pins `ListCancelAndSummaryTest` to `Locale.US` and adds keycap and tag-flag emoji cases to the
+  calendar title-cut test; its visible change is above.
+  [#194] (TTS-never-stored guard: `TtsNeverStoredTest` and `TtsNeverStoredRuntimeTest`, plus VOICE.md; tests and
+  docs only, app behaviour unchanged; see above) and [#186] (store screenshot capture tests and frames; no app
+  change).
 - **Build tooling:** [#70] and [#87] (verify.sh lock plus Lifecycle 2.10.0), [#102] (TEST_APK step-ref gate; comment
   fixes only), [#105] (release-apk.sh `--dist` and APK checks), [#114] (step numbering checks), [#115] (disk guard in
   MiB), [#118] and [#120] (doc link checker, in verify.sh and CI), [#124] (verify.sh ignores `COMPANION_BUILD_DIR`), [#127] (French copy gate `check-fr-copy.sh`, in
-  verify.sh and CI).
+  verify.sh and CI), [#129] (English copy gate `check-en-copy.sh`, in verify.sh and CI; `:chat` tests declare the repo
+  files they read), [#136] (the French gate's AI-claim rules now match English, and both gates ignore Markdown
+  emphasis), [#138] (`tools/release-apk.sh --native` for a test APK with the model, `--dry-run`, `--self-test`, always
+  `--no-build-cache`; more test inputs), [#140] (verify.sh stops before Gradle when memory is under 4 GB or disk is
+  low), [#155] (`scripts/check-release-notes.sh`: every PR merged since this draft's Range sha needs a link ref here;
+  report-only in verify.sh), [#156] (its `--full`, `--both`, `--since` and `--skip` modes and the `notes-skip`
+  marker) and [#142] (`scripts/lib/lock-guard.sh`: the Gradle helper scripts take the shared verify lock and the
+  disk and memory guards, or run under verify.sh's `COMPANION_LOCK_HELD` marker; `STORE_CAPTURES_OUT` is a declared
+  test input).
 
 [#37]: https://github.com/kokannadian-killa/Companion-Android/pull/37
 [#40]: https://github.com/kokannadian-killa/Companion-Android/pull/40
@@ -286,3 +532,94 @@ These are in the range but change nothing in the app a tester can see:
 [#130]: https://github.com/kokannadian-killa/Companion-Android/pull/130
 [#131]: https://github.com/kokannadian-killa/Companion-Android/pull/131
 [#132]: https://github.com/kokannadian-killa/Companion-Android/pull/132
+[#133]: https://github.com/kokannadian-killa/Companion-Android/pull/133
+[#134]: https://github.com/kokannadian-killa/Companion-Android/pull/134
+[#135]: https://github.com/kokannadian-killa/Companion-Android/pull/135
+[#136]: https://github.com/kokannadian-killa/Companion-Android/pull/136
+[#137]: https://github.com/kokannadian-killa/Companion-Android/pull/137
+[#138]: https://github.com/kokannadian-killa/Companion-Android/pull/138
+[#139]: https://github.com/kokannadian-killa/Companion-Android/pull/139
+[#140]: https://github.com/kokannadian-killa/Companion-Android/pull/140
+[#141]: https://github.com/kokannadian-killa/Companion-Android/pull/141
+[#142]: https://github.com/kokannadian-killa/Companion-Android/pull/142
+[#143]: https://github.com/kokannadian-killa/Companion-Android/pull/143
+[#144]: https://github.com/kokannadian-killa/Companion-Android/pull/144
+[#145]: https://github.com/kokannadian-killa/Companion-Android/pull/145
+[#146]: https://github.com/kokannadian-killa/Companion-Android/pull/146
+[#147]: https://github.com/kokannadian-killa/Companion-Android/pull/147
+[#148]: https://github.com/kokannadian-killa/Companion-Android/pull/148
+[#149]: https://github.com/kokannadian-killa/Companion-Android/pull/149
+[#150]: https://github.com/kokannadian-killa/Companion-Android/pull/150
+[#151]: https://github.com/kokannadian-killa/Companion-Android/pull/151
+[#152]: https://github.com/kokannadian-killa/Companion-Android/pull/152
+[#153]: https://github.com/kokannadian-killa/Companion-Android/pull/153
+[#154]: https://github.com/kokannadian-killa/Companion-Android/pull/154
+[#155]: https://github.com/kokannadian-killa/Companion-Android/pull/155
+[#156]: https://github.com/kokannadian-killa/Companion-Android/pull/156
+[#157]: https://github.com/kokannadian-killa/Companion-Android/pull/157
+[#158]: https://github.com/kokannadian-killa/Companion-Android/pull/158
+[#159]: https://github.com/kokannadian-killa/Companion-Android/pull/159
+[#160]: https://github.com/kokannadian-killa/Companion-Android/pull/160
+[#161]: https://github.com/kokannadian-killa/Companion-Android/pull/161
+[#162]: https://github.com/kokannadian-killa/Companion-Android/pull/162
+[#163]: https://github.com/kokannadian-killa/Companion-Android/pull/163
+[#164]: https://github.com/kokannadian-killa/Companion-Android/pull/164
+[#165]: https://github.com/kokannadian-killa/Companion-Android/pull/165
+[#166]: https://github.com/kokannadian-killa/Companion-Android/pull/166
+[#167]: https://github.com/kokannadian-killa/Companion-Android/pull/167
+[#168]: https://github.com/kokannadian-killa/Companion-Android/pull/168
+[#169]: https://github.com/kokannadian-killa/Companion-Android/pull/169
+[#170]: https://github.com/kokannadian-killa/Companion-Android/pull/170
+[#171]: https://github.com/kokannadian-killa/Companion-Android/pull/171
+[#172]: https://github.com/kokannadian-killa/Companion-Android/pull/172
+[#173]: https://github.com/kokannadian-killa/Companion-Android/pull/173
+[#174]: https://github.com/kokannadian-killa/Companion-Android/pull/174
+[#175]: https://github.com/kokannadian-killa/Companion-Android/pull/175
+[#176]: https://github.com/kokannadian-killa/Companion-Android/pull/176
+[#177]: https://github.com/kokannadian-killa/Companion-Android/pull/177
+[#178]: https://github.com/kokannadian-killa/Companion-Android/pull/178
+[#179]: https://github.com/kokannadian-killa/Companion-Android/pull/179
+[#180]: https://github.com/kokannadian-killa/Companion-Android/pull/180
+[#181]: https://github.com/kokannadian-killa/Companion-Android/pull/181
+[#182]: https://github.com/kokannadian-killa/Companion-Android/pull/182
+[#183]: https://github.com/kokannadian-killa/Companion-Android/pull/183
+[#184]: https://github.com/kokannadian-killa/Companion-Android/pull/184
+[#185]: https://github.com/kokannadian-killa/Companion-Android/pull/185
+[#186]: https://github.com/kokannadian-killa/Companion-Android/pull/186
+[#187]: https://github.com/kokannadian-killa/Companion-Android/pull/187
+[#188]: https://github.com/kokannadian-killa/Companion-Android/pull/188
+[#189]: https://github.com/kokannadian-killa/Companion-Android/pull/189
+[#190]: https://github.com/kokannadian-killa/Companion-Android/pull/190
+[#191]: https://github.com/kokannadian-killa/Companion-Android/pull/191
+[#192]: https://github.com/kokannadian-killa/Companion-Android/pull/192
+[#193]: https://github.com/kokannadian-killa/Companion-Android/pull/193
+[#194]: https://github.com/kokannadian-killa/Companion-Android/pull/194
+[#195]: https://github.com/kokannadian-killa/Companion-Android/pull/195
+[#196]: https://github.com/kokannadian-killa/Companion-Android/pull/196
+[#197]: https://github.com/kokannadian-killa/Companion-Android/pull/197
+[#198]: https://github.com/kokannadian-killa/Companion-Android/pull/198
+[#199]: https://github.com/kokannadian-killa/Companion-Android/pull/199
+[#200]: https://github.com/kokannadian-killa/Companion-Android/pull/200
+[#201]: https://github.com/kokannadian-killa/Companion-Android/pull/201
+[#202]: https://github.com/kokannadian-killa/Companion-Android/pull/202
+[#203]: https://github.com/kokannadian-killa/Companion-Android/pull/203
+[#204]: https://github.com/kokannadian-killa/Companion-Android/pull/204
+[#205]: https://github.com/kokannadian-killa/Companion-Android/pull/205
+[#206]: https://github.com/kokannadian-killa/Companion-Android/pull/206
+[#207]: https://github.com/kokannadian-killa/Companion-Android/pull/207
+[#208]: https://github.com/kokannadian-killa/Companion-Android/pull/208
+[#210]: https://github.com/kokannadian-killa/Companion-Android/pull/210
+[#212]: https://github.com/kokannadian-killa/Companion-Android/pull/212
+[#213]: https://github.com/kokannadian-killa/Companion-Android/pull/213
+[#215]: https://github.com/kokannadian-killa/Companion-Android/pull/215
+[#218]: https://github.com/kokannadian-killa/Companion-Android/pull/218
+[#209]: https://github.com/kokannadian-killa/Companion-Android/pull/209
+[#211]: https://github.com/kokannadian-killa/Companion-Android/pull/211
+[#214]: https://github.com/kokannadian-killa/Companion-Android/pull/214
+[#219]: https://github.com/kokannadian-killa/Companion-Android/pull/219
+[#216]: https://github.com/kokannadian-killa/Companion-Android/pull/216
+[#221]: https://github.com/kokannadian-killa/Companion-Android/pull/221
+[#222]: https://github.com/kokannadian-killa/Companion-Android/pull/222
+[#223]: https://github.com/kokannadian-killa/Companion-Android/pull/223
+[#224]: https://github.com/kokannadian-killa/Companion-Android/pull/224
+[#225]: https://github.com/kokannadian-killa/Companion-Android/pull/225

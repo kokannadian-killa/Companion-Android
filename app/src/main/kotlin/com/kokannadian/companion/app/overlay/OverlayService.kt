@@ -15,6 +15,7 @@ import android.content.pm.ServiceInfo
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.PixelFormat
+import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Handler
@@ -30,6 +31,7 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
+import android.view.ViewTreeObserver
 import android.view.WindowInsets
 import android.view.WindowManager
 import android.widget.Button
@@ -138,7 +140,29 @@ class OverlayService :
     @VisibleForTesting internal fun tapBubbleForTest() = bubbleView?.performClick()
 
     private var lastTickAt = 0L
-    private var imeBottom = 0
+
+    /** K8: the keyboard as Maya's own window sees it (usually never) and as the probe window sees it. */
+    private var imeFromMaya = ImeState.HIDDEN
+    private var imeFromProbe = ImeState.HIDDEN
+    private var ime = ImeState.HIDDEN
+    private var probe: View? = null
+    private var probeAdded = false
+
+    /** The keyboard Maya is avoiding now (tests). */
+    @VisibleForTesting internal val imeForTest: ImeState get() = ime
+
+    /** Whether the keyboard probe window is on screen (tests). */
+    @VisibleForTesting internal val imeProbeAddedForTest: Boolean get() = probeAdded
+
+    /** Robolectric has no keyboard: a test sets what the probe reads (null = read the real probe). */
+    private var probeReadingForTest: ImeState? = null
+
+    /** What the probe reads from now on (tests; on a phone [readProbe] reads the real window). */
+    @VisibleForTesting internal fun onProbeImeForTest(state: ImeState) {
+        probeReadingForTest = state
+        onIme(probe = state)
+    }
+
     private var receiversRegistered = false
 
     private val ticker = Runnable { tick() }
@@ -422,12 +446,9 @@ class OverlayService :
                 setOnTouchListener { _, e -> onMayaTouch(e) }
             }
         ViewCompat.setOnApplyWindowInsetsListener(mayaRoot) { _, insets ->
-            val ime = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
-            if (ime != imeBottom) {
-                imeBottom = ime
-                machine.updateBounds(computeBounds())
-                render()
-            }
+            // Rarely delivered to a not-focusable overlay above the keyboard; the probe below is the main signal (K8).
+            val bottom = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+            onIme(maya = ImeState(insets.isVisible(WindowInsetsCompat.Type.ime()) || bottom > 0, bottom))
             insets
         }
         mayaParams = overlayParams(b.winW, b.winH, touchable = true)
@@ -440,12 +461,104 @@ class OverlayService :
         if (mayaAdded) return
         wm.addView(mayaRoot, mayaParams)
         mayaAdded = true
+        addProbe()
     }
 
     private fun removeMaya() {
+        removeProbe()
         if (!mayaAdded) return
         wm.removeView(mayaRoot)
         mayaAdded = false
+    }
+
+    // ---- keyboard probe (K8) ----
+
+    /**
+     * A transparent, untouchable, 1 px wide full-height overlay that the system lays out **behind** the keyboard
+     * (FLAG_NOT_FOCUSABLE + FLAG_ALT_FOCUSABLE_IM) with SOFT_INPUT_ADJUST_RESIZE, so its insets (API 30+) and visible
+     * frame show where the keyboard is. It never takes focus or touches (alpha 0 also keeps it out of Android 12+'s
+     * untrusted-touch occlusion), needs no permission beyond the overlay one Maya already has, and goes with her.
+     * If the system refuses it, Maya just doesn't avoid the keyboard (the pre-K8 behaviour).
+     */
+    private fun probeParams() =
+        WindowManager
+            .LayoutParams(
+                PROBE_WIDTH_PX,
+                WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                    WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM or
+                    WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                PixelFormat.TRANSPARENT,
+            ).apply {
+                gravity = Gravity.TOP or Gravity.START
+                alpha = 0f
+                softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+            }
+
+    private val probeLayout = ViewTreeObserver.OnGlobalLayoutListener { readProbe() }
+
+    private fun addProbe() {
+        if (probeAdded) return
+        val v =
+            probe ?: View(this).also { v ->
+                v.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                v.viewTreeObserver.addOnGlobalLayoutListener(probeLayout)
+                ViewCompat.setOnApplyWindowInsetsListener(v) { _, insets ->
+                    readProbe(insets)
+                    insets
+                }
+                probe = v
+            }
+        val added = runCatching { wm.addView(v, probeParams()) }
+        probeAdded = added.isSuccess
+        if (probeAdded) OverlayImeDiagnostics.probeAdded() else OverlayImeDiagnostics.probeFailed(added.exceptionOrNull())
+    }
+
+    private fun removeProbe() {
+        val v = probe
+        if (probeAdded && v != null) runCatching { wm.removeView(v) }
+        if (probeAdded) OverlayImeDiagnostics.probeRemoved()
+        probeAdded = false
+        onIme(probe = ImeState.HIDDEN)
+    }
+
+    private fun readProbe(insets: WindowInsetsCompat? = probe?.let { ViewCompat.getRootWindowInsets(it) }) {
+        val v = probe ?: return
+        if (!probeAdded) return
+        probeReadingForTest?.let { return onIme(probe = it) }
+        val frame = Rect().also { v.getWindowVisibleDisplayFrame(it) }.bottom.takeIf { it > 0 }
+        val m = screen()
+        val insetsVisible = insets?.isVisible(WindowInsetsCompat.Type.ime())
+        val insetsBottom = insets?.getInsets(WindowInsetsCompat.Type.ime())?.bottom ?: 0
+        val minImePx = dp(MIN_IME_DP)
+        val reading =
+            OverlayImeSignal.fromProbe(
+                insetsVisible = insetsVisible,
+                insetsBottom = insetsBottom,
+                visibleFrameBottom = frame,
+                screenH = m.h,
+                navBottom = m.navBottom,
+                minImePx = minImePx,
+            )
+        OverlayImeDiagnostics.reading(reading, OverlayImeDiagnostics.sourceOf(reading, insetsVisible, insetsBottom, minImePx))
+        onIme(probe = reading)
+    }
+
+    /** A reader saw the keyboard change: move the floor (and Maya) if the combined answer changed. */
+    private fun onIme(
+        maya: ImeState = imeFromMaya,
+        probe: ImeState = imeFromProbe,
+    ) {
+        imeFromMaya = maya
+        imeFromProbe = probe
+        val now = OverlayImeSignal.combine(maya, probe)
+        if (now == ime) return
+        ime = now
+        if (!::machine.isInitialized) return
+        machine.updateBounds(computeBounds())
+        render()
     }
 
     private fun onMayaTouch(e: MotionEvent): Boolean {
@@ -771,35 +884,42 @@ class OverlayService :
 
     private fun isPowerSave() = getSystemService(PowerManager::class.java).isPowerSaveMode
 
-    /** Screen size and the floor: above the navigation bar and the keyboard. */
+    private class Screen(
+        val w: Int,
+        val h: Int,
+        val navBottom: Int,
+        val top: Int,
+    )
+
+    /** Screen size and the floor: above the navigation bar and the keyboard ([OverlayImeAvoidance]). */
     private fun computeBounds(): OverlayBounds {
-        val w: Int
-        val h: Int
-        val navBottom: Int
-        val top: Int
+        val m = screen()
+        val winH = dp(MAYA_H_DP)
+        return OverlayBounds(
+            screenW = m.w,
+            screenH = m.h,
+            floorY = OverlayImeAvoidance.floorY(m.h, m.navBottom, ime, m.top, winH),
+            winW = dp(MAYA_W_DP),
+            winH = winH,
+            topY = m.top,
+            restFloorY = OverlayImeAvoidance.floorY(m.h, m.navBottom, ImeState.HIDDEN, m.top, winH),
+        )
+    }
+
+    private fun screen(): Screen {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val m = wm.maximumWindowMetrics
-            val ins = m.windowInsets.getInsets(WindowInsets.Type.navigationBars() or WindowInsets.Type.displayCutout())
-            val status = m.windowInsets.getInsets(WindowInsets.Type.statusBars())
-            w = m.bounds.width()
-            h = m.bounds.height()
-            navBottom = ins.bottom
-            top = status.top
-        } else {
-            val dm = resources.displayMetrics
-            w = dm.widthPixels
-            h = dm.heightPixels + dp(LEGACY_NAV_DP) // displayMetrics excludes the nav bar before R
-            navBottom = dp(LEGACY_NAV_DP)
-            top = dp(LEGACY_STATUS_DP)
+            // An empty window bounds (seen from a Service context under Robolectric) would put the floor at 0 and
+            // make every keyboard height 0 (K8): fall back to the display metrics, as before R.
+            if (!m.bounds.isEmpty) {
+                val ins = m.windowInsets.getInsets(WindowInsets.Type.navigationBars() or WindowInsets.Type.displayCutout())
+                val status = m.windowInsets.getInsets(WindowInsets.Type.statusBars())
+                return Screen(m.bounds.width(), m.bounds.height(), ins.bottom, status.top)
+            }
         }
-        return OverlayBounds(
-            screenW = w,
-            screenH = h,
-            floorY = h - maxOf(navBottom, imeBottom),
-            winW = dp(MAYA_W_DP),
-            winH = dp(MAYA_H_DP),
-            topY = top,
-        )
+        val dm = resources.displayMetrics
+        // displayMetrics excludes the nav bar before R
+        return Screen(dm.widthPixels, dm.heightPixels + dp(LEGACY_NAV_DP), dp(LEGACY_NAV_DP), dp(LEGACY_STATUS_DP))
     }
 
     companion object {
@@ -824,6 +944,10 @@ class OverlayService :
         internal const val RESUME_HINT_MS = 12_000L
         private const val LEGACY_NAV_DP = 48
         private const val LEGACY_STATUS_DP = 24
+
+        /** K8 probe window width, and the smallest bottom cut that counts as a keyboard (not a bar). */
+        private const val PROBE_WIDTH_PX = 1
+        internal const val MIN_IME_DP = 80
         private const val DISMISS_IDLE = 0xCC444444.toInt()
         private const val DISMISS_HOT = 0xEED32F2F.toInt()
         private const val BUBBLE_STROKE = 0x33000000

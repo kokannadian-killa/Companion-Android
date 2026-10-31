@@ -58,6 +58,7 @@ import com.kokannadian.companion.chat.PendingAction
 import com.kokannadian.companion.chat.UiMessage
 import com.kokannadian.companion.chat.compliance.ChatBuild
 import com.kokannadian.companion.chat.report.ReplyContext
+import com.kokannadian.companion.core.permissions.CompanionPermission
 import com.kokannadian.companion.licensing.Entitlement
 import com.kokannadian.companion.licensing.paywall.PaywallScreen
 import com.kokannadian.companion.voice.MicState
@@ -205,6 +206,7 @@ fun ChatScreen(vm: ChatViewModel) {
             vm::retryModelLoad,
             vm::dismissModelPrompt,
             vm::showModelPrompt,
+            vm::cancelModelDownload,
         )
         chatVoice?.let { MicNotice(it) }
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -215,11 +217,21 @@ fun ChatScreen(vm: ChatViewModel) {
                     val text = input.trim()
                     if (text.isEmpty()) return@Button
                     // Cleared only once sent; if the trial is over (paywall) or the model isn't ready (card) the text stays.
-                    vm.submit(text) { input = "" }
+                    // Held during a reply, it sends when the companion is done; if the box was edited meanwhile, the edit stays.
+                    vm.submit(text) { if (input.trim() == text) input = "" }
                 },
-                enabled = !state.busy,
+                // Enabled during a reply too, so a crisis message can interrupt it; other text is held (ChatSession.submit).
                 modifier = Modifier.padding(start = 8.dp),
             ) { Text("Send") }
+        }
+        // A reply is in progress: other text is held and sends when the companion is done, so say so (Send stays enabled for a crisis).
+        if (ChatInputHint.showHeld(state.busy, input)) {
+            Text(
+                stringResource(R.string.chat_held_while_replying, name),
+                Modifier.testTag(ChatInputHint.TEST_TAG),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         Text(
             BuildInfo.aboutLine(BuildConfig.VERSION_NAME, BuildConfig.BUILD_TIME),
@@ -289,6 +301,10 @@ private fun PendingCard(
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
             vm.permissionResult(canScheduleExactAlarms(context))
         }
+    val notifSettings =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            vm.permissionResult(notificationsOn(context), backFromSettings = true)
+        }
     Card(
         Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
@@ -308,8 +324,18 @@ private fun PendingCard(
                                 PermissionRoute.AlreadyGranted -> vm.permissionResult(true)
                                 is PermissionRoute.Runtime -> runtime.launch(route.permissions.toTypedArray())
                                 PermissionRoute.ExactAlarmSettings -> exactAlarm.launch(exactAlarmSettingsIntent(context))
+                                PermissionRoute.NotificationSettings, PermissionRoute.ChannelNotificationSettings ->
+                                    // No settings screen on this device at all: settings_unavailable, no retry waiting.
+                                    openNotificationSettings(
+                                        notificationSettingsIntents(context, route),
+                                        { notifSettings.launch(it) },
+                                        { vm.settingsUnavailable() },
+                                    )
                             }
-                        }) { Text(stringResource(R.string.approval_allow)) }
+                        }) {
+                            val opensSettings = CompanionPermission.isNotificationSettings(pending.permission)
+                            Text(stringResource(if (opensSettings) R.string.approval_open_settings else R.string.approval_allow))
+                        }
                         OutlinedButton(onClick = { vm.permissionResult(false) }) { Text(stringResource(R.string.approval_not_now)) }
                     }
                 }

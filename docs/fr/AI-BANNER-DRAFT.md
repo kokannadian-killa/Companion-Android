@@ -1,0 +1,184 @@
+**NEEDS NATIVE REVIEW — not final.** Every French string below is a draft by Store & Licensing (not a native speaker). Nothing here is in the app.
+
+# AI-disclosure banner and labels: French draft (EU AI Act Art. 50(1))
+
+Statut : **brouillon, pas dans l'application.** Ces textes servent à la révision par une personne de langue maternelle française ([STORE.md OPEN-9](../STORE.md#66-open-items-for-ko-lawyer-needed-unless-marked)) et, pour les questions de droit, à l'avocat.
+
+**Not legal advice.** This page only translates copy. What the law requires is in [EU-AI-OUTPUT-MARKING-SPEC.md](../EU-AI-OUTPUT-MARKING-SPEC.md) (the spec), quoted below, and a lawyer decides. All `path:line` references are on `main` @ `fc982eb` (2026-10-30). Paths are shortened: `app/…` = `app/src/main/kotlin/com/kokannadian/companion/app/…`, `chat/…` = `chat/src/main/kotlin/com/kokannadian/companion/chat/…`.
+
+## 0. Why this page exists
+
+- The spec lists the gap: "no French `AI_NOTICE_BANNER`; the banner is English on every device" (spec §3, "Language" row, citing `ComplianceCopy.kt:26-29`), and "Fix before an EU launch with French copy (needs the native-speaker review of STORE OPEN-9)".
+- Spec §6 step 1: "French `AI_NOTICE_BANNER` after native review". Owner: Persona (spec §7).
+- Re-checked on `fc982eb`: the KDoc at `chat/compliance/ComplianceCopy.kt:25-28` still says "there is no French [AI_NOTICE_BANNER] yet, so the on-device banner is English on every device", and `aiNoticeBanner()` at `:29-37` returns `AI_NOTICE_BANNER` (`:12-13`) for `ON_DEVICE_MODEL` (`:34`) whatever the language. Only the test-build placeholder has French (`:22-23`, picked at `:35`).
+
+## 1. Conventions used
+
+Same as [MODEL-SETUP-STRINGS.md](MODEL-SETUP-STRINGS.md) (top of that page):
+
+- **Tone:** « tu », like the crisis card and the existing French placeholder (`chat/compliance/ComplianceCopy.kt:23`) and `HONEST_ANSWER_FR` (`chat/compliance/AiHonesty.kt:16`). A « vous » version is given for the banner in case the reviewer changes the tone everywhere.
+- **Words:** « téléphone », « discussion » / « discuter » (first word of each pair in MODEL-SETUP-STRINGS.md).
+- **Pronoun-free for the companion:** the name (`%1$s`), « ton compagnon » or « l'application »; never a third-person pronoun. No adjective that agrees with the companion's name. For "AI" the French uses « une IA », as the gender-neutral `HONEST_ANSWER_FR` does (`chat/compliance/AiHonesty.kt:14`).
+- **Claims:** each French string says only what its English source says. No new claims.
+- **Typography:** one rule for all French copy, kept in one place: [MODEL-SETUP-STRINGS.md, « Typographie »](MODEL-SETUP-STRINGS.md#typographie). It's Store's provisional choice until native review. In short: never a plain space before `?`, `!`, `;`, `:` or `%`, or just inside `«` `»`, because a plain space lets the sign wrap onto a line of its own on a narrow screen. Use U+202F (narrow no-break space) before `?`, `!`, `;` and inside `«` `»`, and U+00A0 (no-break space) before `:` and `%` (the France convention). Whether fr-CA drops the space before `?`, `!`, `;` (OQLF usage) is the native reviewer's call; until then it's one rule for all French. In `strings.xml` write `\u202F` and `\u00A0`. The French drafts on this page were written before the rule and still use plain spaces; the reviewed text should follow it.
+
+## 2. Length budget (where the limit comes from)
+
+- **Banner (R2/R3): no hard limit in the UI.** `AiNoticeBanner` (`app/safety/SafetyCards.kt:47-60`) is a full-width `Card` with one `Text` in `bodySmall`, with no `maxLines` and no overflow setting, so long text wraps and nothing is cut off. The same card is used in the chat list (`app/chat/ChatScreen.kt:176`) and on the push-to-talk screen (`app/overlay/voice/PushToTalkActivity.kt:256`), which scrolls (`:252`).
+- **Soft budget used here: at most 125 characters** for the banner. This is a choice, not a UI limit: the English banner is 98 characters (`ComplianceCopy.kt:13`), and the existing French placeholder is 1.28 times its English (115 vs 90 characters, `ComplianceCopy.kt:23` vs `:19`). 98 × 1.28 ≈ 125. It keeps the banner to about the same number of lines.
+- **R1 label: no hard limit either.** `AiLabel` "Wraps, never truncates" (`app/companion/AiDisclosure.kt:53`, `softWrap = true` at `:70`). But on the push-to-talk screen it sits in one `Row` next to the `headlineSmall` title (`PushToTalkActivity.kt:241-244`), so short matters. Soft budget: **about 33 characters** (English 26 × 1.28).
+
+## 3. Strings: English source and French draft
+
+Each row is **NEEDS NATIVE REVIEW — not final.** "Rec." marks the draft recommended to the reviewer. Lengths are characters, counting spaces.
+
+### 3.1 The banner (R2/R3) — the spec's French banner step
+
+| Key | EN source (`main`) | French draft | Len |
+|---|---|---|---|
+| `AI_NOTICE_BANNER` → new `AI_NOTICE_BANNER_FR` | `chat/compliance/ComplianceCopy.kt:12-13`: "You're chatting with an AI, not a person. Replies are generated by software running on your phone." (98) | **Rec. A:** Tu discutes avec une IA, pas avec une personne. Les réponses sont générées par un logiciel sur ton téléphone. **NEEDS NATIVE REVIEW — not final.** | 109 |
+| | | B: Tu discutes avec une IA, pas avec une personne. Les réponses sont générées sur ton téléphone par un logiciel. **NEEDS NATIVE REVIEW — not final.** | 109 |
+| | | « vous » version of A, only if the whole app moves to « vous »: Vous discutez avec une IA, pas avec une personne. Les réponses sont générées par un logiciel sur votre téléphone. **NEEDS NATIVE REVIEW — not final.** | 113 |
+
+Why A: it keeps the English order, and « discuter » matches the French placeholder banner the same card already shows in a test build (`ComplianceCopy.kt:23`: « tu ne discutes pas avec une personne »). Not used: « qui fonctionne sur ton téléphone ». It is the closest to "running on your phone", but `scripts/check-fr-copy.sh` bans « fonctionne … sur ton téléphone » in docs/fr (family `ai-runs-on-phone`, the French side of the English ban on "runs on your phone") unless AI claims are allowed. « générées par un logiciel sur ton téléphone » says the same thing as the English. <!-- fr-copy: quoted -->
+
+Is the claim true? The banner says the replies come from software on the phone. Release builds answer with `LocalLlmBackend` once the model is ready, and a native build has no Echo fallback (`app/chat/ChatSession.kt:141-145`, `:182`). The banner text is only used for `ChatBackendKind.ON_DEVICE_MODEL` (`ComplianceCopy.kt:34`); other builds show the placeholder (`:35-36`).
+
+### 3.2 Other disclosure strings on `main` that are English only
+
+Same review pass, so the French device sees one consistent wording. Lower priority than 3.1; the spec names only the banner.
+
+| Key (rule) | EN source (`main`) | French draft | Len |
+|---|---|---|---|
+| `AI_LABEL` / `companion_ai_label` (R1) | `chat/compliance/ComplianceCopy.kt:9`; `app/src/main/res/values/strings.xml:91`: "AI companion · not a human" (26) | **Rec. A:** Compagnon IA · pas un être humain **NEEDS NATIVE REVIEW — not final.** | 33 |
+| | | B: IA · pas un être humain **NEEDS NATIVE REVIEW — not final.** | 23 |
+| `companion_ai_label_description` (R1, screen reader) | `strings.xml:92`: "%1$s is an AI companion, not a human" | **Rec.:** %1$s est une IA, pas un être humain **NEEDS NATIVE REVIEW — not final.** | — |
+| `companion_ai_notice` (Settings > Companion) | `strings.xml:90`: "%1$s is an AI companion, not a person." | **Rec. A:** %1$s est une IA, pas une personne. **NEEDS NATIVE REVIEW — not final.** | — |
+| | | B: %1$s est un compagnon IA, pas une personne. **NEEDS NATIVE REVIEW — not final.** | — |
+| `ONBOARDING_NOTICE_LINES[0]` (R5, first run) | `chat/compliance/ComplianceCopy.kt:50`: "Your companion is an AI, not a person. Everything they say is generated by software on your phone." | **Rec.:** Ton compagnon est une IA, pas une personne. Toutes les réponses de ton compagnon sont générées par un logiciel sur ton téléphone. **NEEDS NATIVE REVIEW — not final.** | 129 |
+| `OnboardingPage.AI_NOTICE` (Hello page, companion's voice) | `app/onboarding/OnboardingContent.kt:186`: "Just so you know: I'm an AI companion, not a person." | **Rec. A:** Petite précision : je suis une IA, pas une personne. **NEEDS NATIVE REVIEW — not final.** | 52 |
+| | | B: Pour que tu le saches : je suis une IA, pas une personne. **NEEDS NATIVE REVIEW — not final.** | 57 |
+
+Notes:
+
+- R1 A keeps the word "companion" (« compagnon », the noun the docs already use); B is fully neutral and shorter. A, because a bare « IA » label reads like a tag, and 33 characters is inside the soft budget. Both say « être humain », as `HONEST_ANSWER_FR` does (`AiHonesty.kt:16`).
+- `companion_ai_notice` A and the description avoid « un compagnon » next to a name, so nothing has to agree with the companion (MODEL-SETUP-STRINGS.md convention). B is closer to the English.
+- ONBOARDING_NOTICE_LINES: the English "they" has no pronoun-free French equivalent, so the French repeats « ton compagnon ». 129 characters vs 98 in English (1.32 ×); no hard limit there either, since each line is a plain wrapping `Text` on a scrolling page (`app/safety/SafetyScreens.kt:126`, scroll at `:141`).
+- `OnboardingPage.AI_NOTICE` is in the companion's first person; « une IA » keeps it neutral for every companion. A over B: shorter and less stiff.
+- Already in French on `main`, for reference only: `HONEST_ANSWER_FR` (R4, `chat/compliance/AiHonesty.kt:15-16`), the crisis lines (`ComplianceCopy.kt:74-82`) and the placeholder (`:22-23`). They are under OPEN-9 already.
+
+<a id="33-planned-strings-not-on-main"></a>
+
+### 3.3 E1 strings on `main` (#196), French still pending native review; D2 planned
+
+**E1 is on `main` since #196 (`0c6e261`):** the six E1 strings below are in `actions/src/main/res/values/strings.xml:19-26` and, in French, `actions/src/main/res/values-fr/strings.xml:10-20`, still **NEEDS NATIVE REVIEW**. Only model tool-call items are labelled. **[PLANNED]**: D2 doesn't exist on `main` yet. The D2 English is the spec's example, so it is a draft too. The E1 English is Persona's final copy (2026-10-30), which replaces the placeholder this page had in #192. `{name}` is the companion's display name and is never translated; in `strings.xml` it would be `%1$s`.
+
+| Planned item (spec) | EN | French draft |
+|---|---|---|
+| D2 spoken disclosure (spec §4, "for example") | "Just so you know, this is an AI voice." (spec §4 D2 example) | **Rec. A:** Petite précision : cette voix est générée par une IA. B: Pour info, c'est une voix d'IA. **NEEDS NATIVE REVIEW — not final.** |
+| E1 label, visible (Persona's final EN, 2026-10-30) | "Written by {name} (AI)" (22 chars; 16 without `{name}`) | **Rec. A:** Texte de {name} (IA) (20; 14). B: Par {name} (IA) (15; 9). **NEEDS NATIVE REVIEW — not final.** |
+| E1 label, screen-reader text (Persona, 2026-10-30) | "Written by {name}, your AI companion" (36; 30) | **Rec.:** Texte de {name}, ton compagnon IA (33; 27). **NEEDS NATIVE REVIEW — not final.** |
+| E1 notification subText (Persona, 2026-10-30) | "{name} · AI companion" (21; 15) | **Rec. A:** {name} · compagnon IA (21; 15, same length). B: {name} · IA (11; 5) if a phone cuts A. **NEEDS NATIVE REVIEW — not final.** |
+| E1 label fallback, empty name (Persona, 2026-10-30) | "Written by your AI companion" (28) | **Rec.:** Texte de ton compagnon IA (25). **NEEDS NATIVE REVIEW — not final.** |
+| E1 subText fallback, empty name (Persona, 2026-10-30) | "AI companion" (12) | **Rec.:** Compagnon IA (12, same length). **NEEDS NATIVE REVIEW — not final.** |
+| `AI_GENERATED_PREFIX` on copy, share and report (B1/C1) | `chat/compliance/ComplianceCopy.kt:105`: "AI-generated: " | **Rec. A: keep "AI-generated: " in English on every device.** B: Généré par IA : (with U+00A0 before « : »). **NEEDS NATIVE REVIEW — not final.** |
+
+- D2: A is a full sentence, which is easier to hear; B is shorter. A.
+- E1 counts: characters as written, then without `{name}` (the part that changes with the language). Counted with Python `len()`. **No French string is longer than its English**; the subText and its fallback are the same length. The subText is the one a small screen cuts, which is why B is there.
+- E1 agreement: « Écrit par {name} (IA) » would need « Écrite » for a note (« une note », feminine) and « Écrit » for a reminder (« un rappel »), so two strings, and it's 21–22 characters. « Texte de » agrees with nothing, so one string covers both, and it's shorter. Nothing agrees with the companion's name, and there's no pronoun. « ton compagnon IA » uses « compagnon » as a noun for any companion (as in R1; see reviewer question 3 below).
+- **E1 « compagnon » vs « compagne » (Persona's question, 2026-10-30; for the native reviewer, §6 item 3):** « ton compagnon IA » is masculine. Maya and the adult woman (`adult_woman`, default name Juno) are women; the roster also has two men, `young_man` and `adult_man` (`docs/PERSONAS.md:8-11`). Should the companion lines follow the companion's gender (« ta compagne IA ») or stay with the generic « compagnon »? The two forms side by side (characters as written; without `{name}`):
+
+  | String | Generic (today's draft) | Following the companion's gender |
+  |---|---|---|
+  | Screen-reader text | Texte de {name}, ton compagnon IA (33; 27) | Texte de {name}, ta compagne IA (31; 25) |
+  | Notification subText | {name} · compagnon IA (21; 15) | {name} · compagne IA (20; 14) |
+
+  - **Length:** « compagne » is one character shorter than « compagnon » and « ta » is one shorter than « ton », so the feminine form is **shorter, not longer** (by 2 and 1 characters). Length isn't the cost.
+  - **The cost is the strings:** a per-companion string, or a masculine and a feminine variant chosen from the companion's profile. Today only Maya is selectable (`core/src/main/kotlin/com/kokannadian/companion/core/companion/CompanionRoster.kt:7`, `:69`), so only the feminine form would show until more companions ship.
+  - **Not affected:** the « Texte de {name} (IA) » label (it agrees with nothing). The two empty-name fallbacks (« Texte de ton compagnon IA », « Compagnon IA ») stay generic, because with no name there is no companion to follow. The R1 label « Compagnon IA » (§3.2) is the same choice; see §6 item 3.
+  - For the reviewer: does « ta compagne » read as "your partner" (a romantic sense) in Quebec or France in a way « ton compagnon IA » doesn't? The listing avoids romantic framing (`docs/LISTING.md:189`, §1.6), so this matters as much as the gender. This is a question, not a finding.
+- **E1 French on `main` (#196, `0c6e261`):** Actions took these French strings into `actions/src/main/res/values-fr/strings.xml:10-20`, so a French phone shows them now. They still **NEED NATIVE REVIEW**; any change from the reviewer goes into that file too. Spec §7 Actions row points here.
+- The prefix: the spec makes the literal string the detection rule: "the detection rule is the literal string `AI-generated: ` at the start of the text (`ComplianceCopy.kt:105`)" (spec §5), and `markAiGenerated` only knows the English prefix (`ComplianceCopy.kt:107`). A French prefix would mean two detection strings and a code change. So A, until the lawyer answers Q5 and the questions below.
+
+### 3.4 The held-Send hint (#198), French draft from Persona (#206)
+
+Not an AI-disclosure string. It's here because Persona asked for it to be on this page's native-review list, since it promises crisis lines. The `path:line` refs in this subsection are on `main` @ `b4d52ef`. The French is Persona's draft in #206 (`feature/fr-chat-held-hint` @ `576c0d7`, `values-fr/strings.xml`), which isn't merged. Lengths are Python `len()` as written, then without `%1$s`.
+
+| Key | EN source (`main`) | French draft | Len |
+|---|---|---|---|
+| `chat_held_while_replying` (hint under the chat box while a reply is in progress) | `app/src/main/res/values/strings.xml:118`: "Sends when %1$s is done. A message about suicide or self-harm still sends right away, with crisis lines." (104; 100) | **Rec. (Persona, #206):** S'envoie quand %1$s aura terminé. Un message sur le suicide ou l'automutilation part quand même tout de suite, avec les lignes d'écoute. **NEEDS NATIVE REVIEW — not final.** | 136; 132 |
+| | | B (Store, optional, shorter): Envoi quand %1$s aura terminé. Un message sur le suicide ou l'automutilation part quand même tout de suite, avec les lignes d'écoute. **NEEDS NATIVE REVIEW — not final.** | 133; 129 |
+
+Store's check of Persona's draft (no change needed; B is only an option for the reviewer):
+
+- **Placeholder:** `%1$s` is kept and not translated, as in the English, where it is the active companion's name (`ChatScreen.kt:230`). « aura terminé » agrees with nothing, so it works for any companion.
+- **Pronoun-free:** there's no pronoun for the companion. The hint also has neither « tu » nor « vous », so it fits either tone (§6 item 1).
+- **The limit is kept:** only « un message sur le suicide ou l'automutilation » skips the hold. That matches the English and the code: the crisis check runs first, and only a message it matches is never held (`app/…/ChatSession.kt:364`, `:368`). The French crisis lexicon covers « automutilation » and other self-harm phrasing (`chat/…/safety/CrisisDetector.kt:119-120`) as well as suicide (`:111-118`). The detector also catches eating disorders (`:121-122`), which the hint doesn't mention; the English doesn't either, so the hint promises less than the code does, not more. « tout de suite » = "right away".
+- **« lignes d'écoute »** is the crisis card's own term: `values-fr/strings_crisis.xml:9` (« une ligne d'écoute près de chez toi ») and `:19` (« Trouver une ligne d'écoute »). The Canadian headline uses the official service name « Ligne d'aide en cas de crise de suicide » (`:7`). The French docs say « lignes de crise » (`docs/fr/LISTING.md:83`, `docs/fr/SUPPORT-FAQ.md:219`). For text inside the app, the card's term is the better match, so the draft is right; the doc wording is a separate question for the reviewer.
+- **« automutilation »:** the crisis card itself names no condition (`strings_crisis.xml:5-21`; `CRISIS_LINE_FR` and `CRISIS_LINE_REPEAT_FR` at `chat/compliance/ComplianceCopy.kt:74`, `:80`), so there's no card term to match. « automutilation » is the word the French docs use (`docs/fr/LISTING.md:83`, `docs/fr/SUPPORT-FAQ.md:219`) and one the crisis check matches (`CrisisDetector.kt:119`). It's consistent.
+- **« S'envoie » vs « sera envoyé »:** keep « S'envoie ». Like the English "Sends", it needs no subject. « sera envoyé » would need one (« Ton message sera envoyé… »), which adds « ton », and so the tone, and makes the hint longer. « part » in the second sentence is the same register. B (« Envoi quand… ») is a noun-style hint, 3 characters shorter, with no verb form to choose.
+- **Length:** there's no hard limit. The hint is a plain `Text` in `labelSmall` with no `maxLines`, so it wraps (`ChatScreen.kt:228-235`). On this page's 1.28 × soft budget (§2), 104 × 1.28 ≈ 133. Persona's draft is 136 (1.31 ×), and B is 133.
+- **Typography:** there's no « : », « ? » or « ; », so no no-break space is needed. In XML the apostrophes must be escaped as `\'`; #206 does this.
+
+### 3.5 The delete-note question (#215), French draft from Persona
+
+Not an AI-disclosure string. It's here because Persona drafted the French in #215 and it needs native review. The refs in this subsection are on Persona's branch `feature/delete-note-askfor` @ `90906bf` (#215, open, not merged), unless marked `main`. `IntentParser.kt` is the same on `main` @ `2b055b0`, so its line numbers hold on both. Lengths are Python `len()` as written.
+
+**Draft only.** The app has no way to show these lines in French: every askFor line and every example is an English Kotlin literal in `PersonaLines.kt`, as the #215 body says, and `values-fr` holds no chat lines. **NEEDS NATIVE REVIEW**, and it doesn't ship until there's a French mechanism.
+
+| Key | EN source (#215) | French draft | Len |
+|---|---|---|---|
+| `askFor(delete_note, text)` (a chat model is ready and reads the answer) | `chat/src/main/kotlin/com/kokannadian/companion/chat/persona/PersonaLines.kt:339`: "Sure. Which note should I delete?" (33) | **Persona (#215), as drafted:** D'accord. Quelle note veux-tu que je supprime ? Tu peux dire par exemple « supprime la note des courses ». **NEEDS NATIVE REVIEW — not final.** | 106 |
+| | | **Store's rec. (says only what the English says):** D'accord. Quelle note veux-tu que je supprime ? **NEEDS NATIVE REVIEW — not final.** | 47 |
+| `WHOLE_COMMAND_EXAMPLES[delete_note]` (no chat model: `askForWhole` adds " Please send it all in one message, like "…"." after the question, `PersonaLines.kt:353`) | `PersonaLines.kt:368`: "delete the groceries note" (25) | supprime la note des courses (Persona, #215). **Not to be offered until a French parser understands it** (see below). **NEEDS NATIVE REVIEW — not final.** | 28 |
+
+Store's check of Persona's draft:
+
+- **The example is extra.** The English askFor line has no example. The #215 body explains why: no sibling askFor line has one, and examples come only from `WHOLE_COMMAND_EXAMPLES`, which `askForWhole` adds on the no-model path (`PersonaLines.kt:348-355`, `:357-369`). Persona's French keeps the example "as in Lead's draft", so it says more than its English source (§1, Claims). Store's rec. is the line without it; Persona and Lead decide. The French for the `askForWhole` wrapper (" Please send it all in one message, like "…".") isn't drafted yet.
+- **Nothing is overpromised by the question.** « Quelle note veux-tu que je supprime ? » only asks, and asks for one note. That matches the parser and the tool: the parser deletes one note, never "all", and several matches are listed back without a card (`chat/src/main/kotlin/com/kokannadian/companion/chat/intent/IntentParser.kt:151-152`); the tool deletes one note found by words from its title or body, always asks for Allow, and lists several matches without guessing (`actions/src/main/kotlin/com/kokannadian/companion/actions/tools/DeleteNoteTool.kt:24-30` on `main`).
+- **The example would overpromise today.** The delete-note parser is English only: English verbs (`IntentParser.kt:153`: delete, remove, erase, trash, …) and English patterns such as "delete the X note" (`:155-169`, that one at `:166`); a bare "delete my notes" asks which one (`:168`, `:178`). It has no French verb (no « supprime » or « efface » in the file). So on the no-model path, « supprime la note des courses » would not be understood, and suggesting it would promise a command the app can't follow. The #215 body says the same: the French parser has to understand an example before it's offered (`ToolRoutingWithoutModelTest` checks this for English). With a chat model, the model reads the answer; whether it handles French was not checked here.
+- **Tone and pronouns:** « tu » (« veux-tu », « Tu peux »), as in §1. « je » is the companion speaking in the first person, like the English "should I"; that's fine. The pronoun-free rule is about the companion being called « elle » (she), and there's no « elle » here and no adjective that agrees with the companion.
+- **Typography:** the #215 body says the draft has U+202F before « ? » and inside « », which follows the rule in §1; the French above is written with those characters. In Kotlin it would be `\u202F`.
+- **For the reviewer:** « supprime » or « efface »? And « la note des courses » or « la note d'épicerie » for fr-CA? (Same open question as « cellulaire » / « téléphone » in MODEL-SETUP-STRINGS.md.)
+
+## 4. Where the banner and labels show
+
+On `main` @ `fc982eb` unless marked **[PLANNED]**.
+
+| # | Place | What shows | Code |
+|---|---|---|---|
+| P1 | Chat screen | R2/R3 banner at session start and every 2 h 45 min | Scheduled in `app/chat/ChatSession.kt:296` and `:304-311`, rules in `chat/compliance/AiNoticeSchedule.kt:21-25`; text picked at `ChatSession.kt:301` (`ComplianceCopy.aiNoticeBanner(backendKind, Locale.getDefault().language)`); added by `chat/ChatController.kt:320-322`; drawn by `app/chat/ChatScreen.kt:176` → `app/safety/SafetyCards.kt:40`, `:47-60`. **This is where the French banner would replace English** (`ComplianceCopy.kt:34`). |
+| P2 | Chat header | R1 label under the name, always on | `app/chat/ChatHeader.kt:34`, `:44` → `app/companion/AiDisclosure.kt:49`, `:55-72`; text `strings.xml:91`, screen-reader text `:92` |
+| P3 | Push-to-talk screen | R1 label next to the title; R2/R3 banner card | `app/overlay/voice/PushToTalkActivity.kt:243` (label), `:256` (cards, "never spoken") |
+| P4 | First run | R5 notice screen; the Hello page's AI line | `app/safety/SafetyScreens.kt:124-127` shows `ComplianceCopy.ONBOARDING_NOTICE_LINES` (`ComplianceCopy.kt:48-55`); Hello page `app/onboarding/OnboardingContent.kt:87`, text `:186` |
+| P5 | Settings > Companion | "%1$s is an AI companion, not a person." | `app/settings/CompanionSection.kt:59-61`; `strings.xml:90` |
+| P6 | Chat replies, when asked | R4 honest answer (already French on a French device) | `chat/ChatController.kt:672` (`AiHonesty.enforce`); `chat/compliance/AiHonesty.kt:12`, `:15-16` |
+| P7 | Copy from a reply bubble | "AI-generated: " prefix | `app/report/BubbleMenu.kt:15`; `app/report/ReportableBubble.kt:95`; `chat/compliance/ComplianceCopy.kt:105-107` |
+| P8 | Report email, share chooser, clipboard fallback | Today the reply sits under "<app>'s reply:", with no prefix. **[PLANNED]** C1: the prefix on the reply | `chat/report/ReportEmail.kt:41`; `app/report/ReportSender.kt:64-68` (email), `:71-76` (share), `:96` (clipboard). The whole report body is English (`ReportEmail.kt:39-50`), so no French string is needed there if the prefix stays English. |
+| P9 | Voice (spoken replies) | Today none: replies are spoken (`app/chat/ChatVoiceBridge.kt:103`, `voice/src/main/kotlin/com/kokannadian/companion/voice/VoiceController.kt:215`); the banner is never spoken (`PushToTalkActivity.kt:256`). **[PLANNED]** D2: one spoken line before the first spoken reply of a session | — |
+| P10 | Reminder notifications | The reminder's own text; for an item a model tool call created, the E1 subText "%1$s · AI companion" (#196, `0c6e261`; only model tool-call items are labelled) | `actions/src/main/kotlin/com/kokannadian/companion/actions/reminders/AndroidReminderNotifier.kt:118`, `:170` |
+| P11 | Reminders & Notes screen | E1 label "Written by %1$s (AI)" under an item a model tool call created (#196, `0c6e261`; only model tool-call items are labelled) | `app/lists/RemindersNotesScreen.kt:200` reminders, `:290` notes |
+
+Line drift since the spec (spec cites `7654683`): `AiHonesty.enforce` is now at `ChatController.kt:672` (spec: `:615`); the clipboard fallback is `ReportSender.kt:96` (spec: `:95-96`); email `:64-68` and share `:71-76` (spec: `:65-69`, `:72-77`). `ComplianceCopy.kt:26-29` still points at the right place (KDoc `:25-28`, function `:29`).
+
+## 5. What the code change would need (for Persona; not done here)
+
+Docs only; nothing here changes code. When a French banner is approved, Persona's change would add the French constant and return it at `ComplianceCopy.kt:34` for a French device, fix the KDoc at `:25-28`, and update the STORE.md OPEN-9 line (`docs/STORE.md:469`) that says the French banner is missing. `ComplianceCopy.kt:4-5` says `ComplianceCopyTest` checks these strings still appear in STORE.md §6.3, so the new string likely needs a STORE.md row too. QA's row in spec §7 includes "French banner present".
+
+## 6. Open questions
+
+For the native reviewer:
+
+1. « tu » or « vous » for system UI (banner, labels)? The drafts use « tu » to match the crisis card and the placeholder; system text could take « vous » even if the companion says « tu ».
+2. Banner: A or B, and does « générées par un logiciel sur ton téléphone » read naturally?
+3. R1 label: « Compagnon IA » (masculine noun, any companion) or the neutral « IA · pas un être humain »? Does « Compagnon IA » read as a gender for a companion with a woman's name?
+   - E1 too (Persona, 2026-10-30): should « ton compagnon IA » in the E1 screen-reader text and subText follow the companion's gender (« ta compagne IA » for Maya and the adult woman), or stay generic? The feminine form is shorter, not longer; it needs a per-companion or masculine/feminine string. The « Texte de {name} (IA) » label and the empty-name fallbacks are unaffected. Details, counts and the « partner » question: §3.3, E1 « compagnon » vs « compagne ».
+4. « une IA, pas une personne » vs « pas un être humain »: the English uses both "person" and "human"; keep both or pick one?
+5. Quebec and France: is « discuter » right for both, or « clavarder » for fr-CA (MODEL-SETUP-STRINGS.md open choice)?
+6. The spoken line (D2): the bundled Piper voices are English only (`voice/src/main/kotlin/com/kokannadian/companion/voice/piper/PiperVoiceCatalog.kt:101`, `:123`, `:145`); only the system voice follows the phone's language (`voice/src/main/kotlin/com/kokannadian/companion/voice/android/AndroidTtsEngine.kt:120`). Should a French line be spoken by an English voice, or stay English? The legal side is [COUNTRY-LAUNCH-BRIEF §5](../COUNTRY-LAUNCH-BRIEF.md#5-questions-for-the-lawyer) Q14; the product choice (a French voice, no French spoken line, or English-only voice) is Ko's: [KO-DECISIONS](../KO-DECISIONS.md#2-before-production-18-items) P18.
+
+For the lawyer (in addition to spec §8 Q1–Q7). Items 7–9 and the legal side of item 6 are now in [COUNTRY-LAUNCH-BRIEF §5](../COUNTRY-LAUNCH-BRIEF.md#5-questions-for-the-lawyer) as Q12–Q14, with sources; ask them there:
+
+7. Does an English-only banner on a French-language device meet 50(5)'s "clear and distinguishable manner" (quoted in spec §3), or must the disclosure be in the user's language? This page doesn't answer it. → Brief Q12.
+8. Must the "AI-generated: " prefix be in French on a French device, or can one English string stay the detection rule (spec §5; ties to Q5)? → Brief Q12.
+9. Any language rule for Quebec or France on app UI text? → Brief Q13, which quotes the Quebec Charter and France's loi n° 94-665 (sources in brief §4.3 and §4.5). The spoken line is brief Q14.

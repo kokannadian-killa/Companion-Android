@@ -13,10 +13,17 @@ storage and verifies size + SHA-256 before use. `*.gguf` is git-ignored.
 | File | `qwen2.5-1.5b-instruct-q4_k_m.gguf` |
 | Size | 1,117,320,736 bytes (~1.1 GB) |
 | SHA-256 | `6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e` |
-| Licence | Apache-2.0: OK for the paid app with attribution |
+| Licence | Apache-2.0 (model card `license: apache-2.0`; `LICENSE` "Copyright 2024 Alibaba Cloud", no `NOTICE`; re-checked 2026-10-30 at rev `91cad51`): OK for the paid app with attribution. The app doesn't redistribute the weights (Hugging Face serves them), but the in-app licences list credits it anyway (`qwen` row) |
 | Prompt format | ChatML (`ChatTemplate.CHATML`), tools via Qwen's `<tools>` block / `<tool_call>{...}</tool_call>` |
 
 Source: https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF
+
+## Licences and data flow at a glance (re-checked at `a760f76`)
+
+- **What ships in the APK** (native release build): `libcompanion_llama.so` (our bridge + llama.cpp `b11887`, MIT) and the NDK runtimes it needs, `libc++_shared.so` and (arm64) `libomp.so` (Apache-2.0 WITH LLVM-exception). All three are in the in-app licences list; see [LICENSE-NOTES](../LICENSE-NOTES.md) and [NOTICES-REVIEW §3b](NOTICES-REVIEW.md).
+- **What's downloaded:** only the GGUF above, from the pinned Hugging Face URL, after the user taps Download. The request carries a generic User-Agent and `Range`, nothing else; Hugging Face sees the IP ([DATA_SAFETY §5](DATA_SAFETY.md), KO-DECISIONS C20).
+- **What never leaves the phone:** the chat. Inference is `LocalLlmBackend` → JNI → llama.cpp, with no network code (`chat/src/main/cpp/llama_bridge.cpp:6`).
+- **Removing it:** no in-app control yet; Clear storage or uninstall (KO-DECISIONS L9).
 
 ## Is Qwen2.5-3B-Instruct Apache-2.0? **No.**
 
@@ -38,10 +45,11 @@ them). `-Pcompanion.chat.native=false` on any of these fails the build. Still no
 `asR`) and other umbrella tasks such as `check`, so name the release task in full. The result is also the chat
 module's compile-time `BuildConfig.CHAT_NATIVE`, which the app reads for the copy and the readiness rule below
 without loading the library.
-`scripts/check-native-release-default.sh` checks this with Gradle dry runs. To build it for debug (needs NDK + CMake 3.22+):
+`scripts/check-native-release-default.sh` checks this with Gradle dry runs. To build it for debug (needs NDK + CMake 3.22+),
+under the shared box's lock with the disk and memory guards (`scripts/gradle-locked.sh`, `--max-workers=2`):
 
 ```
-./gradlew :chat:assembleDebug -Pcompanion.chat.native=true [-Pcompanion.chat.abis=arm64-v8a,x86_64]
+scripts/gradle-locked.sh :chat:assembleDebug -Pcompanion.chat.native=true [-Pcompanion.chat.abis=arm64-v8a,x86_64]
 ```
 
 CMake uses `-DCMAKE_JOB_POOLS=compile=2;link=1` (native -j 2). Without the native library
@@ -59,7 +67,7 @@ calling Echo, and `ChatController` answers "I can't reply yet: my chat model isn
 that again once I'm ready." Push-to-talk tells the user nothing was sent; a spoken message in the chat moves into
 the input box. `scripts/verify-native.sh` runs the whole verify gate with the bridge built.
 
-## First-run download and wiring (feature/chat-native)
+## First-run download and wiring (#126)
 
 - `ChatSession` owns one `ModelSetup` (chat `llm/ModelSetup.kt`) with `LlamaCppEngine` and
   `ModelDownloader(userAgent = ModelDownloader.userAgent(BuildConfig.VERSION_NAME))`.
@@ -71,6 +79,9 @@ the input box. `scripts/verify-native.sh` runs the whole verify gate with the br
 - Download: `<file>.part`, resumed with `Range` on the next attempt; 3 attempts with backoff. A short read keeps
   the `.part`; a wrong size or SHA-256 deletes it, throws `ModelChecksumException`, is **not** retried and is
   never loaded.
+- **Cancel** (K21, shown on the card while downloading): `ModelSetup.cancelDownload()` stops the download (or the
+  wait before the next attempt), deletes only that download's `<file>.part` in the app's model folder (never a
+  finished model or any other file) and the card goes back to **Download**. Downloading again starts from zero.
 - Loaded: `ChatSession.localEngine` is set (so `LlmYesNoCrisisCheck.onDevice` uses the real model) and the chat's
   `SwitchableLlmBackend` switches to `LocalLlmBackend` (ChatML, Qwen `<tools>` / `<tool_call>`). Missing model,
   failed download or failed load: nothing answers ordinary messages (never Echo, see above) and the card says why.

@@ -1,6 +1,9 @@
 package com.kokannadian.companion.chat.llm
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -37,9 +40,23 @@ sealed interface ModelState {
     data class Failed(
         val reason: Reason,
         val detail: String,
+        /** [Reason.STORAGE] only: bytes to free before the download can start ([StorageCheck]). */
+        val shortBytes: Long = 0L,
     ) : ModelState
 
-    enum class Reason { DOWNLOAD, CHECKSUM, LOAD }
+    /**
+     * [Reason.STORAGE]: not enough free space, found before (or during) the download; never retried on its own.
+     * [Reason.LOAD] also covers a previous load that never finished ([LoadMarker]): Try again loads it once more.
+     */
+    enum class Reason { DOWNLOAD, CHECKSUM, LOAD, STORAGE }
+
+    /**
+     * The phone can't run the model ([RamPolicy], [LoadMarker]); shown before any download prompt. Try again only when
+     * [CantRunReason.transient] (low free memory right now).
+     */
+    data class CantRun(
+        val reason: CantRunReason,
+    ) : ModelState
 }
 
 /** What the download prompt must show before anything is fetched. [approve] only from the user's "Download" tap. */
@@ -61,7 +78,9 @@ class ApprovedModelDownload internal constructor(
 /**
  * First-run setup of the on-device model: find it, or (only after the user approves a [ModelDownloadPrompt]) download it
  * with [ModelDownloader] (resume + retry, SHA-256 checked, refused on mismatch), then load it into [engine].
- * [onReady] / [onUnavailable] tell the app to switch the chat between the model and Echo; any failure leaves Echo on.
+ * [onReady] / [onUnavailable] tell the app to switch the chat to the model or back to its fallback. Only builds without
+ * the native bridge have one (Echo); in a native build a failure leaves the chat unable to reply until the model loads
+ * ([SwitchableLlmBackend] `fallbackAllowed = false` throws [ModelNotReadyException]; app/.../chat/ChatSession.kt:141-144).
  * The file lives in [dir] (app-private, no-backup); it is never bundled in the APK.
  */
 class ModelSetup(
@@ -77,6 +96,12 @@ class ModelSetup(
     private val backoffMs: (Int) -> Long = { 2_000L * it * it },
     /** The app passes [ModelState.Checking] (nothing is known before [start]); tests keep the old NeedsDownload default. */
     initialState: ModelState = ModelState.NeedsDownload,
+    /** Bytes the app can use in [dir] (the app asks StorageManager, which counts clearable cache); default = no guard. */
+    private val freeBytes: (File) -> Long = { Long.MAX_VALUE },
+    /** ActivityManager's view of RAM; null = unknown (no guard). Read on every start / download / load. */
+    private val memory: () -> DeviceMemory? = { null },
+    /** BuildConfig.VERSION_CODE: an app update clears the loading marker's crash count ([LoadMarker]). */
+    appVersionCode: Long = 0L,
 ) {
     private val _state = MutableStateFlow(initialState)
     val state: StateFlow<ModelState> = _state.asStateFlow()
@@ -84,19 +109,63 @@ class ModelSetup(
 
     val file: File get() = File(dir, spec.fileName)
 
+    private val marker = LoadMarker(dir, appVersionCode)
+
+    /** The fetch part of [download] (attempts, backoff and resume), while it runs: what [cancelDownload] stops. */
+    @Volatile private var fetchJob: Job? = null
+
+    /** Set by [cancelDownload] for the download in progress; reset when the next [download] starts. */
+    private val cancelRequested = AtomicBoolean(false)
+
     /** Present and complete. The hash was checked before the file was moved into place, so it isn't re-hashed here. */
     val isInstalled: Boolean get() = file.isFile && file.length() == spec.sizeBytes
 
-    /** On app start: load the model if it is already here, else wait for the user (no automatic download). */
+    /**
+     * On app start: load the model if it is already here, else wait for the user (no automatic download). The RAM guard
+     * and the loading marker come first, so a phone that can't run it is told so before any download prompt, and a load
+     * that killed the app last time isn't repeated on its own.
+     */
     suspend fun start() =
         lock.withLock {
             when {
                 !engineAvailable() -> _state.value = ModelState.Unavailable
                 engine.isLoaded -> _state.value = ModelState.Ready
+                cantRun() -> Unit
+                isInstalled && marker.unfinished > 0 ->
+                    _state.value =
+                        ModelState.Failed(ModelState.Reason.LOAD, "the last load didn't finish (the app was closed or ran out of memory)")
                 isInstalled -> loadLocked()
                 else -> _state.value = ModelState.NeedsDownload
             }
         }
+
+    /** The user's "Try again" (after a load failure, an unfinished load, or low memory): loads if the guards allow. */
+    suspend fun retryLoad() =
+        lock.withLock {
+            when {
+                !engineAvailable() -> _state.value = ModelState.Unavailable
+                engine.isLoaded -> _state.value = ModelState.Ready
+                cantRun() -> Unit
+                isInstalled -> loadLocked()
+                else -> _state.value = ModelState.NeedsDownload
+            }
+        }
+
+    /** Sets [ModelState.CantRun] and returns true when [RamPolicy] or [LoadMarker] says no. */
+    private fun cantRun(): Boolean {
+        val reason =
+            if (marker.unfinished >= LoadMarker.MAX_CRASHES) {
+                CantRunReason.CRASHED_WHILE_LOADING
+            } else {
+                (RamPolicy.assess(memory()) as? RamPolicy.Verdict.CantRun)?.reason
+            }
+        if (reason != null) _state.value = ModelState.CantRun(reason)
+        return reason != null
+    }
+
+    /** Bytes to free first for the rest of the download, or 0. */
+    private fun storageShort(): Long =
+        StorageCheck.shortBytes(spec, partBytes(), runCatching { freeBytes(dir) }.getOrDefault(Long.MAX_VALUE))
 
     /**
      * The prompt to show, or null if there is nothing to ask (no native engine, already here, or busy). Reads only [state]
@@ -105,11 +174,15 @@ class ModelSetup(
      */
     fun prompt(metered: Boolean): ModelDownloadPrompt? =
         when (_state.value) {
+            // STORAGE too: after freeing space the user taps Download again (the space is checked again then).
             ModelState.NeedsDownload, is ModelState.Failed -> if (!isInstalled) ModelDownloadPrompt(spec, metered) else null
             else -> null
         }
 
-    /** Downloads (after approval) and loads. Network errors retry with backoff and resume; a bad hash stops at once. */
+    /**
+     * Downloads (after approval) and loads. Network errors retry with backoff and resume; a bad hash stops at once.
+     * [cancelDownload] stops the fetch: the partial file is deleted and the state goes back to [ModelState.NeedsDownload].
+     */
     suspend fun download(approved: ApprovedModelDownload) {
         require(approved.prompt.spec == spec) { "approval is for another model" }
         check(approved.used.compareAndSet(false, true)) { "approval already used" }
@@ -118,30 +191,86 @@ class ModelSetup(
                 _state.value = ModelState.Unavailable
                 return
             }
+            if (cantRun()) return
             if (!isInstalled) {
-                var attempt = 1
-                while (true) {
-                    try {
-                        _state.value = ModelState.Downloading(partBytes(), spec.sizeBytes, attempt)
-                        downloader.download(spec, dir) { have, total -> _state.value = ModelState.Downloading(have, total, attempt) }
-                        break
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: ModelChecksumException) {
-                        _state.value = ModelState.Failed(ModelState.Reason.CHECKSUM, e.message.orEmpty())
-                        return
-                    } catch (e: Exception) {
-                        if (attempt >= attempts) {
-                            _state.value = ModelState.Failed(ModelState.Reason.DOWNLOAD, e.message ?: e.javaClass.simpleName)
-                            return
+                dir.mkdirs()
+                cancelRequested.set(false)
+                // A child job, so the user's Cancel stops only the fetch (and its backoff), not the caller's coroutine.
+                val fetched: Boolean? =
+                    coroutineScope {
+                        val job = async { fetchLocked() }
+                        fetchJob = job
+                        try {
+                            job.join() // waits until the downloader has closed the .part, also after a cancel
+                        } finally {
+                            fetchJob = null
                         }
-                        delay(backoffMs(attempt))
-                        attempt++
+                        if (job.isCancelled) null else job.await()
                     }
+                if (cancelRequested.get() && !isInstalled) {
+                    // Cancelled: only this download's own partial file goes; a finished model or anything else stays.
+                    partFile().delete()
+                    _state.value = ModelState.NeedsDownload
+                    return
                 }
+                if (fetched != true) return
             }
             loadLocked()
         }
+    }
+
+    /**
+     * The user's Cancel on the download card. Stops the download in progress (or its wait before the next attempt); once it
+     * has stopped, [download] deletes the partial `<fileName>.part` (nothing else) and the card shows Download again.
+     * The state goes back to [ModelState.NeedsDownload] at once, so the card never shows progress after the tap.
+     * Returns false when nothing is downloading (already finished, failed or not started). Safe on the main thread.
+     */
+    fun cancelDownload(): Boolean {
+        val job = fetchJob ?: return false
+        if (!job.isActive || !cancelRequested.compareAndSet(false, true)) return false
+        _state.value = ModelState.NeedsDownload
+        job.cancel()
+        return true
+    }
+
+    /** The attempts loop: true once the file is in place, false after a failure (the state says which). */
+    private suspend fun fetchLocked(): Boolean {
+        var attempt = 1
+        while (true) {
+            // Checked before every attempt and after every failure: a full disk is never retried on its own.
+            val short = storageShort()
+            if (short > 0) {
+                _state.value = ModelState.Failed(ModelState.Reason.STORAGE, "need $short more bytes free", short)
+                return false
+            }
+            try {
+                progress(ModelState.Downloading(partBytes(), spec.sizeBytes, attempt))
+                downloader.download(spec, dir) { have, total -> progress(ModelState.Downloading(have, total, attempt)) }
+                return true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: ModelChecksumException) {
+                _state.value = ModelState.Failed(ModelState.Reason.CHECKSUM, e.message.orEmpty())
+                return false
+            } catch (e: Exception) {
+                val short = storageShort()
+                if (short > 0) {
+                    _state.value = ModelState.Failed(ModelState.Reason.STORAGE, "need $short more bytes free", short)
+                    return false
+                }
+                if (attempt >= attempts) {
+                    _state.value = ModelState.Failed(ModelState.Reason.DOWNLOAD, e.message ?: e.javaClass.simpleName)
+                    return false
+                }
+                delay(backoffMs(attempt))
+                attempt++
+            }
+        }
+    }
+
+    /** Progress, unless the user has cancelled (the card already shows Download again). */
+    private fun progress(s: ModelState.Downloading) {
+        if (!cancelRequested.get()) _state.value = s
     }
 
     /** Releases the model; the chat goes back to Echo. */
@@ -153,18 +282,31 @@ class ModelSetup(
         }
 
     private suspend fun loadLocked() {
+        val ram = RamPolicy.assess(memory())
+        if (ram is RamPolicy.Verdict.CantRun) {
+            _state.value = ModelState.CantRun(ram.reason)
+            return
+        }
+        val ctx = (ram as RamPolicy.Verdict.CanRun).contextLength
         _state.value = ModelState.Loading
+        marker.begin()
         try {
-            engine.load(config(file))
+            engine.load(config(file).let { if (it.contextLength > ctx) it.copy(contextLength = ctx) else it })
+            marker.finished()
             onReady(engine, spec)
             _state.value = ModelState.Ready
         } catch (e: CancellationException) {
+            marker.finished()
             throw e
         } catch (e: Exception) {
+            marker.finished() // a normal failure, not a crash: Try again stays possible
             onUnavailable()
             _state.value = ModelState.Failed(ModelState.Reason.LOAD, e.message ?: e.javaClass.simpleName)
         }
     }
 
-    private fun partBytes(): Long = File(dir, spec.fileName + ".part").let { if (it.isFile) it.length() else 0L }
+    /** [ModelDownloader]'s partial file for [spec]: `<dir>/<fileName>.part`. */
+    private fun partFile(): File = File(dir, spec.fileName + ".part")
+
+    private fun partBytes(): Long = partFile().let { if (it.isFile) it.length() else 0L }
 }

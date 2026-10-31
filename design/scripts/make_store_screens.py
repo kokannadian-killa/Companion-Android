@@ -115,8 +115,8 @@ shots=[
  ('02-reminder.png','Ask for a reminder in your own words',lambda: chat_screen(LIGHT,'celebrate',2,[('me','Remind me to call Mom at 6pm'),('her',"Done! I'll remind you at 6:00 PM.")],card=('Reminder set','Call Mom · Today, 6:00 PM'))),
  ('03-abilities.png','Reminders, alarms, timers, notes and more',lambda: abilities_screen(LIGHT)),
  ('04-onboarding.png','Say hi to your new little companion',lambda: onboarding_screen(LIGHT)),
- ('05-dark.png','A cozy dark theme for late-night chats',lambda: chat_screen(DARK,'think',8,[('me','Add dentist on Friday at 3pm to my calendar'),('her','Sure, I can add that for you!')],
-   approval=('Add calendar event?','Dentist · Fri, 3:00 PM','Maya wants to: add "Dentist" to your calendar at 3:00 PM on Fri, Oct 30','Not now','Allow'))),
+ ('05-dark.png','A cozy dark theme for late-night chats',lambda: chat_screen(DARK,'think',8,[('me','Add dentist on Friday at 3pm to my calendar')],
+   approval=('Calendar','Dentist · Fri, 3:00 PM','Maya wants to: open your calendar with "Dentist" filled in for 3:00 PM on Fri, Oct 30','Not now','Allow'))),
 ]
 for fn,cap,mk in shots:
     img=backdrop(); caption(img,cap); place(img,mk()); img.convert('RGB').save(f'{R}/design/store/{fn}',optimize=True)

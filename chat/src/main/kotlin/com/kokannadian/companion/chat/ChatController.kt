@@ -6,7 +6,9 @@ import com.kokannadian.companion.chat.intent.Intent
 import com.kokannadian.companion.chat.intent.IntentParser
 import com.kokannadian.companion.chat.json.MiniJson
 import com.kokannadian.companion.chat.llm.ChatReadiness
+import com.kokannadian.companion.chat.llm.GenerationTimeoutException
 import com.kokannadian.companion.chat.llm.ModelNotReadyException
+import com.kokannadian.companion.chat.llm.SwitchableLlmBackend
 import com.kokannadian.companion.chat.llm.ToolCallParser
 import com.kokannadian.companion.chat.persona.PersonaLines
 import com.kokannadian.companion.chat.report.ReplyContext
@@ -28,6 +30,7 @@ import com.kokannadian.companion.core.permissions.PermissionStatus
 import com.kokannadian.companion.core.tools.Approval
 import com.kokannadian.companion.core.tools.ApprovalErrors
 import com.kokannadian.companion.core.tools.ApprovalRequest
+import com.kokannadian.companion.core.tools.CallOrigin
 import com.kokannadian.companion.core.tools.GetApp
 import com.kokannadian.companion.core.tools.MonotonicClock
 import com.kokannadian.companion.core.tools.ToolNames
@@ -35,6 +38,10 @@ import com.kokannadian.companion.core.tools.ToolRegistry
 import com.kokannadian.companion.core.tools.ToolResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -91,6 +98,13 @@ sealed interface PendingAction {
     val prompt: String
 
     /**
+     * Who produced the call (EU-AI-OUTPUT-MARKING-SPEC E1): [CallOrigin.MODEL] if the chat model emitted it,
+     * [CallOrigin.USER] if the deterministic intent parser built it from the user's own words. The call keeps it
+     * through the approval card and the permission steps, so only model-made items get the "Written by … (AI)" label.
+     */
+    val origin: CallOrigin
+
+    /**
      * Approval card: the [ToolRegistry] refused to run a gated tool without approval and returned [request].
      * Show [prompt] (Maya asking, e.g. "Want me to set an alarm for 6:00 AM? Tap Allow.") with Allow / Not now, then
      * call [ChatController.respondToConfirmation]. A typed "yes"/"allow" counts only while this card is pending.
@@ -101,6 +115,7 @@ sealed interface PendingAction {
         override val toolName: String,
         override val argsJson: String,
         override val prompt: String,
+        override val origin: CallOrigin,
         val request: ApprovalRequest? = null,
     ) : PendingAction
 
@@ -110,6 +125,7 @@ sealed interface PendingAction {
         override val argsJson: String,
         val permission: String,
         override val prompt: String,
+        override val origin: CallOrigin,
         /** Set when the user already approved this call; the retry after the grant reuses that approval. */
         val request: ApprovalRequest? = null,
         /** Permissions already requested for this same call (bounds the re-dispatch chain). */
@@ -202,6 +218,12 @@ class ChatController(
      * active backend's id): the fixed copy then mustn't promise a model (the R4 honest answer, the PG-13 deflections).
      */
     private val placeholderReplies: () -> Boolean = { backend.id == EchoLlmBackend.ID },
+    /**
+     * No chat model can answer a follow-up right now (K19): the Echo placeholder (a build without native code) or a
+     * native build whose model isn't loaded ([SwitchableLlmBackend.NOT_READY_ID]). Then a command missing a detail asks
+     * for the whole command in one message, because the follow-up ("at 5") would need the model to understand it.
+     */
+    private val noChatModel: () -> Boolean = { backend.id == EchoLlmBackend.ID || backend.id == SwitchableLlmBackend.NOT_READY_ID },
 ) : ChatEngine {
     private val _state = MutableStateFlow(ChatUiState())
     val state: StateFlow<ChatUiState> = _state.asStateFlow()
@@ -227,8 +249,14 @@ class ChatController(
     /** Who wrote the reply of the turn in progress: [ReplyContext.MODEL_PERSONA], [ReplyContext.MODEL_INTENT] or the model id. */
     private var turnSource = ReplyContext.MODEL_PERSONA
 
-    /** Tool + exact args of a card that expired, offered again once ("want me to ask again?"). */
-    private var reOffer: Pair<String, String>? = null
+    /** Tool, exact args and origin of a card that expired, offered again once ("want me to ask again?"). */
+    private var reOffer: ReOffer? = null
+
+    private data class ReOffer(
+        val toolName: String,
+        val argsJson: String,
+        val origin: CallOrigin,
+    )
 
     private enum class Outcome { NONE, TOOL_OK, TOOL_FAILED, DECLINED }
 
@@ -340,12 +368,21 @@ class ChatController(
     }
 
     /** Handle one typed message; returns the final (safety-reviewed) reply text. */
-    override suspend fun send(userText: String): String =
-        lock.withLock {
-            val text = userText.trim()
-            if (text.isEmpty()) return@withLock ""
-            // R9/R10: crisis detection runs first, before tools, approvals and the LLM. The message is never recorded.
-            if (isCrisis(text)) return@withLock crisisTurn(text)
+    override suspend fun send(userText: String): String {
+        val text = userText.trim()
+        if (text.isEmpty()) return ""
+        // R9/R10: crisis detection runs first, before tools, approvals and the LLM. The message is never recorded.
+        // It runs before taking the turn lock, so it never waits behind a reply being generated: the keyword check is
+        // instant and the second check fails closed at once while the model is busy (LlmYesNoCrisisCheck.onDevice).
+        // A generation still running is cancelled so the crisis card shows now, not after that reply.
+        if (isCrisis(text)) {
+            preemptGeneration()
+            return lock.withLock {
+                preemptPending = false
+                crisisTurn(text)
+            }
+        }
+        return lock.withLock {
             addBubble(fromUser = true, text = text)
             lastUserText = text
             record(ChatMessage(ChatMessage.Role.USER, text))
@@ -356,7 +393,7 @@ class ChatController(
             reOffer = null
             if (offer != null && _state.value.pending == null) {
                 when (yesNo(text)) {
-                    true -> return@withLock runTurn(text) { runTool(offer.first, offer.second) }
+                    true -> return@withLock runTurn(text) { runTool(offer.toolName, offer.argsJson, offer.origin) }
                     false -> return@withLock runTurn(text) { Draft(lines.cancelled(variant), Outcome.DECLINED) }
                     null -> Unit
                 }
@@ -373,6 +410,46 @@ class ChatController(
 
             runTurn(text) { draftFor(text) }
         }
+    }
+
+    /**
+     * K19: [text] can be answered without the chat model, so the app may send it while the model isn't ready (or can't
+     * run on this phone): a command the offline [IntentParser] recognises (reminders, alarms, timers, notes, calendar,
+     * open/get an app, list/cancel/edit; a complete call or one missing a detail), or a typed yes/no answering the
+     * approval card or the "want me to ask again?" offer. Pure read of the parser and the pending card; nothing runs.
+     */
+    fun handlesWithoutModel(userText: String): Boolean {
+        val text = userText.trim()
+        if (text.isEmpty()) return false
+        if (parser.parse(text) !is Intent.Unrecognised) return true
+        if (yesNo(text) == null) return false
+        return _state.value.pending is PendingAction.Confirm || reOffer != null
+    }
+
+    /** The chat generation in flight ([llmDraft]), so a crisis message can cancel it ([preemptGeneration]). */
+    @Volatile private var generation: Deferred<*>? = null
+
+    /**
+     * A crisis message is waiting for the turn lock: a generation that starts before it gets the lock is cancelled at
+     * once ([llmDraft]), so the card never waits for a whole reply. Cleared when the crisis turn runs.
+     */
+    @Volatile private var preemptPending = false
+
+    /** The word-by-word reveal in flight ([stream]), so a crisis message can stop it too ([preemptGeneration]). */
+    @Volatile private var reveal: Job? = null
+
+    /**
+     * Cancels a reply still being generated (the turn ends without a reply bubble), or stops one still being revealed
+     * word by word (what was shown stays, ending with [REVEAL_STOPPED]); the crisis card follows at once.
+     */
+    private fun preemptGeneration() {
+        preemptPending = true
+        generation?.let { if (it.isActive) it.cancel(GenerationPreempted()) }
+        reveal?.let { if (it.isActive) it.cancel(GenerationPreempted()) }
+    }
+
+    /** Cancellation cause for [preemptGeneration]; the preempted turn ends quietly. */
+    private class GenerationPreempted : CancellationException("preempted by a crisis message")
 
     /** User tapped Allow ([accept]=true) or Not now (deny) on a [PendingAction.Confirm] approval card. */
     suspend fun respondToConfirmation(accept: Boolean): String =
@@ -407,11 +484,27 @@ class ChatController(
      * (set_reminder's exact alarms): the tool works without it, so a "no" continues exactly like a grant (the same one approval-free
      * re-dispatch) and set_reminder returns ok with its "may be up to about an hour late" note.
      */
-    suspend fun onPermissionResult(granted: Boolean): String =
+    suspend fun onPermissionResult(
+        granted: Boolean,
+        backFromSettings: Boolean = false,
+    ): String =
         lock.withLock {
             val p = _state.value.pending as? PendingAction.Permission ?: return@withLock ""
             setPending(null)
-            runTurn("") { permissionAnswered(p, granted) }
+            runTurn("") { permissionAnswered(p, granted, backFromSettings) }
+        }
+
+    /**
+     * The card had to open a Settings screen and none opened on this phone (UI path without a requester; the
+     * requester path gets [PermissionStatus.SETTINGS_UNAVAILABLE] from [allowPermission]). Nothing runs, the re-armed
+     * approval is dropped so no 2-minute retry is waiting, and Maya says [PersonaLines.SETTINGS_COULDNT_OPEN_NOTIFICATIONS]
+     * (the app's notification settings) or [PersonaLines.SETTINGS_COULDNT_OPEN] (the Reminders channel).
+     */
+    suspend fun onSettingsUnavailable(): String =
+        lock.withLock {
+            val p = _state.value.pending as? PendingAction.Permission ?: return@withLock ""
+            setPending(null)
+            runTurn("") { settingsUnavailable(p) }
         }
 
     /** Whether a [PermissionRequester] is wired in, so the UI should call [allowPermission] on the card's Allow. */
@@ -429,39 +522,88 @@ class ChatController(
             runTurn("") {
                 val group = CompanionPermission.fromAndroidName(p.permission)
                 val status = if (group == null) PermissionStatus.UNKNOWN else requester.request(group)
-                permissionAnswered(p, status == PermissionStatus.GRANTED || status == PermissionStatus.NOT_REQUIRED)
+                if (status == PermissionStatus.SETTINGS_UNAVAILABLE) return@runTurn settingsUnavailable(p)
+                permissionAnswered(
+                    p,
+                    status == PermissionStatus.GRANTED || status == PermissionStatus.NOT_REQUIRED,
+                    backFromSettings = CompanionPermission.isNotificationSettings(p.permission),
+                )
             }
         }
+
+    /** No Settings screen opened: a distinct outcome (`settings_unavailable`), never the 2-minute retry. */
+    private fun settingsUnavailable(p: PendingAction.Permission): Draft {
+        p.request?.let { tools.deny(it.id) } // nothing re-armed: no retry is waiting for the user
+        // Which Settings screen was asked for: the app's notifications (APP_NOTIFICATION_SETTINGS) or the Reminders channel.
+        val line =
+            if (p.permission == CompanionPermission.NOTIFICATION_SETTINGS) {
+                PersonaLines.SETTINGS_COULDNT_OPEN_NOTIFICATIONS
+            } else {
+                PersonaLines.SETTINGS_COULDNT_OPEN
+            }
+        record(
+            toolMessage(
+                p.toolName,
+                ToolResult(
+                    false,
+                    line,
+                    data = """{"error":"${CompanionPermission.SETTINGS_UNAVAILABLE_ERROR}"}""",
+                ),
+            ),
+        )
+        return Draft(line, Outcome.TOOL_FAILED)
+    }
+
+    private fun denied(p: PendingAction.Permission): Draft {
+        p.request?.let { tools.deny(it.id) }
+        record(toolMessage(p.toolName, ToolResult.failure("Permission denied")))
+        return Draft(lines.permissionDenied(), Outcome.TOOL_FAILED)
+    }
 
     private suspend fun permissionAnswered(
         p: PendingAction.Permission,
         granted: Boolean,
+        backFromSettings: Boolean = false,
     ): Draft {
-        if (!granted && !optionalPermission(p.toolName, p.permission)) {
-            p.request?.let { tools.deny(it.id) }
-            record(toolMessage(p.toolName, ToolResult.failure("Permission denied")))
-            return Draft(lines.permissionDenied(), Outcome.TOOL_FAILED)
-        }
+        // Half fixed: back from the app's notification settings with the app switch on but the Reminders channel still
+        // off reads as "not granted". Re-dispatch once so the tool can say which: reminders_channel_disabled gets the
+        // channel card (REMINDERS_CHANNEL_STILL_OFF) below; anything else is the plain denial. The channel step is never
+        // retried this way (it's in `asked` after this), so there is no loop, and a blocked tool saves nothing.
+        val halfFixedCheck =
+            !granted &&
+                backFromSettings &&
+                p.permission == CompanionPermission.NOTIFICATION_SETTINGS &&
+                CompanionPermission.CHANNEL_NOTIFICATION_SETTINGS !in p.asked
+        if (!granted && !halfFixedCheck && !optionalPermission(p.toolName, p.permission)) return denied(p)
         // Approval reuse (Lead, on #27's registry): the approved call that stopped at needsPermission is re-dispatched
         // ONCE after the grant with no second card. The registry re-armed the same request (same id, same exact args,
         // still inside its 2-minute window), so approve(id) here is that one re-dispatch, not a new user approval. The
         // registry itself refuses it as EXPIRED (window over) or MISMATCH (args changed). Null if never gated.
         val approval = p.request?.let { tools.approve(it.id) }
-        if (p.request != null && approval == null) return reAsk(p.toolName, p.argsJson, p.request.summary)
-        val r = dispatch(p.toolName, p.argsJson, approval)
+        if (p.request != null && approval == null) {
+            return if (halfFixedCheck) denied(p) else reAsk(p.toolName, p.argsJson, p.request.summary, p.origin)
+        }
+        val r = dispatch(p.toolName, p.argsJson, p.origin, approval)
+        if (halfFixedCheck && !r.ok && r.needsPermission != CompanionPermission.CHANNEL_NOTIFICATION_SETTINGS) return denied(p)
         val asked = p.asked + p.permission
         val next = r.needsPermission
         return when {
             r.ok -> okDraft(p.toolName, p.argsJson, r)
-            errorOf(r) == ApprovalErrors.EXPIRED -> reAsk(p.toolName, p.argsJson, p.request?.summary)
+            errorOf(r) == ApprovalErrors.EXPIRED -> reAsk(p.toolName, p.argsJson, p.request?.summary, p.origin)
             errorOf(r) == ApprovalErrors.MISMATCH || errorOf(r) == ApprovalErrors.INVALID -> freshCard(p)
-            r.approvalRequest != null -> confirmCard(p.toolName, p.argsJson, r.approvalRequest!!)
+            r.approvalRequest != null -> confirmCard(p.toolName, p.argsJson, r.approvalRequest!!, p.origin)
             next != null && next !in asked && asked.size < MAX_PERMISSION_STEPS -> {
                 // The one approval-free retry is spent: a second retry needs a fresh Allow card after this grant, so
                 // drop the re-armed request (request = null -> the next dispatch gets a new card from the registry).
                 p.request?.let { tools.deny(it.id) }
-                val prompt = lines.permissionPrompt(next)
-                setPending(PendingAction.Permission(p.toolName, p.argsJson, next, prompt, null, asked))
+                // Half fixed (app notifications now on, Reminders channel still off): say so, not the first-time card.
+                val prompt =
+                    if (halfFixedCheck && next == CompanionPermission.CHANNEL_NOTIFICATION_SETTINGS) {
+                        PersonaLines.REMINDERS_CHANNEL_STILL_OFF
+                    } else {
+                        lines.permissionPrompt(next)
+                    }
+                setPending(PendingAction.Permission(p.toolName, p.argsJson, next, prompt, p.origin, null, asked))
                 Draft(prompt, onCard = true)
             }
             else -> {
@@ -479,21 +621,22 @@ class ChatController(
         name: String,
         argsJson: String,
         summary: String?,
+        origin: CallOrigin,
     ): Draft {
         setPending(null)
         record(toolMessage(name, ToolResult.failure("Approval expired after 2 minutes; nothing was done")))
-        reOffer = name to argsJson
+        reOffer = ReOffer(name, argsJson, origin)
         return Draft(lines.approvalExpired(summary))
     }
 
     /** The re-armed approval no longer matches (args changed / already used): ask the registry for a brand-new card. */
     private suspend fun freshCard(p: PendingAction.Permission): Draft {
-        val r = dispatch(p.toolName, p.argsJson, null)
+        val r = dispatch(p.toolName, p.argsJson, p.origin, null)
         val req = r.approvalRequest
         return if (r.ok) {
             okDraft(p.toolName, p.argsJson, r) // only if the user turned on "don't ask again" for it
         } else if (req != null) {
-            confirmCard(p.toolName, p.argsJson, req)
+            confirmCard(p.toolName, p.argsJson, req, p.origin)
         } else {
             setPending(null)
             Draft(lines.failure(p.toolName, r.message, variant), Outcome.TOOL_FAILED)
@@ -504,9 +647,10 @@ class ChatController(
         name: String,
         argsJson: String,
         req: ApprovalRequest,
+        origin: CallOrigin,
     ): Draft {
         val prompt = lines.confirmPrompt(name, argsJson, req.summary)
-        setPending(PendingAction.Confirm(name, argsJson, prompt, req))
+        setPending(PendingAction.Confirm(name, argsJson, prompt, origin, req))
         return Draft(prompt, onCard = true)
     }
 
@@ -533,10 +677,14 @@ class ChatController(
                     try {
                         produce()
                     } catch (e: CancellationException) {
-                        throw e
+                        if (e !is GenerationPreempted) throw e
+                        return ""
                     } catch (_: ModelNotReadyException) {
                         // Native build, model not loaded (Echo may not answer): say so honestly, never a placeholder reply.
                         Draft(ChatReadiness.NOT_READY_REPLY)
+                    } catch (_: GenerationTimeoutException) {
+                        // The wall-clock limit stopped a slow generation with nothing usable: say so, honestly.
+                        Draft(GENERATION_TIMEOUT_REPLY)
                     } catch (e: Exception) {
                         Draft("Sorry, my brain hiccuped there. Could you say that again?")
                     }
@@ -570,11 +718,15 @@ class ChatController(
                     draft.outcome == Outcome.TOOL_FAILED || draft.outcome == Outcome.DECLINED -> AvatarState.CONCERNED
                     else -> null
                 }
-            record(ChatMessage(ChatMessage.Role.ASSISTANT, final))
             // The approval / permission prompt is on the card already: no second, identical chat bubble. Anything
             // the safety review replaced (or a card that is already gone) is still shown as a bubble.
             val cardShowsIt = draft.onCard && final == draft.text && _state.value.pending?.prompt == final
-            if (!cardShowsIt) stream(final, ReplyContext(lastUserText, verdictLabel(verdict), source))
+            val shown = if (cardShowsIt) final else stream(final, ReplyContext(lastUserText, verdictLabel(verdict), source))
+            // The model's history holds what the user saw: a reveal a crisis message stopped is kept only up to there.
+            val seen = shown ?: revealedBeforeStop
+            if (seen.isNotEmpty()) record(ChatMessage(ChatMessage.Role.ASSISTANT, seen))
+            // Stopped by a crisis message: no celebrating or fretting, the turn lock goes to the crisis card now.
+            if (shown == null) return revealedBeforeStop
         } finally {
             typing(false)
             busy(false)
@@ -591,18 +743,34 @@ class ChatController(
         when (val intent = parser.parse(text)) {
             is Intent.Tool -> {
                 turnSource = ReplyContext.MODEL_INTENT
-                runTool(intent.toolName, intent.argsJson)
+                // The deterministic parser built this call from the user's own words: no model wrote it (E1).
+                runTool(intent.toolName, intent.argsJson, CallOrigin.USER)
             }
             is Intent.NeedsDetail -> {
                 turnSource = ReplyContext.MODEL_INTENT
-                Draft(lines.askFor(intent.toolName, intent.missing))
+                // Without a chat model the follow-up ("at 5") can't be understood (K19): ask for it all in one message.
+                val ask = if (noChatModel()) lines::askForWhole else lines::askFor
+                Draft(ask(intent.toolName, intent.missing))
             }
             Intent.Unrecognised -> llmDraft()
         }
 
     private suspend fun llmDraft(): Draft {
         val all = tools.all()
-        val reply = backend.complete(modelHistory(), if (all.isEmpty()) null else ToolCallParser.toolsJson(all))
+        val history = modelHistory()
+        val toolsJson = if (all.isEmpty()) null else ToolCallParser.toolsJson(all)
+        // A child job, so a crisis message can cancel just this generation ([preemptGeneration]) without the turn's caller.
+        val reply =
+            coroutineScope {
+                val job = async { backend.complete(history, toolsJson) }
+                generation = job
+                if (preemptPending) job.cancel(GenerationPreempted())
+                try {
+                    job.await()
+                } finally {
+                    generation = null
+                }
+            }
         val call = reply.toolCalls.firstOrNull { tools.get(it.name) != null }
         if (call != null) {
             record(
@@ -613,7 +781,7 @@ class ChatController(
             )
             // The model's own prose about the call ("Done! I've added...") is never shown: the user only
             // sees the approval prompt, then a success line if and only if the ToolResult is ok.
-            return runTool(call.name, call.argsJson)
+            return runTool(call.name, call.argsJson, CallOrigin.MODEL) // the chat model emitted this call (E1)
         }
         if (reply.toolCalls.isNotEmpty()) {
             // It tried a tool but the call was malformed or named a tool we don't have: nothing ran.
@@ -629,13 +797,14 @@ class ChatController(
     private suspend fun runTool(
         name: String,
         argsJson: String,
+        origin: CallOrigin,
     ): Draft {
         // The registry decides: read-only (or "don't ask again") tools run now; gated ones come back with a request.
-        val r = tools.dispatch(name, argsJson)
+        val r = tools.dispatch(name, argsJson, origin)
         val req = r.approvalRequest
-        if (req != null) return confirmCard(name, argsJson, req)
+        if (req != null) return confirmCard(name, argsJson, req, origin)
         record(toolMessage(name, r))
-        return fromResult(name, argsJson, r, request = null)
+        return fromResult(name, argsJson, r, request = null, origin = origin)
     }
 
     private suspend fun confirmInternal(
@@ -651,11 +820,12 @@ class ChatController(
         }
         if (req != null && req.isExpired(clock())) return expired(p, req) // Allow came too late: nothing ran
         val approval = req?.let { tools.approve(it.id) }
-        if (req != null && approval == null) return reAsk(p.toolName, p.argsJson, req.summary)
-        val r = dispatch(p.toolName, p.argsJson, approval)
-        if (errorOf(r) == ApprovalErrors.EXPIRED) return reAsk(p.toolName, p.argsJson, req?.summary)
-        if (r.approvalRequest != null) return confirmCard(p.toolName, p.argsJson, r.approvalRequest!!)
-        return fromResult(p.toolName, p.argsJson, r, req)
+        if (req != null && approval == null) return reAsk(p.toolName, p.argsJson, req.summary, p.origin)
+        // Allow runs the call with the origin of whoever proposed it (model or parser), never a new one (E1).
+        val r = dispatch(p.toolName, p.argsJson, p.origin, approval)
+        if (errorOf(r) == ApprovalErrors.EXPIRED) return reAsk(p.toolName, p.argsJson, req?.summary, p.origin)
+        if (r.approvalRequest != null) return confirmCard(p.toolName, p.argsJson, r.approvalRequest!!, p.origin)
+        return fromResult(p.toolName, p.argsJson, r, req, p.origin)
     }
 
     /** An unanswered card past its 2 minutes: counts as denied, and Maya says so (and offers to ask again). */
@@ -664,7 +834,7 @@ class ChatController(
         req: ApprovalRequest,
     ): Draft {
         tools.deny(req.id)
-        return reAsk(p.toolName, p.argsJson, req.summary)
+        return reAsk(p.toolName, p.argsJson, req.summary, p.origin)
     }
 
     /** Typing something else while a card is shown dismisses it: that request can never be approved later. */
@@ -681,15 +851,17 @@ class ChatController(
         argsJson: String,
         r: ToolResult,
         request: ApprovalRequest?,
+        origin: CallOrigin,
     ): Draft =
         when {
             r.ok -> okDraft(name, argsJson, r)
+            isAnswer(name, r) -> Draft(r.message) // ok=false only because the registry's Reject says so: see [isAnswer]
             r.needsPermission != null -> {
                 val prompt = lines.permissionPrompt(r.needsPermission!!)
-                setPending(PendingAction.Permission(name, argsJson, r.needsPermission!!, prompt, request))
+                setPending(PendingAction.Permission(name, argsJson, r.needsPermission!!, prompt, origin, request))
                 Draft(prompt, onCard = true)
             }
-            else -> offerGetApp(name, r) ?: Draft(lines.failure(name, r.message, variant), Outcome.TOOL_FAILED)
+            else -> offerGetApp(name, r, origin) ?: Draft(lines.failure(name, r.message, variant), Outcome.TOOL_FAILED)
         }
 
     /**
@@ -700,13 +872,14 @@ class ChatController(
     private suspend fun offerGetApp(
         failedTool: String,
         r: ToolResult,
+        origin: CallOrigin,
     ): Draft? {
         if (failedTool == ToolNames.GET_APP || tools.get(ToolNames.GET_APP) == null) return null
         val offer = r.data?.let { MiniJson.parseObject(it)?.get(GetApp.OFFER_KEY) } as? Map<*, *> ?: return null
         val args = MiniJson.write(offer)
-        val ask = tools.dispatch(ToolNames.GET_APP, args)
+        val ask = tools.dispatch(ToolNames.GET_APP, args, origin) // the offer comes from the failed call: same origin
         val req = ask.approvalRequest ?: return null
-        return confirmCard(ToolNames.GET_APP, req.argsJson, req)
+        return confirmCard(ToolNames.GET_APP, req.argsJson, req, origin)
     }
 
     /**
@@ -730,7 +903,9 @@ class ChatController(
             reOffer = null
             runTurn("") {
                 val prompt = lines.resumePrompt(appName, toolName, req.argsJson, req.summary)
-                setPending(PendingAction.Confirm(toolName, req.argsJson, prompt, req))
+                // USER: a fresh card the app raised after the user installed the app, and the user's own Allow runs
+                // it. GetApp.RESUMABLE has only intent tools (open_app, set_alarm, ...) that store no labelled item.
+                setPending(PendingAction.Confirm(toolName, req.argsJson, prompt, CallOrigin.USER, req))
                 Draft(prompt, onCard = true)
             }
             true
@@ -747,7 +922,9 @@ class ChatController(
         argsJson: String,
         r: ToolResult,
     ): Draft =
-        if (name in RESULT_TEXT_TOOLS) {
+        if (isAnswer(name, r)) {
+            Draft(r.message)
+        } else if (name in RESULT_TEXT_TOOLS) {
             Draft(r.message, Outcome.TOOL_OK)
         } else {
             Draft(lines.success(name, argsJson, r, variant, flirty()), Outcome.TOOL_OK)
@@ -756,11 +933,12 @@ class ChatController(
     private suspend fun dispatch(
         name: String,
         argsJson: String,
-        approval: Approval? = null,
+        origin: CallOrigin,
+        approval: Approval?,
     ): ToolResult {
         val r =
             try {
-                tools.dispatch(name, argsJson, approval)
+                tools.dispatch(name, argsJson, origin, approval)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -769,6 +947,18 @@ class ChatController(
         record(toolMessage(name, r))
         return r
     }
+
+    /**
+     * A list/cancel tool's plain answer that changed nothing (`data.answered == true`), such as delete_note's
+     * "A few notes match: …. Which one?" or "I couldn't find that note…" (K6 follow-up). Maya says the tool's message
+     * as-is: no "Hmm, I couldn't do that (…)" wrapper, no celebrating or fretting, and no card. It counts as ok or not:
+     * a typed request is answered from the tool's [com.kokannadian.companion.core.tools.ApprovalBinding.Reject], which the
+     * registry always reports as ok=false. Only [RESULT_TEXT_TOOLS] are trusted with it.
+     */
+    private fun isAnswer(
+        name: String,
+        r: ToolResult,
+    ): Boolean = name in RESULT_TEXT_TOOLS && r.data?.let { MiniJson.parseObject(it)?.get("answered") } == true
 
     private fun errorOf(r: ToolResult): String? = r.data?.let { MiniJson.parseObject(it)?.get("error") as? String }
 
@@ -858,23 +1048,54 @@ class ChatController(
 
     // ---- state helpers -------------------------------------------------------------------------
 
+    /** What a reveal stopped by a crisis message had shown, without [REVEAL_STOPPED] (set by [stream]). */
+    private var revealedBeforeStop = ""
+
+    /**
+     * Reveals [text] word by word. Returns null when a crisis message stopped it ([preemptGeneration]): the bubble keeps
+     * the words shown so far plus [REVEAL_STOPPED], and [revealedBeforeStop] holds them; else returns [text].
+     */
     private suspend fun stream(
         text: String,
         context: ReplyContext,
-    ) {
+    ): String? {
         typing(false) // the checked reply replaces the typing bubble
+        revealedBeforeStop = ""
+        // A crisis message came in while this reply was being checked: nothing of it is shown, the card follows.
+        if (preemptPending) return null
         setAvatar(AvatarState.TALKING)
         val id = addBubble(fromUser = false, text = "", streaming = true)
         synchronized(replyContexts) { replyContexts[id] = context }
         val words = Regex("\\S+\\s*").findAll(text).map { it.value }.toList()
         val sb = StringBuilder()
-        for (w in words) {
-            sb.append(w)
-            updateBubble(id, sb.toString(), streaming = true)
-            if (streamChunkDelayMs > 0) delay(streamChunkDelayMs)
+        // A child job, so a crisis message can stop just the reveal at once, even mid-delay ([preemptGeneration]).
+        val stopped =
+            coroutineScope {
+                val job =
+                    launch {
+                        for (w in words) {
+                            if (preemptPending) throw GenerationPreempted()
+                            sb.append(w)
+                            updateBubble(id, sb.toString(), streaming = true)
+                            if (streamChunkDelayMs > 0) delay(streamChunkDelayMs)
+                        }
+                    }
+                reveal = job
+                try {
+                    job.join()
+                } finally {
+                    reveal = null
+                }
+                job.isCancelled
+            }
+        variant++
+        if (stopped) {
+            revealedBeforeStop = sb.toString().trimEnd()
+            updateBubble(id, "$revealedBeforeStop $REVEAL_STOPPED".trimStart(), streaming = false)
+            return null
         }
         updateBubble(id, text, streaming = false)
-        variant++
+        return text
     }
 
     private fun setAvatar(a: AvatarState) {
@@ -949,6 +1170,12 @@ class ChatController(
     )
 
     companion object {
+        /**
+         * Ends a reply whose word-by-word reveal a crisis message stopped (the words shown so far stay, then this);
+         * the crisis card follows at once.
+         */
+        const val REVEAL_STOPPED = "… (stopped)"
+
         /** At most this many permission prompts for one call (set_reminder needs two at most). */
         const val MAX_PERMISSION_STEPS = 3
 
@@ -964,6 +1191,10 @@ class ChatController(
             tool: String,
             permission: String,
         ): Boolean = permission in OPTIONAL_PERMISSIONS[tool].orEmpty()
+
+        /** Shown when [GenerationTimeoutException] stopped a reply that produced nothing usable (slow phone). */
+        const val GENERATION_TIMEOUT_REPLY =
+            "Sorry, that was taking too long on this phone, so I stopped. Could you send it again, maybe a bit shorter?"
 
         private val RESULT_TEXT_TOOLS =
             setOf(
