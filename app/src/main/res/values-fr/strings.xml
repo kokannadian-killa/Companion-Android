@@ -1,0 +1,9 @@
+<resources>
+    <!-- values-fr stays crisis-only (strings_crisis.xml) until a full French pass, with this one exception: the held-Send
+         hint (values/strings.xml chat_held_while_replying, ChatInputHint) says that a message about suicide or self-harm
+         still sends right away with crisis lines, so French users get that safety line in French (Store, #205).
+         %1$s is the active companion's name, kept untranslated. "aura terminé" (avoir) has no gender agreement with
+         the name. Informal "tu" register like the crisis card. Draft by Persona & Chat: PENDING NATIVE-SPEAKER REVIEW
+         (STORE.md OPEN-9; docs/COMPLIANCE.md, "Safety follow-ups"). -->
+    <string name="chat_held_while_replying">S\'envoie quand %1$s aura terminé. Un message sur le suicide ou l\'automutilation part quand même tout de suite, avec les lignes d\'écoute.</string>
+</resources>

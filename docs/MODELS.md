@@ -45,10 +45,11 @@ them). `-Pcompanion.chat.native=false` on any of these fails the build. Still no
 `asR`) and other umbrella tasks such as `check`, so name the release task in full. The result is also the chat
 module's compile-time `BuildConfig.CHAT_NATIVE`, which the app reads for the copy and the readiness rule below
 without loading the library.
-`scripts/check-native-release-default.sh` checks this with Gradle dry runs. To build it for debug (needs NDK + CMake 3.22+):
+`scripts/check-native-release-default.sh` checks this with Gradle dry runs. To build it for debug (needs NDK + CMake 3.22+),
+under the shared box's lock with the disk and memory guards (`scripts/gradle-locked.sh`, `--max-workers=2`):
 
 ```
-./gradlew :chat:assembleDebug -Pcompanion.chat.native=true [-Pcompanion.chat.abis=arm64-v8a,x86_64]
+scripts/gradle-locked.sh :chat:assembleDebug -Pcompanion.chat.native=true [-Pcompanion.chat.abis=arm64-v8a,x86_64]
 ```
 
 CMake uses `-DCMAKE_JOB_POOLS=compile=2;link=1` (native -j 2). Without the native library

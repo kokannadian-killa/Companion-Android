@@ -1,15 +1,13 @@
 package com.kokannadian.companion.actions.reminders
 
+import com.kokannadian.companion.core.time.IsoTime
 import java.time.DayOfWeek
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
-import java.time.OffsetDateTime
 import java.time.ZoneId
-import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
-import java.time.format.DateTimeParseException
 import java.time.format.TextStyle
 import java.util.Locale
 
@@ -17,30 +15,11 @@ import java.util.Locale
 object ReminderTime {
     const val MAX_IN_MINUTES = 525_600 // one year
 
-    /**
-     * Parses ISO-8601: local (`2026-10-25T14:30`, `2026-10-25T14:30:05`, interpreted in [zone]), offset
-     * (`2026-10-25T14:30:00-06:00`, `...Z`) or zoned (`2026-10-25T14:30-06:00[America/Edmonton]`).
-     * A space instead of `T` is tolerated. Returns null if unparseable.
-     */
+    /** ISO-8601 local, offset (incl. `Z`) or zoned time, `T` or a space; null if unparseable. One parser: [IsoTime.parse]. */
     fun parseIso(
         text: String,
         zone: ZoneId,
-    ): Instant? {
-        val t = text.trim().let { if (it.length > 10 && it[10] == ' ') it.replaceRange(10, 11, "T") else it }
-        try {
-            return LocalDateTime.parse(t).atZone(zone).toInstant()
-        } catch (_: DateTimeParseException) {
-        }
-        try {
-            return OffsetDateTime.parse(t).toInstant()
-        } catch (_: DateTimeParseException) {
-        }
-        try {
-            return ZonedDateTime.parse(t, DateTimeFormatter.ISO_ZONED_DATE_TIME).toInstant()
-        } catch (_: DateTimeParseException) {
-        }
-        return null
-    }
+    ): Instant? = IsoTime.parse(text, zone)
 
     fun inMinutes(
         now: Instant,
