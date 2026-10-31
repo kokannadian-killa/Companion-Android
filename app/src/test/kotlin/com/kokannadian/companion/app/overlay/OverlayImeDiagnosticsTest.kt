@@ -1,6 +1,5 @@
 package com.kokannadian.companion.app.overlay
 
-import android.view.WindowManager
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -57,8 +56,13 @@ class OverlayImeDiagnosticsTest {
     }
 
     @Test fun failedWithTheReason() {
-        OverlayImeDiagnostics.probeFailed(WindowManager.BadTokenException("Unable to add window"))
-        assertEquals("K8 probe: failed (BadTokenException: Unable to add window) · last keyboard: none seen", debugLine())
+        // A plain JVM exception: android.jar's stub WindowManager.BadTokenException drops its message here.
+        OverlayImeDiagnostics.probeFailed(SecurityException("Unable to add window -- permission denied for window type 2038"))
+        assertEquals(
+            "K8 probe: failed (SecurityException: Unable to add window -- permission denied for window type 2038) · " +
+                "last keyboard: none seen",
+            debugLine(),
+        )
     }
 
     @Test fun failedWithNoReasonOrALongOne() {
@@ -68,7 +72,7 @@ class OverlayImeDiagnosticsTest {
         val line = debugLine()
         assertTrue(line, line.startsWith("K8 probe: failed (IllegalStateException: xxx"))
         assertTrue(line, line.contains("…) · "))
-        assertTrue(line, line.length < 120)
+        assertEquals("the reason is cut to 80 characters", 80, OverlayImeDiagnostics.state.failure!!.length)
     }
 
     @Test fun removedAfterMayaIsHidden() {
