@@ -5,12 +5,14 @@ import com.kokannadian.companion.chat.ChatController
 import com.kokannadian.companion.chat.PendingAction
 import com.kokannadian.companion.chat.intent.IntentParser
 import com.kokannadian.companion.chat.persona.PersonaLines
+import com.kokannadian.companion.core.llm.ChatMessage
 import com.kokannadian.companion.core.tools.InMemoryAutoApproveStore
 import com.kokannadian.companion.core.tools.ToolNames
 import com.kokannadian.companion.core.tools.ToolRegistry
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -29,10 +31,11 @@ import java.util.Locale
 @OptIn(ExperimentalCoroutinesApi::class)
 class ChatDeleteNoteTest {
     private val g = TestGraph()
+    private lateinit var registry: ToolRegistry
 
     private fun TestScope.chat(): ChatController {
         val clock = { testScheduler.currentTime }
-        val registry = ToolRegistry(g.graph.tools, clock = clock, autoApprove = InMemoryAutoApproveStore(), expiryScope = backgroundScope)
+        registry = ToolRegistry(g.graph.tools, clock = clock, autoApprove = InMemoryAutoApproveStore(), expiryScope = backgroundScope)
         return ChatController(
             tools = registry,
             parser = IntentParser { LocalDateTime.of(2026, 10, 30, 18, 0) },
@@ -122,5 +125,48 @@ class ChatDeleteNoteTest {
             val reply = c.respondToConfirmation(true)
             assertEquals("I couldn't find that note. It may already be deleted.", reply)
             assertPlain(reply)
+        }
+
+    /**
+     * Lead's decision on #218: the `answered` flag stays and the registry rule stays (ToolRegistry.dispatch: a
+     * bindForApproval Reject is always ok=false). This pins both at once on the typed path: the chat shows the plain
+     * answer, and the result the registry handed the chat (recorded in its history as the TOOL message) is still a failure.
+     */
+    @Test fun typedRejectIsPlainInChatButAFailureInRegistry() =
+        runTest {
+            note("n1", "gift ideas for mom", "scarf")
+            note("n2", "gift ideas for dad", "book")
+            val c = chat()
+            val cases =
+                listOf(
+                    "gift ideas" to "A few notes match: \"gift ideas for mom\"; \"gift ideas for dad\". Which one?",
+                    "passports" to "I couldn't find that note. It may already be deleted.",
+                )
+            for ((about, plain) in cases) {
+                val typed = "delete my note about $about"
+                val reply = c.send(typed)
+                assertEquals(typed, plain, reply)
+                assertPlain(reply)
+                assertNull(typed, c.card())
+
+                val tool = c.history.last { it.role == ChatMessage.Role.TOOL && it.toolName == ToolNames.DELETE_NOTE }
+                val recorded = JSONObject(tool.content)
+                assertFalse("the registry's result the chat got is a failure: $typed", recorded.getBoolean("ok"))
+                assertTrue(typed, dataOf(recorded).getBoolean("answered"))
+                assertFalse(typed, dataOf(recorded).getBoolean("deleted"))
+
+                val direct = registry.dispatch(ToolNames.DELETE_NOTE, JSONObject().put("text", about).toString())
+                assertFalse("the registry itself still reports a failure: $typed", direct.ok)
+                assertNull(typed, direct.approvalRequest)
+                assertTrue(typed, JSONObject(direct.data!!).getBoolean("answered"))
+            }
+            assertTrue("no card left pending", registry.pendingRequests.value.isEmpty())
+            assertEquals("nothing deleted", 2, g.notes.all().size)
+        }
+
+    private fun dataOf(recorded: JSONObject): JSONObject =
+        when (val d = recorded.get("data")) {
+            is JSONObject -> d
+            else -> JSONObject(d.toString())
         }
 }
