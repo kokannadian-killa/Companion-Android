@@ -4,6 +4,7 @@ import com.kokannadian.companion.actions.platform.AndroidPermissionNames
 import com.kokannadian.companion.actions.tools.SetReminderTool
 import com.kokannadian.companion.chat.persona.PersonaLines
 import com.kokannadian.companion.core.permissions.CompanionPermission
+import com.kokannadian.companion.core.tools.CallOrigin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -35,7 +36,7 @@ class NotificationsRetryCopyTest {
                 val g = TestGraph(permissions = FakePermissions(sdkInt = sdk, enabled = true, channel = false))
                 val r =
                     SetReminderTool(g.engine, g.permissions, g.prompt, Dispatchers.Unconfined, newId = { "r1" })
-                        .invoke("""{"text":"x","in_minutes":2}""")
+                        .invoke("""{"text":"x","in_minutes":2}""", CallOrigin.MODEL)
                 assertEquals("API $sdk", AndroidPermissionNames.CHANNEL_NOTIFICATION_SETTINGS, r.needsPermission)
                 assertEquals("API $sdk", PersonaLines.REMINDERS_CHANNEL_OFF, r.message)
             }
