@@ -307,9 +307,15 @@ crisis messages still go through (Send shows crisis lines), and tool commands st
 - **Never spoken:** status or loading lines, `ChatReadiness.NOT_READY_REPLY` (the bubble from a send that raced an
   unload), partial streams, or a "Thinking" bubble. The bridge and the push-to-talk screen only speak finished
   companion bubbles.
-- **K19 (#139).** A spoken tool command ("set a timer for ten minutes") uses the same `submit` as typing. Once
-  #139's `ChatSubmitPolicy` lets tool intents through while the model isn't ready, the command routes right away and
-  the model never gets it. `VoiceWhileModelLoadingTest` models that policy.
+- **K19 (#139, `c4b829e`).** A spoken tool command uses the same `ChatSession.submit` as typing, so
+  `ChatSubmitPolicy` sees `controller.handlesWithoutModel(text)` and lets it through while the model isn't ready. Said
+  during loading or downloading, on the chat mic or push-to-talk, "set a timer for 5 minutes" goes straight to the
+  `start_timer` approval card and the model gets 0 calls. Nothing runs before Allow, which stays tap-only in chat:
+  push-to-talk shows and speaks the card's prompt with "Open chat to see the card.", and the chat mic reads the prompt
+  out. A crisis message also goes through and shows the support card, never spoken. Anything else is held as above.
+  `VoiceWhileModelLoadingTest` runs `ChatSession.submit`'s steps on a real `ChatController`, and
+  `VoiceK19ChatSessionTest` runs the real `ChatSession` (native build, no model) through `PushToTalkSession` and
+  `ChatViewModel`'s `submitSpoken`.
 - **No new strings.** Every line comes from `strings_model.xml`, the card's own copy.
 
 | State | `GettingReady` | Shown (card and push-to-talk) | Retry | Spoken |
