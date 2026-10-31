@@ -3,7 +3,7 @@
 **Date:** 2026-10-30 (UTC-6). **Checked against `main` @ `c72c202`** (with #101 recurring reminders and #108 companion copy merged); K9 rechecked
 on `7cf2468` (#110 roster gate merged); K18 added on `eb79515` (#119 calendar copy merged); K1–K4 rechecked, K2 and K18 marked fixed and K19 added on
 `f599e3f` (#126 on-device chat model merged); K20 added on `fe4954b` (#150 notifications-off card merged) and marked fixed on `3ad4b5e` (#164 merged); K21 and K22 added on
-`8fcbd4e` (TEST_APK steps 11a–11m); K21 updated and K23 added on `7a8ba12` (Lead's answers to #158); K20 updated and K24 added on `925b3ff` (#168, #171); K20 follow-ups and K24 updated on `fbb1faa` (#173); K19 updated and K25 added on `fc982eb` (#139 merged as `c4b829e`); K22 marked fixed on `f7933b7` (#143); K21 marked fixed on `ff98ad1` (#174); K25 marked fixed on `bf32c97` (#198); K6 marked fixed on `7eed841` (#213); K24 marked fixed on `1b8b499` (#209); K8 updated by #217 (keyboard avoidance, not merged yet; TEST_APK step 97 now has one result box per check and is PENDING #217); K8 debug-info line and status updated on `c1b9f61` (feature/k8-probe-diagnostics). Owner of this page: QA & Release.
+`8fcbd4e` (TEST_APK steps 11a–11m); K21 updated and K23 added on `7a8ba12` (Lead's answers to #158); K20 updated and K24 added on `925b3ff` (#168, #171); K20 follow-ups and K24 updated on `fbb1faa` (#173); K19 updated and K25 added on `fc982eb` (#139 merged as `c4b829e`); K22 marked fixed on `f7933b7` (#143); K21 marked fixed on `ff98ad1` (#174); K25 marked fixed on `bf32c97` (#198); K6 marked fixed on `7eed841` (#213); K24 marked fixed on `1b8b499` (#209); K8 updated by #217 (keyboard avoidance, not merged yet; TEST_APK step 97 now has one result box per check and is PENDING #217); K8 debug-info line and status updated on `c1b9f61` (feature/k8-probe-diagnostics); TEST_APK step 97's PENDING #217 mark removed and K20 follow-ups L1a and L1b marked done on `dc48c03` (#217, #227, #229). Owner of this page: QA & Release.
 
 Before you report something, look for it here. If it's listed, do what the **What to do** line says. Anything that
 isn't listed: report it, even if you're not sure. That's always fine.
@@ -308,16 +308,20 @@ wording: **Notifications are blocked for Companion…**.
   automatic retry (M1 from the #164 review), is fixed by #171 (`925b3ff`). TEST_APK step 69 is no longer [KNOWN]. Not
   yet run on a phone.
 - **Open follow-ups after #171** (non-blocking for step 69):
-  - **L1b, half-fixed case:** coming back with the app's notifications on but Reminders still off, the card says
-    "I'll set it then", but a second **Allow** card appears. **Pending:** Persona & Chat add
-    `PersonaLines.REMINDERS_CHANNEL_STILL_OFF` for this case ("Notifications are on now, but Reminders are still
-    switched off, so I haven't set it. Tap Open settings and turn on Reminders."), and Actions wires it. The
-    constant is on `main` since #209 (`1b8b499`) but not used yet (Actions wires it in a follow-up).
-  - **L1a, not drift (Persona & Chat, 2026-10-30):** `SETTINGS_COULDNT_OPEN` ("…turn on Reminders for Companion…")
-    is the intended wording for the Reminders-channel route. **Pending:** the app-wide notifications route gets its own
-    `PersonaLines.SETTINGS_COULDNT_OPEN_NOTIFICATIONS` ("I couldn't open Settings on this phone, so I haven't set it.
-    You can turn on notifications for Companion in your phone's Settings, then ask me again."), and Actions picks the
-    line by route. The constant is on `main` since #209 (`1b8b499`), not used yet (Actions).
+  - **L1b, half-fixed case (done, #227, `c6665d5`):** coming back with the app's notifications on but Reminders still
+    off used to show the first-time card ("I'll set it then") again. Since #227 that card says
+    `PersonaLines.REMINDERS_CHANNEL_STILL_OFF`: **Notifications are on now, but Reminders are still switched off, so
+    I haven't set it. Tap Open settings and turn on Reminders.** (`ChatController.permissionAnswered`). Nothing is set
+    yet. Only the wording changed: the rest of the flow (the once-only retry, no loop, the fresh Allow card after it)
+    is as before. #229 (`dc48c03`) marks the constant mapped. Not yet run on a phone (TEST_APK step 69).
+  - **L1a, not drift (done, #227, `c6665d5`):** `SETTINGS_COULDNT_OPEN` ("…turn on Reminders for Companion…") is
+    the intended wording for the Reminders-channel route. When no Settings page opens, the line now follows the route
+    (`ChatController.settingsUnavailable`, on both the card's Allow path and the UI path): the app-wide notifications
+    route (`NOTIFICATION_SETTINGS`) says `PersonaLines.SETTINGS_COULDNT_OPEN_NOTIFICATIONS` (**I couldn't open
+    Settings on this phone, so I haven't set it. You can turn on notifications for Companion in your phone's
+    Settings, then ask me again.**), and every other route (today only the Reminders channel) says
+    `SETTINGS_COULDNT_OPEN`. Nothing is set and nothing retries. #229 (`dc48c03`) marks it mapped and adds
+    `SETTINGS_COULDNT_OPEN_GENERIC` for future routes (not used yet, Actions). Not yet run on a phone.
   - **New ending (done, #209, `1b8b499`):** `REMINDERS_CHANNEL_OFF`, the `SetReminderTool` message and
     `NOTIFICATIONS_OFF_PROMPT` now end "…If you're back within two minutes of tapping Allow, I'll set it then (finish
     up then, for notifications); after that, just ask me again." TEST_APK steps 65 and 69 quote it.
