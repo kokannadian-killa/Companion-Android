@@ -41,7 +41,7 @@ style. Piper ignores pitch, so the voice itself sounds right, but Rowan plays at
 
 ## Kai: what to listen for
 
-Kai is the "easygoing hype guy" (`male_bright`). John is the lighter of the only two male voices we can use
+Kai is the "easygoing hype friend" (`male_bright`). John is the lighter of the only two male voices we can use
 commercially, but it's an adult voice, not a distinctly young one. Ask yourself:
 - Does it sound like a guy in his twenties, or more like 35+?
 - Is it clearly different from Rowan (Norman)?
