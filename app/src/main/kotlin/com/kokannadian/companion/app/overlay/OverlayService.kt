@@ -15,6 +15,7 @@ import android.content.pm.ServiceInfo
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.PixelFormat
+import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Handler
@@ -28,10 +29,9 @@ import android.util.TypedValue
 import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.view.MotionEvent
-import android.graphics.Rect
 import android.view.View
-import android.view.ViewTreeObserver
 import android.view.ViewConfiguration
+import android.view.ViewTreeObserver
 import android.view.WindowInsets
 import android.view.WindowManager
 import android.widget.Button
@@ -140,6 +140,7 @@ class OverlayService :
     @VisibleForTesting internal fun tapBubbleForTest() = bubbleView?.performClick()
 
     private var lastTickAt = 0L
+
     /** K8: the keyboard as Maya's own window sees it (usually never) and as the probe window sees it. */
     private var imeFromMaya = ImeState.HIDDEN
     private var imeFromProbe = ImeState.HIDDEN
@@ -161,6 +162,7 @@ class OverlayService :
         probeReadingForTest = state
         onIme(probe = state)
     }
+
     private var receiversRegistered = false
 
     private val ticker = Runnable { tick() }

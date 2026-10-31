@@ -19,6 +19,7 @@ class OverlayImeAvoidanceTest {
     @Test fun theFloorRisesToTheKeyboardTopAndComesBack() {
         assertEquals(2337, OverlayImeAvoidance.floorY(2400, nav, ImeState.HIDDEN, 80, 256))
         assertEquals(1500, OverlayImeAvoidance.floorY(2400, nav, up, 80, 256))
+
         fun floor(ime: ImeState) = OverlayImeAvoidance.floorY(2400, nav, ime, 80, 256)
         assertEquals("a keyboard lower than the nav bar changes nothing", 2337, floor(ImeState(true, 40)))
         assertEquals("not visible: ignored", 2337, floor(ImeState(false, 900)))
