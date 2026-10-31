@@ -94,6 +94,26 @@ class CompanionPersonalityTest {
         }
     }
 
+    /**
+     * The picker card line (vibe) describes a style and interests, never a lived life ("has her life together", a job, a
+     * home) and never an age that could read as a minor. Card copy that applies to all four lives in strings.xml and is
+     * gender-neutral; a vibe is one companion's line.
+     */
+    @Test fun pickerVibesDescribeStyleNotALivedLife() {
+        val lifeWords =
+            Regex(
+                "\\b(life|lives|lived|job|career|works? at|home|apartment|grew up|student|school|college|teen\\w*|kid|" +
+                    "girl|boy|young-looking)\\b",
+                ignoreCase,
+            )
+        CompanionRoster.all.forEach { p ->
+            lifeWords.find(p.vibe)?.let { throw AssertionError("${p.id}: vibe '${p.vibe}' has '${it.value}'") }
+            livedLifeClaims.forEach { claim ->
+                claim.find(p.vibe)?.let { throw AssertionError("${p.id}: lived-life claim '${it.value}' in vibe") }
+            }
+        }
+    }
+
     @Test fun personalitiesDocCoversEveryCompanionWithSources() {
         val doc = File("../docs/PERSONALITIES.md").readText()
         CompanionRoster.all.forEach { p -> assertTrue(p.id, doc.contains("`${p.id}`")) }

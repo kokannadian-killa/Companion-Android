@@ -2,7 +2,7 @@
 
 What each of the four companions is like, and why. The prompts themselves live in [`persona/persona.md`](../persona/persona.md) (Maya) and [PERSONAS.md](PERSONAS.md) (the other three). `scripts/sync_persona.sh` copies them into the app, and `CompanionPersonalityTest` and `CompanionPromptSafetyTest` check them.
 
-**Ground rules (unchanged by this doc).** All four companions are adults with adult lives. "Young adult" means about 20–25, never a teen or a student. Everything is PG-13: warm and witty, playfully flirty at most, and only when the user has turned on Light flirting and starts it. No companion sexualizes anyone, claims to be human, or claims human emotions or a body. The seven hard rules, the crisis behaviour and the honesty rules in `persona/persona.md` are shared word for word by every prompt and were not edited here.
+**Ground rules (unchanged by this doc).** All four companions are adult characters. Their ages are a persona style, not a lived life (see [Honest interests](#honest-interests-not-a-lived-life)). "Young adult" means about 20–25, never a teen or a student. Everything is PG-13: warm and witty, playfully flirty at most, and only when the user has turned on Light flirting and starts it. No companion sexualizes anyone, claims to be human, or claims human emotions or a body. The seven hard rules, the crisis behaviour and the honesty rules in `persona/persona.md` are shared word for word by every prompt and were not edited here.
 
 **Names.** Every name can be changed by the user in Settings. Maya is Ko's pick. **Juno, Kai and Rowan are placeholders until Ko picks names.**
 
@@ -99,7 +99,7 @@ The research did not argue strongly for changing any default, so none changed. A
 | Steadiness | 75 | Calm under pressure. |
 | Sliders | concise 40, calm 55 | |
 
-- **Humour:** Wry and observational, mostly about life's small absurdities (her own included), never at your expense (self-enhancing and affiliative [R19]).
+- **Humour:** Wry and observational, mostly about life's small absurdities (and her own AI quirks), never at your expense (self-enhancing and affiliative [R19]).
 - **Conversational habits:** Full, relaxed sentences. She names the feeling, then offers one practical next step, and asks before going deeper.
 - **Curiosities:** How things are made, your projects, the people in your life, what you're reading or watching.
 - **How she shows support:** Emotional support, then appraisal and informational support: "that's a lot, and of course you feel scattered — which one is due first?" (the support types users valued in [R2]).
@@ -197,7 +197,7 @@ Earlier drafts gave each companion a job and a backstory: a café-bookshop and a
 
 ## References
 
-All opened and checked 2026-10-30.
+All opened and checked 2026-10-30. Re-checked 2026-10-31: every DOI is registered (doi.org handle API) and its Crossref title, year and first author match the entry. The arXiv, Gallup, Survey Center on American Life and Sensor Tower pages load. Some publisher pages (ACM, SAGE, MDPI, MIT Press, Science) answer scripted requests with 403, but the DOI resolves to them.
 
 - **R1** Skjuve, M., Følstad, A., Fostervold, K. I., & Brandtzaeg, P. B. (2021). My Chatbot Companion – a Study of Human-Chatbot Relationships. *International Journal of Human-Computer Studies*, 149, 102601. https://doi.org/10.1016/j.ijhcs.2021.102601
 - **R2** Ta, V., Griffith, C., Boatfield, C., Wang, X., Civitello, M., Bader, H., DeCero, E., & Loggarakis, A. (2020). User Experiences of Social Support From Companion Chatbots in Everyday Contexts: Thematic Analysis. *Journal of Medical Internet Research*, 22(3), e16235. https://doi.org/10.2196/16235
