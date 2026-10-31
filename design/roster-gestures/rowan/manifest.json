@@ -1,0 +1,56 @@
+{
+  "character": "Rowan",
+  "id": "rowan",
+  "status": "staging, not wired into the app",
+  "frame_size": [
+    128,
+    192
+  ],
+  "fps": 12,
+  "source": "design/scripts/make_roster_gestures.py (procedural, no image input)",
+  "gestures": {
+    "idle": {
+      "file": "idle.webp",
+      "frames": 14,
+      "loop": true,
+      "bytes": 47650
+    },
+    "talk": {
+      "file": "talk.webp",
+      "frames": 14,
+      "loop": true,
+      "bytes": 37392
+    },
+    "wave": {
+      "file": "wave.webp",
+      "frames": 14,
+      "loop": true,
+      "bytes": 38764
+    },
+    "think": {
+      "file": "think.webp",
+      "frames": 14,
+      "loop": true,
+      "bytes": 31504
+    },
+    "celebrate": {
+      "file": "celebrate.webp",
+      "frames": 14,
+      "loop": true,
+      "bytes": 44356
+    },
+    "asking": {
+      "file": "asking.webp",
+      "frames": 14,
+      "loop": true,
+      "bytes": 32086
+    },
+    "concerned": {
+      "file": "concerned.webp",
+      "frames": 14,
+      "loop": true,
+      "bytes": 24948
+    }
+  },
+  "total_bytes": 256700
+}

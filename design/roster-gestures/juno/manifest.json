@@ -1,0 +1,56 @@
+{
+  "character": "Juno",
+  "id": "juno",
+  "status": "staging, not wired into the app",
+  "frame_size": [
+    128,
+    192
+  ],
+  "fps": 12,
+  "source": "design/scripts/make_roster_gestures.py (procedural, no image input)",
+  "gestures": {
+    "idle": {
+      "file": "idle.webp",
+      "frames": 14,
+      "loop": true,
+      "bytes": 60510
+    },
+    "talk": {
+      "file": "talk.webp",
+      "frames": 14,
+      "loop": true,
+      "bytes": 45670
+    },
+    "wave": {
+      "file": "wave.webp",
+      "frames": 14,
+      "loop": true,
+      "bytes": 49410
+    },
+    "think": {
+      "file": "think.webp",
+      "frames": 14,
+      "loop": true,
+      "bytes": 40828
+    },
+    "celebrate": {
+      "file": "celebrate.webp",
+      "frames": 14,
+      "loop": true,
+      "bytes": 61426
+    },
+    "asking": {
+      "file": "asking.webp",
+      "frames": 14,
+      "loop": true,
+      "bytes": 39148
+    },
+    "concerned": {
+      "file": "concerned.webp",
+      "frames": 14,
+      "loop": true,
+      "bytes": 35836
+    }
+  },
+  "total_bytes": 332828
+}
