@@ -115,19 +115,45 @@ private fun loadStrip(
             ?.asImageBitmap()
     }.getOrNull()
 
+private fun loadGestureTable(context: Context): GestureAssetTable =
+    runCatching {
+        context.assets
+            .open(GestureAssetTable.ASSET)
+            .bufferedReader()
+            .use { GestureAssetTable.parse(it.readText()) }
+    }.getOrDefault(GestureAssetTable.EMPTY)
+
+private fun assetExists(
+    context: Context,
+    asset: String,
+): Boolean = runCatching { context.assets.open(asset).close() }.isSuccess
+
 /**
  * Animated SFW companion avatar. Loops the strip for [state]: idle, talk, think, celebrate, concerned, sleepy or wave,
  * or the full-body overlay poses (walk left/right, stand, sit, held). [size] is the height; width follows the strip's frame.
  * Art is original (see design/ART-LICENSES.md).
+ *
+ * [companionId] (a [com.kokannadian.companion.core.companion.CompanionRoster] id) picks that companion's gesture art
+ * through [CompanionGestures]; null (the default), Maya, or a companion behind the roster gate draw Maya's strips
+ * exactly as before.
  */
 @Composable
 fun AvatarView(
     state: AvatarState,
     modifier: Modifier = Modifier,
     size: Dp = 160.dp,
+    companionId: String? = null,
 ) {
     val context = LocalContext.current
-    val strip = stripFor(state)
+    val strip =
+        if (companionId == null) {
+            stripFor(state)
+        } else {
+            val table = remember { loadGestureTable(context) }
+            remember(state, companionId, table) {
+                CompanionGestures.resolve(state, companionId, table, assetExists = { assetExists(context, it) }).strip
+            }
+        }
     // Only the current strip is decoded (~9 MB each), so memory stays flat as states change.
     val bitmap = remember(strip) { loadStrip(context, strip) }
     var frame by remember { mutableIntStateOf(0) }
