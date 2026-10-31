@@ -5,6 +5,7 @@ import com.kokannadian.companion.actions.platform.LaunchOutcome
 import com.kokannadian.companion.actions.reminders.Reminder
 import com.kokannadian.companion.actions.reminders.Repeat
 import com.kokannadian.companion.chat.persona.PersonaLines
+import com.kokannadian.companion.core.tools.CallOrigin
 import com.kokannadian.companion.core.tools.GetApp
 import com.kokannadian.companion.core.tools.ToolNames
 import com.kokannadian.companion.core.tools.ToolResult
@@ -29,7 +30,7 @@ class ToolDenialsTest {
     private fun run(
         name: String,
         args: String,
-    ): ToolResult = runBlocking { tool(name).invoke(args) }
+    ): ToolResult = runBlocking { tool(name).invoke(args, CallOrigin.MODEL) }
 
     private fun ToolResult.error(): String? = data?.let { JSONObject(it).optString("error", null) }
 

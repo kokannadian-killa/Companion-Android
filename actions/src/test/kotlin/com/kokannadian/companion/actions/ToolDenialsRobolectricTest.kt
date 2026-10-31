@@ -25,6 +25,7 @@ import com.kokannadian.companion.actions.tools.AddCalendarEventTool
 import com.kokannadian.companion.actions.tools.OpenAppTool
 import com.kokannadian.companion.actions.tools.SetAlarmTool
 import com.kokannadian.companion.actions.tools.StartTimerTool
+import com.kokannadian.companion.core.tools.CallOrigin
 import com.kokannadian.companion.core.tools.CompanionTool
 import com.kokannadian.companion.core.tools.GetApp
 import com.kokannadian.companion.core.tools.ToolNames
@@ -83,7 +84,7 @@ class ToolDenialsRobolectricTest {
     private fun run(
         name: String,
         args: String,
-    ): ToolResult = runBlocking { tool(name).invoke(args) }
+    ): ToolResult = runBlocking { tool(name).invoke(args, CallOrigin.MODEL) }
 
     private fun ToolResult.error(): String? = data?.let { JSONObject(it).optString("error", null) }
 
@@ -324,7 +325,7 @@ class ToolDenialsRobolectricTest {
                     "The calendar app didn't open, so nothing was added. You can add the event in your calendar app.",
             )
         for ((name, args) in intentCalls) {
-            val r = runBlocking { tools.first { it.name == name }.invoke(args) }
+            val r = runBlocking { tools.first { it.name == name }.invoke(args, CallOrigin.MODEL) }
             assertFriendlyFailure(r)
             assertEquals(messages.getValue(name), r.message)
             assertNull(r.needsPermission)
@@ -333,7 +334,7 @@ class ToolDenialsRobolectricTest {
 
     @Test fun activityNotFoundThrownByThePlatform() {
         val launcher = AndroidIntentLauncher(ThrowingContext(app, ActivityNotFoundException("gone")))
-        val r = runBlocking { SetAlarmTool(launcher).invoke("""{"hour":7,"minute":30}""") }
+        val r = runBlocking { SetAlarmTool(launcher).invoke("""{"hour":7,"minute":30}""", CallOrigin.MODEL) }
         assertFriendlyFailure(r)
         assertEquals("unavailable", r.error())
     }
@@ -348,7 +349,7 @@ class ToolDenialsRobolectricTest {
         installLauncherApp("com.spotify.music")
         val ctx = ThrowingContext(app, SecurityException("blocked"))
         val tool = OpenAppTool(AndroidAppCatalog(ctx), AndroidIntentLauncher(ctx), Dispatchers.Unconfined)
-        val failed = runBlocking { tool.invoke("""{"app_name":"Spotify"}""") }
+        val failed = runBlocking { tool.invoke("""{"app_name":"Spotify"}""", CallOrigin.MODEL) }
         assertFriendlyFailure(failed)
 
         val gone = ThrowingContext(app, ActivityNotFoundException("uninstalled mid-launch"))
@@ -358,7 +359,7 @@ class ToolDenialsRobolectricTest {
                     AndroidAppCatalog(gone),
                     AndroidIntentLauncher(gone),
                     Dispatchers.Unconfined,
-                ).invoke("""{"app_name":"Spotify"}""")
+                ).invoke("""{"app_name":"Spotify"}""", CallOrigin.MODEL)
             }
         assertFriendlyFailure(noHandler)
     }

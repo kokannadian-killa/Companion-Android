@@ -1,13 +1,16 @@
 # Release notes: next test APK (draft)
 
-Draft by QA for the next sideloaded test APK after pre-release **v0.0.1-73691c9**. Nothing here is published. Every
+Draft by QA for the next sideloaded test APK after pre-release **v0.0.1-73691c9**. The pre-release
+[v0.0.1-5465eeb](https://github.com/kokannadian-killa/Companion-Android/releases/tag/v0.0.1-5465eeb) (`5465eeb`,
+sha256 `58632f7e922f6e3a4256919550c8290fd6d69233e0c5d84506eb70cdd7b88d51`, versionName `0.0.1+5465eeb`) was built from
+this draft's changes up to [#203]; since then docs PRs ([#205], [#208], [#207], [#212]) and [#196] and [#213] (app code, not in that APK) have merged. This draft itself isn't published. Every
 item links the merged PR it comes from. Where the code on `main` says something different from a PR description, the
 code wins, and the note says so. How to test all of it: [TEST_APK.md](../TEST_APK.md) (smoke test plus the full run).
 
-Range: `git log v0.0.1-73691c9..origin/main` (main at `cfa3128`). That's PRs [#37], [#40] and [#46]–[#53], which merged
-just after the tag, plus every merged PR from [#54] to [#202] ([#196] is still open). [#126] merged as `f599e3f`, [#152] as `aa10c61`, [#153] as `a720c79`, [#155] as `430ac25`, [#156] as
+Range: `git log v0.0.1-73691c9..origin/main` (main at `b1b6ae0`). That's PRs [#37], [#40] and [#46]–[#53], which merged
+just after the tag, plus every merged PR from [#54] to [#208], and [#196], [#212] and [#213] ([#206] is still open). [#126] merged as `f599e3f`, [#152] as `aa10c61`, [#153] as `a720c79`, [#155] as `430ac25`, [#156] as
 `9fd61e2`, [#157] as `8fcbd4e`, [#158] as `7a8ba12`, [#159] as `a8a815c`, [#160] as `a8fcdb4`, [#161] as `83f9046`, [#162] as `bedfd1b`, [#164] as `3ad4b5e`, [#151] as `d386b53`, [#154] as `0110cef`, [#163] as `1c0378b`, [#165] as `cc5c809`, [#166] as `3f930e1`, [#167] as `8009c0d`, [#168] as `31d1769`, [#142] as `5ea5880`, [#171] as `925b3ff`, [#169] as `06833b2`, [#172] as `e2a414f`, [#173] as `fbb1faa`, [#176] as `f171ffb`, [#170] as `c2c3da5`, [#177] as `69696bb`, [#175] as `1323e3c`, [#180] as `c64cabe`, [#182] as `7188cbe`, [#183] as `7cda8e4`,
-[#179] as `be8a0ca`, [#184] as `7654683`, [#188] as `ef53d4c`, [#185] as `36a84f6`, [#189] as `18782dd`, [#139] as `c4b829e`, [#187] as `fc982eb`, [#181] as `784592d`, [#178] as `222537d`, [#190] as `318720a`, [#192] as `061fe55`, [#143] as `f7933b7`, [#141] as `6565e1f`, [#191] as `d8d8f30`, [#193] as `3a3ab4b`, [#195] as `c04b0d8`, [#174] as `ff98ad1`, [#197] as `dbe43aa`, [#199] as `418a7cb`, [#200] as `17dcea5`, [#186] as `5ae7e69`, [#194] as `2506457`, [#202] as `52a0f1f`, [#198] as `bf32c97` and [#201] as `cfa3128`. [#119] (`75d05c4`) and [#121] are both in main from
+[#179] as `be8a0ca`, [#184] as `7654683`, [#188] as `ef53d4c`, [#185] as `36a84f6`, [#189] as `18782dd`, [#139] as `c4b829e`, [#187] as `fc982eb`, [#181] as `784592d`, [#178] as `222537d`, [#190] as `318720a`, [#192] as `061fe55`, [#143] as `f7933b7`, [#141] as `6565e1f`, [#191] as `d8d8f30`, [#193] as `3a3ab4b`, [#195] as `c04b0d8`, [#174] as `ff98ad1`, [#197] as `dbe43aa`, [#199] as `418a7cb`, [#200] as `17dcea5`, [#186] as `5ae7e69`, [#194] as `2506457`, [#202] as `52a0f1f`, [#198] as `bf32c97`, [#201] as `cfa3128`, [#204] as `9134d76`, [#203] as `5465eeb`, [#205] as `b4d52ef`, [#208] as `6f453ca`, [#207] as `adb6ae3`, [#196] as `0c6e261`, [#213] as `7eed841` and [#212] as `b1b6ae0`. [#119] (`75d05c4`) and [#121] are both in main from
 `3678880` on. Docs-only, test-only and build-only PRs are listed at the end.
 
 ## What's new since v0.0.1-73691c9
@@ -97,6 +100,20 @@ just after the tag, plus every merged PR from [#54] to [#202] ([#196] is still o
   phone (a count only). ([#59])
 
 ### Reminders, notes and actions
+- **AI-written label** (EU-AI-OUTPUT-MARKING-SPEC E1, [#196]): a reminder or note the **chat model** wrote shows
+  **Written by Maya (AI)** under it in Settings › Reminders & Notes (screen reader: "Written by Maya, your AI
+  companion"), and such a reminder's notification shows **Maya · AI companion**. The name is the active companion's
+  (it follows a rename; blank: "Written by your AI companion" / "AI companion"). French: **Texte de Maya (IA)** and
+  **Maya · compagnon IA**, a draft pending native review. Typed commands the app understands itself ("remind me in 30
+  minutes to call mom", "make a note: …") count as yours and get no label, through Allow, permission steps, "ask
+  again" and "don't ask again". Editing a reminder in Reminders & Notes clears its label. No setting turns it off. The
+  placeholder build never labels anything, because it never makes a tool call itself. TEST_APK 24a–24f and 54a.
+- **Delete a note by typing** ([#213], K6 fixed): **delete the groceries note** (or "delete my note about …", "the
+  note called …", "the note: …") shows **Want me to delete your note "groceries"? Tap Allow.**, and **Allow** deletes
+  only that note (**Deleted your note "groceries".**). If several notes match, she lists them and nothing is deleted;
+  no match: **I couldn't find that note. It may already be deleted.** Both come inside her usual "I couldn't do that"
+  line, with no card. **delete a note** asks for more, **delete all my notes** deletes nothing, and **delete the dentist
+  reminder** still cancels the reminder. Works on any build (typed commands). TEST_APK 17–17f and 26a.
 - **Repeating reminders:** in Settings › Reminders & Notes, **Edit** changes a reminder's text, next time and repeat
   (doesn't repeat, every day, every weekday, every week or every month). Repeating ones show "Repeats …" with the
   next time, plus **Skip next** and **Delete all**. Every change goes through the Allow / Not now card, showing old →
@@ -289,8 +306,8 @@ Honest list for testers and reviewers. Items marked **[KNOWN]** in TEST_APK.md a
    month, set from Settings › Reminders & Notes › Edit, with Skip next and Snooze / Done on the notification), but
    `IntentParser` never sets a repeat: only one-time reminders come from chat. (TEST_APK step 29; Settings way: TEST_APK
    steps 38–48.)
-4. **No chat command to delete a note.** Notes can only be deleted from Settings › Reminders & Notes, and that always
-   asks first.
+4. ~~**No chat command to delete a note.** Notes can only be deleted from Settings › Reminders & Notes, and that always
+   asks first.~~ **Fixed** by [#213] (`7eed841`): type **delete the groceries note**; it asks first (TEST_APK 17–17f).
 5. **The phone checklist hasn't been run on a real phone.** Every PR was checked with unit and Robolectric tests only.
    Things only a device can show:
    - how often Android 14/15 blocks the overlay's taps, and the 3-second fallback timing on slow phones ([#81]);
@@ -354,7 +371,18 @@ These are in the range but change nothing in the app a tester can see:
   app), [#200] (Play Data safety and content-rating answers re-checked at `c04b0d8`: APP-CONTENT-ANSWERS,
   DATA_SAFETY, COMPLIANCE, PLAY_SUBMISSION, STORE), [#199] (French native-reviewer question « compagnon » vs
   « compagne » for the E1 label lines in docs/fr/AI-BANNER-DRAFT.md), [#197] (this draft and TEST_APK to `ff98ad1`:
-  127d and 11d live, K21 fixed, NEXT-APK-READINESS with no blockers), [#201] (this draft to `2506457`; TEST_APK step 120a, spoken replies never saved; only store frame 07 still to retake), [#202] (pending marks for #194 removed in the Play declaration docs, and for #139 and #143 in the support FAQ (EN, FR), the draft site support page and the French model-setup drafts), [#195] (lawyer questions Q12–Q14 on French-language AI disclosure in COUNTRY-LAUNCH-BRIEF, Ko decision P18, French
+  127d and 11d live, K21 fixed, NEXT-APK-READINESS with no blockers), [#201] (this draft to `2506457`; TEST_APK step
+  120a, spoken replies never saved; only store frame 07 still to retake), [#202] (pending marks for #194 removed in
+  the Play declaration docs, and for #139 and #143 in the support FAQ (EN, FR), the draft site support page and the
+  French model-setup drafts), [#203] (this draft to `cfa3128`; K25 fixed by [#198] in KNOWN-ISSUES;
+  NEXT-APK-READINESS at `cfa3128`), [#204] (KO-DECISIONS "Waiting on Ko" list at `cfa3128`, with
+  COUNTRY-LAUNCH-BRIEF and TEEN-MODE-IMPACT refs), [#205] (COMPLIANCE R9b and Streaming notes for [#198]: the reveal
+  stop and the held Send), [#208] (this draft to `b4d52ef`; v0.0.1-5465eeb recorded in NEXT-APK-READINESS and
+  TEST_APK; PHONE-CHECKLIST-5465eeb), [#207] (held-Send hint FR draft on the native-review list in
+  docs/fr/AI-BANNER-DRAFT.md §3.4; not in the app), [#212] (PENDING #196 marks flipped in APP-CONTENT-ANSWERS,
+  COMPLIANCE, DATA_SAFETY, PLAY_SUBMISSION, STORE and docs/fr/AI-BANNER-DRAFT: the label is on `main`, model tool-call
+  items only), [#195] (lawyer questions Q12–Q14 on French-language AI disclosure in
+  COUNTRY-LAUNCH-BRIEF, Ko decision P18, French
   drafts of the E1 AI-written label in docs/fr/AI-BANNER-DRAFT.md; not in the app), [#193] (NEXT-APK-READINESS.md
   refresh at `f7933b7`), [#191] (TEST_APK delta for [#139] and [#143]: 11a, 11e, 11h and 11j–11m no longer pending,
   K22 fixed, K25 added; this draft's range to `f7933b7`), [#190] (NEXT-APK-READINESS.md; TEST_APK step 117a for read-aloud cleanup, 4a
@@ -549,3 +577,11 @@ These are in the range but change nothing in the app a tester can see:
 [#200]: https://github.com/kokannadian-killa/Companion-Android/pull/200
 [#201]: https://github.com/kokannadian-killa/Companion-Android/pull/201
 [#202]: https://github.com/kokannadian-killa/Companion-Android/pull/202
+[#203]: https://github.com/kokannadian-killa/Companion-Android/pull/203
+[#204]: https://github.com/kokannadian-killa/Companion-Android/pull/204
+[#205]: https://github.com/kokannadian-killa/Companion-Android/pull/205
+[#206]: https://github.com/kokannadian-killa/Companion-Android/pull/206
+[#207]: https://github.com/kokannadian-killa/Companion-Android/pull/207
+[#208]: https://github.com/kokannadian-killa/Companion-Android/pull/208
+[#212]: https://github.com/kokannadian-killa/Companion-Android/pull/212
+[#213]: https://github.com/kokannadian-killa/Companion-Android/pull/213

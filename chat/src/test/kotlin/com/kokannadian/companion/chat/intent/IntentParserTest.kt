@@ -160,4 +160,30 @@ class IntentParserTest {
             "",
         ).forEach { assertEquals("\"$it\" should fall through", Intent.Unrecognised, parser.parse(it)) }
     }
+
+    // K6: deleting one note by typing (delete_note by `text`; the tool binds the card to that one note).
+    @Test fun deleteANoteByTyping() {
+        mapOf(
+            "delete my note about groceries" to "groceries",
+            "please remove the note called gift ideas" to "gift ideas",
+            "delete note titled wifi password" to "wifi password",
+            "delete the groceries note" to "groceries",
+            "get rid of my shopping list note" to "shopping list",
+            "throw away the note that says buy milk" to "buy milk",
+            "delete the note: plumber" to "plumber",
+            "delete the note \"Gift Ideas\"" to "Gift Ideas",
+            "can you erase my note about the dentist?" to "dentist",
+        ).forEach { (text, query) -> assertEquals(text, mapOf("text" to query), tool(text, ToolNames.DELETE_NOTE)) }
+        listOf("delete a note", "remove one of my notes", "delete my notes", "delete that note").forEach {
+            val bare = parser.parse(it)
+            assertTrue("$it -> $bare", bare is Intent.NeedsDetail && bare.toolName == ToolNames.DELETE_NOTE)
+        }
+        // Reminders, saving a note and chat about deleting stay what they were.
+        assertEquals("dentist", tool("delete the dentist reminder", ToolNames.CANCEL_REMINDER)["text"])
+        assertEquals("delete the old photos", tool("take a note: delete the old photos", ToolNames.CREATE_NOTE)["body"])
+        listOf("delete all my notes", "how do I delete a note?", "I deleted my note by accident").forEach {
+            val i = parser.parse(it)
+            assertTrue("\"$it\" must not delete a note: $i", !(i is Intent.Tool && i.toolName == ToolNames.DELETE_NOTE))
+        }
+    }
 }
