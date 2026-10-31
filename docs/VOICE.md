@@ -307,9 +307,15 @@ crisis messages still go through (Send shows crisis lines), and tool commands st
 - **Never spoken:** status or loading lines, `ChatReadiness.NOT_READY_REPLY` (the bubble from a send that raced an
   unload), partial streams, or a "Thinking" bubble. The bridge and the push-to-talk screen only speak finished
   companion bubbles.
-- **K19 (#139).** A spoken tool command ("set a timer for ten minutes") uses the same `submit` as typing. Once
-  #139's `ChatSubmitPolicy` lets tool intents through while the model isn't ready, the command routes right away and
-  the model never gets it. `VoiceWhileModelLoadingTest` models that policy.
+- **K19 (#139, `c4b829e`).** A spoken tool command uses the same `ChatSession.submit` as typing, so
+  `ChatSubmitPolicy` sees `controller.handlesWithoutModel(text)` and lets it through while the model isn't ready. Said
+  during loading or downloading, on the chat mic or push-to-talk, "set a timer for 5 minutes" goes straight to the
+  `start_timer` approval card and the model gets 0 calls. Nothing runs before Allow, which stays tap-only in chat:
+  push-to-talk shows and speaks the card's prompt with "Open chat to see the card.", and the chat mic reads the prompt
+  out. A crisis message also goes through and shows the support card, never spoken. Anything else is held as above.
+  `VoiceWhileModelLoadingTest` runs `ChatSession.submit`'s steps on a real `ChatController`, and
+  `VoiceK19ChatSessionTest` runs the real `ChatSession` (native build, no model) through `PushToTalkSession` and
+  `ChatViewModel`'s `submitSpoken`.
 - **No new strings.** Every line comes from `strings_model.xml`, the card's own copy.
 
 | State | `GettingReady` | Shown (card and push-to-talk) | Retry | Spoken |
@@ -379,8 +385,41 @@ outside `piper/`. The downloader is a copy of `:chat`'s `ModelDownloader` patter
 is unchanged.
 
 **Offered voices** (all public domain; see LICENSE-NOTES.md): `en_US-kristin-medium` (63.5 MB), `en_US-ljspeech-high`
-(114.2 MB), `en_GB-cori-high` (114.2 MB), each plus a 3.6 MB dictionary on first use. Voices that are non-commercial
-or unclear stay in `PiperVoiceCatalog.reviewed` with their status, and `offered()` filters them out.
+(114.2 MB), `en_GB-cori-high` (114.2 MB), `en_US-john-medium` (63.5 MB) and `en_US-norman-medium` (63.5 MB), each
+plus a 3.6 MB dictionary on first use. Voices that are non-commercial or unclear stay in `PiperVoiceCatalog.reviewed`
+with their status, and `offered()` filters them out.
+
+### Roster voices (`RosterVoices`, one Piper voice per companion)
+
+Each companion's voice hint maps to its own public-domain Piper voice:
+
+| Companion | Hint | Piper voice | Median pitch of the upstream sample | Licence |
+|---|---|---|---|---|
+| Maya | `female_bright` | `en_US-ljspeech-high` (LJ, US female) | ~190 Hz | Public domain (LJ Speech) |
+| Juno | `female_warm` | `en_US-kristin-medium` (Kristin, US female) | ~157 Hz | Public domain (LibriVox) |
+| Kai | `male_bright` | `en_US-john-medium` (John, US male) | ~117 Hz | Public domain (LibriVox; fine-tuned from Kristin) |
+| Rowan | `male_deep` | `en_US-norman-medium` (Norman, US male) | ~107 Hz | Public domain (LibriVox) |
+
+Pitch was measured from the rhasspy sample clips to rank the voices, not to prove an age. John and Norman are the only
+male English Piper voices whose model and dataset are both clearly commercial-OK; every other male voice is
+non-commercial (`ryan`, `l2arctic`) or has an unclear base checkpoint (`bryce`, `joe`, `danny`, `kusal`, `alan`,
+`arctic`, `northern_english_male`). John is the lighter of the two, so it goes to Kai, but neither is distinctly young:
+Ko should listen before Kai ships.
+
+The Android system voice stays the default (`engine = SYSTEM`). The rules (`RosterVoices.applyCompanionVoice`, applied
+by `VoiceController.effectiveSettings` on top of `VoiceHintStyle`):
+
+- **System engine:** nothing changes; the hint shapes the system voice as before.
+- **Piper engine, "Match my companion" on** (`VoiceSettings.piperFollowsCompanion`, the default): the active
+  companion speaks with its own Piper voice when it is downloaded, else with the system voice shaped by its hint, never
+  with another companion's Piper voice. A companion without a known hint uses the user's chosen Piper voice.
+- **Piper engine, the user picked a voice** (tapping a voice's radio button calls `pickPiperVoice`, which turns "Match
+  my companion" off): that voice speaks for every companion. The **Match my companion** row turns it back on.
+- A Piper voice saved before this change counts as the user's pick (DataStore key `piper_follows_companion` missing
+  and `piper_voice_id` set reads as off), so nobody's voice changes on update.
+
+`VoiceFactory` binds `PiperVoiceManager.states` (installed ids) into the controller, so a companion switches to its
+own voice as soon as its download finishes, and back to the system voice when it is removed.
 
 **No GPL.** sherpa-onnx < 2.0 statically linked espeak-ng (GPL-3.0) via piper-phonemize. That was removed in
 k2-fsa/sherpa-onnx PR #4055 (issue #3731), so the `v2.0.1` `cmake/` has no espeak-ng or piper-phonemize. The official

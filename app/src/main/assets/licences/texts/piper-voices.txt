@@ -21,4 +21,19 @@ en_GB-cori-high
   Dataset terms: https://brycebeattie.com/files/tts/
   LibriVox public-domain statement: https://librivox.org/pages/public-domain/
 
+en_US-john-medium
+  Recordings: LibriVox (public domain), about 12.5 hours compiled by Bryce Beattie.
+  Fine-tuned from en_US-kristin-medium (public domain).
+  Model card: https://huggingface.co/rhasspy/piper-voices/blob/main/en/en_US/john/medium/MODEL_CARD
+  Dataset terms: https://brycebeattie.com/files/tts/
+  LibriVox public-domain statement: https://librivox.org/pages/public-domain/
+
+en_US-norman-medium
+  Recordings: LibriVox (public domain), about 15.5 hours compiled by Bryce Beattie.
+  Model card: https://huggingface.co/rhasspy/piper-voices/blob/main/en/en_US/norman/medium/MODEL_CARD
+  Dataset terms: https://brycebeattie.com/files/tts/
+  LibriVox public-domain statement: https://librivox.org/pages/public-domain/
+
+Voices trained by Bryce Beattie (Kristin, Cori, LJ Speech high, John, Norman): https://brycebeattie.com/files/tts/
+
 No espeak-ng data is used: pronunciations come from CMUdict (see its notice).

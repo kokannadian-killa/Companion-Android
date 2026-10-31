@@ -34,19 +34,19 @@ Page en français, citée telle quelle : « Le nombre maximal de caractères s'a
 ## Description courte (limite 80)
 
 ```
-Choisissez un de quatre compagnons animés qui gèrent rappels, alarmes et notes.
+Voici Maya, votre compagnon animé qui gère rappels, alarmes et notes.
 ```
 
 Variante :
 
 ```
-Quatre compagnons animés pour régler vos rappels, alarmes, minuteries et notes.
+Maya, un compagnon animé pour régler vos rappels, alarmes, minuteries et notes.
 ```
 
 ## Description complète (limite 4 000)
 
 ```
-Voici {{app_name}} : choisissez parmi quatre compagnons qui vivent sur votre cellulaire et vous aident avec les petites choses de la journée. Vous pouvez changer de compagnon en tout temps.
+Voici {{app_name}} : Maya, votre compagnon animé, qui vit sur votre cellulaire et vous aide avec les petites choses de la journée. Le style de Maya : de la vivacité et de l'espièglerie. Maya vous taquine, puis vous encourage.
 
 CONFIDENTIALITÉ DÈS LA CONCEPTION
 • Aucun compte, aucune connexion, aucune publicité, aucune analytique et aucun pistage.
@@ -116,13 +116,13 @@ for b in blocks[:3]:  # courte, variante, complète
     print(len(b), len(b.encode("utf-16-le")) // 2)
 ```
 
-Résultat (2026-10-30, après la synchronisation avec `a760f76`) :
+Résultat (2026-10-30, après la synchronisation avec `a760f76` ; mis à jour le 2026-10-31 après les lignes « Maya ») :
 
 | Texte | Caractères | Limite | Marge |
 |---|---|---|---|
-| Description courte | 79 | 80 | 1 |
+| Description courte | 69 | 80 | 11 |
 | Variante | 79 | 80 | 1 |
-| Description complète | 3760 | 4 000 | 240 |
+| Description complète | 3796 | 4 000 | 204 |
 
 Les espaces réservés comptent tels qu'écrits : `{{app_name}}` (12), `{{contact_email}}` (17), `{{privacy_url}}` (15). La longueur finale change de (nom − 12) + (courriel − 17) + (URL − 15).
 
@@ -161,7 +161,7 @@ Commentaires : appui long sur une réponse › Report this reply, ou Settings �
 - **Langue de l'application :** l'application n'est pas traduite ; seule la carte de crise existe en français (`app/src/main/res/values-fr/strings_crisis.xml`). Le libellé « Report this reply » reste donc en anglais, avec sa traduction entre parenthèses. Une fiche en français pour une interface en anglais pourrait décevoir des utilisateurs ; à décider par Ko **[UNVERIFIED: aucune règle Play trouvée à ce sujet]**.
 - **Tutoiement :** cette fiche vouvoie, et la carte de crise de l'application tutoie (« Si tu es en danger immédiat… »), selon la note de ton en haut de page. L'exemple « rappelle-moi… » est ce que la personne dit à son compagnon, donc au « tu ».
 - **Fidèle à l'anglais :** la fiche suit la version anglaise de `main` @ `0cb5b22`, plus les lignes du modèle de `a760f76` (LISTING.md §1.4, tableau des sources). « Mic », « Done » et « Allow » restent en anglais parce que l'application est en anglais.
-- **Quatre compagnons (barrière de la liste, 2026-10-30) :** comme en anglais, la description courte et la première phrase parlent de quatre compagnons et du changement de compagnon. Le tableau des sources de LISTING.md §1.4 marque cette ligne **« Not claimable today »** : seule Maya peut être choisie tant que Juno, Kai et Rowan n'ont pas leurs propres dessins (`CompanionRoster.selectable`). Le texte français reste identique à l'anglais ; à corriger dans les deux langues en même temps, quand l'anglais sera réécrit ou quand les dessins seront livrés.
+- **Quatre compagnons (barrière de la liste) : corrigé le 2026-10-31 (`main` @ `69d5383`), en anglais et en français en même temps.** La description courte, la variante et la première phrase ne parlent plus de quatre compagnons ni du changement de compagnon : elles nomment seulement Maya, le seul compagnon qui peut être choisi tant que Juno, Kai et Rowan n'ont pas leurs propres dessins (`CompanionRoster.selectable`, `CompanionRoster.kt:69-71`). Comme en anglais (LISTING.md §1.3 et §1.4), le style de Maya reprend la ligne de la carte du sélecteur, « Bright and playful. Teases you, then cheers you on. » (`CompanionRoster.kt:27`). Sans pronom ni adjectif accordé avec Maya ([AI-BANNER-DRAFT.md](AI-BANNER-DRAFT.md):21) : « animé » s'accorde avec « compagnon », et le style est décrit par des noms. Typographie des lignes modifiées seulement : [MODEL-SETUP-STRINGS.md](MODEL-SETUP-STRINGS.md#typographie). À faire vérifier par la révision native (KO-DECISIONS, point 9).
 - **Légendes des captures d'écran (LISTING.md §1.7) :** elles sont dessinées en anglais dans les images ; il n'en existe pas de version française. À traduire seulement si Ko publie la fiche en français (P16 ci-dessous). Les deux cadres de discussion, 02 et 05, se terminent par « Example conversation. » ; en français, ce serait « Exemple de conversation. ».
 - **Publier en français ?** Voir [KO-DECISIONS.md](../KO-DECISIONS.md) P16 (C17 est maintenant le recrutement des testeurs).
 - **Âge :** « Pour les 18 ans et plus » suit l'anglais et la barrière d'âge actuelle ; Ko a choisi 13+ pour Play. [KO DECISION: audience 13+ or 18+, C1] (CONFLICT, STORE.md §6.7a).

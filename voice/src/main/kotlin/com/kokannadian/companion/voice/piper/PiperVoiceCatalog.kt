@@ -64,6 +64,9 @@ object PiperVoiceCatalog {
     private const val TOKENS_BYTES = 940L
     private const val PD_LICENSE =
         "Public domain (model card: \"License: public domain\"; trained from scratch on public-domain recordings)"
+    private const val PD_LICENSE_FINETUNED_KRISTIN =
+        "Public domain (model card: \"License: public domain\"; public-domain LibriVox recordings, fine-tuned from the " +
+            "public-domain Kristin voice)"
 
     /**
      * CMU Pronouncing Dictionary at a pinned commit (BSD-2-Clause-style CMU licence). It is turned into the
@@ -160,6 +163,53 @@ object PiperVoiceCatalog {
                         "006bb4db48e066f7f1be91d218db3b76617a707196271694ca6455d7bbd13842",
                     ),
             ),
+            // Male voices for the roster (young_man / adult_man): same trainer, same LibriVox public-domain terms.
+            PiperVoice(
+                id = "en_US-john-medium",
+                displayName = "John (US English)",
+                description = "Friendly US English male voice, medium quality",
+                languageTag = "en-US",
+                license = PD_LICENSE_FINETUNED_KRISTIN,
+                licenseSources =
+                    listOf(
+                        "https://huggingface.co/csukuangfj/vits-piper-en_US-john-medium/blob/adfff0e2951b85fafe20b582a8961a956ba926bd/MODEL_CARD",
+                        "https://huggingface.co/rhasspy/piper-voices/blob/main/en/en_US/john/medium/MODEL_CARD",
+                        "https://brycebeattie.com/files/tts/",
+                        "https://librivox.org/pages/public-domain/",
+                    ),
+                licenseStatus = LicenseStatus.COMMERCIAL_OK,
+                sourceUrl = "https://huggingface.co/csukuangfj/vits-piper-en_US-john-medium",
+                files =
+                    hf(
+                        "en_US-john-medium",
+                        "adfff0e2951b85fafe20b582a8961a956ba926bd",
+                        63_531_507,
+                        "7ab60237f77e06c8f32b811080b7ad82d23bc5bacc4bba2c35e58aeae6833364",
+                    ),
+            ),
+            PiperVoice(
+                id = "en_US-norman-medium",
+                displayName = "Norman (US English)",
+                description = "Deep, calm US English male voice, medium quality",
+                languageTag = "en-US",
+                license = PD_LICENSE,
+                licenseSources =
+                    listOf(
+                        "https://huggingface.co/csukuangfj/vits-piper-en_US-norman-medium/blob/96632d35050997005e69857cbdf5352ed329bb45/MODEL_CARD",
+                        "https://huggingface.co/rhasspy/piper-voices/blob/main/en/en_US/norman/medium/MODEL_CARD",
+                        "https://brycebeattie.com/files/tts/",
+                        "https://librivox.org/pages/public-domain/",
+                    ),
+                licenseStatus = LicenseStatus.COMMERCIAL_OK,
+                sourceUrl = "https://huggingface.co/csukuangfj/vits-piper-en_US-norman-medium",
+                files =
+                    hf(
+                        "en_US-norman-medium",
+                        "96632d35050997005e69857cbdf5352ed329bb45",
+                        63_531_507,
+                        "fa06b6b8b280e176b17f8424e05ca12d0223eeac9a31c87230937fe7120fbe2a",
+                    ),
+            ),
             // ---- Reviewed and NOT offered ----
             skipped("en_US-hfc_female-medium", "CC BY-NC-SA dataset (non-commercial)", LicenseStatus.NON_COMMERCIAL),
             skipped("en_US-hfc_male-medium", "CC BY-NC-SA dataset (non-commercial)", LicenseStatus.NON_COMMERCIAL),
@@ -170,6 +220,24 @@ object PiperVoiceCatalog {
             skipped("en_US-libritts_r-medium", "Fine-tuned from lessac (unclear)", LicenseStatus.UNCLEAR),
             skipped("en_GB-southern_english_female-low", "CC BY-SA, fine-tuned from ryan (unclear)", LicenseStatus.UNCLEAR),
             skipped("en_US-kathleen-low", "CC0 data but fine-tuned from ryan (unclear)", LicenseStatus.UNCLEAR),
+            // Male voices reviewed for the roster (2026-10-31) and NOT offered:
+            skipped("en_US-ryan-medium", "CC BY-NC-SA 4.0 dataset (non-commercial)", LicenseStatus.NON_COMMERCIAL),
+            skipped("en_US-l2arctic-medium", "CC BY-NC 4.0 dataset (non-commercial)", LicenseStatus.NON_COMMERCIAL),
+            skipped(
+                "en_US-bryce-medium",
+                "Public domain recordings of the trainer's own voice, but fine-tuned from an unreleased base voice (unclear)",
+                LicenseStatus.UNCLEAR,
+            ),
+            skipped("en_US-joe-medium", "CC0 data but fine-tuned from lessac (unclear)", LicenseStatus.UNCLEAR),
+            skipped("en_US-danny-low", "Mimic 3 data (\"see URL\"), fine-tuned from ryan (unclear)", LicenseStatus.UNCLEAR),
+            skipped("en_US-kusal-medium", "Mimic 2 data (\"see URL\"), fine-tuned from lessac (unclear)", LicenseStatus.UNCLEAR),
+            skipped("en_US-arctic-medium", "CMU Arctic data, fine-tuned from lessac (unclear)", LicenseStatus.UNCLEAR),
+            skipped("en_GB-alan-medium", "Mimic 3 data (\"see URL\"), fine-tuned from lessac (unclear)", LicenseStatus.UNCLEAR),
+            skipped(
+                "en_GB-northern_english_male-medium",
+                "CC BY-SA 4.0 data, fine-tuned from lessac (unclear)",
+                LicenseStatus.UNCLEAR,
+            ),
         )
 
     private fun skipped(
