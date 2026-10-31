@@ -1,9 +1,15 @@
 # Next test APK: readiness
 
-QA note, 2026-10-30, refreshed at `cfa3128`. The last test-APK candidate was built at `b7fcf19` (#131) and is now stale. This note covers what
-changed since then on `main` (`cfa3128`), which [TEST_APK](../TEST_APK.md) steps cover each change, and what has to
-merge before a new candidate is worth building for Ko's phone (D6). Nothing was built for this note and nothing was
-published. The full change list is in [RELEASE-NOTES-NEXT](RELEASE-NOTES-NEXT.md).
+QA note, 2026-10-30, refreshed at `b4d52ef`. **The current test APK is the pre-release
+[v0.0.1-5465eeb](https://github.com/kokannadian-killa/Companion-Android/releases/tag/v0.0.1-5465eeb)** (section 4),
+built from `main` @ `5465eeb`; what to run on Ko's phone is in [PHONE-CHECKLIST-5465eeb](PHONE-CHECKLIST-5465eeb.md).
+This note covers what changed since the earlier candidate `b7fcf19` (#131), which [TEST_APK](../TEST_APK.md) steps
+cover each change, and what is still open. Nothing was built for this note. The full change list is in
+[RELEASE-NOTES-NEXT](RELEASE-NOTES-NEXT.md).
+
+**Next candidate:** the plan for the build after #215 and #218 merge (what it must include, the exact steps, the
+files QA updates afterwards and the measured disk need) is in [section 6](#6-plan-for-the-next-candidate), added at
+`fe28624`. Nothing is built yet.
 
 ## 1. What changed for users since `b7fcf19`
 
@@ -66,20 +72,33 @@ the download, deletes only the partial file and goes back to **Download**. Step 
 It didn't change 11l or 11m (#143's memory steps, live since #191). Before it: #141 as `6565e1f` (127d live, native
 HOLD lifted), #191 as `d8d8f30`, #193 as `3a3ab4b`, #195 as `c04b0d8`. No TEST_APK step is PENDING.
 
-Still open, **not blocking a test APK** (needed before a public release):
+Still open or newly merged, **not blocking a test APK** (needed before a public release):
 
 | Work | Owner | State | Head | Conflicts with `main` | What it changes for users | Steps it unblocks |
 |---|---|---|---|---|---|---|
-| [#196](https://github.com/kokannadian-killa/Companion-Android/pull/196) `feature/ai-written-label` (EU-AI-OUTPUT-MARKING-SPEC E1) | Actions, with Persona's EN copy | open | `527698f` | none at `cfa3128` (`git merge-tree`) | Model-written reminders and notes get an AI-written label in **Settings › Reminders & Notes** and on their notification | None is PENDING; QA adds steps next to 24 and 54 when it lands |
+| [#196](https://github.com/kokannadian-killa/Companion-Android/pull/196) `feature/ai-written-label` (EU-AI-OUTPUT-MARKING-SPEC E1) | Actions, with Persona's EN copy | **merged** as `0c6e261` | `0852041` | none (merged) | Only reminders and notes the **chat model** wrote get **Written by Maya (AI)** in **Settings › Reminders & Notes**, and only such a reminder's notification gets **Maya · AI companion**. Typed commands the app understands itself (**remind me in …**, **make a note: …**) count as yours: no label. No setting. Not in v0.0.1-5465eeb | TEST_APK 24a, 24b and 54a (no label, any build); 24c–24f (label, EN and FR, on-device model build only; the placeholder never makes a tool call itself) |
 
 ## 4. Building the candidate
 
-The candidate is being built from `main` @ `cfa3128` (Lead, 2026-10-30; re-pinned from `2506457` so it includes #198): first a post-merge verify under the lock,
-then the placeholder candidate (`tools/release-apk.sh`, as for `0cb5b22` and `b7fcf19`). Then, now that #141 has
-lifted the HOLD, the model candidate (`tools/release-apk.sh --native`), only if there are at least 12 GB free. Both
-are signed with the Android Debug certificate (no keystore) and neither is published. Free disk was near 7.5–11 GB
-earlier this afternoon and about 19 GB at 16:55 (UTC−6), above the 12 GB the native build needs, if it
-stays there.
+**Built and published: v0.0.1-5465eeb.** The placeholder candidate was built from `main` @ `5465eeb` (re-pinned from
+`2506457` and `cfa3128`, which both stopped on the memory guard; `cfa3128..5465eeb` is docs only), with
+`tools/release-apk.sh` under the lock on 2026-10-30, 17:28–17:35 (UTC−6). Its post-merge verify passed: 3310 tests
+passed, 0 failed, 23 skipped; Android Lint 0 errors. Companion Lead published it as the pre-release
+[v0.0.1-5465eeb](https://github.com/kokannadian-killa/Companion-Android/releases/tag/v0.0.1-5465eeb) at 17:36
+(UTC−6); QA checked the release with `gh release view` (pre-release, not a draft, target `5465eeb`).
+
+| | |
+|---|---|
+| File | `companion-0.0.1-5465eeb-debug.apk`, 40058245 bytes |
+| sha256 | `58632f7e922f6e3a4256919550c8290fd6d69233e0c5d84506eb70cdd7b88d51` (the release's `.sha256` file and asset digest match) |
+| Version | versionName `0.0.1+5465eeb`, versionCode 1; debuggable, `arm64-v8a` |
+| Signing | Android Debug certificate (`C=US, O=Android, CN=Android Debug`, SHA-256 `96cb9dd9…161898`); no keystore |
+| Build | Placeholder (Echo) build: no on-device model, so the model-only steps are skipped ([PHONE-CHECKLIST-5465eeb](PHONE-CHECKLIST-5465eeb.md)) |
+
+`main` has moved on since: #205 (`b4d52ef`), #208 (`6f453ca`), #207 (`adb6ae3`) and #212 (`b1b6ae0`) are docs only,
+but #196 (`0c6e261`, the AI-written label) and #213 (`7eed841`, delete a note by typing, K6 fixed; TEST_APK 17–17f and
+26a) change app code, so the next candidate needs `7eed841` or later. The model candidate
+(`tools/release-apk.sh --native`) is still to build; it needs the rules below:
 
 - Free disk at least **12 GB** (`companion_disk_ok` alone allows 8 GB) and MemAvailable at least **4 GB**
   (`scripts/verify.sh --mem-check`).
@@ -96,5 +115,119 @@ stays there.
 
 1. **D6 phone model**: which phone and Android version is D6 (DEVICE-MATRIX "D6: adb runbook" still says "Ko to
    confirm")?
-2. **Publishing**: once the candidate is built and checked, should it be published as a pre-release for testers, or
-   only sideloaded on your phone first?
+2. **Publishing**: the `5465eeb` placeholder candidate was published as the pre-release v0.0.1-5465eeb (section 4).
+   For the model candidate: published the same way, or only sideloaded on your phone first?
+
+## 6. Plan for the next candidate
+
+QA, 2026-10-30 at 19:37 (UTC−6), `main` @ `fe28624`. A plan only: **nothing was built, and no Gradle ran** for it.
+Merge states and shas are from `gh pr view` at that time.
+
+### 6.1 Target
+
+The placeholder (Echo) candidate is built from `main` **once #215 and #218 have both merged** (the sha is TBD). It must
+include:
+
+| PR | What | Merged as |
+|---|---|---|
+| #196 | AI-written label on items the chat model wrote (E1) | `0c6e261` |
+| #213 | Delete a note by typing (K6 fixed) | `7eed841` |
+| #209 | Calendar reply matches the card (K24 fixed); "within two minutes of tapping Allow" card endings | `1b8b499` |
+| #211 | Reported reply starts with "AI-generated: " in the report text | `baa272e` |
+| #206 | French held-Send hint (`values-fr`) | `70bdea9` |
+| #214 | K7-PHONE-TEST (docs) | `2b055b0` |
+| #219 | French typography rule, §3.5 draft (docs) | `b7a0933` |
+| #221 | EU spec: E1 on `main` (docs) | `26c4dac` |
+| #222 | BRIEF and KO-DECISIONS P16: French UI strings (docs) | `90366f3` |
+| #216 | PHONE-CHECKLIST-NEXT, TEST_APK 17c/17d PENDING #218, K24 fixed (docs) | `e470385` |
+| #223 | REPORTING §6 "Companion's reply:" (docs) | `fe28624` |
+| #215 | Bare **delete a note** asks which note (`feature/delete-note-askfor`) | **TBD** (open) |
+| #218 | Note-match replies plain, no "couldn't" wrap (`feature/k6-match-replies`) | **TBD** (open, draft) |
+
+Before they merge, their authors still need to sort out two conflicts. Each was checked read-only with
+`git merge-tree` against `fe28624`:
+- #215 conflicts with `main` in `PersonaOverclaimTest.kt`.
+- #218 conflicts in `docs/TEST_APK.md` rows 17c and 17d, where #216 added the PENDING #218 text. Take #218's side.
+
+Lead merges both. Build only after that.
+
+### 6.2 Steps (QA)
+
+1. **Pin the sha.** `git fetch origin`, then record `main`'s sha (`<SHA>`). Check with `gh pr view 215 218` that both
+   show MERGED and that their merge commits are ancestors of `<SHA>`. Use a detached worktree
+   `/tmp/qa-main-<SHA>` (`git worktree add --detach`), as for `5465eeb`.
+2. **Wait for the guards.** `source /workspace/companion/env.sh`. Start only when `companion_disk_ok` passes
+   (≥ 8192 MiB free on `/`) **and** MemAvailable is ≥ 4096 MiB. If either fails, or a run exits 3 on its own guard,
+   wait 300 s and try again, up to 8 tries.
+3. **One lock, never nested.** `scripts/verify.sh` and `tools/release-apk.sh` take `/workspace/companion/.verify.lock`
+   themselves, so don't wrap them in `flock`. Use `flock` only for a bare Gradle command, which this plan doesn't
+   need. Never run `gradlew --stop`, `pkill` or `killall`.
+4. **Gradle settings.** `--no-daemon`, at most 2 workers (`--max-workers=2`, `GRADLE_OPTS` from `env.sh`) and the
+   worktree's own build dir (`<worktree>/.verify-build`). verify.sh sets all three.
+5. **Verify.** `bash scripts/verify.sh --out /tmp/qa-cand-<SHA>/verify.md --no-build-cache`. It must pass: tests
+   0 failed, Lint 0 errors.
+6. **Candidate.** `bash tools/release-apk.sh --dist /workspace/companion/wt-qa/.verify-build/candidate-<SHA> --out
+   …/candidate-<SHA>/verify-summary.md`. This runs verify.sh again under the lock and builds the placeholder (Echo)
+   `playDebug` APK: debug-signed with the Android Debug certificate, `arm64-v8a` only, **no keystore**. It writes
+   `companion-0.0.1-<SHA>-debug.apk`, its `.sha256`, the release notes and the verify summary. It only **prints**
+   the `gh release create` command and never runs it.
+7. **Read back** the following (the `5465eeb` run's record is the model):
+   - the file and its size in bytes, and `sha256sum`;
+   - from `aapt2 dump badging`: versionName `0.0.1+<SHA>`, versionCode 1, `application-debuggable` and
+     `native-code: 'arm64-v8a'`;
+   - from `apksigner verify --print-certs`: `CN=Android Debug`, SHA-256 `96cb9dd9…161898`;
+   - from the verify summary: test counts (passed, failed and skipped) and Lint (errors, and warnings not in the
+     baseline).
+8. **Report.** Post the details on the PR, and send them to Companion Lead. **Lead publishes. QA never tags, never
+   runs `gh release`, and never uploads.**
+9. **After Lead publishes:**
+   - Fill PHONE-CHECKLIST-NEXT's `TBD-…` fields (tag, sha, file, bytes, sha256, versionName and build kind).
+   - Flip the **PENDING #215** and **PENDING #218** rows there and in TEST_APK 17c, 17d and 17f to normal rows, with
+     the merge shas. Check the text against the code at `<SHA>`.
+
+### 6.3 Files QA updates afterwards
+
+- [PHONE-CHECKLIST-NEXT](PHONE-CHECKLIST-NEXT.md): TBD fields, and the #215 and #218 rows.
+- [TEST_APK](../TEST_APK.md): 17c, 17d and 17f.
+- [RELEASE-NOTES-NEXT](RELEASE-NOTES-NEXT.md): the range to `<SHA>`, the #215 and #218 entries and link refs, and the
+  published release.
+- This readiness note: section 4 for the new pre-release.
+- [KNOWN-ISSUES](KNOWN-ISSUES.md): K6, with #218's plain replies and #215's ask.
+
+### 6.4 Disk need
+
+Free space on `/` at 19:37 (UTC−6): **5237 MiB**, below the 8192 MiB guard, so the build can't start now.
+MemAvailable: **9129 MiB**.
+
+**Measured** read-only with `du -sm`, `df -B1M` and `find -newermt`. Nothing was deleted.
+
+| What | Size | Source |
+|---|---|---|
+| One candidate worktree after verify + release-apk (`/tmp/qa-main-5465eeb`) | **621 MiB** | `du -sm` |
+| …of which its build dir `.verify-build` | 596 MiB | `du -sm` |
+| …of which sources (without `.verify-build`) | 26 MiB | `du -sm` |
+| Other build worktrees, for comparison: `c04b0d8`, `f7933b7`, `fc982eb`, `qa-notes-2`, `qa-notes-5ea` | 615–619 MiB each | `du -sm` |
+| Candidate output dir (`.verify-build/candidate-5465eeb`: APK, `.sha256`, notes, summary) | 39 MiB | `du -sm` |
+| Gradle caches written during the `5465eeb` verify + candidate (17:15–17:36): `build-cache-1` 26 MiB, `9.6.0` 5 MiB, `modules-2` 0 | **31 MiB** | `find -newermt` file sizes |
+| Gradle caches written since then (17:36–19:37, other teams' runs) | 175 MiB | `find -newermt` file sizes |
+| Gradle user home total (`/workspace/companion/.gradle`; `caches` 7697 MiB) | 7971 MiB | `du -sm` |
+| Free disk at the `5465eeb` starts (`run.log`): verify 10940 MiB, candidate 12299 MiB | — | run log |
+
+The two start values in the last row went **up** between runs, because other agents freed space. So they don't show
+the build's own peak, and the peak isn't measured.
+
+**Estimate.** One placeholder candidate leaves about **0.7–0.8 GiB** on disk: 621 MiB worktree, plus 39 MiB of
+output, plus about 31–175 MiB of cache growth. The transient peak (Kotlin and D8 intermediates, Lint, test reports
+and temp files before Gradle cleans up) is **estimated** at 1–2 GiB more, so about **3 GiB** in total. That's
+headroom, not a measured number.
+
+**Recommended floor.** Keep the existing guard. `companion_disk_ok`, `verify.sh --disk-check` and lock-guard
+(which calls `verify.sh --disk-check`) all need ≥ **8192 MiB** free on `/`; memory needs ≥ **4096 MiB**. 8 GiB is
+about 2.7× the estimated 3 GiB peak, and leaves room for other agents writing at the same time. Expect about
+7.4 GiB or more free after the run. Don't lower the guard for this build.
+
+The model build (`--native`) is different: section 4's rule of ≥ 12 GB still applies.
+
+Disk can be freed only with Ko's yes. Six finished `/tmp/qa-*` build worktrees measure about **3709 MiB** together:
+`qa-main-5465eeb` 621, `c04b0d8` 619, `f7933b7` 618, `fc982eb` 617, `qa-notes-2` 615 and `qa-notes-5ea` 619. That
+would bring `/` back above the guard, but **nothing is deleted without Ko's yes**.

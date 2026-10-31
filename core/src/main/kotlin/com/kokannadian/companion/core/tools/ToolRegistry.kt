@@ -165,27 +165,30 @@ class ToolRegistry(
 
     /**
      * Calls the tool if allowed; unknown names and exceptions become ok=false results (never throws, except
-     * cancellation). See the class doc for the approval rules.
+     * cancellation). See the class doc for the approval rules. [origin] is required (no default) so every call site
+     * says whether the model or the user asked; it reaches the tool ([CompanionTool.invoke]) unchanged.
      */
     suspend fun dispatch(
         name: String,
         argsJson: String,
+        origin: CallOrigin,
         approval: Approval? = null,
     ): ToolResult {
         val tool = get(name) ?: return ToolResult.failure("Unknown tool: $name")
-        if (!tool.requiresConfirmation) return run(tool, argsJson)
+        if (!tool.requiresConfirmation) return run(tool, argsJson, origin)
         if (approval == null) {
             val bound = bind(tool, argsJson)
+            // ok=false even with data.answered (chat shows it plain): ChatDeleteNoteTest.typedRejectIsPlainInChatButAFailureInRegistry
             if (bound is ApprovalBinding.Reject) return bound.result.copy(ok = false, approvalRequest = null)
             val boundArgs = (bound as ApprovalBinding.Bind).argsJson
-            return gateWithoutApproval(tool, boundArgs, callerArgs = argsJson) ?: run(tool, argsJson)
+            return gateWithoutApproval(tool, boundArgs, callerArgs = argsJson) ?: run(tool, argsJson, origin)
         }
         val redeemed =
             when (val r = redeem(approval, name, argsJson)) {
                 is Redeemed.Refused -> return r.result
                 is Redeemed.Ok -> r.pending
             }
-        val result = run(tool, redeemed.request.argsJson) // always the bound args the user saw on the card
+        val result = run(tool, redeemed.request.argsJson, origin) // always the bound args the user saw on the card
         if (result.needsPermission != null) rearm(redeemed)
         return result
     }
@@ -306,9 +309,10 @@ class ToolRegistry(
     private suspend fun run(
         tool: CompanionTool,
         argsJson: String,
+        origin: CallOrigin,
     ): ToolResult =
         try {
-            tool.invoke(argsJson)
+            tool.invoke(argsJson, origin)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

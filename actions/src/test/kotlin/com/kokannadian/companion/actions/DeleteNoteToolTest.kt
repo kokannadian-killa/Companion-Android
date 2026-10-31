@@ -17,7 +17,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 
-/** delete_note: by id, always behind Allow (never auto-approved), bound to the note the card names. */
+/** delete_note: by id or by text (K6), always behind Allow (never auto-approved), bound to the one note the card names. */
 class DeleteNoteToolTest {
     @get:Rule val tmp = TemporaryFolder()
 
@@ -33,6 +33,10 @@ class DeleteNoteToolTest {
     ) = Note(id, title, body, TEST_NOW.toEpochMilli()).also { g.notes.add(it) }
 
     private fun error(data: String?) = data?.json()?.optString("error")
+
+    /** A plain "nothing deleted" answer (K6 follow-up): its `match` ("several" / "none"), else null. No `error` code. */
+    private fun answer(data: String?): String? =
+        data?.json()?.takeIf { it.optBoolean("answered") && !it.optBoolean("deleted", true) && !it.has("error") }?.optString("match")
 
     @Test fun deleteAsksFirstNamesTheNoteAndOnlyRunsAfterAllow() =
         runBlocking {
@@ -98,7 +102,8 @@ class DeleteNoteToolTest {
             val r = reg.dispatch(ToolNames.DELETE_NOTE, """{"id":"ghost"}""")
             assertFalse(r.ok)
             assertNull(r.approvalRequest)
-            assertEquals("not_found", error(r.data))
+            assertEquals("none", answer(r.data))
+            assertEquals("I couldn't find that note. It may already be deleted.", r.message)
             assertTrue(reg.pendingRequests.value.isEmpty())
         }
 
@@ -119,8 +124,9 @@ class DeleteNoteToolTest {
             val req = reg.dispatch(ToolNames.DELETE_NOTE, """{"id":"n1"}""").approvalRequest!!
             g.notes.remove("n1") // deleted elsewhere (e.g. from chat) before Allow
             val r = reg.dispatch(ToolNames.DELETE_NOTE, req.argsJson, reg.approve(req.id))
-            assertFalse(r.ok)
-            assertEquals("not_found", error(r.data))
+            assertTrue("a plain answer, not a failure", r.ok)
+            assertEquals("none", answer(r.data))
+            assertEquals("I couldn't find that note. It may already be deleted.", r.message)
             assertEquals("the other note is untouched", listOf("n2"), g.notes.all().map { it.id })
         }
 
@@ -146,4 +152,97 @@ class DeleteNoteToolTest {
         assertEquals(listOf("b"), JsonFileNoteStore(file).all().map { it.id })
         assertEquals("b", JsonFileNoteStore(file).get("b")?.id)
     }
+
+    // ---- by text (K6: "delete my note about groceries" typed in the chat) ----
+
+    @Test fun byTextFindsTheOneNoteBindsItsIdAndDeletesOnlyIt() =
+        runBlocking {
+            note("n1", "Groceries", "milk, eggs")
+            note("n2", null, "call the plumber\nabout the sink")
+            val ask = reg.dispatch(ToolNames.DELETE_NOTE, """{"text":"groceries"}""")
+            val req = ask.approvalRequest!!
+            assertEquals("delete your note \"Groceries\"", req.summary)
+            assertEquals("the card is bound to that note's id", """{"id":"n1"}""", req.argsJson)
+            assertEquals("nothing deleted before Allow", 2, g.notes.all().size)
+            val r = reg.dispatch(ToolNames.DELETE_NOTE, req.argsJson, reg.approve(req.id))
+            assertTrue(r.message, r.ok)
+            assertEquals("Deleted your note \"Groceries\".", r.message)
+            assertEquals(listOf("n2"), g.notes.all().map { it.id })
+        }
+
+    @Test fun byTextAlsoMatchesTheBody() =
+        runBlocking {
+            note("n1", "groceries", "milk, eggs")
+            note("n2", null, "call the plumber\nabout the SINK")
+            val req = reg.dispatch(ToolNames.DELETE_NOTE, """{"text":"sink"}""").approvalRequest!!
+            assertEquals("""{"id":"n2"}""", req.argsJson)
+            assertEquals("delete your note \"call the plumber\"", req.summary)
+        }
+
+    @Test fun severalMatchesAreListedWithoutACardAndNothingIsGuessed() =
+        runBlocking {
+            note("n1", "gift ideas for mom", "scarf")
+            note("n2", "gift ideas for dad", "book")
+            note("n3", "groceries", "milk")
+            val r = reg.dispatch(ToolNames.DELETE_NOTE, """{"text":"gift ideas"}""")
+            assertFalse(r.ok)
+            assertNull(r.approvalRequest)
+            assertEquals("several", answer(r.data))
+            assertEquals("A few notes match: \"gift ideas for mom\"; \"gift ideas for dad\". Which one?", r.message)
+            assertEquals(
+                2,
+                r.data!!
+                    .json()
+                    .getJSONArray("candidates")
+                    .length(),
+            )
+            assertTrue(reg.pendingRequests.value.isEmpty())
+            assertEquals(3, g.notes.all().size)
+        }
+
+    @Test fun anExactTitleWinsOverLongerOnes() =
+        runBlocking {
+            note("n1", "groceries for the party", "chips")
+            note("n2", "Groceries", "milk")
+            val req = reg.dispatch(ToolNames.DELETE_NOTE, """{"text":"groceries"}""").approvalRequest!!
+            assertEquals("""{"id":"n2"}""", req.argsJson)
+        }
+
+    @Test fun noMatchIsAnsweredWithoutACard() =
+        runBlocking {
+            note("n1", "groceries", "milk")
+            val r = reg.dispatch(ToolNames.DELETE_NOTE, """{"text":"passport"}""")
+            assertNull(r.approvalRequest)
+            assertEquals("none", answer(r.data))
+            for (args in listOf("""{"text":""}""", """{"text":"  "}""", """{"text":7}""")) {
+                val bad = reg.dispatch(ToolNames.DELETE_NOTE, args)
+                assertNull(args, bad.approvalRequest)
+                assertEquals(args, "invalid_args", error(bad.data))
+            }
+            assertEquals(1, g.notes.all().size)
+        }
+
+    @Test fun anIdWinsOverText() =
+        runBlocking {
+            note("n1", "groceries", "milk")
+            note("n2", "gifts", "scarf")
+            val req = reg.dispatch(ToolNames.DELETE_NOTE, """{"id":"n2","text":"groceries"}""").approvalRequest!!
+            assertEquals("""{"id":"n2"}""", req.argsJson)
+        }
+
+    @Test fun severalOrNoMatchesAreAnOkAnswerFromTheToolItself() =
+        runBlocking {
+            note("n1", "gift ideas for mom", "scarf")
+            note("n2", "gift ideas for dad", "book")
+            val t = g.graph.tools.single { it.name == ToolNames.DELETE_NOTE }
+            val many = t.invoke("""{"text":"gift ideas"}""")
+            assertTrue(many.message, many.ok)
+            assertEquals("several", answer(many.data))
+            assertEquals("A few notes match: \"gift ideas for mom\"; \"gift ideas for dad\". Which one?", many.message)
+            val none = t.invoke("""{"text":"passports"}""")
+            assertTrue(none.message, none.ok)
+            assertEquals("none", answer(none.data))
+            assertEquals("I couldn't find that note. It may already be deleted.", none.message)
+            assertEquals("nothing deleted", 2, g.notes.all().size)
+        }
 }

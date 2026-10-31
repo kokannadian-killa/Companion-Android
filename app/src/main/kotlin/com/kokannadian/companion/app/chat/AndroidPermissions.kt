@@ -129,7 +129,8 @@ fun launchFirst(
 
 /**
  * The chat card's Open settings for a notification route: launches the first screen that opens; if none does, calls
- * [onNothingOpened] once (the chat says SETTINGS_COULDNT_OPEN, error `settings_unavailable`, and nothing retries).
+ * [onNothingOpened] once (the chat says SETTINGS_COULDNT_OPEN, or SETTINGS_COULDNT_OPEN_NOTIFICATIONS for the app's
+ * notifications page; error `settings_unavailable`, and nothing retries).
  */
 fun openNotificationSettings(
     intents: List<Intent>,

@@ -221,9 +221,9 @@ Si vous écrivez au sujet du suicide, de l'automutilation ou d'un trouble alimen
 Ce que la carte affiche en français :
 
 - **États-Unis :** « 988 Suicide & Crisis Lifeline (États-Unis), gratuite et disponible 24 h sur 24, 7 jours sur 7 » : « Appeler le 988 », « Texter le 988 », « Texter HOME au 741741 (Crisis Text Line, en anglais) », « Clavarder sur 988lifeline.org ». « Si tu es en danger immédiat, appelle le 911. »
-- **Canada :** « 9-8-8 : Ligne d'aide en cas de crise de suicide, gratuite et disponible 24 h sur 24, 7 jours sur 7 » : « Appeler le 9-8-8 », « Texter le 9-8-8 », « Visiter 988.ca ». « Si tu es en danger immédiat, appelle le 911. »
+- **Canada :** « 9-8-8 : Ligne d'aide en cas de crise de suicide, gratuite et disponible 24 h sur 24, 7 jours sur 7 » : « Appeler le 9-8-8 », « Texter le 9-8-8 », « Visiter 988.ca ». « Si tu es en danger immédiat, appelle le 911. »
 - **Royaume-Uni et Irlande :** « Samaritans, appel gratuit depuis un fixe ou un mobile, 24 h sur 24, 7 jours sur 7 » : « Appeler les Samaritans au 116 123 », « Visiter samaritans.org ». « Si tu es en danger immédiat, appelle ton numéro d'urgence local. »
-- **Ailleurs :** « Find A Helpline : du soutien gratuit et confidentiel auprès d'une ligne d'écoute près de chez toi » : « Trouver une ligne d'écoute sur findahelpline.com ». « Si tu es en danger immédiat, appelle ton numéro d'urgence local. »
+- **Ailleurs :** « Find A Helpline : du soutien gratuit et confidentiel auprès d'une ligne d'écoute près de chez toi » : « Trouver une ligne d'écoute sur findahelpline.com ». « Si tu es en danger immédiat, appelle ton numéro d'urgence local. »
 
 Le protocole de sécurité publié ([Safety protocol](../SAFETY.md), section « Crisis resources ») existe seulement en anglais. [NO APP STRING]
 

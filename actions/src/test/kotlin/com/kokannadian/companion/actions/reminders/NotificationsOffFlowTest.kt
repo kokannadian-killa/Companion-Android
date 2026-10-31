@@ -18,6 +18,7 @@ import com.kokannadian.companion.chat.intent.IntentParser
 import com.kokannadian.companion.chat.persona.PersonaLines
 import com.kokannadian.companion.core.llm.ChatMessage
 import com.kokannadian.companion.core.permissions.CompanionPermission
+import com.kokannadian.companion.core.tools.CallOrigin
 import com.kokannadian.companion.core.tools.ToolNames
 import com.kokannadian.companion.core.tools.ToolRegistry
 import com.kokannadian.companion.core.tools.ToolResult
@@ -167,7 +168,7 @@ class NotificationsOffFlowTest {
             nm.createNotificationChannel(
                 NotificationChannel(AndroidReminderNotifier.CHANNEL_ID, "Reminders", NotificationManager.IMPORTANCE_NONE),
             )
-            val r = tool(ToolNames.SET_REMINDER).invoke("""{"text":"call mom","in_minutes":10}""")
+            val r = tool(ToolNames.SET_REMINDER).invoke("""{"text":"call mom","in_minutes":10}""", CallOrigin.MODEL)
             assertFalse(r.ok)
             assertEquals(AndroidPermissionNames.CHANNEL_NOTIFICATION_SETTINGS, r.needsPermission)
             assertEquals("reminders_channel_disabled", r.error())
@@ -179,7 +180,7 @@ class NotificationsOffFlowTest {
     @Test fun toolResultNamesTheSettingsPageAndKeepsItsErrorCode() =
         runBlocking {
             blockAppKeepChannelOn()
-            val r = tool(ToolNames.SET_REMINDER).invoke("""{"text":"call mom","in_minutes":10}""")
+            val r = tool(ToolNames.SET_REMINDER).invoke("""{"text":"call mom","in_minutes":10}""", CallOrigin.MODEL)
             assertFalse(r.ok)
             assertEquals(AndroidPermissionNames.APP_NOTIFICATION_SETTINGS, r.needsPermission)
             assertEquals("notifications_disabled", r.error())
@@ -190,11 +191,11 @@ class NotificationsOffFlowTest {
     @Test fun alarmsAndTimersRingInTheClockAppSoOurSwitchDoesNotBlockThem() =
         runBlocking {
             blockAppKeepChannelOn()
-            val alarm = tool(ToolNames.SET_ALARM).invoke("""{"hour":7,"minute":30}""")
+            val alarm = tool(ToolNames.SET_ALARM).invoke("""{"hour":7,"minute":30}""", CallOrigin.MODEL)
             assertTrue("API $sdk: ${alarm.message}", alarm.ok)
             assertNull(alarm.needsPermission)
             assertEquals(AlarmClock.ACTION_SET_ALARM, shadowOf(app).nextStartedActivity.action)
-            val timer = tool(ToolNames.START_TIMER).invoke("""{"seconds":300}""")
+            val timer = tool(ToolNames.START_TIMER).invoke("""{"seconds":300}""", CallOrigin.MODEL)
             assertTrue("API $sdk: ${timer.message}", timer.ok)
             assertNull(timer.needsPermission)
             assertEquals(AlarmClock.ACTION_SET_TIMER, shadowOf(app).nextStartedActivity.action)

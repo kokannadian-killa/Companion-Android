@@ -160,13 +160,15 @@ class ReminderEngine(
     /**
      * The notification's Snooze button: show this reminder again in [minutes] minutes, same id. A one-time reminder
      * (already removed when it was shown) is saved again as a one-time reminder at that time; a repeating one keeps its
-     * series and gets a one-off [Reminder.snoozeAtMillis]. [text] comes from the notification, for the one-time case.
+     * series and gets a one-off [Reminder.snoozeAtMillis]. [text] and [aiWritten] come from the notification, for the
+     * one-time case, so a model-written reminder keeps its label after a snooze.
      */
     @Synchronized
     fun snooze(
         id: String,
         text: String,
         minutes: Long = SNOOZE_MINUTES,
+        aiWritten: Boolean = false,
     ): Reminder? {
         notifier.dismiss(id)
         val at = clock.millis() + minutes * 60_000L
@@ -174,7 +176,11 @@ class ReminderEngine(
         val new =
             when {
                 old == null ->
-                    if (text.isBlank()) return null else Reminder(id, text, at, Repeat.NONE, clock.millis(), clock.zone.id)
+                    if (text.isBlank()) {
+                        return null
+                    } else {
+                        Reminder(id, text, at, Repeat.NONE, clock.millis(), clock.zone.id, aiWritten = aiWritten)
+                    }
                 !old.repeat.isRepeating -> old.copy(triggerAtMillis = at, missed = false)
                 else -> old.copy(snoozeAtMillis = at)
             }

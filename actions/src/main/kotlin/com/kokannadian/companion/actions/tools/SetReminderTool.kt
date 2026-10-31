@@ -16,6 +16,7 @@ import com.kokannadian.companion.actions.reminders.Reminder
 import com.kokannadian.companion.actions.reminders.ReminderEngine
 import com.kokannadian.companion.actions.reminders.ReminderTime
 import com.kokannadian.companion.actions.reminders.Repeat
+import com.kokannadian.companion.core.tools.CallOrigin
 import com.kokannadian.companion.core.tools.CompanionTool
 import com.kokannadian.companion.core.tools.ToolNames
 import com.kokannadian.companion.core.tools.ToolResult
@@ -167,7 +168,14 @@ class SetReminderTool(
         },"required":["text"]}
         """.trimIndent().replace("\n", "")
 
-    override suspend fun invoke(argsJson: String): ToolResult {
+    /** Writes user-visible text, so who asked matters: only [invoke] with a [CallOrigin] runs (ToolRegistry passes it). */
+    override suspend fun invoke(argsJson: String): ToolResult =
+        Results.error("internal", "Something went wrong. Please try again.", "call origin missing")
+
+    override suspend fun invoke(
+        argsJson: String,
+        origin: CallOrigin,
+    ): ToolResult {
         val clock = engine.clock
         val now = clock.instant()
         val args =
@@ -206,7 +214,7 @@ class SetReminderTool(
                 AndroidPermissionNames.CHANNEL_NOTIFICATION_SETTINGS,
                 // Same words as PersonaLines.REMINDERS_CHANNEL_OFF (pinned by NotificationsRetryCopyTest); nothing was saved.
                 "Reminder notifications are switched off, so I can't ping you. Tap Open settings and turn on Reminders. " +
-                    "If you do it in the next couple of minutes, I'll set it then; after that, just ask me again.",
+                    "If you're back within two minutes of tapping Allow, I'll set it then; after that, just ask me again.",
                 error = "reminders_channel_disabled",
             )
         }
@@ -226,6 +234,7 @@ class SetReminderTool(
                 now.toEpochMilli(),
                 zoneId = if (args.repeat.isRepeating) clock.zone.id else null,
                 anchor = args.anchor,
+                aiWritten = origin == CallOrigin.MODEL,
             )
         val exact =
             try {

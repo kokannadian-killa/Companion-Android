@@ -33,6 +33,7 @@ import com.kokannadian.companion.BuildConfig
 import com.kokannadian.companion.R
 import com.kokannadian.companion.app.BuildInfo
 import com.kokannadian.companion.app.lists.RemindersNotesActivity
+import com.kokannadian.companion.app.overlay.OverlayImeDiagnostics
 import com.kokannadian.companion.app.report.SafetyReportsPage
 import com.kokannadian.companion.app.safety.SafetyPrefs
 import com.kokannadian.companion.app.safety.SafetyProtocolSection
@@ -138,6 +139,10 @@ fun SettingsScreen(
             }
             SettingsPage.ABOUT -> {
                 Text(BuildInfo.aboutLine(BuildConfig.VERSION_NAME, BuildConfig.BUILD_TIME), style = MaterialTheme.typography.bodyMedium)
+                // Debug builds only (K8 phone tests, TEST_APK step 97): the keyboard probe's state, from memory.
+                OverlayImeDiagnostics.line(BuildConfig.DEBUG)?.let {
+                    Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 SettingsEntry("Open-source licences", "Libraries, models and voices this app uses") { page = SettingsPage.LICENCES }
             }
             SettingsPage.LICENCES -> LicencesScreen()

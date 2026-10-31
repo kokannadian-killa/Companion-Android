@@ -76,7 +76,7 @@ class PersonaOverclaimTest {
             PersonaLines.REMINDERS_CHANNEL_OFF,
         ).forEach { message -> assertFalse(message, PersonaLines.overclaims(ToolOutcome.NEEDS_PERMISSION, line, message)) }
         // The retry only happens inside the approval window, so the only "I'll finish" allowed is the one tied to it.
-        val window = "If you do it in the next couple of minutes, I'll finish up then"
+        val window = "If you're back within two minutes of tapping Allow, I'll finish up then"
         assertEquals(line, 1, Regex(Regex.escape(window)).findAll(line).count())
         val openEndedPromise = Regex("""(?i)\bI(?:'ll| will) (?:finish|do it|set it|save it|sort it)|\bonce they're on\b|\bwhenever\b""")
         assertFalse(line, openEndedPromise.containsMatchIn(line.replace(window, "")))
@@ -87,5 +87,72 @@ class PersonaOverclaimTest {
         assertTrue(line, line.endsWith("; after that, just ask me again."))
         // R17 (StoreComplianceTest): no "come back" pressure.
         assertFalse(line, Regex("(?i)\\bcome back\\b").containsMatchIn(line))
+    }
+
+    @Test fun `a bare delete a note asks which note, claims nothing, and offers the one-message example offline`() {
+        val lines = PersonaLines({ LocalDate.of(2026, 10, 30) }, Locale.US)
+        val ask = lines.askFor(ToolNames.DELETE_NOTE, "text")
+        assertEquals("Sure. Which note should I delete?", ask)
+        assertEquals("delete the groceries note", lines.wholeCommandExamples()[ToolNames.DELETE_NOTE])
+        val whole = lines.askForWhole(ToolNames.DELETE_NOTE, "text")
+        assertEquals("Sure. Which note should I delete? Please send it all in one message, like \"delete the groceries note\".", whole)
+        for (line in listOf(ask, whole)) {
+            assertFalse(line, line.contains("Tell me a bit more"))
+            assertFalse(line, ToolOutcome.claimsCompletion(line))
+            assertFalse(line, Regex("(?i)\\b(deleted|removed|gone)\\b").containsMatchIn(line))
+        }
+    }
+
+    @Test fun `the Reminders-off card ties its one promise to Allow's two minutes and claims nothing`() {
+        val line = PersonaLines.REMINDERS_CHANNEL_OFF
+        assertFalse(line, PersonaLines.overclaims(ToolOutcome.NEEDS_PERMISSION, line, ""))
+        val window = "If you're back within two minutes of tapping Allow, I'll set it then"
+        assertEquals(line, 1, Regex(Regex.escape(window)).findAll(line).count())
+        val openEndedPromise =
+            Regex("""(?i)\bI(?:'ll| will) (?:finish|do it|set it|save it|sort it)|\bonce (?:they're|it's) on\b|\bwhenever\b""")
+        assertFalse(line, openEndedPromise.containsMatchIn(line.replace(window, "")))
+        assertTrue(line, line.endsWith("; after that, just ask me again."))
+        assertFalse(line, Regex("(?i)\\bcome back\\b").containsMatchIn(line))
+    }
+
+    /**
+     * The two lines Actions mapped in #227: back from Settings with Reminders still off, and no Settings screen opened
+     * on the notifications route. Nothing was set and nothing retries, so neither may claim a
+     * completion (against an empty result message: any claim fails) or promise to finish later.
+     */
+    @Test fun `the still-off and couldn't-open-notifications lines claim nothing and promise no retry`() {
+        val noRetry = Regex("""(?i)\bI(?:'ll| will)\b|\bonce (?:they're|it's) on\b|\bwhenever\b|\bin the next\b|\bwithin\b""")
+        for (line in listOf(PersonaLines.REMINDERS_CHANNEL_STILL_OFF, PersonaLines.SETTINGS_COULDNT_OPEN_NOTIFICATIONS)) {
+            assertFalse(line, PersonaLines.overclaims(ToolOutcome.NEEDS_PERMISSION, line, ""))
+            assertFalse(line, PersonaLines.overclaims(ToolOutcome.FAILED, line, ""))
+            assertFalse(line, ToolOutcome.claimsCompletion(line))
+            assertTrue(line, line.contains("I haven't set it"))
+            assertFalse(line, noRetry.containsMatchIn(line))
+            assertFalse(line, Regex("(?i)\\bcome back\\b|\\bswitch (?:it |them )?on\\b").containsMatchIn(line))
+        }
+        // The still-off line is judged against the tool's own channel message too: it may not claim more than it.
+        assertFalse(
+            PersonaLines.overclaims(
+                ToolOutcome.NEEDS_PERMISSION,
+                PersonaLines.REMINDERS_CHANNEL_STILL_OFF,
+                PersonaLines.REMINDERS_CHANNEL_OFF,
+            ),
+        )
+    }
+
+    /**
+     * The generic settings_unavailable fallback (not mapped yet; Actions maps future routes such as exact alarms to it):
+     * nothing was done and nothing retries, so it may not claim a completion or promise to finish later, and it names no
+     * setting, so it can't send the user to the wrong switch.
+     */
+    @Test fun `the generic couldn't-open line claims nothing, promises no retry and names no setting`() {
+        val line = PersonaLines.SETTINGS_COULDNT_OPEN_GENERIC
+        val noRetry = Regex("""(?i)\bI(?:'ll| will)\b|\bonce\b|\bwhenever\b|\bin the next\b|\bwithin\b|\bcome back\b""")
+        assertFalse(line, PersonaLines.overclaims(ToolOutcome.NEEDS_PERMISSION, line, ""))
+        assertFalse(line, PersonaLines.overclaims(ToolOutcome.FAILED, line, ""))
+        assertFalse(line, ToolOutcome.claimsCompletion(line))
+        assertFalse(line, noRetry.containsMatchIn(line))
+        assertTrue(line, line.contains("I haven't done it") && line.endsWith("then ask me again."))
+        assertFalse(line, Regex("(?i)\\b(?:reminders?|notifications?|alarms?|exact)\\b").containsMatchIn(line))
     }
 }
