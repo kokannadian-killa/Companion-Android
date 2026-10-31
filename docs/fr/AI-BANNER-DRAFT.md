@@ -20,7 +20,7 @@ Same as [MODEL-SETUP-STRINGS.md](MODEL-SETUP-STRINGS.md) (top of that page):
 - **Words:** « téléphone », « discussion » / « discuter » (first word of each pair in MODEL-SETUP-STRINGS.md).
 - **Pronoun-free for the companion:** the name (`%1$s`), « ton compagnon » or « l'application »; never a third-person pronoun. No adjective that agrees with the companion's name. For "AI" the French uses « une IA », as the gender-neutral `HONEST_ANSWER_FR` does (`chat/compliance/AiHonesty.kt:14`).
 - **Claims:** each French string says only what its English source says. No new claims.
-- **Typography:** a space before « : », « ? » and « ; ». In code or XML it should be a no-break space (U+00A0), as MODEL-SETUP-STRINGS.md notes for « % ».
+- **Typography:** one rule for all French copy, kept in one place: [MODEL-SETUP-STRINGS.md, « Typographie »](MODEL-SETUP-STRINGS.md#typographie). It's Store's provisional choice until native review. In short: never a plain space before `?`, `!`, `;`, `:` or `%`, or just inside `«` `»`, because a plain space lets the sign wrap onto a line of its own on a narrow screen. Use U+202F (narrow no-break space) before `?`, `!`, `;` and inside `«` `»`, and U+00A0 (no-break space) before `:` and `%` (the France convention). Whether fr-CA drops the space before `?`, `!`, `;` (OQLF usage) is the native reviewer's call; until then it's one rule for all French. In `strings.xml` write `\u202F` and `\u00A0`. The French drafts on this page were written before the rule and still use plain spaces; the reviewed text should follow it.
 
 ## 2. Length budget (where the limit comes from)
 
@@ -119,6 +119,27 @@ Store's check of Persona's draft (no change needed; B is only an option for the 
 - **« S'envoie » vs « sera envoyé »:** keep « S'envoie ». Like the English "Sends", it needs no subject. « sera envoyé » would need one (« Ton message sera envoyé… »), which adds « ton », and so the tone, and makes the hint longer. « part » in the second sentence is the same register. B (« Envoi quand… ») is a noun-style hint, 3 characters shorter, with no verb form to choose.
 - **Length:** there's no hard limit. The hint is a plain `Text` in `labelSmall` with no `maxLines`, so it wraps (`ChatScreen.kt:228-235`). On this page's 1.28 × soft budget (§2), 104 × 1.28 ≈ 133. Persona's draft is 136 (1.31 ×), and B is 133.
 - **Typography:** there's no « : », « ? » or « ; », so no no-break space is needed. In XML the apostrophes must be escaped as `\'`; #206 does this.
+
+### 3.5 The delete-note question (#215), French draft from Persona
+
+Not an AI-disclosure string. It's here because Persona drafted the French in #215 and it needs native review. The refs in this subsection are on Persona's branch `feature/delete-note-askfor` @ `90906bf` (#215, open, not merged), unless marked `main`. `IntentParser.kt` is the same on `main` @ `2b055b0`, so its line numbers hold on both. Lengths are Python `len()` as written.
+
+**Draft only.** The app has no way to show these lines in French: every askFor line and every example is an English Kotlin literal in `PersonaLines.kt`, as the #215 body says, and `values-fr` holds no chat lines. **NEEDS NATIVE REVIEW**, and it doesn't ship until there's a French mechanism.
+
+| Key | EN source (#215) | French draft | Len |
+|---|---|---|---|
+| `askFor(delete_note, text)` (a chat model is ready and reads the answer) | `chat/src/main/kotlin/com/kokannadian/companion/chat/persona/PersonaLines.kt:339`: "Sure. Which note should I delete?" (33) | **Persona (#215), as drafted:** D'accord. Quelle note veux-tu que je supprime ? Tu peux dire par exemple « supprime la note des courses ». **NEEDS NATIVE REVIEW — not final.** | 106 |
+| | | **Store's rec. (says only what the English says):** D'accord. Quelle note veux-tu que je supprime ? **NEEDS NATIVE REVIEW — not final.** | 47 |
+| `WHOLE_COMMAND_EXAMPLES[delete_note]` (no chat model: `askForWhole` adds " Please send it all in one message, like "…"." after the question, `PersonaLines.kt:353`) | `PersonaLines.kt:368`: "delete the groceries note" (25) | supprime la note des courses (Persona, #215). **Not to be offered until a French parser understands it** (see below). **NEEDS NATIVE REVIEW — not final.** | 28 |
+
+Store's check of Persona's draft:
+
+- **The example is extra.** The English askFor line has no example. The #215 body explains why: no sibling askFor line has one, and examples come only from `WHOLE_COMMAND_EXAMPLES`, which `askForWhole` adds on the no-model path (`PersonaLines.kt:348-355`, `:357-369`). Persona's French keeps the example "as in Lead's draft", so it says more than its English source (§1, Claims). Store's rec. is the line without it; Persona and Lead decide. The French for the `askForWhole` wrapper (" Please send it all in one message, like "…".") isn't drafted yet.
+- **Nothing is overpromised by the question.** « Quelle note veux-tu que je supprime ? » only asks, and asks for one note. That matches the parser and the tool: the parser deletes one note, never "all", and several matches are listed back without a card (`chat/src/main/kotlin/com/kokannadian/companion/chat/intent/IntentParser.kt:151-152`); the tool deletes one note found by words from its title or body, always asks for Allow, and lists several matches without guessing (`actions/src/main/kotlin/com/kokannadian/companion/actions/tools/DeleteNoteTool.kt:24-30` on `main`).
+- **The example would overpromise today.** The delete-note parser is English only: English verbs (`IntentParser.kt:153`: delete, remove, erase, trash, …) and English patterns such as "delete the X note" (`:155-169`, that one at `:166`); a bare "delete my notes" asks which one (`:168`, `:178`). It has no French verb (no « supprime » or « efface » in the file). So on the no-model path, « supprime la note des courses » would not be understood, and suggesting it would promise a command the app can't follow. The #215 body says the same: the French parser has to understand an example before it's offered (`ToolRoutingWithoutModelTest` checks this for English). With a chat model, the model reads the answer; whether it handles French was not checked here.
+- **Tone and pronouns:** « tu » (« veux-tu », « Tu peux »), as in §1. « je » is the companion speaking in the first person, like the English "should I"; that's fine. The pronoun-free rule is about the companion being called « elle » (she), and there's no « elle » here and no adjective that agrees with the companion.
+- **Typography:** the #215 body says the draft has U+202F before « ? » and inside « », which follows the rule in §1; the French above is written with those characters. In Kotlin it would be `\u202F`.
+- **For the reviewer:** « supprime » or « efface »? And « la note des courses » or « la note d'épicerie » for fr-CA? (Same open question as « cellulaire » / « téléphone » in MODEL-SETUP-STRINGS.md.)
 
 ## 4. Where the banner and labels show
 
