@@ -476,7 +476,7 @@ Ko wants four selectable companions: a young-adult woman and man, and an adult w
 
 **IARC.** Four characters don't change the category, but the answers must cover the **worst case across all four**. Ko kept CONTENT_POLICY's "slightly flirty" line, and the roster makes flirting opt-in at PG-13. So the "suggestive themes / innuendo" answer changes from No to **Yes – mild**, while nudity and sexual content stay **No** (LISTING.md §2). Expect roughly Teen / PEGI 12 **[UNVERIFIED; IARC calculates it]**.
 
-**Listing copy.** Updated in LISTING.md §1.3–1.4. It mentions four companions, "grown-ups in their twenties or thirties", and "For ages 18 and over". It drops "cute" and "little companion", adds the AI, crisis and §22604 notices, and keeps `{{app_name}}`. It still avoids "adult", "flirt" and "romance" (metadata must suit "a general audience").
+**Listing copy.** In LISTING.md §1.3–1.4. Since the 2026-10-31 overclaim fix (#244) it names **Maya only**, not four companions, because only Maya can be picked (roster gate, `CompanionRoster.kt:69-71`): the short description is "Meet Maya, an animated companion who sets reminders, alarms and notes." (LISTING.md:57), the full description opens "Meet {{app_name}}: an animated companion named Maya…" (:69), and the claim table marks "Four companions, switch any time" removed and not claimable today (:126), with a Maya-only row instead (:127). It no longer describes looks or ages: "grown-ups in their twenties or thirties" goes back with the new art (:192). It keeps "For ages 18 and over" (:104), drops "cute" and "little companion", has the AI, crisis and §22604 notices (:99, :103, :104), and keeps `{{app_name}}`. It still avoids "adult", "flirt" and "romance" (metadata must suit "a general audience").
 
 **Screenshots and art.** Play rules that bite:
 - "If your app is not primarily designed for children under 13 but your listing contains marketing elements that suggest otherwise (such as youthful animation or young characters in the graphic assets), Google Play may reject your app." ([answer/9867159](https://support.google.com/googleplay/android-developer/answer/9867159))
@@ -488,7 +488,7 @@ A flirty companion that *looks* young is the worst combination. So:
 - No suggestive poses or revealing outfits for any of the four.
 - Show each companion's name and age in their profile and on the picker.
 - Today's Maya art is big-eyed anime in an oversized hoodie, which reads as **age-ambiguous** (my judgement). Re-render Maya before upload, and draw Kai to the same standard.
-- Add a "Choose your companion" frame (LISTING.md §1.7).
+- Add a "Choose your companion" frame (LISTING.md §1.7). Not yet: the picker frame waits for the other three companions' art (LISTING.md:239, frame 06).
 
 > **Superseded (2026-10-30):** Ko decided the target audience is 13+ (§6.7a, §5 row 13). The text below is kept as the record of Lead's earlier advice and as the list of risks a teen setup has to handle.
 
