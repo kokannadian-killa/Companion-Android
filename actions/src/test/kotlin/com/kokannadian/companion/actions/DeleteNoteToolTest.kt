@@ -183,7 +183,13 @@ class DeleteNoteToolTest {
             assertNull(r.approvalRequest)
             assertEquals("ambiguous", error(r.data))
             assertEquals("A few notes match: \"gift ideas for mom\"; \"gift ideas for dad\". Which one?", r.message)
-            assertEquals(2, r.data!!.json().getJSONArray("candidates").length())
+            assertEquals(
+                2,
+                r.data!!
+                    .json()
+                    .getJSONArray("candidates")
+                    .length(),
+            )
             assertTrue(reg.pendingRequests.value.isEmpty())
             assertEquals(3, g.notes.all().size)
         }

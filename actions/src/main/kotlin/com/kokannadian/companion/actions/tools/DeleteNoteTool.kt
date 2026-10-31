@@ -134,7 +134,6 @@ class DeleteNoteTool(
     internal companion object {
         const val MAX_TEXT = 200
 
-
         /** Title, else the body's first line: what the card and the list call the note. */
         fun label(n: Note): String = n.title?.takeIf { it.isNotBlank() } ?: n.body.lineSequence().first()
     }
