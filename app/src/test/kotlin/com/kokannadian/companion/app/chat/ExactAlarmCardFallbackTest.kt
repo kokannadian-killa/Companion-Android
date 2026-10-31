@@ -85,7 +85,10 @@ class ExactAlarmCardFallbackTest {
         val (activity, launch) = launcherActivity()
         val tried = mutableListOf<String?>()
         var nothingOpened = 0
-        openExactAlarmSettings(exactAlarmSettingsIntents(app), { tried += it.action; launch(it) }) { nothingOpened++ }
+        openExactAlarmSettings(exactAlarmSettingsIntents(app), {
+            tried += it.action
+            launch(it)
+        }) { nothingOpened++ }
         assertEquals(listOf(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Settings.ACTION_APPLICATION_DETAILS_SETTINGS), tried)
         assertEquals(1, nothingOpened)
         assertNull(shadowOf(activity).nextStartedActivityForResult)
@@ -97,7 +100,15 @@ class ExactAlarmCardFallbackTest {
         var nothingOpened = 0
         openExactAlarmSettings(
             exactAlarmSettingsIntents(app),
-            { if (it.action == Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM) throw SecurityException("not exported") else opened += it.action },
+            {
+                if (it.action ==
+                    Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM
+                ) {
+                    throw SecurityException("not exported")
+                } else {
+                    opened += it.action
+                }
+            },
         ) { nothingOpened++ }
         assertEquals(listOf(Settings.ACTION_APPLICATION_DETAILS_SETTINGS), opened)
         assertEquals(0, nothingOpened)
