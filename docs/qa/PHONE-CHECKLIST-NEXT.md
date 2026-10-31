@@ -1,37 +1,37 @@
 # Phone checklist: next test APK (draft)
 
-QA, 2026-10-30; candidate filled in 2026-10-31 (UTC−6). **Candidate built, not published yet:** Companion Lead publishes it. What to run on Ko's
-own phone for the next test APK, built from `main` @ `dc48c03`. Every step ID below is a row in [TEST_APK.md](../TEST_APK.md): do what that row says
+QA, 2026-10-30; candidate filled in 2026-10-31 (UTC−6), rebuilt from `9251b42` the same day. **Candidate built, not published yet:** Companion Lead publishes it. What to run on Ko's
+own phone for the next test APK, built from `main` @ `9251b42`. Every step ID below is a row in [TEST_APK.md](../TEST_APK.md): do what that row says
 and tick its box there. This page only picks the rows and the order. The last published test APK is the pre-release
 [v0.0.1-5465eeb](https://github.com/kokannadian-killa/Companion-Android/releases/tag/v0.0.1-5465eeb)
 ([PHONE-CHECKLIST-5465eeb](PHONE-CHECKLIST-5465eeb.md)), so the rows below cover what changed since then
 ([RELEASE-NOTES-NEXT](RELEASE-NOTES-NEXT.md)).
 
-The file details below are from QA's build of the candidate (verify PASS at `dc48c03`). The release tag is the one
+The file details below are from QA's build of the candidate (verify PASS at `9251b42`). It replaces QA's earlier `dc48c03` candidate, which was never published. The release tag is the one
 `tools/release-apk.sh` proposes; until Lead publishes it, the release page doesn't exist, so don't install anything
 from this page yet.
 
 | | |
 |---|---|
-| Release | **`v0.0.1-dc48c03`** (pre-release; candidate, pending Lead's publish), built from `main` @ **`dc48c03`** |
-| File | **`companion-0.0.1-dc48c03-debug.apk`**, **40077636** bytes (38.2 MiB) |
-| sha256 | **`a69102b0b7d21915799b59f648d0154c8df00e446555c819b26a4bd1b1baafb0`** |
-| Version | versionName **`0.0.1+dc48c03`**, versionCode 1, debug build (`application-debuggable`), `arm64-v8a` only, signed with the Android Debug certificate (`CN=Android Debug`, SHA-256 `96cb9dd9…161898`) |
+| Release | **`v0.0.1-9251b42`** (pre-release; candidate, pending Lead's publish), built from `main` @ **`9251b42`** |
+| File | **`companion-0.0.1-9251b42-debug.apk`**, **40095352** bytes (38.2 MiB) |
+| sha256 | **`4093dbc0a3b9efffead81c1a7756888b24b0d9a523e8db07166555c68d76f18b`** |
+| Version | versionName **`0.0.1+9251b42`**, versionCode 1, debug build (`application-debuggable`), `arm64-v8a` only, signed with the Android Debug certificate (`CN=Android Debug`, SHA-256 `96cb9dd9…161898`) |
 | Kind of build | **Placeholder build** (Echo replies, no on-device model; `tools/release-apk.sh` without `--native`) |
-| PRs expected in it | App code: #196, #213, #209 (`1b8b499`), #211 (`baa272e`), #206 (`70bdea9`), #215 (`e7de7ad`), #218 (`2c42922`), #217 (`c1b9f61`), #227 (`c6665d5`), #220 (`10b332f`), #228 (`e70a0c2`) and #229 (`dc48c03`); docs: #212, #210, #214, #219, #221, #222, #216, #223, #224, #225 and #226. All merged and in `dc48c03`. Not in it: #230 (open at build time), and the docs-only #232, #234, #235 and #237 (merged after `dc48c03`; no app change) |
+| PRs expected in it | App code: #196, #213, #209 (`1b8b499`), #211 (`baa272e`), #206 (`70bdea9`), #215 (`e7de7ad`), #218 (`2c42922`), #217 (`c1b9f61`), #227 (`c6665d5`), #220 (`10b332f`), #228 (`e70a0c2`), #229 (`dc48c03`), #230 (`c1d587d`), #233 (`58d35a3`) and #240 (`eef06a6`); tests: #236 (`0046023`); docs: #212, #210, #214, #219, #221, #222, #216, #223, #224, #225, #226, #232, #234, #235, #237, #238, #239, #242, #241, #243, #245, #244 and #246. All merged and in `9251b42`. Not in it: #247 (PG-13 prompt and line fixes), #231 (store screenshots) and #249 (docs), merged after `9251b42` |
 | Device | Ko's phone. Model and Android version: Ko to confirm (DEVICE-MATRIX D6 is still unanswered). Tier: TBD |
 
 ## 1. Download and check the file
 
-1. On a computer, or on the phone, open the release page and download **`companion-0.0.1-dc48c03-debug.apk`**.
+1. On a computer, or on the phone, open the release page and download **`companion-0.0.1-9251b42-debug.apk`**.
 2. Check its sha256 against the line above (it's also in the release's `.sha256` file):
-   - macOS: `shasum -a 256 companion-0.0.1-dc48c03-debug.apk`
-   - Linux: `sha256sum companion-0.0.1-dc48c03-debug.apk`
-   - Windows: `certutil -hashfile companion-0.0.1-dc48c03-debug.apk SHA256`
+   - macOS: `shasum -a 256 companion-0.0.1-9251b42-debug.apk`
+   - Linux: `sha256sum companion-0.0.1-9251b42-debug.apk`
+   - Windows: `certutil -hashfile companion-0.0.1-9251b42-debug.apk SHA256`
    - On the phone only: skip this check and write **sha256 not checked**.
 
    A different value: don't install it. Write down the value you got and send it back.
-3. Install: TEST_APK step **1** (smoke S1). With adb on your computer instead: `adb install -r companion-0.0.1-dc48c03-debug.apk`
+3. Install: TEST_APK step **1** (smoke S1). With adb on your computer instead: `adb install -r companion-0.0.1-9251b42-debug.apk`
    ([TEST_APK Appendix A](../TEST_APK.md#appendix-a-advanced-checks-optional-needs-a-computer-with-adb)).
 
 ## 2. Smoke test first
@@ -61,7 +61,9 @@ placeholder build write **skipped – placeholder build**).
 | Several matches and no match are plain replies | 17c, 17d | Any build | #218 |
 | Maya moves above the keyboard and back; **K8 probe:** line in Settings › About (debug build) | 97 | Any build | #217, #228 ([K8](KNOWN-ISSUES.md#k8)) |
 | French crisis card headline (optional) | 126, on a phone set to **Français** with the region Canada | Any build | #220 |
-| Version line | 129 | Any build | should read **`0.0.1+dc48c03`** |
+| Match my companion: Maya's own Piper voice (LJ), and your own pick still wins | 118, 120, 121 | Any build | #240 |
+| Personalities: Maya's new prompt (Juno, Kai and Rowan still not listed) | 112, 127a–127h | 112 any build; 127a–127h model build | #233 |
+| Version line | 129 | Any build | should read **`0.0.1+9251b42`** |
 
 Notes on these rows:
 - **17c and 17d (#218).** When several notes match Maya says just **A few notes match: "gift ideas for mom"; "gift
@@ -87,6 +89,17 @@ Notes on these rows:
   tap Save to keep it.` (or one of the other lines step 60 lists), with the time written as on the card. The cards at
   65 and 69 now end **If you're back within two minutes of tapping Allow, I'll finish up then; after that, just ask me
   again.** (65) and **… I'll set it then; after that, just ask me again.** (69).
+- **118–121 (#240).** On this build the **Piper voice** engine starts with **Match my companion** on (unless you'd
+  picked a Piper voice before), so Maya speaks with *her* voice, **LJ (US English)**, not Kristin. At 120, after
+  Kristin is installed, tap **Kristin's own radio button**: that picks Kristin for every companion and turns Match
+  my companion off. Choosing only the Piper engine leaves Maya on the phone's voice, with **Using the system voice
+  until your companion's voice (LJ (US English)) is downloaded.**; that is expected, not a FAIL. If you have time
+  and Wi-Fi: download **LJ (US English)** (about 114 MB, tagged "Your companion's voice"), tap **Match my
+  companion**, then **Preview voice**: it should be LJ's voice. Write what you heard next to 120. **John** and
+  **Norman** (about 64 MB each) are in the list too, for companions you can't pick yet. Remove LJ at 121 as well.
+- **112 and 127a–127h (#233).** Settings › Companion still shows only Maya's card, with the same line as before.
+  On the model build Maya's replies follow her new prompt: a teasing best friend who hypes first, pushes back
+  kindly, and never claims a job, home or past. Note anything that sounds like a made-up life; don't FAIL on style.
 - **#211 (124).** No TEST_APK row quotes the mark yet. At step 124 the **Send this report?** text has the line under
   "Companion's reply:" (the app's name, not your companion's) starting with **AI-generated:** and a space, before the
   reply. Your own note and your message before it aren't marked. Write PASS or FAIL for this check next to 124.
