@@ -36,7 +36,7 @@ install anything from this page.
 ## 2. Smoke test first
 
 Run the [smoke test](../TEST_APK.md#smoke-test-about-20-minutes) **S1–S9** on a fresh install, in order. If any smoke
-step fails, stop and send the results back. S6 is the calendar check: since #209 (`1b8b499`) her reply after Allow
+step fails, stop and send the results back. S6 is the calendar check: since #209 (`1b8b499`) Maya's reply after Allow
 matches the card, also on a 24-hour phone ([K24](KNOWN-ISSUES.md#k24), fixed): `…filled in for 3:00 PM tomorrow`, or
 `…filled in for 15:00 tomorrow` on a 24-hour phone. A reply whose time differs from the card's is now a FAIL.
 
@@ -68,7 +68,7 @@ Notes on these rows:
   the release notes, expect #215's lines instead: **Sure. Which note should I delete?** (model build) or **Sure.
   Which note should I delete? Please send it all in one message, like "delete the groceries note".** (placeholder
   build). Either way: no card and nothing deleted.
-- **#209 (S6, 59, 60, 65, 69).** #209 updated these TEST_APK rows; use them as they are. Her reply after Allow at S6
+- **#209 (S6, 59, 60, 65, 69).** #209 updated these TEST_APK rows; use them as they are. Maya's reply after Allow at S6
   and 60 now reads `I opened your calendar with "dentist" filled in for 3:00 PM tomorrow. It's ready for you to save:
   tap Save to keep it.` (or one of the other lines step 60 lists), with the time written as on the card. The cards at
   65 and 69 now end **If you're back within two minutes of tapping Allow, I'll finish up then; after that, just ask me
