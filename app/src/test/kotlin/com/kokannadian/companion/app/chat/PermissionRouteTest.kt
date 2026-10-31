@@ -78,6 +78,9 @@ class PermissionRouteTest {
             settingsRouteFor(card(CompanionPermission.CHANNEL_NOTIFICATION_SETTINGS)),
         )
         for (r in SettingsRoute.entries) assertEquals(r, SettingsRoute.of(r.action))
-        assertEquals(setOf(SettingsRoute.APP_NOTIFICATION_SETTINGS, SettingsRoute.CHANNEL_NOTIFICATION_SETTINGS), SettingsRoute.entries.toSet())
+        assertEquals(
+            setOf(SettingsRoute.APP_NOTIFICATION_SETTINGS, SettingsRoute.CHANNEL_NOTIFICATION_SETTINGS),
+            SettingsRoute.entries.toSet(),
+        )
     }
 }
