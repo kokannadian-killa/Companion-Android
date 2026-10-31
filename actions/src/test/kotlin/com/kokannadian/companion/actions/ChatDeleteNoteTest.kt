@@ -82,25 +82,45 @@ class ChatDeleteNoteTest {
             assertEquals(1, g.notes.all().size)
         }
 
-    @Test fun severalMatchesAreListedBackWithoutACard() =
+    /** The K6 follow-up: "which one?" and "couldn't find" are plain replies, never the "Hmm, I couldn't do that (…)" wrap. */
+    private fun assertPlain(reply: String) {
+        for (wrap in listOf("Hmm, I couldn't", "That didn't work", "Want to try again?", "Shall we try once more?")) {
+            assertFalse(reply, reply.contains(wrap))
+        }
+    }
+
+    @Test fun severalMatchesAreAPlainWhichOneQuestionWithoutACard() =
         runTest {
             note("n1", "gift ideas for mom", "scarf")
             note("n2", "gift ideas for dad", "book")
             val c = chat()
             val reply = c.send("delete my note about gift ideas")
             assertNull(c.card())
-            assertTrue(reply, reply.contains("\"gift ideas for mom\"") && reply.contains("\"gift ideas for dad\""))
-            assertEquals(2, g.notes.all().size)
+            assertEquals("A few notes match: \"gift ideas for mom\"; \"gift ideas for dad\". Which one?", reply)
+            assertPlain(reply)
+            assertEquals("nothing deleted", 2, g.notes.all().size)
         }
 
-    @Test fun noMatchSaysSoWithoutACard() =
+    @Test fun noMatchIsAPlainCouldntFindReplyWithoutACard() =
         runTest {
             note("n1", "groceries", "milk")
             val c = chat()
             val reply = c.send("delete my note about passports")
             assertNull(c.card())
-            assertTrue(reply, reply.contains("couldn't find that note"))
-            assertFalse(reply, reply.contains("Deleted"))
-            assertEquals(1, g.notes.all().size)
+            assertEquals("I couldn't find that note. It may already be deleted.", reply)
+            assertPlain(reply)
+            assertEquals("nothing deleted", 1, g.notes.all().size)
+        }
+
+    @Test fun aNoteGoneByAllowIsAPlainCouldntFindReply() =
+        runTest {
+            note("n1", "groceries", "milk")
+            val c = chat()
+            c.send("delete my note about groceries")
+            assertNotNull(c.card())
+            g.notes.remove("n1") // deleted from the Notes screen while the card is up
+            val reply = c.respondToConfirmation(true)
+            assertEquals("I couldn't find that note. It may already be deleted.", reply)
+            assertPlain(reply)
         }
 }

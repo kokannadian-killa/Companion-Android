@@ -123,7 +123,8 @@ day, Every weekday, Every week or Every month).
   17b).
 - **Now:** typing **delete the groceries note** (or "delete my note about …", "the note called …", "the note: …") shows a
   card naming that one note, and **Allow** deletes only it. Several matches are listed back with no card; no match
-  says **I couldn't find that note. It may already be deleted.**; **delete a note** asks which one; **delete all my
+  says **I couldn't find that note. It may already be deleted.** (both as plain replies with no "Hmm, I couldn't do
+  that (…)" wrap once feature/k6-match-replies is merged); **delete a note** asks which one; **delete all my
   notes** deletes nothing. TEST_APK steps 17–17f and 26a.
 - **Owner:** Persona & Chat. **Old status:** still true on `c72c202`: neither #101 nor #108 added a note-deleting
   phrase (typing "delete …" only works for reminders).
