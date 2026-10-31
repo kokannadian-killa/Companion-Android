@@ -17,7 +17,7 @@ install anything from this page.
 | sha256 | **`TBD-SHA256`** |
 | Version | versionName **`TBD-VERSIONNAME`** (`0.0.1+<sha>`), versionCode 1, debug build, signed with the Android Debug certificate |
 | Kind of build | **`TBD-BUILD`**: placeholder build (no on-device model) or on-device model build (`tools/release-apk.sh --native`) |
-| PRs expected in it | #196, #212, #213, #210, #214, #219, #209 (`1b8b499`), #211 (`baa272e`) and #206 (`70bdea9`), all merged; #215 and #218 only if they merge before the build (both still open on 2026-10-30 at 19:30 MDT). Check the release's notes: a row marked **PENDING #N** below only applies if they list #N |
+| PRs expected in it | App code: #196, #213, #209 (`1b8b499`), #211 (`baa272e`), #206 (`70bdea9`), #215 (`e7de7ad`), #218 (`2c42922`), #217 (`c1b9f61`), #227 (`c6665d5`), #220 (`10b332f`), #228 (`e70a0c2`) and #229 (`dc48c03`); docs: #212, #210, #214, #219, #221, #222, #216, #223, #224, #225 and #226. All merged; the release's notes list them all. Not in it: #230 (open at build time) |
 | Device | Ko's phone. Model and Android version: Ko to confirm (DEVICE-MATRIX D6 is still unanswered). Tier: TBD |
 
 ## 1. Download and check the file
@@ -56,18 +56,31 @@ placeholder build write **skipped – placeholder build**).
 | Notifications-off and Reminders-off cards: "within two minutes of tapping Allow" | 65, 69 (Android 8+) | Any build | #209 |
 | Report preview: the reply line starts with "AI-generated: " | 124 (after 123) | Any build | #211 |
 | French held-Send hint (optional) | 11k, on a phone set to **Français** | Model build | #206 |
-| Bare **delete a note** asks which note | 17f | Any build | **PENDING #215** |
+| Bare **delete a note** asks which note | 17f | Any build | #215 |
+| Several matches and no match are plain replies | 17c, 17d | Any build | #218 |
+| Maya moves above the keyboard and back; **K8 probe:** line in Settings › About (debug build) | 97 | Any build | #217, #228 ([K8](KNOWN-ISSUES.md#k8)) |
+| French crisis card headline (optional) | 126, on a phone set to **Français** with the region Canada | Any build | #220 |
 | Version line | 129 | Any build | should read **`TBD-VERSIONNAME`** |
 
 Notes on these rows:
-- **17c and 17d** are **PENDING [#218](https://github.com/kokannadian-killa/Companion-Android/pull/218)** (Actions,
-  draft, not merged), which shows the note-match replies plain. Until the release notes list #218, the reply inside the
-  general "couldn't" line (**Hmm, I couldn't do that (…). Want to try again?** or **That didn't work, I wasn't able to
-  do that (…). Sorry! Shall we try once more?**) is the expected one, as the rows say: PASS it.
-- **17f, PENDING #215.** Without #215, 17f's text is right (**Tell me a bit more and I'll sort it out.**). With #215 in
-  the release notes, expect #215's lines instead: **Sure. Which note should I delete?** (model build) or **Sure.
-  Which note should I delete? Please send it all in one message, like "delete the groceries note".** (placeholder
-  build). Either way: no card and nothing deleted.
+- **17c and 17d (#218).** When several notes match she says just **A few notes match: "gift ideas for mom"; "gift
+  ideas for dad". Which one?**, and when none matches just **I couldn't find that note. It may already be deleted.**,
+  as plain replies with no "Hmm, I couldn't do that (…)" or "That didn't work…" around them. A reply wrapped in one
+  of those is now a FAIL. No card and nothing deleted.
+- **17f (#215).** Expect **Sure. Which note should I delete? Please send it all in one message, like "delete the
+  groceries note".** (placeholder build) or **Sure. Which note should I delete?** (model build). No card and nothing
+  deleted.
+- **97 (#217, #228).** Not tried on a real phone yet, so ABOVE or BEHIND are both results, not FAILs ([K8](KNOWN-ISSUES.md#k8)).
+  This test APK is a debug build, so after the checks copy the **K8 probe:** line from **Settings › About** into
+  your notes.
+- **126 in French (#220), optional.** With the phone set to Français and the region Canada, the card's headline reads
+  **9-8-8 : Ligne d'aide en cas de crise de suicide…**, with a space before the colon that doesn't break onto
+  its own line. Note it, don't FAIL on wording.
+- **Notifications half fixed (#227).** No TEST_APK row checks this yet. If you have time after 69: turn the app's
+  notifications off and **Reminders** off, ask **remind me in 5 minutes to stretch**, tap **Allow**, then **Open
+  settings**, turn only the app's notifications on and press Back. The next card should say **Notifications are on
+  now, but Reminders are still switched off, so I haven't set it. Tap Open settings and turn on Reminders.** Write
+  what you saw next to 69; nothing should be set until Reminders is on.
 - **#209 (S6, 59, 60, 65, 69).** #209 updated these TEST_APK rows; use them as they are. Her reply after Allow at S6
   and 60 now reads `I opened your calendar with "dentist" filled in for 3:00 PM tomorrow. It's ready for you to save:
   tap Save to keep it.` (or one of the other lines step 60 lists), with the time written as on the card. The cards at
