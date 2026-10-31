@@ -53,6 +53,8 @@ class OverlayImeServiceTest {
 
     @Before fun pinDaytime() = pinAvatarClock(10)
 
+    @Before fun freshDiagnostics() = OverlayImeDiagnostics.resetForTest()
+
     @After fun tearDown() {
         unpinAvatarClock()
         runCatching { controller?.destroy() }
@@ -62,6 +64,7 @@ class OverlayImeServiceTest {
     @Test fun theProbeIsAnInvisibleUntouchableWindowBehindTheKeyboard() {
         val s = start()
         assertTrue(s.imeProbeAddedForTest)
+        assertEquals("the debug line's holder records it", ImeProbeState.Status.ADDED, OverlayImeDiagnostics.state.status)
         val probe = views().single { isImeProbe(it) }
         val lp = probe.layoutParams as WindowManager.LayoutParams
         assertEquals(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, lp.type)
@@ -100,5 +103,6 @@ class OverlayImeServiceTest {
         assertFalse(s.imeProbeAddedForTest)
         assertTrue(views().none { isImeProbe(it) })
         assertEquals(ImeState.HIDDEN, s.imeForTest)
+        assertEquals(ImeProbeState.Status.REMOVED, OverlayImeDiagnostics.state.status)
     }
 }
