@@ -57,9 +57,9 @@ class OverlayImeDiagnosticsTest {
 
     @Test fun failedWithTheReason() {
         // A plain JVM exception: android.jar's stub WindowManager.BadTokenException drops its message here.
-        OverlayImeDiagnostics.probeFailed(SecurityException("Unable to add window -- permission denied for window type 2038"))
+        OverlayImeDiagnostics.probeFailed(SecurityException("Unable to add window, permission denied"))
         assertEquals(
-            "K8 probe: failed (SecurityException: Unable to add window -- permission denied for window type 2038) · " +
+            "K8 probe: failed (SecurityException: Unable to add window, permission denied) · " +
                 "last keyboard: none seen",
             debugLine(),
         )
