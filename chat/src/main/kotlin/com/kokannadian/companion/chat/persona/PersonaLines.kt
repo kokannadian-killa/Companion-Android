@@ -74,7 +74,9 @@ class PersonaLines(
 
         /**
          * Back from the app's notification settings with notifications on but the Reminders channel still off (the
-         * "half fixed" re-check): nothing was set. Persona's wording. Not mapped yet; Actions wires it in ChatController.
+         * "half fixed" re-check): nothing was set. Persona's wording. Mapped in #227: `ChatController.permissionAnswered`
+         * shows it as the next card's prompt when the half-fixed re-dispatch (back from NOTIFICATION_SETTINGS, not granted,
+         * channel step not yet asked) comes back needing CHANNEL_NOTIFICATION_SETTINGS.
          */
         const val REMINDERS_CHANNEL_STILL_OFF =
             "Notifications are on now, but Reminders are still switched off, so I haven't set it. " +
@@ -87,11 +89,23 @@ class PersonaLines(
 
         /**
          * Like [SETTINGS_COULDNT_OPEN], for when it's the app's notifications that are off: no Settings screen opened, nothing
-         * was set and nothing will retry. Persona's wording. Not mapped to an outcome yet; Actions wires it in a follow-up.
+         * was set and nothing will retry. Persona's wording. Mapped in #227: `ChatController.settingsUnavailable` says it
+         * when the card's permission is NOTIFICATION_SETTINGS; every other permission (today only the Reminders channel,
+         * CHANNEL_NOTIFICATION_SETTINGS) gets [SETTINGS_COULDNT_OPEN].
          */
         const val SETTINGS_COULDNT_OPEN_NOTIFICATIONS =
             "I couldn't open Settings on this phone, so I haven't set it. " +
                 "You can turn on notifications for Companion in your phone's Settings, then ask me again."
+
+        /**
+         * Neutral fallback for a `settings_unavailable` route that is neither the app's notifications nor the Reminders
+         * channel (e.g. a future exact-alarms route): no Settings page opened, nothing was done and nothing will retry.
+         * It names no setting, so it can't send the user to the wrong switch. Persona's wording. Not mapped yet; Actions
+         * maps it (today `ChatController.settingsUnavailable` sends every non-notifications route to [SETTINGS_COULDNT_OPEN]).
+         */
+        const val SETTINGS_COULDNT_OPEN_GENERIC =
+            "I couldn't open that Settings page on this phone, so I haven't done it. " +
+                "You can change it in your phone's Settings app, then ask me again."
 
         /**
          * The persona [line] claims more than the tool's own [resultMessage] does (QA follow-up 6 to #126). Only a
