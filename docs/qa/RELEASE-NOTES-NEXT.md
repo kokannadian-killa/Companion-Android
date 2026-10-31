@@ -3,14 +3,14 @@
 Draft by QA for the next sideloaded test APK after pre-release **v0.0.1-73691c9**. The pre-release
 [v0.0.1-5465eeb](https://github.com/kokannadian-killa/Companion-Android/releases/tag/v0.0.1-5465eeb) (`5465eeb`,
 sha256 `58632f7e922f6e3a4256919550c8290fd6d69233e0c5d84506eb70cdd7b88d51`, versionName `0.0.1+5465eeb`) was built from
-this draft's changes up to [#203]; since then docs PRs ([#205], [#208], [#207], [#212], [#210], [#214], [#219], [#221], [#222], [#216], [#223], [#224]) and [#196], [#213], [#209], [#211], [#206] and [#215] (app code, not in that APK) have merged. This draft itself isn't published. Every
+this draft's changes up to [#203]; since then docs PRs ([#205], [#208], [#207], [#212], [#210], [#214], [#219], [#221], [#222], [#216], [#223], [#224], [#225]) and [#196], [#213], [#209], [#211], [#206], [#215] and [#218] (app code, not in that APK) have merged. This draft itself isn't published. Every
 item links the merged PR it comes from. Where the code on `main` says something different from a PR description, the
 code wins, and the note says so. How to test all of it: [TEST_APK.md](../TEST_APK.md) (smoke test plus the full run).
 
-Range: `git log v0.0.1-73691c9..origin/main` (main at `e7de7ad`). That's PRs [#37], [#40] and [#46]–[#53], which merged
-just after the tag, plus every merged PR from [#54] to [#208], and [#196], [#212], [#213], [#210], [#214], [#219], [#209], [#211], [#206], [#221], [#222], [#216], [#223], [#224] and [#215]. [#126] merged as `f599e3f`, [#152] as `aa10c61`, [#153] as `a720c79`, [#155] as `430ac25`, [#156] as
+Range: `git log v0.0.1-73691c9..origin/main` (main at `2c42922`). That's PRs [#37], [#40] and [#46]–[#53], which merged
+just after the tag, plus every merged PR from [#54] to [#208], and [#196], [#212], [#213], [#210], [#214], [#219], [#209], [#211], [#206], [#221], [#222], [#216], [#223], [#224], [#215], [#225] and [#218]. [#126] merged as `f599e3f`, [#152] as `aa10c61`, [#153] as `a720c79`, [#155] as `430ac25`, [#156] as
 `9fd61e2`, [#157] as `8fcbd4e`, [#158] as `7a8ba12`, [#159] as `a8a815c`, [#160] as `a8fcdb4`, [#161] as `83f9046`, [#162] as `bedfd1b`, [#164] as `3ad4b5e`, [#151] as `d386b53`, [#154] as `0110cef`, [#163] as `1c0378b`, [#165] as `cc5c809`, [#166] as `3f930e1`, [#167] as `8009c0d`, [#168] as `31d1769`, [#142] as `5ea5880`, [#171] as `925b3ff`, [#169] as `06833b2`, [#172] as `e2a414f`, [#173] as `fbb1faa`, [#176] as `f171ffb`, [#170] as `c2c3da5`, [#177] as `69696bb`, [#175] as `1323e3c`, [#180] as `c64cabe`, [#182] as `7188cbe`, [#183] as `7cda8e4`,
-[#179] as `be8a0ca`, [#184] as `7654683`, [#188] as `ef53d4c`, [#185] as `36a84f6`, [#189] as `18782dd`, [#139] as `c4b829e`, [#187] as `fc982eb`, [#181] as `784592d`, [#178] as `222537d`, [#190] as `318720a`, [#192] as `061fe55`, [#143] as `f7933b7`, [#141] as `6565e1f`, [#191] as `d8d8f30`, [#193] as `3a3ab4b`, [#195] as `c04b0d8`, [#174] as `ff98ad1`, [#197] as `dbe43aa`, [#199] as `418a7cb`, [#200] as `17dcea5`, [#186] as `5ae7e69`, [#194] as `2506457`, [#202] as `52a0f1f`, [#198] as `bf32c97`, [#201] as `cfa3128`, [#204] as `9134d76`, [#203] as `5465eeb`, [#205] as `b4d52ef`, [#208] as `6f453ca`, [#207] as `adb6ae3`, [#196] as `0c6e261`, [#213] as `7eed841`, [#212] as `b1b6ae0`, [#210] as `a1a9a8d`, [#214] as `2b055b0`, [#219] as `b7a0933`, [#209] as `1b8b499`, [#211] as `baa272e`, [#206] as `70bdea9`, [#221] as `26c4dac`, [#222] as `90366f3`, [#216] as `e470385`, [#223] as `fe28624`, [#224] as `d594bd1` and [#215] as `e7de7ad`. [#119] (`75d05c4`) and [#121] are both in main from
+[#179] as `be8a0ca`, [#184] as `7654683`, [#188] as `ef53d4c`, [#185] as `36a84f6`, [#189] as `18782dd`, [#139] as `c4b829e`, [#187] as `fc982eb`, [#181] as `784592d`, [#178] as `222537d`, [#190] as `318720a`, [#192] as `061fe55`, [#143] as `f7933b7`, [#141] as `6565e1f`, [#191] as `d8d8f30`, [#193] as `3a3ab4b`, [#195] as `c04b0d8`, [#174] as `ff98ad1`, [#197] as `dbe43aa`, [#199] as `418a7cb`, [#200] as `17dcea5`, [#186] as `5ae7e69`, [#194] as `2506457`, [#202] as `52a0f1f`, [#198] as `bf32c97`, [#201] as `cfa3128`, [#204] as `9134d76`, [#203] as `5465eeb`, [#205] as `b4d52ef`, [#208] as `6f453ca`, [#207] as `adb6ae3`, [#196] as `0c6e261`, [#213] as `7eed841`, [#212] as `b1b6ae0`, [#210] as `a1a9a8d`, [#214] as `2b055b0`, [#219] as `b7a0933`, [#209] as `1b8b499`, [#211] as `baa272e`, [#206] as `70bdea9`, [#221] as `26c4dac`, [#222] as `90366f3`, [#216] as `e470385`, [#223] as `fe28624`, [#224] as `d594bd1`, [#215] as `e7de7ad`, [#225] as `b993680` and [#218] as `2c42922`. [#119] (`75d05c4`) and [#121] are both in main from
 `3678880` on. Docs-only, test-only and build-only PRs are listed at the end.
 
 ## What's new since v0.0.1-73691c9
@@ -116,14 +116,19 @@ just after the tag, plus every merged PR from [#54] to [#208], and [#196], [#212
 - **Delete a note by typing** ([#213], K6 fixed): **delete the groceries note** (or "delete my note about …", "the
   note called …", "the note: …") shows **Want me to delete your note "groceries"? Tap Allow.**, and **Allow** deletes
   only that note (**Deleted your note "groceries".**). If several notes match, she lists them and nothing is deleted;
-  no match: **I couldn't find that note. It may already be deleted.** Both come inside her usual "I couldn't do that"
-  line, with no card. **delete a note** asks which note (see [#215] below), **delete all my notes** deletes nothing, and
+  no match: **I couldn't find that note. It may already be deleted.** No card for either; since [#218] both are plain
+  replies (below). **delete a note** asks which note (see [#215] below), **delete all my notes** deletes nothing, and
   **delete the dentist reminder** still cancels the reminder. Works on any build (typed commands). TEST_APK 17–17f and
   26a.
 - **A bare "delete a note" asks which note** ([#215], K6 follow-up): typing just **delete a note** now gets **Sure.
   Which note should I delete? Please send it all in one message, like "delete the groceries note".** instead of the
   general "Tell me a bit more" line. Nothing is deleted and the model isn't asked. Works on any build (typed
   commands). TEST_APK 17f.
+- **"Which one?" and "couldn't find that note" are plain replies** ([#218], K6 follow-up): when several notes match,
+  she now says just **A few notes match: "gift ideas for mom"; "gift ideas for dad". Which one?**, and when none
+  matches just **I couldn't find that note. It may already be deleted.**, with no "Hmm, I couldn't do that (…)" or
+  "That didn't work…" around them. Nothing is deleted and there's no card, as before. Works on any build (typed
+  commands). TEST_APK 17c and 17d.
 - **Repeating reminders:** in Settings › Reminders & Notes, **Edit** changes a reminder's text, next time and repeat
   (doesn't repeat, every day, every weekday, every week or every month). Repeating ones show "Repeats …" with the
   next time, plus **Skip next** and **Delete all**. Every change goes through the Allow / Not now card, showing old →
@@ -401,7 +406,7 @@ These are in the range but change nothing in the app a tester can see:
   [#206] rows; TEST_APK 17c and 17d PENDING #218; K24 marked fixed; this draft to `70bdea9`), [#223] (REPORTING §6: the example report body says
   "Companion's reply:", the app's name, as the code writes it; this draft to `e470385`), [#224] (NEXT-APK-READINESS §6: the plan for
   the next candidate after #215 and #218, with the steps, follow-up files and measured disk need; this draft to
-  `fe28624`), [#195] (lawyer questions Q12–Q14 on French-language AI disclosure in
+  `fe28624`), [#225] (this draft to `e7de7ad`: the [#215] entry, [#224]), [#195] (lawyer questions Q12–Q14 on French-language AI disclosure in
   COUNTRY-LAUNCH-BRIEF, Ko decision P18, French
   drafts of the E1 AI-written label in docs/fr/AI-BANNER-DRAFT.md; not in the app), [#193] (NEXT-APK-READINESS.md
   refresh at `f7933b7`), [#191] (TEST_APK delta for [#139] and [#143]: 11a, 11e, 11h and 11j–11m no longer pending,
@@ -607,6 +612,7 @@ These are in the range but change nothing in the app a tester can see:
 [#212]: https://github.com/kokannadian-killa/Companion-Android/pull/212
 [#213]: https://github.com/kokannadian-killa/Companion-Android/pull/213
 [#215]: https://github.com/kokannadian-killa/Companion-Android/pull/215
+[#218]: https://github.com/kokannadian-killa/Companion-Android/pull/218
 [#209]: https://github.com/kokannadian-killa/Companion-Android/pull/209
 [#211]: https://github.com/kokannadian-killa/Companion-Android/pull/211
 [#214]: https://github.com/kokannadian-killa/Companion-Android/pull/214
@@ -616,3 +622,4 @@ These are in the range but change nothing in the app a tester can see:
 [#222]: https://github.com/kokannadian-killa/Companion-Android/pull/222
 [#223]: https://github.com/kokannadian-killa/Companion-Android/pull/223
 [#224]: https://github.com/kokannadian-killa/Companion-Android/pull/224
+[#225]: https://github.com/kokannadian-killa/Companion-Android/pull/225
