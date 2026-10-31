@@ -28,7 +28,7 @@ again" for that tool (`allowsAutoApprove`, off by default, revocable). Calendar 
 | `add_calendar_event` | **title**, **start** (ISO), `end` (default start+1h, must be after start), `location`, `description` | `Intent.ACTION_INSERT` on `content://com.android.calendar/events` (pre-filled editor) | none | **yes** | never |
 | `create_note` | **body** (≤5000), `title` | app-private `filesDir/companion_notes.json` | none | **yes** | opt-in |
 | `open_app` | **app_name** | `<queries>` MAIN/LAUNCHER + `getLaunchIntentForPackage` | none | **yes** | opt-in |
-| `list_notes` | `query` (≤100, case-insensitive substring of title/body), `limit` 1–50 (default 10) | reads `companion_notes.json` | none | no (read-only) | n/a |
+| `list_notes` | `query` (≤100, case-insensitive substring of title/body), `limit` 1–50 (default 10), `offset` ≥ 0 (default 0; skips that many newest-first matches) | reads `companion_notes.json` | none | no (read-only) | n/a |
 | `list_reminders` | none | reads `companion_reminders.json` | none | no (read-only) | n/a |
 | `cancel_reminder` | `id` *or* `text` and/or `at` (ISO, matched to the minute), `scope` next/all (default all) | `AlarmManager.cancel` + remove from store (all), or re-arm the following one (next) | none | **yes** | no |
 | `edit_reminder` | **id**, `text`, `at` *or* `in_minutes`, `repeat` (rule object, or `null` to stop repeating) | atomic cancel + re-arm (`ReminderEngine.replace`) | none | **yes** | no |
@@ -115,7 +115,7 @@ and cut to 60 chars. Unparseable args fall back to a generic line (never throws)
 
 ### list_notes / list_reminders
 
-Read-only, `requiresConfirmation = false`. `list_notes` returns newest first: `{"notes":[{id,title,body,created_at}],"total":n}`.
+Read-only, `requiresConfirmation = false`. `list_notes` returns newest first: `{"notes":[{id,title,body,created_at}],"total":n,"offset":k}`. Settings › Reminders & Notes reads every note by paging `list_notes` 50 at a time with `offset` (up to 40 pages, 2,000 notes; anything past that is shown as "and N more").
 `list_reminders` returns soonest first: `{"reminders":[{id,text,at,at_epoch_ms,repeat,repeat_label,snoozed_until_epoch_ms?}]}`
 (`at` is the next time; `repeat` the rule object or null; `repeat_label` e.g. "every week on Mon, Fri until Dec 31, 2026").
 The `message` is a short spoken summary (e.g. `You have 2 reminders: "call mom" at 6:00 PM today; "stretch" every
@@ -230,5 +230,5 @@ It never declares `USE_EXACT_ALARM`, `QUERY_ALL_PACKAGES`, `REQUEST_INSTALL_PACK
 ## Not in M1 / follow-ups
 
 - An onboarding permission screen (`PermissionRequester`). For now permissions are requested on demand through `PendingAction.Permission`.
-- Reminders & Notes has no paging (first 50 notes, then "and N more"). The edit dialog's repeat choice is frequency only (weekly days / until / count come from chat).
+- In Reminders & Notes, the edit dialog's repeat choice is frequency only (weekly days / until / count come from chat).
 - The chat's offline `IntentParser` doesn't produce `edit_reminder` or typed `repeat` rules; that comes from the model (schema handed to Companion Persona & Chat).
