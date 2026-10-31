@@ -43,12 +43,14 @@ enum class CompanionPermission(
 }
 
 /**
- * The card values (ToolResult.needsPermission) whose "no Settings screen opened" ([PermissionStatus.SETTINGS_UNAVAILABLE])
- * gets its own line. ChatController maps these with an exhaustive `when`, so a new route doesn't compile until it has a
- * line. Any other card value that ends in SETTINGS_UNAVAILABLE gets a generic line that never mentions Reminders.
+ * Every card value (ToolResult.needsPermission) that can end in "no Settings screen opened"
+ * ([PermissionStatus.SETTINGS_UNAVAILABLE]), grouped by the line Maya says. ChatController maps these with an exhaustive
+ * `when`, so a new route doesn't compile until it has a line. Only [CHANNEL_NOTIFICATION_SETTINGS] says Reminders. A card
+ * value that isn't listed here gets the generic line too (a guarded default), but every [CompanionPermission] name is
+ * listed (pinned in ChatControllerTest).
  */
 enum class SettingsRoute(
-    val cardValue: String,
+    vararg cardValues: String,
 ) {
     /** The app's notification settings ([CompanionPermission.NOTIFICATION_SETTINGS]). */
     APP_NOTIFICATION_SETTINGS(CompanionPermission.NOTIFICATION_SETTINGS),
@@ -61,11 +63,20 @@ enum class SettingsRoute(
      * notification settings instead (NotificationAsk.OPEN_SETTINGS).
      */
     POST_NOTIFICATIONS_DENIED("android.permission.POST_NOTIFICATIONS"),
+
+    /** Exact alarms ([CompanionPermission.EXACT_ALARMS] and USE_EXACT_ALARM), if a requester reports SETTINGS_UNAVAILABLE. */
+    EXACT_ALARMS("android.permission.SCHEDULE_EXACT_ALARM", "android.permission.USE_EXACT_ALARM"),
+
+    /** Calendar ([CompanionPermission.CALENDAR]), if a requester reports SETTINGS_UNAVAILABLE. */
+    CALENDAR("android.permission.READ_CALENDAR", "android.permission.WRITE_CALENDAR"),
     ;
 
+    /** The card values this route covers. */
+    val cardValues: List<String> = cardValues.toList()
+
     companion object {
-        /** The route for a card's permission value (ToolResult.needsPermission), or null if it isn't one of these. */
-        fun of(name: String): SettingsRoute? = entries.firstOrNull { it.cardValue == name }
+        /** The route for a card's permission value (ToolResult.needsPermission), or null if it isn't listed. */
+        fun of(name: String): SettingsRoute? = entries.firstOrNull { name in it.cardValues }
     }
 }
 

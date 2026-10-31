@@ -701,43 +701,56 @@ class ChatControllerTest {
     /**
      * Pin: every card value that can reach settings_unavailable, and the line it gets. On the requester path that's any
      * value [CompanionPermission.fromAndroidName] maps (the requester interface may return SETTINGS_UNAVAILABLE for any
-     * group). On the card-only path it's the notification Settings routes, and the mapping is the same for any value. Only [SettingsRoute]s get an explicit line,
-     * and only the Reminders channel gets the Reminders line. Everything else gets the generic default.
+     * group). On the card-only path it's the notification Settings routes, and the mapping is the same for any value.
+     * Each of them must be listed in a [SettingsRoute] with a pinned line. Only the Reminders channel says Reminders;
+     * exact alarms, calendar and any unlisted value get [PersonaLines.SETTINGS_COULDNT_OPEN_GENERIC].
      */
-    @Test fun everySettingsUnavailableRouteIsExplicitlyMappedOrGetsTheNeutralDefault() = runTest {
+    @Test fun everySettingsUnavailableRouteIsExplicitlyMapped() = runTest {
         val explicit =
             mapOf(
                 SettingsRoute.APP_NOTIFICATION_SETTINGS to PersonaLines.SETTINGS_COULDNT_OPEN_NOTIFICATIONS,
                 SettingsRoute.CHANNEL_NOTIFICATION_SETTINGS to PersonaLines.SETTINGS_COULDNT_OPEN,
                 SettingsRoute.POST_NOTIFICATIONS_DENIED to PersonaLines.SETTINGS_COULDNT_OPEN_NOTIFICATIONS,
+                SettingsRoute.EXACT_ALARMS to PersonaLines.SETTINGS_COULDNT_OPEN_GENERIC,
+                SettingsRoute.CALENDAR to PersonaLines.SETTINGS_COULDNT_OPEN_GENERIC,
             )
         // A new SettingsRoute fails here until its line is pinned above (production's `when` won't compile either).
         assertEquals(SettingsRoute.entries.toSet(), explicit.keys)
-        val neutral = PersonaLines().failure("", null) // TODO(Persona): their pending neutral "couldn't open Settings" line
-        assertFalse(neutral, neutral.contains("Reminders"))
+        val generic = PersonaLines.SETTINGS_COULDNT_OPEN_GENERIC
+        assertFalse(generic, generic.contains("Reminders", ignoreCase = true))
         val routes =
-            (CompanionPermission.entries.flatMap { it.androidNames } + SettingsRoute.entries.map { it.cardValue })
+            (CompanionPermission.entries.flatMap { it.androidNames } + SettingsRoute.entries.flatMap { it.cardValues })
                 .distinct()
         assertTrue(routes.containsAll(listOf("android.permission.SCHEDULE_EXACT_ALARM", "android.permission.POST_NOTIFICATIONS")))
-        for (route in routes) {
+        // A new permission (or card value) fails here until a SettingsRoute lists it.
+        for (route in routes) assertNotNull(route, SettingsRoute.of(route))
+        // An unlisted value still gets the generic line (guarded default), never the Reminders one.
+        assertEquals(generic, ChatController(tools = ToolRegistry(emptyList()), backend = backend, systemPrompt = "t").settingsUnavailableLine("x.UNKNOWN"))
+        // Requester path for every value it can ask about (fromAndroidName maps it); the card-only path for every value.
+        for (route in routes) for (requester in listOf(true, false)) {
+            if (requester && CompanionPermission.fromAndroidName(route) == null) continue // e.g. USE_EXACT_ALARM: no group to ask
             val rem = gatedReminder(ToolResult.permissionRequired(route, "off"), ToolResult.success("Reminder set"))
             val reg = ToolRegistry(listOf(rem), clock = { now })
-            val c = requesterChat(rem, FakeRequester(PermissionStatus.SETTINGS_UNAVAILABLE), reg)
+            val c =
+                if (requester) {
+                    requesterChat(rem, FakeRequester(PermissionStatus.SETTINGS_UNAVAILABLE), reg)
+                } else {
+                    ChatController(tools = reg, backend = backend, systemPrompt = "t", reactionMs = 0, clock = { now })
+                }
             c.send("remind me to call mom in 10 minutes")
             val card = (c.state.value.pending as PendingAction.Confirm).request!!
             c.respondToConfirmation(true)
-            val r = c.allowPermission()
-            val expected = SettingsRoute.of(route)?.let { explicit.getValue(it) } ?: neutral
-            assertEquals(route, expected, r)
+            val r = if (requester) c.allowPermission() else c.onSettingsUnavailable()
+            assertEquals(route, explicit.getValue(SettingsRoute.of(route)!!), r)
             if (SettingsRoute.of(route) != SettingsRoute.CHANNEL_NOTIFICATION_SETTINGS) {
                 assertNotEquals(route, PersonaLines.SETTINGS_COULDNT_OPEN, r)
-                assertFalse(route, r.contains("Reminders"))
+                assertFalse(route, r.contains("Reminders", ignoreCase = true))
             }
             assertTrue(
                 route,
                 c.history.any { it.role == ChatMessage.Role.TOOL && it.content.contains(CompanionPermission.SETTINGS_UNAVAILABLE_ERROR) },
             )
-            // No 2-minute retry for any route, the two known ones included.
+            // No 2-minute retry for any route.
             assertNull(route, c.state.value.pending)
             assertEquals(route, 1, rem.calls.size)
             assertNull(route, reg.approve(card.id))
@@ -787,8 +800,9 @@ class ChatControllerTest {
         val card = (c.state.value.pending as PendingAction.Confirm).request!!
         c.respondToConfirmation(true)
         val r = c.allowPermission()
-        assertEquals("Hmm, I couldn't do that. Want to try again?", r)
+        assertEquals(PersonaLines.SETTINGS_COULDNT_OPEN_GENERIC, r)
         assertNotEquals(PersonaLines.SETTINGS_COULDNT_OPEN, r)
+        assertFalse(r, r.contains("Reminders", ignoreCase = true))
         assertNull(c.state.value.pending)
         assertNull(reg.approve(card.id))
         now += 120_000
