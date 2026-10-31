@@ -34,7 +34,7 @@ object CompanionRoster {
                 personaPrompt = "persona/adult_woman.md",
                 voiceHint = VoiceHints.FEMALE_WARM,
                 avatarSetId = ADULT_WOMAN,
-                vibe = "Warm and wry. Has her life together and helps you sort yours.",
+                vibe = "Warm and wry. Turns a messy week into a plan, one step at a time.",
                 defaultStyle = CompanionStyle(concise = 40, calm = 55), // research §6.2 full, relaxed sentences; §7 energy medium, grounded
             ),
             CompanionProfile(
@@ -43,7 +43,7 @@ object CompanionRoster {
                 personaPrompt = "persona/young_man.md",
                 voiceHint = VoiceHints.MALE_BRIGHT,
                 avatarSetId = YOUNG_MAN,
-                vibe = "Easygoing hype guy. Loyal, goofy, always in your corner.",
+                vibe = "Easygoing hype friend. Loyal, goofy, always in your corner.",
                 defaultStyle = CompanionStyle(concise = 45, calm = 30), // research §6.3 casual, upbeat; §7 energy high, goofy
             ),
             CompanionProfile(
