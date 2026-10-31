@@ -27,6 +27,7 @@ import com.kokannadian.companion.core.llm.LlmBackend
 import com.kokannadian.companion.core.permissions.CompanionPermission
 import com.kokannadian.companion.core.permissions.PermissionRequester
 import com.kokannadian.companion.core.permissions.PermissionStatus
+import com.kokannadian.companion.core.permissions.SettingsRoute
 import com.kokannadian.companion.core.tools.Approval
 import com.kokannadian.companion.core.tools.ApprovalErrors
 import com.kokannadian.companion.core.tools.ApprovalRequest
@@ -497,8 +498,7 @@ class ChatController(
     /**
      * The card had to open a Settings screen and none opened on this phone (UI path without a requester; the
      * requester path gets [PermissionStatus.SETTINGS_UNAVAILABLE] from [allowPermission]). Nothing runs, the re-armed
-     * approval is dropped so no 2-minute retry is waiting, and Maya says [PersonaLines.SETTINGS_COULDNT_OPEN_NOTIFICATIONS]
-     * (the app's notification settings) or [PersonaLines.SETTINGS_COULDNT_OPEN] (the Reminders channel).
+     * approval is dropped so no 2-minute retry is waiting, and Maya says the line for that route ([settingsUnavailableLine]).
      */
     suspend fun onSettingsUnavailable(): String =
         lock.withLock {
@@ -534,13 +534,7 @@ class ChatController(
     /** No Settings screen opened: a distinct outcome (`settings_unavailable`), never the 2-minute retry. */
     private fun settingsUnavailable(p: PendingAction.Permission): Draft {
         p.request?.let { tools.deny(it.id) } // nothing re-armed: no retry is waiting for the user
-        // Which Settings screen was asked for: the app's notifications (APP_NOTIFICATION_SETTINGS) or the Reminders channel.
-        val line =
-            if (p.permission == CompanionPermission.NOTIFICATION_SETTINGS) {
-                PersonaLines.SETTINGS_COULDNT_OPEN_NOTIFICATIONS
-            } else {
-                PersonaLines.SETTINGS_COULDNT_OPEN
-            }
+        val line = settingsUnavailableLine(p.permission)
         record(
             toolMessage(
                 p.toolName,
@@ -553,6 +547,21 @@ class ChatController(
         )
         return Draft(line, Outcome.TOOL_FAILED)
     }
+
+    /**
+     * What Maya says when no Settings screen opened for the card's [permission]. Only the two [SettingsRoute]s get their
+     * own line (an exhaustive `when`, so a new route doesn't compile until it's mapped). Only the Reminders channel route
+     * gets the Reminders line. Every other value (e.g. exact alarms or POST_NOTIFICATIONS, if a requester ever returns
+     * SETTINGS_UNAVAILABLE for them) gets the generic "couldn't do that" line, which never mentions Reminders.
+     */
+    internal fun settingsUnavailableLine(permission: String): String =
+        when (SettingsRoute.of(permission)) {
+            SettingsRoute.APP_NOTIFICATION_SETTINGS -> PersonaLines.SETTINGS_COULDNT_OPEN_NOTIFICATIONS
+            SettingsRoute.CHANNEL_NOTIFICATION_SETTINGS -> PersonaLines.SETTINGS_COULDNT_OPEN
+            // TODO(Persona): swap in Persona's pending neutral "couldn't open Settings" line once it lands in PersonaLines.
+            // Until then, use the existing generic failure line with no tool name ("Hmm, I couldn't do that. Want to try again?").
+            null -> lines.failure(toolName = "", message = null)
+        }
 
     private fun denied(p: PendingAction.Permission): Draft {
         p.request?.let { tools.deny(it.id) }

@@ -1,5 +1,7 @@
 package com.kokannadian.companion.app.chat
 
+import com.kokannadian.companion.core.permissions.CompanionPermission
+import com.kokannadian.companion.core.permissions.SettingsRoute
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -51,5 +53,31 @@ class PermissionRouteTest {
             )
             assertEquals(PermissionRoute.AlreadyGranted, PermissionRoute.forPermission(settings, sdk, { true }, { true }, { true }))
         }
+    }
+
+    /**
+     * Pin for the card-only path: the chat screen calls settingsUnavailable() only for the notification Settings routes.
+     * Each of those must be a [SettingsRoute] (so ChatController gives it an explicit line). The `when` has no else, so a
+     * new [PermissionRoute] doesn't compile here until someone decides whether it can end in settings_unavailable.
+     */
+    @Test fun everyRouteThatCanEndInSettingsUnavailableIsAnExplicitSettingsRoute() {
+        fun settingsRouteFor(r: PermissionRoute): SettingsRoute? =
+            when (r) {
+                PermissionRoute.NotificationSettings -> SettingsRoute.APP_NOTIFICATION_SETTINGS
+                PermissionRoute.ChannelNotificationSettings -> SettingsRoute.CHANNEL_NOTIFICATION_SETTINGS
+                // These never call settingsUnavailable(): a dialog, the exact-alarm page (no fallback chain) or nothing.
+                PermissionRoute.AlreadyGranted, PermissionRoute.ExactAlarmSettings, is PermissionRoute.Runtime -> null
+            }
+        val card = { p: String -> PermissionRoute.forPermission(p, 34, { false }, { false }, { false }) }
+        assertEquals(
+            SettingsRoute.APP_NOTIFICATION_SETTINGS,
+            settingsRouteFor(card(CompanionPermission.NOTIFICATION_SETTINGS)),
+        )
+        assertEquals(
+            SettingsRoute.CHANNEL_NOTIFICATION_SETTINGS,
+            settingsRouteFor(card(CompanionPermission.CHANNEL_NOTIFICATION_SETTINGS)),
+        )
+        for (r in SettingsRoute.entries) assertEquals(r, SettingsRoute.of(r.action))
+        assertEquals(setOf(SettingsRoute.APP_NOTIFICATION_SETTINGS, SettingsRoute.CHANNEL_NOTIFICATION_SETTINGS), SettingsRoute.entries.toSet())
     }
 }
