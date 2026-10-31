@@ -61,7 +61,7 @@ Paths are shortened: `app/…` is `app/src/main/kotlin/com/kokannadian/companion
 | # | Spot (file:line) | Today | Change a teen setup needs |
 |---|---|---|---|
 | S1 | `app/src/main/res/values/strings.xml:108-113` (`companion_flirting_title`, `_subtitle`, `_subtitle_placeholder`, `onboarding_flirting_opt_in`); `:97`, `:100` (style hints) | Opt-in flirting copy for everyone | Teen copy: no opt-in sentence, and a line for the hidden or disabled switch (A10, A12). Style hints ("not flirting") can stay |
-| S2 | `app/src/main/res/values-fr/strings_crisis.xml:1-22` | Crisis card only; no age wording; informal "tu" (`:9`, `:20-21`) | No age change. Listed because it's the only French in-app copy. Teen-specific crisis lines would be a new claim and aren't proposed here |
+| S2 | `app/src/main/res/values-fr/strings_crisis.xml:1-24` | Crisis card only; no age wording; informal "tu" (`:9`, `:20-21`) | No age change. Listed because it's the only French in-app copy. Teen-specific crisis lines would be a new claim and aren't proposed here |
 | S3 | `docs/SAFETY.md:23`; `site/safety.html:53` | "The app is for ages 18 and over…" | Mirror PS6 |
 | S4 | `docs/PRIVACY.md:257` (§1 "check that you're 18 or over"), `:341` (§6 adult flag, under-18 lock), `:353` (CONFLICT note) | Describes the 18+ gate | Describe the teen band and what is stored (A6). Add what PC/9867159 "Personal information" asks for if children are in scope (S18) |
 | S5 | `site/privacy.html:57`, `:149`, `:161` | Same as S4 | Mirror S4 (`python3 scripts/build-site.py --check`) |
