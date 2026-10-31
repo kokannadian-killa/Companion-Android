@@ -6,7 +6,9 @@ Written 2026-10-30 (America/Edmonton) against `main` @ `c8d50f5`. **Re-checked a
 
 **Re-checked at `c04b0d8`** (2026-10-30, about 15:30 MDT, after #143 device guards; #194 and #196 still **open** on GitHub): see §17. **No answer changes.** Line numbers in §1.2 ("Unrestricted internet", "Which build to rate") and §14.4 refreshed for `c04b0d8`. #194 (TTS audio never stored) and #196 (AI-written label) were then described only as pending, never as live.
 
-**Update at `2506457`** (2026-10-30, about 16:20 MDT): #194 **merged** as `2506457`, so its marker is flipped in §17 (tests and VOICE.md only; **no answer changes**). #196 is still **[PENDING #196]**.
+**Update at `2506457`** (2026-10-30, about 16:20 MDT): #194 **merged** as `2506457`, so its marker is flipped in §17 (tests and VOICE.md only; **no answer changes**). #196 was then still pending.
+
+**Update at `0c6e261`** (2026-10-30, about 18:00 MDT): #196 **merged** as `0c6e261`, so its markers are flipped in §17. Only model tool-call items are labelled. **No answer changes.**
 
 **Conventions**
 - **[UNVERIFIED]**: anything we can't see without a Console login, including the IARC questions themselves, or anything Google doesn't state publicly.
@@ -308,9 +310,9 @@ No location, contacts, calendar, SMS, call log, accessibility, `QUERY_ALL_PACKAG
 12. FGS (§11, **C13**).
 13. Permissions Declaration Form, only if prompted (§12, §13).
 
-## 17. Re-check at `c04b0d8` (2026-10-30), updated at `2506457`: #143 and #194 merged, #196 pending
+## 17. Re-check at `c04b0d8` (2026-10-30), updated at `2506457` and `0c6e261`: #143, #194 and #196 merged
 
-**State on GitHub (`gh pr view`, 2026-10-30, about 15:25 MDT):** #143 (device guards) **merged** as `f7933b7`. #194 (TTS audio never stored) **OPEN**. #196 (AI-written label on reminders and notes) **OPEN**. Only what is on `main` @ `c04b0d8` is described as built. Everything from #194 and #196 was then marked pending. **Update (`gh pr view`, 2026-10-30, about 16:20 MDT):** #194 **merged** as `2506457`; its rows below now describe the guard on `main`. #196 is still **OPEN**.
+**State on GitHub (`gh pr view`, 2026-10-30, about 15:25 MDT):** #143 (device guards) **merged** as `f7933b7`. #194 (TTS audio never stored) **OPEN**. #196 (AI-written label on reminders and notes) **OPEN**. Only what is on `main` @ `c04b0d8` is described as built. Everything from #194 and #196 was then marked pending. **Update (`gh pr view`, 2026-10-30, about 16:20 MDT):** #194 **merged** as `2506457`; its rows below now describe the guard on `main`. #196 was then still **OPEN**. **Update (`gh pr view`, 2026-10-30, about 18:00 MDT):** #196 **merged** as `0c6e261`; its rows below now describe the label on `main`.
 
 **What #143 put on `main`** (all in `chat/src/main/kotlin/com/kokannadian/companion/chat/llm/DeviceGuards.kt` unless noted):
 - `StorageCheck` (`:12-36`): what's left to download plus `MARGIN_BYTES` (`:14`, 200 MB) must be free before a download attempt (`ModelSetup.kt:159`, checked in `download`, `ModelSetup.kt:174`). Free space comes from `StorageManager.getAllocatableBytes`, or `StatFs` as a fallback (`app/.../chat/ChatSession.kt:234-235`).
@@ -322,7 +324,7 @@ No location, contacts, calendar, SMS, call log, accessibility, `QUERY_ALL_PACKAG
 
 **What `main` does with TTS audio today (no #194 needed for this):** the system voice calls `TextToSpeech.speak` (`voice/.../android/AndroidTtsEngine.kt:24`). Piper streams `generateWithCallback` chunks (`voice/.../android/PiperTtsEngine.kt:120`) to an `AudioTrack` in `MODE_STREAM` (`:186`). `git grep` over every `src/main` at `c04b0d8` finds no `synthesizeToFile`, `MediaRecorder`, `GeneratedAudio` or `MODE_STATIC`. **#194 (merged as `2506457`): the guard is on `main`.** `voice/src/test/kotlin/com/kokannadian/companion/voice/TtsNeverStoredTest.kt` scans `app/src/main`, `voice/src/main` and `core/src/main` with comments stripped (`:34`) and fails on `synthesizeToFile`, `MediaRecorder`, `GeneratedAudio`, `MODE_STATIC` and the other audio sinks (`:44`, patterns at `:121-126`). It also fails on a file write in code that speaks (`:65`), or if either engine changes its play-only shape (`:72`), and it checks its patterns against planted examples (`:82`). `app/src/test/kotlin/com/kokannadian/companion/app/chat/TtsNeverStoredRuntimeTest.kt` (Robolectric) speaks a reply on the system voice and on the Piper path (which falls back to the system voice on the JVM) and asserts that `synthesizeToFile` is never called and no app file appears or changes (`:93`, `:105`, `:111`, `:131`). Described in `docs/VOICE.md:328-356`. It is tests and docs only (`git diff 2506457^1 2506457 --stat`), so **no answer changes**.
 
-**[PENDING #196]:** a stored `ai_written` flag on reminders and notes the model creates, and a visible label in the list and the reminder notification. Not on `main`; the app shows no such label today. The flag would sit in the same app-private JSON files as the reminder and note text, which are already "not collected" (DATA_SAFETY §3, Other user-generated content).
+**#196 (merged as `0c6e261`):** a stored `ai_written` flag on reminders and notes, and a visible label in the list and the reminder notification. **Only model tool-call items are labelled.** The `ai_written` flag and the visible label mark only reminders and notes created by a tool call the chat model emitted (AI-generated). Items the user types themselves, and items the fixed-phrase intent parser (`IntentParser`) builds from the user's words, count as the user's own words and get no label. Set: `chat/…/ChatController.kt:770` and `chat/…/ChatEngine.kt:39` pass `CallOrigin.MODEL`; the tools store `aiWritten = origin == CallOrigin.MODEL` (`actions/…/tools/SetReminderTool.kt:237`, `CreateNoteTool.kt:61`, `EditReminderTool.kt:202`). Not set: the intent parser's calls (`ChatController.kt:733`, parser at `:178`), the app's own re-offered card (`:893`) and the Reminders & Notes screen (`app/…/lists/RemindersNotesViewModel.kt:181`, `:225`) pass `CallOrigin.USER`. Shown: the list label (`app/…/lists/RemindersNotesScreen.kt:200`, `:290`) and the notification subText (`actions/…/reminders/AndroidReminderNotifier.kt:118`, `:170`). The flag sits in the same app-private JSON files as the reminder and note text, which are already "not collected" (DATA_SAFETY §3, Other user-generated content). The companion-name copy for a fresh process (`CompanionNameMirror`, prefs `ai_written_label`, `actions/…/reminders/CompanionNameMirror.kt:13`, `MODE_PRIVATE` at `:19`, `:28`) stays on the device: `allowBackup="false"` (`app/src/main/AndroidManifest.xml:16`), and every `sharedpref` domain is excluded from backup and device transfer (`app/src/main/res/xml/backup_rules.xml:10`, `:15`; `data_extraction_rules.xml:13`, `:18`, `:24`, `:29`).
 
 **Rules relied on (re-read 2026-10-30, about 15:24 MDT):**
 - Content rating ([PC/9859655](https://support.google.com/googleplay/android-developer/answer/9859655?hl=en)): retake for *"All app updates where there has been a change to your content or features that would affect the responses to the questionnaire"*.
@@ -336,12 +338,12 @@ No location, contacts, calendar, SMS, call log, accessibility, `QUERY_ALL_PACKAG
 | IARC: Users interact, User-generated content shared, Location sharing (§1.2) | **No** | No user-to-user feature, upload or location code added; no manifest change in #143 |
 | IARC: Digital purchases (§1.2) | **No** | Billing untouched by #143 |
 | IARC: Unrestricted internet (§1.2) | **No** | Still only the user-approved downloads. #143 adds checks *before* the download (`ModelSetup.kt:159`, `:174`), not a new network call. Line numbers refreshed |
-| IARC: Generative AI, if asked (§1.2) | **No** | Still on-device conversational text. On a phone that fails `RamPolicy` or `LoadMarker` there is no chat at all, which removes features rather than adding content. **[PENDING #196]** labels output the model already writes; it adds no new kind of content. Re-read this row once #196 merges |
+| IARC: Generative AI, if asked (§1.2) | **No** | Still on-device conversational text. On a phone that fails `RamPolicy` or `LoadMarker` there is no chat at all, which removes features rather than adding content. #196 (`0c6e261`) labels output the model already writes (only model tool-call items are labelled); it adds no new kind of content. Re-read at `0c6e261` |
 | Which build to rate (§1) | **No** | Still the real-model release build (`ChatSession.kt:186`, `:149`) |
 | Target audience (§5) | **No, and still OPEN** | **C1** is not touched here. Ko chose a 13+ target audience; whether 13–17-year-olds can use the app is still open |
 | Ads, Advertising ID, Sign-in, News, Government, Financial, Health (§2–§9) | **No** | Nothing in #143 touches ads, IDs, billing access, news, finance or health; no manifest change |
 | FGS, exact alarms, overlay (§11–§13) | **No** | No manifest change; the overlay's push-to-talk only hides a line on the new can't-run steps (`PushToTalkActivity.kt`, `GettingReadyCopy.held`) |
-| AI content policy (§14.1) | **No** | In-app reporting and filters unchanged. **[PENDING #196]** would be an extra in-app disclosure; not claimed until it merges |
+| AI content policy (§14.1) | **No** | In-app reporting and filters unchanged. #196 (`0c6e261`) adds an extra in-app disclosure: only model tool-call items are labelled. It changes no answer |
 | Permissions table (§14.4) | **No** | No permission added (diff above) |
 
 ### 17.2 Data safety ([DATA_SAFETY.md](DATA_SAFETY.md), the source of truth)
@@ -353,7 +355,7 @@ No location, contacts, calendar, SMS, call log, accessibility, `QUERY_ALL_PACKAG
 | App info and performance › **Diagnostics** | **No** (still **Yes**, only via emailed reports) | Total and free RAM and free storage are read on the device (`ChatSession.kt:234-240`) and used in memory only. Reports don't include them (above) |
 | **Device or other IDs** | **No** (still **No**) | The guards read no identifier; `isLowRamDevice` is a device class, not an ID |
 | **Audio** (voice recordings, other audio files) | **No** (still **No**) | TTS output is played, not stored or sent (`AndroidTtsEngine.kt:24`, `PiperTtsEngine.kt:120`, `:186`). It isn't user-created or user-provided audio either. Guarded on `main` since #194 (`2506457`): `TtsNeverStoredTest.kt:44`, `TtsNeverStoredRuntimeTest.kt:93`, `:111` |
-| App activity › **Other user-generated content** | **No** (still **No**) | **[PENDING #196]**: the `ai_written` flag would stay in the app-private reminder and note files, which are never transmitted |
+| App activity › **Other user-generated content** | **No** (still **No**) | #196 (`0c6e261`): the `ai_written` flag (only model tool-call items are labelled) stays in the app-private reminder and note files, which are never transmitted; the name copy stays in app-private prefs excluded from backup |
 | Encryption in transit, deletion, account | **No** | No new collected data, no account (DATA_SAFETY §2, §8) |
 
 **Would change these answers:** sending any guard value (RAM, free storage, the loading-crash count) off the device, including in an emailed report. Added to DATA_SAFETY §6.
