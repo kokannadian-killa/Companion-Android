@@ -68,7 +68,10 @@ class OverlayStateMachine(
     var x: Float = bounds.maxX / 2f
         private set
 
-    /** Floor line on a side edge (on BOTTOM the floor is [OverlayBounds.floorY]). */
+    /**
+     * The user's saved floor line on a side edge (on BOTTOM the floor is [OverlayBounds.floorY]). The keyboard never
+     * changes it (K8): [floorY] lifts only what is drawn, so it is restored exactly when the keyboard closes.
+     */
     private var sideFloorY: Float = bounds.floorY.toFloat()
 
     private var elapsed = 0L
@@ -86,7 +89,10 @@ class OverlayStateMachine(
     }
 
     /** Current floor line (screen px) the anchor of her clip sits on. */
-    val floorY: Float get() = if (edge == OverlayEdge.BOTTOM) bounds.floorY.toFloat() else sideFloorY
+    val floorY: Float get() = OverlayImeAvoidance.targetFeetY(edge, sideFloorY, bounds)
+
+    /** The saved side-edge line (tests): unchanged by the keyboard. */
+    internal val savedSideFloorY: Float get() = sideFloorY
 
     /** The state she is showing as an [AvatarState] (TURN/TAP report what they animate between). */
     val state: AvatarState
@@ -104,7 +110,7 @@ class OverlayStateMachine(
         x = x.coerceIn(0f, b.maxX.toFloat())
         if (edge == OverlayEdge.LEFT) x = 0f
         if (edge == OverlayEdge.RIGHT) x = b.maxX.toFloat()
-        sideFloorY = sideFloorY.coerceIn(b.topY + b.winH * 0.9f, b.floorY.toFloat())
+        sideFloorY = OverlayImeAvoidance.keepSaved(sideFloorY, b) // not clamped to the keyboard: restored when it closes
         targetX = targetX.coerceIn(0f, b.maxX.toFloat())
     }
 
@@ -255,7 +261,8 @@ class OverlayStateMachine(
             }
         if (edge == OverlayEdge.LEFT) facingRight = true
         if (edge == OverlayEdge.RIGHT) facingRight = false
-        sideFloorY = (held.y + OverlaySprites.FEET_Y * s).coerceIn(bounds.topY + bounds.winH * 0.9f, bounds.floorY.toFloat())
+        // Dropped while the keyboard is up: saved right where she was dropped, so closing it doesn't move her.
+        sideFloorY = OverlayImeAvoidance.savedFeetYForDrop(held.y + OverlaySprites.FEET_Y * s, bounds)
         overrideState = null
         enter(Mode.STAND)
         return edge

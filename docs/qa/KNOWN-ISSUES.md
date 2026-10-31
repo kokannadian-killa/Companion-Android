@@ -134,9 +134,16 @@ opens the chat.
 ### K8
 
 **Maya can sit behind the keyboard.** When the keyboard opens, it can cover her.
-- **What to do:** expected. **FAIL only if** she sits on top of the keys and blocks your typing.
+- **What to do:** open a text box in another app (step 97). Since the fix she should move **above** the keyboard, at
+  the same left-right spot, and go back **exactly** where she was when it closes. Write ABOVE or BEHIND, with the phone
+  model, Android version and keyboard app. **FAIL only if** she sits on top of the keys and blocks your typing, or
+  doesn't come back down after the keyboard closes.
+- **How it works:** an overlay doesn't hear about other apps' keyboards, so Companion adds an invisible, untouchable
+  1-pixel "probe" window that Android places behind the keyboard and reads where the keyboard starts (Android 11+:
+  its window insets; every version: its visible area). No new permission and no accessibility service. If a phone or
+  keyboard app doesn't tell the probe, she stays where she is, as before (BEHIND is still expected there).
 - **Where:** TEST_APK step 97 (overlay plan O18).
-- **Owner:** Actions. **Status:** no fix planned yet.
+- **Owner:** Actions. **Status:** fix in review (feature/overlay-ime-avoid), not yet tried on a real phone.
 
 ### K9
 

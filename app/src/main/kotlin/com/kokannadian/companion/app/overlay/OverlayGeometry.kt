@@ -8,7 +8,8 @@ enum class OverlayEdge { BOTTOM, LEFT, RIGHT }
 
 /**
  * Screen geometry for the overlay, in screen px. [floorY] is the bottom edge she stands on: the screen bottom minus the
- * navigation bar and (when showing) the keyboard, so she never covers either. The window is exactly [winW] x [winH].
+ * navigation bar and (when showing) the keyboard, so she never covers either ([OverlayImeAvoidance]). The window is
+ * exactly [winW] x [winH].
  */
 data class OverlayBounds(
     val screenW: Int,
@@ -18,6 +19,8 @@ data class OverlayBounds(
     val winH: Int,
     /** Top inset (status bar): she is never placed above it. */
     val topY: Int = 0,
+    /** The floor with the keyboard down (K8): where [floorY] goes back to, and the limit a saved side position keeps. */
+    val restFloorY: Int = floorY,
 ) {
     /** Screen px per 192x256 body-frame px. */
     val scale: Float get() = winH.toFloat() / OverlaySprites.FRAME_H
