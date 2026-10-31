@@ -78,6 +78,7 @@ fun VoiceSettingsSection(
         onRate = state::setSpeechRate,
         onPitch = state::setPitch,
         onPreview = state::togglePreview,
+        onPlayAll = state::togglePlayAllCompanionVoices,
         onRequestMic = {
             state.onMicPermissionRequested()
             permissionLauncher.launch(VoiceFactory.MIC_PERMISSION)
@@ -119,6 +120,7 @@ fun VoiceSettingsContent(
     onAllowOnlineRecognition: (Boolean) -> Unit = {},
     piperSupported: Boolean = false,
     piperActions: PiperActions = PiperActions(),
+    onPlayAll: () -> Unit = {},
 ) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Voice", style = MaterialTheme.typography.titleMedium)
@@ -144,6 +146,7 @@ fun VoiceSettingsContent(
             SettingSlider("Speed", ui.settings.speechRate, VoiceSettings.MIN_RATE..VoiceSettings.MAX_RATE, onRate)
             SettingSlider("Pitch", ui.settings.pitch, VoiceSettings.MIN_PITCH..VoiceSettings.MAX_PITCH, onPitch)
             OutlinedButton(onClick = onPreview) { Text(if (ui.previewing) "Stop preview" else "Preview voice") }
+            if (ui.playAllAvailable) PlayAllCompanionsRow(ui, onPlayAll) // debug builds only
         }
         if (ui.canListen) {
             MicPermissionCard(ui.mic, onRequestMic, onOpenAppSettings)
@@ -323,4 +326,39 @@ private fun VoiceSettingsPreview() {
         onRequestMic = {},
         onOpenAppSettings = {},
     )
+}
+
+/** Copy of the debug-only "Play all companion voices" row (not translated: it never ships in release). */
+internal object PlayAllCopy {
+    const val TITLE = "Play all companion voices"
+    const val SUBTITLE = "Debug build only. Plays the preview line as Maya, Juno, Kai and Rowan, each in their own voice."
+    const val PLAY = "Play all"
+    const val STOP = "Stop"
+    const val STARTING = "Starting…"
+
+    /** The status line: "Now playing: Kai (John)" / "Now playing: Kai (system voice)" while it runs, else null. */
+    fun status(ui: VoiceSettingsUiState): String? =
+        when {
+            !ui.playingAll -> null
+            ui.nowPlaying != null -> "Now playing: ${ui.nowPlaying.label}"
+            else -> STARTING
+        }
+}
+
+@Composable
+private fun PlayAllCompanionsRow(
+    ui: VoiceSettingsUiState,
+    onPlayAll: () -> Unit,
+) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(PlayAllCopy.TITLE, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                PlayAllCopy.status(ui) ?: PlayAllCopy.SUBTITLE,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        OutlinedButton(onClick = onPlayAll) { Text(if (ui.playingAll) PlayAllCopy.STOP else PlayAllCopy.PLAY) }
+    }
 }
