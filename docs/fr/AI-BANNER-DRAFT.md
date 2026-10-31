@@ -67,9 +67,11 @@ Notes:
 - `OnboardingPage.AI_NOTICE` is in the companion's first person; « une IA » keeps it neutral for every companion. A over B: shorter and less stiff.
 - Already in French on `main`, for reference only: `HONEST_ANSWER_FR` (R4, `chat/compliance/AiHonesty.kt:15-16`), the crisis lines (`ComplianceCopy.kt:74-82`) and the placeholder (`:22-23`). They are under OPEN-9 already.
 
-### 3.3 Planned strings (not on `main`)
+<a id="33-planned-strings-not-on-main"></a>
 
-**[PLANNED]**: these surfaces don't exist on `main` yet. The D2 English is the spec's example, so it is a draft too. The E1 English is Persona's final copy (2026-10-30), which replaces the placeholder this page had in #192. `{name}` is the companion's display name and is never translated; in `strings.xml` it would be `%1$s`.
+### 3.3 E1 strings on `main` (#196), French still pending native review; D2 planned
+
+**E1 is on `main` since #196 (`0c6e261`):** the six E1 strings below are in `actions/src/main/res/values/strings.xml:19-26` and, in French, `actions/src/main/res/values-fr/strings.xml:10-20`, still **NEEDS NATIVE REVIEW**. Only model tool-call items are labelled. **[PLANNED]**: D2 doesn't exist on `main` yet. The D2 English is the spec's example, so it is a draft too. The E1 English is Persona's final copy (2026-10-30), which replaces the placeholder this page had in #192. `{name}` is the companion's display name and is never translated; in `strings.xml` it would be `%1$s`.
 
 | Planned item (spec) | EN | French draft |
 |---|---|---|
@@ -95,7 +97,7 @@ Notes:
   - **The cost is the strings:** a per-companion string, or a masculine and a feminine variant chosen from the companion's profile. Today only Maya is selectable (`core/src/main/kotlin/com/kokannadian/companion/core/companion/CompanionRoster.kt:7`, `:69`), so only the feminine form would show until more companions ship.
   - **Not affected:** the « Texte de {name} (IA) » label (it agrees with nothing). The two empty-name fallbacks (« Texte de ton compagnon IA », « Compagnon IA ») stay generic, because with no name there is no companion to follow. The R1 label « Compagnon IA » (§3.2) is the same choice; see §6 item 3.
   - For the reviewer: does « ta compagne » read as "your partner" (a romantic sense) in Quebec or France in a way « ton compagnon IA » doesn't? The listing avoids romantic framing (`docs/LISTING.md:189`, §1.6), so this matters as much as the gender. This is a question, not a finding.
-- **Actions' ai-written-label PR (reminder and note label, E1) needs these French strings.** Take them from this table once the native reviewer approves them. What a French phone shows before then is Actions' and Lead's call. Spec §7 Actions row points here.
+- **E1 French on `main` (#196, `0c6e261`):** Actions took these French strings into `actions/src/main/res/values-fr/strings.xml:10-20`, so a French phone shows them now. They still **NEED NATIVE REVIEW**; any change from the reviewer goes into that file too. Spec §7 Actions row points here.
 - The prefix: the spec makes the literal string the detection rule: "the detection rule is the literal string `AI-generated: ` at the start of the text (`ComplianceCopy.kt:105`)" (spec §5), and `markAiGenerated` only knows the English prefix (`ComplianceCopy.kt:107`). A French prefix would mean two detection strings and a code change. So A, until the lawyer answers Q5 and the questions below.
 
 ### 3.4 The held-Send hint (#198), French draft from Persona (#206)
@@ -133,8 +135,8 @@ On `main` @ `fc982eb` unless marked **[PLANNED]**.
 | P7 | Copy from a reply bubble | "AI-generated: " prefix | `app/report/BubbleMenu.kt:15`; `app/report/ReportableBubble.kt:95`; `chat/compliance/ComplianceCopy.kt:105-107` |
 | P8 | Report email, share chooser, clipboard fallback | Today the reply sits under "<app>'s reply:", with no prefix. **[PLANNED]** C1: the prefix on the reply | `chat/report/ReportEmail.kt:41`; `app/report/ReportSender.kt:64-68` (email), `:71-76` (share), `:96` (clipboard). The whole report body is English (`ReportEmail.kt:39-50`), so no French string is needed there if the prefix stays English. |
 | P9 | Voice (spoken replies) | Today none: replies are spoken (`app/chat/ChatVoiceBridge.kt:103`, `voice/src/main/kotlin/com/kokannadian/companion/voice/VoiceController.kt:215`); the banner is never spoken (`PushToTalkActivity.kt:256`). **[PLANNED]** D2: one spoken line before the first spoken reply of a session | — |
-| P10 | Reminder notifications | Today none: the notification shows the reminder's own text (`actions/src/main/kotlin/com/kokannadian/companion/actions/reminders/AndroidReminderNotifier.kt:93`, `:110`). **[PLANNED]** E1 origin label | — |
-| P11 | Reminders & Notes screen | Today none (`app/lists/RemindersNotesScreen.kt:158` reminders, `:248` notes). **[PLANNED]** E1 origin label | — |
+| P10 | Reminder notifications | The reminder's own text; for an item a model tool call created, the E1 subText "%1$s · AI companion" (#196, `0c6e261`; only model tool-call items are labelled) | `actions/src/main/kotlin/com/kokannadian/companion/actions/reminders/AndroidReminderNotifier.kt:118`, `:170` |
+| P11 | Reminders & Notes screen | E1 label "Written by %1$s (AI)" under an item a model tool call created (#196, `0c6e261`; only model tool-call items are labelled) | `app/lists/RemindersNotesScreen.kt:200` reminders, `:290` notes |
 
 Line drift since the spec (spec cites `7654683`): `AiHonesty.enforce` is now at `ChatController.kt:672` (spec: `:615`); the clipboard fallback is `ReportSender.kt:96` (spec: `:95-96`); email `:64-68` and share `:71-76` (spec: `:65-69`, `:72-77`). `ComplianceCopy.kt:26-29` still points at the right place (KDoc `:25-28`, function `:29`).
 
