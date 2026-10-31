@@ -80,6 +80,7 @@ Checked against `main` @ `a6ea916` on 2026-10-30. Docs only: no `.kt` or `.xml` 
 | `app/…/onboarding/OnboardingContent.kt:52-53` | `ChooseCompanion` body | "…switch or rename them anytime in Settings… playful flirting (always PG-13)…" | Switch, rename | **True** | Rename: `app/…/settings/CompanionSettings.kt:91`, `:100`; switch: `ChatController.kt:331-340` | Android |
 | `app/…/chat/ChatScreen.kt:154` | greeting | "Hi! I'm $name. What's on your mind?" | Open conversation | **Chat-native** | Echo can't talk about what's on your mind | Android |
 | `app/…/onboarding/OnboardingContent.kt:58` | `Hello` body | "I'm here to chat, keep you company, and help with the little things in your day." | Chat and company | **Chat-native** | "Help with little things" is true (tools); chat needs the model | Android |
+| (none: proposed, not in app) | locked companions in the picker, [LOCKED-COMPANIONS.md § 3](LOCKED-COMPANIONS.md#3-draft-copy-en-only) | "%1$s is the only companion in this version." / "More companions are on the way." / "More companions" + "Not available in this version." | Other companions exist or are coming | **Proposed, not in app** | Today the locked three are hidden (`CompanionPicker.kt:55`); the recommendation is to keep them hidden. Any line needs Ko and Store first. Not counted in §8 | Persona |
 
 The picker's names and card lines, with a short tagline and a listing blurb for each, are collected for Art and Store in [PICKER-COPY.md](PICKER-COPY.md). The `vibe` strings in `CompanionRoster.kt` stay the source of truth.
 

@@ -56,7 +56,9 @@ implies a lived life, the other is gendered.
 - **Maya:** all four columns, now.
 - **Juno, Kai and Rowan:** not yet. Their rows are ready for when their art ships and they become selectable. Until
   then, no screenshot may show their cards or a four-card picker, and the listing may not say there are four companions
-  to choose from ([LISTING.md § Coming soon](LISTING.md#14a-coming-soon-not-in-the-copy)).
+  to choose from ([LISTING.md § Coming soon](LISTING.md#14a-coming-soon-not-in-the-copy)). How the locked three should
+  appear in the picker meanwhile (hidden, a "coming soon" card or one neutral line) is a proposal waiting on Ko and
+  Store: [LOCKED-COMPANIONS.md](LOCKED-COMPANIONS.md). None of its copy is in the app.
 - **The personalities depend on the chat model:** the copy audit marks the card lines "true only after chat-native"
   ([IN-APP-COPY-AUDIT.md § 3](IN-APP-COPY-AUDIT.md#3-characters-avatars-and-personality)). Use them only for a build
   that ships the on-device model.
