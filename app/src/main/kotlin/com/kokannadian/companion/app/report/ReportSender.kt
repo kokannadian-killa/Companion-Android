@@ -45,8 +45,10 @@ object ReportSendPlan {
 
 /**
  * User-initiated only: called from "Open email app" on the preview screen. Hands plain text to another app; the app
- * itself makes no network request. No resolveActivity() (package visibility hides email apps on API 30+), so a
- * missing app is caught as [ActivityNotFoundException] and the next fallback is tried.
+ * itself makes no network request. All three ways out (email, share chooser, clipboard) carry the same
+ * [EmailIntentSpec.text], the ReportEmail body whose reply starts with "AI-generated: " (EU Art. 50(2) interim
+ * marking, docs/EU-AI-OUTPUT-MARKING-SPEC.md C1), so no path hands over the reply unmarked. No resolveActivity()
+ * (package visibility hides email apps on API 30+), so a missing app is caught as [ActivityNotFoundException] and the next fallback is tried.
  */
 object ReportSender {
     fun send(
@@ -88,11 +90,14 @@ object ReportSender {
             false
         }
 
-    private fun copyToClipboard(
+    /** The clipboard fallback: the subject, a blank line, then the same body (marked reply included). */
+    fun clipText(spec: EmailIntentSpec): String = spec.subject + "\n\n" + spec.text
+
+    internal fun copyToClipboard(
         context: Context,
         spec: EmailIntentSpec,
     ) {
         val cm = context.getSystemService(ClipboardManager::class.java) ?: return
-        cm.setPrimaryClip(ClipData.newPlainText(spec.subject, spec.subject + "\n\n" + spec.text))
+        cm.setPrimaryClip(ClipData.newPlainText(spec.subject, clipText(spec)))
     }
 }
