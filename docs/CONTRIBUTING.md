@@ -31,7 +31,9 @@ source /workspace/companion/env.sh && companion_disk_ok && scripts/verify.sh --m
   them in `--dry-run`. `scripts/verify.sh --self-test` covers the memory guard on fake meminfo files (below, at and
   above 4096 MiB, and with the field missing).
 - **Helper scripts take the lock themselves:** `scripts/check-native-release-default.sh`,
-  `scripts/check-bundled-notices.sh` and `scripts/model-safety-host.sh` source `scripts/lib/lock-guard.sh`, so run them
+  `scripts/check-bundled-notices.sh`, `scripts/model-safety-host.sh`, `scripts/model-safety-device.sh` and
+  `scripts/gradle-locked.sh` (any one-off Gradle command: `scripts/gradle-locked.sh <tasks>`) source
+  `scripts/lib/lock-guard.sh`, so run them
   bare (no `flock` around them): standalone they run the same disk and memory guards, take
   `/workspace/companion/.verify.lock`, and check again after the wait (exit 3 on a stop). Under `scripts/verify.sh`
   they don't flock again (that would deadlock on verify.sh's own lock): verify.sh exports `COMPANION_LOCK_HELD=<its PID>`
