@@ -1,5 +1,6 @@
 package com.kokannadian.companion.chat.report
 
+import com.kokannadian.companion.chat.compliance.ComplianceCopy
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -14,6 +15,11 @@ data class EmailContent(
  * Builds the plain-text email for a report (docs/REPORTING.md §6). Only the report's own fields go in: nothing
  * from the rest of the chat, no device or account identifiers. The body is capped at [MAX_BODY_CHARS]; long text
  * fields are cut with [CUT_MARK]. The preview screen shows exactly [EmailContent.body], which is also EXTRA_TEXT.
+ *
+ * EU AI Act Art. 50(2) interim marking (docs/EU-AI-OUTPUT-MARKING-SPEC.md, option C1; STORE R18): the reported reply
+ * is the model's text leaving the app, so it starts with [ComplianceCopy.AI_GENERATED_PREFIX], the same detection rule
+ * as the bubble menu's Copy. The prefix is part of the fixed text, so a cut reply keeps it. The user's own message and
+ * note are not marked, and neither is a general report's empty reply.
  */
 object ReportEmail {
     const val MAX_BODY_CHARS = 8_000
@@ -30,6 +36,8 @@ object ReportEmail {
         val subject = "[$appName report] ${report.category.name} ${report.id.take(8)}"
         val reported = DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(Instant.ofEpochMilli(report.createdAtMillis).atZone(zone))
         val prompt = report.promptText ?: NOT_INCLUDED
+        // A general report (no reply, ChatReport.isGeneral) has no AI text to mark.
+        val mark = !report.isGeneral
 
         fun body(
             note: String,
@@ -38,7 +46,7 @@ object ReportEmail {
         ) = buildString {
             append("Category: ").append(report.category.label).append('\n')
             append("Note: ").append(note).append('\n')
-            append(appName).append("'s reply:\n").append(reply).append('\n')
+            append(appName).append("'s reply:\n").append(if (mark) ComplianceCopy.markAiGenerated(reply) else reply).append('\n')
             append("My message before it:\n").append(prompt).append('\n')
             append("Safety check: ").append(report.verdict ?: NONE).append('\n')
             append("Model: ")

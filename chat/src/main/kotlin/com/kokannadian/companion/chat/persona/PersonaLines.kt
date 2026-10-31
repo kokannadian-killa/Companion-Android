@@ -4,10 +4,12 @@ import com.kokannadian.companion.chat.json.MiniJson
 import com.kokannadian.companion.core.permissions.CompanionPermission
 import com.kokannadian.companion.core.text.CalendarText
 import com.kokannadian.companion.core.text.TimerText
+import com.kokannadian.companion.core.time.IsoTime
 import com.kokannadian.companion.core.tools.ToolNames
 import com.kokannadian.companion.core.tools.ToolResult
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -23,6 +25,8 @@ import java.util.Locale
 class PersonaLines(
     private val today: () -> LocalDate = { LocalDate.now() },
     private val locale: Locale = Locale.getDefault(),
+    /** Offset / `Z` times from the tool args are shown as the wall-clock time here ([IsoTime.parseLocal]). */
+    private val zone: ZoneId = ZoneId.systemDefault(),
 ) {
     // ---- success ------------------------------------------------------------------------------
 
@@ -57,21 +61,37 @@ class PersonaLines(
          */
         const val NOTIFICATIONS_OFF_PROMPT =
             "Notifications are switched off for this app, so your reminder couldn't pop up and I haven't saved it. " +
-                "Tap Open settings and turn them on. If you do it in the next couple of minutes, I'll finish up then; " +
+                "Tap Open settings and turn them on. If you're back within two minutes of tapping Allow, I'll finish up then; " +
                 "after that, just ask me again."
 
         /**
          * The card when only the Reminders channel is switched off (the app's notifications are on). Persona's wording;
-         * SetReminderTool's message says the same. "A couple of minutes" is the approval window the retry runs in.
+         * SetReminderTool's message says the same. "Two minutes of tapping Allow" is the approval window the retry runs in.
          */
         const val REMINDERS_CHANNEL_OFF =
             "Reminder notifications are switched off, so I can't ping you. Tap Open settings and turn on Reminders. " +
-                "If you do it in the next couple of minutes, I'll set it then; after that, just ask me again."
+                "If you're back within two minutes of tapping Allow, I'll set it then; after that, just ask me again."
+
+        /**
+         * Back from the app's notification settings with notifications on but the Reminders channel still off (the
+         * "half fixed" re-check): nothing was set. Persona's wording. Not mapped yet; Actions wires it in ChatController.
+         */
+        const val REMINDERS_CHANNEL_STILL_OFF =
+            "Notifications are on now, but Reminders are still switched off, so I haven't set it. " +
+                "Tap Open settings and turn on Reminders."
 
         /** No Settings screen opened at all (error `settings_unavailable`): nothing was set and nothing will retry. Persona's wording. */
         const val SETTINGS_COULDNT_OPEN =
             "I couldn't open Settings on this phone, so I haven't set it. " +
                 "You can turn on Reminders for Companion in your phone's Settings, then ask me again."
+
+        /**
+         * Like [SETTINGS_COULDNT_OPEN], for when it's the app's notifications that are off: no Settings screen opened, nothing
+         * was set and nothing will retry. Persona's wording. Not mapped to an outcome yet; Actions wires it in a follow-up.
+         */
+        const val SETTINGS_COULDNT_OPEN_NOTIFICATIONS =
+            "I couldn't open Settings on this phone, so I haven't set it. " +
+                "You can turn on notifications for Companion in your phone's Settings, then ask me again."
 
         /**
          * The persona [line] claims more than the tool's own [resultMessage] does (QA follow-up 6 to #126). Only a
@@ -149,16 +169,15 @@ class PersonaLines(
             }
             ToolOutcome.OPENED_FOR_YOU to ToolNames.ADD_CALENDAR_EVENT -> {
                 // ACTION_INSERT: the calendar app is open with the event filled in; nothing is saved until the user taps Save.
-                val title = str(a["title"]) ?: "your event"
-                val at = when2(str(a["start"]))
+                // Same middle as the card and the tool's result (CalendarText.details): title, "for <when>", "at <location>".
+                val d = calendarDetails(a)
                 listOf(
-                    "I opened your calendar with \"$title\" $at filled in. It's ready for you to save: tap Save to keep it.",
-                    "Your calendar's open with \"$title\", $at, filled in and ready for you to save. Tap Save to keep it.",
+                    "I opened $d. It's ready for you to save: tap Save to keep it.",
+                    "There you go, I opened $d, ready for you to save. Tap Save to keep it.",
                 ) to
                     listOf(
-                        "I opened your calendar with \"$title\" $at filled in, ready for you to save. " +
-                            "Tap Save and look at you, all organised.",
-                        "I opened your calendar: \"$title\", $at, is filled in and ready for you to save. One tap on Save and it's yours.",
+                        "I opened $d, ready for you to save. Tap Save and look at you, all organised.",
+                        "I opened $d and it's ready for you to save. One tap on Save and it's yours.",
                     )
             }
             ToolOutcome.DONE to ToolNames.CREATE_NOTE -> {
@@ -218,10 +237,8 @@ class PersonaLines(
             }
             // Same words, copy locale (CalendarText.copyLocale()) and 24-hour setting as the card summary and the tool's
             // result line; the calendar app shows the end time.
-            ToolNames.ADD_CALENDAR_EVENT -> {
-                val start = str(a["start"])?.let { runCatching { LocalDateTime.parse(it) }.getOrNull() }
-                CalendarText.prompt(str(a["title"]), start?.let { CalendarText.describeWhen(it, today()) }, str(a["location"]))
-            }
+            ToolNames.ADD_CALENDAR_EVENT ->
+                CalendarText.prompt(str(a["title"]), calendarWhen(a), str(a["location"]))
             ToolNames.CREATE_NOTE -> {
                 val what = str(a["title"])?.let { "\"$it\"" } ?: "that"
                 "Want me to save $what as a note? Tap Allow."
@@ -406,9 +423,18 @@ class PersonaLines(
                 .format(timeFmt)
         }
 
+    /** A tool time (local, offset, `Z`, `T` or space: [IsoTime.parse], the parser the tools use) as wall-clock time in [zone]. */
+    private fun localTime(iso: String?): LocalDateTime? = iso?.let { IsoTime.parseLocal(it, zone) }
+
+    /** add_calendar_event's start in [CalendarText.describeWhen] words ("3:00 PM tomorrow"), or null. */
+    private fun calendarWhen(a: Map<String, Any?>): String? = localTime(str(a["start"]))?.let { CalendarText.describeWhen(it, today()) }
+
+    /** `your calendar with "Dentist" filled in for 3:00 PM tomorrow at Main St` ([CalendarText.details]). */
+    private fun calendarDetails(a: Map<String, Any?>): String = CalendarText.details(str(a["title"]), calendarWhen(a), str(a["location"]))
+
     /** "at 5:00 PM today", "at 9:00 AM tomorrow", "at 3:00 PM on Fri, Oct 30". */
     fun when2(iso: String?): String {
-        val dt = iso?.let { runCatching { LocalDateTime.parse(it) }.getOrNull() } ?: return "at the time you asked"
+        val dt = localTime(iso) ?: return "at the time you asked"
         val t = dt.toLocalTime().format(timeFmt)
         val d = dt.toLocalDate()
         return when (d) {

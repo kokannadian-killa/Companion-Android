@@ -9,6 +9,22 @@ Ton : tutoiement (« tu ») dans l'application, comme la carte de crise (`app/sr
 - « vérification du fichier » ou « somme de contrôle » pour « checksum » (`model_failed_checksum`).
 - « tu » ou « vous » dans l'application : « tu » pour l'instant, comme la carte de crise (`app/src/main/res/values-fr/strings_crisis.xml:20-21`) et la note de ton de `docs/fr/SUPPORT-FAQ.md:3`; la carte de crise attend aussi la révision native (STORE.md OPEN-9).
 
+<a id="typographie"></a>
+**Typographie : une seule règle pour tous les textes français (application et documents).** Choix provisoire de Store, en attente de la révision native. Les autres pages (dont [AI-BANNER-DRAFT.md §1](AI-BANNER-DRAFT.md#1-conventions-used)) renvoient ici.
+
+<!-- Maintainer note (English): Store's provisional rule, 2026-10-30. Why: a plain (breaking) space lets "?", "!", ";",
+     ":" or "»" wrap onto a line of its own on a narrow screen. The text of this rule itself follows it (U+202F and
+     U+00A0 are in the file; they look like plain spaces). The rest of this page and the other docs/fr pages are not
+     converted yet: the sweep is in the PR that added this rule. Encoding checked with the project's aapt2 (AGP 9.5.0,
+     aapt2 2.20-16666295) on 2026-10-30: a literal U+202F, "\u202F" and "&#8239;" all reach the compiled string unchanged,
+     and so does U+00A0; rendering on a real phone is not checked yet. -->
+
+- Jamais d'espace ordinaire avant « ? », « ! », « ; », « : » ou « % », ni juste après « « » ou juste avant « » ». Sur un écran étroit, une espace ordinaire peut renvoyer le signe seul au début de la ligne suivante.
+- Espace fine insécable (U+202F) avant « ? », « ! », « ; » et à l'intérieur des guillemets : « comme ceci ». Espace insécable (U+00A0) avant « : » et « % ». C'est l'usage de France.
+- Québec : l'OQLF met « pas d'espace ou une espace fine » avant « ? », « ! » et « ; », et une espace insécable avant les deux-points, avant % et à l'intérieur des guillemets ([Banque de dépannage linguistique, « Espacement avec les signes de ponctuation et les symboles »](https://vitrinelinguistique.oqlf.gouv.qc.ca/22039/la-typographie/espacement/espacement-avant-et-apres-les-signes-de-ponctuation-et-les-symboles)). L'OQLF accepte donc l'espace fine avant ces trois signes. Pour les guillemets, elle indique une espace insécable, sans préciser fine ou non. Retirer l'espace avant « ? », « ! » et « ; » en fr-CA (l'usage courant au Québec) est le choix de la personne qui fait la révision native. D'ici là, une seule règle pour tout le français.
+- Pour l'usage de France, aucune source n'a pu être consultée en ligne : c'est le choix provisoire de Store, sans citation.
+- Dans `strings.xml` : écrire `\u202F` et `\u00A0` (échappement Android) plutôt que le caractère lui-même, qui ne se voit pas à la relecture. Les apostrophes restent `\'`, comme dans les fichiers `values-fr` actuels (`app/src/main/res/values-fr/strings_crisis.xml:7`). Dans le code Kotlin : `\u202F` et `\u00A0` dans la chaîne. Le texte de cette règle la suit déjà ; le reste de cette page et les autres pages `docs/fr` pas encore.
+
 # Carte de configuration du modèle de discussion : textes français (brouillon)
 
 <!-- Maintainer note (English, not published): French drafts of the model setup / "getting ready" card strings, for the
