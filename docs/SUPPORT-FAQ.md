@@ -167,7 +167,7 @@ If you turn it on, your companion walks along the bottom of your screen while yo
 
 ### Why is there a notification while my companion is on the home screen?
 
-Android requires a visible notification while an app keeps something on screen over other apps. It reads "… is on your home screen" with **Hide** and **Stop** buttons. It's a quiet, low-priority notification.
+Android requires a visible notification while an app keeps something on screen over other apps. It reads "… is on your home screen" with **Hide** and **Stop** buttons. It's a quiet, low-priority notification. If notifications are off for {{app_name}}, Android doesn't show it; you can still double-tap your companion to hide or stop it, or drag it onto the **×**.
 
 ### How do I hide or stop the home-screen companion?
 
@@ -181,7 +181,8 @@ Your companion pauses while the app itself is open. After your phone restarts it
      NOTE_REBOOT, TOGGLE_LABEL); app/src/main/res/values/strings_overlay.xml (overlay_notification_title,
      overlay_action_hide/show/stop, overlay_menu_hide, overlay_menu_stop, overlay_dismiss_description "Drop here to
      stop"); OverlayService.kt:294 stopMaya() "the switch goes off and stays off", :873-940 IMPORTANCE_LOW channel,
-     PRIORITY_LOW; manifest: started only from the app, never at boot. -->
+     PRIORITY_LOW; manifest: started only from the app, never at boot. Notifications off: OverlayService.kt:307 starts the
+     service whatever the notification setting, so Android shows no notification (qa/KNOWN-ISSUES.md K11). -->
 
 ## Approving actions
 
@@ -298,7 +299,7 @@ On your phone only. Your messages aren't sent to us or to any AI server. In this
 ### How do I delete my data?
 
 - **Inside the app:**
-  - **Reminders and notes:** **Settings › Reminders & Notes**, then **Cancel** a reminder or **Delete** a note (you confirm each one).
+  - **Reminders and notes:** **Settings › Reminders & Notes**, then **Cancel** a reminder or **Delete** a note (you confirm each one). The list shows your newest 50 notes; to delete an older note, type "delete my note about …" in the chat.
   - **Saved reports:** **Settings › Safety & reports**, then **Delete** or **Delete all reports**. Saved reports are also deleted automatically after 90 days.
   - **Downloaded voices:** **Settings › Voice › Remove**.
   - **The chat model:** there's no separate remove button yet; use **Clear storage** or uninstall (below).
@@ -311,7 +312,9 @@ Alarms and timers you set, and calendar events you filled in and saved, live in 
      (no persistence class in chat/ or app/; PRIVACY §1 [FUTURE] "chats in memory only"); there is no in-app
      "delete chat history" control yet (PRIVACY §6 [FUTURE]). RemindersNotesScreen.kt:143-165 (Cancel / Delete, each
      through an approval card, RemindersNotesViewModel); strings.xml report_delete_all; 90-day auto-delete and the
-     200-report cap: PRIVACY §3; app/src/main/AndroidManifest.xml allowBackup="false", dataExtractionRules. -->
+     200-report cap: PRIVACY §3; newest 50 notes: RemindersNotesViewModel.kt:254, :332 (NOTES_PAGE),
+     RemindersNotesScreen.kt:152 "…and N older notes not shown."; typed delete of any note: IntentParser.kt:157-160,
+     DeleteNoteTool.kt:73-74 (searches all notes); app/src/main/AndroidManifest.xml allowBackup="false", dataExtractionRules. -->
 
 ## Crisis lines
 

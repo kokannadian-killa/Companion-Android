@@ -109,7 +109,7 @@ Si vous l'activez, votre compagnon se promène au bas de votre écran pendant qu
 
 ### Pourquoi y a-t-il une notification quand il est sur l'écran d'accueil?
 
-Android exige une notification visible quand une application garde quelque chose à l'écran par-dessus d'autres applications. Elle indique « … is on your home screen » (… est sur votre écran d'accueil), avec les boutons **Hide** (masquer) et **Stop** (arrêter). C'est une notification discrète, de faible priorité.
+Android exige une notification visible quand une application garde quelque chose à l'écran par-dessus d'autres applications. Elle indique « … is on your home screen » (… est sur votre écran d'accueil), avec les boutons **Hide** (masquer) et **Stop** (arrêter). C'est une notification discrète, de faible priorité. Si les notifications sont désactivées pour {{app_name}}, Android n'affiche pas cette notification : pour masquer ou arrêter votre compagnon, touchez votre compagnon deux fois, ou faites glisser votre compagnon sur le **×**.
 
 ### Comment le masquer ou l'arrêter?
 
@@ -203,7 +203,7 @@ Sur votre cellulaire seulement. Vos messages ne sont envoyés ni à nous ni à a
 ### Comment supprimer mes données?
 
 - **Dans l'application :**
-  - **Rappels et notes :** **Settings › Reminders & Notes**, puis **Cancel** (annuler) un rappel ou **Delete** (supprimer) une note (vous confirmez chaque fois).
+  - **Rappels et notes :** **Settings › Reminders & Notes**, puis **Cancel** (annuler) un rappel ou **Delete** (supprimer) une note (vous confirmez chaque fois). La liste affiche vos 50 notes les plus récentes ; pour supprimer une note plus ancienne, écrivez « delete my note about … » dans la conversation (en anglais).
   - **Signalements enregistrés :** **Settings › Safety & reports** (Sécurité et signalements), puis **Delete** ou **Delete all reports** (tout supprimer). Les signalements enregistrés sont aussi supprimés automatiquement après 90 jours.
   - **Voix téléchargées :** **Settings › Voice › Remove**.
   - **Le modèle de clavardage :** il n'y a pas encore de bouton pour le retirer seul; utilisez **Effacer le stockage** ou désinstallez l'application (ci-dessous).
