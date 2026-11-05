@@ -86,7 +86,7 @@ Before it changes anything, your companion shows you exactly what it will do and
 
 A FRIENDLY COMPANION
 • Your animated companion reacts as you go: waving hello, thinking, and celebrating when a task is done.
-• Optional: keep your companion on your home screen. Tap to chat, and hide or stop it any time from its notification.
+• Optional: keep your companion on your home screen. Tap to chat. Double-tap to hide or stop it any time, or use its notification when notifications are on.
 • A light and a dark theme to match your phone.
 
 VOICE
@@ -113,7 +113,7 @@ You can say no to any of these and still use the app by typing.
 Questions or feedback? Contact us at {{contact_email}}. Privacy policy: {{privacy_url}}.
 ```
 
-**Count: 2811 / 4000 characters** with the placeholders as written (2782 before the 2026-10-31 Maya-only first paragraph; 2508 before the model lines, `a760f76`). Limit: "Full description … 4,000 characters" ([answer/9859152](https://support.google.com/googleplay/android-developer/answer/9859152), re-read 2026-10-30).
+**Count: 2850 / 4000 characters** with the placeholders as written (2811 before the 2026-10-31 home-screen line, which now names double-tap and says the notification needs notifications on; 2782 before the 2026-10-31 Maya-only first paragraph; 2508 before the model lines, `a760f76`). Limit: "Full description … 4,000 characters" ([answer/9859152](https://support.google.com/googleplay/android-developer/answer/9859152), re-read 2026-10-30).
 
 The final length grows by (name length − 12) for `{{app_name}}`, plus (email − 17) and (URL − 15) for the other two placeholders. That leaves more than 1,100 characters of headroom.
 
@@ -133,7 +133,7 @@ The final length grows by (name length − 12) for `{{app_name}}`, plus (email �
 | Reminders, alarms, timers, calendar, notes, open apps, asked in the chat | `:actions` tools via `IntentParser` in `ChatController` (§1.1) |
 | Shows what it will do, waits for Allow | `CompanionTool.requiresConfirmation` default true; Allow / Not now card (`ChatScreen`) |
 | Waving, thinking, celebrating | `ChatController.kt:249` (WAVE on open), `:571` (THINKING), `:620` (CELEBRATE on `TOOL_OK`) |
-| Home-screen companion, hide or stop from its notification | `app/.../overlay/OverlayService.kt`, `OverlayCopy.kt`, `strings_overlay.xml` (Hide / Show / Stop). Depends on [KO-DECISIONS](KO-DECISIONS.md) C13 (ship the overlay); delete the bullet and the "Display over other apps" line if Ko drops it |
+| Home-screen companion; double-tap to hide or stop; its notification when notifications are on | `app/.../overlay/OverlayService.kt`, `OverlayCopy.kt`, `strings_overlay.xml` (Hide / Show / Stop; double-tap menu `overlay_menu_hide`, `overlay_menu_stop`). **Narrowed 2026-10-31 (`main` @ `1b167d2`, REQUIREMENTS-TRACE R7):** the service starts its notification without checking whether notifications are allowed (`OverlayService.kt:307`), so with notifications refused it runs with none ([KNOWN-ISSUES K11](qa/KNOWN-ISSUES.md#k11), Ko's decision); "from its notification" alone wasn't always true. Depends on [KO-DECISIONS](KO-DECISIONS.md) C13 (ship the overlay); delete the bullet and the "Display over other apps" line if Ko drops it |
 | Light and dark theme | `Theme.kt` (`darkColorScheme`, `isSystemInDarkTheme`) |
 | Tap Mic, then Done | `app/.../chat/ChatScreen.kt:336-357` (`MicButton`: "Mic", "Done" while listening; `toggleMic()`; permission on first tap) |
 | Home screen: long-press, hold the talk button | `app/.../overlay/voice/PushToTalkActivity.kt:265`, `:316-349` (`HoldToTalkButton`: press = listen, release = send, drag off = cancel); `PushToTalkSession.kt:340` "Hold to talk"; long-press → `OverlayService.onPushToTalk()`; activity registered in `AndroidManifest.xml:79-80` |
@@ -171,7 +171,7 @@ for f in ["short.txt", "full.txt"]:
     s = open(f, encoding="utf-8").read().rstrip("\n")
     print(f, len(s), len(s.encode("utf-16-le")) // 2)
 # short.txt 70 70
-# full.txt 2811 2811
+# full.txt 2850 2850
 ```
 
 Play's exact counting method (code points vs UTF-16 units, and how "•" and line breaks count) is **[UNVERIFIED]**. All characters used here are in the Basic Multilingual Plane, so both methods give the same number. Line breaks are counted as 1 each.

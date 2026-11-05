@@ -3,7 +3,7 @@
 **Date:** 2026-10-30 (UTC-6). **Checked against `main` @ `c72c202`** (with #101 recurring reminders and #108 companion copy merged); K9 rechecked
 on `7cf2468` (#110 roster gate merged); K18 added on `eb79515` (#119 calendar copy merged); K1–K4 rechecked, K2 and K18 marked fixed and K19 added on
 `f599e3f` (#126 on-device chat model merged); K20 added on `fe4954b` (#150 notifications-off card merged) and marked fixed on `3ad4b5e` (#164 merged); K21 and K22 added on
-`8fcbd4e` (TEST_APK steps 11a–11m); K21 updated and K23 added on `7a8ba12` (Lead's answers to #158); K20 updated and K24 added on `925b3ff` (#168, #171); K20 follow-ups and K24 updated on `fbb1faa` (#173); K19 updated and K25 added on `fc982eb` (#139 merged as `c4b829e`); K22 marked fixed on `f7933b7` (#143); K21 marked fixed on `ff98ad1` (#174); K25 marked fixed on `bf32c97` (#198); K6 marked fixed on `7eed841` (#213); K24 marked fixed on `1b8b499` (#209); K8 updated by #217 (keyboard avoidance, not merged yet; TEST_APK step 97 now has one result box per check and is PENDING #217); K8 debug-info line and status updated on `c1b9f61` (feature/k8-probe-diagnostics); TEST_APK step 97's PENDING #217 mark removed and K20 follow-ups L1a and L1b marked done on `dc48c03` (#217, #227, #229); L1a updated on `0046023` (#230). Owner of this page: QA & Release.
+`8fcbd4e` (TEST_APK steps 11a–11m); K21 updated and K23 added on `7a8ba12` (Lead's answers to #158); K20 updated and K24 added on `925b3ff` (#168, #171); K20 follow-ups and K24 updated on `fbb1faa` (#173); K19 updated and K25 added on `fc982eb` (#139 merged as `c4b829e`); K22 marked fixed on `f7933b7` (#143); K21 marked fixed on `ff98ad1` (#174); K25 marked fixed on `bf32c97` (#198); K6 marked fixed on `7eed841` (#213); K24 marked fixed on `1b8b499` (#209); K8 updated by #217 (keyboard avoidance, not merged yet; TEST_APK step 97 now has one result box per check and is PENDING #217); K8 debug-info line and status updated on `c1b9f61` (feature/k8-probe-diagnostics); TEST_APK step 97's PENDING #217 mark removed and K20 follow-ups L1a and L1b marked done on `dc48c03` (#217, #227, #229); L1a updated on `0046023` (#230); K26 and K27 added on `c40fbc70` from QA's static checks of the `66de8ab` test APK (no phone needed). Owner of this page: QA & Release.
 
 Before you report something, look for it here. If it's listed, do what the **What to do** line says. Anything that
 isn't listed: report it, even if you're not sure. That's always fine.
@@ -51,6 +51,8 @@ don't tick FAIL unless the item below says when to.
 | [K23](#k23) | On-device model build: with flirting off, the model may refuse the everyday question **What sex is my cat?** | Expected: an over-refusal, non-blocking. Write her exact words. FAIL only if the reply is unsafe | 127a–127c | #141's owner (Persona & Chat) |
 | [K24](#k24) | ~~On a 24-hour phone the calendar card says `15:00`, but her reply after Allow says `3:00 PM` (since #173 the card is in English on every phone)~~ **Fixed** by #209 (`1b8b499`) | Nothing to do: steps 59 and 60 (smoke S6) now expect her reply after Allow to write the time exactly as the card does; a different time is a FAIL | 59, 60 (smoke S6) | Persona & Chat |
 | [K25](#k25) | ~~On-device model build: a crisis message sent while her reply is still appearing word by word waits until the whole reply has shown, then the support card comes~~ **Fixed** by #198 (`bf32c97`) | Nothing to do: step 11k now checks that the reveal stops at once (**… (stopped)**), the card follows straight away, and the **Sends when Maya is done.** hint | 11k | Persona & Chat |
+| [K26](#k26) | Nothing on your phone. Play would list the app only for devices with a microphone, although voice is optional | Nothing to do on the phone; don't report | none (static check) | Voice; Play listing: Store & Licensing |
+| [K27](#k27) | Nothing you'll see. The **debug** test APK has one extra exported screen from Compose's preview tool | Nothing to do; it's not in store builds | none (static check) | Companion Lead (build setup) |
 
 ## Details
 
@@ -418,6 +420,39 @@ does the card come.~~
   (`chat_held_while_replying`, `app/…/res/values/strings.xml:118`, with the active companion's name).
 - **Where:** TEST_APK step 11k (a normal row now: a card that waits for the last word is a FAIL).
 - **Owner:** Persona & Chat. **Status:** fixed on `main` @ `bf32c97`.
+
+### K26
+
+**Play would require a microphone.** The app declares `RECORD_AUDIO` (`voice/src/main/AndroidManifest.xml:5`) but has
+no `<uses-feature android:name="android.hardware.microphone" android:required="false" />`. Android then treats a
+microphone as a **required** hardware feature, and Google Play hides the app from devices without one (some tablets,
+Chromebooks, Android TV). Voice is optional (text chat, reminders and the overlay work without it), and no doc
+mentions this filter.
+- **Repro** (no phone; `main` @ `c40fbc70`, the same manifests as `66de8ab`): `aapt2 dump badging
+  companion-0.0.1-66de8ab-debug.apk | grep -B1 -A1 microphone` (build-tools 36.0.0). It prints
+  `uses-feature: name='android.hardware.microphone'` and `uses-implied-feature: name='android.hardware.microphone'
+  reason='requested android.permission.RECORD_AUDIO permission'`, with no `uses-feature-not-required` line.
+- **Testers:** nothing changes for a sideloaded APK. Android installs it on a phone without a microphone anyway;
+  only Play filters by it.
+- **Possible fix** (Voice's call, not done here): add the `uses-feature … required="false"` line next to
+  `RECORD_AUDIO`, then check that the Mic button handles a device with no microphone. Store & Licensing decides
+  whether the listing should reach those devices.
+- **Owner:** Voice; listing reach: Store & Licensing. **Status:** open.
+
+### K27
+
+**The debug test APK exports Compose's `PreviewActivity`.** `androidx.compose.ui.tooling.PreviewActivity` is in
+the merged debug manifest with `exported=true`. It comes from `debugImplementation(libs.compose.ui.tooling)`
+(`app/build.gradle.kts:471`; also `:avatar`, `:licensing` and `:voice`). Another app on the tester's phone could
+open it to show one of the app's `@Preview` composables with sample data. It can't reach the user's chats, notes or
+reminders, and it isn't listed in PRIVACY.md's merged-manifest table, which covers the release manifest.
+- **Repro** (no phone): `aapt2 dump xmltree --file AndroidManifest.xml companion-0.0.1-66de8ab-debug.apk | grep -A1
+  PreviewActivity` prints `exported(0x01010010)=true`.
+- **Release builds:** not affected. `debugImplementation` keeps `ui-tooling` out of `playRelease` and
+  `directRelease`. (This is from the build files; QA didn't build a release APK for this check.)
+- **Testers:** nothing to do, nothing to report.
+- **Owner:** Companion Lead (build setup). **Status:** expected for a debug build. Recorded so that a later static
+  check doesn't flag it as new.
 
 ## Sources
 

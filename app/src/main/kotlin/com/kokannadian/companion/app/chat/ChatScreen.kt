@@ -323,7 +323,14 @@ private fun PendingCard(
                             when (val route = PermissionRoute.forPermission(context, pending.permission)) {
                                 PermissionRoute.AlreadyGranted -> vm.permissionResult(true)
                                 is PermissionRoute.Runtime -> runtime.launch(route.permissions.toTypedArray())
-                                PermissionRoute.ExactAlarmSettings -> exactAlarm.launch(exactAlarmSettingsIntent(context))
+                                PermissionRoute.ExactAlarmSettings ->
+                                    // No exact-alarm screen opens: DENIED like the real requester (set inexact), never
+                                    // settings_unavailable.
+                                    openExactAlarmSettings(
+                                        exactAlarmSettingsIntents(context),
+                                        { exactAlarm.launch(it) },
+                                        { vm.permissionResult(false) },
+                                    )
                                 PermissionRoute.NotificationSettings, PermissionRoute.ChannelNotificationSettings ->
                                     // No settings screen on this device at all: settings_unavailable, no retry waiting.
                                     openNotificationSettings(

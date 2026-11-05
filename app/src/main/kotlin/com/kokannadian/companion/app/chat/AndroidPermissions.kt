@@ -140,12 +140,34 @@ fun openNotificationSettings(
     if (!launchFirst(intents, launch)) onNothingOpened()
 }
 
-/** Exact-alarm special access page (API 31+); app details as a fallback (the route is only used on 31+). */
-fun exactAlarmSettingsIntent(context: Context): Intent {
-    val pkg = "package:${context.packageName}".toUri()
-    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, pkg)
+/**
+ * The exact-alarm screens the chat card's Open settings tries, in order, like ActivityPermissionRequester's chain:
+ * the Alarms & reminders special access page for this app (API 31+), then app details. Below 31 only app details (the
+ * route is only used on 31+).
+ */
+fun exactAlarmSettingsIntents(context: Context): List<Intent> =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        listOf(
+            Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, "package:${context.packageName}".toUri()),
+            appDetailsSettingsIntent(context),
+        )
     } else {
-        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg)
+        listOf(appDetailsSettingsIntent(context))
     }
+
+/** The first exact-alarm screen ([exactAlarmSettingsIntents]); the card itself uses [openExactAlarmSettings]. */
+fun exactAlarmSettingsIntent(context: Context): Intent = exactAlarmSettingsIntents(context).first()
+
+/**
+ * The chat card's Open settings for exact alarms (card-only path): launches the first of [intents] that opens
+ * ([launchFirst]: ActivityNotFoundException or SecurityException moves on). If none does, calls [onNothingOpened] once;
+ * the card reports "not allowed", the same DENIED the real requester returns, so set_reminder (exact alarms are optional)
+ * is re-dispatched once and set inexact with its "may be up to about an hour late" note. Never settings_unavailable.
+ */
+fun openExactAlarmSettings(
+    intents: List<Intent>,
+    launch: (Intent) -> Unit,
+    onNothingOpened: () -> Unit,
+) {
+    if (!launchFirst(intents, launch)) onNothingOpened()
 }
