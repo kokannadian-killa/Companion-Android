@@ -3,16 +3,16 @@
 Draft by QA for the next sideloaded test APK after pre-release **v0.0.1-73691c9**. The pre-release
 [v0.0.1-5465eeb](https://github.com/kokannadian-killa/Companion-Android/releases/tag/v0.0.1-5465eeb) (`5465eeb`,
 sha256 `58632f7e922f6e3a4256919550c8290fd6d69233e0c5d84506eb70cdd7b88d51`, versionName `0.0.1+5465eeb`) was built from
-this draft's changes up to [#203]; since then docs PRs ([#205], [#208], [#207], [#212], [#210], [#214], [#219], [#221], [#222], [#216], [#223], [#224], [#225], [#226], [#232], [#234], [#235], [#237], [#238], [#239], [#242], [#241], [#243], [#244], [#246]), [#236] (tests and docs), [#245] (KDoc and docs) and [#196], [#213], [#209], [#211], [#206], [#215], [#218], [#217], [#227], [#220], [#228], [#229], [#230], [#233], [#240] and [#247] (app code, not in that APK) have merged, plus [#231] (store screenshots) and [#249] (docs). A placeholder candidate, `v0.0.1-9251b42` (`companion-0.0.1-9251b42-debug.apk`, sha256
-`4093dbc0a3b9efffead81c1a7756888b24b0d9a523e8db07166555c68d76f18b`, versionName `0.0.1+9251b42`), is built from `9251b42`
-by QA and waits for Lead's publish; it has everything here up to [#246], not [#247], [#231] or [#249], which merged after it. It supersedes the earlier `v0.0.1-dc48c03` candidate (sha256 `a69102b…1baafb0`), which was never published and shouldn't be. This draft itself isn't published. Every
+this draft's changes up to [#203]; since then docs PRs ([#205], [#208], [#207], [#212], [#210], [#214], [#219], [#221], [#222], [#216], [#223], [#224], [#225], [#226], [#232], [#234], [#235], [#237], [#238], [#239], [#242], [#241], [#243], [#244], [#246], [#249], [#251], [#252], [#255]), [#236] (tests and docs), [#245] (KDoc and docs) and [#196], [#213], [#209], [#211], [#206], [#215], [#218], [#217], [#227], [#220], [#228], [#229], [#230], [#233], [#240], [#247] and [#248] (app code, not in that APK) have merged, plus [#231] (store screenshots). A placeholder candidate, `v0.0.1-66de8ab` (`companion-0.0.1-66de8ab-debug.apk`, 40095668 bytes, sha256
+`7527953c36e60bc676309978de4f391e41ed8e3cbca369d6a47641ce276895a5`, versionName `0.0.1+66de8ab`), is built from `66de8ab`
+by QA and waits for Lead's publish; it has everything here up to [#251], including [#247], [#231] and [#249], but not [#248] or [#252], which merged after it. It supersedes QA's earlier candidates `v0.0.1-9251b42` (sha256 `4093dbc…6d76f18b`) and `v0.0.1-dc48c03` (sha256 `a69102b…1baafb0`); neither was ever published, and neither should be. This draft itself isn't published. Every
 item links the merged PR it comes from. Where the code on `main` says something different from a PR description, the
 code wins, and the note says so. How to test all of it: [TEST_APK.md](../TEST_APK.md) (smoke test plus the full run).
 
-Range: `git log v0.0.1-73691c9..origin/main` (main at `409a7bc`). That's PRs [#37], [#40] and [#46]–[#53], which merged
-just after the tag, plus every merged PR from [#54] to [#208], and [#196], [#212], [#213], [#210], [#214], [#219], [#209], [#211], [#206], [#221], [#222], [#216], [#223], [#224], [#215], [#225], [#218], [#226], [#217], [#227], [#220], [#228], [#229], [#232], [#234], [#235], [#237], [#238], [#230], [#239], [#236], [#242], [#233], [#241], [#243], [#245], [#240], [#244], [#246], [#247], [#231] and [#249]. [#126] merged as `f599e3f`, [#152] as `aa10c61`, [#153] as `a720c79`, [#155] as `430ac25`, [#156] as
+Range: `git log v0.0.1-73691c9..origin/main` (main at `c40fbc7`). That's PRs [#37], [#40] and [#46]–[#53], which merged
+just after the tag, plus every merged PR from [#54] to [#208], and [#196], [#212], [#213], [#210], [#214], [#219], [#209], [#211], [#206], [#221], [#222], [#216], [#223], [#224], [#215], [#225], [#218], [#226], [#217], [#227], [#220], [#228], [#229], [#232], [#234], [#235], [#237], [#238], [#230], [#239], [#236], [#242], [#233], [#241], [#243], [#245], [#240], [#244], [#246], [#247], [#231], [#249], [#251], [#248], [#252] and [#255]. [#126] merged as `f599e3f`, [#152] as `aa10c61`, [#153] as `a720c79`, [#155] as `430ac25`, [#156] as
 `9fd61e2`, [#157] as `8fcbd4e`, [#158] as `7a8ba12`, [#159] as `a8a815c`, [#160] as `a8fcdb4`, [#161] as `83f9046`, [#162] as `bedfd1b`, [#164] as `3ad4b5e`, [#151] as `d386b53`, [#154] as `0110cef`, [#163] as `1c0378b`, [#165] as `cc5c809`, [#166] as `3f930e1`, [#167] as `8009c0d`, [#168] as `31d1769`, [#142] as `5ea5880`, [#171] as `925b3ff`, [#169] as `06833b2`, [#172] as `e2a414f`, [#173] as `fbb1faa`, [#176] as `f171ffb`, [#170] as `c2c3da5`, [#177] as `69696bb`, [#175] as `1323e3c`, [#180] as `c64cabe`, [#182] as `7188cbe`, [#183] as `7cda8e4`,
-[#179] as `be8a0ca`, [#184] as `7654683`, [#188] as `ef53d4c`, [#185] as `36a84f6`, [#189] as `18782dd`, [#139] as `c4b829e`, [#187] as `fc982eb`, [#181] as `784592d`, [#178] as `222537d`, [#190] as `318720a`, [#192] as `061fe55`, [#143] as `f7933b7`, [#141] as `6565e1f`, [#191] as `d8d8f30`, [#193] as `3a3ab4b`, [#195] as `c04b0d8`, [#174] as `ff98ad1`, [#197] as `dbe43aa`, [#199] as `418a7cb`, [#200] as `17dcea5`, [#186] as `5ae7e69`, [#194] as `2506457`, [#202] as `52a0f1f`, [#198] as `bf32c97`, [#201] as `cfa3128`, [#204] as `9134d76`, [#203] as `5465eeb`, [#205] as `b4d52ef`, [#208] as `6f453ca`, [#207] as `adb6ae3`, [#196] as `0c6e261`, [#213] as `7eed841`, [#212] as `b1b6ae0`, [#210] as `a1a9a8d`, [#214] as `2b055b0`, [#219] as `b7a0933`, [#209] as `1b8b499`, [#211] as `baa272e`, [#206] as `70bdea9`, [#221] as `26c4dac`, [#222] as `90366f3`, [#216] as `e470385`, [#223] as `fe28624`, [#224] as `d594bd1`, [#215] as `e7de7ad`, [#225] as `b993680`, [#218] as `2c42922`, [#226] as `8c278c9`, [#217] as `c1b9f61`, [#227] as `c6665d5`, [#220] as `10b332f`, [#228] as `e70a0c2`, [#229] as `dc48c03`, [#232] as `e03b037`, [#234] as `384bc40`, [#235] as `f8f5cf8`, [#237] as `a08a8c4`, [#238] as `3534077`, [#230] as `c1d587d`, [#239] as `6090b24`, [#236] as `0046023`, [#242] as `69d5383`, [#233] as `58d35a3`, [#241] as `c7492ec`, [#243] as `b4a2069`, [#245] as `3f5722d`, [#240] as `eef06a6`, [#244] as `f09af15`, [#246] as `9251b42`, [#247] as `efaa586`, [#231] as `18770b2` and [#249] as `409a7bc`. [#119] (`75d05c4`) and [#121] are both in main from
+[#179] as `be8a0ca`, [#184] as `7654683`, [#188] as `ef53d4c`, [#185] as `36a84f6`, [#189] as `18782dd`, [#139] as `c4b829e`, [#187] as `fc982eb`, [#181] as `784592d`, [#178] as `222537d`, [#190] as `318720a`, [#192] as `061fe55`, [#143] as `f7933b7`, [#141] as `6565e1f`, [#191] as `d8d8f30`, [#193] as `3a3ab4b`, [#195] as `c04b0d8`, [#174] as `ff98ad1`, [#197] as `dbe43aa`, [#199] as `418a7cb`, [#200] as `17dcea5`, [#186] as `5ae7e69`, [#194] as `2506457`, [#202] as `52a0f1f`, [#198] as `bf32c97`, [#201] as `cfa3128`, [#204] as `9134d76`, [#203] as `5465eeb`, [#205] as `b4d52ef`, [#208] as `6f453ca`, [#207] as `adb6ae3`, [#196] as `0c6e261`, [#213] as `7eed841`, [#212] as `b1b6ae0`, [#210] as `a1a9a8d`, [#214] as `2b055b0`, [#219] as `b7a0933`, [#209] as `1b8b499`, [#211] as `baa272e`, [#206] as `70bdea9`, [#221] as `26c4dac`, [#222] as `90366f3`, [#216] as `e470385`, [#223] as `fe28624`, [#224] as `d594bd1`, [#215] as `e7de7ad`, [#225] as `b993680`, [#218] as `2c42922`, [#226] as `8c278c9`, [#217] as `c1b9f61`, [#227] as `c6665d5`, [#220] as `10b332f`, [#228] as `e70a0c2`, [#229] as `dc48c03`, [#232] as `e03b037`, [#234] as `384bc40`, [#235] as `f8f5cf8`, [#237] as `a08a8c4`, [#238] as `3534077`, [#230] as `c1d587d`, [#239] as `6090b24`, [#236] as `0046023`, [#242] as `69d5383`, [#233] as `58d35a3`, [#241] as `c7492ec`, [#243] as `b4a2069`, [#245] as `3f5722d`, [#240] as `eef06a6`, [#244] as `f09af15`, [#246] as `9251b42`, [#247] as `efaa586`, [#231] as `18770b2`, [#249] as `409a7bc`, [#251] as `66de8ab`, [#248] as `03b4abb` and [#252] as `1b167d2`. [#119] (`75d05c4`) and [#121] are both in main from
 `3678880` on. Docs-only, test-only and build-only PRs are listed at the end.
 
 ## What's new since v0.0.1-73691c9
@@ -83,7 +83,7 @@ just after the tag, plus every merged PR from [#54] to [#208], and [#196], [#212
   hypes you first, then pushes back honestly ("Nope, not accepting that"), doesn't flatter to please, and asks one
   good follow-up. Placeholder build replies are still Echo. Maya's picker card is unchanged; Juno's and Kai's card
   lines changed in code but stay hidden. Juno, Kai and Rowan are placeholder names pending Ko.
-- **PG-13 and adults-only tightening** ([#247], after the `9251b42` candidate): every prompt now says the companion is
+- **PG-13 and adults-only tightening** ([#247]): every prompt now says the companion is
   always an adult and never plays a teen, a student or anyone younger; Maya and Juno also get "never possessive or
   jealous"; with Light flirting on, compliments go to your wit or taste, never your body or looks, and there's no
   "you only need me". The **Chatty** end of the slider now asks for "a little more of your own take" instead of
@@ -202,6 +202,11 @@ just after the tag, plus every merged PR from [#54] to [#208], and [#196], [#212
   **I couldn't open Settings on this phone, so I haven't set it. You can turn on Reminders for Companion in your
   phone's Settings, then ask me again.** and nothing is set. Not yet run on a phone. [#209] brought the new card
   ending above.
+- **Exact-alarm Open settings can't crash the chat** ([#248], after the `66de8ab` candidate): when the card's
+  **Open settings** for exact alarms can't find the phone's **Alarms & reminders** page for Companion, it now opens
+  Companion's app info page instead, and if neither opens, the reminder is set without an exact time, with the usual
+  "may be up to about an hour late" note. Before, a phone without that page could crash the chat. Not yet run on a
+  phone.
 - **Clearer lines when only half is fixed, or Settings won't open** ([#227], [#229], [#230]; Known issues
   [K20](KNOWN-ISSUES.md#k20) follow-ups): if you come back from Settings with the app's notifications on but
   **Reminders** still off, the card now says **Notifications are on now, but Reminders are still switched off, so I
@@ -212,7 +217,7 @@ just after the tag, plus every merged PR from [#54] to [#208], and [#196], [#212
   still gets the "…turn on Reminders for Companion…" line above. [#230] also maps exact alarms, calendar and any
   other page to **I couldn't open that Settings page on this phone, so I haven't done it. You can change it in your
   phone's Settings app, then ask me again.**, never the Reminders line, but today's app never reports that case
-  for them, so you won't see it yet ([#243], [#245]): if neither exact-alarm screen opens the app treats it as not
+  for them, so you won't see it yet ([#243], [#245], [#248]): if neither exact-alarm screen opens the app treats it as not
   allowed and sets the reminder inexact, and calendar only uses the system dialog. Nothing is set and nothing
   retries. Not yet run on a phone;
   no TEST_APK row checks these two lines yet (69 checks the Reminders card).
@@ -463,7 +468,8 @@ These are in the range but change nothing in the app a tester can see:
   (TESTER-INVITE refers to the companion without she/her/elle), [#237] (LISTING, PRIVACY, STORE and
   PHONE-CHECKLIST-NEXT refer to the companion by name or neutrally), [#238] (this draft to `a08a8c4`; K20
   follow-ups L1a and L1b done by [#227]; PHONE-CHECKLIST-NEXT filled in for the `dc48c03` candidate; TEST_APK 97 no
-  longer pending), [#242] (this draft to `0046023`, K20 L1a per route), [#249] (STORE §6.7 says the
+  longer pending), [#242] (this draft to `0046023`, K20 L1a per route), [#251] (this draft and PHONE-CHECKLIST-NEXT for the `9251b42` candidate, through `409a7bc`), [#255] (this draft and PHONE-CHECKLIST-NEXT for the `66de8ab` candidate, through `1b167d2`),
+  [#252] (REQUIREMENTS-TRACE.md: each of Ko's must-haves traced to its source, code, tests, status and gaps), [#249] (STORE §6.7 says the
   listing names Maya only; KO-DECISIONS item 10 / P19 asks Ko how locked companions should appear), [#241] (PICKER-COPY.md, the canonical
   picker copy for Art and Store), [#243] (actions-spec: exact alarms open a Settings fallback chain and end in
   DENIED, never `settings_unavailable`), [#245] (PersonaLines KDoc and IN-APP-COPY-AUDIT mark
@@ -715,3 +721,7 @@ These are in the range but change nothing in the app a tester can see:
 [#247]: https://github.com/kokannadian-killa/Companion-Android/pull/247
 [#231]: https://github.com/kokannadian-killa/Companion-Android/pull/231
 [#249]: https://github.com/kokannadian-killa/Companion-Android/pull/249
+[#251]: https://github.com/kokannadian-killa/Companion-Android/pull/251
+[#248]: https://github.com/kokannadian-killa/Companion-Android/pull/248
+[#252]: https://github.com/kokannadian-killa/Companion-Android/pull/252
+[#255]: https://github.com/kokannadian-killa/Companion-Android/pull/255
