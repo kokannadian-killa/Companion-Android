@@ -1,6 +1,8 @@
 package com.kokannadian.companion.voice
 
 import com.kokannadian.companion.core.avatar.AvatarState
+import com.kokannadian.companion.core.companion.CompanionProfile
+import com.kokannadian.companion.core.companion.CompanionRoster
 import com.kokannadian.companion.core.voice.SpeechRecognizer
 import com.kokannadian.companion.core.voice.SpeechSynthesizer
 import kotlinx.coroutines.CoroutineScope
@@ -203,12 +205,71 @@ class VoiceController(
      * The settings the speaker actually gets: the user's, with the voice hint applied to the system voice and the
      * companion's own Piper voice chosen when the rules in [RosterVoices.applyCompanionVoice] allow it.
      */
-    fun effectiveSettings(): VoiceSettings =
-        RosterVoices.applyCompanionVoice(
+    fun effectiveSettings(): VoiceSettings {
+        auditionHint?.let { return auditionSettings(it.hint) }
+        return RosterVoices.applyCompanionVoice(
             VoiceHintStyle.effectiveSettings(_settings.value, _voiceHint.value, availableVoices()),
             _companionPiperVoice.value,
             installedPiperVoices.value,
         )
+    }
+
+    /** The companion being auditioned by [auditionCompanions]; null otherwise. Never saved. */
+    private class Audition(
+        val hint: String?,
+    )
+
+    @Volatile private var auditionHint: Audition? = null
+
+    private val _audition = MutableStateFlow<CompanionAudition?>(null)
+
+    /** Who [auditionCompanions] is playing right now (debug "Play all companion voices"); null when it isn't running. */
+    val audition: StateFlow<CompanionAudition?> = _audition.asStateFlow()
+
+    /**
+     * What the app would send the speaker if a companion with [hint] were active and the user had chosen the Piper
+     * engine with "Match my companion" on: the same [VoiceHintStyle] and [RosterVoices] code as [effectiveSettings].
+     * Its own Piper voice when installed; otherwise the system engine with the hint's pitch, rate and gender.
+     * The user's saved settings (their picked voice, "Match my companion", the engine) are not changed.
+     */
+    private fun auditionSettings(hint: String?): VoiceSettings {
+        val installed = installedPiperVoices.value
+        val own = RosterVoices.piperVoiceFor(hint)
+        val engine = if (own != null && own in installed) TtsEngineChoice.PIPER else TtsEngineChoice.SYSTEM
+        val asCompanion = _settings.value.copy(engine = engine, piperFollowsCompanion = true)
+        return RosterVoices.applyCompanionVoice(
+            VoiceHintStyle.effectiveSettings(asCompanion, VoiceHintStyle.forHint(hint), availableVoices()),
+            own,
+            installed,
+        )
+    }
+
+    /**
+     * Debug-only "Play all companion voices": speaks [text] once per companion in [companions] order, each with that
+     * companion's own voice style ([auditionSettings]). Cancelling the calling job (or [stopSpeaking] plus cancel)
+     * stops it; afterwards the speaker is back on the user's settings and the active companion's hint.
+     */
+    suspend fun auditionCompanions(
+        companions: List<CompanionProfile> = CompanionRoster.all,
+        text: String = PREVIEW_LINE,
+    ) {
+        synthesizer.stop()
+        try {
+            for (c in companions) {
+                auditionHint = Audition(c.voiceHint)
+                pushToSpeaker()
+                val applied = effectiveSettings()
+                val piperVoice = applied.piperVoiceId?.takeIf { applied.engine == TtsEngineChoice.PIPER }
+                _audition.value = CompanionAudition(c.id, c.defaultName, piperVoice, applied)
+                say(text)
+            }
+        } finally {
+            synthesizer.stop()
+            auditionHint = null
+            _audition.value = null
+            pushToSpeaker()
+        }
+    }
 
     private fun pushToSpeaker() {
         val speaker = synthesizer as? ConfigurableSpeaker ?: return

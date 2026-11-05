@@ -421,6 +421,14 @@ by `VoiceController.effectiveSettings` on top of `VoiceHintStyle`):
 `VoiceFactory` binds `PiperVoiceManager.states` (installed ids) into the controller, so a companion switches to its
 own voice as soon as its download finishes, and back to the system voice when it is removed.
 
+**Listening to all four (debug builds only).** Settings › Voice has a **Play all companion voices** row in debug builds
+(`BuildConfig.DEBUG`, injected into `VoiceSettingsStateHolder` as `debugTools`; release builds have no row). It plays
+`VoiceController.PREVIEW_LINE` as Maya, Juno, Kai and Rowan in roster order (`VoiceController.auditionCompanions`).
+Each one goes through the same `VoiceHintStyle` + `RosterVoices.applyCompanionVoice` path as the real app, with
+"Match my companion" on: its own Piper voice if downloaded, else the system voice with its hint's pitch, rate and
+gender. The override is in memory only; the saved settings are never written. Tester steps:
+[qa/LISTEN-ROSTER-VOICES.md](qa/LISTEN-ROSTER-VOICES.md).
+
 **No GPL.** sherpa-onnx < 2.0 statically linked espeak-ng (GPL-3.0) via piper-phonemize. That was removed in
 k2-fsa/sherpa-onnx PR #4055 (issue #3731), so the `v2.0.1` `cmake/` has no espeak-ng or piper-phonemize. The official
 sherpa Piper lexicons come from espeak-ng's `en_list` (GPL), so we build our own from CMUdict (BSD-style) instead and
