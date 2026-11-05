@@ -74,7 +74,7 @@ data class RemindersNotesUi(
     val loading: Boolean = true,
     val reminders: List<ReminderRow> = emptyList(),
     val notes: List<NoteRow> = emptyList(),
-    /** More notes exist than list_notes returns in one page. */
+    /** Notes past the last page the screen loaded; shown as "…and N older notes not shown." */
     val moreNotes: Int = 0,
     /** Exact-alarm access right now: reminders are armed exactly (else inexact, may be up to about an hour late). */
     val exactAlarms: Boolean = true,
@@ -301,7 +301,7 @@ class RemindersNotesViewModel(
 
     /**
      * Every note, newest first: list_notes pages of [NOTES_PAGE] (its maximum) until `total` is reached, an empty page
-     * comes back, or [MAX_NOTE_PAGES] pages were read; only then is anything left shown as "and N more".
+     * comes back, or [MAX_NOTE_PAGES] pages were read; only then is anything left shown as "…and N older notes not shown."
      */
     private suspend fun loadAllNotes(): NotesPage {
         val rows = mutableListOf<NoteRow>()
@@ -359,7 +359,7 @@ class RemindersNotesViewModel(
         /** list_notes' maximum page; the screen reads page after page of this size. */
         const val NOTES_PAGE = 50
 
-        /** At most this many pages (2,000 notes) are read; anything past that is shown as "and N more". */
+        /** At most this many pages (2,000 notes) are read; anything past that is shown as "…and N older notes not shown." */
         const val MAX_NOTE_PAGES = 40
 
         /** The edit dialog's repeat choices: wire freq → label. */

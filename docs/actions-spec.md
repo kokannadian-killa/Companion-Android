@@ -115,7 +115,7 @@ and cut to 60 chars. Unparseable args fall back to a generic line (never throws)
 
 ### list_notes / list_reminders
 
-Read-only, `requiresConfirmation = false`. `list_notes` returns newest first: `{"notes":[{id,title,body,created_at}],"total":n,"offset":k}`. Settings › Reminders & Notes reads every note by paging `list_notes` 50 at a time with `offset` (up to 40 pages, 2,000 notes; anything past that is shown as "and N more").
+Read-only, `requiresConfirmation = false`. `list_notes` returns newest first: `{"notes":[{id,title,body,created_at}],"total":n,"offset":k}`. Settings › Reminders & Notes reads every note by paging `list_notes` 50 at a time with `offset` (up to 40 pages, 2,000 notes; anything past that is shown as "…and N older notes not shown.").
 `list_reminders` returns soonest first: `{"reminders":[{id,text,at,at_epoch_ms,repeat,repeat_label,snoozed_until_epoch_ms?}]}`
 (`at` is the next time; `repeat` the rule object or null; `repeat_label` e.g. "every week on Mon, Fri until Dec 31, 2026").
 The `message` is a short spoken summary (e.g. `You have 2 reminders: "call mom" at 6:00 PM today; "stretch" every
