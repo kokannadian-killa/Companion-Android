@@ -9,8 +9,9 @@ import com.kokannadian.companion.core.voice.SpeechSynthesizer
 import com.kokannadian.companion.voice.EventedSpeechRecognizer
 import com.kokannadian.companion.voice.EventedSpeechSynthesizer
 import com.kokannadian.companion.voice.NoopSpeechRecognizer
-import com.kokannadian.companion.voice.NoopSpeechSynthesizer
+import com.kokannadian.companion.voice.RecoverableTtsEngine
 import com.kokannadian.companion.voice.RoutingTtsEngine
+import com.kokannadian.companion.voice.SystemSpeechOutput
 import com.kokannadian.companion.voice.VoiceController
 import com.kokannadian.companion.voice.piper.installedIds
 import kotlinx.coroutines.CoroutineScope
@@ -33,11 +34,11 @@ object VoiceFactory {
         // System TTS, plus downloaded Piper voices when the user picks one (falls back to system TTS on failure).
         val manager = PiperVoices.manager(app)
         val piper = PiperVoices.engineProvider(manager)
-        val synthesizer: SpeechSynthesizer =
-            AndroidTtsEngine
-                .create(app)
-                ?.let { RoutingTtsEngine(it, piper) }
-                ?.let(::EventedSpeechSynthesizer) ?: NoopSpeechSynthesizer()
+        // The system engine may be missing or broken; it's bound again on resume (VoiceController.refreshSpeechOutput),
+        // so coming back from the phone's speech settings turns voice on without restarting the app.
+        val system = RecoverableTtsEngine()
+        val speechOutput = SystemSpeechOutput(AndroidTtsEngine.open(app), system) { AndroidTtsEngine.open(app) }
+        val synthesizer: SpeechSynthesizer = EventedSpeechSynthesizer(RoutingTtsEngine(system, piper))
         // On-device speech-to-text only, unless the user allows online recognition (VoiceSettings).
         var controller: VoiceController? = null
         val allowOnline = { controller?.settings?.value?.allowOnlineRecognition == true }
@@ -53,6 +54,7 @@ object VoiceFactory {
             scope = scope,
             hasMicPermission = { hasMicPermission(app) },
             speechInput = { AndroidRecognizerEngine.availability(app) },
+            speechOutput = speechOutput,
         ).also {
             controller = it
             // Each companion's own Piper voice is used once it's downloaded (RosterVoices); system voice otherwise.
