@@ -86,7 +86,7 @@ Before it changes anything, your companion shows you exactly what it will do and
 
 A FRIENDLY COMPANION
 • Your animated companion reacts as you go: waving hello, thinking, and celebrating when a task is done.
-• Optional: keep your companion on your home screen. Tap to chat, and hide or stop it any time from its notification.
+• Optional: keep your companion on your home screen. Tap to chat. Double-tap to hide or stop it any time, or use its notification when notifications are on.
 • A light and a dark theme to match your phone.
 
 VOICE
@@ -113,7 +113,7 @@ You can say no to any of these and still use the app by typing.
 Questions or feedback? Contact us at {{contact_email}}. Privacy policy: {{privacy_url}}.
 ```
 
-**Count: 2811 / 4000 characters** with the placeholders as written (2782 before the 2026-10-31 Maya-only first paragraph; 2508 before the model lines, `a760f76`). Limit: "Full description … 4,000 characters" ([answer/9859152](https://support.google.com/googleplay/android-developer/answer/9859152), re-read 2026-10-30).
+**Count: 2850 / 4000 characters** with the placeholders as written (2811 before the 2026-10-31 home-screen line, which now names double-tap and says the notification needs notifications on; 2782 before the 2026-10-31 Maya-only first paragraph; 2508 before the model lines, `a760f76`). Limit: "Full description … 4,000 characters" ([answer/9859152](https://support.google.com/googleplay/android-developer/answer/9859152), re-read 2026-10-30).
 
 The final length grows by (name length − 12) for `{{app_name}}`, plus (email − 17) and (URL − 15) for the other two placeholders. That leaves more than 1,100 characters of headroom.
 
@@ -133,7 +133,7 @@ The final length grows by (name length − 12) for `{{app_name}}`, plus (email �
 | Reminders, alarms, timers, calendar, notes, open apps, asked in the chat | `:actions` tools via `IntentParser` in `ChatController` (§1.1) |
 | Shows what it will do, waits for Allow | `CompanionTool.requiresConfirmation` default true; Allow / Not now card (`ChatScreen`) |
 | Waving, thinking, celebrating | `ChatController.kt:249` (WAVE on open), `:571` (THINKING), `:620` (CELEBRATE on `TOOL_OK`) |
-| Home-screen companion, hide or stop from its notification | `app/.../overlay/OverlayService.kt`, `OverlayCopy.kt`, `strings_overlay.xml` (Hide / Show / Stop). Depends on [KO-DECISIONS](KO-DECISIONS.md) C13 (ship the overlay); delete the bullet and the "Display over other apps" line if Ko drops it |
+| Home-screen companion; double-tap to hide or stop; its notification when notifications are on | `app/.../overlay/OverlayService.kt`, `OverlayCopy.kt`, `strings_overlay.xml` (Hide / Show / Stop; double-tap menu `overlay_menu_hide`, `overlay_menu_stop`). **Narrowed 2026-10-31 (`main` @ `1b167d2`, REQUIREMENTS-TRACE R7):** the service starts its notification without checking whether notifications are allowed (`OverlayService.kt:307`), so with notifications refused it runs with none ([KNOWN-ISSUES K11](qa/KNOWN-ISSUES.md#k11), Ko's decision); "from its notification" alone wasn't always true. Depends on [KO-DECISIONS](KO-DECISIONS.md) C13 (ship the overlay); delete the bullet and the "Display over other apps" line if Ko drops it |
 | Light and dark theme | `Theme.kt` (`darkColorScheme`, `isSystemInDarkTheme`) |
 | Tap Mic, then Done | `app/.../chat/ChatScreen.kt:336-357` (`MicButton`: "Mic", "Done" while listening; `toggleMic()`; permission on first tap) |
 | Home screen: long-press, hold the talk button | `app/.../overlay/voice/PushToTalkActivity.kt:265`, `:316-349` (`HoldToTalkButton`: press = listen, release = send, drag off = cancel); `PushToTalkSession.kt:340` "Hold to talk"; long-press → `OverlayService.onPushToTalk()`; activity registered in `AndroidManifest.xml:79-80` |
@@ -171,7 +171,7 @@ for f in ["short.txt", "full.txt"]:
     s = open(f, encoding="utf-8").read().rstrip("\n")
     print(f, len(s), len(s.encode("utf-16-le")) // 2)
 # short.txt 70 70
-# full.txt 2811 2811
+# full.txt 2850 2850
 ```
 
 Play's exact counting method (code points vs UTF-16 units, and how "•" and line breaks count) is **[UNVERIFIED]**. All characters used here are in the Basic Multilingual Plane, so both methods give the same number. Line breaks are counted as 1 each.
@@ -210,17 +210,17 @@ print([w for w in "girlfriend boyfriend nsfw flirt romance romantic dating sexy 
 - Every in-app pixel is a Robolectric render of the real build (`StoreScreenCaptureTest`). Only the status bar and the frame-01 home screen are drawn.
 - Frame 06 (roster) is parked in `later/` until more companions are approved.
 - Captions are drawn in from [CAPTIONS.md](store-assets/screenshots/CAPTIONS.md); this table must match it word for word.
-- The two chat frames, 02 and 05, are labelled as example conversations: their captions end with "Example conversation." (CAPTIONS.md rows 02 and 05). That label is why both run past the ~40-character working limit below.
+- The three chat frames, 02, 05 and 07, are labelled as example conversations: their captions end with "Example conversation." (CAPTIONS.md rows 02, 05 and 07). That label is why all three run past the ~40-character working limit below.
 - Maya is the only companion in any frame (Maya's art is the only art that ships). See `design/ART-LICENSES.md` for the Play AI-label checkbox.
 
 | Upload order | Frame | What it shows | Caption | Chars | Notes |
 |---|---|---|---|---|---|
 | 1 | `01-chat.png` | Home screen: Maya on the bottom edge (opt-in overlay), with a reminder firing as a heads-up notification | **Your companion, right on your phone** | 35 | True today: overlay + reminders (IN-APP-COPY-AUDIT §5, §6). The old AI-chat frame is in `later/` until chat-native lands. |
-| 2 | `02-reminder.png` | Light chat: a timer ("Timer's running: 10 minutes for pasta."), then "Remind me to call Mom tomorrow at 9am" → reminder approval card | **Ask for a reminder in the chat. Example conversation.** | 53 | Changed 2026-10-30 from "…in your own words": only phrasings `IntentParser` recognises work (§1.4a; audit §5). |
+| 2 | `02-reminder.png` | Light chat: "please set a 10 min timer for the pasta" → "Timer's running: 10 minutes for pasta.", then "Remind me to call Mom tomorrow at 9am" → reminder approval card | **Ask for a reminder in the chat. Example conversation.** | 53 | Changed 2026-10-30 from "…in your own words": only phrasings `IntentParser` recognises work (§1.4a; audit §5). |
 | 3 | `03-abilities.png` | Onboarding "Here's what I can do": the six tools | **Reminders, alarms, timers, notes and more** | 41 | Matches the six tools. The page subtitle "Just ask in your own words." is **chat-native** (audit §5); Art should crop it out or re-capture once Android rewords it. |
 | 4 | `04-onboarding.png` | Onboarding "Hi, I'm Maya!" with the AI notice and report hint | **Meet Maya and say hi** | 20 | Per Companion Lead, 2026-10-30. The frame is the Hello page, not the picker. Its body "I'm here to chat, keep you company…" is **chat-native** (audit §3); the AI notice is a required disclosure (keep). |
 | 5 | `05-dark.png` | Dark chat: a tea timer, then "Put Dentist on my calendar tomorrow at 3pm" → "Want me to open your calendar with "Dentist" filled in…" approval card | **A cozy dark theme for late-night chats. Example conversation.** | 61 | Shows the approval card only. Don't add a frame with the calendar *success* line: "Added/Booked/is on your calendar" is **False** (audit §5, guarded). | <!-- en-copy: quoted -->
-| 6 | `07-open-app.png` | Light chat (#110 capture, before the native retake): "open the Calculator app" → "Want me to open Calculator? Tap Allow." as a chat line and again on the approval card (Allow / Not now); the ask shows twice (pre-#101). Retake pending in its own PR (RETAKE-NATIVE.md, "Frame 07 retake plan") | **Open your apps from the chat** | 28 | **Signed off 2026-10-30 (Store/Policy).** True today: `OpenAppTool` with approval (audit §5; `PersonaLines.kt:229` asks, `:174` opens). Every step asks first, which matches the onboarding privacy page. |
+| 6 | `07-open-app.png` | Light chat (07 retake, capture commit `4fb441e`): the AI banner, "open the Calculator app", then one open-app approval card, "Want me to open Calculator? Tap Allow." (Allow / Not now). The ask is only on the card, and the frame stops there | **Open your apps from the chat. Example conversation.** | 51 | **Signed off 2026-10-30 (Store/Policy), label included.** True today: `OpenAppTool` with approval (audit §5; `PersonaLines.kt:229` asks, `:174` opens). Every step asks first, which matches the onboarding privacy page. |
 | 7 (last) | `08-safety.png` | Settings › Safety & reports from Age down: Privacy and referral counts, the reports part | **Safety rules, right in Settings** | 31 | **Caption signed off; frame retaken from the Age heading (2026-10-30, native retake).** See below. |
 
 **Frame 08 (Store/Policy call, 2026-10-30): keep it last; the lighter crop is done.**
@@ -231,7 +231,7 @@ print([w for w in "girlfriend boyfriend nsfw flirt romance romantic dating sexy 
   - It was dense with crisis hotline numbers. At thumbnail size they can't be read, and they make the listing read like a crisis service, which the app says it isn't.
 - **Committed frame (native retake, #186):** `settingsSafetyFromAge` scrolls Settings › Safety & reports so the **Age** heading is at the top of the viewport (Lead, option (a), 2026-10-30) and crops from it to the bottom of the window (`SafetyAgeFrame.kt` `scrollAgeToTop`/`crop`, merged in #135; RETAKE-NATIVE.md "Frame 08 crop step"). Captured at `15b90fd`. The frame shows Age (`SafetyProtocol.kt:40-43`, **True**, audit §1) and **Privacy and referral counts** (`:46-50`), including the **Unclear** "never sent to the companion's memory" sentence (`:47`, audit §4). It also shows the crisis-card count, the reports intro (`report_safety_intro`, chat-native), "Report a problem" and "Saved reports"; Lead said these are fine to show. It shows none of Detection (`:20-23`) and no crisis-line number (Crisis resources, `:35-37`). `SafetyAgeFrameTest` checks this at the capture size, with a real scroll range. The crop is pasted at the page top, so the "Safety & reports" title row is gone too.
 - **Old framing:** the Detection crop (`settingsSafety`) stays in the test for reference only. Don't upload it.
-- **Art redo list:** 08 is done (#186). Optional: re-capture 03 and 04 without their chat-native lines (rows 3–4). 07 gets its own retake PR.
+- **Art redo list:** 08 is done (#186). 07 is done (its retake PR). Optional: re-capture 03 and 04 without their chat-native lines (rows 3–4).
 
 **Roster (STORE.md §6.7):**
 - Every frame must read as clearly adult: adult proportions, clothes and settings, with no school, toy or childlike props or poses. No suggestive poses or revealing outfits.

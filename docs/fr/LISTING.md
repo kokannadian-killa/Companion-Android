@@ -66,7 +66,7 @@ Avant de modifier quoi que ce soit, votre compagnon vous montre exactement ce qu
 
 UN COMPAGNON AMICAL
 • Votre compagnon animé réagit au fil de la conversation : il vous salue, réfléchit et célèbre quand une tâche est terminée.
-• Facultatif : gardez votre compagnon sur votre écran d'accueil. Touchez-le pour clavarder, et masquez-le ou arrêtez-le en tout temps à partir de sa notification.
+• Facultatif : gardez votre compagnon sur votre écran d'accueil. Touchez pour clavarder. Touchez deux fois pour masquer ou arrêter votre compagnon en tout temps, ou utilisez sa notification si les notifications sont activées.
 • Un thème clair et un thème sombre, assortis à votre cellulaire.
 
 LA VOIX
@@ -116,13 +116,13 @@ for b in blocks[:3]:  # courte, variante, complète
     print(len(b), len(b.encode("utf-16-le")) // 2)
 ```
 
-Résultat (2026-10-30, après la synchronisation avec `a760f76` ; mis à jour le 2026-10-31 après les lignes « Maya ») :
+Résultat (2026-10-30, après la synchronisation avec `a760f76` ; mis à jour le 2026-10-31 après les lignes « Maya », puis après la ligne de l'écran d'accueil, 3796 avant) :
 
 | Texte | Caractères | Limite | Marge |
 |---|---|---|---|
 | Description courte | 69 | 80 | 11 |
 | Variante | 79 | 80 | 1 |
-| Description complète | 3796 | 4 000 | 204 |
+| Description complète | 3859 | 4 000 | 141 |
 
 Les espaces réservés comptent tels qu'écrits : `{{app_name}}` (12), `{{contact_email}}` (17), `{{privacy_url}}` (15). La longueur finale change de (nom − 12) + (courriel − 17) + (URL − 15).
 
