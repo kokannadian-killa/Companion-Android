@@ -96,9 +96,8 @@ Notes on these rows:
   FAIL.** With Match my companion on, Maya uses only her own voice, LJ, and never borrows another character's Piper
   voice. Downloading Kristin doesn't select it. Maya stays on the phone's voice, with **Using the system voice until
   your companion's voice (LJ (US English)) is downloaded.**, until LJ is downloaded or you tap **Kristin's own radio
-  button**. That turns Match my companion off and uses Kristin for every companion. Voice is updating TEST_APK step
-  120 to match (`feature/test-apk-step120`); until that merges, follow this note where the step's Expected
-  disagrees. If you have time and Wi-Fi: download **LJ (US English)** (about 114 MB, tagged "Your companion's
+  button**. That turns Match my companion off and uses Kristin for every companion. TEST_APK step 120 now says
+  the same. If you have time and Wi-Fi: download **LJ (US English)** (about 114 MB, tagged "Your companion's
   voice"), tap **Match my companion**, then **Preview voice**: it should be LJ's voice. Write what you heard next
   to 120. **John** and **Norman** (about 64 MB each) are in the list too, for companions you can't pick yet. Remove
   LJ at 121 as well.
