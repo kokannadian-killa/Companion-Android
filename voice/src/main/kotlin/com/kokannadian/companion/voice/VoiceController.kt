@@ -63,11 +63,14 @@ class VoiceController(
     private val scope: CoroutineScope,
     /** Whether speech-to-text is usable at all (false when the recognizer is the no-op fallback). */
     val canListen: Boolean = recognizer !is NoopSpeechRecognizer,
-    /** Whether speech output is usable at all (false when the synthesizer is the no-op fallback). */
-    val canSpeak: Boolean = synthesizer !is NoopSpeechSynthesizer,
     private val hasMicPermission: () -> Boolean = { true },
     /** Recognizers on this device; re-read by [refreshSpeechInput]. The default suits fakes and on-device engines. */
     private val speechInput: () -> RecognizerAvailability = { RecognizerAvailability.ON_DEVICE_ONLY },
+    /**
+     * Whether the phone can speak ([SpeechOutputMonitor], `VoiceFactory` passes the system engine's). Null: fixed,
+     * working unless the synthesizer is the no-op fallback.
+     */
+    private val speechOutput: SpeechOutputMonitor? = null,
     /**
      * Whether the device has a microphone at all (PackageManager.FEATURE_MICROPHONE; the manifest declares it
      * optional, K26). False: the mic is always [MicState.UNAVAILABLE] with [MicUnavailableReason.NO_MICROPHONE],
@@ -77,6 +80,37 @@ class VoiceController(
 ) : OverlayVoice,
     AutoCloseable {
     private val _settings = MutableStateFlow(VoiceSettings())
+
+    /**
+     * Why replies can't be spoken (no engine, it didn't start, the language is missing or unsupported); null while
+     * speech output works. [refreshSpeechOutput] re-checks (call it on resume, e.g. back from the phone's settings).
+     */
+    val speechUnavailable: StateFlow<SpeechOutputUnavailable?> =
+        speechOutput?.unavailable
+            ?: MutableStateFlow(if (synthesizer is NoopSpeechSynthesizer) SpeechOutputUnavailable.NO_ENGINE else null)
+
+    /** Whether speech output is usable right now. */
+    val canSpeak: Boolean get() = speechUnavailable.value == null
+
+    private val _speechNotices = MutableSharedFlow<SpeechOutputUnavailable>(extraBufferCapacity = 4)
+
+    /**
+     * Emits each time something would have been spoken (a reply with "Speak replies" on, a preview, the debug audition)
+     * but speech output is unavailable. Nothing reaches the engine; screens show [SpeechOutputCopy.MESSAGE].
+     */
+    val speechNotices: SharedFlow<SpeechOutputUnavailable> = _speechNotices.asSharedFlow()
+
+    private var speechCheckJob: Job? = null
+
+    /**
+     * Re-checks speech output if it's unavailable (does nothing while it works). When the engine is back, the current
+     * settings are applied to it and [speechUnavailable] clears.
+     */
+    fun refreshSpeechOutput(): Job? {
+        val monitor = speechOutput ?: return null
+        if (monitor.unavailable.value == null || speechCheckJob?.isActive == true) return speechCheckJob
+        return scope.launch { if (monitor.recheck() == null) pushToSpeaker() }.also { speechCheckJob = it }
+    }
 
     /** The settings currently applied to speech output and input. */
     val settings: StateFlow<VoiceSettings> = _settings.asStateFlow()
@@ -259,6 +293,10 @@ class VoiceController(
         companions: List<CompanionProfile> = CompanionRoster.all,
         text: String = PREVIEW_LINE,
     ) {
+        if (!canSpeak) {
+            say(text) // shows the no-voice notice; nothing is spoken
+            return
+        }
         synthesizer.stop()
         try {
             for (c in companions) {
@@ -366,7 +404,8 @@ class VoiceController(
 
     /** Speaks [text] (suspends until done). Starting the mic interrupts it. */
     suspend fun say(text: String) {
-        if (canSpeak) synthesizer.speak(text)
+        val unavailable = speechUnavailable.value
+        if (unavailable == null) synthesizer.speak(text) else _speechNotices.tryEmit(unavailable)
     }
 
     fun stopSpeaking() = synthesizer.stop()
@@ -414,6 +453,7 @@ class VoiceController(
 
     override fun close() {
         settingsJob?.cancel()
+        speechCheckJob?.cancel()
         hintJob?.cancel()
         installedJob?.cancel()
         companionJob?.cancel()

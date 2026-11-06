@@ -8,6 +8,7 @@ import com.kokannadian.companion.chat.UiMessage
 import com.kokannadian.companion.chat.llm.ChatReadiness
 import com.kokannadian.companion.voice.MicState
 import com.kokannadian.companion.voice.MicUnavailableReason
+import com.kokannadian.companion.voice.SpeechOutputUnavailable
 import com.kokannadian.companion.voice.VoiceController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -91,6 +92,14 @@ class PushToTalkSession(
     /** One of the companion-object lines (or a `MicUnavailableReason` message) to show, or null. */
     val notice: StateFlow<String?> = _notice.asStateFlow()
 
+    private val _speechNotice = MutableStateFlow<SpeechOutputUnavailable?>(null)
+
+    /**
+     * Why the reply is shown as text only: it would have been read aloud but the phone has no working speech engine
+     * ([VoiceController.speechNotices]). Cleared on the next press and once voice works again.
+     */
+    val speechNotice: StateFlow<SpeechOutputUnavailable?> = _speechNotice.asStateFlow()
+
     private val _reply = MutableStateFlow<String?>(null)
 
     /** Maya's last reply (plus [CARD_WAITING] if it made a card), or null. */
@@ -135,6 +144,8 @@ class PushToTalkSession(
     init {
         jobs += scope.launch { voice.transcripts.collect(::onTranscript) }
         jobs += scope.launch { voice.micState.collect(::onMicState) }
+        jobs += scope.launch { voice.speechNotices.collect { _speechNotice.value = it } }
+        jobs += scope.launch { voice.speechUnavailable.collect { if (it == null) _speechNotice.value = null } }
         jobs += scope.launch { chat.collect(::onChat) }
         jobs += scope.launch { modelStatus.collect { step -> _gettingReady.update { held -> if (held == null) null else step } } }
     }
@@ -156,6 +167,7 @@ class PushToTalkSession(
             else -> return
         }
         _notice.value = null
+        _speechNotice.value = null
         _reply.value = null
         _gettingReady.value = null
         _openChatSuggested.value = false

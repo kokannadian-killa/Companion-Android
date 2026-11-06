@@ -1,5 +1,6 @@
 package com.kokannadian.companion.app.chat
 
+import com.kokannadian.companion.app.testsupport.WorkingTtsEngine
 import com.kokannadian.companion.chat.ChatUiState
 import com.kokannadian.companion.chat.PendingAction
 import com.kokannadian.companion.chat.SystemCard
@@ -13,6 +14,11 @@ import com.kokannadian.companion.voice.MicUnavailableReason
 import com.kokannadian.companion.voice.NoopSpeechRecognizer
 import com.kokannadian.companion.voice.NoopSpeechSynthesizer
 import com.kokannadian.companion.voice.RecognizerAvailability
+import com.kokannadian.companion.voice.RecoverableTtsEngine
+import com.kokannadian.companion.voice.SpeechOutputMonitor
+import com.kokannadian.companion.voice.SpeechOutputUnavailable
+import com.kokannadian.companion.voice.SystemSpeechOutput
+import com.kokannadian.companion.voice.TtsInitResult
 import com.kokannadian.companion.voice.VoiceController
 import com.kokannadian.companion.voice.VoiceSettings
 import kotlinx.coroutines.CompletableDeferred
@@ -68,8 +74,9 @@ class ChatVoiceBridgeTest {
     private fun TestScope.bridge(
         speakReplies: Boolean = true,
         speechInput: RecognizerAvailability = RecognizerAvailability.ON_DEVICE_ONLY,
+        speechOutput: SpeechOutputMonitor? = null,
     ): Pair<VoiceController, ChatVoiceBridge> {
-        val voice = VoiceController(speaker, mic, backgroundScope, speechInput = { speechInput })
+        val voice = VoiceController(speaker, mic, backgroundScope, speechInput = { speechInput }, speechOutput = speechOutput)
         voice.applySettings(VoiceSettings(speakReplies = speakReplies))
         return voice to ChatVoiceBridge(voice, chat, { sent += it }, backgroundScope)
     }
@@ -231,6 +238,40 @@ class ChatVoiceBridgeTest {
         assertEquals(AvatarState.WAVE, ChatVoiceBridge.avatarFor(AvatarState.WAVE, com.kokannadian.companion.voice.AvatarVoiceState.IDLE))
         assertEquals("Microphone unavailable. Typing works.", micButtonLabel(MicState.UNAVAILABLE))
         MicUnavailableReason.entries.forEach { assertTrue(it.userMessage.isNotBlank()) }
+    }
+
+    // No working speech engine: the reply stays a bubble, nothing goes to the engine, the notice says why.
+    @Test fun noVoiceShowsTheNoticeSpeaksNothingAndClearsOnRecovery() =
+        runTest(UnconfinedTestDispatcher()) {
+            var next: TtsInitResult = TtsInitResult.Unavailable(SpeechOutputUnavailable.NO_ENGINE)
+            val output = SystemSpeechOutput(TtsInitResult.Unavailable(SpeechOutputUnavailable.NO_ENGINE), RecoverableTtsEngine()) { next }
+            val (voice, bridge) = bridge(speechOutput = output)
+            assertNull(bridge.speechNotice.value) // nothing to say yet
+            reply(2, "Hello there!")
+            assertTrue(speaker.spoken.isEmpty())
+            assertEquals(SpeechOutputUnavailable.NO_ENGINE, bridge.speechNotice.value)
+            assertEquals(
+                "text replies keep working",
+                "Hello there!",
+                chat.value.messages
+                    .last()
+                    .text,
+            )
+
+            bridge.dismissSpeechNotice() // OK
+            assertNull(bridge.speechNotice.value)
+            reply(3, "Still here.")
+            assertEquals(SpeechOutputUnavailable.NO_ENGINE, bridge.speechNotice.value)
+
+            next = TtsInitResult.Ready(WorkingTtsEngine)
+            voice.refreshSpeechOutput()?.join() // the chat screen resumed
+            assertNull(bridge.speechNotice.value)
+        }
+
+    @Test fun chatScreenRechecksOnResumeAndShowsTheNotice() {
+        val screen = java.io.File("src/main/kotlin/com/kokannadian/companion/app/chat/ChatScreen.kt").readText()
+        assertTrue(screen.contains("OnResume { voice.controller.refreshSpeechOutput() }"))
+        assertTrue(screen.contains("SpeechUnavailableNotice(it, onDismiss = voice.bridge::dismissSpeechNotice)"))
     }
 
     @Test fun micButtonIsHiddenOnlyWithoutAMicrophone() =

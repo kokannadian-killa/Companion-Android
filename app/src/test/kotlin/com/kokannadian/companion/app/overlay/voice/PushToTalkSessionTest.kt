@@ -1,6 +1,7 @@
 package com.kokannadian.companion.app.overlay.voice
 
 import com.kokannadian.companion.app.licensing.SendGate
+import com.kokannadian.companion.app.testsupport.WorkingTtsEngine
 import com.kokannadian.companion.chat.ChatUiState
 import com.kokannadian.companion.chat.PendingAction
 import com.kokannadian.companion.chat.SystemCard
@@ -12,6 +13,11 @@ import com.kokannadian.companion.voice.MicState
 import com.kokannadian.companion.voice.MicUnavailableReason
 import com.kokannadian.companion.voice.PushToTalkRecognizer
 import com.kokannadian.companion.voice.RecognizerAvailability
+import com.kokannadian.companion.voice.RecoverableTtsEngine
+import com.kokannadian.companion.voice.SpeechOutputMonitor
+import com.kokannadian.companion.voice.SpeechOutputUnavailable
+import com.kokannadian.companion.voice.SystemSpeechOutput
+import com.kokannadian.companion.voice.TtsInitResult
 import com.kokannadian.companion.voice.VoiceController
 import com.kokannadian.companion.voice.VoiceSettings
 import kotlinx.coroutines.CompletableDeferred
@@ -111,6 +117,7 @@ class PushToTalkSessionTest {
         speakReplies: Boolean = true,
         allowOnline: Boolean = false,
         speechInput: RecognizerAvailability = RecognizerAvailability.ON_DEVICE_ONLY,
+        speechOutput: SpeechOutputMonitor? = null,
         hasMicrophone: Boolean = true,
     ): Pair<VoiceController, PushToTalkSession> {
         val voice =
@@ -120,6 +127,7 @@ class PushToTalkSessionTest {
                 backgroundScope,
                 hasMicPermission = { micGranted },
                 speechInput = { speechInput },
+                speechOutput = speechOutput,
                 hasMicrophone = hasMicrophone,
             )
         voice.applySettings(VoiceSettings(speakReplies = speakReplies, allowOnlineRecognition = allowOnline))
@@ -451,4 +459,34 @@ class PushToTalkSessionTest {
         text = if (card == SystemCard.CRISIS) ComplianceCopy.CRISIS_LINE else ComplianceCopy.AI_NOTICE_BANNER,
         system = card,
     )
+
+    // No working speech engine: the reply is shown, never sent to the engine, and the screen says why.
+    @Test fun noVoiceShowsTheReplyAndTheNoticeWithoutSpeaking() =
+        runTest(UnconfinedTestDispatcher()) {
+            var next: TtsInitResult = TtsInitResult.Unavailable(SpeechOutputUnavailable.INIT_FAILED)
+            val output = SystemSpeechOutput(TtsInitResult.Unavailable(SpeechOutputUnavailable.INIT_FAILED), RecoverableTtsEngine()) { next }
+            val (voice, s) = session(speechOutput = output)
+            s.press()
+            s.release()
+            assertEquals("Timer set for ten minutes.", s.reply.value)
+            assertTrue(speaker.spoken.isEmpty())
+            assertEquals(PushToTalkState.IDLE, s.state.value)
+            assertEquals(SpeechOutputUnavailable.INIT_FAILED, s.speechNotice.value)
+
+            s.press() // a new turn clears it until the next reply
+            assertNull(s.speechNotice.value)
+            s.release()
+            assertEquals(SpeechOutputUnavailable.INIT_FAILED, s.speechNotice.value)
+
+            next = TtsInitResult.Ready(WorkingTtsEngine)
+            voice.refreshSpeechOutput()?.join() // the activity resumed
+            assertNull(s.speechNotice.value)
+        }
+
+    @Test fun theScreenStaysUpWhileTheNoticeShowsAndRechecksOnResume() {
+        val activity = java.io.File("src/main/kotlin/com/kokannadian/companion/app/overlay/voice/PushToTalkActivity.kt").readText()
+        assertTrue(activity.contains("!crisis && !noVoice"))
+        assertTrue(activity.contains("voice?.refreshSpeechOutput()"))
+        assertTrue(activity.contains("SpeechUnavailableNotice(it)"))
+    }
 }
