@@ -94,7 +94,7 @@ data class RemindersNotesUi(
     val loading: Boolean = true,
     val reminders: List<ReminderRow> = emptyList(),
     val notes: List<NoteRow> = emptyList(),
-    /** Notes past the last page the screen loaded; shown as "…and N older notes not shown." */
+    /** Notes past the 2,000 most recent; [moreNotesMessage] explains the residual. */
     val moreNotes: Int = 0,
     /** Exact-alarm access right now: reminders are armed exactly (else inexact: up to about an hour late, or later while the phone is asleep). */
     val exactAlarms: Boolean = true,
@@ -421,7 +421,8 @@ class RemindersNotesViewModel(
 
     /**
      * Every note, newest first: list_notes pages of [NOTES_PAGE] (its maximum) until `total` is reached, an empty page
-     * comes back, or [MAX_NOTE_PAGES] pages were read; only then is anything left shown as "…and N older notes not shown."
+     * comes back, or [MAX_NOTE_PAGES] pages were read; anything past that is counted in [RemindersNotesUi.moreNotes]
+     * and explained with [moreNotesMessage] (cap stays 2,000 — not raised).
      */
     private suspend fun loadAllNotes(): NotesPage {
         val rows = mutableListOf<NoteRow>()
@@ -479,8 +480,25 @@ class RemindersNotesViewModel(
         /** list_notes' maximum page; the screen reads page after page of this size. */
         const val NOTES_PAGE = 50
 
-        /** At most this many pages (2,000 notes) are read; anything past that is shown as "…and N older notes not shown." */
+        /** At most this many pages are read ([NOTES_SHOWN_CAP] notes). The hard cap is not raised for overflow. */
         const val MAX_NOTE_PAGES = 40
+
+        /** Newest notes the Settings list will load: [NOTES_PAGE] × [MAX_NOTE_PAGES]. */
+        const val NOTES_SHOWN_CAP = NOTES_PAGE * MAX_NOTE_PAGES
+
+        /**
+         * Honest overflow line when [moreNotes] > 0: the list shows the [NOTES_SHOWN_CAP] most recent notes;
+         * the rest are not shown (no load-more; cap unchanged).
+         */
+        fun moreNotesMessage(moreNotes: Int): String {
+            require(moreNotes > 0) { "moreNotesMessage is only for overflow" }
+            val cap = "%,d".format(Locale.US, NOTES_SHOWN_CAP)
+            return if (moreNotes == 1) {
+                "Showing the $cap most recent notes. 1 older note isn't shown."
+            } else {
+                "Showing the $cap most recent notes. $moreNotes older notes aren't shown."
+            }
+        }
 
         /** The edit dialog's repeat choices: wire freq → label. */
         val FREQS: List<Pair<String, String>> =
