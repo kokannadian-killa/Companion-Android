@@ -437,7 +437,6 @@ class RemindersNotesViewModelTest {
             assertTrue(editArgs.isEmpty())
         }
 
-
     @Test fun editWeeklyDaysUntilAndCountAreSentThroughTheCard() =
         runTest {
             seed()
@@ -500,7 +499,9 @@ class RemindersNotesViewModelTest {
             editArgs.clear()
             repeats["r1"] = JSONObject().put("freq", "daily") to "every day"
             vm.refresh()
-            val r1b = vm.ui.value.reminders.first { it.id == "r1" }
+            val r1b =
+                vm.ui.value.reminders
+                    .first { it.id == "r1" }
             vm.editReminder(r1b, ReminderEditValues("call mom", vm.editTimeText(r1b), "daily", days = setOf("MON")))
             assertNull(vm.ui.value.card)
             assertEquals("Nothing to change.", vm.ui.value.message)

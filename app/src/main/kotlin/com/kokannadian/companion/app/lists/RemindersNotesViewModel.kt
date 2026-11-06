@@ -194,7 +194,11 @@ class RemindersNotesViewModel(
         }
         val days =
             if (freq == "weekly") {
-                val picked = edit.days.map { it.uppercase() }.filter { it in WEEK_DAY_WIRES }.toSet()
+                val picked =
+                    edit.days
+                        .map { it.uppercase() }
+                        .filter { it in WEEK_DAY_WIRES }
+                        .toSet()
                 if (edit.days.any { it.uppercase() !in WEEK_DAY_WIRES }) {
                     _ui.update { it.copy(message = "I didn't recognise that day. Use Mon-Sun.") }
                     return null
