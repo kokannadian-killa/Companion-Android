@@ -18,12 +18,26 @@
 # COMPANION_MEMINFO and COMPANION_MIN_MEM_MIB apply), takes the lock, runs both guards again, writes
 # <lock>.holder, exports COMPANION_LOCK_HELD=$$ for its own children, and clears the holder file on exit.
 #
+#   Lock path           /workspace/companion/.verify.lock when /workspace/companion exists (the shared box, unchanged);
+#                       otherwise ${RUNNER_TEMP:-${TMPDIR:-/tmp}}/companion-verify.lock (a CI runner has no shared box)
 #   COMPANION_GRADLEW   Gradle launcher (default ./gradlew); the self-test points it at a stub
 #   bash scripts/lib/lock-guard.sh --self-test   (no real Gradle, no real lock: a temp lock file and a stub gradlew)
 
 LG_LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LG_ROOT="$(cd "$LG_LIB_DIR/../.." && pwd)"
-LG_LOCK_FILE="/workspace/companion/.verify.lock"
+# The shared box's lock. Teammates on that box serialize on it, so whenever its directory exists it is the lock, as before.
+# A machine without /workspace/companion (a GitHub Actions runner) has nobody to share it with: there the lock is a
+# runner-local file in $RUNNER_TEMP (or $TMPDIR, or /tmp), so the helpers still lock and run instead of failing to open it.
+LG_BOX_LOCK_FILE="/workspace/companion/.verify.lock"
+# Test-only override of the box path, honoured only together with COMPANION_LOCK_GUARD_SELFTEST=1.
+if [[ "${COMPANION_LOCK_GUARD_SELFTEST:-}" == 1 && -n "${COMPANION_LOCK_GUARD_SELFTEST_BOX:-}" ]]; then
+  LG_BOX_LOCK_FILE="$COMPANION_LOCK_GUARD_SELFTEST_BOX"
+fi
+if [[ -d "$(dirname "$LG_BOX_LOCK_FILE")" ]]; then
+  LG_LOCK_FILE="$LG_BOX_LOCK_FILE"; LG_LOCK_LOCAL=""
+else
+  LG_LOCK_FILE="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/companion-verify.lock"; LG_LOCK_LOCAL=1
+fi
 # Test-only override, honoured only together with COMPANION_LOCK_GUARD_SELFTEST=1 (set by --self-test below).
 if [[ "${COMPANION_LOCK_GUARD_SELFTEST:-}" == 1 && -n "${COMPANION_LOCK_GUARD_SELFTEST_LOCK:-}" ]]; then
   LG_LOCK_FILE="$COMPANION_LOCK_GUARD_SELFTEST_LOCK"
@@ -88,6 +102,7 @@ lock_guard_enter() {
     unset COMPANION_LOCK_HELD
   fi
   lg_guards "$name" "before the lock" || exit 3
+  [[ -n "$LG_LOCK_LOCAL" ]] && echo "$name: no $(dirname "$LG_BOX_LOCK_FILE") here (not the shared box); using the runner-local lock $LG_LOCK_FILE" >&2
   exec {LG_FD}>>"$LG_LOCK_FILE" || { echo "$name: can't open $LG_LOCK_FILE" >&2; exit 2; }
   if ! flock -n "$LG_FD"; then
     echo "$name: waiting for $LG_LOCK_FILE (held by: $(cat "$LG_LOCK_FILE.holder" 2>/dev/null || echo unknown))" >&2
@@ -201,6 +216,27 @@ m="$(grep -n '^export COMPANION_LOCK_HELD="\$\$"' "$V" | cut -d: -f1)"
 g="$(grep -n '^"${GRADLE_ENV\[@\]}" [.]/gradlew --no-daemon' "$V" | head -1 | cut -d: -f1)"
 n="$(grep -n 'check-bundled-notices.sh" 2>&1 9>&-' "$V" | cut -d: -f1)"
 ok "verify.sh: export COMPANION_LOCK_HELD=\$\$ after the lock, before Gradle and the notices helper" "$(yes_if bash -c "[[ -n '$a' && -n '$m' && -n '$g' && -n '$n' && $a -lt $m && $m -lt $g && $m -lt $n ]]")"
+
+# 15. No shared-box directory (a CI runner): a runner-local lock in $RUNNER_TEMP, no "can't open", Gradle (stub) under it.
+cat > "$T/gradlew-at" <<'STUB'
+#!/usr/bin/env bash
+held=free; flock -n "$STUB_LOCK" true || held=held
+echo "stub lock=$held" >> "$STUB_LOG"
+mkdir -p "$VERIFY_BUILD_ROOT/billing-notices/app/licences"
+echo "142 notices, 0 missing" > "$VERIFY_BUILD_ROOT/billing-notices/app/licences/bundled-notices-check.txt"
+STUB
+chmod +x "$T/gradlew-at"
+mkdir -p "$T/runner"
+: > "$STUB_LOG"; env -u COMPANION_LOCK_GUARD_SELFTEST_LOCK COMPANION_LOCK_GUARD_SELFTEST_BOX="$T/no-such-dir/.verify.lock" \
+  RUNNER_TEMP="$T/runner" STUB_LOCK="$T/runner/companion-verify.lock" COMPANION_GRADLEW="$T/gradlew-at" \
+  timeout 20 bash "$NOTICES" > "$T/out" 2>&1; rc=$?
+ok "no shared-box dir: runner-local lock in \$RUNNER_TEMP, Gradle under it (exit $rc)" "$(yes_if bash -c "[[ $rc -eq 0 && ! -e '$T/no-such-dir' ]] && grep -q 'using the runner-local lock $T/runner/companion-verify.lock' '$T/out' && grep -q 'holding $T/runner/companion-verify.lock' '$T/out' && ! grep -q \"can't open\" '$T/out' && grep -q 'lock=held' '$STUB_LOG'")"
+# 16. Shared-box directory present: that path is the lock (no fallback), even with $RUNNER_TEMP set.
+mkdir -p "$T/box"
+: > "$STUB_LOG"; env -u COMPANION_LOCK_GUARD_SELFTEST_LOCK COMPANION_LOCK_GUARD_SELFTEST_BOX="$T/box/.verify.lock" \
+  RUNNER_TEMP="$T/runner" STUB_LOCK="$T/box/.verify.lock" COMPANION_GRADLEW="$T/gradlew-at" \
+  timeout 20 bash "$NOTICES" > "$T/out" 2>&1; rc=$?
+ok "shared-box dir present: locks $T/box/.verify.lock, no runner-local fallback (exit $rc)" "$(yes_if bash -c "[[ $rc -eq 0 ]] && grep -q 'holding $T/box/.verify.lock' '$T/out' && ! grep -q 'runner-local' '$T/out' && grep -q 'lock=held' '$STUB_LOG'")"
 
 echo "RESULT: $( [[ $PASS -eq $N ]] && echo ✅ || echo ❌ ) lock-guard self-test: $PASS of $N cases behave as expected (temp dir $T)"
 [[ $PASS -eq $N ]]
