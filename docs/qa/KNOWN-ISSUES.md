@@ -479,10 +479,11 @@ mentions this filter.
   reason='requested android.permission.RECORD_AUDIO permission'`, with no `uses-feature-not-required` line.
 - **Testers:** nothing changes for a sideloaded APK. Android installs it on a phone without a microphone anyway;
   only Play filters by it.
-- **Possible fix** (Voice's call, not done here): add the `uses-feature … required="false"` line next to
-  `RECORD_AUDIO`, then check that the Mic button handles a device with no microphone. Store & Licensing decides
-  whether the listing should reach those devices.
-- **Owner:** Voice; listing reach: Store & Licensing. **Status:** Fixed by #273 (manifest `uses-feature` microphone required=false; Mic / Hold to talk hidden when `PackageManager.FEATURE_MICROPHONE` is missing; RECORD_AUDIO never requested). PR number to follow.
+- **Fix** (shipped in #273, merged as `83ff4ac9`): added
+  `<uses-feature android:name="android.hardware.microphone" android:required="false" />` next to `RECORD_AUDIO`.
+  Devices without `PackageManager.FEATURE_MICROPHONE` hide Mic / Hold to talk and keep typing; `RECORD_AUDIO` is
+  never requested there. Store & Licensing decides whether the listing should reach those devices.
+- **Owner:** Voice; listing reach: Store & Licensing. **Status:** Fixed by #273 (manifest `uses-feature` microphone required=false; Mic / Hold to talk hidden when `PackageManager.FEATURE_MICROPHONE` is missing; RECORD_AUDIO never requested).
 
 ### K27
 
