@@ -12,6 +12,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -51,6 +54,9 @@ object ListsTags {
     const val REPEAT_LABEL = "reminder_repeat_label"
     const val EDIT_DIALOG = "reminder_edit_dialog"
     const val AI_WRITTEN = "ai_written_label"
+    const val EDIT_UNTIL = "reminder_edit_until"
+    const val EDIT_COUNT = "reminder_edit_count"
+    const val EDIT_DAY_PREFIX = "reminder_edit_day_"
 }
 
 /**
@@ -88,7 +94,7 @@ fun RemindersNotesScreen(
     onCancelReminder: (String) -> Unit,
     onDeleteNote: (String) -> Unit,
     onSkipNextReminder: (String) -> Unit = {},
-    onEditReminder: (row: ReminderRow, text: String, atLocal: String, freq: String) -> Unit = { _, _, _, _ -> },
+    onEditReminder: (row: ReminderRow, edit: ReminderEditValues) -> Unit = { _, _ -> },
     editTimeText: (ReminderRow) -> String = { "" },
     onAllow: () -> Unit,
     onNotNow: () -> Unit,
@@ -103,9 +109,9 @@ fun RemindersNotesScreen(
         EditReminderDialog(
             row = row,
             initialTime = editTimeText(row),
-            onSave = { text, at, freq ->
+            onSave = { edit ->
                 editing = null
-                onEditReminder(row, text, at, freq)
+                onEditReminder(row, edit)
             },
             onDismiss = { editing = null },
         )
@@ -235,17 +241,21 @@ private fun ReminderItem(
     }
 }
 
-/** Edit: text, time ("yyyy-MM-dd HH:mm") and repeat. Save only asks (the approval card follows); nothing changes here. */
+/** Edit: text, time, frequency, and (when weekly/repeating) days / until / count. Save only asks; nothing changes here. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun EditReminderDialog(
     row: ReminderRow,
     initialTime: String,
-    onSave: (text: String, atLocal: String, freq: String) -> Unit,
+    onSave: (ReminderEditValues) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var text by remember(row.id) { mutableStateOf(row.text) }
     var time by remember(row.id) { mutableStateOf(initialTime) }
     var freq by remember(row.id) { mutableStateOf(row.freq) }
+    var days by remember(row.id) { mutableStateOf(row.days) }
+    var until by remember(row.id) { mutableStateOf(row.until.orEmpty()) }
+    var count by remember(row.id) { mutableStateOf(row.count?.toString().orEmpty()) }
     AlertDialog(
         onDismissRequest = onDismiss,
         modifier = Modifier.testTag(ListsTags.EDIT_DIALOG),
@@ -264,16 +274,74 @@ private fun EditReminderDialog(
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .selectable(selected = freq == wire, onClick = { freq = wire }, role = Role.RadioButton),
+                            .selectable(
+                                selected = freq == wire,
+                                onClick = {
+                                    freq = wire
+                                    if (wire != "weekly") days = emptySet()
+                                },
+                                role = Role.RadioButton,
+                            ),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         RadioButton(selected = freq == wire, onClick = null)
                         Text(label, Modifier.padding(start = 8.dp))
                     }
                 }
+                if (freq == "weekly") {
+                    Text("On these days", style = MaterialTheme.typography.labelLarge)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        for ((wire, label) in RemindersNotesViewModel.WEEK_DAYS) {
+                            val on = wire in days
+                            FilterChip(
+                                selected = on,
+                                onClick = { days = if (on) days - wire else days + wire },
+                                label = { Text(label) },
+                                modifier = Modifier.testTag(ListsTags.EDIT_DAY_PREFIX + wire),
+                            )
+                        }
+                    }
+                    Text(
+                        "Leave days empty to use the weekday of the next time.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (freq != "none") {
+                    OutlinedTextField(
+                        value = until,
+                        onValueChange = { until = it },
+                        label = { Text("Ends on (YYYY-MM-DD, optional)") },
+                        singleLine = true,
+                        modifier = Modifier.testTag(ListsTags.EDIT_UNTIL),
+                    )
+                    OutlinedTextField(
+                        value = count,
+                        onValueChange = { count = it.filter { ch -> ch.isDigit() }.take(4) },
+                        label = { Text("Number of times (optional)") },
+                        singleLine = true,
+                        modifier = Modifier.testTag(ListsTags.EDIT_COUNT),
+                    )
+                }
             }
         },
-        confirmButton = { Button(onClick = { onSave(text, time, freq) }, enabled = text.isNotBlank()) { Text("Save") } },
+        confirmButton = {
+            Button(
+                onClick = {
+                    onSave(
+                        ReminderEditValues(
+                            text = text,
+                            atLocal = time,
+                            freq = freq,
+                            days = if (freq == "weekly") days else emptySet(),
+                            until = if (freq == "none") "" else until,
+                            count = if (freq == "none") "" else count,
+                        ),
+                    )
+                },
+                enabled = text.isNotBlank(),
+            ) { Text("Save") }
+        },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }

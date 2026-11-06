@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Clock
 import java.time.Instant
@@ -38,11 +39,30 @@ data class ReminderRow(
     val repeatLabel: String = "",
     /** `repeat.freq` ("daily", "weekdays", "weekly", "monthly") or "none": the edit dialog's starting choice. */
     val freq: String = "none",
+    /** Weekly only: `repeat.days` wire names (`MON`…`SUN`); empty = tool default (weekday of the first occurrence). */
+    val days: Set<String> = emptySet(),
+    /** `repeat.until` as `YYYY-MM-DD`, or null if the series has no end date. */
+    val until: String? = null,
+    /** `repeat.count` (total including the first), or null if unlimited. */
+    val count: Int? = null,
     /** The model wrote it (`ai_written`): the row shows the "Written by …" label (EU-AI-OUTPUT-MARKING-SPEC E1). */
     val aiWritten: Boolean = false,
 ) {
     val repeating: Boolean get() = freq != "none"
 }
+
+/** What the edit dialog Save sends: text, time, frequency, and (when repeating) weekly days / until / count. */
+data class ReminderEditValues(
+    val text: String,
+    val atLocal: String,
+    val freq: String,
+    /** Weekly only; ignored for other frequencies. Wire names `MON`…`SUN`. */
+    val days: Set<String> = emptySet(),
+    /** Optional end date `YYYY-MM-DD`; blank clears / omits until. */
+    val until: String = "",
+    /** Optional total times (1…1000); blank clears / omits count. */
+    val count: String = "",
+)
 
 data class NoteRow(
     val id: String,
@@ -128,32 +148,109 @@ class RemindersNotesViewModel(
     fun deleteNote(id: String) = ask(ToolNames.DELETE_NOTE, JSONObject().put("id", id))
 
     /**
-     * The edit dialog's Save: edit_reminder with only what changed ([text], [atLocal] as "yyyy-MM-dd HH:mm", [freq] one
-     * of [FREQS]); the card then shows old → new and nothing changes before Allow. "Doesn't repeat" sends
-     * `"repeat": null`. Weekly days and until / count set from the chat are kept unless the frequency is changed here.
+     * The edit dialog's Save: edit_reminder with only what changed. The card then shows old → new and nothing changes
+     * before Allow. "Doesn't repeat" sends `"repeat": null`. Changing frequency, weekly days, until or count sends a
+     * full `repeat` object (same shape as set_reminder / the chat model); leaving them alone keeps the stored rule.
      */
     fun editReminder(
         row: ReminderRow,
-        text: String,
-        atLocal: String,
-        freq: String,
+        edit: ReminderEditValues,
     ) {
         val args = JSONObject().put("id", row.id)
-        if (text.trim() != row.text) args.put("text", text.trim())
+        if (edit.text.trim() != row.text) args.put("text", edit.text.trim())
         val newAt =
             try {
-                LocalDateTime.parse(atLocal.trim(), EDIT_FORMAT)
+                LocalDateTime.parse(edit.atLocal.trim(), EDIT_FORMAT)
             } catch (e: DateTimeParseException) {
                 _ui.update { it.copy(message = "Use a date and time like 2026-10-30 08:00.") }
                 return
             }
         if (newAt != localOf(row.atMillis)) args.put("at", newAt.toString())
-        if (freq != row.freq) args.put("repeat", if (freq == "none") JSONObject.NULL else JSONObject().put("freq", freq))
+        val repeatJson = buildRepeatChange(row, edit, newAt.toLocalDate()) ?: return
+        if (repeatJson != UNCHANGED) args.put("repeat", repeatJson)
         if (args.length() == 1) {
             _ui.update { it.copy(message = "Nothing to change.") }
             return
         }
         ask(ToolNames.EDIT_REMINDER, args)
+    }
+
+    /**
+     * null = validation failed (message already set); [UNCHANGED] = leave the stored rule alone;
+     * [JSONObject.NULL] = stop repeating; otherwise a full repeat object for the tool.
+     */
+    private fun buildRepeatChange(
+        row: ReminderRow,
+        edit: ReminderEditValues,
+        firstDate: LocalDate,
+    ): Any? {
+        val freq = edit.freq
+        if (freq !in FREQS.map { it.first }) {
+            _ui.update { it.copy(message = "I can repeat reminders daily, on weekdays, weekly or monthly.") }
+            return null
+        }
+        if (freq == "none") {
+            return if (row.freq == "none") UNCHANGED else JSONObject.NULL
+        }
+        val days =
+            if (freq == "weekly") {
+                val picked = edit.days.map { it.uppercase() }.filter { it in WEEK_DAY_WIRES }.toSet()
+                if (edit.days.any { it.uppercase() !in WEEK_DAY_WIRES }) {
+                    _ui.update { it.copy(message = "I didn't recognise that day. Use Mon-Sun.") }
+                    return null
+                }
+                // Empty is allowed (tool defaults to the weekday of the first occurrence), matching set_reminder.
+                picked
+            } else {
+                emptySet()
+            }
+        val untilStr = edit.until.trim()
+        val until: LocalDate? =
+            if (untilStr.isEmpty()) {
+                null
+            } else {
+                try {
+                    LocalDate.parse(untilStr.take(10))
+                } catch (e: DateTimeParseException) {
+                    _ui.update { it.copy(message = "I couldn't understand the end date. Use a date like 2026-12-31.") }
+                    return null
+                }
+            }
+        if (until != null) {
+            if (until.isBefore(firstDate)) {
+                _ui.update { it.copy(message = "The end date is before the first reminder.") }
+                return null
+            }
+            if (until.isAfter(firstDate.plusYears(MAX_UNTIL_YEARS))) {
+                _ui.update { it.copy(message = "The end date can be at most $MAX_UNTIL_YEARS years away.") }
+                return null
+            }
+        }
+        val countStr = edit.count.trim()
+        val count: Int? =
+            if (countStr.isEmpty()) {
+                null
+            } else {
+                val n = countStr.toIntOrNull()
+                if (n == null || n !in 1..MAX_REPEAT_COUNT) {
+                    _ui.update { it.copy(message = "The number of times should be a whole number from 1 to $MAX_REPEAT_COUNT.") }
+                    return null
+                }
+                n
+            }
+        val same =
+            freq == row.freq &&
+                days == (if (freq == "weekly") row.days else emptySet()) &&
+                until?.toString() == row.until &&
+                count == row.count
+        if (same) return UNCHANGED
+        return JSONObject().put("freq", freq).apply {
+            if (freq == "weekly" && days.isNotEmpty()) {
+                put("days", JSONArray(WEEK_DAY_WIRES.filter { it in days }))
+            }
+            until?.let { put("until", it.toString()) }
+            count?.let { put("count", it) }
+        }
     }
 
     /** The edit dialog's starting time text. */
@@ -273,11 +370,27 @@ class RemindersNotesViewModel(
                 val o = arr.optJSONObject(i) ?: return@mapNotNull null
                 val at = o.optLong("at_epoch_ms", -1).takeIf { it >= 0 } ?: return@mapNotNull null
                 // `repeat` is the rule object (or null); older builds sent a string ("none" / "daily" / "weekly").
+                val repeatObj = o.opt("repeat") as? JSONObject
                 val freq =
                     when (val r = o.opt("repeat")) {
                         is JSONObject -> r.optString("freq", "none")
                         is String -> r.ifBlank { "none" }
                         else -> "none"
+                    }
+                val days =
+                    repeatObj
+                        ?.optJSONArray("days")
+                        ?.let { arr ->
+                            (0 until arr.length())
+                                .mapNotNull { i -> arr.optString(i).takeIf { it in WEEK_DAY_WIRES } }
+                                .toSet()
+                        } ?: emptySet()
+                val until = repeatObj?.optString("until", "")?.ifBlank { null }
+                val count =
+                    if (repeatObj != null && repeatObj.has("count") && !repeatObj.isNull("count")) {
+                        repeatObj.optInt("count").takeIf { it > 0 }
+                    } else {
+                        null
                     }
                 val label = o.optString("repeat_label", "").ifBlank { if (freq == "none") "" else freq }
                 ReminderRow(
@@ -288,6 +401,9 @@ class RemindersNotesViewModel(
                     missed = o.optBoolean("missed", false),
                     repeatLabel = repeatPhrase(label),
                     freq = freq,
+                    days = days,
+                    until = until,
+                    count = count,
                     aiWritten = o.optBoolean("ai_written", false),
                 )
             }.sortedBy { it.atMillis }
@@ -372,7 +488,29 @@ class RemindersNotesViewModel(
                 "monthly" to "Every month",
             )
 
+        /** Weekly day chips: wire name → short label (same order as the tool). */
+        val WEEK_DAYS: List<Pair<String, String>> =
+            listOf(
+                "MON" to "Mon",
+                "TUE" to "Tue",
+                "WED" to "Wed",
+                "THU" to "Thu",
+                "FRI" to "Fri",
+                "SAT" to "Sat",
+                "SUN" to "Sun",
+            )
+
+        val WEEK_DAY_WIRES: Set<String> = WEEK_DAYS.map { it.first }.toSet()
+
+        /** Matches RepeatArg.MAX_COUNT / MAX_UNTIL_YEARS. */
+        const val MAX_REPEAT_COUNT = 1000
+        const val MAX_UNTIL_YEARS = 10L
+
+        /** Sentinel from [buildRepeatChange]: leave the stored repeat rule alone. */
+        internal val UNCHANGED: Any = Object()
+
         val EDIT_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", Locale.US)
+        val UNTIL_FORMAT: DateTimeFormatter = DateTimeFormatter.ISO_LOCAL_DATE
 
         /** "daily" → "every day" etc. for bare names; a full label passes through; "none" / "" → "". */
         internal fun repeatPhrase(repeat: String): String =
