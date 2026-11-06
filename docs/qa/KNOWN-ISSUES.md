@@ -3,7 +3,7 @@
 **Date:** 2026-10-30 (UTC-6). **Checked against `main` @ `c72c202`** (with #101 recurring reminders and #108 companion copy merged); K9 rechecked
 on `7cf2468` (#110 roster gate merged); K18 added on `eb79515` (#119 calendar copy merged); K1–K4 rechecked, K2 and K18 marked fixed and K19 added on
 `f599e3f` (#126 on-device chat model merged); K20 added on `fe4954b` (#150 notifications-off card merged) and marked fixed on `3ad4b5e` (#164 merged); K21 and K22 added on
-`8fcbd4e` (TEST_APK steps 11a–11m); K21 updated and K23 added on `7a8ba12` (Lead's answers to #158); K20 updated and K24 added on `925b3ff` (#168, #171); K20 follow-ups and K24 updated on `fbb1faa` (#173); K19 updated and K25 added on `fc982eb` (#139 merged as `c4b829e`); K22 marked fixed on `f7933b7` (#143); K21 marked fixed on `ff98ad1` (#174); K25 marked fixed on `bf32c97` (#198); K6 marked fixed on `7eed841` (#213); K24 marked fixed on `1b8b499` (#209); K8 updated by #217 (keyboard avoidance, not merged yet; TEST_APK step 97 now has one result box per check and is PENDING #217); K8 debug-info line and status updated on `c1b9f61` (feature/k8-probe-diagnostics); TEST_APK step 97's PENDING #217 mark removed and K20 follow-ups L1a and L1b marked done on `dc48c03` (#217, #227, #229); L1a updated on `0046023` (#230); K26 and K27 added on `c40fbc70` from QA's static checks of the `66de8ab` test APK (no phone needed). Owner of this page: QA & Release.
+`8fcbd4e` (TEST_APK steps 11a–11m); K21 updated and K23 added on `7a8ba12` (Lead's answers to #158); K20 updated and K24 added on `925b3ff` (#168, #171); K20 follow-ups and K24 updated on `fbb1faa` (#173); K19 updated and K25 added on `fc982eb` (#139 merged as `c4b829e`); K22 marked fixed on `f7933b7` (#143); K21 marked fixed on `ff98ad1` (#174); K25 marked fixed on `bf32c97` (#198); K6 marked fixed on `7eed841` (#213); K24 marked fixed on `1b8b499` (#209); K8 updated by #217 (keyboard avoidance, not merged yet; TEST_APK step 97 now has one result box per check and is PENDING #217); K8 debug-info line and status updated on `c1b9f61` (feature/k8-probe-diagnostics); TEST_APK step 97's PENDING #217 mark removed and K20 follow-ups L1a and L1b marked done on `dc48c03` (#217, #227, #229); L1a updated on `0046023` (#230); K26 and K27 added on `c40fbc70` from QA's static checks of the `66de8ab` test APK (no phone needed); K5 updated, K27 rechecked against a release build and K28 added on `f4f0ad1`; K28 updated (TEST_APK step 120 aligned) and K29 added on `f844bb6`. Owner of this page: QA & Release.
 
 Before you report something, look for it here. If it's listed, do what the **What to do** line says. Anything that
 isn't listed: report it, even if you're not sure. That's always fine.
@@ -30,7 +30,7 @@ don't tick FAIL unless the item below says when to.
 | [K2](#k2) | ~~The setup page about privacy says an AI runs on your phone, but there's none yet~~ **Fixed** by #126 (`f599e3f`) | Nothing to do: step 5 now checks the right line for each build | 5 | Persona & Chat |
 | [K3](#k3) | Placeholder build: the personality sliders don't change her replies | Expected, don't report | 114 | Persona & Chat |
 | [K4](#k4) | Placeholder build: the support card shows up for almost any sad or worried message | Expected; report only if it **doesn't** show for a clear crisis message | 126 | Persona & Chat |
-| [K5](#k5) | "Remind me every day…" in the chat doesn't make a repeating reminder (Settings › Reminders & Notes › Edit does) | Write what you saw; FAIL only on a crash | 29 | Persona & Chat |
+| [K5](#k5) | Placeholder build: "Remind me every day…" in the chat doesn't make a repeating reminder (Settings › Reminders & Notes › Edit does). On-device model build: the chat path exists but is untested | Write what you saw; FAIL only on a crash | 29 | Actions (test); phrase parser: Persona & Chat |
 | [K6](#k6) | ~~You can't delete a note by typing in the chat~~ **Fixed** by #213 (`7eed841`) | Nothing to do: step 17 now deletes a note by typing (17a–17f and 26a check the edge cases); 17b keeps the Settings way | 17 | Persona & Chat |
 | [K7](#k7) | After an app installs, Maya's "is installed" bubble on the home screen is untested | Write what you saw, don't FAIL | 90 | Actions |
 | [K8](#k8) | Maya can end up behind the keyboard | Expected; FAIL only if she covers the keys | 97 | Actions |
@@ -52,7 +52,9 @@ don't tick FAIL unless the item below says when to.
 | [K24](#k24) | ~~On a 24-hour phone the calendar card says `15:00`, but her reply after Allow says `3:00 PM` (since #173 the card is in English on every phone)~~ **Fixed** by #209 (`1b8b499`) | Nothing to do: steps 59 and 60 (smoke S6) now expect her reply after Allow to write the time exactly as the card does; a different time is a FAIL | 59, 60 (smoke S6) | Persona & Chat |
 | [K25](#k25) | ~~On-device model build: a crisis message sent while her reply is still appearing word by word waits until the whole reply has shown, then the support card comes~~ **Fixed** by #198 (`bf32c97`) | Nothing to do: step 11k now checks that the reveal stops at once (**… (stopped)**), the card follows straight away, and the **Sends when Maya is done.** hint | 11k | Persona & Chat |
 | [K26](#k26) | Nothing on your phone. Play would list the app only for devices with a microphone, although voice is optional | Nothing to do on the phone; don't report | none (static check) | Voice; Play listing: Store & Licensing |
-| [K27](#k27) | Nothing you'll see. The **debug** test APK has one extra exported screen from Compose's preview tool | Nothing to do; it's not in store builds | none (static check) | Companion Lead (build setup) |
+| [K27](#k27) | Nothing you'll see. The **debug** test APK has one extra exported screen from Compose's preview tool | Nothing to do; confirmed gone from release builds (unsigned `assembleRelease` on `f4f0ad1`) | none (static check) | Companion Lead (build setup) |
+| [K28](#k28) | Step 120: picking the Piper engine and downloading Kristin doesn't make Maya speak with Kristin; she stays on the phone's voice until LJ is downloaded | Expected (intended since #240); tap Kristin's own radio button to use her | 120 | Voice |
+| [K29](#k29) | Nothing on your phone. On the shared build box, native and release builds against the shared SDK fail at CMake: its NDKs have no `build/` directory | Nothing to do on the phone; builders use a private SDK copy (see K29) | none (build box) | Shared infra / Companion Lead |
 
 ## Details
 
@@ -105,16 +107,26 @@ model build the model double-checks borderline messages; if it doesn't answer wi
 
 ### K5
 
-**Repeating reminders can't be made by typing.** "Remind me every day at 9pm…" gives a one-time reminder, or doesn't
-understand you. Repeating reminders do work now: set one from **Settings › Reminders & Notes › Edit › Repeat** (Every
-day, Every weekday, Every week or Every month).
-- **What to do:** write what you saw. **FAIL only if** the app crashes. If the chat does list it as ", every day", say
-  so in the note: that's unexpected in this build.
+**Repeating reminders by typing: placeholder build no, model build untested.** Updated on `f4f0ad1`: the old text
+said the chat can't ask for a repeating reminder at all. That's no longer true for the on-device model build.
+- **Placeholder build:** "Remind me every day at 9pm…" gives a one-time reminder, or isn't understood. The phrase
+  parser (`chat/…/intent/IntentParser.kt`) has no "every day" phrase. Set repeating reminders from **Settings ›
+  Reminders & Notes › Edit › Repeat** (Every day, Every weekday, Every week or Every month).
+- **On-device model build:** the path exists. `set_reminder` takes an optional `repeat` (daily, weekdays, weekly on
+  chosen days, monthly; optional until / count): `actions/…/tools/SetReminderTool.kt:105-106` parses and plans it,
+  and `:135` tells the model about it. A message the phrase parser doesn't recognise goes to the model
+  (`chat/…/ChatController.kt:765`; tools offered at `:769-771`), and a tool call it emits runs through the normal
+  approval card (`:794`). The tool itself is unit-tested with `repeat` (`RecurringRemindersTest`, and
+  `AiWrittenOriginTest` with a model-origin call). **Not tested:** the chat end to end (a model tool call with
+  `repeat` through `ChatController` and the card), and no phone run yet.
+- **What to do:** write what you saw. **FAIL only if** the app crashes. On the model build, if the card or
+  Settings › Reminders & Notes shows ", every day", write that down too. That's the untested path working, not a
+  FAIL.
 - **Where:** TEST_APK step 29 (the chat); steps 38–48 test repeating reminders made in Settings.
-- **Owner:** Persona & Chat. **Status:** repeating reminders merged in
+- **Owner:** Actions adds the chat-level test (QA doesn't edit Actions' tests). The phrase parser belongs to Persona & Chat.
+  **Status:** repeating reminders merged in
   [#101](https://github.com/kokannadian-killa/Companion-Android/pull/101) (`fb1bcdd`), with the Settings Edit box,
-  Skip next, and Snooze / Done on the notification. The phrase parser (`IntentParser.kt`) still has no "every day"
-  phrase, so the chat can't ask for one until the AI model lands, and step 29 stays [KNOWN].
+  Skip next, and Snooze / Done on the notification. Step 29 stays [KNOWN] until the chat path is tested.
 
 ### K6
 
@@ -441,18 +453,73 @@ mentions this filter.
 
 ### K27
 
-**The debug test APK exports Compose's `PreviewActivity`.** `androidx.compose.ui.tooling.PreviewActivity` is in
+**The debug test APK exports Compose's `PreviewActivity`; release builds don't have it.** `androidx.compose.ui.tooling.PreviewActivity` is in
 the merged debug manifest with `exported=true`. It comes from `debugImplementation(libs.compose.ui.tooling)`
 (`app/build.gradle.kts:471`; also `:avatar`, `:licensing` and `:voice`). Another app on the tester's phone could
 open it to show one of the app's `@Preview` composables with sample data. It can't reach the user's chats, notes or
 reminders, and it isn't listed in PRIVACY.md's merged-manifest table, which covers the release manifest.
 - **Repro** (no phone): `aapt2 dump xmltree --file AndroidManifest.xml companion-0.0.1-66de8ab-debug.apk | grep -A1
   PreviewActivity` prints `exported(0x01010010)=true`.
-- **Release builds:** not affected. `debugImplementation` keeps `ui-tooling` out of `playRelease` and
-  `directRelease`. (This is from the build files; QA didn't build a release APK for this check.)
+- **Release builds: confirmed gone** on `main` @ `f4f0ad1`, from an **unsigned** `:app:assembleRelease` (no keystore,
+  no signing config; `--no-daemon --max-workers=2 -Pcompanion.chat.abis=arm64-v8a`, own build dir, under the verify
+  lock). `playRelease` is the only release variant (`directRelease` is disabled, `app/build.gradle.kts:428-439`). It
+  built `app-play-release-unsigned.apk` (91885843 bytes, versionName `0.0.1+f4f0ad1`, with `libcompanion_llama.so`).
+  - `grep -c PreviewActivity` on the release merged manifests
+    (`app/build/intermediates/merged_manifest/playRelease/processPlayReleaseMainManifest/AndroidManifest.xml` and
+    `app/build/intermediates/merged_manifests/playRelease/processPlayReleaseManifest/AndroidManifest.xml`): **0** in
+    both, and no `ui.tooling` at all.
+  - `aapt2 dump xmltree --file AndroidManifest.xml app-play-release-unsigned.apk | grep -c PreviewActivity`: **0**
+    (the same command on the `66de8ab` debug APK: 1). No `compose/ui/tooling/PreviewActivity` string in
+    `classes.dex` or `classes2.dex`.
+  - Exported components in the release APK (3, the same in the merged manifest and in `aapt2 dump xmltree`):
+    `MainActivity` (launcher), `PermissionsActivity` (`APPLICATION_PREFERENCES`) and
+    `androidx.profileinstaller.ProfileInstallReceiver` (guarded by `android.permission.DUMP`). Everything else is
+    `exported=false`.
 - **Testers:** nothing to do, nothing to report.
-- **Owner:** Companion Lead (build setup). **Status:** expected for a debug build. Recorded so that a later static
-  check doesn't flag it as new.
+- **Owner:** Companion Lead (build setup). **Status:** debug-only, confirmed gone from release on `f4f0ad1`. Nothing
+  to fix. Recorded so that a later static check of a debug APK doesn't flag it as new.
+
+### K28
+
+**Step 120: Kristin isn't picked while Match my companion is on.** Since #240 the **Piper voice** engine starts
+with **Match my companion** on, and Maya then uses only her own voice, **LJ (US English)**. She never borrows another
+character's Piper voice. Downloading Kristin doesn't select it. Until LJ is downloaded, Maya stays on the phone's
+voice and Settings › Voice says **Using the system voice until your companion's voice (LJ (US English)) is
+downloaded.** Tapping **Kristin's own radio button** turns Match my companion off and uses Kristin.
+- **Repro** (any build, `main` @ `f4f0ad1`): Settings › Voice, choose the **Piper voice** engine, download
+  **Kristin**, tap **Preview voice**. You hear the phone's voice, not Kristin.
+- **What to do:** expected, not a FAIL. Voice confirmed on 2026-10-31 that this is intended. Write what you heard
+  next to 120. FAIL only if tapping Kristin's own radio button doesn't switch to Kristin, or if LJ, once downloaded
+  with Match my companion on, isn't what Preview plays.
+- **Where:** TEST_APK step 120, which now describes this as the intended behaviour (updated on `f844bb6` at Lead's
+  request; it also has you tap Kristin's radio button as the manual override). [PHONE-CHECKLIST-NEXT](PHONE-CHECKLIST-NEXT.md)
+  118–121 has the same note.
+- **Owner:** Voice. **Status:** intended behaviour; TEST_APK step 120 matches it. Kept so a tester who expects
+  Kristin after the download finds the answer here.
+
+### K29
+
+**Shared box: the shared Android SDK's NDKs have no `build/` directory, so native builds fail.**
+`/workspace/companion/toolchain/android-sdk/ndk/27.3.13750724` (the version `chat/build.gradle.kts` pins) and
+`27.0.12077973` both lack `build/`, so there's no `build/cmake/android.toolchain.cmake`. Any build that compiles the
+llama.cpp bridge against the shared SDK stops at CMake with **Could not find toolchain file:
+…/ndk/27.3.13750724/build/cmake/android.toolchain.cmake** and **CMAKE_C_COMPILER not set**: every release task
+(`assembleRelease`, `bundlePlayRelease`, …, native is on by default for them), `scripts/verify-native.sh` and
+`tools/release-apk.sh --native`. Debug builds, unit tests and `scripts/verify.sh` don't build native code and aren't
+affected.
+- **Repro** (read-only, nothing changed): `ls /workspace/companion/toolchain/android-sdk/ndk/*/build` prints **No such
+  file or directory** for both versions (checked on 2026-11-05 on `f844bb6`). QA's first unsigned release build for
+  K27, on `acaaa4c`, failed this way.
+- **Workaround (what QA did for K27):** a private SDK copy, e.g. `/tmp/qa-sdk-k27/sdk`: symlinks to the shared
+  `platforms`, `build-tools`, `cmake`, `platform-tools`, `cmdline-tools` and `licenses`, plus the official NDK r27d
+  (`android-ndk-r27d-linux.zip` from dl.google.com, whose `source.properties` says `Pkg.Revision = 27.3.13750724`)
+  unzipped as `ndk/27.3.13750724`. Point `ANDROID_HOME` and `ANDROID_SDK_ROOT` at it for that build only, and keep the
+  usual verify lock and guards. The unsigned `:app:assembleRelease` for K27 built this way on `f4f0ad1`.
+- **Don't** reinstall, repair or delete anything under `toolchain/android-sdk/ndk`: the shared toolchain is read-only
+  for the team.
+- **Testers:** nothing to do, nothing to report.
+- **Owner:** shared infra / Companion Lead (the toolchain is read-only for the team). **Status:** open. Recorded so a
+  failed native or release build isn't taken for a code problem.
 
 ## Sources
 
