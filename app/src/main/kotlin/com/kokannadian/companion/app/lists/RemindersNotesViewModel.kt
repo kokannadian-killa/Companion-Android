@@ -74,7 +74,7 @@ data class RemindersNotesUi(
     val loading: Boolean = true,
     val reminders: List<ReminderRow> = emptyList(),
     val notes: List<NoteRow> = emptyList(),
-    /** More notes exist than list_notes returns in one page. */
+    /** Notes past the last page the screen loaded; shown as "…and N older notes not shown." */
     val moreNotes: Int = 0,
     /** Exact-alarm access right now: reminders are armed exactly (else inexact, may be up to about an hour late). */
     val exactAlarms: Boolean = true,
@@ -251,15 +251,15 @@ class RemindersNotesViewModel(
 
     private suspend fun reload() {
         val rem = withContext(io) { tools.dispatch(ToolNames.LIST_REMINDERS, "{}", CallOrigin.USER) }
-        val notes = withContext(io) { tools.dispatch(ToolNames.LIST_NOTES, """{"limit":$NOTES_PAGE}""", CallOrigin.USER) }
+        val notes = withContext(io) { loadAllNotes() }
         val exact = runCatching { exactAlarms() }.getOrDefault(false)
-        val failed = listOf(rem, notes).firstOrNull { !it.ok }
+        val failed = listOf(rem, notes.result).firstOrNull { !it.ok }
         _ui.update {
             it.copy(
                 loading = false,
                 reminders = if (rem.ok) parseReminders(rem.data) else it.reminders,
-                notes = if (notes.ok) parseNotes(notes.data).first else it.notes,
-                moreNotes = if (notes.ok) parseNotes(notes.data).second else it.moreNotes,
+                notes = if (notes.result.ok) notes.rows else it.notes,
+                moreNotes = if (notes.result.ok) notes.more else it.moreNotes,
                 exactAlarms = exact,
                 message = failed?.message ?: it.message,
             )
@@ -293,6 +293,33 @@ class RemindersNotesViewModel(
             }.sortedBy { it.atMillis }
     }
 
+    private class NotesPage(
+        val result: ToolResult,
+        val rows: List<NoteRow>,
+        val more: Int,
+    )
+
+    /**
+     * Every note, newest first: list_notes pages of [NOTES_PAGE] (its maximum) until `total` is reached, an empty page
+     * comes back, or [MAX_NOTE_PAGES] pages were read; only then is anything left shown as "…and N older notes not shown."
+     */
+    private suspend fun loadAllNotes(): NotesPage {
+        val rows = mutableListOf<NoteRow>()
+        var total = 0
+        var last: ToolResult? = null
+        for (page in 0 until MAX_NOTE_PAGES) {
+            val r = tools.dispatch(ToolNames.LIST_NOTES, """{"limit":$NOTES_PAGE,"offset":${page * NOTES_PAGE}}""", CallOrigin.USER)
+            last = r
+            if (!r.ok) return NotesPage(r, emptyList(), 0)
+            val (pageRows, more) = parseNotes(r.data)
+            total = pageRows.size + more + page * NOTES_PAGE
+            rows += pageRows
+            if (pageRows.isEmpty() || rows.size >= total) break
+        }
+        val distinct = rows.distinctBy { it.id }
+        return NotesPage(last!!, distinct, (total - rows.size).coerceAtLeast(0))
+    }
+
     private fun parseNotes(data: String?): Pair<List<NoteRow>, Int> {
         val o = data?.let { runCatching { JSONObject(it) }.getOrNull() } ?: return emptyList<NoteRow>() to 0
         val arr = o.optJSONArray("notes") ?: return emptyList<NoteRow>() to 0
@@ -305,7 +332,8 @@ class RemindersNotesViewModel(
                 val rest = if (title == null) body.lines().drop(1).joinToString(" ") else body
                 NoteRow(n.optString("id"), title ?: firstLine, oneLine(rest), aiWritten = n.optBoolean("ai_written", false))
             }
-        return rows to (o.optInt("total", rows.size) - rows.size).coerceAtLeast(0)
+        val offset = o.optInt("offset", 0)
+        return rows to (o.optInt("total", offset + rows.size) - offset - rows.size).coerceAtLeast(0)
     }
 
     /** [repeat]: list_reminders' `repeat_label` ("every week on Mon"), or a bare legacy / freq name ("daily"). */
@@ -328,8 +356,11 @@ class RemindersNotesViewModel(
     }
 
     companion object {
-        /** list_notes' maximum page; more than this shows "and N more" (no paging in this first version). */
+        /** list_notes' maximum page; the screen reads page after page of this size. */
         const val NOTES_PAGE = 50
+
+        /** At most this many pages (2,000 notes) are read; anything past that is shown as "…and N older notes not shown." */
+        const val MAX_NOTE_PAGES = 40
 
         /** The edit dialog's repeat choices: wire freq → label. */
         val FREQS: List<Pair<String, String>> =

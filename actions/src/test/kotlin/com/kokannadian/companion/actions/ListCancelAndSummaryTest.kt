@@ -134,6 +134,34 @@ class ListCancelAndSummaryTest {
             assertEquals(3, g.notes.notes.size) // nothing changed
         }
 
+    @Test fun listNotesOffsetPagesNewestFirstWithoutOverlap() =
+        runBlocking {
+            val t = ListNotesTool(g.notes)
+            (1..5).forEach { g.notes.add(Note("$it", null, "note $it", it.toLong())) }
+
+            fun ids(r: com.kokannadian.companion.core.tools.ToolResult) =
+                r.data!!
+                    .json()
+                    .getJSONArray("notes")
+                    .let { a -> (0 until a.length()).map { a.getJSONObject(it).getString("id") } }
+            val first = t.invoke("""{"limit":2}""")
+            val second = t.invoke("""{"limit":2,"offset":2}""")
+            val last = t.invoke("""{"limit":2,"offset":4}""")
+            assertEquals(listOf("5", "4"), ids(first))
+            assertEquals(listOf("3", "2"), ids(second))
+            assertEquals(listOf("1"), ids(last))
+            assertEquals(5, second.data!!.json().getInt("total"))
+            assertEquals(2, second.data!!.json().getInt("offset"))
+            assertTrue(second.message, second.message.endsWith("; and 1 more."))
+            assertTrue(last.message, last.message.endsWith("."))
+            assertFalse(last.message, last.message.contains("more"))
+            val past = t.invoke("""{"limit":2,"offset":9}""")
+            assertTrue(ids(past).isEmpty())
+            assertEquals("You have 5 notes; there are none past the first 9.", past.message)
+            assertEquals("invalid_args", error(t.invoke("""{"offset":-1}""")))
+            assertEquals(5, g.notes.notes.size) // nothing changed
+        }
+
     @Test fun listNotesRunsWithoutApprovalThroughTheRegistry() =
         runBlocking {
             val r = ToolRegistry(g.graph.tools).dispatch(ToolNames.LIST_NOTES, "{}")

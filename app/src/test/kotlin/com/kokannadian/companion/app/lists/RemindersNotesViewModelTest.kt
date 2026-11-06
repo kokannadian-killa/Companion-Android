@@ -47,6 +47,7 @@ class RemindersNotesViewModelTest {
     /** id → (repeat rule object, repeat_label) for the repeating ones, in list_reminders' v2 shape. */
     private val repeats = mutableMapOf<String, Pair<JSONObject, String>>()
     private val editArgs = mutableListOf<JSONObject>()
+    private val listNotesArgs = mutableListOf<String>()
 
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
@@ -86,10 +87,24 @@ class RemindersNotesViewModelTest {
         override val parametersJsonSchema = "{}"
         override val requiresConfirmation = false
 
+        /** Like the real list_notes: at most `limit` (1-50) notes from `offset`, plus the `total` and `offset`. */
         override suspend fun invoke(argsJson: String): ToolResult {
+            val a = JSONObject(argsJson)
+            val limit = a.optInt("limit", 10)
+            val offset = a.optInt("offset", 0)
+            listNotesArgs += "limit=$limit offset=$offset"
             val arr = JSONArray()
-            notes.forEach { (id, v) -> arr.put(JSONObject().put("id", id).put("title", v.first ?: JSONObject.NULL).put("body", v.second)) }
-            return ToolResult.success("ok", JSONObject().put("notes", arr).put("total", notes.size).toString())
+            notes.entries.drop(offset).take(limit).forEach { (id, v) ->
+                arr.put(JSONObject().put("id", id).put("title", v.first ?: JSONObject.NULL).put("body", v.second))
+            }
+            return ToolResult.success(
+                "ok",
+                JSONObject()
+                    .put("notes", arr)
+                    .put("total", notes.size)
+                    .put("offset", offset)
+                    .toString(),
+            )
         }
     }
 
@@ -186,6 +201,52 @@ class RemindersNotesViewModelTest {
                 vm.ui.value.notes
                     .isEmpty(),
             )
+        }
+
+    private fun seedNotes(n: Int) = (1..n).forEach { notes["n%03d".format(it)] = "note $it" to "body $it" }
+
+    @Test fun everyNoteIsListedPastTheFirstPageOf50() =
+        runTest {
+            seedNotes(120)
+            val (vm, _) = setup()
+            val ui = vm.ui.value
+            assertEquals((1..120).map { "n%03d".format(it) }, ui.notes.map { it.id })
+            assertEquals("nothing left over as \"and N more\"", 0, ui.moreNotes)
+            assertEquals(listOf("limit=50 offset=0", "limit=50 offset=50", "limit=50 offset=100"), listNotesArgs)
+        }
+
+    @Test fun exactlyOnePageReadsOnce() =
+        runTest {
+            seedNotes(50)
+            val (vm, _) = setup()
+            assertEquals(50, vm.ui.value.notes.size)
+            assertEquals(0, vm.ui.value.moreNotes)
+            assertEquals(listOf("limit=50 offset=0"), listNotesArgs)
+        }
+
+    @Test fun aNoteOnTheThirdPageCanBeDeletedAfterAllow() =
+        runTest {
+            seedNotes(120)
+            val (vm, _) = setup()
+            vm.deleteNote("n110")
+            assertCard(vm, ListApprovalCard.Status.PENDING)
+            assertTrue("nothing deleted before Allow", calls.isEmpty())
+            vm.allow()
+            assertEquals(listOf("delete_note n110"), calls)
+            assertEquals(119, vm.ui.value.notes.size)
+            assertFalse(
+                vm.ui.value.notes
+                    .any { it.id == "n110" },
+            )
+        }
+
+    @Test fun pagesStopAt2000NotesAndTheRestIsCounted() =
+        runTest {
+            seedNotes(2_010)
+            val (vm, _) = setup()
+            assertEquals(2_000, vm.ui.value.notes.size)
+            assertEquals(10, vm.ui.value.moreNotes)
+            assertEquals(RemindersNotesViewModel.MAX_NOTE_PAGES, listNotesArgs.size)
         }
 
     @Test fun deleteNoteShowsTheRegistryCardAndOnlyDeletesAfterAllow() =

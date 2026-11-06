@@ -26,15 +26,19 @@ class ListNotesTool(
     override val requiresConfirmation = false
     override val parametersJsonSchema =
         """{"type":"object","properties":{"query":{"type":"string","maxLength":100},""" +
-            """"limit":{"type":"integer","minimum":1,"maximum":$MAX_LIMIT,"default":$DEFAULT_LIMIT}},"required":[]}"""
+            """"limit":{"type":"integer","minimum":1,"maximum":$MAX_LIMIT,"default":$DEFAULT_LIMIT},""" +
+            """"offset":{"type":"integer","minimum":0,"default":0}},"required":[]}"""
 
     override suspend fun invoke(argsJson: String): ToolResult {
-        val (query, limit) =
+        val (query, limit, offset) =
             try {
                 val o = parseArgs(argsJson)
                 val limit = o.optIntStrict("limit") ?: DEFAULT_LIMIT
                 if (limit !in 1..MAX_LIMIT) throw InvalidArgsException("I can list 1 to $MAX_LIMIT notes.", "limit out of range: $limit")
-                o.optText(100, "query") to limit
+                // offset: skip this many of the newest-first matches (the Reminders & Notes screen pages through them).
+                val offset = o.optIntStrict("offset") ?: 0
+                if (offset < 0) throw InvalidArgsException("I can't start the list there.", "offset out of range: $offset")
+                Triple(o.optText(100, "query"), limit, offset)
             } catch (e: InvalidArgsException) {
                 return Results.invalidArgs(e)
             }
@@ -49,9 +53,12 @@ class ListNotesTool(
             all
                 .filter { n -> query == null || (n.title.orEmpty() + "\n" + n.body).contains(query, ignoreCase = true) }
                 .sortedByDescending { it.createdAtMillis }
-        val shown = matching.take(limit)
+        val shown = matching.drop(offset).take(limit)
         val msg =
             when {
+                shown.isEmpty() && offset > 0 && matching.isNotEmpty() ->
+                    "You have ${matching.size} note" + (if (matching.size == 1) "" else "s") +
+                        (if (query != null) " about \"$query\"" else "") + "; there are none past the first $offset."
                 shown.isEmpty() && query != null -> "I couldn't find any notes about \"$query\"."
                 shown.isEmpty() -> "You don't have any notes yet."
                 else ->
@@ -63,11 +70,11 @@ class ListNotesTool(
                                 .first()
                                 .take(60)
                         } +
-                        (if (matching.size > shown.size) "; and ${matching.size - shown.size} more." else ".")
+                        (if (matching.size > offset + shown.size) "; and ${matching.size - offset - shown.size} more." else ".")
             }
         return Results.success(
             msg,
-            JSONObject().put("notes", JSONArray(shown.map { it.toJson() })).put("total", matching.size),
+            JSONObject().put("notes", JSONArray(shown.map { it.toJson() })).put("total", matching.size).put("offset", offset),
         )
     }
 
