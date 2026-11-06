@@ -23,6 +23,8 @@
 #   --self-test        check the COMPANION_BUILD_DIR, disk and memory guards (below) without Gradle or the lock
 #   --mem-check        only run the memory guard (no lock, no Gradle): prints one line, exit 0 if OK, 1 if not
 #   --disk-check       the same for the disk guard (>= 8192 MiB free on /)
+#   --lock-path        print the lock file this run would take (no lock, no Gradle) and exit: the shared box's
+#                      /workspace/companion/.verify.lock, or a runner-local file where /workspace/companion doesn't exist
 #   COMPANION_LOCK_HELD  exported as this script's PID once it holds the lock, so helper scripts it runs
 #                      (check-bundled-notices.sh, ...) see the lock is already held and don't flock again (deadlock);
 #                      see scripts/lib/lock-guard.sh for how they validate it.
@@ -46,6 +48,11 @@ set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT" || exit 2
+# The lock path comes from lock-guard.sh (LG_LOCK_FILE), so verify.sh and the helpers it runs always agree: the shared
+# box's /workspace/companion/.verify.lock when /workspace/companion exists, else a runner-local file (a CI runner).
+# Sourcing only sets variables and functions; nothing is locked here.
+# shellcheck source-path=SCRIPTDIR source=lib/lock-guard.sh
+source "$ROOT/scripts/lib/lock-guard.sh"
 
 # Gradle always runs under this prefix, so COMPANION_BUILD_DIR can't override the init script's build dirs.
 GRADLE_ENV=(env -u COMPANION_BUILD_DIR)
@@ -106,6 +113,9 @@ fi
 if [[ "${1:-}" == "--mem-check" ]]; then
   mem_guard "(check only)"; exit $?
 fi
+if [[ "${1:-}" == "--lock-path" ]]; then
+  echo "$LG_LOCK_FILE"; exit 0
+fi
 
 if [[ "${1:-}" == "--self-test" ]]; then
   F=0
@@ -163,7 +173,20 @@ if [[ "${1:-}" == "--self-test" ]]; then
   [[ -n "$D_PRE" && -n "$D_POST" && $D_PRE -lt $L_LOCK && $L_LOCK -lt $D_POST && $D_POST -lt $L_GW ]] || L_PRE=""
   check "mem+disk: guards run before the lock and again after it, before Gradle" \
     '[[ -n "$L_PRE" && -n "$L_LOCK" && -n "$L_POST" && -n "$L_GW" && $L_PRE -lt $L_LOCK && $L_LOCK -lt $L_POST && $L_POST -lt $L_GW ]]'
-  N=20
+  # Lock path (lock-guard.sh's rule; its test-only box override needs COMPANION_LOCK_GUARD_SELFTEST=1). No lock is taken.
+  LT="$(mktemp -d /tmp/verify-lockpath.XXXXXX)"
+  lp() { env -u COMPANION_LOCK_GUARD_SELFTEST_LOCK COMPANION_LOCK_GUARD_SELFTEST=1 COMPANION_LOCK_GUARD_SELFTEST_BOX="$1" \
+    RUNNER_TEMP="$LT/runner" bash "${BASH_SOURCE[0]}" --lock-path 2>&1; }
+  W="$(lp "$LT/no-such-dir/.verify.lock")"
+  check "lock: no shared-box dir (CI) uses the runner-local \$RUNNER_TEMP/companion-verify.lock" '[[ "$W" == "$LT/runner/companion-verify.lock" ]]'
+  mkdir -p "$LT/box"; W="$(lp "$LT/box/.verify.lock")"
+  check "lock: shared-box dir present uses that path, even with \$RUNNER_TEMP set" '[[ "$W" == "$LT/box/.verify.lock" ]]'
+  rm -rf "$LT"
+  # shellcheck disable=SC2034  # read inside check's eval string
+  L_LF="$(grep -n '^LOCK_FILE="\$LG_LOCK_FILE"$' "$SRC" | head -1 | cut -d: -f1)"
+  check "lock: the main run locks lock-guard.sh's LG_LOCK_FILE (no second hard-coded path)" \
+    '[[ -n "$L_LF" && $L_LF -lt $L_LOCK ]] && ! grep -qE "^LOCK_FILE=\"/" "$SRC"'
+  N=23
   KT="$(mktemp -d /tmp/verify-selftest-kt.XXXXXX)"
   printf '%s\n' "> Task :app:compilePlayDebugKotlin FAILED" "e: file:///x/Foo.kt:3:5 Unresolved reference 'bar'." "BUILD FAILED in 1m" > "$KT/unresolved.log"
   printf '%s\n' "> Task :app:testPlayDebugUnitTest FAILED" "BUILD FAILED in 2m" > "$KT/other.log"
@@ -303,8 +326,10 @@ MEM_LINE="$(mem_guard "before the lock")" || mem_fail "$MEM_LINE"
 echo "$MEM_LINE" >&2
 
 # ---- Machine-wide lock (shared by every worktree: an absolute path, never relative to the repo) ----
-LOCK_FILE="/workspace/companion/.verify.lock"
+# The shared box's /workspace/companion/.verify.lock, or a runner-local lock off the box (see lock-guard.sh above).
+LOCK_FILE="$LG_LOCK_FILE"
 LOCK_HOLDER="$LOCK_FILE.holder"
+[[ -n "$LG_LOCK_LOCAL" ]] && echo "verify.sh: no /workspace/companion here (not the shared box); using the runner-local lock $LOCK_FILE" >&2
 exec 9>>"$LOCK_FILE"
 if ! flock -n 9; then
   HOLDER="$(cat "$LOCK_HOLDER" 2>/dev/null)"; HOLDER="${HOLDER:-unknown holder}"
