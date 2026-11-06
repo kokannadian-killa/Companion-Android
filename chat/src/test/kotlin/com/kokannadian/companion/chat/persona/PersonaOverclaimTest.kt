@@ -164,7 +164,7 @@ class PersonaOverclaimTest {
     @Test fun `the inexact reminder caveat warns and teaches Settings without promising a fix`() {
         val line = PersonaLines.INEXACT_REMINDER_CAVEAT
         val noRetry = Regex("""(?i)\bI(?:'ll| will)\b|\bonce\b|\bwhenever\b|\bask me again\b|\bcome back\b""")
-        assertTrue(line, line.contains("up to about an hour late"))
+        assertTrue(line, line.contains("may be up to about an hour late, or later while the phone is asleep"))
         assertTrue(line, line.contains("You can turn it on for Companion in your phone's Settings anytime."))
         assertFalse(line, line.contains("on time"))
         assertFalse(line, noRetry.containsMatchIn(line))

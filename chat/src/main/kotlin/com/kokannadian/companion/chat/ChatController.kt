@@ -483,7 +483,7 @@ class ChatController(
      *
      * Denied: nothing runs ("Permission denied", CONCERNED, no success claim), except for an [OPTIONAL_PERMISSIONS] one
      * (set_reminder's exact alarms): the tool works without it, so a "no" continues exactly like a grant (the same one approval-free
-     * re-dispatch) and set_reminder returns ok with its "may be up to about an hour late" note.
+     * re-dispatch) and set_reminder returns ok with its "may be up to about an hour late, or later while the phone is asleep" note.
      */
     suspend fun onPermissionResult(
         granted: Boolean,

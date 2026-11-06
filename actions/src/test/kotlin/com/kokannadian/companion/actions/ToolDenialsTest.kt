@@ -121,7 +121,7 @@ class ToolDenialsTest {
         assertTrue(g.store.map.isEmpty())
         val second = run(ToolNames.SET_REMINDER, remind)
         assertTrue(second.message, second.ok)
-        assertTrue(second.message, second.message.contains("up to about an hour late"))
+        assertTrue(second.message, second.message.contains("may be up to about an hour late, or later while the phone is asleep"))
         assertConsistent()
     }
 

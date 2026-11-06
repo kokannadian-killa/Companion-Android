@@ -1,5 +1,7 @@
 package com.kokannadian.companion.app.permissions
 
+import com.kokannadian.companion.core.text.InexactReminderCopy
+
 /**
  * User-facing text for the permission steps and the Permissions settings section. `{app}` is replaced with
  * @string/app_name at render time ([fill]); the app name is never hardcoded (the store name isn't final).
@@ -40,10 +42,9 @@ object PermissionCopy {
     const val EXACT_GRANTED = "Alarms & reminders allowed ✓"
 
     /**
-     * Shared inexact-delay caveat (exact alarms off). Matches [com.kokannadian.companion.actions.reminders.AlarmReminderScheduler]'s
-     * honesty: up to about an hour late on Android 12+, and later while the phone is asleep (Doze). Plain words, no jargon.
+     * Shared inexact-delay caveat (exact alarms off). Same sentence as [InexactReminderCopy.DELAY] / set_reminder / chat.
      */
-    const val INEXACT_DELAY = "may be up to about an hour late, or later while the phone is asleep"
+    const val INEXACT_DELAY = InexactReminderCopy.DELAY
 
     const val EXACT_SKIP_NOTE = "If you skip this, reminders still work, but they $INEXACT_DELAY."
 

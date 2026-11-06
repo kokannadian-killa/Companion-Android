@@ -29,7 +29,7 @@ class ToolResultSamplesTest {
         val reminder = src("SetReminderTool.kt")
         assertTrue(reminder.contains("append(\"Reminder set: \\\"\")"))
         assertTrue(reminder.contains(".put(\"exact\", exact)"))
-        assertTrue(reminder.contains("it may be up to about an hour late"))
+        assertTrue(reminder.contains("it may be up to about an hour late, or later while the phone is asleep"))
     }
 
     @Test fun `calendar tool really only opens the insert screen`() {
