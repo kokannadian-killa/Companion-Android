@@ -32,7 +32,7 @@ The invite only claims what [LISTING.md](LISTING.md) §1.4a and [IN-APP-COPY-AUD
 | Area | Today on `main` | Source |
 |---|---|---|
 | Chat replies | ~~**Placeholder.** `ChatSession` wires `EchoLlmBackend()` (`ChatSession.kt:113`).~~ **Updated at `bca7e89`:** **Depends on the build.** Release (Play) builds have the on-device model since #126: after the **Download** tap, replies come from `LocalLlmBackend` (`app/src/main/kotlin/com/kokannadian/companion/app/chat/ChatSession.kt:175-178`). Builds without the native bridge (the sideloaded debug APK) still answer `You said: "…". (My real brain arrives in M2.)` (`chat/…/ChatEngine.kt:57`, `ChatSession.kt:144`). **Wording (Lead, 2026-10-30):** the invite keeps the placeholder paragraph while test APKs are still Echo; a swap-in paragraph for the first native test APK sits under it in §2 and §3 | TEST_APK.md top note; audit §2 |
-| Reminders, notes | Work from typed requests the app recognises, after **Allow**. Without "Alarms & reminders", a reminder can be up to about an hour late | audit §5; PRIVACY A.6 |
+| Reminders, notes | Work from typed requests the app recognises, after **Allow**. Without "Alarms & reminders", a reminder can be up to about an hour late, or later while the phone is asleep | audit §5; PRIVACY A.6 |
 | Alarms, timers | Handed to the phone's Clock app after **Allow** | audit §5 |
 | Calendar | Opens your calendar app with the event filled in. It's saved only when you tap **Save** there. The invite must not say "booked" or "added" | audit §5 (False rows) |
 | Opening apps | Works after **Allow** | audit §5; `PersonaLines.kt:78` |
