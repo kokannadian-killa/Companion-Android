@@ -5,7 +5,12 @@ import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
+import com.kokannadian.companion.voice.SpeechOutputCheck
+import com.kokannadian.companion.voice.SpeechOutputUnavailable
 import com.kokannadian.companion.voice.TtsEngine
+import com.kokannadian.companion.voice.TtsInitResult
+import com.kokannadian.companion.voice.TtsLanguageResult
+import com.kokannadian.companion.voice.TtsProbe
 import com.kokannadian.companion.voice.TtsVoice
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
@@ -100,12 +105,22 @@ class AndroidTtsEngine private constructor(
 
         /**
          * Binds the system TTS engine and picks a voice for [locale] (falling back to en-US).
-         * Returns null if there is no engine, it fails to start, or no usable language is installed.
+         * Returns null if there is no engine, it fails to start, or no usable language is installed ([open] says why).
          */
         suspend fun create(
             context: Context,
             locale: Locale = Locale.getDefault(),
-        ): AndroidTtsEngine? {
+        ): AndroidTtsEngine? = (open(context, locale) as? TtsInitResult.Ready)?.engine as? AndroidTtsEngine
+
+        /**
+         * Binds the system TTS engine, or says why it can't speak ([SpeechOutputCheck.classify]): no engine installed,
+         * onInit ERROR or no answer within 5 s, or the language is missing data / not supported (device language, then
+         * en-US). A failed engine is shut down.
+         */
+        suspend fun open(
+            context: Context,
+            locale: Locale = Locale.getDefault(),
+        ): TtsInitResult {
             var engine: TextToSpeech? = null
             val ok =
                 withTimeoutOrNull(INIT_TIMEOUT_MS) {
@@ -116,14 +131,24 @@ class AndroidTtsEngine private constructor(
                             }
                     }
                 } ?: false
-            val tts = engine ?: return null
-            if (!ok || !(tts.trySetLanguage(locale) || tts.trySetLanguage(Locale.US))) {
+            val tts = engine ?: return TtsInitResult.Unavailable(SpeechOutputUnavailable.INIT_FAILED)
+            val engines = runCatching { tts.engines.size }.getOrDefault(-1)
+            val language =
+                if (ok) {
+                    val first = tts.languageResult(locale)
+                    if (first == TtsLanguageResult.AVAILABLE) first else TtsLanguageResult.best(first, tts.languageResult(Locale.US))
+                } else {
+                    null
+                }
+            val reason = SpeechOutputCheck.classify(TtsProbe(engines, ok, language))
+            if (reason != null) {
                 tts.shutdown()
-                return null
+                return TtsInitResult.Unavailable(reason)
             }
-            return AndroidTtsEngine(tts)
+            return TtsInitResult.Ready(AndroidTtsEngine(tts))
         }
 
-        private fun TextToSpeech.trySetLanguage(locale: Locale): Boolean = setLanguage(locale) >= TextToSpeech.LANG_AVAILABLE
+        private fun TextToSpeech.languageResult(locale: Locale): TtsLanguageResult =
+            TtsLanguageResult.of(runCatching { setLanguage(locale) }.getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED))
     }
 }

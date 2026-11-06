@@ -288,6 +288,43 @@ sent. If a reply creates a card, the screen adds "Open chat to see the card." an
 **Speech out.** Replies are read with system TTS via `VoiceController.sayReply` (which respects "Speak replies").
 A new press stops her (barge-in).
 
+## No speech engine ("Voice isn't available", `SpeechOutput.kt`, `VoiceSetup.kt`)
+
+Some phones can't speak: no TTS engine installed, the engine's `onInit` reports `ERROR` (or doesn't answer within 5 s),
+or `setLanguage` returns `LANG_MISSING_DATA` / `LANG_NOT_SUPPORTED` for both the device language and US English.
+
+**Detection.** `AndroidTtsEngine.open` binds `TextToSpeech` once and fills a `TtsProbe` (engine count from
+`getEngines()`, init result, the better of the two language results). `SpeechOutputCheck.classify` turns it into a
+`SpeechOutputUnavailable` (`NO_ENGINE`, `INIT_FAILED`, `LANGUAGE_MISSING_DATA`, `LANGUAGE_NOT_SUPPORTED`) or null when it
+works. Piper doesn't rescue a missing system engine: `RoutingTtsEngine` keeps the system engine as the fallback and
+the voice controller is bound through it, so no working system engine means no voice at all.
+
+**What the user sees.** One pronoun-free line, `SpeechOutputCopy.MESSAGE`: "Voice isn't available on this phone yet.
+Replies will show as text.", plus the reason and a **Set up voice** button (`SpeechUnavailableNotice`). It shows in
+Settings › Voice (in place of the voice controls, also `VoiceSettingsCopy.NO_TTS`), on the debug **Play all companion
+voices** row (status line, Play disabled), under chat after a reply that would have been read aloud, and on the
+push-to-talk screen (which then stays open instead of closing 3 s after the reply). Text replies are unchanged.
+
+**Nothing is spoken.** `VoiceController.say` (used by `sayReply`, `preview`, `auditionCompanions`) checks
+`speechUnavailable` first and emits `speechNotices` instead of calling the synthesizer.
+
+**Set up voice (confirm first).** The button only opens a dialog ("Set up voice?") with two choices; nothing opens until
+**Open** is tapped (`VoiceSetupPrompt.confirm`), and **Not now** closes it. No-engine phones get Google Play suggested,
+the rest the speech settings:
+
+| Choice | Intents, in order |
+|---|---|
+| Text-to-speech settings on this phone | `com.android.settings.TTS_SETTINGS`, then `Settings.ACTION_SETTINGS` |
+| Speech Services by Google on Google Play | `ACTION_VIEW market://details?id=com.google.android.tts`, then the `https://play.google.com/store/apps/details?id=…` page |
+
+The app never installs anything: no `REQUEST_INSTALL_PACKAGES`, no `PackageInstaller`, no APK intents, no
+`INSTALL_TTS_DATA` (`VoiceSetupTest.thereIsNoInstallPath` scans the sources and manifests). If neither intent opens, the
+notice says "That screen couldn't be opened on this phone."
+
+**Recovery.** Settings, chat and push-to-talk call `VoiceController.refreshSpeechOutput()` on resume.
+`SystemSpeechOutput.recheck` binds the engine again and, if it works, swaps it into the `RecoverableTtsEngine` that the
+synthesizer already uses (listener handed over), re-applies the user's voice settings and clears the message.
+
 ## Voice while the chat model gets ready (#126)
 
 While the on-device chat model is checking, downloading, loading or has failed (`ChatReadiness.NOT_READY`), voice

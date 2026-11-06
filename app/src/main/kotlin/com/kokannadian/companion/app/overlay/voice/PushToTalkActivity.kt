@@ -66,6 +66,7 @@ import com.kokannadian.companion.core.overlay.OverlayHooks
 import com.kokannadian.companion.voice.VoiceController
 import com.kokannadian.companion.voice.android.VoiceFactory
 import com.kokannadian.companion.voice.android.voiceSettingsRepository
+import com.kokannadian.companion.voice.settings.SpeechUnavailableNotice
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -173,6 +174,11 @@ class PushToTalkActivity : ComponentActivity() {
         finish()
     }
 
+    override fun onResume() {
+        super.onResume()
+        voice?.refreshSpeechOutput() // back from the phone's speech settings: voice turns on if it works now
+    }
+
     override fun onStop() {
         super.onStop()
         session?.cancel() // recording only while this screen is visible
@@ -205,8 +211,10 @@ private fun CloseAfterReply(
     val openChat by session.openChatSuggested.collectAsState()
     val cards by session.cards.collectAsState()
     val crisis = cards.any { it.system == SystemCard.CRISIS } // a crisis card stays up until the user closes it
-    LaunchedEffect(state, reply, openChat, crisis) {
-        if (state == PushToTalkState.IDLE && reply != null && !openChat && !crisis) {
+    // No voice: the reply was shown, not spoken, so the screen stays up for it and the "Set up voice" line.
+    val noVoice = session.speechNotice.collectAsState().value != null
+    LaunchedEffect(state, reply, openChat, crisis, noVoice) {
+        if (state == PushToTalkState.IDLE && reply != null && !openChat && !crisis && !noVoice) {
             delay(PushToTalkActivity.CLOSE_AFTER_REPLY_MILLIS)
             close()
         }
@@ -283,6 +291,8 @@ internal fun PushToTalkScreen(
                 )
             }
         }
+        val noVoice by session.speechNotice.collectAsState()
+        noVoice?.takeIf { state != PushToTalkState.LISTENING }?.let { SpeechUnavailableNotice(it) }
         HoldToTalkButton(session, listening = state == PushToTalkState.LISTENING)
         if (blocked) OutlinedButton(onClick = onOpenAppInfo) { Text(PushToTalkSession.OPEN_APP_INFO) }
         if (openChat) OutlinedButton(onClick = onOpenChat) { Text(PushToTalkSession.OPEN_CHAT) }

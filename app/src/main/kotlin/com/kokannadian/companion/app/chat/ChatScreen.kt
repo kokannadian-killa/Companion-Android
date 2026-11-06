@@ -63,6 +63,8 @@ import com.kokannadian.companion.licensing.Entitlement
 import com.kokannadian.companion.licensing.paywall.PaywallScreen
 import com.kokannadian.companion.voice.MicState
 import com.kokannadian.companion.voice.android.VoiceFactory
+import com.kokannadian.companion.voice.settings.OnResume
+import com.kokannadian.companion.voice.settings.SpeechUnavailableNotice
 import com.kokannadian.companion.licensing.R as LicensingR
 
 @Composable
@@ -209,6 +211,7 @@ fun ChatScreen(vm: ChatViewModel) {
             vm::cancelModelDownload,
         )
         chatVoice?.let { MicNotice(it) }
+        chatVoice?.let { SpeechNotice(it) }
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(input, { input = it }, Modifier.weight(1f), placeholder = { Text("Say something") })
             chatVoice?.let { MicButton(it, Modifier.padding(start = 8.dp)) }
@@ -374,6 +377,18 @@ private fun MicButton(
         },
         modifier = modifier.semantics { contentDescription = label },
     ) { Text(if (mic == MicState.LISTENING) "Done" else "Mic") }
+}
+
+/**
+ * "Voice isn't available on this phone yet. Replies will show as text." after a reply that couldn't be read aloud,
+ * with **Set up voice** (confirm first). Re-checks the engine whenever the screen resumes, so the line clears once
+ * voice works.
+ */
+@Composable
+private fun SpeechNotice(voice: ChatVoice) {
+    OnResume { voice.controller.refreshSpeechOutput() }
+    val reason by voice.bridge.speechNotice.collectAsState()
+    reason?.let { SpeechUnavailableNotice(it, onDismiss = voice.bridge::dismissSpeechNotice) }
 }
 
 /** Maya's "typing works" line when the mic can't listen, plus the live transcript while listening. */

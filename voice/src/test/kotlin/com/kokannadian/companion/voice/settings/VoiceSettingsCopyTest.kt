@@ -21,7 +21,7 @@ class VoiceSettingsCopyTest {
     }
 
     @Test fun newCopyIsExact() {
-        assertEquals("This phone has no text-to-speech engine, so replies are shown as text only.", VoiceSettingsCopy.NO_TTS)
+        assertEquals("Voice isn't available on this phone yet. Replies will show as text.", VoiceSettingsCopy.NO_TTS)
         assertEquals("Read chat replies aloud.", VoiceSettingsCopy.SPEAK_REPLIES_SUMMARY)
         assertEquals(
             "In chat, tap Mic to talk instead of typing, then tap Done when you've finished. " +
@@ -66,7 +66,7 @@ class VoiceSettingsCopyTest {
             OLD_NO_TTS.find(text)?.let { throw AssertionError("$rel: \"${it.value}\"") }
         }
         assertFalse(OLD_NO_TTS.containsMatchIn(VoiceSettingsCopy.NO_TTS))
-        assertTrue(VoiceSettingsCopy.NO_TTS.endsWith("so replies are shown as text only."))
+        assertTrue(VoiceSettingsCopy.NO_TTS.endsWith("Replies will show as text."))
     }
 
     /** The FAQ (EN, FR) and site/support.html carry the pronoun-free no-TTS sentence (#129's wording). */
