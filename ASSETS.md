@@ -51,10 +51,14 @@ No Lillith-Desktop-Avatar assets are used (they're CC BY-NC 4.0 and a project de
 
 These sets are **not on `main` and not in the shipped app**. They live on unmerged branches; this tree has no copies of their files, and this table does not invent rows for them. When one of them lands on `main`, add a normal asset row and move it out of this section.
 
+**Confirmed absent on `main` (tree check):** `design/roster/`, `design/roster-gestures/`, and `docs/roster-gestures/` have no files on `main`. `design/roster/` lives only on `feature/companions-roster`. `design/roster-gestures/` and `docs/roster-gestures/` live only on draft PR #253 (`feature/roster-gestures`). Do not invent asset rows for those paths.
+
+**PR #253 stays staged / not shipping.** It remains a draft until Ko approves roster sheet v2 in his own words. No new art and no wire PR (`feature/roster-gestures-wire`) until then.
+
 | Topic | Where it lives today | Status |
 |---|---|---|
 | Roster sheet v1 / v2 designs (Maya v2, Juno, Kai, Rowan full-body and portrait raws; `design/roster/…`, `design/previews/roster-sheet*.jpg`) | Branch `feature/companions-roster` (e.g. commit `585f3de`); **not** on this branch | Staged. Ko has not approved roster sheet v2. Not wired; not selectable. |
-| Roster gesture WebP sets (`design/roster-gestures/{maya,juno,kai,rowan}/*.webp`, `docs/roster-gestures/`) | Draft PR #253 (`feature/roster-gestures`); **not** on this branch | Staged, not wired into the app. Procedural Pillow art on that branch; looks follow roster sheet v2 (unapproved). Juno, Kai and Rowan remain placeholder names. |
+| Roster gesture WebP sets (`design/roster-gestures/{maya,juno,kai,rowan}/*.webp`, `docs/roster-gestures/`) | Draft PR #253 (`feature/roster-gestures`); **not** on this branch | Staged, not wired into the app. Procedural Pillow art on that branch; looks follow roster sheet v2 (unapproved). Juno, Kai and Rowan remain placeholder names. Stays draft until Ko's yes for roster sheet v2. |
 | Per-companion gesture wiring (`CompanionGestures`, `gesture_assets.properties`) | Branch `feature/roster-gestures-wire` | Staging wiring; no PR until #253 is on main. Does not ship art by itself. |
 
-Maya's shipping sprites above are unchanged by any of those branches. No Lillith/DemonOS assets are used anywhere.
+Maya's shipping sprites above are unchanged by any of those branches. Shipping on `main` remains Maya only. No Lillith/DemonOS assets are used anywhere.

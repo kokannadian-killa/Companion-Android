@@ -2,7 +2,7 @@
 
 Source → derived map and rights status for every GenerateImage image: `docs/ART_PROVENANCE.md`.
 
-**Scope of this file on `main`:** Maya's shipping art only — the GenerateImage sources under `design/raw/` below and everything derived from them into `avatar/src/main/assets/sprites/`, store/launcher/notification/onboarding assets, and review previews. Juno, Kai, Rowan, Maya v2, roster sheet v2 (`design/roster/…`, `design/previews/roster-sheet*.jpg`) and the roster gesture sets (`design/roster-gestures/`) are **not in this tree**; they are staged on unmerged branches (see `ASSETS.md` § Staged art). Do not read any row here as covering those sets.
+**Scope of this file on `main`:** Maya's shipping art only — the GenerateImage sources under `design/raw/` below and everything derived from them into `avatar/src/main/assets/sprites/`, store/launcher/notification/onboarding assets, and review previews. Juno, Kai, Rowan, Maya v2, roster sheet v2 (`design/roster/…`, `design/previews/roster-sheet*.jpg`) and the roster gesture sets (`design/roster-gestures/`, `docs/roster-gestures/`) are **not in this tree** (confirmed absent on `main`); they are staged on unmerged branches, and draft PR #253 stays not-shipping until Ko approves roster sheet v2 (see `ASSETS.md` § Staged art). Do not read any row here as covering those sets.
 
 Everything listed below is **original art made for this app**. Nothing is copied, cropped or traced from Lillith-Desktop-Avatar or any other Lillith/DemonOS asset.
 

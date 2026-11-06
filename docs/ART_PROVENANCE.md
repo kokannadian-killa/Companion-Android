@@ -61,7 +61,10 @@ area-level rights table is [`ASSETS.md`](../ASSETS.md). This file only maps **so
 
 ## Staged art (not on this branch)
 
-No provenance rows for Juno, Kai, Rowan, Maya v2, roster sheet v2, or `design/roster-gestures/`: those assets
-are not present on `main`. They remain on unmerged branches (`feature/companions-roster`, draft PR #253
-`feature/roster-gestures`, and `feature/roster-gestures-wire` for wiring only). See
+No provenance rows for Juno, Kai, Rowan, Maya v2, roster sheet v2, or the roster gesture sets: those assets
+are not present on `main`. **Confirmed absent on `main`:** `design/roster/`, `design/roster-gestures/`, and
+`docs/roster-gestures/` (no files under those paths). They remain on unmerged branches only —
+`design/roster/` on `feature/companions-roster`; `design/roster-gestures/` and `docs/roster-gestures/` on
+draft PR #253 (`feature/roster-gestures`); wiring on `feature/roster-gestures-wire` (no PR until #253 is on
+main). **#253 stays a draft / not shipping** until Ko approves roster sheet v2 in his own words. See
 [`ASSETS.md` § Staged art](../ASSETS.md#staged-art-not-shipping). When they land, add source → derived rows here.
