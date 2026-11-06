@@ -283,7 +283,8 @@ internal fun PushToTalkScreen(
                 )
             }
         }
-        HoldToTalkButton(session, listening = state == PushToTalkState.LISTENING)
+        // No microphone (K26): no hold button; the notice explains and Open chat (below) leads to typing.
+        if (!session.noMicrophone) HoldToTalkButton(session, listening = state == PushToTalkState.LISTENING)
         if (blocked) OutlinedButton(onClick = onOpenAppInfo) { Text(PushToTalkSession.OPEN_APP_INFO) }
         if (openChat) OutlinedButton(onClick = onOpenChat) { Text(PushToTalkSession.OPEN_CHAT) }
         TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text(PushToTalkSession.CANCEL) }
