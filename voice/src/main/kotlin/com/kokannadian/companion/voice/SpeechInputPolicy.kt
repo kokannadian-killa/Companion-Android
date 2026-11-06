@@ -27,6 +27,12 @@ enum class SpeechInputRoute {
 enum class MicUnavailableReason(
     val userMessage: String,
 ) {
+    /**
+     * The device has no microphone (PackageManager.FEATURE_MICROPHONE is missing), so voice input can't work at all:
+     * no permission is asked and the mic affordances are hidden. Pronoun-free on purpose (K26).
+     */
+    NO_MICROPHONE("This device has no microphone, so voice input isn't available here. Typing works just as well."),
+
     /** No on-device recognizer, and online recognition is off (the default). */
     ONLINE_RECOGNITION_OFF(
         "I can only listen with an on-device speech recognizer, and this phone doesn't have one. " +
