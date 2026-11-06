@@ -302,7 +302,7 @@ On your phone only. Your messages aren't sent to us or to any AI server. In this
 ### How do I delete my data?
 
 - **Inside the app:**
-  - **Reminders and notes:** **Settings › Reminders & Notes**, then **Cancel** a reminder or **Delete** a note (you confirm each one). The list loads notes in pages of 50, up to 2,000; if you have more, it says "…and N older notes not shown." To delete a note that isn't on the list (including ones past 2,000), type "delete my note about …" in the chat.
+  - **Reminders and notes:** **Settings › Reminders & Notes**, then **Cancel** a reminder or **Delete** a note (you confirm each one). The list loads notes in pages of 50, up to 2,000; if you have more, it says "Showing the 2,000 most recent notes. N older notes aren't shown." (or "…1 older note isn't shown." when there is only one). To delete a note that isn't on the list (including ones past 2,000), type "delete my note about …" in the chat.
   - **Saved reports:** **Settings › Safety & reports**, then **Delete** or **Delete all reports**. Saved reports are also deleted automatically after 90 days.
   - **Downloaded voices:** **Settings › Voice › Remove**.
   - **The chat model:** there's no separate remove button yet; use **Clear storage** or uninstall (below).
@@ -313,11 +313,12 @@ Alarms and timers you set, and calendar events you filled in and saved, live in 
 
 <!-- Sources: docs/PRIVACY.md Part B §1, §3, §6 (published privacy policy); no chat-history store exists on main
      (no persistence class in chat/ or app/; PRIVACY §1 [FUTURE] "chats in memory only"); there is no in-app
-     "delete chat history" control yet (PRIVACY §6 [FUTURE]). RemindersNotesScreen.kt:143-165 (Cancel / Delete, each
-     through an approval card, RemindersNotesViewModel); strings.xml report_delete_all; 90-day auto-delete and the
-     200-report cap: PRIVACY §3; notes paging (#279): RemindersNotesViewModel.kt:360 (NOTES_PAGE = 50),
-     :362 (MAX_NOTE_PAGES = 40 → 2,000), :303-317 (page loop); RemindersNotesScreen.kt:152
-     "…and N older notes not shown."; typed delete of any note: IntentParser.kt:157-160,
+     "delete chat history" control yet (PRIVACY §6 [FUTURE]). RemindersNotesScreen.kt:143-172 (Cancel / Delete, each
+     through an approval card, RemindersNotesViewModel; moreNotesMessage at :172); strings.xml report_delete_all;
+     90-day auto-delete and the 200-report cap: PRIVACY §3; notes paging (#279) + overflow copy (#300):
+     RemindersNotesViewModel.kt:481 (NOTES_PAGE = 50), :484 (MAX_NOTE_PAGES = 40 → 2,000), :487 (NOTES_SHOWN_CAP),
+     :493-500 (moreNotesMessage: "Showing the 2,000 most recent notes. N older notes aren't shown." /
+     "…1 older note isn't shown."); RemindersNotesScreen.kt:172; typed delete of any note: IntentParser.kt:157-160,
      DeleteNoteTool.kt:73-74 (store.all(), searches beyond the paged list); app/src/main/AndroidManifest.xml allowBackup="false", dataExtractionRules. -->
 
 ## Crisis lines
