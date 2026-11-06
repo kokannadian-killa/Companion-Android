@@ -57,6 +57,7 @@ object ListsTags {
     const val EDIT_UNTIL = "reminder_edit_until"
     const val EDIT_COUNT = "reminder_edit_count"
     const val EDIT_DAY_PREFIX = "reminder_edit_day_"
+    const val MORE_NOTES = "notes_more_not_shown"
 }
 
 /**
@@ -156,7 +157,7 @@ fun RemindersNotesScreen(
             items(ui.notes, key = { "n:" + it.id }) { n ->
                 NoteItem(n, companionName, enabled = !busy) { onDeleteNote(n.id) }
             }
-            if (ui.moreNotes > 0) item { EmptyLine("…and ${ui.moreNotes} older notes not shown.", null) }
+            if (ui.moreNotes > 0) item { EmptyLine(RemindersNotesViewModel.moreNotesMessage(ui.moreNotes), ListsTags.MORE_NOTES) }
         }
     }
 }

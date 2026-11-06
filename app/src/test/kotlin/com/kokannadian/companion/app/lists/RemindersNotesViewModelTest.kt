@@ -211,7 +211,7 @@ class RemindersNotesViewModelTest {
             val (vm, _) = setup()
             val ui = vm.ui.value
             assertEquals((1..120).map { "n%03d".format(it) }, ui.notes.map { it.id })
-            assertEquals("nothing left over as \"and N more\"", 0, ui.moreNotes)
+            assertEquals("nothing left over", 0, ui.moreNotes)
             assertEquals(listOf("limit=50 offset=0", "limit=50 offset=50", "limit=50 offset=100"), listNotesArgs)
         }
 
@@ -244,9 +244,18 @@ class RemindersNotesViewModelTest {
         runTest {
             seedNotes(2_010)
             val (vm, _) = setup()
-            assertEquals(2_000, vm.ui.value.notes.size)
+            assertEquals(RemindersNotesViewModel.NOTES_SHOWN_CAP, vm.ui.value.notes.size)
+            assertEquals(2_000, RemindersNotesViewModel.NOTES_SHOWN_CAP) // hard cap unchanged
             assertEquals(10, vm.ui.value.moreNotes)
             assertEquals(RemindersNotesViewModel.MAX_NOTE_PAGES, listNotesArgs.size)
+            assertEquals(
+                "Showing the 2,000 most recent notes. 10 older notes aren't shown.",
+                RemindersNotesViewModel.moreNotesMessage(10),
+            )
+            assertEquals(
+                "Showing the 2,000 most recent notes. 1 older note isn't shown.",
+                RemindersNotesViewModel.moreNotesMessage(1),
+            )
         }
 
     @Test fun deleteNoteShowsTheRegistryCardAndOnlyDeletesAfterAllow() =
