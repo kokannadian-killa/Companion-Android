@@ -206,19 +206,22 @@ The card expires after 2 minutes and nothing changes. Just ask again.
 
 ### Why was my reminder late?
 
-On Android 12 and newer, an app needs your OK to set alarms that go off at an exact time. On **Android 14 and newer this is off by default** for newly installed apps. Without it, reminders still work but may be up to about an hour late.
+On Android 12 and newer, an app needs your OK to set alarms that go off at an exact time. On **Android 14 and newer this is off by default** for newly installed apps. Without it, reminders still work but may be up to about an hour late, or later while the phone is asleep.
 
 ### How do I make reminders on time?
 
 - In the app: **Settings › Permissions › Alarms & reminders › Turn on**.
 - Or in Android: **Settings › Apps › Special app access › Alarms & reminders**, then turn it on for {{app_name}}.
 
-**Settings › Reminders & Notes** shows each reminder as **Exact** or **Inexact** (may be up to about an hour late). If notifications are off, reminders can't pop up, so turn those on too.
+**Settings › Reminders & Notes** shows each reminder as **Exact** or **Inexact** (may be up to about an hour late, or later while the phone is asleep). If notifications are off, reminders can't pop up, so turn those on too.
 
 <!-- Sources: actions/.../reminders/AlarmReminderScheduler.kt:19,29-48 (setExactAndAllowWhileIdle when
-     canScheduleExactAlarms(), otherwise inexact setAndAllowWhileIdle, "up to about an hour late on Android 12+");
-     SetReminderTool.kt:182, :211 (message); PermissionCopy.kt (EXACT_SKIP_NOTE, STATE_EXACT_OFF, ROW_EXACT,
-     BUTTON_TURN_ON, STATE_NOTIF_OFF); RemindersNotesScreen.kt:136 badges. Android 14 default-deny for apps targeting
+     canScheduleExactAlarms(), otherwise inexact setAndAllowWhileIdle, "up to about an hour late on Android 12+
+     (more in Doze)", i.e. later while the phone is asleep); PermissionCopy.kt:46 INEXACT_DELAY ("may be up to about
+     an hour late, or later while the phone is asleep", #286), used by EXACT_SKIP_NOTE (:48) and STATE_EXACT_OFF
+     (:58); PermissionCopy.kt (ROW_EXACT, BUTTON_TURN_ON, STATE_NOTIF_OFF); RemindersNotesScreen.kt:213 chip
+     ("Inexact: ${PermissionCopy.INEXACT_DELAY}"). SetReminderTool.kt:253 and PersonaLines.kt:125 (chat replies) still say only
+     "may be up to about an hour late"; the FAQ follows the Settings wording. Android 14 default-deny for apps targeting
      13+ (we target 36): https://developer.android.com/about/versions/14/changes/schedule-exact-alarms (read
      2026-10-30), which also gives the path Settings > Apps > Special app access > Alarms & reminders. -->
 

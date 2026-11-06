@@ -135,14 +135,14 @@ La carte expire après 2 minutes et rien ne change. Redemandez, tout simplement.
 
 ### Pourquoi mon rappel était-il en retard?
 
-Sur Android 12 et plus, une application a besoin de votre accord pour régler des alarmes qui sonnent à une heure exacte. **Sur Android 14 et plus, cet accord est désactivé par défaut** pour les applications nouvellement installées. Sans lui, les rappels fonctionnent quand même, mais peuvent avoir jusqu'à environ une heure de retard.
+Sur Android 12 et plus, une application a besoin de votre accord pour régler des alarmes qui sonnent à une heure exacte. **Sur Android 14 et plus, cet accord est désactivé par défaut** pour les applications nouvellement installées. Sans lui, les rappels fonctionnent quand même, mais peuvent avoir jusqu'à environ une heure de retard, ou plus tard pendant que le téléphone est en veille.
 
 ### Comment avoir des rappels à l'heure?
 
 - Dans l'application : **Settings › Permissions › Alarms & reminders › Turn on** (activer).
 - Ou dans Android : **Paramètres › Applications › Accès spéciaux des applications › Alarmes et rappels**, puis activez-le pour {{app_name}}. Les noms exacts des menus varient selon le cellulaire.
 
-**Settings › Reminders & Notes** (Rappels et notes) indique pour chaque rappel **Exact** ou **Inexact** (jusqu'à environ une heure de retard). Si les notifications sont désactivées, les rappels ne peuvent pas s'afficher : activez-les aussi.
+**Settings › Reminders & Notes** (Rappels et notes) indique pour chaque rappel **Exact** ou **Inexact** (jusqu'à environ une heure de retard, ou plus tard pendant que le téléphone est en veille). Si les notifications sont désactivées, les rappels ne peuvent pas s'afficher : activez-les aussi.
 
 ## Voix
 
