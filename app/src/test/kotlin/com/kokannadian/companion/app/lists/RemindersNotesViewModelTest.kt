@@ -390,6 +390,7 @@ class RemindersNotesViewModelTest {
             assertEquals("", r1.repeatLabel)
             assertTrue(r2.repeating)
             assertEquals("weekly", r2.freq)
+            assertEquals(setOf("MON", "FRI"), r2.days)
             assertEquals("every week on Mon, Fri", r2.repeatLabel)
             assertEquals("Tomorrow, 8:00 AM, every week on Mon, Fri", r2.whenLabel)
         }
@@ -408,7 +409,7 @@ class RemindersNotesViewModelTest {
             val (vm, _) = setup()
             val r2 = vm.ui.value.reminders[1]
             assertEquals("2026-10-30 08:00", vm.editTimeText(r2))
-            vm.editReminder(r2, "dentist", "2026-10-30 09:30", "none")
+            vm.editReminder(r2, ReminderEditValues("dentist", "2026-10-30 09:30", "none"))
             assertCard(vm, ListApprovalCard.Status.PENDING)
             assertTrue("nothing changes before Allow", editArgs.isEmpty())
             vm.allow()
@@ -424,16 +425,103 @@ class RemindersNotesViewModelTest {
             seed()
             val (vm, _) = setup()
             val r1 = vm.ui.value.reminders[0]
-            vm.editReminder(r1, "call mom", vm.editTimeText(r1), "none")
+            vm.editReminder(r1, ReminderEditValues("call mom", vm.editTimeText(r1), "none"))
             assertEquals(null, vm.ui.value.card)
             assertEquals("Nothing to change.", vm.ui.value.message)
-            vm.editReminder(r1, "call mom", "tomorrow-ish", "none")
+            vm.editReminder(r1, ReminderEditValues("call mom", "tomorrow-ish", "none"))
             assertEquals(null, vm.ui.value.card)
             assertEquals("Use a date and time like 2026-10-30 08:00.", vm.ui.value.message)
-            vm.editReminder(r1, "call mom and dad", vm.editTimeText(r1), "weekly")
+            vm.editReminder(r1, ReminderEditValues("call mom and dad", vm.editTimeText(r1), "weekly"))
             assertCard(vm, ListApprovalCard.Status.PENDING)
             vm.notNow()
             assertTrue(editArgs.isEmpty())
+        }
+
+    @Test fun editWeeklyDaysUntilAndCountAreSentThroughTheCard() =
+        runTest {
+            seed()
+            repeats["r2"] =
+                JSONObject()
+                    .put("freq", "weekly")
+                    .put("days", JSONArray().put("MON").put("FRI"))
+                    .put("until", "2026-12-31")
+                    .put("count", 8) to "every week on Mon, Fri until Dec 31, 2026, 8 times in all"
+            val (vm, _) = setup()
+            val r2 = vm.ui.value.reminders[1]
+            assertEquals(setOf("MON", "FRI"), r2.days)
+            assertEquals("2026-12-31", r2.until)
+            assertEquals(8, r2.count)
+            vm.editReminder(
+                r2,
+                ReminderEditValues(
+                    text = "dentist",
+                    atLocal = vm.editTimeText(r2),
+                    freq = "weekly",
+                    days = setOf("TUE", "THU"),
+                    until = "2027-01-15",
+                    count = "5",
+                ),
+            )
+            assertCard(vm, ListApprovalCard.Status.PENDING)
+            vm.allow()
+            val a = editArgs.single()
+            assertFalse(a.has("text"))
+            assertFalse(a.has("at"))
+            val rep = a.getJSONObject("repeat")
+            assertEquals("weekly", rep.getString("freq"))
+            assertEquals(listOf("TUE", "THU"), (0 until rep.getJSONArray("days").length()).map { rep.getJSONArray("days").getString(it) })
+            assertEquals("2027-01-15", rep.getString("until"))
+            assertEquals(5, rep.getInt("count"))
+        }
+
+    @Test fun editRepeatValidationMatchesTheTool() =
+        runTest {
+            seed()
+            val (vm, _) = setup()
+            val r1 = vm.ui.value.reminders[0]
+            vm.editReminder(r1, ReminderEditValues("call mom", vm.editTimeText(r1), "daily", until = "not-a-date"))
+            assertNull(vm.ui.value.card)
+            assertEquals("I couldn't understand the end date. Use a date like 2026-12-31.", vm.ui.value.message)
+            vm.editReminder(r1, ReminderEditValues("call mom", vm.editTimeText(r1), "daily", until = "2026-10-01"))
+            assertNull(vm.ui.value.card)
+            assertEquals("The end date is before the first reminder.", vm.ui.value.message)
+            vm.editReminder(r1, ReminderEditValues("call mom", vm.editTimeText(r1), "daily", count = "0"))
+            assertNull(vm.ui.value.card)
+            assertEquals("The number of times should be a whole number from 1 to 1000.", vm.ui.value.message)
+            // days are ignored for non-weekly; changing only to daily still asks with freq=daily.
+            vm.editReminder(r1, ReminderEditValues("call mom", vm.editTimeText(r1), "daily", days = setOf("MON")))
+            assertCard(vm, ListApprovalCard.Status.PENDING)
+            vm.allow()
+            val daily = editArgs.single().getJSONObject("repeat")
+            assertEquals("daily", daily.getString("freq"))
+            assertFalse("days not sent for daily", daily.has("days"))
+            // Same daily again with only stray days → nothing to change.
+            editArgs.clear()
+            repeats["r1"] = JSONObject().put("freq", "daily") to "every day"
+            vm.refresh()
+            val r1b =
+                vm.ui.value.reminders
+                    .first { it.id == "r1" }
+            vm.editReminder(r1b, ReminderEditValues("call mom", vm.editTimeText(r1b), "daily", days = setOf("MON")))
+            assertNull(vm.ui.value.card)
+            assertEquals("Nothing to change.", vm.ui.value.message)
+            assertTrue(editArgs.isEmpty())
+        }
+
+    @Test fun frequencyOnlyPathStillWorksWhenExtrasUnchanged() =
+        runTest {
+            seed()
+            repeats["r2"] = JSONObject().put("freq", "daily") to "every day"
+            val (vm, _) = setup()
+            val r2 = vm.ui.value.reminders[1]
+            vm.editReminder(r2, ReminderEditValues("dentist", vm.editTimeText(r2), "weekdays"))
+            assertCard(vm, ListApprovalCard.Status.PENDING)
+            vm.allow()
+            val rep = editArgs.single().getJSONObject("repeat")
+            assertEquals("weekdays", rep.getString("freq"))
+            assertFalse(rep.has("days"))
+            assertFalse(rep.has("until"))
+            assertFalse(rep.has("count"))
         }
 
     @Test fun deleteAndSkipNextSendScopes() =

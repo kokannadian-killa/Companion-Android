@@ -232,5 +232,5 @@ It never declares `USE_EXACT_ALARM`, `QUERY_ALL_PACKAGES`, `REQUEST_INSTALL_PACK
 ## Not in M1 / follow-ups
 
 - An onboarding permission screen (`PermissionRequester`). For now permissions are requested on demand through `PendingAction.Permission`.
-- In Reminders & Notes, the edit dialog's repeat choice is frequency only (weekly days / until / count come from chat).
+- In Reminders & Notes, the edit dialog sets frequency plus weekly days, until (end date) and count (same `repeat` shape as set_reminder / the chat model).
 - The chat's offline `IntentParser` doesn't produce `edit_reminder` or typed `repeat` rules; that comes from the model (schema handed to Companion Persona & Chat).
