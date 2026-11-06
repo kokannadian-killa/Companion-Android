@@ -40,8 +40,8 @@ import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import com.kokannadian.companion.R
-import com.kokannadian.companion.app.permissions.PermissionCopy
 import com.kokannadian.companion.actions.reminders.AiWrittenCopy
+import com.kokannadian.companion.app.permissions.PermissionCopy
 
 /** UI-test tags. */
 object ListsTags {

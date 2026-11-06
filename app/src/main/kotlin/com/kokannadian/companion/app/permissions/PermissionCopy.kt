@@ -38,6 +38,7 @@ object PermissionCopy {
             "On the next screen, turn on \"Allow setting alarms and reminders\", then come back."
     const val EXACT_OPEN = "Open settings"
     const val EXACT_GRANTED = "Alarms & reminders allowed ✓"
+
     /**
      * Shared inexact-delay caveat (exact alarms off). Matches [com.kokannadian.companion.actions.reminders.AlarmReminderScheduler]'s
      * honesty: up to about an hour late on Android 12+, and later while the phone is asleep (Doze). Plain words, no jargon.

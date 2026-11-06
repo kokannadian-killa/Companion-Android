@@ -122,5 +122,4 @@ class RemindersNotesAiLabelUiTest {
             .onAllNodesWithText("Inexact: " + PermissionCopy.INEXACT_DELAY)
             .assertCountEquals(2)
     }
-
 }
