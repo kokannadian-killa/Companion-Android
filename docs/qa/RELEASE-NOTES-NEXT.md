@@ -787,3 +787,6 @@ These are in the range but change nothing in the app a tester can see:
 [#295]: https://github.com/kokannadian-killa/Companion-Android/pull/295
 [#296]: https://github.com/kokannadian-killa/Companion-Android/pull/296
 [#297]: https://github.com/kokannadian-killa/Companion-Android/pull/297
+[#300]: https://github.com/kokannadian-killa/Companion-Android/pull/300
+[#298]: https://github.com/kokannadian-killa/Companion-Android/pull/298
+[#299]: https://github.com/kokannadian-killa/Companion-Android/pull/299
