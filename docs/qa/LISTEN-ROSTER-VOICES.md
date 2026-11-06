@@ -25,7 +25,9 @@ to compare voices.
 | 8 | Check nothing changed: look at **Speech engine**, the voice cards and **Match my companion**. | Same as before you tapped **Play all**. |
 | 9 | **Back to the system voice.** Under **Speech engine**, tap **System voice**. To free the space, tap **Remove** › **Remove** on each card. You can download them again later. | **Preview voice** plays the phone's own voice. |
 
-**No row?** Either it's a release build (the row is debug-only), or the phone has no speech engine at all.
+**No row?** It's a release build: the row is debug-only.
+
+**Row says "Voice isn't available on this phone yet. Replies will show as text."?** The phone has no working speech engine (none installed, it didn't start, or it's missing your language). Tap **Set up voice**, pick **Text-to-speech settings on this phone** or **Speech Services by Google on Google Play**, tap **Open** and sort it out there. When you come back, the line goes away and **Play** works.
 
 ## Secondary path: pick each voice by hand
 

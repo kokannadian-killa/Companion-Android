@@ -3,11 +3,14 @@ package com.kokannadian.companion.voice.settings
 import com.kokannadian.companion.voice.BuildConfig
 import com.kokannadian.companion.voice.CompanionAudition
 import com.kokannadian.companion.voice.MicUnavailableReason
+import com.kokannadian.companion.voice.SpeechOutputUnavailable
 import com.kokannadian.companion.voice.TtsEngineChoice
 import com.kokannadian.companion.voice.TtsVoice
 import com.kokannadian.companion.voice.VoiceController
 import com.kokannadian.companion.voice.VoiceSettings
 import com.kokannadian.companion.voice.VoiceSettingsRepository
+import com.kokannadian.companion.voice.VoiceSetupPrompt
+import com.kokannadian.companion.voice.VoiceSetupTarget
 import com.kokannadian.companion.voice.piper.DownloadRequest
 import com.kokannadian.companion.voice.piper.PartialClearRequest
 import com.kokannadian.companion.voice.piper.PiperInstallState
@@ -78,6 +81,10 @@ data class VoiceSettingsUiState(
     val playingAll: Boolean = false,
     /** Who it's playing now, e.g. "Kai (John)" or "Kai (system voice)"; null between companions or when stopped. */
     val nowPlaying: CompanionAudition? = null,
+    /** Why the phone can't speak (shown with "Set up voice"); null while it can. [canSpeak] is false whenever it's set. */
+    val speechUnavailable: SpeechOutputUnavailable? = null,
+    /** The "Set up voice?" confirm dialog's selected option while it's open; null when it's closed. */
+    val voiceSetup: VoiceSetupTarget? = null,
 ) {
     /** "Match my companion" is in effect: the companion has its own voice and the user hasn't picked one. */
     val followsCompanion: Boolean get() = settings.piperFollowsCompanion && companionPiperVoiceId != null
@@ -145,6 +152,7 @@ class VoiceSettingsStateHolder(
 ) {
     private val playingAll = MutableStateFlow(false)
     private var playAllJob: Job? = null
+    private val setupPrompt = VoiceSetupPrompt()
 
     private val dialogs = MutableStateFlow(PiperDialogs())
     private val voices = MutableStateFlow(voice.availableVoices())
@@ -156,6 +164,15 @@ class VoiceSettingsStateHolder(
     init {
         voice.bindSettings(repository.settings)
         voiceHints?.let(voice::bindVoiceHint) // same companion voice style as chat replies
+        // Voice came back (e.g. an engine was installed): list its voices, and close a setup dialog left open.
+        scope.launch {
+            voice.speechUnavailable.collect {
+                if (it == null) {
+                    setupPrompt.dismiss()
+                    refreshVoices()
+                }
+            }
+        }
     }
 
     val uiState: StateFlow<VoiceSettingsUiState> =
@@ -187,9 +204,14 @@ class VoiceSettingsStateHolder(
             },
             playingAll,
             voice.audition,
-        ) { state, all, now ->
+            voice.speechUnavailable,
+            setupPrompt.choice,
+        ) { state, all, now, unavailable, setup ->
             state.copy(
-                playAllAvailable = debugTools && voice.canSpeak,
+                canSpeak = unavailable == null,
+                speechUnavailable = unavailable,
+                voiceSetup = setup.takeIf { unavailable != null },
+                playAllAvailable = debugTools,
                 playingAll = debugTools && all,
                 nowPlaying = now.takeIf { debugTools },
             )
@@ -200,7 +222,8 @@ class VoiceSettingsStateHolder(
                 canSpeak = voice.canSpeak,
                 canListen = voice.canListen,
                 micUnavailableReason = voice.micUnavailableReason.value,
-                playAllAvailable = debugTools && voice.canSpeak,
+                playAllAvailable = debugTools,
+                speechUnavailable = voice.speechUnavailable.value,
             ),
         )
 
@@ -365,6 +388,24 @@ class VoiceSettingsStateHolder(
                     previewing.value = false
                 }
             }
+    }
+
+    /** "Set up voice": opens the confirm dialog only. Nothing is opened until [confirmVoiceSetup]. */
+    fun requestVoiceSetup() {
+        val reason = voice.speechUnavailable.value ?: return
+        setupPrompt.request(reason)
+    }
+
+    fun chooseVoiceSetup(target: VoiceSetupTarget) = setupPrompt.choose(target)
+
+    fun dismissVoiceSetup() = setupPrompt.dismiss()
+
+    /** The dialog's **Open**: the target the screen should open now, or null if no dialog was open. */
+    fun confirmVoiceSetup(): VoiceSetupTarget? = setupPrompt.confirm()
+
+    /** Call when the screen resumes (e.g. back from the phone's speech settings): voice turns on if it works now. */
+    fun refreshSpeechOutput() {
+        voice.refreshSpeechOutput()
     }
 
     /** Call right before launching the system permission prompt. */
