@@ -6,6 +6,7 @@ import com.kokannadian.companion.chat.llm.ChatReadiness
 import com.kokannadian.companion.core.avatar.AvatarState
 import com.kokannadian.companion.voice.AvatarVoiceState
 import com.kokannadian.companion.voice.MicState
+import com.kokannadian.companion.voice.SpeechOutputUnavailable
 import com.kokannadian.companion.voice.VoiceController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -31,6 +32,9 @@ import kotlinx.coroutines.launch
  *   is cleaned by [VoiceController.sayReply] ([com.kokannadian.companion.voice.SpeechText]).
  * - **Never spoken:** system cards (AI notice, crisis card, #66), centred notes, hidden replies and the user's words.
  * - **Avatar:** [avatar] is LISTENING while the mic is open, TALKING while she speaks aloud, otherwise the chat's pose.
+ * - **No voice:** when a reply would have been read aloud but the phone can't speak ([VoiceController.speechUnavailable]),
+ *   nothing is sent to the engine and [speechNotice] holds the reason, for the "Voice isn't available" line with
+ *   **Set up voice**. It clears when voice works again ([VoiceController.refreshSpeechOutput] on resume) or on OK.
  * - **Mic unavailable:** [notice] holds Maya's "typing works" line after a mic tap that can't listen
  *   ([VoiceController.micNotices]); [VoiceController.micUnavailableMessage] has the standing reason.
  */
@@ -42,6 +46,11 @@ class ChatVoiceBridge(
 ) {
     private val _notice = MutableStateFlow<String?>(null)
     val notice: StateFlow<String?> = _notice.asStateFlow()
+
+    private val _speechNotice = MutableStateFlow<SpeechOutputUnavailable?>(null)
+
+    /** Why the last reply was shown as text only (no working speech engine); null otherwise. */
+    val speechNotice: StateFlow<SpeechOutputUnavailable?> = _speechNotice.asStateFlow()
 
     val avatar: StateFlow<AvatarState> =
         combine(chat, voice.avatarVoiceState) { c, v -> avatarFor(c.avatar, v) }
@@ -61,6 +70,8 @@ class ChatVoiceBridge(
     init {
         scope.launch { voice.transcripts.collect { send(it) } }
         scope.launch { voice.micNotices.collect { _notice.value = it } }
+        scope.launch { voice.speechNotices.collect { _speechNotice.value = it } }
+        scope.launch { voice.speechUnavailable.collect { if (it == null) _speechNotice.value = null } }
         scope.launch {
             voice.micState.collect { mic ->
                 if (mic == MicState.LISTENING) {
@@ -74,6 +85,10 @@ class ChatVoiceBridge(
 
     fun dismissNotice() {
         _notice.value = null
+    }
+
+    fun dismissSpeechNotice() {
+        _speechNotice.value = null
     }
 
     /** Stop reading the current reply (mic opened, screen closed, or the user tapped stop). */
@@ -130,6 +145,12 @@ class ChatVoiceBridge(
             }
     }
 }
+
+/**
+ * Whether the chat shows its Mic button: not on a device without a microphone (the manifest marks the microphone
+ * optional, K26), where tapping it could never listen. Voice settings explains why (MicUnavailableReason.NO_MICROPHONE).
+ */
+fun showsMicButton(voice: VoiceController): Boolean = voice.hasMicrophone
 
 /** Content description for the mic button in each [MicState]. */
 fun micButtonLabel(mic: MicState): String =

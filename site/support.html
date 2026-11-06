@@ -98,7 +98,7 @@ footer{color:var(--muted);font-size:.9rem;border-top:1px solid var(--line)}
 <tr><td>Notifications</td><td>To show the reminders and timers you asked for.</td><td>On Android 13 and newer: during setup (you can skip it) or when you first set a reminder.</td></tr>
 <tr><td>Alarms &amp; reminders</td><td>So reminders go off on time.</td><td>During setup (you can skip it), and once more the first time you set a reminder without it. Android opens its <strong>Alarms &amp; reminders</strong> page, where you decide.</td></tr>
 <tr><td>Display over other apps</td><td>Only to show your companion on your home screen, if you turn that on.</td><td>When you turn on <strong>Show … on your home screen</strong>. Android's settings page asks you.</td></tr>
-<tr><td>Run in the foreground (special use)</td><td>Keeps your companion on your home screen while you use other apps, always with a notification so you know.</td><td>Nothing to approve: it's only used while the home-screen companion is on.</td></tr>
+<tr><td>Run in the foreground (special use)</td><td>Keeps your companion on your home screen while you use other apps. A notification shows when notifications are on; if they're off, Android shows none (double-tap Hide/Stop or drag onto × still works).</td><td>Nothing to approve: it's only used while the home-screen companion is on.</td></tr>
 <tr><td>Microphone</td><td>Only to hear you when you talk instead of typing.</td><td>The first time you tap <strong>Mic</strong> in the chat (or press the talk button after long-pressing your companion on the home screen), or tap <strong>Allow microphone</strong> in <strong>Settings › Voice</strong>.</td></tr>
 <tr><td>Run at startup</td><td>After your phone restarts, the app re-sets the reminders saved on your phone, because Android clears them on restart.</td><td>Nothing to approve.</td></tr>
 <tr><td>Set alarms</td><td>Lets the app ask your clock app to set an alarm or timer for you.</td><td>Nothing to approve; you still approve each alarm or timer in the app.</td></tr>
@@ -111,7 +111,7 @@ footer{color:var(--muted);font-size:.9rem;border-top:1px solid var(--line)}
 <h4 id="what-is-the-home-screen-companion">What is the home-screen companion?</h4>
 <p>If you turn it on, your companion walks along the bottom of your screen while you use your phone. Tap your companion to chat, double-tap for options, or drag it anywhere. It's off unless you turn it on (<strong>Settings › Permissions</strong> or during setup). Your companion never listens from the home screen: long-press it to open voice chat in the app.</p>
 <h4 id="why-is-there-a-notification-while-my-companion-is-on-the-home-screen">Why is there a notification while my companion is on the home screen?</h4>
-<p>Android requires a visible notification while an app keeps something on screen over other apps. It reads "… is on your home screen" with <strong>Hide</strong> and <strong>Stop</strong> buttons. It's a quiet, low-priority notification.</p>
+<p>Android requires a visible notification while an app keeps something on screen over other apps. It reads "… is on your home screen" with <strong>Hide</strong> and <strong>Stop</strong> buttons. It's a quiet, low-priority notification. If notifications are off for <span class="placeholder">{{app_name}}</span>, Android doesn't show it; you can still double-tap your companion to hide or stop it, or drag it onto the <strong>×</strong>.</p>
 <h4 id="how-do-i-hide-or-stop-the-home-screen-companion">How do I hide or stop the home-screen companion?</h4>
 <ul>
 <li><strong>Hide for now:</strong> tap <strong>Hide</strong> in the notification, or double-tap your companion and choose <strong>Hide</strong>. Tap <strong>Show</strong> in the notification to bring your companion back.</li>
@@ -127,13 +127,13 @@ footer{color:var(--muted);font-size:.9rem;border-top:1px solid var(--line)}
 <p>The card expires after 2 minutes and nothing changes. Just ask again.</p>
 <h3 id="reminders">Reminders</h3>
 <h4 id="why-was-my-reminder-late">Why was my reminder late?</h4>
-<p>On Android 12 and newer, an app needs your OK to set alarms that go off at an exact time. On <strong>Android 14 and newer this is off by default</strong> for newly installed apps. Without it, reminders still work but may be up to about an hour late.</p>
+<p>On Android 12 and newer, an app needs your OK to set alarms that go off at an exact time. On <strong>Android 14 and newer this is off by default</strong> for newly installed apps. Without it, reminders still work but may be up to about an hour late, or later while the phone is asleep.</p>
 <h4 id="how-do-i-make-reminders-on-time">How do I make reminders on time?</h4>
 <ul>
 <li>In the app: <strong>Settings › Permissions › Alarms &amp; reminders › Turn on</strong>.</li>
 <li>Or in Android: <strong>Settings › Apps › Special app access › Alarms &amp; reminders</strong>, then turn it on for <span class="placeholder">{{app_name}}</span>.</li>
 </ul>
-<p><strong>Settings › Reminders &amp; Notes</strong> shows each reminder as <strong>Exact</strong> or <strong>Inexact</strong> (may be up to about an hour late). If notifications are off, reminders can't pop up, so turn those on too.</p>
+<p><strong>Settings › Reminders &amp; Notes</strong> shows each reminder as <strong>Exact</strong> or <strong>Inexact</strong> (may be up to about an hour late, or later while the phone is asleep). If notifications are off, reminders can't pop up, so turn those on too.</p>
 <h3 id="voice">Voice</h3>
 <h4 id="how-do-i-talk-instead-of-typing">How do I talk instead of typing?</h4>
 <p>In the chat, tap <strong>Mic</strong>, talk, then tap <strong>Done</strong> to send. The first time, Android asks for the microphone. From the home screen, long-press your companion to open the talk screen, then hold the button while you talk. The microphone is only on while you're talking to your companion.</p>
@@ -166,7 +166,7 @@ footer{color:var(--muted);font-size:.9rem;border-top:1px solid var(--line)}
 <ul>
 <li><strong>Inside the app:</strong>
 <ul>
-<li><strong>Reminders and notes:</strong> <strong>Settings › Reminders &amp; Notes</strong>, then <strong>Cancel</strong> a reminder or <strong>Delete</strong> a note (you confirm each one).</li>
+<li><strong>Reminders and notes:</strong> <strong>Settings › Reminders &amp; Notes</strong>, then <strong>Cancel</strong> a reminder or <strong>Delete</strong> a note (you confirm each one). The list loads notes in pages of 50, up to 2,000; if you have more, it says "…and N older notes not shown." To delete a note that isn't on the list (including ones past 2,000), type "delete my note about …" in the chat.</li>
 <li><strong>Saved reports:</strong> <strong>Settings › Safety &amp; reports</strong>, then <strong>Delete</strong> or <strong>Delete all reports</strong>. Saved reports are also deleted automatically after 90 days.</li>
 <li><strong>Downloaded voices:</strong> <strong>Settings › Voice › Remove</strong>.</li>
 <li><strong>The chat model:</strong> there's no separate remove button yet; use <strong>Clear storage</strong> or uninstall (below).</li>

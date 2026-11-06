@@ -1,6 +1,8 @@
 package com.kokannadian.companion.voice
 
 import com.kokannadian.companion.core.avatar.AvatarState
+import com.kokannadian.companion.core.companion.CompanionProfile
+import com.kokannadian.companion.core.companion.CompanionRoster
 import com.kokannadian.companion.core.voice.SpeechRecognizer
 import com.kokannadian.companion.core.voice.SpeechSynthesizer
 import kotlinx.coroutines.CoroutineScope
@@ -61,14 +63,54 @@ class VoiceController(
     private val scope: CoroutineScope,
     /** Whether speech-to-text is usable at all (false when the recognizer is the no-op fallback). */
     val canListen: Boolean = recognizer !is NoopSpeechRecognizer,
-    /** Whether speech output is usable at all (false when the synthesizer is the no-op fallback). */
-    val canSpeak: Boolean = synthesizer !is NoopSpeechSynthesizer,
     private val hasMicPermission: () -> Boolean = { true },
     /** Recognizers on this device; re-read by [refreshSpeechInput]. The default suits fakes and on-device engines. */
     private val speechInput: () -> RecognizerAvailability = { RecognizerAvailability.ON_DEVICE_ONLY },
+    /**
+     * Whether the phone can speak ([SpeechOutputMonitor], `VoiceFactory` passes the system engine's). Null: fixed,
+     * working unless the synthesizer is the no-op fallback.
+     */
+    private val speechOutput: SpeechOutputMonitor? = null,
+    /**
+     * Whether the device has a microphone at all (PackageManager.FEATURE_MICROPHONE; the manifest declares it
+     * optional, K26). False: the mic is always [MicState.UNAVAILABLE] with [MicUnavailableReason.NO_MICROPHONE],
+     * RECORD_AUDIO is never asked for, and screens hide their mic buttons.
+     */
+    val hasMicrophone: Boolean = true,
 ) : OverlayVoice,
     AutoCloseable {
     private val _settings = MutableStateFlow(VoiceSettings())
+
+    /**
+     * Why replies can't be spoken (no engine, it didn't start, the language is missing or unsupported); null while
+     * speech output works. [refreshSpeechOutput] re-checks (call it on resume, e.g. back from the phone's settings).
+     */
+    val speechUnavailable: StateFlow<SpeechOutputUnavailable?> =
+        speechOutput?.unavailable
+            ?: MutableStateFlow(if (synthesizer is NoopSpeechSynthesizer) SpeechOutputUnavailable.NO_ENGINE else null)
+
+    /** Whether speech output is usable right now. */
+    val canSpeak: Boolean get() = speechUnavailable.value == null
+
+    private val _speechNotices = MutableSharedFlow<SpeechOutputUnavailable>(extraBufferCapacity = 4)
+
+    /**
+     * Emits each time something would have been spoken (a reply with "Speak replies" on, a preview, the debug audition)
+     * but speech output is unavailable. Nothing reaches the engine; screens show [SpeechOutputCopy.MESSAGE].
+     */
+    val speechNotices: SharedFlow<SpeechOutputUnavailable> = _speechNotices.asSharedFlow()
+
+    private var speechCheckJob: Job? = null
+
+    /**
+     * Re-checks speech output if it's unavailable (does nothing while it works). When the engine is back, the current
+     * settings are applied to it and [speechUnavailable] clears.
+     */
+    fun refreshSpeechOutput(): Job? {
+        val monitor = speechOutput ?: return null
+        if (monitor.unavailable.value == null || speechCheckJob?.isActive == true) return speechCheckJob
+        return scope.launch { if (monitor.recheck() == null) pushToSpeaker() }.also { speechCheckJob = it }
+    }
 
     /** The settings currently applied to speech output and input. */
     val settings: StateFlow<VoiceSettings> = _settings.asStateFlow()
@@ -203,12 +245,75 @@ class VoiceController(
      * The settings the speaker actually gets: the user's, with the voice hint applied to the system voice and the
      * companion's own Piper voice chosen when the rules in [RosterVoices.applyCompanionVoice] allow it.
      */
-    fun effectiveSettings(): VoiceSettings =
-        RosterVoices.applyCompanionVoice(
+    fun effectiveSettings(): VoiceSettings {
+        auditionHint?.let { return auditionSettings(it.hint) }
+        return RosterVoices.applyCompanionVoice(
             VoiceHintStyle.effectiveSettings(_settings.value, _voiceHint.value, availableVoices()),
             _companionPiperVoice.value,
             installedPiperVoices.value,
         )
+    }
+
+    /** The companion being auditioned by [auditionCompanions]; null otherwise. Never saved. */
+    private class Audition(
+        val hint: String?,
+    )
+
+    @Volatile private var auditionHint: Audition? = null
+
+    private val _audition = MutableStateFlow<CompanionAudition?>(null)
+
+    /** Who [auditionCompanions] is playing right now (debug "Play all companion voices"); null when it isn't running. */
+    val audition: StateFlow<CompanionAudition?> = _audition.asStateFlow()
+
+    /**
+     * What the app would send the speaker if a companion with [hint] were active and the user had chosen the Piper
+     * engine with "Match my companion" on: the same [VoiceHintStyle] and [RosterVoices] code as [effectiveSettings].
+     * Its own Piper voice when installed; otherwise the system engine with the hint's pitch, rate and gender.
+     * The user's saved settings (their picked voice, "Match my companion", the engine) are not changed.
+     */
+    private fun auditionSettings(hint: String?): VoiceSettings {
+        val installed = installedPiperVoices.value
+        val own = RosterVoices.piperVoiceFor(hint)
+        val engine = if (own != null && own in installed) TtsEngineChoice.PIPER else TtsEngineChoice.SYSTEM
+        val asCompanion = _settings.value.copy(engine = engine, piperFollowsCompanion = true)
+        return RosterVoices.applyCompanionVoice(
+            VoiceHintStyle.effectiveSettings(asCompanion, VoiceHintStyle.forHint(hint), availableVoices()),
+            own,
+            installed,
+        )
+    }
+
+    /**
+     * Debug-only "Play all companion voices": speaks [text] once per companion in [companions] order, each with that
+     * companion's own voice style ([auditionSettings]). Cancelling the calling job (or [stopSpeaking] plus cancel)
+     * stops it; afterwards the speaker is back on the user's settings and the active companion's hint.
+     */
+    suspend fun auditionCompanions(
+        companions: List<CompanionProfile> = CompanionRoster.all,
+        text: String = PREVIEW_LINE,
+    ) {
+        if (!canSpeak) {
+            say(text) // shows the no-voice notice; nothing is spoken
+            return
+        }
+        synthesizer.stop()
+        try {
+            for (c in companions) {
+                auditionHint = Audition(c.voiceHint)
+                pushToSpeaker()
+                val applied = effectiveSettings()
+                val piperVoice = applied.piperVoiceId?.takeIf { applied.engine == TtsEngineChoice.PIPER }
+                _audition.value = CompanionAudition(c.id, c.defaultName, piperVoice, applied)
+                say(text)
+            }
+        } finally {
+            synthesizer.stop()
+            auditionHint = null
+            _audition.value = null
+            pushToSpeaker()
+        }
+    }
 
     private fun pushToSpeaker() {
         val speaker = synthesizer as? ConfigurableSpeaker ?: return
@@ -299,7 +404,8 @@ class VoiceController(
 
     /** Speaks [text] (suspends until done). Starting the mic interrupts it. */
     suspend fun say(text: String) {
-        if (canSpeak) synthesizer.speak(text)
+        val unavailable = speechUnavailable.value
+        if (unavailable == null) synthesizer.speak(text) else _speechNotices.tryEmit(unavailable)
     }
 
     fun stopSpeaking() = synthesizer.stop()
@@ -347,6 +453,7 @@ class VoiceController(
 
     override fun close() {
         settingsJob?.cancel()
+        speechCheckJob?.cancel()
         hintJob?.cancel()
         installedJob?.cancel()
         companionJob?.cancel()
@@ -358,7 +465,9 @@ class VoiceController(
     }
 
     private fun currentUnavailableReason(): MicUnavailableReason? =
-        if (!canListen) {
+        if (!hasMicrophone) {
+            MicUnavailableReason.NO_MICROPHONE
+        } else if (!canListen) {
             MicUnavailableReason.NO_RECOGNIZER
         } else {
             micUnavailableReason(speechInput(), _settings.value.allowOnlineRecognition)

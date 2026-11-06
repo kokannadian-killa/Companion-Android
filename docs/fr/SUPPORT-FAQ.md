@@ -92,7 +92,7 @@ Il n'y a pas encore de bouton **Remove** (retirer) pour le modèle dans l'applic
 | Notifications | Pour afficher les rappels et les minuteries que vous avez demandés. | Sur Android 13 et plus : pendant la configuration (vous pouvez passer) ou quand vous créez votre premier rappel. |
 | Alarmes et rappels | Pour que les rappels sonnent à l'heure. | Pendant la configuration (vous pouvez passer), puis une fois de plus la première fois que vous créez un rappel sans elle. Android ouvre sa page **Alarmes et rappels**, où vous décidez. |
 | Superposition à d'autres applications | Seulement pour afficher votre compagnon sur l'écran d'accueil, si vous activez cette option. | Quand vous activez **Show … on your home screen** (afficher sur l'écran d'accueil). La page de paramètres d'Android vous le demande. |
-| Exécution au premier plan (usage spécial) | Garde votre compagnon sur l'écran d'accueil pendant que vous utilisez d'autres applications, toujours avec une notification pour que vous le sachiez. | Rien à approuver : elle n'est utilisée que lorsque le compagnon d'écran d'accueil est activé. |
+| Exécution au premier plan (usage spécial) | Garde votre compagnon sur l'écran d'accueil pendant que vous utilisez d'autres applications. Une notification s'affiche si les notifications sont activées ; si elles sont désactivées, Android n'en affiche pas (touchez deux fois pour masquer ou arrêter, ou glissez sur le ×). | Rien à approuver : utilisée seulement lorsque le compagnon d'écran d'accueil est activé. |
 | Micro | Seulement pour vous entendre quand vous parlez au lieu d'écrire. | La première fois que vous touchez **Mic** dans la conversation (ou le bouton de parole après un appui long sur votre compagnon à l'écran d'accueil), ou **Allow microphone** (autoriser le micro) dans **Settings › Voice** (Paramètres › Voix). |
 | Lancement au démarrage | Après un redémarrage, l'application reprogramme les rappels enregistrés sur votre cellulaire, parce qu'Android les efface au redémarrage. | Rien à approuver. |
 | Régler des alarmes | Permet à l'application de demander à votre application d'horloge de régler une alarme ou une minuterie. | Rien à approuver; vous approuvez quand même chaque alarme ou minuterie dans l'application. |
@@ -109,7 +109,7 @@ Si vous l'activez, votre compagnon se promène au bas de votre écran pendant qu
 
 ### Pourquoi y a-t-il une notification quand il est sur l'écran d'accueil?
 
-Android exige une notification visible quand une application garde quelque chose à l'écran par-dessus d'autres applications. Elle indique « … is on your home screen » (… est sur votre écran d'accueil), avec les boutons **Hide** (masquer) et **Stop** (arrêter). C'est une notification discrète, de faible priorité.
+Android exige une notification visible quand une application garde quelque chose à l'écran par-dessus d'autres applications. Elle indique « … is on your home screen » (… est sur votre écran d'accueil), avec les boutons **Hide** (masquer) et **Stop** (arrêter). C'est une notification discrète, de faible priorité. Si les notifications sont désactivées pour {{app_name}}, Android n'affiche pas cette notification : pour masquer ou arrêter votre compagnon, touchez votre compagnon deux fois, ou faites glisser votre compagnon sur le **×**.
 
 ### Comment le masquer ou l'arrêter?
 
@@ -135,14 +135,14 @@ La carte expire après 2 minutes et rien ne change. Redemandez, tout simplement.
 
 ### Pourquoi mon rappel était-il en retard?
 
-Sur Android 12 et plus, une application a besoin de votre accord pour régler des alarmes qui sonnent à une heure exacte. **Sur Android 14 et plus, cet accord est désactivé par défaut** pour les applications nouvellement installées. Sans lui, les rappels fonctionnent quand même, mais peuvent avoir jusqu'à environ une heure de retard.
+Sur Android 12 et plus, une application a besoin de votre accord pour régler des alarmes qui sonnent à une heure exacte. **Sur Android 14 et plus, cet accord est désactivé par défaut** pour les applications nouvellement installées. Sans lui, les rappels fonctionnent quand même, mais peuvent avoir jusqu'à environ une heure de retard, ou plus tard pendant que le téléphone est en veille.
 
 ### Comment avoir des rappels à l'heure?
 
 - Dans l'application : **Settings › Permissions › Alarms & reminders › Turn on** (activer).
 - Ou dans Android : **Paramètres › Applications › Accès spéciaux des applications › Alarmes et rappels**, puis activez-le pour {{app_name}}. Les noms exacts des menus varient selon le cellulaire.
 
-**Settings › Reminders & Notes** (Rappels et notes) indique pour chaque rappel **Exact** ou **Inexact** (jusqu'à environ une heure de retard). Si les notifications sont désactivées, les rappels ne peuvent pas s'afficher : activez-les aussi.
+**Settings › Reminders & Notes** (Rappels et notes) indique pour chaque rappel **Exact** ou **Inexact** (jusqu'à environ une heure de retard, ou plus tard pendant que le téléphone est en veille). Si les notifications sont désactivées, les rappels ne peuvent pas s'afficher : activez-les aussi.
 
 ## Voix
 
@@ -203,7 +203,7 @@ Sur votre cellulaire seulement. Vos messages ne sont envoyés ni à nous ni à a
 ### Comment supprimer mes données?
 
 - **Dans l'application :**
-  - **Rappels et notes :** **Settings › Reminders & Notes**, puis **Cancel** (annuler) un rappel ou **Delete** (supprimer) une note (vous confirmez chaque fois).
+  - **Rappels et notes :** **Settings › Reminders & Notes**, puis **Cancel** (annuler) un rappel ou **Delete** (supprimer) une note (vous confirmez chaque fois). La liste charge les notes par pages de 50, jusqu'à 2 000 ; s'il y en a davantage, elle indique « …and N older notes not shown. » (… et N notes plus anciennes non affichées). Pour supprimer une note qui n'est pas dans la liste (y compris au-delà de 2 000), écrivez « delete my note about … » dans la conversation (en anglais).
   - **Signalements enregistrés :** **Settings › Safety & reports** (Sécurité et signalements), puis **Delete** ou **Delete all reports** (tout supprimer). Les signalements enregistrés sont aussi supprimés automatiquement après 90 jours.
   - **Voix téléchargées :** **Settings › Voice › Remove**.
   - **Le modèle de clavardage :** il n'y a pas encore de bouton pour le retirer seul; utilisez **Effacer le stockage** ou désinstallez l'application (ci-dessous).

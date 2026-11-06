@@ -21,6 +21,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           lfs: false   # code build does not need LFS art; flip when assets are bundled from LFS
+          persist-credentials: true  # keep GITHUB_TOKEN extraheader for the sprite LFS pull below
+
+      - name: Pull shipped sprite LFS files
+        run: |
+          git lfs install --local
+          git lfs pull --include="avatar/src/main/assets/sprites/**" --exclude=""
 
       - name: Public pages are up to date (site/ vs docs)
         run: scripts/check-site.sh
@@ -70,6 +76,11 @@ jobs:
         run: ./gradlew --max-workers=2 assembleDebug test
 
       - name: Play Billing build ships every bundled third_party_licenses notice
+        # After assembleDebug+test, GHA ubuntu-latest often sits just under 4096 MiB
+        # MemAvailable; lock-guard (#274) would exit 3. Shared-box threshold stays 4096;
+        # CI is a single job on a runner-local lock.
+        env:
+          COMPANION_MIN_MEM_MIB: "3072"
         run: scripts/check-bundled-notices.sh
 
       - name: Upload debug APK

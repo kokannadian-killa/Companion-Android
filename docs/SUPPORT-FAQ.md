@@ -135,7 +135,7 @@ There's no **Remove** button for the chat model in the app yet. To remove it, us
 | Notifications | To show the reminders and timers you asked for. | On Android 13 and newer: during setup (you can skip it) or when you first set a reminder. |
 | Alarms & reminders | So reminders go off on time. | During setup (you can skip it), and once more the first time you set a reminder without it. Android opens its **Alarms & reminders** page, where you decide. |
 | Display over other apps | Only to show your companion on your home screen, if you turn that on. | When you turn on **Show … on your home screen**. Android's settings page asks you. |
-| Run in the foreground (special use) | Keeps your companion on your home screen while you use other apps, always with a notification so you know. | Nothing to approve: it's only used while the home-screen companion is on. |
+| Run in the foreground (special use) | Keeps your companion on your home screen while you use other apps. A notification shows when notifications are on; if they're off, Android shows none (double-tap Hide/Stop or drag onto × still works). | Nothing to approve: it's only used while the home-screen companion is on. |
 | Microphone | Only to hear you when you talk instead of typing. | The first time you tap **Mic** in the chat (or press the talk button after long-pressing your companion on the home screen), or tap **Allow microphone** in **Settings › Voice**. |
 | Run at startup | After your phone restarts, the app re-sets the reminders saved on your phone, because Android clears them on restart. | Nothing to approve. |
 | Set alarms | Lets the app ask your clock app to set an alarm or timer for you. | Nothing to approve; you still approve each alarm or timer in the app. |
@@ -147,7 +147,7 @@ You can change any of these later in Android **Settings › Apps › {{app_name}
 <!-- Sources (merged manifests): app/src/main/AndroidManifest.xml (SYSTEM_ALERT_WINDOW, FOREGROUND_SERVICE,
      FOREGROUND_SERVICE_SPECIAL_USE; ACCESS_NETWORK_STATE at :13, only the metered check in
      app/.../chat/ChatViewModel.kt:196-199, row added at cc5c809; OverlayService foregroundServiceType="specialUse", subtype
-     floating_companion_overlay); actions/src/main/AndroidManifest.xml (POST_NOTIFICATIONS, SCHEDULE_EXACT_ALARM,
+     floating_companion_overlay); OverlayService.kt:307 (FGS starts without checking notifications — K11); :808, :833-834 (double-tap Hide/Stop); actions/src/main/AndroidManifest.xml (POST_NOTIFICATIONS, SCHEDULE_EXACT_ALARM,
      RECEIVE_BOOT_COMPLETED, com.android.alarm.permission.SET_ALARM; USE_EXACT_ALARM deliberately not declared);
      voice/src/main/AndroidManifest.xml (RECORD_AUDIO); chat/src/main/AndroidManifest.xml (INTERNET, "needed ONLY by
      ModelDownloader"; the Piper voice downloads also use it, docs/PRIVACY.md Part B §2 and §5).
@@ -167,7 +167,7 @@ If you turn it on, your companion walks along the bottom of your screen while yo
 
 ### Why is there a notification while my companion is on the home screen?
 
-Android requires a visible notification while an app keeps something on screen over other apps. It reads "… is on your home screen" with **Hide** and **Stop** buttons. It's a quiet, low-priority notification.
+Android requires a visible notification while an app keeps something on screen over other apps. It reads "… is on your home screen" with **Hide** and **Stop** buttons. It's a quiet, low-priority notification. If notifications are off for {{app_name}}, Android doesn't show it; you can still double-tap your companion to hide or stop it, or drag it onto the **×**.
 
 ### How do I hide or stop the home-screen companion?
 
@@ -181,7 +181,8 @@ Your companion pauses while the app itself is open. After your phone restarts it
      NOTE_REBOOT, TOGGLE_LABEL); app/src/main/res/values/strings_overlay.xml (overlay_notification_title,
      overlay_action_hide/show/stop, overlay_menu_hide, overlay_menu_stop, overlay_dismiss_description "Drop here to
      stop"); OverlayService.kt:294 stopMaya() "the switch goes off and stays off", :873-940 IMPORTANCE_LOW channel,
-     PRIORITY_LOW; manifest: started only from the app, never at boot. -->
+     PRIORITY_LOW; manifest: started only from the app, never at boot. Notifications off: OverlayService.kt:307 starts the
+     service whatever the notification setting, so Android shows no notification (qa/KNOWN-ISSUES.md K11). -->
 
 ## Approving actions
 
@@ -205,19 +206,22 @@ The card expires after 2 minutes and nothing changes. Just ask again.
 
 ### Why was my reminder late?
 
-On Android 12 and newer, an app needs your OK to set alarms that go off at an exact time. On **Android 14 and newer this is off by default** for newly installed apps. Without it, reminders still work but may be up to about an hour late.
+On Android 12 and newer, an app needs your OK to set alarms that go off at an exact time. On **Android 14 and newer this is off by default** for newly installed apps. Without it, reminders still work but may be up to about an hour late, or later while the phone is asleep.
 
 ### How do I make reminders on time?
 
 - In the app: **Settings › Permissions › Alarms & reminders › Turn on**.
 - Or in Android: **Settings › Apps › Special app access › Alarms & reminders**, then turn it on for {{app_name}}.
 
-**Settings › Reminders & Notes** shows each reminder as **Exact** or **Inexact** (may be up to about an hour late). If notifications are off, reminders can't pop up, so turn those on too.
+**Settings › Reminders & Notes** shows each reminder as **Exact** or **Inexact** (may be up to about an hour late, or later while the phone is asleep). If notifications are off, reminders can't pop up, so turn those on too.
 
 <!-- Sources: actions/.../reminders/AlarmReminderScheduler.kt:19,29-48 (setExactAndAllowWhileIdle when
-     canScheduleExactAlarms(), otherwise inexact setAndAllowWhileIdle, "up to about an hour late on Android 12+");
-     SetReminderTool.kt:182, :211 (message); PermissionCopy.kt (EXACT_SKIP_NOTE, STATE_EXACT_OFF, ROW_EXACT,
-     BUTTON_TURN_ON, STATE_NOTIF_OFF); RemindersNotesScreen.kt:136 badges. Android 14 default-deny for apps targeting
+     canScheduleExactAlarms(), otherwise inexact setAndAllowWhileIdle, "up to about an hour late on Android 12+
+     (more in Doze)", i.e. later while the phone is asleep); PermissionCopy.kt:46 INEXACT_DELAY ("may be up to about
+     an hour late, or later while the phone is asleep", #286), used by EXACT_SKIP_NOTE (:48) and STATE_EXACT_OFF
+     (:58); PermissionCopy.kt (ROW_EXACT, BUTTON_TURN_ON, STATE_NOTIF_OFF); RemindersNotesScreen.kt:213 chip
+     ("Inexact: ${PermissionCopy.INEXACT_DELAY}"). SetReminderTool.kt:253 and PersonaLines.kt:125 (chat replies) still say only
+     "may be up to about an hour late"; the FAQ follows the Settings wording. Android 14 default-deny for apps targeting
      13+ (we target 36): https://developer.android.com/about/versions/14/changes/schedule-exact-alarms (read
      2026-10-30), which also gives the path Settings > Apps > Special app access > Alarms & reminders. -->
 
@@ -245,8 +249,8 @@ Speech is turned into text on your phone. If your phone has no on-device speech 
      voice/.../VoiceSettings.kt:6 speakReplies = true, :17 allowOnlineRecognition = false;
      voice/.../settings/VoiceSettingsSection.kt ("Speak replies", "Allow online speech recognition", disclosure "Audio may
      be sent to your phone's speech provider (e.g. Google) to turn it into text.", "System voice: Your phone's
-     text-to-speech. Nothing to download."; NO_TTS at :186, shown at :126:
-     "This phone has no text-to-speech engine, so replies are shown as text only.");
+     text-to-speech. Nothing to download."; NO_TTS = voice/.../SpeechOutput.kt SpeechOutputCopy.MESSAGE, shown with
+     "Set up voice" by SpeechUnavailableNotice: "Voice isn't available on this phone yet. Replies will show as text.");
      voice/.../piper/PiperVoiceCatalog.kt:99,121,143 (names), sizes 63_531_507 / 114_199_139 / 114_219_480, dictionary
      3_618_488; SHA-256 check text in the download dialog; voice/.../SpeechInputPolicy.kt:32-37 (ONLINE_RECOGNITION_OFF,
      NO_RECOGNIZER messages). -->
@@ -298,7 +302,7 @@ On your phone only. Your messages aren't sent to us or to any AI server. In this
 ### How do I delete my data?
 
 - **Inside the app:**
-  - **Reminders and notes:** **Settings › Reminders & Notes**, then **Cancel** a reminder or **Delete** a note (you confirm each one).
+  - **Reminders and notes:** **Settings › Reminders & Notes**, then **Cancel** a reminder or **Delete** a note (you confirm each one). The list loads notes in pages of 50, up to 2,000; if you have more, it says "…and N older notes not shown." To delete a note that isn't on the list (including ones past 2,000), type "delete my note about …" in the chat.
   - **Saved reports:** **Settings › Safety & reports**, then **Delete** or **Delete all reports**. Saved reports are also deleted automatically after 90 days.
   - **Downloaded voices:** **Settings › Voice › Remove**.
   - **The chat model:** there's no separate remove button yet; use **Clear storage** or uninstall (below).
@@ -311,7 +315,10 @@ Alarms and timers you set, and calendar events you filled in and saved, live in 
      (no persistence class in chat/ or app/; PRIVACY §1 [FUTURE] "chats in memory only"); there is no in-app
      "delete chat history" control yet (PRIVACY §6 [FUTURE]). RemindersNotesScreen.kt:143-165 (Cancel / Delete, each
      through an approval card, RemindersNotesViewModel); strings.xml report_delete_all; 90-day auto-delete and the
-     200-report cap: PRIVACY §3; app/src/main/AndroidManifest.xml allowBackup="false", dataExtractionRules. -->
+     200-report cap: PRIVACY §3; notes paging (#279): RemindersNotesViewModel.kt:360 (NOTES_PAGE = 50),
+     :362 (MAX_NOTE_PAGES = 40 → 2,000), :303-317 (page loop); RemindersNotesScreen.kt:152
+     "…and N older notes not shown."; typed delete of any note: IntentParser.kt:157-160,
+     DeleteNoteTool.kt:73-74 (store.all(), searches beyond the paged list); app/src/main/AndroidManifest.xml allowBackup="false", dataExtractionRules. -->
 
 ## Crisis lines
 

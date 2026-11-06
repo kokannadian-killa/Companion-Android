@@ -148,7 +148,7 @@ class CompanionSwitchTest {
                 assertTrue(p.id, backend.sent.isEmpty()) // the safety layer answers, not the persona
                 // Even with flirting on, Support turns the flirty lines off.
                 val next = c.send("remind me to drink water in 10 minutes")
-                assertFalse("${p.id}: $next", next.contains("charming") || next.contains("tapping your shoulder"))
+                assertFalse("${p.id}: $next", next.contains("charming") || next.contains("officially nudged"))
             }
         }
 

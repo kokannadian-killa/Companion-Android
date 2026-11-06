@@ -1,16 +1,21 @@
 # Art provenance
 
-One place to see every AI-generated source image in this repo and everything built from it.
+One place to see every AI-generated source image **that ships on `main`** and everything built from it.
 
 > **Status: every row below is _pending Ko's decision on AI art rights_.** All source images were made with
 > GenerateImage (Grok Bot's built-in image generator), whose commercial-use terms are not stated. Nothing here
 > is from Lillith-Desktop-Avatar or any other third-party art. Ko must confirm the rights (or have the art
 > redrawn) before a paid release.
 
+**Shipping scope:** the map below is **Maya only**. `avatar/src/main/assets/sprites/` and `avatar_sprites.json`
+are her live strips. Juno, Kai, Rowan, Maya v2, roster sheet v2 and `design/roster-gestures/` are **staged /
+not shipping** (see the Not AI-generated row and [`ASSETS.md` § Staged art](../ASSETS.md#staged-art-not-shipping)).
+Do not treat the staged gesture sets on this draft as live assets.
+
 Per-file details (prompts, dates, processing) live in [`design/ART-LICENSES.md`](../design/ART-LICENSES.md); the
 area-level rights table is [`ASSETS.md`](../ASSETS.md). This file only maps **source → derived** and doesn't repeat them.
 
-## GenerateImage sources (all in `design/raw/`)
+## GenerateImage sources (Maya shipping; all in `design/raw/`)
 
 | Source image | Reference used | Feeds | Rights |
 |---|---|---|---|
@@ -26,7 +31,7 @@ area-level rights table is [`ASSETS.md`](../ASSETS.md). This file only maps **so
 | `asking-front-raw.jpg` | front | `avatar_asking.png` ('?' card, head-layer tilt and '?' bubble drawn in code); `onboarding_spot_ask_first` (card redrawn with a check) | Pending Ko |
 | `sleepy-sit-raw.jpg` | sit | `avatar_sleepy_overlay.png` | Pending Ko |
 
-## Derived assets (inherit the source's status)
+## Derived assets — Maya shipping (inherit the source's status)
 
 | Derived | Built by | From |
 |---|---|---|
@@ -38,7 +43,7 @@ area-level rights table is [`ASSETS.md`](../ASSETS.md). This file only maps **so
 | `docs/store-assets/hi-res-icon-512x512.png` (same face-only layer as the launcher), `docs/store-assets/feature-graphic-1024x500.png`; design copies `design/ic_launcher_play_512.png`, `design/play_feature_graphic_1024x500.png`, `design/adaptive-preview.png` | `design/scripts/make_store_assets.py` | base |
 | `actions/src/main/res/drawable-nodpi/ic_notification_large_face.png` (also Maya's picker-card face; not used for any other companion since the 2026-10-30 roster gate) | `design/scripts/make_notification_art.py` | base |
 | `design/store/01-…05-*.png`, review previews in `design/previews/` | `make_store_screens.py`, `make_theme_preview.py`, `make_onboarding_mock.py`, sprite scripts | sprite strips / launcher fg |
-| `docs/store-assets/screenshots/final/01-…05-, 07-, 08-*.png`, `screens/01-…05-, 07-, 08-*-screen.png`, parked `later/06-roster.png` (Maya via shipped assets: chat avatar strips, overlay `avatar_stand`, onboarding spots, launcher face, notification face, roster bust; 08 has no Maya art) | `StoreScreenCaptureTest` (app renders) → `design/scripts/make_store_captures.py` (chrome) → `compose.py` | sprite strips / onboarding spots / launcher fg / notification face (base); pending Ko's AI-art rights decision. 2026-10-30: 02, 03, 04, 05 and 08 re-rendered (native retake, capture commit `15b90fd`; 05 again at `556e9a4`); no art changed, nothing generated |
+| `docs/store-assets/screenshots/final/01-…05-, 07-, 08-*.png`, `screens/01-…05-, 07-, 08-*-screen.png`, parked `later/06-roster.png` (Maya via shipped assets: chat avatar strips, overlay `avatar_stand`, onboarding spots, launcher face, notification face, roster bust; 08 has no Maya art) | `StoreScreenCaptureTest` (app renders) → `design/scripts/make_store_captures.py` (chrome) → `compose.py` | sprite strips / onboarding spots / launcher fg / notification face (base); pending Ko's AI-art rights decision. 2026-10-30: 02, 03, 04, 05 and 08 re-rendered (native retake, capture commit `15b90fd`; 05 again at `556e9a4`); 02, 05 and 07 re-rendered at `4fb441e` (07 retake); no art changed, nothing generated |
 | `docs/store-assets/screenshots/later/01-chat-ai-replies.png` (copy, not for upload) | copy of `design/store/01-chat.png` | sprite strips |
 | `docs/store-assets/screenshots/06-roster.png` (Maya's bust in slot 1 only) | `design/scripts/make_screenshot_templates.py` | `avatar_idle` strip (base) |
 
@@ -54,3 +59,11 @@ area-level rights table is [`ASSETS.md`](../ASSETS.md). This file only maps **so
 | Status bar, home-screen wallpaper, placeholder dock icons, heads-up notification card and nav pill in the store screenshots (`screens/`, `final/`) | Drawn in code by `make_store_captures.py` (Roboto, SIL OFL 1.1); the app UI inside is a real render, not drawn |
 | Poppins font used for drawn '?' / z's / mock text | Google Fonts, SIL Open Font License 1.1 |
 | Roster gesture sets `design/roster-gestures/{maya,juno,kai,rowan}/*.webp` and `manifest.json` (staging, not wired; looks follow roster sheet v2, which Ko hasn't approved, re-specified by hand; no image input and no GenerateImage output) | Drawn entirely in code by `design/scripts/make_roster_gestures.py` (Python + Pillow vector shapes); notes in `docs/roster-gestures/` |
+
+## Staged art (not shipping)
+
+The roster gesture sets above are on this draft branch only and are **not shipping**. They are absent on `main`.
+`design/roster/` (roster sheet v1/v2 raws) still lives only on `feature/companions-roster` and is not on this
+branch. Wiring remains on `feature/roster-gestures-wire` (no PR until #253 is on main). **#253 stays a draft /
+not shipping** until Ko approves roster sheet v2 in his own words. See
+[`ASSETS.md` § Staged art](../ASSETS.md#staged-art-not-shipping).

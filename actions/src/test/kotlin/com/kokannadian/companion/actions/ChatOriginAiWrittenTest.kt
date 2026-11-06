@@ -1,5 +1,7 @@
 package com.kokannadian.companion.actions
 
+import com.kokannadian.companion.actions.reminders.Freq
+import com.kokannadian.companion.actions.reminders.Repeat
 import com.kokannadian.companion.chat.ChatController
 import com.kokannadian.companion.chat.PendingAction
 import com.kokannadian.companion.chat.intent.IntentParser
@@ -187,6 +189,67 @@ class ChatOriginAiWrittenTest {
                 s.allow()
                 assertEquals("$origin", expected, s.onlyReminder().aiWritten)
             }
+        }
+
+    @Test fun modelReminderWithRepeatIsScheduledAsRepeatingAfterAllow() =
+        runTest {
+            val s = session()
+            // Parser doesn't recognise this free-form phrasing; the model emits set_reminder with a typed repeat.
+            s.modelCalls(
+                ToolNames.SET_REMINDER,
+                """{"text":"pills","at":"2026-10-30T08:00","repeat":{"freq":"weekdays","count":5}}""",
+            )
+            assertEquals(ToolNames.SET_REMINDER, s.card()?.toolName)
+            assertEquals(CallOrigin.MODEL, s.card()?.origin)
+            assertTrue(
+                "nothing scheduled before Allow",
+                s.g.store
+                    .all()
+                    .isEmpty(),
+            )
+            assertTrue(
+                s.g.scheduler.scheduled
+                    .isEmpty(),
+            )
+
+            s.allow()
+            val r = s.onlyReminder()
+            assertEquals(Repeat(Freq.WEEKDAYS, count = 5), r.repeat)
+            assertTrue(r.repeat.isRepeating)
+            assertTrue(r.aiWritten)
+            assertEquals(
+                mapOf(r.id to r.triggerAtMillis),
+                s.g.scheduler.scheduled
+                    .toMap(),
+            )
+        }
+
+    /**
+     * The get_app card ChatController shows for a missing app keeps the origin of the call that needed it: USER when the
+     * intent parser built open_app from the user's words, MODEL when the chat model emitted open_app or get_app itself.
+     */
+    @Test fun getAppCardKeepsTheOriginOfTheCallThatNeededIt() =
+        runTest {
+            val noApps = { TestGraph(catalog = FakeCatalog(apps = emptyList())) }
+            val user = session(noApps())
+            user.chat.send("open Spotify")
+            assertEquals(ToolNames.GET_APP, user.card()?.toolName)
+            assertEquals(CallOrigin.USER, user.card()?.origin)
+
+            val viaOpenApp = session(noApps())
+            viaOpenApp.modelCalls(ToolNames.OPEN_APP, """{"app_name":"Spotify"}""")
+            assertEquals(ToolNames.GET_APP, viaOpenApp.card()?.toolName)
+            assertEquals(CallOrigin.MODEL, viaOpenApp.card()?.origin)
+
+            val direct = session(noApps())
+            direct.modelCalls(ToolNames.GET_APP, """{"app_name":"Spotify"}""")
+            assertEquals(ToolNames.GET_APP, direct.card()?.toolName)
+            assertEquals(CallOrigin.MODEL, direct.card()?.origin)
+            assertTrue(
+                "nothing opened before Allow",
+                direct.g.launcher.launched
+                    .isEmpty(),
+            )
         }
 
     /** The get_app resume card is always USER; that is safe only while no resumable tool stores a labelled item. */

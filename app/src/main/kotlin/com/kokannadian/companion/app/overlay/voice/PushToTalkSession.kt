@@ -7,6 +7,8 @@ import com.kokannadian.companion.chat.SystemCard
 import com.kokannadian.companion.chat.UiMessage
 import com.kokannadian.companion.chat.llm.ChatReadiness
 import com.kokannadian.companion.voice.MicState
+import com.kokannadian.companion.voice.MicUnavailableReason
+import com.kokannadian.companion.voice.SpeechOutputUnavailable
 import com.kokannadian.companion.voice.VoiceController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -41,6 +43,8 @@ enum class PushToTalkState {
  * - The mic opens only from [press]. Nothing restarts it, including a reply or a permission grant.
  * - No mic permission: the mic doesn't open and [requestMicPermission] asks (the activity's system prompt).
  * - Recognizer unavailable (e.g. no on-device recognizer and online recognition off): nothing listens; [notice] explains.
+ * - No microphone on the device ([noMicrophone], K26): nothing listens and RECORD_AUDIO is never requested; [notice]
+ *   says so from the start and [openChatSuggested] offers typing in chat instead.
  * - Every transcript goes through [submit] (`ChatSession.submit`), so the send gate counts it and PAYWALL sends nothing.
  * - Model not loaded (native build, #126): listening stays on and the transcript still goes to [submit], exactly like
  *   typed text, so the same policy decides: a crisis transcript is never held (its card shows), a tool command the
@@ -77,10 +81,24 @@ class PushToTalkSession(
     private val _state = MutableStateFlow(PushToTalkState.IDLE)
     val state: StateFlow<PushToTalkState> = _state.asStateFlow()
 
-    private val _notice = MutableStateFlow<String?>(null)
+    /**
+     * The device has no microphone (K26). The screen hides the hold button and offers Open chat instead; [notice]
+     * starts on [MicUnavailableReason.NO_MICROPHONE]'s line and [press] never opens the mic or asks for RECORD_AUDIO.
+     */
+    val noMicrophone: Boolean = !voice.hasMicrophone
+
+    private val _notice = MutableStateFlow(if (noMicrophone) MicUnavailableReason.NO_MICROPHONE.userMessage else null)
 
     /** One of the companion-object lines (or a `MicUnavailableReason` message) to show, or null. */
     val notice: StateFlow<String?> = _notice.asStateFlow()
+
+    private val _speechNotice = MutableStateFlow<SpeechOutputUnavailable?>(null)
+
+    /**
+     * Why the reply is shown as text only: it would have been read aloud but the phone has no working speech engine
+     * ([VoiceController.speechNotices]). Cleared on the next press and once voice works again.
+     */
+    val speechNotice: StateFlow<SpeechOutputUnavailable?> = _speechNotice.asStateFlow()
 
     private val _reply = MutableStateFlow<String?>(null)
 
@@ -92,7 +110,7 @@ class PushToTalkSession(
     /** The user chose "Don't ask again": only App info can turn the mic on (the activity shows that button). */
     val permissionBlocked: StateFlow<Boolean> = _permissionBlocked.asStateFlow()
 
-    private val _openChatSuggested = MutableStateFlow(false)
+    private val _openChatSuggested = MutableStateFlow(noMicrophone)
 
     /** A card is waiting or the free messages are used up: the activity offers "Open chat". */
     val openChatSuggested: StateFlow<Boolean> = _openChatSuggested.asStateFlow()
@@ -126,6 +144,8 @@ class PushToTalkSession(
     init {
         jobs += scope.launch { voice.transcripts.collect(::onTranscript) }
         jobs += scope.launch { voice.micState.collect(::onMicState) }
+        jobs += scope.launch { voice.speechNotices.collect { _speechNotice.value = it } }
+        jobs += scope.launch { voice.speechUnavailable.collect { if (it == null) _speechNotice.value = null } }
         jobs += scope.launch { chat.collect(::onChat) }
         jobs += scope.launch { modelStatus.collect { step -> _gettingReady.update { held -> if (held == null) null else step } } }
     }
@@ -136,12 +156,18 @@ class PushToTalkSession(
             onGateRequired() // R5/R6: no mic, no recording, no submit before the gate
             return
         }
+        if (noMicrophone) {
+            _notice.value = MicUnavailableReason.NO_MICROPHONE.userMessage // nothing to listen with: no mic, no prompt
+            _openChatSuggested.value = true
+            return
+        }
         when (_state.value) {
             PushToTalkState.IDLE -> Unit
             PushToTalkState.REPLYING -> stopReply() // barge-in
             else -> return
         }
         _notice.value = null
+        _speechNotice.value = null
         _reply.value = null
         _gettingReady.value = null
         _openChatSuggested.value = false

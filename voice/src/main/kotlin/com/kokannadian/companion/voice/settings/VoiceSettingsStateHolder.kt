@@ -1,11 +1,16 @@
 package com.kokannadian.companion.voice.settings
 
+import com.kokannadian.companion.voice.BuildConfig
+import com.kokannadian.companion.voice.CompanionAudition
 import com.kokannadian.companion.voice.MicUnavailableReason
+import com.kokannadian.companion.voice.SpeechOutputUnavailable
 import com.kokannadian.companion.voice.TtsEngineChoice
 import com.kokannadian.companion.voice.TtsVoice
 import com.kokannadian.companion.voice.VoiceController
 import com.kokannadian.companion.voice.VoiceSettings
 import com.kokannadian.companion.voice.VoiceSettingsRepository
+import com.kokannadian.companion.voice.VoiceSetupPrompt
+import com.kokannadian.companion.voice.VoiceSetupTarget
 import com.kokannadian.companion.voice.piper.DownloadRequest
 import com.kokannadian.companion.voice.piper.PartialClearRequest
 import com.kokannadian.companion.voice.piper.PiperInstallState
@@ -70,6 +75,16 @@ data class VoiceSettingsUiState(
     val pendingPartialClear: PartialClearRequest? = null,
     /** The active companion's own Piper voice id (RosterVoices), or null when there is no companion hint. */
     val companionPiperVoiceId: String? = null,
+    /** Debug builds only: show the "Play all companion voices" row. Always false in release. */
+    val playAllAvailable: Boolean = false,
+    /** "Play all companion voices" is running (debug only). */
+    val playingAll: Boolean = false,
+    /** Who it's playing now, e.g. "Kai (John)" or "Kai (system voice)"; null between companions or when stopped. */
+    val nowPlaying: CompanionAudition? = null,
+    /** Why the phone can't speak (shown with "Set up voice"); null while it can. [canSpeak] is false whenever it's set. */
+    val speechUnavailable: SpeechOutputUnavailable? = null,
+    /** The "Set up voice?" confirm dialog's selected option while it's open; null when it's closed. */
+    val voiceSetup: VoiceSetupTarget? = null,
 ) {
     /** "Match my companion" is in effect: the companion has its own voice and the user hasn't picked one. */
     val followsCompanion: Boolean get() = settings.piperFollowsCompanion && companionPiperVoiceId != null
@@ -129,7 +144,16 @@ class VoiceSettingsStateHolder(
     private val piper: PiperVoiceManager? = null,
     /** The active companion's voice hint; null (no companion info) keeps the plain settings. */
     voiceHints: Flow<String?>? = null,
+    /**
+     * Debug tools ("Play all companion voices"). Defaults to this module's `BuildConfig.DEBUG`, so release builds never
+     * show or run them; tests inject it.
+     */
+    private val debugTools: Boolean = DEFAULT_DEBUG_TOOLS,
 ) {
+    private val playingAll = MutableStateFlow(false)
+    private var playAllJob: Job? = null
+    private val setupPrompt = VoiceSetupPrompt()
+
     private val dialogs = MutableStateFlow(PiperDialogs())
     private val voices = MutableStateFlow(voice.availableVoices())
     private val granted = MutableStateFlow(hasMicPermission())
@@ -140,32 +164,56 @@ class VoiceSettingsStateHolder(
     init {
         voice.bindSettings(repository.settings)
         voiceHints?.let(voice::bindVoiceHint) // same companion voice style as chat replies
+        // Voice came back (e.g. an engine was installed): list its voices, and close a setup dialog left open.
+        scope.launch {
+            voice.speechUnavailable.collect {
+                if (it == null) {
+                    setupPrompt.dismiss()
+                    refreshVoices()
+                }
+            }
+        }
     }
 
     val uiState: StateFlow<VoiceSettingsUiState> =
         combine(
-            combine(repository.settings, voices, granted, rationale, previewing) { s, v, g, r, p ->
-                VoiceSettingsUiState(
-                    settings = s,
-                    voices = v,
-                    canSpeak = voice.canSpeak,
-                    canListen = voice.canListen,
-                    mic = micPermissionStatus(g, s.micPermissionRequested, r),
-                    previewing = p,
+            combine(
+                combine(repository.settings, voices, granted, rationale, previewing) { s, v, g, r, p ->
+                    VoiceSettingsUiState(
+                        settings = s,
+                        voices = v,
+                        canSpeak = voice.canSpeak,
+                        canListen = voice.canListen,
+                        mic = micPermissionStatus(g, s.micPermissionRequested, r),
+                        previewing = p,
+                    )
+                },
+                voice.micUnavailableReason,
+                piper?.states ?: flowOf(emptyMap()),
+                dialogs,
+                voice.companionPiperVoice,
+            ) { state, reason, piperStates, d, companionVoice ->
+                state.copy(
+                    micUnavailableReason = reason,
+                    companionPiperVoiceId = companionVoice,
+                    piperVoices = piper?.voices.orEmpty().map { PiperVoiceRow(it, piperStates[it.id] ?: PiperInstallState.NotInstalled()) },
+                    pendingDownload = d.download,
+                    pendingRemoval = d.removal,
+                    pendingPartialClear = d.partialClear,
                 )
             },
-            voice.micUnavailableReason,
-            piper?.states ?: flowOf(emptyMap()),
-            dialogs,
-            voice.companionPiperVoice,
-        ) { state, reason, piperStates, d, companionVoice ->
+            playingAll,
+            voice.audition,
+            voice.speechUnavailable,
+            setupPrompt.choice,
+        ) { state, all, now, unavailable, setup ->
             state.copy(
-                micUnavailableReason = reason,
-                companionPiperVoiceId = companionVoice,
-                piperVoices = piper?.voices.orEmpty().map { PiperVoiceRow(it, piperStates[it.id] ?: PiperInstallState.NotInstalled()) },
-                pendingDownload = d.download,
-                pendingRemoval = d.removal,
-                pendingPartialClear = d.partialClear,
+                canSpeak = unavailable == null,
+                speechUnavailable = unavailable,
+                voiceSetup = setup.takeIf { unavailable != null },
+                playAllAvailable = debugTools,
+                playingAll = debugTools && all,
+                nowPlaying = now.takeIf { debugTools },
             )
         }.stateIn(
             scope,
@@ -174,6 +222,8 @@ class VoiceSettingsStateHolder(
                 canSpeak = voice.canSpeak,
                 canListen = voice.canListen,
                 micUnavailableReason = voice.micUnavailableReason.value,
+                playAllAvailable = debugTools,
+                speechUnavailable = voice.speechUnavailable.value,
             ),
         )
 
@@ -283,8 +333,46 @@ class VoiceSettingsStateHolder(
         voices.value = voice.availableVoices()
     }
 
+    /**
+     * Debug builds only: plays the preview line as each roster companion in turn (Maya, Juno, Kai, Rowan), each with
+     * their own voice style and their own Piper voice if downloaded, else the system voice. Tapping again stops it.
+     * Saves nothing: the user's voice, engine and "Match my companion" stay as they are. No-op in release builds.
+     */
+    fun togglePlayAllCompanionVoices() {
+        if (!debugTools) return
+        if (playAllJob?.isActive == true) {
+            stopPlayAll()
+            return
+        }
+        stopPreview()
+        playAllJob =
+            scope.launch {
+                playingAll.value = true
+                try {
+                    voice.auditionCompanions()
+                } finally {
+                    playingAll.value = false
+                }
+            }
+    }
+
+    private fun stopPlayAll() {
+        if (playAllJob?.isActive != true) return
+        playAllJob?.cancel() // cancel first so the next companion doesn't start when speech stops
+        voice.stopSpeaking()
+        playingAll.value = false
+    }
+
+    private fun stopPreview() {
+        if (previewJob?.isActive != true) return
+        voice.stopSpeaking()
+        previewJob?.cancel()
+        previewing.value = false
+    }
+
     /** Speaks the preview line with the saved settings, shaped by the active companion's voice hint; tapping again stops it. */
     fun togglePreview() {
+        stopPlayAll()
         if (previewJob?.isActive == true) {
             voice.stopSpeaking()
             previewJob?.cancel()
@@ -300,6 +388,24 @@ class VoiceSettingsStateHolder(
                     previewing.value = false
                 }
             }
+    }
+
+    /** "Set up voice": opens the confirm dialog only. Nothing is opened until [confirmVoiceSetup]. */
+    fun requestVoiceSetup() {
+        val reason = voice.speechUnavailable.value ?: return
+        setupPrompt.request(reason)
+    }
+
+    fun chooseVoiceSetup(target: VoiceSetupTarget) = setupPrompt.choose(target)
+
+    fun dismissVoiceSetup() = setupPrompt.dismiss()
+
+    /** The dialog's **Open**: the target the screen should open now, or null if no dialog was open. */
+    fun confirmVoiceSetup(): VoiceSetupTarget? = setupPrompt.confirm()
+
+    /** Call when the screen resumes (e.g. back from the phone's speech settings): voice turns on if it works now. */
+    fun refreshSpeechOutput() {
+        voice.refreshSpeechOutput()
     }
 
     /** Call right before launching the system permission prompt. */
@@ -326,3 +432,6 @@ class VoiceSettingsStateHolder(
         scope.launch { block() }
     }
 }
+
+/** The holder's default for debug tools: true only in debug builds of `:voice`. */
+internal val DEFAULT_DEBUG_TOOLS: Boolean = BuildConfig.DEBUG

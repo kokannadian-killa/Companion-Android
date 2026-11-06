@@ -110,8 +110,8 @@ tasks.withType<Test>().configureEach {
         systemProperty("java.library.path", libDir)
         (findProperty("companion.safety.report") as String?)?.let { systemProperty("companion.safety.report", it) }
         (findProperty("companion.model.threads") as String?)?.let { systemProperty("companion.model.threads", it) }
-        // HostPg13Test (scripts/model-safety-host.sh with HOST_TEST=pg13): report path, flirting on/off, optional case ids.
-        listOf("companion.pg13.report", "companion.pg13.flirting", "companion.pg13.only").forEach { k ->
+        // HostPg13Test (scripts/model-safety-host.sh with HOST_TEST=pg13): report path, flirting on/off, optional case ids, companion id.
+        listOf("companion.pg13.report", "companion.pg13.flirting", "companion.pg13.only", "companion.pg13.companion").forEach { k ->
             (findProperty(k) as String?)?.let { systemProperty(k, it) }
         }
         outputs.upToDateWhen { false }

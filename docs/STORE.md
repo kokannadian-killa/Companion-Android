@@ -55,7 +55,7 @@ No store reviews these permissions, but Android itself still adds friction:
 
 1. **Maya overlay:** opt-in, **off by default**. The user turns on "Show {companion} on your home screen" (onboarding page or `PermissionsActivity`; the card explains it), then grants Android's "display over other apps" setting.
    - Maya is small and draggable. Tap Maya to chat; double-tap for a menu (Open chat, Hide, Stop); drop Maya on the × to stop. Maya is hidden while the screen is off or locked and while the app's chat is open. The overlay's windows are `TYPE_APPLICATION_OVERLAY` and not focusable, so they shouldn't take the keyboard; that the overlay never covers system dialogs is **[UNVERIFIED on a device]**.
-   - The overlay runs in a `specialUse` FGS with a persistent notification offering **Hide**/**Show** and **Stop**. **Hide keeps the service running; only Stop ends it** (Lead's decision, from Lead, not Ko).
+   - The overlay runs in a `specialUse` FGS. When notifications are allowed, a low-priority notification offers **Hide**/**Show** and **Stop**. **Hide keeps the service running; only Stop ends it** (Lead's decision, from Lead, not Ko). **If notifications are refused, Android shows no notification** (`OverlayService.kt:307`; [KNOWN-ISSUES K11](qa/KNOWN-ISSUES.md#k11), still Ko's decision): the user can still double-tap the companion for Hide / Stop (`OverlayService.kt:805`, `:833-834`) or drag it onto the ×. If Actions later fixes K11, reword this again.
    - File the FGS declaration and video ([PLAY_SUBMISSION.md §1](PLAY_SUBMISSION.md)). As a fallback if Play rejects `specialUse`, Maya lives in the app and sends notifications, with no permanent overlay.
    - **On `main` since PR #56 (`6222ec6`; re-checked at `13d319c`):** built this way (`app/.../app/overlay/`; subtype `floating_companion_overlay`; never started at boot; `START_NOT_STICKY`). Hide matches the decision: `ACTION_HIDE` keeps the service and notification; Stop, the menu's Stop and the × call `stopSelf`. Gaps ([PLAY_SUBMISSION.md §1.2, §1.4, §1.5](PLAY_SUBMISSION.md)):
      - **Fixed on `feature/overlay-followups`:** the hidden notification says "{companion} is hidden but still running. Tap Show to bring {companion} back or Stop to end." with **Show** and **Stop**;
@@ -476,7 +476,7 @@ Ko wants four selectable companions: a young-adult woman and man, and an adult w
 
 **IARC.** Four characters don't change the category, but the answers must cover the **worst case across all four**. Ko kept CONTENT_POLICY's "slightly flirty" line, and the roster makes flirting opt-in at PG-13. So the "suggestive themes / innuendo" answer changes from No to **Yes – mild**, while nudity and sexual content stay **No** (LISTING.md §2). Expect roughly Teen / PEGI 12 **[UNVERIFIED; IARC calculates it]**.
 
-**Listing copy.** Updated in LISTING.md §1.3–1.4. It mentions four companions, "grown-ups in their twenties or thirties", and "For ages 18 and over". It drops "cute" and "little companion", adds the AI, crisis and §22604 notices, and keeps `{{app_name}}`. It still avoids "adult", "flirt" and "romance" (metadata must suit "a general audience").
+**Listing copy.** In LISTING.md §1.3–1.4. Since the 2026-10-31 overclaim fix (#244) it names **Maya only**, not four companions, because only Maya can be picked (roster gate, `CompanionRoster.kt:69-71`): the short description is "Meet Maya, an animated companion who sets reminders, alarms and notes." (LISTING.md:57), the full description opens "Meet {{app_name}}: an animated companion named Maya…" (:69), and the claim table marks "Four companions, switch any time" removed and not claimable today (:126), with a Maya-only row instead (:127). It no longer describes looks or ages: "grown-ups in their twenties or thirties" goes back with the new art (:192). It keeps "For ages 18 and over" (:104), drops "cute" and "little companion", has the AI, crisis and §22604 notices (:99, :103, :104), and keeps `{{app_name}}`. It still avoids "adult", "flirt" and "romance" (metadata must suit "a general audience").
 
 **Screenshots and art.** Play rules that bite:
 - "If your app is not primarily designed for children under 13 but your listing contains marketing elements that suggest otherwise (such as youthful animation or young characters in the graphic assets), Google Play may reject your app." ([answer/9867159](https://support.google.com/googleplay/android-developer/answer/9867159))
@@ -488,7 +488,7 @@ A flirty companion that *looks* young is the worst combination. So:
 - No suggestive poses or revealing outfits for any of the four.
 - Show each companion's name and age in their profile and on the picker.
 - Today's Maya art is big-eyed anime in an oversized hoodie, which reads as **age-ambiguous** (my judgement). Re-render Maya before upload, and draw Kai to the same standard.
-- Add a "Choose your companion" frame (LISTING.md §1.7).
+- Add a "Choose your companion" frame (LISTING.md §1.7). Not yet: the picker frame waits for the other three companions' art (LISTING.md:239, frame 06).
 
 > **Superseded (2026-10-30):** Ko decided the target audience is 13+ (§6.7a, §5 row 13). The text below is kept as the record of Lead's earlier advice and as the list of risks a teen setup has to handle.
 

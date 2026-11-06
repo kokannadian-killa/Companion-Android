@@ -63,6 +63,8 @@ import com.kokannadian.companion.licensing.Entitlement
 import com.kokannadian.companion.licensing.paywall.PaywallScreen
 import com.kokannadian.companion.voice.MicState
 import com.kokannadian.companion.voice.android.VoiceFactory
+import com.kokannadian.companion.voice.settings.OnResume
+import com.kokannadian.companion.voice.settings.SpeechUnavailableNotice
 import com.kokannadian.companion.licensing.R as LicensingR
 
 @Composable
@@ -209,9 +211,11 @@ fun ChatScreen(vm: ChatViewModel) {
             vm::cancelModelDownload,
         )
         chatVoice?.let { MicNotice(it) }
+        chatVoice?.let { SpeechNotice(it) }
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(input, { input = it }, Modifier.weight(1f), placeholder = { Text("Say something") })
-            chatVoice?.let { MicButton(it, Modifier.padding(start = 8.dp)) }
+            // No microphone on this device (K26): no Mic button and no permission prompt; typing is the whole chat.
+            chatVoice?.takeIf { showsMicButton(it.controller) }?.let { MicButton(it, Modifier.padding(start = 8.dp)) }
             Button(
                 onClick = {
                     val text = input.trim()
@@ -323,7 +327,14 @@ private fun PendingCard(
                             when (val route = PermissionRoute.forPermission(context, pending.permission)) {
                                 PermissionRoute.AlreadyGranted -> vm.permissionResult(true)
                                 is PermissionRoute.Runtime -> runtime.launch(route.permissions.toTypedArray())
-                                PermissionRoute.ExactAlarmSettings -> exactAlarm.launch(exactAlarmSettingsIntent(context))
+                                PermissionRoute.ExactAlarmSettings ->
+                                    // No exact-alarm screen opens: DENIED like the real requester (set inexact), never
+                                    // settings_unavailable.
+                                    openExactAlarmSettings(
+                                        exactAlarmSettingsIntents(context),
+                                        { exactAlarm.launch(it) },
+                                        { vm.permissionResult(false) },
+                                    )
                                 PermissionRoute.NotificationSettings, PermissionRoute.ChannelNotificationSettings ->
                                     // No settings screen on this device at all: settings_unavailable, no retry waiting.
                                     openNotificationSettings(
@@ -367,6 +378,18 @@ private fun MicButton(
         },
         modifier = modifier.semantics { contentDescription = label },
     ) { Text(if (mic == MicState.LISTENING) "Done" else "Mic") }
+}
+
+/**
+ * "Voice isn't available on this phone yet. Replies will show as text." after a reply that couldn't be read aloud,
+ * with **Set up voice** (confirm first). Re-checks the engine whenever the screen resumes, so the line clears once
+ * voice works.
+ */
+@Composable
+private fun SpeechNotice(voice: ChatVoice) {
+    OnResume { voice.controller.refreshSpeechOutput() }
+    val reason by voice.bridge.speechNotice.collectAsState()
+    reason?.let { SpeechUnavailableNotice(it, onDismiss = voice.bridge::dismissSpeechNotice) }
 }
 
 /** Maya's "typing works" line when the mic can't listen, plus the live transcript while listening. */

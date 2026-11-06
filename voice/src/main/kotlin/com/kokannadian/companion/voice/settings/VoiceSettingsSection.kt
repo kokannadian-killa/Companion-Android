@@ -38,8 +38,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
+import com.kokannadian.companion.voice.SpeechOutputCopy
+import com.kokannadian.companion.voice.SpeechOutputUnavailable
 import com.kokannadian.companion.voice.TtsVoice
 import com.kokannadian.companion.voice.VoiceSettings
+import com.kokannadian.companion.voice.VoiceSetupTarget
 import com.kokannadian.companion.voice.android.PiperTtsEngine
 import com.kokannadian.companion.voice.android.VoiceFactory
 import java.util.Locale
@@ -68,6 +71,7 @@ fun VoiceSettingsSection(
             state.refreshMicPermission(rationale())
         }
     LaunchedEffect(Unit) { state.refreshMicPermission(rationale()) }
+    OnResume(state::refreshSpeechOutput) // back from the phone's speech settings or Google Play: voice turns on
     val piperSupported = remember { PiperTtsEngine.isSupportedDevice() }
 
     VoiceSettingsContent(
@@ -78,6 +82,14 @@ fun VoiceSettingsSection(
         onRate = state::setSpeechRate,
         onPitch = state::setPitch,
         onPreview = state::togglePreview,
+        onPlayAll = state::togglePlayAllCompanionVoices,
+        voiceSetup =
+            VoiceSetupActions(
+                onRequest = state::requestVoiceSetup,
+                onChoose = state::chooseVoiceSetup,
+                onConfirm = state::confirmVoiceSetup,
+                onDismiss = state::dismissVoiceSetup,
+            ),
         onRequestMic = {
             state.onMicPermissionRequested()
             permissionLauncher.launch(VoiceFactory.MIC_PERMISSION)
@@ -119,14 +131,23 @@ fun VoiceSettingsContent(
     onAllowOnlineRecognition: (Boolean) -> Unit = {},
     piperSupported: Boolean = false,
     piperActions: PiperActions = PiperActions(),
+    onPlayAll: () -> Unit = {},
+    voiceSetup: VoiceSetupActions = VoiceSetupActions(),
 ) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Voice", style = MaterialTheme.typography.titleMedium)
-        if (!ui.canSpeak) {
-            Text(
-                VoiceSettingsCopy.NO_TTS,
-                style = MaterialTheme.typography.bodyMedium,
+        val unavailable = ui.speechUnavailable
+        if (unavailable != null || !ui.canSpeak) {
+            SpeechUnavailableNotice(
+                reason = unavailable ?: SpeechOutputUnavailable.INIT_FAILED,
+                choice = ui.voiceSetup,
+                onRequestSetup = voiceSetup.onRequest,
+                onChoose = voiceSetup.onChoose,
+                onConfirm = voiceSetup.onConfirm,
+                onDismissSetup = voiceSetup.onDismiss,
+                message = VoiceSettingsCopy.NO_TTS,
             )
+            if (ui.playAllAvailable) PlayAllCompanionsRow(ui, onPlayAll) // debug builds only: says why it can't play
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -144,6 +165,7 @@ fun VoiceSettingsContent(
             SettingSlider("Speed", ui.settings.speechRate, VoiceSettings.MIN_RATE..VoiceSettings.MAX_RATE, onRate)
             SettingSlider("Pitch", ui.settings.pitch, VoiceSettings.MIN_PITCH..VoiceSettings.MAX_PITCH, onPitch)
             OutlinedButton(onClick = onPreview) { Text(if (ui.previewing) "Stop preview" else "Preview voice") }
+            if (ui.playAllAvailable) PlayAllCompanionsRow(ui, onPlayAll) // debug builds only
         }
         if (ui.canListen) {
             MicPermissionCard(ui.mic, onRequestMic, onOpenAppSettings)
@@ -184,7 +206,8 @@ private fun OnlineRecognitionRow(
  * (`PushToTalkActivity`). Neutral wording: no pronoun for the companion (any companion can be active).
  */
 object VoiceSettingsCopy {
-    const val NO_TTS = "This phone has no text-to-speech engine, so replies are shown as text only."
+    /** No working speech engine (any [SpeechOutputUnavailable] reason): [SpeechOutputCopy.MESSAGE]. */
+    const val NO_TTS = SpeechOutputCopy.MESSAGE
     const val SPEAK_REPLIES_SUMMARY = "Read chat replies aloud."
     const val MIC_INTRO =
         "In chat, tap Mic to talk instead of typing, then tap Done when you've finished. " +
@@ -324,3 +347,52 @@ private fun VoiceSettingsPreview() {
         onOpenAppSettings = {},
     )
 }
+
+/** Copy of the debug-only "Play all companion voices" row (not translated: it never ships in release). */
+internal object PlayAllCopy {
+    const val TITLE = "Play all companion voices"
+    const val SUBTITLE = "Debug build only. Plays the preview line as Maya, Juno, Kai and Rowan, each in their own voice."
+    const val PLAY = "Play all"
+    const val STOP = "Stop"
+    const val STARTING = "Starting…"
+
+    /**
+     * The status line: the no-voice message when the phone can't speak; "Now playing: Kai (John)" /
+     * "Now playing: Kai (system voice)" while it runs; else null.
+     */
+    fun status(ui: VoiceSettingsUiState): String? =
+        when {
+            ui.speechUnavailable != null -> SpeechOutputCopy.MESSAGE
+            !ui.playingAll -> null
+            ui.nowPlaying != null -> "Now playing: ${ui.nowPlaying.label}"
+            else -> STARTING
+        }
+}
+
+@Composable
+private fun PlayAllCompanionsRow(
+    ui: VoiceSettingsUiState,
+    onPlayAll: () -> Unit,
+) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(PlayAllCopy.TITLE, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                PlayAllCopy.status(ui) ?: PlayAllCopy.SUBTITLE,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        OutlinedButton(onClick = onPlayAll, enabled = ui.speechUnavailable == null) {
+            Text(if (ui.playingAll) PlayAllCopy.STOP else PlayAllCopy.PLAY)
+        }
+    }
+}
+
+/** "Set up voice" callbacks for [VoiceSettingsContent] (the holder's confirm step: [VoiceSettingsStateHolder.requestVoiceSetup]). */
+data class VoiceSetupActions(
+    val onRequest: () -> Unit = {},
+    val onChoose: (VoiceSetupTarget) -> Unit = {},
+    val onConfirm: () -> VoiceSetupTarget? = { null },
+    val onDismiss: () -> Unit = {},
+)

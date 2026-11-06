@@ -23,7 +23,7 @@ data class CompanionStyle(
     val lengthInstruction: String
         get() =
             when {
-                concise <= 20 -> "Be chatty: fuller replies (3-5 sentences), and share a little about your own day."
+                concise <= 20 -> "Be chatty: fuller replies (3-5 sentences), and share a little more of your own take."
                 concise <= 40 -> "Lean chatty: 2-4 sentences, with a little more detail and warmth than usual."
                 concise < 60 -> "Balanced: short, conversational replies (1-4 sentences)."
                 concise < 80 -> "Lean concise: 1-2 sentences, straight to the point."
