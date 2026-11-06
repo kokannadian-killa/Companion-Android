@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import com.kokannadian.companion.R
+import com.kokannadian.companion.app.permissions.PermissionCopy
 import com.kokannadian.companion.actions.reminders.AiWrittenCopy
 
 /** UI-test tags. */
@@ -209,7 +210,7 @@ private fun ReminderItem(
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             // Exact-alarm access is app-wide: with it every reminder is armed exactly, without it inexactly.
-            AssistChip(onClick = {}, label = { Text(if (exact) "Exact" else "Inexact: may be up to ~1 h late") })
+            AssistChip(onClick = {}, label = { Text(if (exact) "Exact" else "Inexact: ${PermissionCopy.INEXACT_DELAY}") })
             if (r.missed) AssistChip(onClick = {}, label = { Text("Missed: notifications were off") })
         }
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {

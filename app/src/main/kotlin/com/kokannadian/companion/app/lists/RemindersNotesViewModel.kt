@@ -76,7 +76,7 @@ data class RemindersNotesUi(
     val notes: List<NoteRow> = emptyList(),
     /** Notes past the last page the screen loaded; shown as "…and N older notes not shown." */
     val moreNotes: Int = 0,
-    /** Exact-alarm access right now: reminders are armed exactly (else inexact, may be up to about an hour late). */
+    /** Exact-alarm access right now: reminders are armed exactly (else inexact: up to about an hour late, or later while the phone is asleep). */
     val exactAlarms: Boolean = true,
     val card: ListApprovalCard? = null,
     /** Short result line ("Deleted your note "groceries"."), or a load error. */
