@@ -162,7 +162,7 @@ class ModelDownloadCancelTest {
                 val outside = File(tmp.root, spec.fileName + ".part").apply { writeBytes(ByteArray(16) { 1 }) }
                 val s = setup()
                 val job = startDownload(s)
-                s.cancelDownload()
+                assertTrue("Cancel must see the fetch job (set before the first progress)", s.cancelDownload())
                 job.join()
                 assertFalse(part.exists())
                 assertArrayEquals(ByteArray(64) { 7 }, other.readBytes())
