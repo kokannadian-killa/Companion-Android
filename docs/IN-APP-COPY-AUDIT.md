@@ -103,6 +103,7 @@ The picker's names and card lines, with a short tagline and a listing blurb for 
 | `chat/…/persona/PersonaLines.kt:63-64` | 🛡 calendar success (flirty) | "…is on your calendar… / Booked: …" | Same | **False** | Same | Persona |
 | `core/…/text/CalendarText.kt` (used by `AddCalendarEventTool.kt` and `PersonaLines.confirmPrompt`) | card summary, card prompt, tool message | "open your calendar with \"Dentist\" filled in for 3:00 PM tomorrow at Riverside Clinic" / "Want me to open … ? Tap Allow, then tap Save there to keep it." / "Opened … . Tap Save to keep it." (one phrasing, `feature/calendar-copy-unify`). The date and time are in the language of this copy (`CalendarText.copyLocale()`, English: "3:00 PM on Mon, Nov 2" on fr-CA and ko-KR phones too) and follow the phone's 24-hour setting ("15:00 on Mon, Nov 2"; `CalendarText.is24HourClock`, set by `ActionsGraph`) | Correct description | **True** | `AddCalendarEventTool.kt` ACTION_INSERT; `CalendarCopyTest`, `CalendarCopyToolTest`, `CalendarClockSettingTest` | Android |
 | `chat/…/persona/PersonaLines.kt:38-43` | reminder success | "Done! I'll nudge you to … at …" / "Locked in…" | Reminder set + notification | **True** | `actions/…/tools/SetReminderTool.kt:216`; notification `AndroidReminderNotifier.kt:67,72,82-83` | Persona |
+| `chat/…/persona/PersonaLines.kt` (`INEXACT_REMINDER_CAVEAT`, appended by `caveat()`) | inexact reminder caveat (Not now / exact alarms still off) | "Heads up: without the Alarms & reminders permission it may be up to about an hour late. You can turn it on for Companion in your phone's Settings anytime." | Reminder already set (inexact); timing may slip ~1h; Settings how-to; no on-time promise; no automatic retry | **True** | `PersonaLines.caveat` appends it when `exact==false` or the tool message says "hour late" (`set_reminder` is not in `RESULT_TEXT_TOOLS`, so the tool's own how-to never reaches chat); `ChatController.permissionAnswered` re-dispatches once on optional exact-alarm denial (`OPTIONAL_PERMISSIONS`); timing matches `AlarmReminderScheduler.kt:19`; how-to matches `SetReminderTool.kt:253-254` minus "to make it on time"; pinned in `ChatControllerTest`, `PersonaHonestyTest`, `PersonaOverclaimTest`, `ExactAlarmDenialFlowTest`. Restored after QA #262 | Persona |
 | `chat/…/persona/PersonaLines.kt:49-50` | alarm success | "Alarm set for … I'll be your very polite wake-up call." | Alarm set | **True** | `SET_ALARM` + `EXTRA_SKIP_UI` (`actions/…/tools/ClockTools.kt:49,101,106`). The clock app rings, not the companion (playful) | Persona |
 | `chat/…/persona/PersonaLines.kt:55-56` | timer success | "Timer started… I'll shout when it's time." | Timer + alert | **Unclear** | Timer is real (`ClockTools.kt:131,179,183`), but the clock app alerts, not the companion. **Per Companion Lead, 2026-10-30:** fine as persona flavour; no change | Persona |
 | `chat/…/persona/PersonaLines.kt:70-73` | note success | "Saved … to your notes." | Note saved | **True** | `actions/…/tools/CreateNoteTool.kt:63` | Persona |
@@ -149,11 +150,11 @@ The picker's names and card lines, with a short tagline and a listing blurb for 
 
 | Verdict | Rows |
 |---|---|
-| True | 42 |
+| True | 43 |
 | False | 10 |
 | Chat-native (true only after chat-native) | 19 |
 | Unclear | 7 |
-| **Total** | **78** |
+| **Total** | **79** |
 
 The `SETTINGS_COULDNT_OPEN_GENERIC` row was already counted as True ("True once mapped") before #230 mapped it, so the counts are unchanged. Each row is counted by its first verdict (the `OverlayCopy.kt:13` row counts as True; its pronoun is in the False row for `OverlayCopy.kt:13,17,20`). One row can cover several strings.
 
