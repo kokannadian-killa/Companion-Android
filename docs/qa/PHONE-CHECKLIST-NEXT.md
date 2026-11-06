@@ -91,13 +91,17 @@ Notes on these rows:
   65 and 69 now end **If you're back within two minutes of tapping Allow, I'll finish up then; after that, just ask me
   again.** (65) and **… I'll set it then; after that, just ask me again.** (69).
 - **118–121 (#240).** On this build the **Piper voice** engine starts with **Match my companion** on (unless you'd
-  picked a Piper voice before), so Maya speaks with *her* voice, **LJ (US English)**, not Kristin. At 120, after
-  Kristin is installed, tap **Kristin's own radio button**: that picks Kristin for every companion and turns Match
-  my companion off. Choosing only the Piper engine leaves Maya on the phone's voice, with **Using the system voice
-  until your companion's voice (LJ (US English)) is downloaded.**; that is expected, not a FAIL. If you have time
-  and Wi-Fi: download **LJ (US English)** (about 114 MB, tagged "Your companion's voice"), tap **Match my
-  companion**, then **Preview voice**: it should be LJ's voice. Write what you heard next to 120. **John** and
-  **Norman** (about 64 MB each) are in the list too, for companions you can't pick yet. Remove LJ at 121 as well.
+  picked a Piper voice before), so Maya speaks with *her* voice, **LJ (US English)**, not Kristin.
+  **120 is a known item ([K28](KNOWN-ISSUES.md#k28)): Voice confirmed this is intended, so it's expected, not a
+  FAIL.** With Match my companion on, Maya uses only her own voice, LJ, and never borrows another character's Piper
+  voice. Downloading Kristin doesn't select it. Maya stays on the phone's voice, with **Using the system voice until
+  your companion's voice (LJ (US English)) is downloaded.**, until LJ is downloaded or you tap **Kristin's own radio
+  button**. That turns Match my companion off and uses Kristin for every companion. Voice is updating TEST_APK step
+  120 to match (`feature/test-apk-step120`); until that merges, follow this note where the step's Expected
+  disagrees. If you have time and Wi-Fi: download **LJ (US English)** (about 114 MB, tagged "Your companion's
+  voice"), tap **Match my companion**, then **Preview voice**: it should be LJ's voice. Write what you heard next
+  to 120. **John** and **Norman** (about 64 MB each) are in the list too, for companions you can't pick yet. Remove
+  LJ at 121 as well.
 - **112 and 127a–127h (#233).** Settings › Companion still shows only Maya's card, with the same line as before.
   On the model build Maya's replies follow her new prompt: a teasing best friend who hypes first, pushes back
   kindly, and never claims a job, home or past. Note anything that sounds like a made-up life; don't FAIL on style.
