@@ -77,9 +77,16 @@ class PersonaLinesSafetyTest {
 
     /** Only success lines (picked from an ok ToolResult) may read as "it happened". */
     @Test fun onlySuccessLinesClaimAnActionHappened() {
+        val inexact = com.kokannadian.companion.core.tools.ToolResult.success("Reminder set.", """{"exact":false}""")
         val success = buildSet {
             for ((tool, a) in args) for (v in 0 until 6) {
                 add(lines.success(tool, a, ok(tool), v, true)); add(lines.success(tool, a, ok(tool), v, false))
+            }
+            // Inexact reminder success lines (with INEXACT_REMINDER_CAVEAT) are still success/done.
+            val reminderArgs = args.getValue(ToolNames.SET_REMINDER)
+            for (v in 0 until 6) {
+                add(lines.success(ToolNames.SET_REMINDER, reminderArgs, inexact, v, true))
+                add(lines.success(ToolNames.SET_REMINDER, reminderArgs, inexact, v, false))
             }
         }
         for (l in allLines() - success) assertFalse("claims done: $l", com.kokannadian.companion.chat.ActionClaims.claimsDone(l))
