@@ -38,7 +38,14 @@ object PermissionCopy {
             "On the next screen, turn on \"Allow setting alarms and reminders\", then come back."
     const val EXACT_OPEN = "Open settings"
     const val EXACT_GRANTED = "Alarms & reminders allowed ✓"
-    const val EXACT_SKIP_NOTE = "If you skip this, reminders still work, but they may be up to about an hour late."
+
+    /**
+     * Shared inexact-delay caveat (exact alarms off). Matches [com.kokannadian.companion.actions.reminders.AlarmReminderScheduler]'s
+     * honesty: up to about an hour late on Android 12+, and later while the phone is asleep (Doze). Plain words, no jargon.
+     */
+    const val INEXACT_DELAY = "may be up to about an hour late, or later while the phone is asleep"
+
+    const val EXACT_SKIP_NOTE = "If you skip this, reminders still work, but they $INEXACT_DELAY."
 
     // ---- settings section ----
     const val SECTION_TITLE = "Permissions"
@@ -48,7 +55,7 @@ object PermissionCopy {
     const val STATE_ON = "On"
     const val STATE_NOT_NEEDED = "Not needed on this Android version"
     const val STATE_NOTIF_OFF = "Off: reminders can't pop up"
-    const val STATE_EXACT_OFF = "Off: reminders may be up to about an hour late"
+    const val STATE_EXACT_OFF = "Off: reminders $INEXACT_DELAY"
     const val STATE_UNKNOWN = "Not checked yet"
     const val BUTTON_TURN_ON = "Turn on"
 

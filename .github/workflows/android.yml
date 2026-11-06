@@ -76,6 +76,11 @@ jobs:
         run: ./gradlew --max-workers=2 assembleDebug test
 
       - name: Play Billing build ships every bundled third_party_licenses notice
+        # After assembleDebug+test, GHA ubuntu-latest often sits just under 4096 MiB
+        # MemAvailable; lock-guard (#274) would exit 3. Shared-box threshold stays 4096;
+        # CI is a single job on a runner-local lock.
+        env:
+          COMPANION_MIN_MEM_MIB: "3072"
         run: scripts/check-bundled-notices.sh
 
       - name: Upload debug APK
