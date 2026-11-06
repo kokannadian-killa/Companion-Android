@@ -3,6 +3,12 @@
      speech-to-text prefers the on-device recognizer and text-to-speech uses the system engine. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- RECORD_AUDIO alone would make a microphone a required feature, and Play would hide the app from devices without
+         one (K26). Voice input is optional: with no microphone the mic affordances are hidden or explain why, and text
+         chat works as usual (VoiceFactory.hasMicrophone, MicUnavailableReason.NO_MICROPHONE). -->
+    <uses-feature
+        android:name="android.hardware.microphone"
+        android:required="false" />
 
     <!-- Android 11+ package visibility: lets us see the system recognition and TTS services. -->
     <queries>

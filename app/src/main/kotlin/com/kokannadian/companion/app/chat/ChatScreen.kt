@@ -214,7 +214,8 @@ fun ChatScreen(vm: ChatViewModel) {
         chatVoice?.let { SpeechNotice(it) }
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(input, { input = it }, Modifier.weight(1f), placeholder = { Text("Say something") })
-            chatVoice?.let { MicButton(it, Modifier.padding(start = 8.dp)) }
+            // No microphone on this device (K26): no Mic button and no permission prompt; typing is the whole chat.
+            chatVoice?.takeIf { showsMicButton(it.controller) }?.let { MicButton(it, Modifier.padding(start = 8.dp)) }
             Button(
                 onClick = {
                     val text = input.trim()

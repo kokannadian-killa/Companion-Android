@@ -118,6 +118,7 @@ class PushToTalkSessionTest {
         allowOnline: Boolean = false,
         speechInput: RecognizerAvailability = RecognizerAvailability.ON_DEVICE_ONLY,
         speechOutput: SpeechOutputMonitor? = null,
+        hasMicrophone: Boolean = true,
     ): Pair<VoiceController, PushToTalkSession> {
         val voice =
             VoiceController(
@@ -127,6 +128,7 @@ class PushToTalkSessionTest {
                 hasMicPermission = { micGranted },
                 speechInput = { speechInput },
                 speechOutput = speechOutput,
+                hasMicrophone = hasMicrophone,
             )
         voice.applySettings(VoiceSettings(speakReplies = speakReplies, allowOnlineRecognition = allowOnline))
         val s =
@@ -348,6 +350,33 @@ class PushToTalkSessionTest {
             assertNothingStarted()
             assertEquals(MicUnavailableReason.ONLINE_RECOGNITION_OFF.userMessage, s.notice.value)
             assertEquals(0, permissionRequests)
+        }
+
+    @Test fun noMicrophoneHidesTheButtonNeverAsksAndOffersChat() =
+        runTest(UnconfinedTestDispatcher()) {
+            micGranted = false // RECORD_AUDIO not granted either: still never requested on a device with no mic (K26)
+            val (voice, s) = session(hasMicrophone = false)
+            assertTrue("the screen hides the hold button", s.noMicrophone)
+            assertEquals("explained before any press", MicUnavailableReason.NO_MICROPHONE.userMessage, s.notice.value)
+            assertTrue("typing in chat is offered", s.openChatSuggested.value)
+
+            s.press()
+            s.release()
+            s.press()
+            assertNothingStarted()
+            assertEquals(0, permissionRequests)
+            assertEquals(PushToTalkState.IDLE, s.state.value)
+            assertEquals(MicState.UNAVAILABLE, voice.micState.value)
+            assertEquals(MicUnavailableReason.NO_MICROPHONE.userMessage, s.notice.value)
+            assertTrue(s.openChatSuggested.value)
+        }
+
+    @Test fun withAMicrophoneTheHoldButtonShowsAndNoNoticeStarts() =
+        runTest(UnconfinedTestDispatcher()) {
+            val (_, s) = session()
+            assertFalse(s.noMicrophone)
+            assertNull(s.notice.value)
+            assertFalse(s.openChatSuggested.value)
         }
 
     @Test fun onlineRecognitionOptInListens() =

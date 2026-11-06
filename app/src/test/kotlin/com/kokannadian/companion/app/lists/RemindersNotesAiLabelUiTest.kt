@@ -10,6 +10,7 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import com.kokannadian.companion.app.permissions.PermissionCopy
 import com.kokannadian.companion.app.ui.theme.CompanionTheme
 import org.junit.After
 import org.junit.Rule
@@ -113,5 +114,12 @@ class RemindersNotesAiLabelUiTest {
         labels.assertCountEquals(2)
         labels[0].assertTextEquals("Written by your AI companion")
         labels[0].assertContentDescriptionEquals("Written by your AI companion")
+    }
+
+    @Test fun inexactChipMatchesPermissionCopy() {
+        show(mixed.copy(exactAlarms = false), "Maya")
+        compose
+            .onAllNodesWithText("Inexact: " + PermissionCopy.INEXACT_DELAY)
+            .assertCountEquals(2)
     }
 }

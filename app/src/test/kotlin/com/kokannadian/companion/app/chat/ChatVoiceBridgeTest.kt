@@ -11,6 +11,8 @@ import com.kokannadian.companion.core.voice.SpeechRecognizer
 import com.kokannadian.companion.core.voice.SpeechSynthesizer
 import com.kokannadian.companion.voice.MicState
 import com.kokannadian.companion.voice.MicUnavailableReason
+import com.kokannadian.companion.voice.NoopSpeechRecognizer
+import com.kokannadian.companion.voice.NoopSpeechSynthesizer
 import com.kokannadian.companion.voice.RecognizerAvailability
 import com.kokannadian.companion.voice.RecoverableTtsEngine
 import com.kokannadian.companion.voice.SpeechOutputMonitor
@@ -27,6 +29,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -270,4 +273,18 @@ class ChatVoiceBridgeTest {
         assertTrue(screen.contains("OnResume { voice.controller.refreshSpeechOutput() }"))
         assertTrue(screen.contains("SpeechUnavailableNotice(it, onDismiss = voice.bridge::dismissSpeechNotice)"))
     }
+
+    @Test fun micButtonIsHiddenOnlyWithoutAMicrophone() =
+        runTest(UnconfinedTestDispatcher()) {
+            val noMic =
+                VoiceController(
+                    NoopSpeechSynthesizer(),
+                    NoopSpeechRecognizer(),
+                    backgroundScope,
+                    hasMicrophone = false,
+                )
+            assertFalse(showsMicButton(noMic))
+            assertEquals(MicState.UNAVAILABLE, noMic.micState.value)
+            assertTrue(showsMicButton(VoiceController.noop(backgroundScope)))
+        }
 }

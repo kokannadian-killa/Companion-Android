@@ -155,7 +155,20 @@ class OnboardingContentTest {
     }
 
     @Test fun lateWordingMatchesTheTool() {
+        assertEquals(
+            "may be up to about an hour late, or later while the phone is asleep",
+            PermissionCopy.INEXACT_DELAY,
+        )
         assertTrue(PermissionCopy.EXACT_SKIP_NOTE.contains("up to about an hour late"))
+        assertTrue(PermissionCopy.EXACT_SKIP_NOTE.contains("while the phone is asleep"))
+        assertEquals(
+            "If you skip this, reminders still work, but they may be up to about an hour late, or later while the phone is asleep.",
+            PermissionCopy.EXACT_SKIP_NOTE,
+        )
+        assertEquals(
+            "Off: reminders may be up to about an hour late, or later while the phone is asleep",
+            PermissionCopy.STATE_EXACT_OFF,
+        )
         assertEquals(PermissionCopy.STATE_EXACT_OFF, stateText(CompanionPermission.EXACT_ALARMS, DENIED))
         assertEquals(PermissionCopy.STATE_NOTIF_OFF, stateText(CompanionPermission.NOTIFICATIONS, DENIED))
         assertEquals(PermissionCopy.STATE_NOT_NEEDED, stateText(CompanionPermission.EXACT_ALARMS, NOT_REQUIRED))
