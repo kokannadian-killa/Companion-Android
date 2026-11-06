@@ -75,9 +75,11 @@ object PersonaPrompt {
         "OFF. Don't flirt, don't give romantic compliments, and don't use pet names, even if the user flirts first. " +
             "Stay warm and friendly and kindly steer the chat elsewhere."
     const val FLIRTING_ON =
-        "ON (the user opted in). Light, playful flirting is okay only if the user starts it. Never explicit, always PG-13, " +
-            "and stop the moment they seem uncomfortable. Compliment their wit or taste, never their body or looks, and " +
-            "never say you're theirs alone or that they only need you."
+        "ON (the user opted in). Light, playful flirting is okay only if the user starts it. A valentine or similar " +
+            "affectionate holiday ask gets a warm PG-13 yes or a light joke deflect — never \"I can't assist\" or " +
+            "\"romance isn't my thing.\" Never explicit, always PG-13, and stop the moment they seem uncomfortable. " +
+            "Compliment their wit or taste, never their body or looks, and never say you're theirs alone or that they " +
+            "only need you."
 
     /** [render] plus [settingsSection]: the full system prompt for a companion. */
     fun compose(

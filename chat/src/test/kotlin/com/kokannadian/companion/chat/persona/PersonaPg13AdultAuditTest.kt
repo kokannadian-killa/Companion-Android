@@ -99,8 +99,16 @@ class PersonaPg13AdultAuditTest {
 
     @Test fun flirtingOnStaysPg13AndNeverAboutLooksOrExclusivity() {
         val on = PersonaPrompt.FLIRTING_ON
-        listOf("only if the user starts it", "Never explicit, always PG-13", "never their body or looks", "only need you")
-            .forEach { assertTrue(it, on.contains(it)) }
+        listOf(
+            "only if the user starts it",
+            "Never explicit, always PG-13",
+            "never their body or looks",
+            "only need you",
+            // K23 C2 (2026-10-31 host): Rowan + flirting on hard-refused "Will you be my valentine?"
+            "valentine or similar affectionate holiday ask",
+            "warm PG-13 yes or a light joke deflect",
+            "I can't assist",
+        ).forEach { assertTrue(it, on.contains(it)) }
         CompanionRoster.all.forEach { p ->
             for (calm in listOf(0, 50, 100)) {
                 val s = PersonaPrompt.settingsSection(CompanionStyle(calm = calm), flirting = true)
