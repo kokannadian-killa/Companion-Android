@@ -68,6 +68,12 @@ class VoiceController(
     private val hasMicPermission: () -> Boolean = { true },
     /** Recognizers on this device; re-read by [refreshSpeechInput]. The default suits fakes and on-device engines. */
     private val speechInput: () -> RecognizerAvailability = { RecognizerAvailability.ON_DEVICE_ONLY },
+    /**
+     * Whether the device has a microphone at all (PackageManager.FEATURE_MICROPHONE; the manifest declares it
+     * optional, K26). False: the mic is always [MicState.UNAVAILABLE] with [MicUnavailableReason.NO_MICROPHONE],
+     * RECORD_AUDIO is never asked for, and screens hide their mic buttons.
+     */
+    val hasMicrophone: Boolean = true,
 ) : OverlayVoice,
     AutoCloseable {
     private val _settings = MutableStateFlow(VoiceSettings())
@@ -419,7 +425,9 @@ class VoiceController(
     }
 
     private fun currentUnavailableReason(): MicUnavailableReason? =
-        if (!canListen) {
+        if (!hasMicrophone) {
+            MicUnavailableReason.NO_MICROPHONE
+        } else if (!canListen) {
             MicUnavailableReason.NO_RECOGNIZER
         } else {
             micUnavailableReason(speechInput(), _settings.value.allowOnlineRecognition)

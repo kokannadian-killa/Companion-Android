@@ -198,4 +198,48 @@ class VoiceControllerTest {
             ids.value = "juno"
             assertEquals(1, synth.stops)
         }
+
+    @Test fun noMicrophoneIsUnavailableNeverAsksForPermissionAndNeverListens() =
+        runTest(UnconfinedTestDispatcher()) {
+            permitted = false // even without RECORD_AUDIO it must not ask: there is nothing to record with (K26)
+            val voice = VoiceController(synth, stt, backgroundScope, hasMicPermission = { permitted }, hasMicrophone = false)
+            val notices = mutableListOf<String>()
+            backgroundScope.launch { voice.micNotices.toList(notices) }
+            assertEquals(MicState.UNAVAILABLE, voice.micState.value)
+            assertEquals(MicUnavailableReason.NO_MICROPHONE, voice.micUnavailableReason.value)
+            assertEquals(MicUnavailableReason.NO_MICROPHONE.userMessage, voice.micUnavailableMessage.value)
+
+            voice.toggleMic()
+            voice.onMicPermissionResult(granted = true)
+            voice.onMicPermissionResultWithoutListening(granted = true)
+            voice.startPushToTalk()
+            voice.refreshSpeechInput()
+            assertEquals(MicState.UNAVAILABLE, voice.micState.value)
+            assertEquals(0, stt.listens)
+            assertEquals(listOf(MicUnavailableReason.NO_MICROPHONE.userMessage, MicUnavailableReason.NO_MICROPHONE.userMessage), notices)
+        }
+
+    @Test fun noMicrophoneWinsOverAMissingRecognizerAndOnlineOptIn() =
+        runTest(UnconfinedTestDispatcher()) {
+            val voice =
+                VoiceController(
+                    synth,
+                    NoopSpeechRecognizer(),
+                    backgroundScope,
+                    speechInput = { RecognizerAvailability(onDevice = true, online = true) },
+                    hasMicrophone = false,
+                )
+            voice.applySettings(VoiceSettings(allowOnlineRecognition = true))
+            assertFalse(voice.hasMicrophone)
+            assertEquals(MicUnavailableReason.NO_MICROPHONE, voice.micUnavailableReason.value)
+        }
+
+    @Test fun noMicrophoneLineIsFriendlyAndPronounFree() {
+        val line = MicUnavailableReason.NO_MICROPHONE.userMessage
+        assertTrue(line.contains("Typing works"))
+        val words = line.lowercase().split(Regex("[^a-z']+")).toSet()
+        for (pronoun in listOf("i", "i'm", "i'll", "me", "my", "she", "her", "he", "him", "his", "you", "your", "they", "them")) {
+            assertFalse("\"$pronoun\" in: $line", pronoun in words)
+        }
+    }
 }
