@@ -131,6 +131,12 @@ class ChatVoiceBridge(
     }
 }
 
+/**
+ * Whether the chat shows its Mic button: not on a device without a microphone (the manifest marks the microphone
+ * optional, K26), where tapping it could never listen. Voice settings explains why (MicUnavailableReason.NO_MICROPHONE).
+ */
+fun showsMicButton(voice: VoiceController): Boolean = voice.hasMicrophone
+
 /** Content description for the mic button in each [MicState]. */
 fun micButtonLabel(mic: MicState): String =
     when (mic) {

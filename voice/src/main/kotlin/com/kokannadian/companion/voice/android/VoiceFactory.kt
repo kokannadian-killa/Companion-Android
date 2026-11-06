@@ -41,8 +41,10 @@ object VoiceFactory {
         // On-device speech-to-text only, unless the user allows online recognition (VoiceSettings).
         var controller: VoiceController? = null
         val allowOnline = { controller?.settings?.value?.allowOnlineRecognition == true }
+        // No microphone (the manifest marks it optional, K26): no recognizer at all, so nothing can ask for RECORD_AUDIO.
+        val microphone = hasMicrophone(app)
         val recognizer: SpeechRecognizer =
-            if (AndroidRecognizerEngine.isAvailable(app)) {
+            if (microphone && AndroidRecognizerEngine.isAvailable(app)) {
                 EventedSpeechRecognizer(AndroidRecognizerEngine(app, allowOnline))
             } else {
                 NoopSpeechRecognizer()
@@ -53,6 +55,7 @@ object VoiceFactory {
             scope = scope,
             hasMicPermission = { hasMicPermission(app) },
             speechInput = { AndroidRecognizerEngine.availability(app) },
+            hasMicrophone = microphone,
         ).also {
             controller = it
             // Each companion's own Piper voice is used once it's downloaded (RosterVoices); system voice otherwise.
@@ -62,6 +65,9 @@ object VoiceFactory {
 
     fun hasMicPermission(context: Context): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+
+    /** False on devices without a microphone (some tablets, Chromebooks, TVs): voice input is then hidden (K26). */
+    fun hasMicrophone(context: Context): Boolean = context.packageManager.hasSystemFeature(PackageManager.FEATURE_MICROPHONE)
 
     /** The only runtime permission :voice needs; pass it to the screen's permission launcher. */
     const val MIC_PERMISSION: String = Manifest.permission.RECORD_AUDIO

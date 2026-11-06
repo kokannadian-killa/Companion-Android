@@ -1,6 +1,7 @@
 package com.kokannadian.companion.chat.llm
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -198,8 +199,12 @@ class ModelSetup(
                 // A child job, so the user's Cancel stops only the fetch (and its backoff), not the caller's coroutine.
                 val fetched: Boolean? =
                     coroutineScope {
-                        val job = async { fetchLocked() }
+                        // LAZY: assign [fetchJob] before any progress, so a Cancel that races the first bytes still
+                        // finds the job (otherwise cancelDownload returns false and the caller's join waits out the
+                        // slow stream until withTimeout).
+                        val job = async(start = CoroutineStart.LAZY) { fetchLocked() }
                         fetchJob = job
+                        job.start()
                         try {
                             job.join() // waits until the downloader has closed the .part, also after a cancel
                         } finally {
