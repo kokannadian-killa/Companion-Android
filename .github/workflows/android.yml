@@ -21,6 +21,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           lfs: false   # code build does not need LFS art; flip when assets are bundled from LFS
+          persist-credentials: true  # keep GITHUB_TOKEN extraheader for the sprite LFS pull below
+
+      - name: Pull shipped sprite LFS files
+        run: |
+          git lfs install --local
+          git lfs pull --include="avatar/src/main/assets/sprites/**" --exclude=""
 
       - name: Public pages are up to date (site/ vs docs)
         run: scripts/check-site.sh
