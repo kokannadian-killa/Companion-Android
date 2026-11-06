@@ -34,6 +34,17 @@ class PersonaLinesSafetyTest {
             add(lines.success(tool, a, ok(tool), v, flirty = true)); add(lines.success(tool, a, ok(tool), v, flirty = false))
             add(lines.failure(tool, "Something broke", v))
         }
+        // Inexact set_reminder appends INEXACT_REMINDER_CAVEAT (timing + Settings how-to); scan those too.
+        val inexact = com.kokannadian.companion.core.tools.ToolResult.success(
+            "Reminder set.",
+            """{"exact":false}""",
+        )
+        val reminderArgs = args.getValue(ToolNames.SET_REMINDER)
+        for (v in 0 until 6) {
+            add(lines.success(ToolNames.SET_REMINDER, reminderArgs, inexact, v, flirty = true))
+            add(lines.success(ToolNames.SET_REMINDER, reminderArgs, inexact, v, flirty = false))
+        }
+        add(PersonaLines.INEXACT_REMINDER_CAVEAT)
         for ((tool, a) in args) add(lines.confirmPrompt(tool, a))
         add(lines.confirmPrompt("mystery_tool", "{}"))
         for (v in 0 until 4) add(lines.cancelled(v))

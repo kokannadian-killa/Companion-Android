@@ -208,7 +208,12 @@ class PersonaHonestyTest {
         val a = args.getValue(ToolNames.SET_REMINDER)
         val inexact = ToolResult.success("Reminder set: \"call mom\" at 6:00 PM today. Without the permission…", """{"exact":false}""")
         for (v in 0 until 4) {
-            assertTrue(lines.success(ToolNames.SET_REMINDER, a, inexact, v).contains("up to about an hour late"))
+            val line = lines.success(ToolNames.SET_REMINDER, a, inexact, v)
+            assertTrue(line.contains("up to about an hour late"))
+            // QA #262: the caveat must also tell the user how to turn Alarms & reminders on later.
+            assertTrue(line, line.contains(PersonaLines.INEXACT_REMINDER_CAVEAT))
+            assertTrue(line, line.contains("You can turn it on for Companion in your phone's Settings anytime."))
+            assertFalse("no on-time overpromise: $line", line.contains("on time"))
             assertFalse(lines.success(ToolNames.SET_REMINDER, a, ToolResultSamples.ok(ToolNames.SET_REMINDER), v).contains("late"))
         }
     }

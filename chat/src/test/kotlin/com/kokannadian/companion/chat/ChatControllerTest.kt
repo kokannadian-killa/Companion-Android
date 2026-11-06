@@ -1053,6 +1053,11 @@ class ChatControllerTest {
         assertNull(c.state.value.pending)
         assertTrue(r, ActionClaims.claimsDone(r))
         assertTrue("the shown line keeps the tool's caveat: $r", r.contains("up to about an hour late"))
+        // QA #262: set_reminder is not in RESULT_TEXT_TOOLS, so the persona caveat must carry the Settings how-to.
+        assertTrue("visible chat also says how to turn Alarms & reminders on: $r", r.contains("You can turn it on for Companion in your phone's Settings anytime."))
+        assertTrue(r, r.contains(PersonaLines.INEXACT_REMINDER_CAVEAT))
+        assertFalse("no on-time promise after they flip it: $r", r.contains("on time"))
+        assertFalse("no automatic retry promise: $r", Regex("""(?i)\bI(?:'ll| will)\b""").containsMatchIn(r.substringAfter("Heads up:")))
         val tool = c.history.last { it.role == ChatMessage.Role.TOOL }
         assertFalse(tool.content, tool.content.contains("Permission denied"))
         assertTrue(tool.content, tool.content.contains("up to about an hour late"))
@@ -1076,6 +1081,7 @@ class ChatControllerTest {
         assertEquals(2, rem.calls.size)
         assertNull(c.state.value.pending)
         assertTrue(r, ActionClaims.claimsDone(r))
+        assertTrue("Settings how-to survives the Allow-then-still-off path: $r", r.contains(PersonaLines.INEXACT_REMINDER_CAVEAT))
     }
 
     @Test fun notificationDenialForAReminderIsStillDenied() = runTest {
