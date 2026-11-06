@@ -135,7 +135,7 @@ There's no **Remove** button for the chat model in the app yet. To remove it, us
 | Notifications | To show the reminders and timers you asked for. | On Android 13 and newer: during setup (you can skip it) or when you first set a reminder. |
 | Alarms & reminders | So reminders go off on time. | During setup (you can skip it), and once more the first time you set a reminder without it. Android opens its **Alarms & reminders** page, where you decide. |
 | Display over other apps | Only to show your companion on your home screen, if you turn that on. | When you turn on **Show … on your home screen**. Android's settings page asks you. |
-| Run in the foreground (special use) | Keeps your companion on your home screen while you use other apps, always with a notification so you know. | Nothing to approve: it's only used while the home-screen companion is on. |
+| Run in the foreground (special use) | Keeps your companion on your home screen while you use other apps. A notification shows when notifications are on; if they're off, Android shows none (double-tap Hide/Stop or drag onto × still works). | Nothing to approve: it's only used while the home-screen companion is on. |
 | Microphone | Only to hear you when you talk instead of typing. | The first time you tap **Mic** in the chat (or press the talk button after long-pressing your companion on the home screen), or tap **Allow microphone** in **Settings › Voice**. |
 | Run at startup | After your phone restarts, the app re-sets the reminders saved on your phone, because Android clears them on restart. | Nothing to approve. |
 | Set alarms | Lets the app ask your clock app to set an alarm or timer for you. | Nothing to approve; you still approve each alarm or timer in the app. |
@@ -147,7 +147,7 @@ You can change any of these later in Android **Settings › Apps › {{app_name}
 <!-- Sources (merged manifests): app/src/main/AndroidManifest.xml (SYSTEM_ALERT_WINDOW, FOREGROUND_SERVICE,
      FOREGROUND_SERVICE_SPECIAL_USE; ACCESS_NETWORK_STATE at :13, only the metered check in
      app/.../chat/ChatViewModel.kt:196-199, row added at cc5c809; OverlayService foregroundServiceType="specialUse", subtype
-     floating_companion_overlay); actions/src/main/AndroidManifest.xml (POST_NOTIFICATIONS, SCHEDULE_EXACT_ALARM,
+     floating_companion_overlay); OverlayService.kt:307 (FGS starts without checking notifications — K11); :808, :833-834 (double-tap Hide/Stop); actions/src/main/AndroidManifest.xml (POST_NOTIFICATIONS, SCHEDULE_EXACT_ALARM,
      RECEIVE_BOOT_COMPLETED, com.android.alarm.permission.SET_ALARM; USE_EXACT_ALARM deliberately not declared);
      voice/src/main/AndroidManifest.xml (RECORD_AUDIO); chat/src/main/AndroidManifest.xml (INTERNET, "needed ONLY by
      ModelDownloader"; the Piper voice downloads also use it, docs/PRIVACY.md Part B §2 and §5).
