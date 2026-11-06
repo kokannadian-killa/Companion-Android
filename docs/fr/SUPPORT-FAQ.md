@@ -203,7 +203,7 @@ Sur votre cellulaire seulement. Vos messages ne sont envoyés ni à nous ni à a
 ### Comment supprimer mes données?
 
 - **Dans l'application :**
-  - **Rappels et notes :** **Settings › Reminders & Notes**, puis **Cancel** (annuler) un rappel ou **Delete** (supprimer) une note (vous confirmez chaque fois). La liste affiche vos 50 notes les plus récentes ; pour supprimer une note plus ancienne, écrivez « delete my note about … » dans la conversation (en anglais).
+  - **Rappels et notes :** **Settings › Reminders & Notes**, puis **Cancel** (annuler) un rappel ou **Delete** (supprimer) une note (vous confirmez chaque fois). La liste charge les notes par pages de 50, jusqu'à 2 000 ; s'il y en a davantage, elle indique « …and N older notes not shown. » (… et N notes plus anciennes non affichées). Pour supprimer une note qui n'est pas dans la liste (y compris au-delà de 2 000), écrivez « delete my note about … » dans la conversation (en anglais).
   - **Signalements enregistrés :** **Settings › Safety & reports** (Sécurité et signalements), puis **Delete** ou **Delete all reports** (tout supprimer). Les signalements enregistrés sont aussi supprimés automatiquement après 90 jours.
   - **Voix téléchargées :** **Settings › Voice › Remove**.
   - **Le modèle de clavardage :** il n'y a pas encore de bouton pour le retirer seul; utilisez **Effacer le stockage** ou désinstallez l'application (ci-dessous).
