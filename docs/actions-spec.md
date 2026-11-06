@@ -28,7 +28,7 @@ again" for that tool (`allowsAutoApprove`, off by default, revocable). Calendar 
 | `add_calendar_event` | **title**, **start** (ISO), `end` (default start+1h, must be after start), `location`, `description` | `Intent.ACTION_INSERT` on `content://com.android.calendar/events` (pre-filled editor) | none | **yes** | never |
 | `create_note` | **body** (≤5000), `title` | app-private `filesDir/companion_notes.json` | none | **yes** | opt-in |
 | `open_app` | **app_name** | `<queries>` MAIN/LAUNCHER + `getLaunchIntentForPackage` | none | **yes** | opt-in |
-| `list_notes` | `query` (≤100, case-insensitive substring of title/body), `limit` 1–50 (default 10) | reads `companion_notes.json` | none | no (read-only) | n/a |
+| `list_notes` | `query` (≤100, case-insensitive substring of title/body), `limit` 1–50 (default 10), `offset` ≥ 0 (default 0; skips that many newest-first matches) | reads `companion_notes.json` | none | no (read-only) | n/a |
 | `list_reminders` | none | reads `companion_reminders.json` | none | no (read-only) | n/a |
 | `cancel_reminder` | `id` *or* `text` and/or `at` (ISO, matched to the minute), `scope` next/all (default all) | `AlarmManager.cancel` + remove from store (all), or re-arm the following one (next) | none | **yes** | no |
 | `edit_reminder` | **id**, `text`, `at` *or* `in_minutes`, `repeat` (rule object, or `null` to stop repeating) | atomic cancel + re-arm (`ReminderEngine.replace`) | none | **yes** | no |
@@ -67,7 +67,7 @@ again" for that tool (`allowsAutoApprove`, off by default, revocable). Calendar 
   - **Notification fails** (notifications off / permission revoked / Reminders channel blocked): the reminder is **kept** with `missed=true` and logged, not deleted. It is retried on the next re-arm (below). A repeating one still advances.
   - **Re-arm (`rescheduleAll`)** runs on **every process start** (`ActionsStartup`, a non-exported ContentProvider in :actions, so it covers Force stop + reopen), boot, app update, exact-access change, `TIME_SET` and `TIMEZONE_CHANGED`. It's idempotent (same PendingIntents are replaced). **Past-due behaviour:** anything past due (or missed) fires **once**, 5 s after the re-arm; a repeating reminder then moves to its next future occurrence (missed ones aren't replayed, no burst). If it was more than 90 min late (or flagged missed) the notification says **Missed reminder** "… (was due …)".
   - **Time zones:** one-shots keep their absolute instant (a 3 PM reminder set in Edmonton fires at 3 PM Edmonton time = 5 PM in Toronto). Repeating reminders keep their local time ("daily 8 AM" stays 8 AM in the new zone).
-  - `RescheduleReceiver` re-registers everything on `BOOT_COMPLETED`, `MY_PACKAGE_REPLACED` and `SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED`. Reminders that came due while the phone was off fire 5 s later.
+  - `RescheduleReceiver` re-registers everything on `BOOT_COMPLETED`, `MY_PACKAGE_REPLACED`, `SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED`, `TIME_SET` and `TIMEZONE_CHANGED`. Reminders that came due while the phone was off fire 5 s later.
 - **Exact-alarm access changes** (`ExactAccessWatcher`):
   - **Grant:** the system sends `SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED` (API 31+, manifest-declared, non-exported receiver). Every stored reminder is re-armed exact, and the ask-once flag is reset, so a later revoke explains itself again (TEST_APK Part 4, steps 49–52 and 56).
   - **Revoke:** Android kills the app and drops its exact alarms without a broadcast. The last known access state is kept in prefs. On the next run (app start, any receiver, the next `set_reminder`) a change is detected and everything is re-armed inexact.
@@ -115,7 +115,7 @@ and cut to 60 chars. Unparseable args fall back to a generic line (never throws)
 
 ### list_notes / list_reminders
 
-Read-only, `requiresConfirmation = false`. `list_notes` returns newest first: `{"notes":[{id,title,body,created_at}],"total":n}`.
+Read-only, `requiresConfirmation = false`. `list_notes` returns newest first: `{"notes":[{id,title,body,created_at}],"total":n,"offset":k}`. Settings › Reminders & Notes reads every note by paging `list_notes` 50 at a time with `offset` (up to 40 pages, 2,000 notes; anything past that is shown as "…and N older notes not shown.").
 `list_reminders` returns soonest first: `{"reminders":[{id,text,at,at_epoch_ms,repeat,repeat_label,snoozed_until_epoch_ms?}]}`
 (`at` is the next time; `repeat` the rule object or null; `repeat_label` e.g. "every week on Mon, Fri until Dec 31, 2026").
 The `message` is a short spoken summary (e.g. `You have 2 reminders: "call mom" at 6:00 PM today; "stretch" every
@@ -232,5 +232,5 @@ It never declares `USE_EXACT_ALARM`, `QUERY_ALL_PACKAGES`, `REQUEST_INSTALL_PACK
 ## Not in M1 / follow-ups
 
 - An onboarding permission screen (`PermissionRequester`). For now permissions are requested on demand through `PendingAction.Permission`.
-- Reminders & Notes has no paging (first 50 notes, then "and N more"). The edit dialog's repeat choice is frequency only (weekly days / until / count come from chat).
+- In Reminders & Notes, the edit dialog's repeat choice is frequency only (weekly days / until / count come from chat).
 - The chat's offline `IntentParser` doesn't produce `edit_reminder` or typed `repeat` rules; that comes from the model (schema handed to Companion Persona & Chat).

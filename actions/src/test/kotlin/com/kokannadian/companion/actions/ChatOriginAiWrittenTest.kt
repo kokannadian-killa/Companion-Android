@@ -1,5 +1,7 @@
 package com.kokannadian.companion.actions
 
+import com.kokannadian.companion.actions.reminders.Freq
+import com.kokannadian.companion.actions.reminders.Repeat
 import com.kokannadian.companion.chat.ChatController
 import com.kokannadian.companion.chat.PendingAction
 import com.kokannadian.companion.chat.intent.IntentParser
@@ -187,6 +189,39 @@ class ChatOriginAiWrittenTest {
                 s.allow()
                 assertEquals("$origin", expected, s.onlyReminder().aiWritten)
             }
+        }
+
+    @Test fun modelReminderWithRepeatIsScheduledAsRepeatingAfterAllow() =
+        runTest {
+            val s = session()
+            // Parser doesn't recognise this free-form phrasing; the model emits set_reminder with a typed repeat.
+            s.modelCalls(
+                ToolNames.SET_REMINDER,
+                """{"text":"pills","at":"2026-10-30T08:00","repeat":{"freq":"weekdays","count":5}}""",
+            )
+            assertEquals(ToolNames.SET_REMINDER, s.card()?.toolName)
+            assertEquals(CallOrigin.MODEL, s.card()?.origin)
+            assertTrue(
+                "nothing scheduled before Allow",
+                s.g.store
+                    .all()
+                    .isEmpty(),
+            )
+            assertTrue(
+                s.g.scheduler.scheduled
+                    .isEmpty(),
+            )
+
+            s.allow()
+            val r = s.onlyReminder()
+            assertEquals(Repeat(Freq.WEEKDAYS, count = 5), r.repeat)
+            assertTrue(r.repeat.isRepeating)
+            assertTrue(r.aiWritten)
+            assertEquals(
+                mapOf(r.id to r.triggerAtMillis),
+                s.g.scheduler.scheduled
+                    .toMap(),
+            )
         }
 
     /**
