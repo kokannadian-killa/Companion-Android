@@ -2,9 +2,11 @@
 
 Where every art, audio and branding asset in this repo came from, and its rights. Add a row for every new asset.
 
+**Shipping today:** Maya only. The live avatar strips are `avatar/src/main/assets/sprites/` and `avatar_sprites.json`. Juno, Kai and Rowan have no art of their own on this branch (roster gate: only Maya is selectable). Anything for those three, for Maya v2, for roster sheet v2, or under `design/roster-gestures/` is **staged / not shipping** and is tracked on unmerged branches — see [Staged art (not shipping)](#staged-art-not-shipping) at the bottom. Do not treat those as live assets.
+
 | Area | Files | Source | Rights |
 |---|---|---|---|
-| Avatar art (M1 placeholder character; M2 adds think and celebrate strips; M3 adds concerned, sleepy and wave; wave v2 polish widens the forearm and adds a soft outline) | `avatar/src/main/assets/sprites/*`, `design/*` | Original, AI-generated with GenerateImage, then processed in-house. Details in `design/ART-LICENSES.md`. | Made for this app. GenerateImage's commercial-use terms are unconfirmed; Ko must confirm before a paid release. |
+| Avatar art — **Maya, shipping** (M1 base; M2 think and celebrate; M3 concerned, sleepy and wave; wave-strip polish widens the forearm and adds a soft outline) | `avatar/src/main/assets/sprites/*` (incl. `avatar_sprites.json`), Maya sources under `design/raw/` and their derived previews listed in `design/ART-LICENSES.md` | Original, AI-generated with GenerateImage, then processed in-house. Details in `design/ART-LICENSES.md`. | Made for this app. GenerateImage's commercial-use terms are unconfirmed; Ko must confirm before a paid release. |
 | Play feature graphic and splash | `docs/store-assets/feature-graphic-1024x500.png` (store upload copy), `design/play_feature_graphic_1024x500.png`, `app/src/main/res/drawable/splash_face.xml` | Built from the avatar base art by `design/scripts/make_store_assets.py` (see `design/ART-LICENSES.md`, `docs/ART_PROVENANCE.md`). | Same as avatar art: pending Ko's commercial-use confirmation. |
 | Launcher icon (adaptive: fg, bg, monochrome; square and round) | `app/src/main/res/drawable-nodpi/ic_launcher_face_*.png`, `app/src/main/res/drawable/ic_launcher_{foreground,background,monochrome}.xml`, `app/src/main/res/mipmap-anydpi-v26/ic_launcher{,_round}.xml`, `docs/store-assets/hi-res-icon-512x512.png`, `design/ic_launcher_play_512.png` | Face, hair and horns only (no hoodie; bob flare tapered slightly) filling the 66dp safe circle, on a lavender-to-mint gradient, by `make_store_assets.py`; the 512 store icon uses the same layer. Monochrome layer is the hand-written `ic_stat_companion` vector. | Face/bg: same as avatar art, pending Ko. Monochrome vector: ours. |
 
@@ -37,10 +39,22 @@ No Lillith-Desktop-Avatar assets are used (they're CC BY-NC 4.0 and a project de
 | actions/src/main/res/drawable-nodpi/ic_notification_large_face.png (256px circle) | Cropped from our matted base character by design/scripts/make_notification_art.py | Ours; inherits the base image's GenerateImage terms (commercial use still to be confirmed by Ko). Also Maya's face on her companion-picker card (`COMPANION_FACES`, Maya only since the 2026-10-30 roster gate; companions without their own art have no face and aren't selectable) |
 | design/previews/notification-art.png | Review preview of both | Same as above |
 
-## Full-body overlay avatar (walk, turn, stand, sit, tap, held, asking, sleepy overlay)
+## Full-body overlay avatar — Maya, shipping (walk, turn, stand, sit, tap, held, asking, sleepy overlay)
 
 | Asset | Source | Rights |
 |---|---|---|
 | design/raw/fullbody-side-raw.jpg, fullbody-front-raw.jpg, sit-front-raw.jpg, threequarter-left-raw.jpg, threequarter-right-raw.jpg, held-front-raw.jpg, held-toes-raw.jpg, asking-front-raw.jpg, sleepy-sit-raw.jpg | GenerateImage with our own base (design/raw/base-open-raw.jpg) as the reference: same outfit plus dark jeans and white sneakers, plain white background, fully clothed | Ours; GenerateImage commercial-use terms still to be confirmed by Ko |
 | avatar/src/main/assets/sprites/avatar_walk_left.png, avatar_walk_right.png, avatar_turn.png, avatar_stand.png, avatar_sit.png, avatar_tap.png, avatar_held.png, avatar_asking.png, avatar_sleepy_overlay.png (192x256 frames) | In-house cut-out animation of those references by design/scripts/make_walk_sprites.py (matte, hip/knee/ankle leg rig with feathered knees, arm swing, star patch painted out for the right-facing walk, sit leg swing, hop, dangle sway with toes-down feet, asking bob with a big drawn '?' on the card, a head-layer tilt (hood stays straight) and a '?' thought bubble, doze with rising z's, blink, breathing), quantized with pngquant. No Lillith clips used | Same as above |
 | design/previews/avatar-walk.gif | Review preview of the overlay loops | Same as above |
+
+## Staged art (not shipping)
+
+These sets are **not on `main` and not in the shipped app**. They live on unmerged branches; this tree has no copies of their files, and this table does not invent rows for them. When one of them lands on `main`, add a normal asset row and move it out of this section.
+
+| Topic | Where it lives today | Status |
+|---|---|---|
+| Roster sheet v1 / v2 designs (Maya v2, Juno, Kai, Rowan full-body and portrait raws; `design/roster/…`, `design/previews/roster-sheet*.jpg`) | Branch `feature/companions-roster` (e.g. commit `585f3de`); **not** on this branch | Staged. Ko has not approved roster sheet v2. Not wired; not selectable. |
+| Roster gesture WebP sets (`design/roster-gestures/{maya,juno,kai,rowan}/*.webp`, `docs/roster-gestures/`) | Draft PR #253 (`feature/roster-gestures`); **not** on this branch | Staged, not wired into the app. Procedural Pillow art on that branch; looks follow roster sheet v2 (unapproved). Juno, Kai and Rowan remain placeholder names. |
+| Per-companion gesture wiring (`CompanionGestures`, `gesture_assets.properties`) | Branch `feature/roster-gestures-wire` | Staging wiring; no PR until #253 is on main. Does not ship art by itself. |
+
+Maya's shipping sprites above are unchanged by any of those branches. No Lillith/DemonOS assets are used anywhere.
