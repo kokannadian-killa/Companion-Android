@@ -313,12 +313,12 @@ Alarms and timers you set, and calendar events you filled in and saved, live in 
 
 <!-- Sources: docs/PRIVACY.md Part B §1, §3, §6 (published privacy policy); no chat-history store exists on main
      (no persistence class in chat/ or app/; PRIVACY §1 [FUTURE] "chats in memory only"); there is no in-app
-     "delete chat history" control yet (PRIVACY §6 [FUTURE]). RemindersNotesScreen.kt:143-172 (Cancel / Delete, each
-     through an approval card, RemindersNotesViewModel; moreNotesMessage at :172); strings.xml report_delete_all;
+     "delete chat history" control yet (PRIVACY §6 [FUTURE]). RemindersNotesScreen.kt:143-160 (Cancel / Delete, each
+     through an approval card, RemindersNotesViewModel; moreNotesMessage at :160); strings.xml report_delete_all;
      90-day auto-delete and the 200-report cap: PRIVACY §3; notes paging (#279) + overflow copy (#300):
      RemindersNotesViewModel.kt:481 (NOTES_PAGE = 50), :484 (MAX_NOTE_PAGES = 40 → 2,000), :487 (NOTES_SHOWN_CAP),
      :493-500 (moreNotesMessage: "Showing the 2,000 most recent notes. N older notes aren't shown." /
-     "…1 older note isn't shown."); RemindersNotesScreen.kt:172; typed delete of any note: IntentParser.kt:157-160,
+     "…1 older note isn't shown."); RemindersNotesScreen.kt:160; typed delete of any note: IntentParser.kt:157-160,
      DeleteNoteTool.kt:73-74 (store.all(), searches beyond the paged list); app/src/main/AndroidManifest.xml allowBackup="false", dataExtractionRules. -->
 
 ## Crisis lines
