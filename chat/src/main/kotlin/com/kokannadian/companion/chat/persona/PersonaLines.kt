@@ -3,6 +3,7 @@ package com.kokannadian.companion.chat.persona
 import com.kokannadian.companion.chat.json.MiniJson
 import com.kokannadian.companion.core.permissions.CompanionPermission
 import com.kokannadian.companion.core.text.CalendarText
+import com.kokannadian.companion.core.text.InexactReminderCopy
 import com.kokannadian.companion.core.text.TimerText
 import com.kokannadian.companion.core.time.IsoTime
 import com.kokannadian.companion.core.tools.ToolNames
@@ -122,7 +123,7 @@ class PersonaLines(
          * never reached chat until this caveat carried it.
          */
         const val INEXACT_REMINDER_CAVEAT =
-            "Heads up: without the Alarms & reminders permission it may be up to about an hour late. " +
+            "Heads up: without the Alarms & reminders permission it " + InexactReminderCopy.DELAY + ". " +
                 "You can turn it on for Companion in your phone's Settings anytime."
 
         /**

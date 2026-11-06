@@ -162,7 +162,7 @@ fun exactAlarmSettingsIntent(context: Context): Intent = exactAlarmSettingsInten
  * The chat card's Open settings for exact alarms (card-only path): launches the first of [intents] that opens
  * ([launchFirst]: ActivityNotFoundException or SecurityException moves on). If none does, calls [onNothingOpened] once;
  * the card reports "not allowed", the same DENIED the real requester returns, so set_reminder (exact alarms are optional)
- * is re-dispatched once and set inexact with its "may be up to about an hour late" note. Never settings_unavailable.
+ * is re-dispatched once and set inexact with its "may be up to about an hour late, or later while the phone is asleep" note. Never settings_unavailable.
  */
 fun openExactAlarmSettings(
     intents: List<Intent>,

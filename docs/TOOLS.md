@@ -116,7 +116,7 @@ permissions themselves and never crash with a `SecurityException`.
 
 | name | args (JSON) | Android mechanism | confirm? | permissions |
 |---|---|---|---|---|
-| `set_reminder` | `text`, `at` / `in_minutes`, `repeat?` (`{"freq":"daily"\|"weekdays"\|"weekly"\|"monthly","days"?,"until"?,"count"?}`) | AlarmManager alarm for the next occurrence only (exact if allowed, else inexact: may be up to about an hour late) + an inexact safety-net alarm → notification with Snooze 10 min / Done; re-armed on every process start, boot, update, time/zone change | **yes** | POST_NOTIFICATIONS (33+), SCHEDULE_EXACT_ALARM (31+, optional). **Never** USE_EXACT_ALARM |
+| `set_reminder` | `text`, `at` / `in_minutes`, `repeat?` (`{"freq":"daily"\|"weekdays"\|"weekly"\|"monthly","days"?,"until"?,"count"?}`) | AlarmManager alarm for the next occurrence only (exact if allowed, else inexact: may be up to about an hour late, or later while the phone is asleep) + an inexact safety-net alarm → notification with Snooze 10 min / Done; re-armed on every process start, boot, update, time/zone change | **yes** | POST_NOTIFICATIONS (33+), SCHEDULE_EXACT_ALARM (31+, optional). **Never** USE_EXACT_ALARM |
 | `set_alarm` | `hour`, `minute`, `label?` | `AlarmClock.ACTION_SET_ALARM` (with `EXTRA_SKIP_UI`) | **yes** | com.android.alarm.permission.SET_ALARM (normal) |
 | `start_timer` | `seconds`, `label?` | `AlarmClock.ACTION_SET_TIMER` | **yes** | com.android.alarm.permission.SET_ALARM (normal) |
 | `add_calendar_event` | `title`, `start`, `end?`, `location?` | `ACTION_INSERT` intent only: the calendar app opens prefilled and the user saves it there | **yes** | none (no calendar permission is declared) |

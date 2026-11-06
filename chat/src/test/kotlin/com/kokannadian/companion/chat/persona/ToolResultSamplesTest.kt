@@ -29,7 +29,13 @@ class ToolResultSamplesTest {
         val reminder = src("SetReminderTool.kt")
         assertTrue(reminder.contains("append(\"Reminder set: \\\"\")"))
         assertTrue(reminder.contains(".put(\"exact\", exact)"))
-        assertTrue(reminder.contains("it may be up to about an hour late"))
+        // Delay sentence lives in core InexactReminderCopy.DELAY (shared with PermissionCopy / PersonaLines).
+        assertTrue(reminder.contains("InexactReminderCopy.DELAY"))
+        assertTrue(
+            File("../core/src/main/kotlin/com/kokannadian/companion/core/text/InexactReminderCopy.kt")
+                .readText()
+                .contains("may be up to about an hour late, or later while the phone is asleep"),
+        )
     }
 
     @Test fun `calendar tool really only opens the insert screen`() {

@@ -33,7 +33,7 @@ import java.time.LocalDateTime
 /**
  * set_reminder with the real :actions tools and the real ChatController on Android 14 and 15, where
  * SCHEDULE_EXACT_ALARM is denied by default for new installs: a "no" to the exact-alarm card still sets the reminder
- * (inexact, ok, with the "may be up to about an hour late" note), never "Permission denied"; with exact alarms
+ * (inexact, ok, with the "may be up to about an hour late, or later while the phone is asleep" note), never "Permission denied"; with exact alarms
  * allowed it is exact with its inexact safety net and no note.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -88,7 +88,7 @@ class ExactAlarmDenialFlowTest {
             assertTrue("chat shows Settings how-to (QA #262): $reply", reply.contains(PersonaLines.INEXACT_REMINDER_CAVEAT))
             val tool = c.lastToolText()
             assertTrue(tool, tool.contains("\"ok\":true"))
-            assertTrue(tool, tool.contains("may be up to about an hour late"))
+            assertTrue(tool, tool.contains("may be up to about an hour late, or later while the phone is asleep"))
             assertFalse(tool, tool.contains("Permission denied"))
             assertEquals("one inexact alarm, no exact backup pair", 1, alarms().size)
             assertFalse(alarms().single().isExact())
@@ -103,7 +103,7 @@ class ExactAlarmDenialFlowTest {
             val second = c.remind()
             assertNull("asked once only", c.state.value.pending)
             assertTrue(second, ActionClaims.claimsDone(second))
-            assertTrue(c.lastToolText().contains("may be up to about an hour late"))
+            assertTrue(c.lastToolText().contains("may be up to about an hour late, or later while the phone is asleep"))
         }
 
     @Test fun allowedExactAlarmsAreExactWithASafetyNetAndNoNote() =

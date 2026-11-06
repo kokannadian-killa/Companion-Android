@@ -1040,7 +1040,7 @@ class ChatControllerTest {
 
     // ---- exact alarms are optional for set_reminder (Android 14+ denies SCHEDULE_EXACT_ALARM by default) ----
 
-    private val lateNote = "Reminder set. Without the Alarms & reminders permission it may be up to about an hour late."
+    private val lateNote = "Reminder set. Without the Alarms & reminders permission it may be up to about an hour late, or later while the phone is asleep."
 
     @Test fun exactAlarmDenialReDispatchesAndReturnsOkWithTheLateNote() = runTest {
         val rem = gatedReminder(ToolResult.permissionRequired("android.permission.SCHEDULE_EXACT_ALARM", "exact"), ToolResult.success(lateNote))
@@ -1052,7 +1052,7 @@ class ChatControllerTest {
         assertEquals("re-dispatched once, with the same approval (no second card)", 2, rem.calls.size)
         assertNull(c.state.value.pending)
         assertTrue(r, ActionClaims.claimsDone(r))
-        assertTrue("the shown line keeps the tool's caveat: $r", r.contains("up to about an hour late"))
+        assertTrue("the shown line keeps the tool's caveat: $r", r.contains("may be up to about an hour late, or later while the phone is asleep"))
         // QA #262: set_reminder is not in RESULT_TEXT_TOOLS, so the persona caveat must carry the Settings how-to.
         assertTrue("visible chat also says how to turn Alarms & reminders on: $r", r.contains("You can turn it on for Companion in your phone's Settings anytime."))
         assertTrue(r, r.contains(PersonaLines.INEXACT_REMINDER_CAVEAT))
@@ -1060,7 +1060,7 @@ class ChatControllerTest {
         assertFalse("no automatic retry promise: $r", Regex("""(?i)\bI(?:'ll| will)\b""").containsMatchIn(r.substringAfter("Heads up:")))
         val tool = c.history.last { it.role == ChatMessage.Role.TOOL }
         assertFalse(tool.content, tool.content.contains("Permission denied"))
-        assertTrue(tool.content, tool.content.contains("up to about an hour late"))
+        assertTrue(tool.content, tool.content.contains("may be up to about an hour late, or later while the phone is asleep"))
     }
 
     @Test fun exactAlarmSettingsLeftOffViaAllowAlsoSetsTheReminder() = runTest {

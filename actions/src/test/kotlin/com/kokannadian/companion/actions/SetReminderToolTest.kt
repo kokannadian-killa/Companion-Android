@@ -138,7 +138,7 @@ class SetReminderToolTest {
             assertTrue(second.ok)
             assertNull(second.needsPermission)
             assertFalse(second.data!!.json().getBoolean("exact"))
-            assertTrue(second.message, second.message.contains("may be up to about an hour late"))
+            assertTrue(second.message, second.message.contains("may be up to about an hour late, or later while the phone is asleep"))
         }
 
     @Test fun inexactNoteUsesTheAppLabelNotAHardcodedName() =

@@ -232,7 +232,7 @@ Use [DATA_SAFETY.md](DATA_SAFETY.md) as the source of truth, including §8 on de
 - **Justification.** Use the text in [PLAY_SUBMISSION §2](PLAY_SUBMISSION.md#2-schedule_exact_alarm-justification-in-case-play-asks), unchanged. In short:
   - it's only for reminders the user asks for (`SetReminderTool`);
   - access is requested on the system "Alarms & reminders" page (`ActivityPermissionRequester`), and the user can skip it;
-  - if declined, reminders fall back to inexact alarms and the user is told they "may be up to about an hour late" (`PermissionCopy.EXACT_SKIP_NOTE`).
+  - if declined, reminders fall back to inexact alarms and the user is told they "may be up to about an hour late, or later while the phone is asleep" (`PermissionCopy.EXACT_SKIP_NOTE` / `InexactReminderCopy.DELAY`).
   - since #150 and #164, if notifications or the Reminders channel are switched off, nothing is saved and the card opens Android's notification settings (`SetReminderTool.kt:194-211`); no new permission.
 - **Re-read 2026-10-30, about 11:10 MDT:** PC/13161072's *"Complete Play Console declaration to indicate app functionality"* sits under `USE_EXACT_ALARM`, which isn't declared.
 
