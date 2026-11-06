@@ -18,7 +18,7 @@ from this page yet.
 | sha256 | **`7527953c36e60bc676309978de4f391e41ed8e3cbca369d6a47641ce276895a5`** |
 | Version | versionName **`0.0.1+66de8ab`**, versionCode 1, debug build (`application-debuggable`), `arm64-v8a` only, signed with the Android Debug certificate (`CN=Android Debug`, SHA-256 `96cb9dd9…161898`) |
 | Kind of build | **Placeholder build** (Echo replies, no on-device model; `tools/release-apk.sh` without `--native`) |
-| PRs expected in it | App code: #196, #213, #209 (`1b8b499`), #211 (`baa272e`), #206 (`70bdea9`), #215 (`e7de7ad`), #218 (`2c42922`), #217 (`c1b9f61`), #227 (`c6665d5`), #220 (`10b332f`), #228 (`e70a0c2`), #229 (`dc48c03`), #230 (`c1d587d`), #233 (`58d35a3`), #240 (`eef06a6`) and #247 (`efaa586`); tests: #236 (`0046023`); store screenshots: #231 (`18770b2`); docs: #212, #210, #214, #219, #221, #222, #216, #223, #224, #225, #226, #232, #234, #235, #237, #238, #239, #242, #241, #243, #245, #244, #246, #249 and #251. All merged and in `66de8ab`. Not in it: #248 (exact-alarm card fallback, app code), #250 (debug-only **Play all companion voices** row in Settings › Voice, app code) and the docs PRs #252, #255, #256, #254, #257, #260, #258 and #261, all merged after `66de8ab`. Don't look for #248's fallback or #250's row on this build |
+| PRs expected in it | App code: #196, #213, #209 (`1b8b499`), #211 (`baa272e`), #206 (`70bdea9`), #215 (`e7de7ad`), #218 (`2c42922`), #217 (`c1b9f61`), #227 (`c6665d5`), #220 (`10b332f`), #228 (`e70a0c2`), #229 (`dc48c03`), #230 (`c1d587d`), #233 (`58d35a3`), #240 (`eef06a6`) and #247 (`efaa586`); tests: #236 (`0046023`); store screenshots: #231 (`18770b2`); docs: #212, #210, #214, #219, #221, #222, #216, #223, #224, #225, #226, #232, #234, #235, #237, #238, #239, #242, #241, #243, #245, #244, #246, #249 and #251. All merged and in `66de8ab`. Not in it: #248 (exact-alarm card fallback, app code), #250 (debug-only **Play all companion voices** row in Settings › Voice, app code) and the docs PRs #252, #255, #256, #254, #257, #260, #258, #261 and #262, all merged after `66de8ab`. Don't look for #248's fallback or #250's row on this build |
 | Device | Ko's phone. Model and Android version: Ko to confirm (DEVICE-MATRIX D6 is still unanswered). Tier: TBD |
 
 ## 1. Download and check the file
@@ -124,6 +124,12 @@ This candidate is the placeholder build, so write **skipped – placeholder buil
 - **10b–10g** and **11a–11m** (11k included): the on-device model steps.
 - **24c–24f**: the AI-written label only shows on items the model wrote.
 - **127a–127h**: the PG-13 checks with the model.
+
+Also write **skipped – not in this build** for these two, whatever the build kind. They test app code that's in `main`
+but merged after `66de8ab`, so this APK doesn't have it. Don't go looking for it:
+- **51a** (#248, exact-alarm Settings fallback).
+- **121a** (#250, the debug-only **Play all companion voices** row in Settings › Voice;
+  [LISTEN-ROSTER-VOICES](LISTEN-ROSTER-VOICES.md)).
 
 On the model build, run those too: they cover #196's label and #198's crisis stop, which no published APK has had on a
 phone yet.
