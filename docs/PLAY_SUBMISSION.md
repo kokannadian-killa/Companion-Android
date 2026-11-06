@@ -153,12 +153,13 @@ Field labels are paraphrased from [PC/13392821](https://support.google.com/googl
 
 ### 1.5 Notification and how the user stops it
 
-- **Channel:** `maya_overlay`, named "On your home screen", low importance, no badge. The notification is ongoing, silent, `CATEGORY_SERVICE`, shown immediately (`OverlayService`, `strings_overlay.xml`).
-- **Notification:**
+- **Channel:** `maya_overlay`, named "On your home screen", low importance, no badge. When Android shows the notification, it is ongoing, silent, `CATEGORY_SERVICE` (`OverlayService`, `strings_overlay.xml`).
+- **Notification (only when notifications are allowed):**
   - Title "{companion} is on your home screen".
   - Text "Tap to chat. Hide or stop her any time." When hidden: title "{companion} is hidden", text "{companion} is hidden but still running. Tap Show to bring her back or Stop to end."
   - Actions **Hide** (or **Show** when hidden) and **Stop**. Tapping the body opens the chat (`MainActivity`).
-- **Hide keeps the service; only Stop ends it.** This matches Lead's decision (from Lead, not Ko). `ACTION_HIDE` removes Maya's window and stops drawing, but the service and notification stay, and the notification switches to Show. Double-tap Maya › **Hide** does the same.
+  - **K11:** if the user has refused notifications, Android doesn't show this notification (`OverlayService.kt:307`; [KNOWN-ISSUES K11](qa/KNOWN-ISSUES.md#k11), still Ko's decision). Paths 2–4 below (double-tap menu, ×, switch) still stop or hide the companion; path 1 is unavailable until notifications are allowed. If Actions later fixes K11, reword this.
+- **Hide keeps the service; only Stop ends it.** This matches Lead's decision (from Lead, not Ko). `ACTION_HIDE` removes the companion's window and stops drawing, but the service and notification stay (when shown), and the notification switches to Show. Double-tap › **Hide** does the same (`OverlayService.kt:808`, `:833`).
   - **Fixed (copy):** the hidden notification now says she is hidden *and still running* (above).
 - **Ways to stop it** (each calls `stopSelf` and removes the windows):
   1. **Stop** in the notification.
@@ -169,7 +170,7 @@ Field labels are paraphrased from [PC/13392821](https://support.google.com/googl
   6. The system Task Manager's Stop button (Android 13+): not handled specially; `START_NOT_STICKY` means no restart **[UNVERIFIED on a device]**. See [Handle user-initiated stopping](https://developer.android.com/develop/background-work/services/fgs/handle-user-stopping).
   - **Fixed (Lead's decision):** paths 1–3 also turn the switch off and save it (`OverlayService.switchOff`), so she stays off until the user turns her back on.
 - **Pauses.** She's hidden and nothing is drawn while the screen is off, while locked, or while the app's chat is in front. Drawing is capped at 12 fps, 6 fps with no walking in Battery Saver, and there are no wakelocks (`OverlayService`, `OverlayRunPolicy`).
-- **Dismissed notification.** On Android 14+, users can dismiss ongoing FGS notifications ([Android 14 behaviour changes](https://developer.android.com/about/versions/14/behavior-changes-all)). Maya stays visible, so the service stays user-perceptible. The other stop paths still work.
+- **Dismissed notification.** On Android 14+, users can dismiss ongoing FGS notifications ([Android 14 behaviour changes](https://developer.android.com/about/versions/14/behavior-changes-all)) when the notification was shown. The companion stays visible, so the service stays user-perceptible. The other stop paths still work. (Under K11 with notifications refused, there is no notification to dismiss.)
 
 ### 1.6 Demo video: requirements and shot list
 
@@ -183,6 +184,7 @@ Field labels are paraphrased from [PC/13392821](https://support.google.com/googl
 - **Unlisted is our reading.** Store-listing YouTube videos *"must be public (not private or unlisted)"*, but that rule is for the listing ([PC/15501235](https://support.google.com/googleplay/android-developer/answer/15501235?hl=en)). For a declaration we read **unlisted** as fine **[UNVERIFIED reading]**. The link must open without a sign-in.
 - **Recording setup.**
   - Record a real Android 14+ phone with the release candidate build (screen recorder, portrait).
+  - Leave notifications **allowed** for the app so the overlay notification appears in the shot list (K11: if refused, Android shows none; `OverlayService.kt:307`).
   - Turn on Do Not Disturb, and keep no personal notifications or data on screen.
   - Use the placeholder name until Ko picks one.
 - **Upload and filing are [KO].**
@@ -236,8 +238,10 @@ Before filing: run QA's steps on a device (once PR #54 merges) as the evidence f
   - **Since #150 and #164:** if notifications, or only the Reminders channel, are switched off in Settings, `set_reminder` also saves nothing; the reply says so and the card opens the matching Android settings page (`SetReminderTool.kt:194-211`). The exact-alarm ask comes after these checks (`:212-218`). This doesn't change the justification text below.
   - `RECEIVE_BOOT_COMPLETED` re-arms the user's saved reminders after a reboot.
 
+**Repeating reminders (don't put this in the Console text yet):** `SetReminderTool` accepts optional `repeat` (`SetReminderTool.kt:105-106`, `:135`, `:167`), and Settings › Reminders & Notes › Edit can set a repeat (`RemindersNotesScreen.kt:237-261`). Typed chat phrases still can't ask for a repeat ([KNOWN-ISSUES K5](qa/KNOWN-ISSUES.md#k5); [REQUIREMENTS-TRACE R1](REQUIREMENTS-TRACE.md) gap (b)). Phone-untested from the model. So the justification below claims only a user-created reminder at a specific time — not "repeating" and not guaranteed on-the-dot when exact-alarm access is declined (inexact fallback, K15).
+
 **Justification text, if asked:**
-> The app lets the user ask their companion to set a one-time or repeating reminder for a specific time ("remind me at 3 PM to call the pharmacy"). The reminder is a notification the user explicitly asked for at that time, so it needs to fire on time even when the device is idle. We use SCHEDULE_EXACT_ALARM only for these user-created reminders. Access is requested from the user through the system "Alarms & reminders" page: once during setup (the user can skip it) and once when they first set a reminder without it. If the user declines, reminders still work as inexact alarms and the app tells the user they may be late. We don't use exact alarms for any background work, syncing or ads.
+> The app lets the user ask their companion to set a reminder for a specific time ("remind me at 3 PM to call the pharmacy"). The reminder is a notification the user explicitly asked for at that time, so it needs to fire on time even when the device is idle. We use SCHEDULE_EXACT_ALARM only for these user-created reminders. Access is requested from the user through the system "Alarms & reminders" page: once during setup (the user can skip it) and once when they first set a reminder without it. If the user declines, reminders still work as inexact alarms and the app tells the user they may be late. We don't use exact alarms for any background work, syncing or ads.
 
 **`USE_EXACT_ALARM` is not used.**
 - It is absent from every source manifest and from the merged release manifest.
