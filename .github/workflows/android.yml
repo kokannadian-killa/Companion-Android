@@ -20,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          lfs: false   # code build does not need LFS art; flip when assets are bundled from LFS
+          lfs: true   # **/assets/sprites/** is LFS-tracked; :avatar StripForTest reads the real sprite PNGs and avatar_sprites.json, not pointer files
 
       - name: Public pages are up to date (site/ vs docs)
         run: scripts/check-site.sh
