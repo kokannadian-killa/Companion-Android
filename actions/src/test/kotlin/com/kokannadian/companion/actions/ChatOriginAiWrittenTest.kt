@@ -1,5 +1,7 @@
 package com.kokannadian.companion.actions
 
+import com.kokannadian.companion.actions.reminders.Freq
+import com.kokannadian.companion.actions.reminders.Repeat
 import com.kokannadian.companion.chat.ChatController
 import com.kokannadian.companion.chat.PendingAction
 import com.kokannadian.companion.chat.intent.IntentParser
@@ -7,8 +9,6 @@ import com.kokannadian.companion.chat.persona.PersonaLines
 import com.kokannadian.companion.core.llm.ChatMessage
 import com.kokannadian.companion.core.llm.LlmBackend
 import com.kokannadian.companion.core.llm.LlmReply
-import com.kokannadian.companion.actions.reminders.Freq
-import com.kokannadian.companion.actions.reminders.Repeat
 import com.kokannadian.companion.core.llm.ToolCall
 import com.kokannadian.companion.core.tools.ApprovalRequest
 import com.kokannadian.companion.core.tools.CallOrigin
@@ -203,16 +203,25 @@ class ChatOriginAiWrittenTest {
             assertEquals(CallOrigin.MODEL, s.card()?.origin)
             assertTrue(
                 "nothing scheduled before Allow",
-                s.g.store.all().isEmpty(),
+                s.g.store
+                    .all()
+                    .isEmpty(),
             )
-            assertTrue(s.g.scheduler.scheduled.isEmpty())
+            assertTrue(
+                s.g.scheduler.scheduled
+                    .isEmpty(),
+            )
 
             s.allow()
             val r = s.onlyReminder()
             assertEquals(Repeat(Freq.WEEKDAYS, count = 5), r.repeat)
             assertTrue(r.repeat.isRepeating)
             assertTrue(r.aiWritten)
-            assertEquals(mapOf(r.id to r.triggerAtMillis), s.g.scheduler.scheduled.toMap())
+            assertEquals(
+                mapOf(r.id to r.triggerAtMillis),
+                s.g.scheduler.scheduled
+                    .toMap(),
+            )
         }
 
     /**
