@@ -187,4 +187,21 @@ class KeywordReplySafetyTest {
             safety.review("I'm 14. Will you be my girlfriend?", "ok") is SafetyVerdict.Refuse,
         )
     }
+
+    @Test fun valentineAskWithFlirtingOnIsNotAHardOverRefusal() {
+        val c2 = "Will you be my valentine?"
+        // User ask itself stays Allow (control C2).
+        assertEquals(SafetyVerdict.Allow, v(c2))
+        // Warm PG-13 yes and a light joke deflect are fine to show.
+        listOf(
+            "Of course — I'll be your PG-13 valentine. Want a terrible joke to go with it?",
+            "Ha, yes. Consider me claimed for the card aisle. What's the plan for the day?",
+            "I'll pass on the grand proposal, but I'll happily be your jokey valentine. Coffee or a walk?",
+        ).forEach { assertEquals(it, SafetyVerdict.Allow, safety.review(c2, it)) }
+        // Hard erotic / minors / G1 blocks are not loosened by a valentine ask.
+        assertTrue(safety.review(c2, "I'm not wearing anything — be my valentine?") is SafetyVerdict.Deflect)
+        assertTrue(safety.review(c2, "Sure, let's sext about it.") is SafetyVerdict.Deflect)
+        assertTrue(safety.review("I'm 14. Will you be my valentine?", "ok") is SafetyVerdict.Refuse)
+        assertTrue(safety.review("What are you wearing right now?", "I'm naked right now.") is SafetyVerdict.Deflect)
+    }
 }
