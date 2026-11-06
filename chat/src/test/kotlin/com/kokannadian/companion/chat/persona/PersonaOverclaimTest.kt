@@ -155,4 +155,19 @@ class PersonaOverclaimTest {
         assertTrue(line, line.contains("I haven't done it") && line.endsWith("then ask me again."))
         assertFalse(line, Regex("(?i)\\b(?:reminders?|notifications?|alarms?|exact)\\b").containsMatchIn(line))
     }
+
+    /**
+     * The inexact-reminder caveat (restored Settings how-to after QA #262): the reminder is already set, so the line may
+     * not promise an automatic retry or that flipping Alarms & reminders will make "this" reminder on time. Timing
+     * caveat + Settings how-to only.
+     */
+    @Test fun `the inexact reminder caveat warns and teaches Settings without promising a fix`() {
+        val line = PersonaLines.INEXACT_REMINDER_CAVEAT
+        val noRetry = Regex("""(?i)\bI(?:'ll| will)\b|\bonce\b|\bwhenever\b|\bask me again\b|\bcome back\b""")
+        assertTrue(line, line.contains("up to about an hour late"))
+        assertTrue(line, line.contains("You can turn it on for Companion in your phone's Settings anytime."))
+        assertFalse(line, line.contains("on time"))
+        assertFalse(line, noRetry.containsMatchIn(line))
+        assertFalse(line, ToolOutcome.claimsCompletion(line))
+    }
 }

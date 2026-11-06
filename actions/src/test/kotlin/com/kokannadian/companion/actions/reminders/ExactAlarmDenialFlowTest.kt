@@ -11,6 +11,7 @@ import com.kokannadian.companion.chat.ActionClaims
 import com.kokannadian.companion.chat.ChatController
 import com.kokannadian.companion.chat.PendingAction
 import com.kokannadian.companion.chat.intent.IntentParser
+import com.kokannadian.companion.chat.persona.PersonaLines
 import com.kokannadian.companion.core.llm.ChatMessage
 import com.kokannadian.companion.core.tools.ToolNames
 import com.kokannadian.companion.core.tools.ToolRegistry
@@ -83,6 +84,8 @@ class ExactAlarmDenialFlowTest {
             val reply = c.onPermissionResult(granted = false)
             assertNull(c.state.value.pending)
             assertTrue(reply, ActionClaims.claimsDone(reply))
+            assertTrue("chat shows the late caveat: $reply", reply.contains("up to about an hour late"))
+            assertTrue("chat shows Settings how-to (QA #262): $reply", reply.contains(PersonaLines.INEXACT_REMINDER_CAVEAT))
             val tool = c.lastToolText()
             assertTrue(tool, tool.contains("\"ok\":true"))
             assertTrue(tool, tool.contains("may be up to about an hour late"))
