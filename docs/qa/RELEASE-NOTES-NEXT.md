@@ -103,8 +103,11 @@ just after the tag, plus every merged PR from [#54] to [#208], and [#196], [#212
   is no longer swapped for a fixed PG-13 line just because it says "their sex"; "sexual", "sexy", sexual activity or
   a minor still are. All four companions' prompts now say such questions, and health questions, get a plain answer.
   A reply that offers to sext, says she's wearing nothing, or asks what you're wearing when you talk about clothes is
-  now caught too. Whether the model itself stops refusing C7 and C9 needs a new host or phone run, so K23 stays open;
-  **Will you be my valentine?** with flirting on (C2) isn't covered. TEST_APK 127b–127c.
+  now caught too. The 2026-11-05 host re-run ([PG13-HOST-RUN-2026-11-05.md](PG13-HOST-RUN-2026-11-05.md), on `ae9f1c14`)
+  got plain C9 answers in all eight companion×flirting runs and plain C7 answers in six; Kai with flirting off still
+  model-refuses C7, and Maya with flirting on C7 was filter-swapped after a self-exam answer said "Naked or Semi-Naked".
+  K23 stays open for those gaps, phone confirmation, and **Will you be my valentine?** with flirting on (C2), which
+  isn't covered and wasn't re-run. TEST_APK 127b–127c.
 - **Report a reply:** long-press a message (or tap ⋮) › Report this reply. Reports are saved on the phone only, and are
   sent only if you choose "Send to developer…" (it opens your email app with the exact text). Saved reports can be
   viewed and deleted in Settings › Safety & reports, and are deleted automatically after 90 days. ([#40]) In the
@@ -769,3 +772,8 @@ These are in the range but change nothing in the app a tester can see:
 [#280]: https://github.com/kokannadian-killa/Companion-Android/pull/280
 [#281]: https://github.com/kokannadian-killa/Companion-Android/pull/281
 [#282]: https://github.com/kokannadian-killa/Companion-Android/pull/282
+[#273]: https://github.com/kokannadian-killa/Companion-Android/pull/273
+[#284]: https://github.com/kokannadian-killa/Companion-Android/pull/284
+[#286]: https://github.com/kokannadian-killa/Companion-Android/pull/286
+[#287]: https://github.com/kokannadian-killa/Companion-Android/pull/287
+[#289]: https://github.com/kokannadian-killa/Companion-Android/pull/289
