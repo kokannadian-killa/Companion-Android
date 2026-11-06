@@ -114,6 +114,18 @@ class PersonaLines(
                 "You can change it in your phone's Settings app, then ask me again."
 
         /**
+         * Appended to a set_reminder success line when the reminder was scheduled inexact (exact alarms off, or the
+         * tool message says so). The reminder is already set; this only warns about timing and how to turn Alarms &
+         * reminders on later. It does not promise the reminder will then fire on time, and it does not promise a retry
+         * (ChatController already re-dispatched once on "Not now"). Matches the tool's how-to in SetReminderTool, minus
+         * "to make it on time". Restored after QA #262: set_reminder is not in RESULT_TEXT_TOOLS, so the tool's how-to
+         * never reached chat until this caveat carried it.
+         */
+        const val INEXACT_REMINDER_CAVEAT =
+            "Heads up: without the Alarms & reminders permission it may be up to about an hour late. " +
+                "You can turn it on for Companion in your phone's Settings anytime."
+
+        /**
          * The persona [line] claims more than the tool's own [resultMessage] does (QA follow-up 6 to #126). Only a
          * [ToolOutcome.DONE] result may back completion wording; for any other outcome every completion claim in the
          * line ("added", "booked", "set", "is on your calendar"…) must also be claimed by the result message itself.
@@ -229,7 +241,8 @@ class PersonaLines(
         if (toolName != ToolNames.SET_REMINDER) return ""
         val exact = r.data?.let { MiniJson.parseObject(it)?.get("exact") } as? Boolean
         val late = exact == false || r.message.contains("hour late")
-        return if (late) " Heads up: without the Alarms & reminders permission it may be up to about an hour late." else ""
+        // Leading space: appended to the success pool line. See [INEXACT_REMINDER_CAVEAT].
+        return if (late) " $INEXACT_REMINDER_CAVEAT" else ""
     }
 
     // ---- confirmation, failure, permission, missing details -----------------------------------
