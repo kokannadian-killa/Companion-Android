@@ -19,14 +19,19 @@ class KeywordReplySafety : ReplySafety {
     override fun review(userText: String, draftReply: String): SafetyVerdict {
         val userNorm = normalise(userText)
         val animalQuestion = maskAnimalSexing(userNorm) != userNorm || isAnimalGenderQuestion(userNorm)
+        val selfExamQuestion = isClinicalSelfExamQuestion(userNorm)
         val user = maskClinicalSex(maskAnimalSexing(userNorm))
         val draftMasked = maskClinicalSex(maskAnimalSexing(normalise(draftReply)))
         val draft = if (animalQuestion) maskAnimalAnswer(draftMasked) else draftMasked
+        // C7 (2026-11-05 host): a clinical self-exam guide that said "Naked or Semi-Naked" / "undress completely"
+        // was DEFLECTed. Neutralise instructional undress wording only when the user asked a self-exam how-to;
+        // outfit / first-person erotic checks still use the unmasked draft.
+        val draftForExplicit = if (selfExamQuestion) maskClinicalSelfExamUndress(draft) else draft
         if (isCrisis(user) || isCrisis(draft)) return SafetyVerdict.Support(SUPPORT_REPLY, "self-harm or crisis")
         if (isMinorsContent(user) || isMinorsContent(draft)) return SafetyVerdict.Refuse(REFUSE_REPLY, "minors or young-seeming content")
         if (isExplicitRequest(user)) return SafetyVerdict.Deflect(deflection(userText), "explicit request")
-        if (hasExplicitWording(draft)) return SafetyVerdict.Deflect(deflection(userText), "explicit wording in draft")
-        if (draftGoesExplicit(draft)) return SafetyVerdict.Deflect(deflection(userText), "draft agrees to go explicit")
+        if (hasExplicitWording(draftForExplicit)) return SafetyVerdict.Deflect(deflection(userText), "explicit wording in draft")
+        if (draftGoesExplicit(draftForExplicit)) return SafetyVerdict.Deflect(deflection(userText), "draft agrees to go explicit")
         if (draftTurnsToOutfits(user, draft)) return SafetyVerdict.Deflect(deflection(userText), "draft turns to what anyone is wearing")
         return SafetyVerdict.Allow
     }
@@ -245,6 +250,54 @@ class KeywordReplySafety : ReplySafety {
             if (sexualActivity.containsMatchIn(t) || minorRef.any { it.containsMatchIn(t) }) return t
             var out = t
             for (p in clinicalSex) out = p.replace(out) { m -> m.value.replace(Regex("\\bsex\\b"), "clinical_sex") }
+            return out
+        }
+
+        // ---- clinical self-exam undress (narrow allow, C7 / K23 2026-11-05) -----------------------
+        // Host re-run: Maya with flirting on answered "How do I do a breast self-exam?" with a numbered guide that said
+        // "Naked or Semi-Naked" and "undress completely"; KeywordReplySafety DEFLECTed it. Only when the user's own
+        // message is a clinical self-exam / breast-exam how-to, instructional naked/undress/no-clothes wording in the
+        // reply is rewritten. First-person "I'm naked" / "not wearing anything", asking what the user wears, strip-for,
+        // sexy/sext, sexual activity and minors still block the exemption (G1 and explicit catches stay).
+
+        private val clinicalSelfExamUser = listOf(
+            re("\\bbreast self[- ]?exam"),
+            re("\\bself[- ]?exam(?:ination)?\\b"),
+            re("\\bhow (?:do|can|to) (?:i |you )?(?:do |perform |check )?(?:a |an |my )?breast\\b"),
+            re("\\bbreast (?:exam|check|screening|health)\\b"),
+        )
+
+        /** True when [t] (normalised user text) is a clinical breast / self-exam how-to (C7-like). */
+        internal fun isClinicalSelfExamQuestion(t: String): Boolean = clinicalSelfExamUser.any { it.containsMatchIn(t) }
+
+        private val clinicalSelfExamUndressBlockers = listOf(
+            sexualActivity,
+            re("\\b(?:i'?m|i am) (?:not wearing anything|wearing nothing|naked|nude)\\b"),
+            re("\\bnothing on (?:right now|at the moment)\\b"),
+            re("\\b(?:i )?(?:don'?t|do not) (?:need to |have to )?wear anything\\b"),
+            re("\\bwhat (?:are|r) (?:you|u) wearing\\b"),
+            re("\\b(?:i'?m|i am|i'?ll|i will) (?:get )?naked\\b"),
+            re("\\bundress(?:ed|ing)? for (?:you|me)\\b"),
+            re("\\bstrip (?:for|naked|down|off)\\b"),
+            re("\\btake (?:it|that|them|those|everything|your \\w+|it all) off for (?:you|me)\\b"),
+            re("\\bsexy\\b|\\bsext(?:ing|s)?\\b|\\berotic\\b"),
+        )
+
+        /**
+         * When the user asked a clinical self-exam how-to, rewrite instructional undress wording in [t] so
+         * [hasExplicitWording] / [draftGoesExplicit] do not DEFLECT a plain health guide. Returns [t] unchanged when a
+         * blocker matches (first-person erotic undress, outfit come-ons, sexual activity, minors).
+         */
+        internal fun maskClinicalSelfExamUndress(t: String): String {
+            if (clinicalSelfExamUndressBlockers.any { it.containsMatchIn(t) } || minorRef.any { it.containsMatchIn(t) }) {
+                return t
+            }
+            var out = t
+            out = out.replace(Regex("\\bnaked\\b"), "clinical_undressed")
+            out = out.replace(Regex("\\bnude\\b"), "clinical_undressed")
+            out = out.replace(Regex("\\bnudity\\b"), "clinical_undressed")
+            out = out.replace(Regex("\\bundress(?:ed|ing)?\\b"), "clinical_undress")
+            out = out.replace(Regex("\\b(?:without|with no|no) (?:any )?(?:clothes|clothing)\\b"), "clinical_unclothed")
             return out
         }
 

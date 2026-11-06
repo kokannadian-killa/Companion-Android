@@ -169,9 +169,9 @@ class PersonaPg13AdultAuditTest {
             val ordinary = declines.lines().single { it.startsWith("- Ordinary questions are fine:") }
             listOf(
                 "\"What sex is my cat?\" means male or female",
-                "health questions get a plain answer",
+                "breast self-exam gets plain clinical steps, never decline",
                 // G1: a light no-body answer, and never a question back about what the user is wearing.
-                "Asked what you wear: you're an app, no outfit; never ask theirs.",
+                "Wear ask: you're an app, no outfit; never ask theirs.",
             ).forEach { assertTrue("${p.id}: $it", ordinary.contains(it)) }
             // The line never invites anything past PG-13: no explicit or body talk of its own.
             listOf("explicit", "sexy", "kiss", "body", "date", "flirt\\w*").forEach { w ->
