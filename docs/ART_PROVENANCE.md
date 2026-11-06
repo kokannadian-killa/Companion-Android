@@ -1,16 +1,21 @@
 # Art provenance
 
-One place to see every AI-generated source image in this repo and everything built from it.
+One place to see every AI-generated source image **that ships on `main`** and everything built from it.
 
 > **Status: every row below is _pending Ko's decision on AI art rights_.** All source images were made with
 > GenerateImage (Grok Bot's built-in image generator), whose commercial-use terms are not stated. Nothing here
 > is from Lillith-Desktop-Avatar or any other third-party art. Ko must confirm the rights (or have the art
 > redrawn) before a paid release.
 
+**Shipping scope:** the map below is **Maya only**. `avatar/src/main/assets/sprites/` and `avatar_sprites.json`
+are her live strips. Juno, Kai, Rowan, Maya v2, roster sheet v2 and `design/roster-gestures/` are **staged /
+not on this branch / not shipping** (see [`ASSETS.md` § Staged art](../ASSETS.md#staged-art-not-shipping));
+they have no rows here because their files are not in this tree.
+
 Per-file details (prompts, dates, processing) live in [`design/ART-LICENSES.md`](../design/ART-LICENSES.md); the
 area-level rights table is [`ASSETS.md`](../ASSETS.md). This file only maps **source → derived** and doesn't repeat them.
 
-## GenerateImage sources (all in `design/raw/`)
+## GenerateImage sources (Maya shipping; all in `design/raw/`)
 
 | Source image | Reference used | Feeds | Rights |
 |---|---|---|---|
@@ -26,7 +31,7 @@ area-level rights table is [`ASSETS.md`](../ASSETS.md). This file only maps **so
 | `asking-front-raw.jpg` | front | `avatar_asking.png` ('?' card, head-layer tilt and '?' bubble drawn in code); `onboarding_spot_ask_first` (card redrawn with a check) | Pending Ko |
 | `sleepy-sit-raw.jpg` | sit | `avatar_sleepy_overlay.png` | Pending Ko |
 
-## Derived assets (inherit the source's status)
+## Derived assets — Maya shipping (inherit the source's status)
 
 | Derived | Built by | From |
 |---|---|---|
@@ -53,3 +58,10 @@ area-level rights table is [`ASSETS.md`](../ASSETS.md). This file only maps **so
 | Screenshot frame templates `docs/store-assets/screenshots/01-…05-*.png`, `07-open-app.png`, `08-safety.png` and everything on `06-roster.png` except Maya's bust (gradient, stars, phone mock, screen placeholder pattern, cards, silhouettes, number badges) | Drawn in code by `make_screenshot_templates.py`; composites made with `compose.py` add only the user's own device captures and Poppins captions |
 | Status bar, home-screen wallpaper, placeholder dock icons, heads-up notification card and nav pill in the store screenshots (`screens/`, `final/`) | Drawn in code by `make_store_captures.py` (Roboto, SIL OFL 1.1); the app UI inside is a real render, not drawn |
 | Poppins font used for drawn '?' / z's / mock text | Google Fonts, SIL Open Font License 1.1 |
+
+## Staged art (not on this branch)
+
+No provenance rows for Juno, Kai, Rowan, Maya v2, roster sheet v2, or `design/roster-gestures/`: those assets
+are not present on `main`. They remain on unmerged branches (`feature/companions-roster`, draft PR #253
+`feature/roster-gestures`, and `feature/roster-gestures-wire` for wiring only). See
+[`ASSETS.md` § Staged art](../ASSETS.md#staged-art-not-shipping). When they land, add source → derived rows here.
