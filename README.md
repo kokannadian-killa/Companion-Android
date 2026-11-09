@@ -46,6 +46,7 @@ and uploads the debug APK as an artifact.
 
 - [docs/PLAN.md](docs/PLAN.md): milestones and owners
 - [docs/KO-DECISIONS.md](docs/KO-DECISIONS.md): every open decision waiting for Ko, on one page
+- [docs/NAME-TRADEMARK-PRESCREEN-KOKOMPANION.md](docs/NAME-TRADEMARK-PRESCREEN-KOKOMPANION.md): Nov 9 knockout pre-screen for KOKompanion (provisional high)
 - [docs/REQUIREMENTS-TRACE.md](docs/REQUIREMENTS-TRACE.md): each of Ko's must-haves traced to its source, code, tests and open gaps
 - [docs/PLAY-CONSOLE-RUNBOOK.md](docs/PLAY-CONSOLE-RUNBOOK.md): click-by-click Play Console checklist for the day the developer account is opened
 - [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md): branches, PRs, build etiquette
