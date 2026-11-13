@@ -1,0 +1,56 @@
+{
+  "character": "Kai",
+  "id": "kai",
+  "status": "staging, not wired into the app",
+  "frame_size": [
+    128,
+    192
+  ],
+  "fps": 12,
+  "source": "design/scripts/make_roster_gestures.py (procedural, no image input)",
+  "gestures": {
+    "idle": {
+      "file": "idle.webp",
+      "frames": 10,
+      "loop": true,
+      "bytes": 50654
+    },
+    "talk": {
+      "file": "talk.webp",
+      "frames": 10,
+      "loop": true,
+      "bytes": 35300
+    },
+    "wave": {
+      "file": "wave.webp",
+      "frames": 10,
+      "loop": true,
+      "bytes": 40668
+    },
+    "think": {
+      "file": "think.webp",
+      "frames": 10,
+      "loop": true,
+      "bytes": 31830
+    },
+    "celebrate": {
+      "file": "celebrate.webp",
+      "frames": 10,
+      "loop": true,
+      "bytes": 52478
+    },
+    "asking": {
+      "file": "asking.webp",
+      "frames": 10,
+      "loop": true,
+      "bytes": 28928
+    },
+    "concerned": {
+      "file": "concerned.webp",
+      "frames": 10,
+      "loop": true,
+      "bytes": 26922
+    }
+  },
+  "total_bytes": 266780
+}

@@ -2,7 +2,7 @@
 
 Where every art, audio and branding asset in this repo came from, and its rights. Add a row for every new asset.
 
-**Shipping today:** Maya only. The live avatar strips are `avatar/src/main/assets/sprites/` and `avatar_sprites.json`. Juno, Kai and Rowan have no art of their own on this branch (roster gate: only Maya is selectable). Anything for those three, for Maya v2, for roster sheet v2, or under `design/roster-gestures/` is **staged / not shipping** and is tracked on unmerged branches — see [Staged art (not shipping)](#staged-art-not-shipping) at the bottom. Do not treat those as live assets.
+**Shipping today:** Maya only. The live avatar strips are `avatar/src/main/assets/sprites/` and `avatar_sprites.json`. Juno, Kai and Rowan have no selectable art in the app (roster gate: only Maya is selectable). Anything for those three, for Maya v2, for roster sheet v2, or under `design/roster-gestures/` is **staged / not shipping** — see the roster-gesture section and [Staged art (not shipping)](#staged-art-not-shipping) below. Do not treat those as live assets.
 
 | Area | Files | Source | Rights |
 |---|---|---|---|
@@ -39,6 +39,12 @@ No Lillith-Desktop-Avatar assets are used (they're CC BY-NC 4.0 and a project de
 | actions/src/main/res/drawable-nodpi/ic_notification_large_face.png (256px circle) | Cropped from our matted base character by design/scripts/make_notification_art.py | Ours; inherits the base image's GenerateImage terms (commercial use still to be confirmed by Ko). Also Maya's face on her companion-picker card (`COMPANION_FACES`, Maya only since the 2026-10-30 roster gate; companions without their own art have no face and aren't selectable) |
 | design/previews/notification-art.png | Review preview of both | Same as above |
 
+## Roster gesture sets (staging, not wired into the app)
+
+| Asset | Source | Rights |
+|---|---|---|
+| design/roster-gestures/{maya,juno,kai,rowan}/{idle,talk,wave,think,celebrate,asking,concerned}.webp (128x192 animated WebP, alpha, 12 fps; LFS) and manifest.json | Original programmatic work: drawn entirely in code by design/scripts/make_roster_gestures.py (Python + Pillow vector shapes, 2-bone IK limbs, 4x supersampled). No image input, no GenerateImage output, no fonts, no Lillith/DemonOS material. Looks follow roster sheet v2 (585f3de), with colours and features re-specified by hand in the script. Notes: docs/roster-gestures/ | Pixels: ours, original work with clear rights. Character designs follow roster sheet v2, which Ko hasn't approved; Juno, Kai and Rowan are placeholder names. Not shipped |
+
 ## Full-body overlay avatar — Maya, shipping (walk, turn, stand, sit, tap, held, asking, sleepy overlay)
 
 | Asset | Source | Rights |
@@ -49,16 +55,16 @@ No Lillith-Desktop-Avatar assets are used (they're CC BY-NC 4.0 and a project de
 
 ## Staged art (not shipping)
 
-These sets are **not on `main` and not in the shipped app**. They live on unmerged branches; this tree has no copies of their files, and this table does not invent rows for them. When one of them lands on `main`, add a normal asset row and move it out of this section.
+These sets are **not in the shipped app** and are not on `main` until this draft lands. Shipping on `main` remains Maya only. The roster gesture WebPs on this branch are documented in the staging section above; they are not wired and must not be treated as live assets.
 
-**Confirmed absent on `main` (tree check):** `design/roster/`, `design/roster-gestures/`, and `docs/roster-gestures/` have no files on `main`. `design/roster/` lives only on `feature/companions-roster`. `design/roster-gestures/` and `docs/roster-gestures/` live only on draft PR #253 (`feature/roster-gestures`). Do not invent asset rows for those paths.
+**Still absent on this branch:** `design/roster/` (lives only on `feature/companions-roster`). **On this branch as staging only:** `design/roster-gestures/` and `docs/roster-gestures/` (draft PR #253).
 
 **PR #253 stays staged / not shipping.** It remains a draft until Ko approves roster sheet v2 in his own words. No new art and no wire PR (`feature/roster-gestures-wire`) until then.
 
 | Topic | Where it lives today | Status |
 |---|---|---|
 | Roster sheet v1 / v2 designs (Maya v2, Juno, Kai, Rowan full-body and portrait raws; `design/roster/…`, `design/previews/roster-sheet*.jpg`) | Branch `feature/companions-roster` (e.g. commit `585f3de`); **not** on this branch | Staged. Ko has not approved roster sheet v2. Not wired; not selectable. |
-| Roster gesture WebP sets (`design/roster-gestures/{maya,juno,kai,rowan}/*.webp`, `docs/roster-gestures/`) | Draft PR #253 (`feature/roster-gestures`); **not** on this branch | Staged, not wired into the app. Procedural Pillow art on that branch; looks follow roster sheet v2 (unapproved). Juno, Kai and Rowan remain placeholder names. Stays draft until Ko's yes for roster sheet v2. |
+| Roster gesture WebP sets (`design/roster-gestures/{maya,juno,kai,rowan}/*.webp`, `docs/roster-gestures/`) | This branch / draft PR #253 (asset row above) | Staged, not wired into the app. Procedural Pillow art; looks follow roster sheet v2 (unapproved). Juno, Kai and Rowan remain placeholder names. Stays draft until Ko's yes for roster sheet v2. |
 | Per-companion gesture wiring (`CompanionGestures`, `gesture_assets.properties`) | Branch `feature/roster-gestures-wire` | Staging wiring; no PR until #253 is on main. Does not ship art by itself. |
 
 Maya's shipping sprites above are unchanged by any of those branches. Shipping on `main` remains Maya only. No Lillith/DemonOS assets are used anywhere.

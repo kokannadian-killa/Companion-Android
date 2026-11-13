@@ -1,0 +1,56 @@
+{
+  "character": "Maya",
+  "id": "maya",
+  "status": "staging, not wired into the app",
+  "frame_size": [
+    128,
+    192
+  ],
+  "fps": 12,
+  "source": "design/scripts/make_roster_gestures.py (procedural, no image input)",
+  "gestures": {
+    "idle": {
+      "file": "idle.webp",
+      "frames": 12,
+      "loop": true,
+      "bytes": 55476
+    },
+    "talk": {
+      "file": "talk.webp",
+      "frames": 12,
+      "loop": true,
+      "bytes": 47838
+    },
+    "wave": {
+      "file": "wave.webp",
+      "frames": 12,
+      "loop": true,
+      "bytes": 39090
+    },
+    "think": {
+      "file": "think.webp",
+      "frames": 12,
+      "loop": true,
+      "bytes": 36464
+    },
+    "celebrate": {
+      "file": "celebrate.webp",
+      "frames": 12,
+      "loop": true,
+      "bytes": 70862
+    },
+    "asking": {
+      "file": "asking.webp",
+      "frames": 12,
+      "loop": true,
+      "bytes": 36910
+    },
+    "concerned": {
+      "file": "concerned.webp",
+      "frames": 12,
+      "loop": true,
+      "bytes": 35946
+    }
+  },
+  "total_bytes": 322586
+}

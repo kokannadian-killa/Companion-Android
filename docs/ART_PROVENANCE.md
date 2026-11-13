@@ -9,8 +9,8 @@ One place to see every AI-generated source image **that ships on `main`** and ev
 
 **Shipping scope:** the map below is **Maya only**. `avatar/src/main/assets/sprites/` and `avatar_sprites.json`
 are her live strips. Juno, Kai, Rowan, Maya v2, roster sheet v2 and `design/roster-gestures/` are **staged /
-not on this branch / not shipping** (see [`ASSETS.md` § Staged art](../ASSETS.md#staged-art-not-shipping));
-they have no rows here because their files are not in this tree.
+not shipping** (see the Not AI-generated row and [`ASSETS.md` § Staged art](../ASSETS.md#staged-art-not-shipping)).
+Do not treat the staged gesture sets on this draft as live assets.
 
 Per-file details (prompts, dates, processing) live in [`design/ART-LICENSES.md`](../design/ART-LICENSES.md); the
 area-level rights table is [`ASSETS.md`](../ASSETS.md). This file only maps **source → derived** and doesn't repeat them.
@@ -58,13 +58,12 @@ area-level rights table is [`ASSETS.md`](../ASSETS.md). This file only maps **so
 | Screenshot frame templates `docs/store-assets/screenshots/01-…05-*.png`, `07-open-app.png`, `08-safety.png` and everything on `06-roster.png` except Maya's bust (gradient, stars, phone mock, screen placeholder pattern, cards, silhouettes, number badges) | Drawn in code by `make_screenshot_templates.py`; composites made with `compose.py` add only the user's own device captures and Poppins captions |
 | Status bar, home-screen wallpaper, placeholder dock icons, heads-up notification card and nav pill in the store screenshots (`screens/`, `final/`) | Drawn in code by `make_store_captures.py` (Roboto, SIL OFL 1.1); the app UI inside is a real render, not drawn |
 | Poppins font used for drawn '?' / z's / mock text | Google Fonts, SIL Open Font License 1.1 |
+| Roster gesture sets `design/roster-gestures/{maya,juno,kai,rowan}/*.webp` and `manifest.json` (staging, not wired; looks follow roster sheet v2, which Ko hasn't approved, re-specified by hand; no image input and no GenerateImage output) | Drawn entirely in code by `design/scripts/make_roster_gestures.py` (Python + Pillow vector shapes); notes in `docs/roster-gestures/` |
 
-## Staged art (not on this branch)
+## Staged art (not shipping)
 
-No provenance rows for Juno, Kai, Rowan, Maya v2, roster sheet v2, or the roster gesture sets: those assets
-are not present on `main`. **Confirmed absent on `main`:** `design/roster/`, `design/roster-gestures/`, and
-`docs/roster-gestures/` (no files under those paths). They remain on unmerged branches only —
-`design/roster/` on `feature/companions-roster`; `design/roster-gestures/` and `docs/roster-gestures/` on
-draft PR #253 (`feature/roster-gestures`); wiring on `feature/roster-gestures-wire` (no PR until #253 is on
-main). **#253 stays a draft / not shipping** until Ko approves roster sheet v2 in his own words. See
-[`ASSETS.md` § Staged art](../ASSETS.md#staged-art-not-shipping). When they land, add source → derived rows here.
+The roster gesture sets above are on this draft branch only and are **not shipping**. They are absent on `main`.
+`design/roster/` (roster sheet v1/v2 raws) still lives only on `feature/companions-roster` and is not on this
+branch. Wiring remains on `feature/roster-gestures-wire` (no PR until #253 is on main). **#253 stays a draft /
+not shipping** until Ko approves roster sheet v2 in his own words. See
+[`ASSETS.md` § Staged art](../ASSETS.md#staged-art-not-shipping).
