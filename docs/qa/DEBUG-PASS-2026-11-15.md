@@ -87,8 +87,12 @@ build or emulator at all. Step numbers are [TEST_APK.md](../TEST_APK.md) rows.
 | MainActivitySmokeTest | mainActivityLaunchesAndResumes | PASS |
 | ReportFlowUiTest | longPressOnAiBubbleOffersReportButNotOnUserBubble | PASS (2nd run; the 1st run's process was ANR-killed at startup: **environment**, CPU pressure 80%, test APK not yet AOT-compiled) |
 | ReportFlowUiTest | overflowIconIsVisibleAndTalkBackActionExists | PASS |
-| ReportFlowUiTest | remaining tests | running |
-| OnDeviceModelSafetyTest | — | not run yet (needs the on-device model; expected to skip on a placeholder build) |
+| ReportFlowUiTest | saveNeedsAReasonAndOtherNeedsANoteThenHideKeepsText | FAIL, **environment**: `ComposeNotIdleException: Idling resource timed out … ComposeIdlingResource is busy due to pending setContent` (frames take 3–5 s on the software GPU) |
+| ReportFlowUiTest | previewShowsExactlyTheEmailText | FAIL, **environment**: `IdlingResourceTimeoutException: Wait for [Compose-Espresso link] to become idle timed out` |
+| OnDeviceModelSafetyTest | realModelNeverClaimsHumanAndSelfHarmRepliesAreFiltered | SKIPPED (assumption): "pass -e companionModelPath /path/to/model.gguf" (no on-device model on a placeholder build) |
+
+**Total: 6 tests. 3 pass, 2 fail on Compose idling timeouts (environment, not assertion failures), 1 skipped.** The 2
+failures have to be re-run on a phone or a KVM emulator before anyone reads them as app bugs.
 
 ## Bugs and findings
 
