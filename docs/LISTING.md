@@ -7,7 +7,7 @@ Conventions (same as STORE.md / PRIVACY.md):
 - Every limit, rule and policy quote has a source URL. All sources were read on 2026-10-29.
 - **[UNVERIFIED]** marks anything I couldn't confirm from a primary source or from the code.
 - **[PLANNED v1 – not in current build]** marks a feature that `docs/PLAN.md` plans for v1 but that a user can't reach in the app on `main` today.
-- Placeholders: `{{app_name}}` (the name isn't chosen yet; STORE.md §2.2), `{{contact_email}}`, `{{privacy_url}}`.
+- Placeholders: `{{app_name}}` (working name **KOKompanion**, pending a trademark agent's clearance; [KO-DECISIONS C2](KO-DECISIONS.md); [TRADEMARK-AGENT-BRIEF-KOKOMPANION](TRADEMARK-AGENT-BRIEF-KOKOMPANION.md)), `{{contact_email}}`, `{{privacy_url}}`.
 - **Positioning:** the draft positioning line, value props and taglines are in [POSITIONING.md](POSITIONING.md) (DRAFT for Ko, not approved). The copy here may only use its **(a) true today** claims (§1.0).
 - **In-app copy:** [IN-APP-COPY-AUDIT.md](IN-APP-COPY-AUDIT.md) applies the same true-today test to the strings inside the app (`main` @ `a6ea916`). Screenshot frames show in-app copy, so a **False** or **Chat-native** string there must not appear in a store image either.
 
