@@ -84,8 +84,10 @@ jobs:
         run: scripts/check-bundled-notices.sh
 
       - name: Upload debug APK
+        # A full artifact storage quota must not fail the build (the APK is a convenience copy).
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: companion-debug-apk
           path: app/build/outputs/apk/*/debug/*.apk
-          retention-days: 14
+          retention-days: 3

@@ -45,7 +45,7 @@ scripts/run-emulator.sh --check-only  # is KVM usable here? exit 0 yes, 4 no
 scripts/setup-toolchain.sh --system-image && scripts/run-emulator.sh
 ```
 
-Boots a headless API 35 `google_apis` x86_64 emulator (console port 5584, its own adb server port 5137), installs the
+Boots a headless API 35 `google_apis` x86_64 emulator (console port 5584, its own per-process adb server port), installs the
 debug APK, launches it, and saves `screenshot.png`, `logcat.txt` and `emulator.log` in
 `/workspace/qa-artifacts/emulator-<time>/`. It passes only if the app is still running after launch and logcat has no
 `FATAL EXCEPTION`. When it's done it stops only the emulator and adb server it started.

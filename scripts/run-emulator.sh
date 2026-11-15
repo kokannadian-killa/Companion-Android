@@ -8,7 +8,7 @@
 #                 only; the API 35 image runs them through arm64 translation, `scripts/build-here.sh --all-abis` adds x86_64
 #   --out         screenshot + logcat dir (default /workspace/qa-artifacts/emulator-<time>)
 # Exit: 0 launched without a crash; 1 crashed / didn't launch / install failed; 2 setup error; 3 low disk; 4 no KVM.
-# Uses its own adb server port (ANDROID_ADB_SERVER_PORT, default 5137) and console port 5584, and stops only the
+# Uses its own adb server port (ANDROID_ADB_SERVER_PORT, default a per-process port) and console port 5584, and stops only the
 # emulator and adb server it started.
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -29,7 +29,7 @@ while (( $# )); do
 done
 API=35; IMAGE="system-images;android-$API;google_apis;x86_64"; AVD=companion-api$API
 PORT=5584; SERIAL="emulator-$PORT"; PKG=com.kokannadian.companion
-export ANDROID_ADB_SERVER_PORT="${ANDROID_ADB_SERVER_PORT:-5137}"
+export ANDROID_ADB_SERVER_PORT="${ANDROID_ADB_SERVER_PORT:-$((20000 + $$ % 10000))}"
 EMU="$ANDROID_HOME/emulator/emulator"
 [[ -x "$EMU" ]] || { echo "run-emulator.sh: no emulator in $ANDROID_HOME (run scripts/setup-toolchain.sh)" >&2; exit 2; }
 
@@ -69,14 +69,20 @@ fi
 if [[ ! -d "$ANDROID_HOME/system-images/android-$API/google_apis/x86_64" ]]; then
   free="$(df --output=avail -B1M / | tail -1 | tr -d ' ')"
   (( free >= 12288 + 6500 )) || { echo "run-emulator.sh: $IMAGE needs ~6.5 GB; only $free MiB free (keeping 12 GiB) - stop" >&2; exit 3; }
-  yes | sdkmanager --sdk_root="$ANDROID_HOME" --install "$IMAGE" >/dev/null || { echo "run-emulator.sh: sdkmanager failed" >&2; exit 2; }
+  sdkmanager --sdk_root="$ANDROID_HOME" --install "$IMAGE" || { echo "run-emulator.sh: sdkmanager failed (accept SDK licenses first)" >&2; exit 2; }
 fi
 mkdir -p "$ANDROID_AVD_HOME"
 if [[ ! -d "$ANDROID_AVD_HOME/$AVD.avd" ]]; then
   echo no | avdmanager create avd -n "$AVD" -k "$IMAGE" -d pixel_6 >/dev/null || { echo "run-emulator.sh: avdmanager failed" >&2; exit 2; }
 fi
 
-# 4. Boot headless, install, launch, capture.
+# 4. Refuse busy ports: never connect to, or stop, another bot's emulator / adb server.
+for p in "$PORT" "$((PORT + 1))" "$ANDROID_ADB_SERVER_PORT"; do
+  if (exec 3<>"/dev/tcp/127.0.0.1/$p") 2>/dev/null; then
+    echo "run-emulator.sh: port $p already in use - stop (will not touch another process)" >&2; exit 2
+  fi
+done
+# Boot headless, install, launch, capture.
 OUT="${OUT:-/workspace/qa-artifacts/emulator-$(date +%Y%m%d-%H%M%S)}"
 mkdir -p "$OUT"
 EMU_PID=""
@@ -90,9 +96,13 @@ trap cleanup EXIT
 EMU_PID=$!
 echo "run-emulator.sh: emulator PID $EMU_PID ($SERIAL), booting..."
 timeout 300 adb -s "$SERIAL" wait-for-device || { echo "run-emulator.sh: emulator didn't come up (see $OUT/emulator.log)" >&2; exit 1; }
+booted=""
 for _ in $(seq 1 120); do
-  [[ "$(adb -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]] && break; sleep 5
+  if [[ "$(adb -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; then booted=1; break; fi
+  kill -0 "$EMU_PID" 2>/dev/null || break
+  sleep 5
 done
+[[ -n "$booted" ]] || { echo "run-emulator.sh: emulator did not finish booting (see $OUT/emulator.log)" >&2; exit 1; }
 adb -s "$SERIAL" install -r "$APK" || { echo "run-emulator.sh: install failed" >&2; exit 1; }
 adb -s "$SERIAL" logcat -c
 adb -s "$SERIAL" shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
