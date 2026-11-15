@@ -45,7 +45,7 @@ Owners: **Voice**, **Art & Branding**
 
 ## M4: Licensing / store readiness + QA
 Owners: **Store & Licensing**, **QA & Release**
-- Store chosen by Ko; final name, applicationId, price. Licence check implementation (e.g. Play Billing one-time purchase / Play Integrity)
+- Store chosen by Ko; working name KOKompanion pending trademark clearance; final name, applicationId and price still to be locked. Licence check implementation (e.g. Play Billing one-time purchase / Play Integrity)
   behind `LicenseChecker`, with an offline grace period.
 - Release signing via CI secrets only (never committed); R8 minify on; privacy policy; data-safety form; content rating questionnaire (PG-13 / Teen).
 - QA: test matrix (Android 8 to 15, at least 3 devices/emulators), permission-denied paths, Doze/battery-saver reminder delivery, crash-free smoke run.
