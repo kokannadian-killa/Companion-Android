@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+# Headless emulator smoke test on the shared box (docs/INSTALL.md): API 35 x86_64 image under the companion toolchain,
+# install the debug APK, launch it, save a screenshot and logcat. Says plainly when it can't run - it never fakes it.
+#
+# Usage: scripts/run-emulator.sh [--apk PATH] [--out DIR] [--check-only]
+#   --check-only  only report whether hardware acceleration (KVM) is usable here; exit 0 yes, 4 no
+#   --apk         default: the newest app-play-debug.apk (scripts/build-here.sh output). Default builds are arm64-v8a
+#                 only; the API 35 image runs them through arm64 translation, `scripts/build-here.sh --all-abis` adds x86_64
+#   --out         screenshot + logcat dir (default /workspace/qa-artifacts/emulator-<time>)
+# Exit: 0 launched without a crash; 1 crashed / didn't launch / install failed; 2 setup error; 3 low disk; 4 no KVM.
+# Uses its own adb server port (ANDROID_ADB_SERVER_PORT, default 5137) and console port 5584, and stops only the
+# emulator and adb server it started.
+set -uo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT" || exit 2
+# shellcheck source-path=SCRIPTDIR source=env-here.sh
+source "$ROOT/scripts/env-here.sh"
+
+APK=""; OUT=""; CHECK_ONLY=""
+while (( $# )); do
+  case "$1" in
+    --apk) APK="$2"; shift ;;
+    --out) OUT="$2"; shift ;;
+    --check-only) CHECK_ONLY=1 ;;
+    -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
+    *) echo "run-emulator.sh: unknown argument $1" >&2; exit 2 ;;
+  esac
+  shift
+done
+API=35; IMAGE="system-images;android-$API;google_apis;x86_64"; AVD=companion-api$API
+PORT=5584; SERIAL="emulator-$PORT"; PKG=com.kokannadian.companion
+export ANDROID_ADB_SERVER_PORT="${ANDROID_ADB_SERVER_PORT:-5137}"
+EMU="$ANDROID_HOME/emulator/emulator"
+[[ -x "$EMU" ]] || { echo "run-emulator.sh: no emulator in $ANDROID_HOME (run scripts/setup-toolchain.sh)" >&2; exit 2; }
+
+# 1. KVM. x86_64 system images (API 30+) only boot with hardware acceleration; there is no usable software fallback.
+kvm_why=""
+if [[ ! -e /dev/kvm ]]; then kvm_why="/dev/kvm does not exist (no nested virtualization passed to this machine)"
+elif [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then
+  kvm_why="/dev/kvm exists but user $(id -un) can't open it: $(stat -c '%A %U:%G' /dev/kvm), groups: $(id -Gn)"
+fi
+accel="$("$EMU" -accel-check 2>&1)"; accel_rc=$?
+if [[ -n "$kvm_why" || $accel_rc -ne 0 ]]; then
+  echo "run-emulator.sh: NO EMULATOR HERE - hardware acceleration (KVM) is not usable."
+  [[ -n "$kvm_why" ]] && echo "  $kvm_why"
+  echo "  emulator -accel-check (exit $accel_rc): $(head -1 <<<"$accel")"
+  echo "  Needed instead, one of:"
+  echo "   - a host admin grants this user /dev/kvm (e.g. add $(id -un) to the device's group $(stat -c %G /dev/kvm 2>/dev/null || echo kvm),"
+  echo "     or run on a host with /dev/kvm passed through), then: scripts/setup-toolchain.sh --system-image && $0"
+  echo "   - or a physical phone: scripts/install-on-phone.sh (docs/INSTALL.md)"
+  exit 4
+fi
+echo "run-emulator.sh: KVM usable ($(head -1 <<<"$accel"))"
+[[ -n "$CHECK_ONLY" ]] && exit 0
+
+# 2. APK and its ABIs.
+if [[ -z "$APK" ]]; then
+  APK="${HERE_BUILD_DIR:-$ROOT/.here-build}/app/outputs/apk/play/debug/app-play-debug.apk"
+fi
+[[ -f "$APK" ]] || { echo "run-emulator.sh: no APK (build one: scripts/build-here.sh --all-abis)" >&2; exit 2; }
+abis="$(unzip -l "$APK" 'lib/*' 2>/dev/null | awk '{print $4}' | awk -F/ '/^lib\//{print $2}' | sort -u | tr '\n' ' ')"
+if [[ -n "$abis" && " $abis " != *" x86_64 "* ]]; then
+  # docs/BUILD-ABIS.md: Android 11+ x86_64 images translate arm64, so an arm64-only APK still installs; for native x86_64
+  # libraries (faster, closer to ChromeOS) build with scripts/build-here.sh --all-abis.
+  echo "run-emulator.sh: note: $APK has native libs only for: $abis(no x86_64); relying on the image's arm64 translation" >&2
+fi
+
+# 3. System image (disk: keep >= 12 GiB free after the download) and AVD under the toolchain folder.
+if [[ ! -d "$ANDROID_HOME/system-images/android-$API/google_apis/x86_64" ]]; then
+  free="$(df --output=avail -B1M / | tail -1 | tr -d ' ')"
+  (( free >= 12288 + 6500 )) || { echo "run-emulator.sh: $IMAGE needs ~6.5 GB; only $free MiB free (keeping 12 GiB) - stop" >&2; exit 3; }
+  yes | sdkmanager --sdk_root="$ANDROID_HOME" --install "$IMAGE" >/dev/null || { echo "run-emulator.sh: sdkmanager failed" >&2; exit 2; }
+fi
+mkdir -p "$ANDROID_AVD_HOME"
+if [[ ! -d "$ANDROID_AVD_HOME/$AVD.avd" ]]; then
+  echo no | avdmanager create avd -n "$AVD" -k "$IMAGE" -d pixel_6 >/dev/null || { echo "run-emulator.sh: avdmanager failed" >&2; exit 2; }
+fi
+
+# 4. Boot headless, install, launch, capture.
+OUT="${OUT:-/workspace/qa-artifacts/emulator-$(date +%Y%m%d-%H%M%S)}"
+mkdir -p "$OUT"
+EMU_PID=""
+cleanup() {
+  [[ -n "$EMU_PID" ]] && kill -0 "$EMU_PID" 2>/dev/null && { adb -s "$SERIAL" emu kill >/dev/null 2>&1; sleep 5; kill "$EMU_PID" 2>/dev/null; }
+  adb kill-server >/dev/null 2>&1   # our private server port only
+}
+trap cleanup EXIT
+"$EMU" -avd "$AVD" -port "$PORT" -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect \
+  -memory 2048 -cores 2 > "$OUT/emulator.log" 2>&1 &
+EMU_PID=$!
+echo "run-emulator.sh: emulator PID $EMU_PID ($SERIAL), booting..."
+timeout 300 adb -s "$SERIAL" wait-for-device || { echo "run-emulator.sh: emulator didn't come up (see $OUT/emulator.log)" >&2; exit 1; }
+for _ in $(seq 1 120); do
+  [[ "$(adb -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]] && break; sleep 5
+done
+adb -s "$SERIAL" install -r "$APK" || { echo "run-emulator.sh: install failed" >&2; exit 1; }
+adb -s "$SERIAL" logcat -c
+adb -s "$SERIAL" shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+sleep 15
+adb -s "$SERIAL" exec-out screencap -p > "$OUT/screenshot.png"
+adb -s "$SERIAL" logcat -d > "$OUT/logcat.txt"
+pid="$(adb -s "$SERIAL" shell pidof "$PKG" 2>/dev/null | tr -d '\r')"
+echo "screenshot: $OUT/screenshot.png"
+echo "logcat:     $OUT/logcat.txt"
+if grep -q "FATAL EXCEPTION" "$OUT/logcat.txt" || [[ -z "$pid" ]]; then
+  echo "run-emulator.sh: FAIL - app not running after launch (pid '${pid}') or FATAL EXCEPTION in logcat"; exit 1
+fi
+echo "run-emulator.sh: OK - $PKG running (pid $pid), no FATAL EXCEPTION"

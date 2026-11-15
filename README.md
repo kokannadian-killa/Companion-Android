@@ -27,6 +27,10 @@ The tool contract is documented in [docs/TOOLS.md](docs/TOOLS.md).
 
 ## Build
 
+Shared workspace: `scripts/build-here.sh` pulls the shipped sprites, builds and runs unit tests under the team lock,
+then prints the APK paths and checksums. See [build and install instructions](docs/INSTALL.md) for the self-contained
+toolchain, headless emulator smoke test and USB/Wi-Fi phone install.
+
 Requirements: JDK 17, Android SDK with `platforms;android-36` (`compileSdk = 36`). No `buildToolsVersion` is set, so AGP 8.7.3 uses its own default build tools; CI installs `build-tools;35.0.0` (`.github/workflows/android.yml`).
 
 ```bash

@@ -62,3 +62,10 @@ dist/
 
 # D6 device logs and screenshots: may contain personal data (see docs/qa/DEVICE-MATRIX.md, D6 adb runbook)
 qa/device-runs/
+
+# scripts/build-here.sh output
+.here-build/
+
+# Shared-box toolchain (scripts/setup-toolchain.sh): JDK, SDK, NDK, emulator, AVDs are never committed
+/toolchain/
+*.avd/
