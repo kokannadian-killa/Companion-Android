@@ -1,7 +1,10 @@
 # Emulator debug pass (2026-11-15)
 
-Owner: QA & Release. Asked by Companion Lead after #310. **Status: in progress.** This page is checkpointed while the
-pass runs, and the tables below say what has actually been run so far. Lead routes the fixes. QA fixed only script
+Owner: QA & Release. Asked by Companion Lead after #310. **Status: done, but partial.** Only the launch, setup's first
+screens, process-death restore and the instrumented tests ran on the emulator. Every other interactive flow is
+**BLOCKED**: this box has no working hardware acceleration (DP-01), and under software emulation the guest system
+can't keep a window focused long enough to drive the UI. Those flows still need a phone run
+([TEST_APK.md](../TEST_APK.md)) or a KVM-capable emulator host. Lead routes the fixes. QA fixed only script
 problems (`scripts/run-emulator.sh`, below). No app code was changed.
 
 ## Environment
@@ -71,14 +74,14 @@ build or emulator at all. Step numbers are [TEST_APK.md](../TEST_APK.md) rows.
 | Age gate + Before you chat (2–3) | PASS | Entered 1990 → **Before you chat** with all five bullets → **I understand** |
 | Intro pages (4, 4a) | PASS | **Hi, I'm Maya!**, placeholder-build first line, "AI companion, not a person", report hint, **Flirting is off unless you turn it on in Settings.**, 6 dots (Android 13+, nothing allowed yet). **Here's what I can do** lists reminders, alarms, timers, calendar, notes and open apps |
 | Process death / restore during onboarding | PASS | After 2 guest reboots, a system_server watchdog restart and `am force-stop`, the app came back on the same intro page (setup progress kept, no repeat of the age gate) |
-| Notifications / Alarms & reminders pages, grant **and** deny (6, 6a, 7) | IN PROGRESS | |
-| Chat with Maya, approval gate (Allow / Not now / 2-min expiry, 13–20) | IN PROGRESS | |
+| Notifications / Alarms & reminders pages, grant **and** deny (6, 6a, 7) | BLOCKED | BLOCKED (DP-01): after the intro pages, the software-emulated guest never gave the app's window input focus (`dumpsys input`: `FocusedWindows: <none>`, window `NOT_VISIBLE`). Frames took 3–5 s each (`gfxinfo`: 100% janky, 50th percentile 2,750 ms), and system_server, SystemUI, the phone process and GMS kept ANR-restarting, even after QA disabled GMS and other bloat in its own AVD. Taps and typing never reach the app, so these steps can't be run here |
+| Chat with Maya, approval gate (Allow / Not now / 2-min expiry, 13–20) | BLOCKED | BLOCKED (DP-01): after the intro pages, the software-emulated guest never gave the app's window input focus (`dumpsys input`: `FocusedWindows: <none>`, window `NOT_VISIBLE`). Frames took 3–5 s each (`gfxinfo`: 100% janky, 50th percentile 2,750 ms), and system_server, SystemUI, the phone process and GMS kept ANR-restarting, even after QA disabled GMS and other bloat in its own AVD. Taps and typing never reach the app, so these steps can't be run here |
 | Juno, Kai, Rowan | NOT TESTABLE | Hidden by the roster gate ([K9](KNOWN-ISSUES.md#k9), #110): only Maya is selectable, and an old pick falls back to Maya, so there's no UI path to chat with them. Their persona and safety rules are covered by unit tests (all pass) |
-| Reminder that fires, alarm, timer, calendar, note, open app (21–23, 57–62) | IN PROGRESS | |
-| Overlay: walking, tap, approval prompts (81–101) | IN PROGRESS | |
-| Voice / TTS (102–110, 117) | IN PROGRESS | |
-| Licensing / paywall (10; `-PenforceLicensing=true`) | IN PROGRESS | Default debug is always unlocked ([K13](KNOWN-ISSUES.md#k13)) |
-| Settings screens, rotation, background/restore, offline | IN PROGRESS | |
+| Reminder that fires, alarm, timer, calendar, note, open app (21–23, 57–62) | BLOCKED | BLOCKED (DP-01): after the intro pages, the software-emulated guest never gave the app's window input focus (`dumpsys input`: `FocusedWindows: <none>`, window `NOT_VISIBLE`). Frames took 3–5 s each (`gfxinfo`: 100% janky, 50th percentile 2,750 ms), and system_server, SystemUI, the phone process and GMS kept ANR-restarting, even after QA disabled GMS and other bloat in its own AVD. Taps and typing never reach the app, so these steps can't be run here |
+| Overlay: walking, tap, approval prompts (81–101) | BLOCKED | BLOCKED (DP-01): after the intro pages, the software-emulated guest never gave the app's window input focus (`dumpsys input`: `FocusedWindows: <none>`, window `NOT_VISIBLE`). Frames took 3–5 s each (`gfxinfo`: 100% janky, 50th percentile 2,750 ms), and system_server, SystemUI, the phone process and GMS kept ANR-restarting, even after QA disabled GMS and other bloat in its own AVD. Taps and typing never reach the app, so these steps can't be run here |
+| Voice / TTS (102–110, 117) | BLOCKED | BLOCKED (DP-01): after the intro pages, the software-emulated guest never gave the app's window input focus (`dumpsys input`: `FocusedWindows: <none>`, window `NOT_VISIBLE`). Frames took 3–5 s each (`gfxinfo`: 100% janky, 50th percentile 2,750 ms), and system_server, SystemUI, the phone process and GMS kept ANR-restarting, even after QA disabled GMS and other bloat in its own AVD. Taps and typing never reach the app, so these steps can't be run here |
+| Licensing / paywall (10; `-PenforceLicensing=true`) | BLOCKED | Same as above. The default debug build is always unlocked ([K13](KNOWN-ISSUES.md#k13)); the `-PenforceLicensing=true` trial and paywall build wasn't built, because it couldn't be driven here |
+| Settings screens, rotation, background/restore, offline | BLOCKED | BLOCKED (DP-01): after the intro pages, the software-emulated guest never gave the app's window input focus (`dumpsys input`: `FocusedWindows: <none>`, window `NOT_VISIBLE`). Frames took 3–5 s each (`gfxinfo`: 100% janky, 50th percentile 2,750 ms), and system_server, SystemUI, the phone process and GMS kept ANR-restarting, even after QA disabled GMS and other bloat in its own AVD. Taps and typing never reach the app, so these steps can't be run here |
 
 ## Instrumented tests (`app/src/androidTest`, run with `am instrument` on the emulator)
 
@@ -96,8 +99,12 @@ failures have to be re-run on a phone or a KVM emulator before anyone reads them
 
 ## Bugs and findings
 
-None of these are app crashes. No `FATAL EXCEPTION`, StrictMode violation, `SecurityException` or permission denial
-from `com.kokannadian.companion` (uid 10209) shows up in any logcat so far.
+None of these are app crashes. Across the whole session (9 app processes, about 1 h 20 min of logcat, all buffers), there's no `FATAL EXCEPTION`, StrictMode
+violation, `SecurityException` or permission denial from `com.kokannadian.companion` (uid 10209), and nothing of ours in
+the crash buffer. There were 2 ANRs; both are environment, see DP-03 and the instrumented-test note.
+
+**Severity summary: Critical 0, High 1 (DP-01, box infrastructure, not app code), Medium 1 (DP-02, script, fixed
+here), Low 1 (DP-03, environment, recheck on a phone). No app-code bugs were found in what could be run.**
 
 | ID | Severity | What | Repro | Logcat excerpt | Suspected module | Suggested owner |
 |---|---|---|---|---|---|---|
@@ -135,6 +142,13 @@ All 23 are intentional opt-in or API-level skips. None hides a broken test.
 | LocalContextResourcesRead | Warning | 1 | `app/…/lists/RemindersNotesScreen.kt:69` (reads `LocalContext.current.resources` in Compose; use `LocalResources` so it recomposes on configuration changes) |
 | ChromeOsAbiSupport | Warning | 1 | `app/build.gradle.kts:133`: default builds are arm64-only (by design, [BUILD-ABIS.md](../BUILD-ABIS.md); `-PallAbis=true` adds x86_64) |
 | LintBaseline | Hint | 1 | `app`: 4 warnings filtered by `app/lint-baseline.xml` (IconLauncherShape, ObsoleteSdkInt, OldTargetApi, UnusedResources, one each) |
+
+## What's needed to finish the pass
+
+1. A phone run of [TEST_APK.md](../TEST_APK.md) (smoke S1–S9, then Parts 2–12) with this build or a later one, or
+2. An emulator host where nested KVM works (no `kvm_spurious_fault` in `dmesg`). There, `scripts/run-emulator.sh --keep`
+   boots in about 1 minute and the blocked rows above can be driven with adb as planned. Re-run the 2 ReportFlowUiTest
+   idling failures there too.
 
 ## Script fixes in this PR (QA)
 
