@@ -1,6 +1,7 @@
 package com.kokannadian.companion.actions.reminders
 
 import android.content.Context
+import androidx.core.content.edit
 
 /**
  * The active companion's display name, persisted where :actions can read it without the app's settings
@@ -26,6 +27,6 @@ object CompanionNameMirror {
         name: String,
     ) {
         val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        if (name.isBlank()) prefs.edit().remove(KEY_NAME).apply() else prefs.edit().putString(KEY_NAME, name).apply()
+        if (name.isBlank()) prefs.edit { remove(KEY_NAME) } else prefs.edit { putString(KEY_NAME, name) }
     }
 }
