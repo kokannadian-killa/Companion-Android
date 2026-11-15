@@ -4,7 +4,7 @@
 > This page lists what public databases showed on one morning. Search tools miss things, and a hit or a miss here doesn't decide whether a name can be registered or used. Nothing was filed, bought, registered or signed up for, and no one was contacted.
 
 - **Run:** 2026-11-09, about 08:22 to 08:40 MDT (America/Edmonton, UTC-6), from the command line and from web search / fetch. All times below are MDT.
-- **Name:** KOKompanion / "Ko Kompanion" (Ko floated this as the Play Store name on 2026-11-08; not locked).
+- **Name:** KOKompanion / "Ko Kompanion" (Ko floated this as the Play Store name on 2026-11-08; this screen was run while it was not locked). **Later status (2026-11-15):** Ko chose KOKompanion as the working name, pending a trademark agent's clearance ([KO-DECISIONS C2](KO-DECISIONS.md); [TRADEMARK-AGENT-BRIEF-KOKOMPANION](TRADEMARK-AGENT-BRIEF-KOKOMPANION.md)). This page is still a knockout pre-screen, not legal clearance.
 - **Variants checked:** KOKompanion, Ko Kompanion, Kocompanion, kokompanions, ko-kompanion; the stem Kompanion; close spelling Konpanion.
 - **Focus classes:** Nice 9, 41, 42, 45 (same scope as [NAME-TRADEMARK-PRESCREEN.md](NAME-TRADEMARK-PRESCREEN.md)).
 - Method matches that earlier screen (USPTO Elasticsearch, CIPO public pages via search, Google Play, RDAP domains, general web). TMview and WIPO were not re-attempted; EUIPO basic search returned HTTP 500 for `kokompanion`.

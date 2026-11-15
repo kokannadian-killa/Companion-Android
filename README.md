@@ -1,11 +1,14 @@
-# Companion (working name)
+# KOKompanion (working name)
 
 A paid, **PG-13** Android companion app: a friendly animated avatar you can chat with who also
 does real things on your phone: reminders, alarms, timers, calendar events, notes and opening apps.
 It is a commercial spin-off of Ko's desktop avatar project, rebuilt from scratch for Android.
 
-> Working name "Companion" and package id `com.kokannadian.companion` are **placeholders**;
-> final name, store and price are TBD by Ko.
+> Working name **KOKompanion** (pending a trademark agent's clearance) and package id
+> `com.kokannadian.companion` are still **placeholders**. The package id, store listing and price
+> remain TBD by Ko. If the agent advises against KOKompanion, the fallbacks are Rascalette, then
+> Glintkin, then Fizzimp ([docs/KO-DECISIONS.md](docs/KO-DECISIONS.md) C2;
+> [docs/TRADEMARK-AGENT-BRIEF-KOKOMPANION.md](docs/TRADEMARK-AGENT-BRIEF-KOKOMPANION.md)).
 
 Content rating: flirty at most, never explicit. See [docs/CONTENT_POLICY.md](docs/CONTENT_POLICY.md).
 
@@ -47,6 +50,7 @@ and uploads the debug APK as an artifact.
 - [docs/PLAN.md](docs/PLAN.md): milestones and owners
 - [docs/KO-DECISIONS.md](docs/KO-DECISIONS.md): every open decision waiting for Ko, on one page
 - [docs/NAME-TRADEMARK-PRESCREEN-KOKOMPANION.md](docs/NAME-TRADEMARK-PRESCREEN-KOKOMPANION.md): Nov 9 knockout pre-screen for KOKompanion (provisional high)
+- [docs/TRADEMARK-AGENT-BRIEF-KOKOMPANION.md](docs/TRADEMARK-AGENT-BRIEF-KOKOMPANION.md): handoff brief for a Canadian trademark agent (nothing filed or contacted)
 - [docs/REQUIREMENTS-TRACE.md](docs/REQUIREMENTS-TRACE.md): each of Ko's must-haves traced to its source, code, tests and open gaps
 - [docs/PLAY-CONSOLE-RUNBOOK.md](docs/PLAY-CONSOLE-RUNBOOK.md): click-by-click Play Console checklist for the day the developer account is opened
 - [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md): branches, PRs, build etiquette
