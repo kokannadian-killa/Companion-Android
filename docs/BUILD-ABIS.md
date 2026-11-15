@@ -24,7 +24,7 @@ arm64 users nothing.
 Checked at this commit: the default `bundleRelease` AAB has `base/lib/arm64-v8a/` only, and its `BundleConfig.pb` has
 the ABI split dimension enabled. With `-PallAbis=true` it has `arm64-v8a`, `armeabi-v7a` and `x86_64`.
 
-**ChromeOS.** Lint's `ChromeOsAbiSupport` warns that x86_64 is missing by default. That's deliberate for M1. ChromeOS
+**ChromeOS.** Lint's `ChromeOsAbiSupport` warns that x86_64 is missing by default. That's deliberate for M1 (ignored in `app/lint.xml`). ChromeOS
 runs arm64 apps through translation; add x86_64 to release (or ship `-PallAbis`) if Ko targets Chromebooks.
 
 **Sizes** (debug APK, measured on the box):

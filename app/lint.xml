@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lint>
+    <!-- Default ndk.abiFilters are arm64-v8a only (M1 test APKs and the Play AAB). -PallAbis=true
+         adds x86_64 for emulators/ChromeOS. Not a missing-ABI bug; see docs/BUILD-ABIS.md. -->
+    <issue id="ChromeOsAbiSupport" severity="ignore" />
+</lint>

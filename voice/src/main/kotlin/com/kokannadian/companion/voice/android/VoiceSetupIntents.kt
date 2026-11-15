@@ -4,7 +4,7 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
+import androidx.core.net.toUri
 import com.kokannadian.companion.voice.IntentSpec
 import com.kokannadian.companion.voice.VoiceSetup
 import com.kokannadian.companion.voice.VoiceSetupTarget
@@ -12,7 +12,7 @@ import com.kokannadian.companion.voice.VoiceSetupTarget
 /** The real intent for [IntentSpec]. A non-Activity context needs a new task. */
 fun IntentSpec.toIntent(newTask: Boolean = false): Intent =
     Intent(action).apply {
-        this@toIntent.data?.let { setData(Uri.parse(it)) }
+        this@toIntent.data?.let { setData(it.toUri()) }
         if (newTask) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 
