@@ -5,7 +5,7 @@ Draft by QA for the next sideloaded test APK after pre-release **v0.0.1-73691c9*
 sha256 `58632f7e922f6e3a4256919550c8290fd6d69233e0c5d84506eb70cdd7b88d51`, versionName `0.0.1+5465eeb`) was built from
 this draft's changes up to [#203]; since then docs PRs ([#205], [#208], [#207], [#212], [#210], [#214], [#219], [#221], [#222], [#216], [#223], [#224], [#225], [#226], [#232], [#234], [#235], [#237], [#238], [#239], [#242], [#241], [#243], [#244], [#246], [#249], [#251], [#252], [#255], [#256], [#254], [#257], [#260], [#258], [#261], [#262], [#263], [#264], [#265], [#266], [#267], [#271]), [#236] (tests and docs), [#245] (KDoc and docs) and [#196], [#213], [#209], [#211], [#206], [#215], [#218], [#217], [#227], [#220], [#228], [#229], [#230], [#233], [#240], [#247], [#248], [#250] and [#259] (app code, not in that APK) have merged, plus [#231] (store screenshots). A placeholder candidate, `v0.0.1-66de8ab` (`companion-0.0.1-66de8ab-debug.apk`, 40095668 bytes, sha256
 `7527953c36e60bc676309978de4f391e41ed8e3cbca369d6a47641ce276895a5`, versionName `0.0.1+66de8ab`), is built from `66de8ab`
-by QA and waits for Lead's publish; it has everything here up to [#251], including [#247], [#231] and [#249], but not [#248] (app code), [#252] (docs: REQUIREMENTS-TRACE) or [#250] (app code), which merged after it. It supersedes QA's earlier candidates `v0.0.1-9251b42` (sha256 `4093dbc…6d76f18b`) and `v0.0.1-dc48c03` (sha256 `a69102b…1baafb0`); neither was ever published, and neither should be. A newer local candidate, `0.0.1+2e5fd46` (`companion-0.0.1-2e5fd46-debug.apk`, 40161712 bytes, sha256 `7dd6f12b…8d2a`), was built by QA from `2e5fd462` (after [#317]) and is not published; publishing it waits for Ko's yes. This draft itself isn't published. Every
+by QA and waits for Lead's publish; it has everything here up to [#251], including [#247], [#231] and [#249], but not [#248] (app code), [#252] (docs: REQUIREMENTS-TRACE) or [#250] (app code), which merged after it. It supersedes QA's earlier candidates `v0.0.1-9251b42` (sha256 `4093dbc…6d76f18b`) and `v0.0.1-dc48c03` (sha256 `a69102b…1baafb0`); neither was ever published, and neither should be. A newer candidate, [v0.0.1-2e5fd46](https://github.com/kokannadian-killa/Companion-Android/releases/tag/v0.0.1-2e5fd46) (`companion-0.0.1-2e5fd46-debug.apk`, 40161712 bytes, sha256 `7dd6f12bb44a3a0bca09d6bb2038c46870b7df5fa77a1948c2c4b89a63878d2a`, versionName `0.0.1+2e5fd46`), was built by QA from `2e5fd462` (after [#317]) and is published as a pre-release. This draft itself isn't published. Every
 item links the merged PR it comes from. Where the code on `main` says something different from a PR description, the
 code wins, and the note says so. How to test all of it: [TEST_APK.md](../TEST_APK.md) (smoke test plus the full run).
 
@@ -592,6 +592,7 @@ These are in the range but change nothing in the app a tester can see:
   [#317] (build-only: `verify.sh`, `verify-native.sh` and `release-apk.sh` prefer the clean `scripts/env-here.sh`
   toolchain when it's present, fall back to `/workspace/companion/env.sh` otherwise, and stop if the JDK, SDK, NDK or
   CMake would resolve into a Lillith path; K29 marked fixed after a full `verify-native.sh` pass on the repaired NDK.)
+  [#330] (this draft: marks the [v0.0.1-2e5fd46](https://github.com/kokannadian-killa/Companion-Android/releases/tag/v0.0.1-2e5fd46) candidate as published as a pre-release; the `66de8ab` candidate stays unpublished.)
 - **Test-only:** [#73], the overlay clock injection. Its night-time behaviour is described above. [#112] and [#121]
   (ResumeOverlayTest made deterministic; `ChatSession.io` is a test seam, app behaviour unchanged). [#103] and [#123]
   also add tests (the release-copy guard and a deterministic `PiperVoiceManagerTest`); their visible fixes are above.
@@ -909,3 +910,4 @@ These are in the range but change nothing in the app a tester can see:
 [#329]: https://github.com/kokannadian-killa/Companion-Android/pull/329
 [#317]: https://github.com/kokannadian-killa/Companion-Android/pull/317
 [#328]: https://github.com/kokannadian-killa/Companion-Android/pull/328
+[#330]: https://github.com/kokannadian-killa/Companion-Android/pull/330
