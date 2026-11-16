@@ -114,6 +114,10 @@ tasks.withType<Test>().configureEach {
         listOf("companion.pg13.report", "companion.pg13.flirting", "companion.pg13.only", "companion.pg13.companion").forEach { k ->
             (findProperty(k) as String?)?.let { systemProperty(k, it) }
         }
+        // HostToolAccuracyTest (HOST_TEST=m2): report path, companion id, optional case ids.
+        listOf("companion.m2.report", "companion.m2.companion", "companion.m2.only").forEach { k ->
+            (findProperty(k) as String?)?.let { systemProperty(k, it) }
+        }
         outputs.upToDateWhen { false }
     }
 }
