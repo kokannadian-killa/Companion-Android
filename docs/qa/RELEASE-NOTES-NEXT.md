@@ -575,7 +575,12 @@ These are in the range but change nothing in the app a tester can see:
   pending Ko)"; README link) and [#322] (Play AI-generated content and Data safety answers re-checked at `fda17657`
   against Play Billing [#315], the model download, voice, SDKs and INTERNET, in DATA_SAFETY §9 and PLAY_SUBMISSION
   §3.4; no Data safety form answer changes). [#324] is mostly docs too (KO-DECISIONS and KO-OPEN-DECISIONS rows for
-  Financial info, C20 and C9); its privacy-page change is above.
+  Financial info, C20 and C9); its privacy-page change is above. [#326] (PRIVACY Part A appendix A.9, not published:
+  every runtime dependency of the Play billing release build with network yes/no and sources, including sherpa-onnx
+  and the llama.cpp/NDK native libs. Google Data Transport, used by Play Billing, is the only library with its own
+  network code, and its payload is still [UNVERIFIED]. PRIVACY:69 rewritten from that table. KO-OPEN-DECISIONS C4 now
+  says a support address is needed (`report_email` is empty), and the Financial info row notes the Data Transport
+  finding.)
 - **Test-only:** [#73], the overlay clock injection. Its night-time behaviour is described above. [#112] and [#121]
   (ResumeOverlayTest made deterministic; `ChatSession.io` is a test seam, app behaviour unchanged). [#103] and [#123]
   also add tests (the release-copy guard and a deterministic `PiperVoiceManagerTest`); their visible fixes are above.
@@ -888,3 +893,4 @@ These are in the range but change nothing in the app a tester can see:
 [#323]: https://github.com/kokannadian-killa/Companion-Android/pull/323
 [#324]: https://github.com/kokannadian-killa/Companion-Android/pull/324
 [#325]: https://github.com/kokannadian-killa/Companion-Android/pull/325
+[#326]: https://github.com/kokannadian-killa/Companion-Android/pull/326
