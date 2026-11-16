@@ -18,11 +18,18 @@ import java.time.format.DateTimeFormatter
  * `argsJson` uses the real CompanionTool schemas (docs/TOOLS.md), or null. It only proposes: a caller must still
  * send the call through ToolRegistry.dispatch, so the normal approval card is shown and nothing runs silently.
  *
+ * Dates: today / tonight / tomorrow, "in N days" / "in N weeks" (today + N, up to 365 days), and weekday names
+ * as defined on [weekdayDate] ("next friday" = Friday of the next Monday-to-Sunday week). Repeats: daily, weekdays,
+ * weekly on named days, weekends (weekly SAT+SUN) and monthly on a day number ("on the 15th of every month").
+ *
  * Covers set_reminder (incl. typed `repeat`), set_alarm, start_timer, add_calendar_event, create_note,
  * delete_note and open_app. It is deliberately conservative and returns null when:
  * - the text is a question ("what…", "do you…"), a narrative ("I set an alarm yesterday"), or a negated request;
- * - a required detail is missing or ambiguous (an alarm "at 7" with no am/pm or wake-up cue, "next friday",
- *   a one-off reminder on today's weekday name, a reminder with a day but no clock time, unsupported repeats);
+ * - a required detail is missing or ambiguous (an alarm "at 7" with no am/pm or wake-up cue, a one-off reminder on
+ *   today's bare weekday name, a day but no clock time, "this weekend", "next week", a bare "on the 15th");
+ * - the repeat can't be written in the set_reminder `repeat` schema (daily | weekdays | weekly+days | monthly):
+ *   "every other day" / "every 2 weeks" (no interval field), "every month" with no day number, or a monthly day the
+ *   first upcoming month doesn't have (see [firstOccurrence]). add_calendar_event has no recurrence at all;
  * - more than one tool would match.
  *
  * Not wired into ChatController (it runs after the keyword IntentParser and the model, once wiring is decided).
@@ -159,6 +166,7 @@ class FallbackIntentParser(
         if (!cue || !ALARM_REQUEST_START.containsMatchIn(req)) return null
         if (ALARM_EDIT.containsMatchIn(req)) return null
         if (DURATION_IN.containsMatchIn(req) || WEEKDAY.containsMatchIn(req) || findRepeat(req) != null) return null
+        if (IN_DAYS.containsMatchIn(req) || UNSUPPORTED_RELATIVE.containsMatchIn(req) || DATE_LEFTOVER.containsMatchIn(req)) return null
         val clocks = findClocks(req)
         if (clocks.size != 1) return null
         val c = clocks[0]
@@ -192,11 +200,12 @@ class FallbackIntentParser(
         if (repeat === RepeatHit.UNSUPPORTED) return null
         repeat?.let { rest = cut(rest, it.range) }
         // 3) day ("tomorrow morning", "this friday", "tonight")
-        val days = findDays(rest)
+        val days = findDays(rest, now.toLocalDate())
         if (days.size > 1) return null
         val day = days.firstOrNull()
         day?.let { rest = cut(rest, it.range) }
-        if (day?.ambiguous == true) return null
+        if (day != null && day.date == null) return null // e.g. "next sunday", "this monday" on a Wednesday
+        if (DATE_LEFTOVER.containsMatchIn(rest)) return null // "next week", "on the 15th", "june 3": not resolved here
         // 4) clock ("at 6", "at 9pm", "8:30")
         val clocks = findClocks(rest)
         if (clocks.size > 1) return null
@@ -257,8 +266,8 @@ class FallbackIntentParser(
         now: LocalDateTime,
     ): LocalDateTime? {
         val today = now.toLocalDate()
-        val date = day?.date(today)
-        if (day != null && date == null) return null // today's weekday name: today or a week from now?
+        val date = day?.date
+        if (day != null && date == null) return null
         if (date == null) {
             val time = resolve(c, part, Mode.NEXT, now) ?: return null
             var at = LocalDateTime.of(today, time)
@@ -275,6 +284,20 @@ class FallbackIntentParser(
         time: LocalTime,
         now: LocalDateTime,
     ): LocalDateTime? {
+        if (r.freq == "monthly") {
+            // The tool anchors a monthly series on the first date's day of month (and clamps it in shorter months).
+            // So the first date must really be that day: "the 31st" asked in November (no Nov 31) would either skip
+            // November or anchor the series on the 30th, so it stays null. Same for "the 30th" once only February is left.
+            val day = r.monthDay ?: return null
+            var ym = java.time.YearMonth.from(now)
+            repeat(2) {
+                if (day > ym.lengthOfMonth()) return null
+                val at = LocalDateTime.of(ym.atDay(day), time)
+                if (at.isAfter(now)) return at
+                ym = ym.plusMonths(1)
+            }
+            return null
+        }
         for (i in 0..7) {
             val d = now.toLocalDate().plusDays(i.toLong())
             val fits =
@@ -301,12 +324,13 @@ class FallbackIntentParser(
         if (findRepeat(rest) != null || DURATION_IN.containsMatchIn(rest)) return null
         val range = TIME_RANGE.find(rest)
         range?.let { rest = cut(rest, it.range) }
-        val days = findDays(rest)
-        if (days.size != 1 || days[0].ambiguous) return null
+        val today = now.toLocalDate()
+        val days = findDays(rest, today)
+        if (days.size != 1) return null
         val day = days[0]
         rest = cut(rest, day.range)
-        val today = now.toLocalDate()
-        val date = day.date(today) ?: return null
+        val date = day.date ?: return null
+        if (DATE_LEFTOVER.containsMatchIn(rest)) return null
         val part = day.part ?: partOfDayIn(rest)
         val mode = if (date == today) Mode.NEXT else Mode.DAY
         val start: LocalTime
@@ -435,35 +459,19 @@ class FallbackIntentParser(
         val range: IntRange = IntRange.EMPTY,
     )
 
+    /** A day phrase; [date] null means it was recognised but is ambiguous (the caller then returns null). */
     private data class DayHit(
         val range: IntRange,
-        val word: String,
+        val date: LocalDate?,
         val part: PartOfDay?,
-        val ambiguous: Boolean,
-    ) {
-        fun date(today: LocalDate): LocalDate? =
-            when (word) {
-                "today", "tonight" -> today
-                "tomorrow", "tmrw", "tmr" -> today.plusDays(1)
-                else -> {
-                    val dow = DayOfWeek.valueOf(word.uppercase())
-                    if (dow == today.dayOfWeek) {
-                        null
-                    } else {
-                        today.with(
-                            java.time.temporal.TemporalAdjusters
-                                .next(dow),
-                        )
-                    }
-                }
-            }
-    }
+    )
 
     private class RepeatHit(
         val range: IntRange,
         val freq: String,
         val days: List<DayOfWeek> = emptyList(),
         val part: PartOfDay? = null,
+        val monthDay: Int? = null,
     ) {
         companion object {
             val UNSUPPORTED = RepeatHit(IntRange.EMPTY, "unsupported")
@@ -575,25 +583,86 @@ class FallbackIntentParser(
             else -> null
         }
 
-    private fun findDays(s: String): List<DayHit> {
+    private fun findDays(
+        s: String,
+        today: LocalDate,
+    ): List<DayHit> {
         val hits = mutableListOf<DayHit>()
         for (m in RELATIVE_DAY.findAll(s)) {
             val w = m.groupValues[1].lowercase()
             val part = partOf(m.groupValues[2]) ?: if (w == "tonight") PartOfDay.NIGHT else null
-            hits += DayHit(m.range, w, part, ambiguous = false)
+            hits += DayHit(m.range, if (w == "today" || w == "tonight") today else today.plusDays(1), part)
         }
         for (m in WEEKDAY_PHRASE.findAll(s)) {
-            val prefix = m.groupValues[1].lowercase()
-            hits += DayHit(m.range, m.groupValues[2].lowercase(), partOf(m.groupValues[3]), ambiguous = prefix == "next")
+            val prefix = m.groupValues[1].lowercase().replace(Regex("\\s+"), " ")
+            val dow = DayOfWeek.valueOf(m.groupValues[2].uppercase())
+            hits += DayHit(m.range, weekdayDate(prefix, dow, today), partOf(m.groupValues[3]))
+        }
+        for (m in IN_DAYS.findAll(s)) {
+            val n = m.groupValues[1].lowercase().let { it.toLongOrNull() ?: NUMBER_WORDS[it] } ?: continue
+            val days = if (m.groupValues[2].lowercase().startsWith("week")) n * 7 else n
+            hits += DayHit(m.range, if (days in 1..365) today.plusDays(days) else null, partOf(m.groupValues[3]))
         }
         for (m in THIS_PART.findAll(s)) {
-            hits += DayHit(m.range, "today", partOf(m.groupValues[1]), ambiguous = false)
+            hits += DayHit(m.range, today, partOf(m.groupValues[1]))
         }
         return hits
     }
 
+    /**
+     * The date a weekday phrase names, or null when it's ambiguous. Weeks are ISO-8601 weeks, Monday to Sunday
+     * ([DayOfWeek] order, as java.time uses):
+     * - bare "friday" / "on friday" / "this coming friday": the next one strictly after today; today's own name → null
+     *   (today or a week from now?).
+     * - "this friday": the one in the current Mon–Sun week, on or after today (today's name → today; the caller still
+     *   needs the time to be ahead). A day already past this week ("this monday" on a Wednesday) → null.
+     * - "next friday": the one in the NEXT Mon–Sun week, i.e. Monday of next week + (friday - monday). Said on Monday
+     *   2026-11-16 that is Friday 2026-11-27, not 2026-11-20. Calendars that start the week on Sunday agree on this
+     *   for every case except when today or the named day is a Sunday, so those return null.
+     */
+    private fun weekdayDate(
+        prefix: String,
+        dow: DayOfWeek,
+        today: LocalDate,
+    ): LocalDate? {
+        val thisMonday = today.minusDays((today.dayOfWeek.value - 1).toLong())
+        return when (prefix) {
+            "this" -> thisMonday.plusDays((dow.value - 1).toLong()).takeIf { !it.isBefore(today) }
+            "next" ->
+                if (today.dayOfWeek == DayOfWeek.SUNDAY || dow == DayOfWeek.SUNDAY) {
+                    null
+                } else {
+                    thisMonday.plusDays(7L + dow.value - 1)
+                }
+            else ->
+                if (dow == today.dayOfWeek) {
+                    null
+                } else {
+                    today.with(
+                        java.time.temporal.TemporalAdjusters
+                            .next(dow),
+                    )
+                }
+        }
+    }
+
     private fun findRepeat(s: String): RepeatHit? {
         if (REPEAT_UNSUPPORTED.containsMatchIn(s)) return RepeatHit.UNSUPPORTED
+        REPEAT_WEEKENDS.find(s)?.let { m ->
+            return RepeatHit(m.range, "weekly", listOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY), partOf(m.groupValues[1]))
+        }
+        if (WEEKEND_ONE_OFF.containsMatchIn(s)) return RepeatHit.UNSUPPORTED // "this weekend": Saturday or Sunday?
+        REPEAT_MONTHLY_DAY.find(s)?.let { m ->
+            val raw =
+                m.groupValues
+                    .drop(1)
+                    .firstOrNull { it.isNotEmpty() }
+                    ?.lowercase() ?: return RepeatHit.UNSUPPORTED
+            val day = if (raw == "first") 1 else raw.toIntOrNull() ?: return RepeatHit.UNSUPPORTED
+            if (day !in 1..31) return RepeatHit.UNSUPPORTED
+            return RepeatHit(m.range, "monthly", monthDay = day)
+        }
+        if (REPEAT_MONTHLY_BARE.containsMatchIn(s)) return RepeatHit.UNSUPPORTED // "every month at 9": which day?
         REPEAT_WEEKDAYS.find(s)?.let { return RepeatHit(it.range, "weekdays", part = partOf(it.groupValues[1])) }
         REPEAT_DAILY.find(s)?.let { m ->
             return RepeatHit(m.range, "daily", part = partOf(m.groupValues[1]))
@@ -726,8 +795,31 @@ class FallbackIntentParser(
                 IC,
             )
         private val DURATION_IN = Regex("\\b(?:in|within)\\s+(${DURATION.pattern.removePrefix("\\b")})", IC)
+
+        /** Months/years ahead, and vague counts ("a couple of days", "a week or two"): never guessed. */
         private val UNSUPPORTED_RELATIVE =
-            Regex("\\bin\\s+(?:\\d+|a|an|one|two|three|a\\s+couple\\s+of)\\s+(?:days?|weeks?|months?|years?)\\b", IC)
+            Regex(
+                "\\bin\\s+(?:(?:$NUMBER|\\d+)\\s+(?:months?|years?)|(?:a\\s+)?(?:couple|few|several)(?:\\s+of)?\\s+\\w+|" +
+                    "(?:$NUMBER|\\d+)\\s+(?:days?|weeks?)\\s+or\\b)",
+                IC,
+            )
+
+        /** "in 3 days", "in two weeks", "in a week": a date (today + N days); still needs a clock time. */
+        private val IN_DAYS =
+            Regex(
+                "\\bin\\s+(\\d{1,3}|a|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\\s+(days?|weeks?)" +
+                    "(?:'?\\s*time)?\\b(?!\\s+or\\b)(?:\\s+(morning|afternoon|evening|night))?",
+                IC,
+            )
+
+        /** Date words this parser does not resolve; if any is left after the known phrases are cut, return null. */
+        private val DATE_LEFTOVER =
+            Regex(
+                "\\b(?:(?:next|this|last|coming)\\s+(?:week|month|year)|weekend|\\d{1,2}(?:st|nd|rd|th)|" +
+                    "january|february|april|june|july|august|september|october|november|december|(?:march|may)\\s+\\d|" +
+                    "\\d{1,2}/\\d{1,2}|day\\s+after)\\b",
+                IC,
+            )
 
         private const val DAY_NAMES = "monday|tuesday|wednesday|thursday|friday|saturday|sunday"
         private const val DAY_NAMES_PLURAL = "mondays|tuesdays|wednesdays|thursdays|fridays|saturdays|sundays"
@@ -765,8 +857,8 @@ class FallbackIntentParser(
 
         private val REPEAT_UNSUPPORTED =
             Regex(
-                "\\b(?:every\\s+(?:other|second|\\d+|two|three|hour|month|year|few|couple)|monthly|yearly|annually|" +
-                    "fortnightly|bi-?weekly|hourly|every\\s+weekend|weekends)\\b",
+                "\\b(?:every\\s+(?:other|second|\\d+|two|three|hour|year|few|couple)|yearly|annually|" +
+                    "fortnightly|bi-?weekly|hourly|every\\s+\\w+\\s+(?:days|weeks))\\b",
                 IC,
             )
         private val REPEAT_WEEKDAYS =
@@ -791,6 +883,19 @@ class FallbackIntentParser(
                 IC,
             )
         private val REPEAT_WEEKLY_BARE = Regex("\\b(?:once\\s+a\\s+week|weekly|every\\s+week)\\b", IC)
+        private val REPEAT_WEEKENDS =
+            Regex("\\b(?:(?:every|each|on)\\s+weekends?|weekends)\\b(?:\\s+($PART))?", IC)
+        private val WEEKEND_ONE_OFF = Regex("\\bweekend\\b", IC)
+        private const val MONTH_DAY = "(?:(\\d{1,2})(?:st|nd|rd|th)|(first))"
+        private val REPEAT_MONTHLY_DAY =
+            Regex(
+                "\\b(?:on\\s+)?the\\s+$MONTH_DAY\\s+(?:day\\s+)?(?:of\\s+)?(?:every|each|the)\\s+month\\b|" +
+                    "\\b(?:every|each)\\s+month\\s+on\\s+the\\s+$MONTH_DAY\\b|" +
+                    "\\bmonthly\\s+on\\s+the\\s+$MONTH_DAY\\b|" +
+                    "\\bon\\s+the\\s+$MONTH_DAY\\s+(?:monthly|every\\s+month|each\\s+month)\\b",
+                IC,
+            )
+        private val REPEAT_MONTHLY_BARE = Regex("\\b(?:monthly|every\\s+month|each\\s+month|of\\s+the\\s+month)\\b", IC)
 
         // ---- guards
         private val INTERJECTION =

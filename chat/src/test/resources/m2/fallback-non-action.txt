@@ -68,3 +68,27 @@ I should set an alarm for 6am
 he told me to remind him at 5
 can you delete that last message
 forget it, delete the parking memo
+# feature/m2-parser-dates: date and repeat phrases in narrative form.
+next friday was fun
+every other day I feel tired
+in 2 weeks I'll be 30
+this weekend was amazing
+every weekend I visit my grandma
+on the 15th of every month I get paid
+next monday is my birthday
+this tuesday I have a test
+in 3 days it's my anniversary
+every month I forget to pay rent
+next week is going to be busy
+I can't wait for this weekend
+my rent is due on the 1st of every month
+in a week I start my new job
+this friday at 8 we're going to the movies
+next thursday at 7 my brother arrives
+every weekend at 10 I go to the farmers market
+the 31st of every month is payday for me
+in two weeks at noon I fly to Toronto
+every other day at 9 I go running
+monthly check-ins are my favourite
+I'll see you next saturday
+we should do this every weekend
