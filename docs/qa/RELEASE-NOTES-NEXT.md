@@ -580,7 +580,11 @@ These are in the range but change nothing in the app a tester can see:
   and the llama.cpp/NDK native libs. Google Data Transport, used by Play Billing, is the only library with its own
   network code, and its payload is still [UNVERIFIED]. PRIVACY:69 rewritten from that table. KO-OPEN-DECISIONS C4 now
   says a support address is needed (`report_email` is empty), and the Financial info row notes the Data Transport
-  finding.)
+  finding.) [#327] (this draft: notes for [#321]–[#326]; through `b9dcb812`). [#329] (the public privacy page §4 and its
+  French summary now say "No analytics, crash-reporting, advertising or attribution SDKs", and that the Google Play
+  version's Billing library includes Google Data Transport, which may send device details to Google. What it actually
+  sends is marked unverified until the app's network traffic is captured. Also fixes DATA_SAFETY's `app/build.gradle.kts`
+  line citations, and adds a KO-OPEN-DECISIONS item to capture the billing traffic before submitting.)
 - **Test-only:** [#73], the overlay clock injection. Its night-time behaviour is described above. [#112] and [#121]
   (ResumeOverlayTest made deterministic; `ChatSession.io` is a test seam, app behaviour unchanged). [#103] and [#123]
   also add tests (the release-copy guard and a deterministic `PiperVoiceManagerTest`); their visible fixes are above.
@@ -894,3 +898,5 @@ These are in the range but change nothing in the app a tester can see:
 [#324]: https://github.com/kokannadian-killa/Companion-Android/pull/324
 [#325]: https://github.com/kokannadian-killa/Companion-Android/pull/325
 [#326]: https://github.com/kokannadian-killa/Companion-Android/pull/326
+[#327]: https://github.com/kokannadian-killa/Companion-Android/pull/327
+[#329]: https://github.com/kokannadian-killa/Companion-Android/pull/329
