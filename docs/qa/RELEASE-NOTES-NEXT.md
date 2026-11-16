@@ -261,6 +261,14 @@ just after the tag, plus every merged PR from [#54] to [#208], and [#196], [#212
   to copy into your notes; it's kept in memory only and release builds don't show it ([#228]). TEST_APK 97.
 
 ### Voice
+- **No microphone needed to install** ([#273]): the app no longer requires a microphone on Google
+  Play. On phones and tablets without one, **Mic** and **Hold to talk** are hidden and typing works
+  as usual; the app never asks for microphone access there.
+- **Phones that can't speak** ([#268]): if the phone has no working text-to-speech engine (or the language
+  is missing), replies show as text with "Voice isn't available on this phone yet. Replies will show as
+  text." and a **Set up voice** button. It asks first, then opens the phone's speech settings or Speech
+  Services by Google on Google Play; the app never installs anything. Voice turns back on by itself when
+  you return and it works.
 - **Match my companion** ([#240]): with the **Piper voice** engine, each companion now has its own downloadable
   voice, and a new **Match my companion** row (on unless you'd already picked a Piper voice) makes the active
   companion speak with it once it's downloaded. Maya's is **LJ (US English)** (about 114 MB), tagged "Your
@@ -333,6 +341,11 @@ just after the tag, plus every merged PR from [#54] to [#208], and [#196], [#212
 - **Play billing groundwork:** the Play build can sell one "full unlock" through Google Play Billing, with retry if
   acknowledging a purchase fails. It's only in Play builds made with billing turned on. The sideloaded test APK has no
   billing and is always unlocked. ([#69], [#82], [#74])
+- **Unlock still works offline for a while** ([#315]): in a Play build with billing turned on, after a purchase or
+  restore is confirmed, the unlock keeps working for 14 days if the store can't be reached. After that the usual trial
+  rules apply again, with **Trial ended** and **Restore purchase**. A refund still locks at once when the store can be
+  reached. No new wording. The sideloaded test APK still has no billing and is always unlocked
+  ([K13](KNOWN-ISSUES.md#k13)).
 
 ### Platform
 - Targets **Android 16** (targetSdk 36): edge-to-edge screens and predictive Back. ([#47])
@@ -534,6 +547,13 @@ These are in the range but change nothing in the app a tester can see:
   [#135], [#144] and [#145] are mostly docs too (the screenshot retake plan, the model-download compliance audit with
   Data safety, licence and KO-DECISIONS updates, and docs that still said the model wasn't wired); their visible
   changes are above.
+  [#313] (Untested section for the DP-01-blocked flows, K29 marked worked around by [#310], PHONE-CHECKLIST-NEXT §3a
+  ordered phone run; [#311] and [#312] link refs; through `17951160`), [#314] (docs/store-assets AUDIT.md and ALT-TEXT.md,
+  and `design/scripts/check_store_assets.py`; PLAY_SUBMISSION §3.3 points at the upload copies; no listing image was
+  created or changed), [#316] (Voice bullets for the already-shipped microphone-optional fix [#273] and no-speech-engine
+  path [#268]), [#318] (TEST_APK 117b and 117c for stopping read-aloud [#146], 11n–11p for voice while the model loads
+  [#149]; PHONE-CHECKLIST-NEXT P8/P9 link those rows), [#320] (this draft: notes catch-up for [#313], [#314],
+  [#315], [#316] and [#318]; through `f1d7dc41`).
 - **Test-only:** [#73], the overlay clock injection. Its night-time behaviour is described above. [#112] and [#121]
   (ResumeOverlayTest made deterministic; `ChatSession.io` is a test seam, app behaviour unchanged). [#103] and [#123]
   also add tests (the release-copy guard and a deterministic `PiperVoiceManagerTest`); their visible fixes are above.
@@ -829,3 +849,8 @@ These are in the range but change nothing in the app a tester can see:
 [#311]: https://github.com/kokannadian-killa/Companion-Android/pull/311
 [#312]: https://github.com/kokannadian-killa/Companion-Android/pull/312
 [#313]: https://github.com/kokannadian-killa/Companion-Android/pull/313
+[#314]: https://github.com/kokannadian-killa/Companion-Android/pull/314
+[#315]: https://github.com/kokannadian-killa/Companion-Android/pull/315
+[#316]: https://github.com/kokannadian-killa/Companion-Android/pull/316
+[#318]: https://github.com/kokannadian-killa/Companion-Android/pull/318
+[#320]: https://github.com/kokannadian-killa/Companion-Android/pull/320

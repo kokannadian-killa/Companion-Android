@@ -20,10 +20,13 @@ Status: **DRAFT**, 2026-10-29. First based on `main` @ `e75ca0b`; audio row upda
 
 **Update at `0c6e261` (2026-10-30, about 18:00 MDT):** #196 (AI-written label, E1) merged as `0c6e261`. Only model tool-call items are labelled; the `ai_written` flag stays in the app-private reminder and note files, and the name copy stays in app-private prefs excluded from backup. **No answer changes** (§3, Other user-generated content; §5g).
 
+**Re-checked at `fda17657` (2026-11-15, after Play Billing #315):** **no form answer changes.** Play Billing (`:licensing`, `:licensing-play`, the 14-day offline grace that is PENDING Ko), the model download, voice, the absence of analytics and crash SDKs, and the `INTERNET` permission were re-read in the code, and Google's pages were re-read on 2026-11-15. The Financial info row (§3) now describes the merged code. Per-area answers with file:line citations, the PRIVACY.md lines that no longer match the code, and the questions for Ko are in §9.
+
 Sources:
 - [Provide information for Google Play's Data safety section (answer/10787469)](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en) ("DS help" below)
 - [User Data policy (answer/10144311)](https://support.google.com/googleplay/android-developer/answer/10144311?hl=en)
 - [Understanding Google Play's app account deletion requirements (answer/13327111)](https://support.google.com/googleplay/android-developer/answer/13327111?hl=en)
+- Re-read 2026-11-15 for §9 (DS help and the User Data policy above, plus): [Declare your app's data use (Android Developers)](https://developer.android.com/privacy-and-security/declare-data-use), [Prepare for Google Play's data disclosure requirements (Google Play services)](https://developers.google.com/android/guides/play-data-disclosure), [Google Play SDK Index: Google Play Billing](https://play.google.com/sdks/details/com-android-billingclient-billing). Full list with what each one is used for: §9.0.
 - REPORTING.md §10.3
 
 Labels:
@@ -80,7 +83,7 @@ Form A is straightforward. The app transmits no user data. **Update (`b75c47b`):
 | **App activity › Other user-generated content** (reminder text, notes) | **No** | No | **New (PR #21).** Stored only in app-private files (`companion_reminders.json`, `companion_notes.json`) and never transmitted. On-device only → not collected. (The "Yes" row above is only for notes inside **emailed reports**.) **#196 (E1, merged as `0c6e261`):** each reminder and note may also store an `ai_written` flag in the same files. Only model tool-call items are labelled: the flag is true only when a tool call the chat model emitted created the item (AI-generated), and false for items the user types and for items the fixed-phrase intent parser (`IntentParser`) built from the user's words (EU-AI-OUTPUT-MARKING-SPEC E1; code in §5g). A copy of the active companion's display name is kept in app-private SharedPreferences (`ai_written_label`) so a reminder notification can name it in a fresh process; shared prefs are excluded from backup and device transfer (`data_extraction_rules.xml`, `backup_rules.xml`). Both stay on the device and are never sent, so no answer changes. |
 | **Personal info › Name, User IDs, Phone, Address, etc.** | **No** | No | No account. |
 | **Personal info › Other info** (age answer, PR #59) | **No** | No | **New (`be2f783`).** The birth year is used once on the device and never stored. Only an "adult confirmed" flag + date, or an under-18 lock, is kept in app-private `SharedPreferences("safety")`, excluded from backup. Nothing is transmitted (§5e). |
-| **Financial info** (incl. **Purchase history**) | **No** (proposed) | No | Default release builds have no store (`UnavailableBillingGateway`). With Play Billing (`feature/play-billing`, `-PplayBilling=true`) the purchase goes through **Google Play's billing system**. Play's guidance: for payment services such as *"Google Play's billing system"* you needn't declare what the service collects if *"Your app never accesses this information; and The payment service collects this information directly from the user, and collection is governed by that service's terms"*, but *"You should also consider whether your app collects other financial information, like purchase history, and whether your app receives any relevant data from the payments service"*; *"Purchase history"* is *"Information about purchases or transactions a user has made"* ([Data safety help](https://support.google.com/googleplay/android-developer/answer/10787469)). Our app reads the purchase (product, token, state) from Play **on the device** and stores only an "unlocked" flag; nothing is sent to us or a server, and *"collect"* means transmitting off the device. So **No** for us. **[UNVERIFIED]** whether the Play Billing Library itself (it bundles Google Data Transport) transmits anything that Play expects the app to declare; check the library's SDK data-safety guidance before submitting **[KO]**. |
+| **Financial info** (incl. **Purchase history**) | **No** (proposed) | No | **Updated at `fda17657` (#315 merged as `be7b7063`):** default release builds have no store (`UnavailableBillingGateway`, `app/src/billingOff/kotlin/com/kokannadian/companion/app/licensing/BillingGateways.kt:13`). The production build is the Play Billing build (`-PplayBilling=true`, PLAY_SUBMISSION §7 item 0), where the purchase goes through **Google Play's billing system** (`PlayBillingGateway` over `:licensing-play`'s `PlayStoreBillingClient`). Play's guidance: for payment services such as *"Google Play's billing system"* you needn't declare what the service collects if *"Your app never accesses this information; and The payment service collects this information directly from the user, and collection is governed by that service's terms"*, but *"You should also consider whether your app collects other financial information, like purchase history, and whether your app receives any relevant data from the payments service"*; *"Purchase history"* is *"Information about purchases or transactions a user has made"* ([Data safety help](https://support.google.com/googleplay/android-developer/answer/10787469), re-read 2026-11-15). Our app reads the purchase (product, token, state) from Play **on the device** and stores only the "unlocked" flag and the time the store last confirmed it (for the 14-day offline grace, PENDING Ko); nothing is sent to us or a server, and *"collect"* means transmitting off the device. So **No** for us. Details and citations: §9.1. **[UNVERIFIED]** whether the Play Billing Library itself (it bundles Google Data Transport) transmits anything that Play expects the app to declare: Google publishes no Data safety page for it that we could find (§9.1) **[KO]**. |
 | **Health and fitness, Contacts, Photos and videos, Files and docs, Web browsing** | **No** | No | Not accessed. |
 | **Calendar › Calendar events** | **No** | No | **Updated (PR #21):** `add_calendar_event` doesn't read or write the calendar itself; there's no calendar permission. It opens the calendar app's insert screen (`ACTION_INSERT`) pre-filled, and the user saves it. That's an on-device hand-off the user asked for (see §3a). **Re-checked at `cc5c809` (after #157):** still `ACTION_INSERT` with title, times and the optional location and description the user gave (`actions/.../tools/AddCalendarEventTool.kt:141-153`); no `READ_CALENDAR`/`WRITE_CALENDAR` in any source or merged manifest. `app/.../chat/AndroidPermissions.kt:54-55` and `core/.../permissions/PermissionRequester.kt:12` only recognise those names for routing. DS help defines this type as *"Information from a user's calendar such as events, event notes, and attendees"*; the app never reads the user's calendar, so there's nothing to collect. |
 
@@ -253,6 +256,7 @@ in-app push-to-talk). The transcript becomes a normal chat message on the device
 - Changing the "Allow online speech recognition" default (`allow_online_recognition`) to on, or removing the setting: no form change under our reading, but it does change privacy policy §1.
 - Making voice or model downloads automatic, or sending anything with them beyond the file request (e.g. an install ID, usage stats or a custom header with user info). A cloud TTS voice would also change the answers. Same for a cloud or "hybrid" chat model, or a model host that needs a sign-in or token.
 - Changing report contents (REPORTING.md §3). Keep §3 of this file in sync.
+- Sending a purchase token, order ID or anything else about the purchase off the device (server-side verification, Real-time developer notifications tied to a user, or adding it to a report): **Financial info › Purchase history** would then be collected (§9.1).
 - Sending any device-guard value off the device (total or free RAM, free storage, the `LoadMarker` loading-crash count, §5g), including in an emailed report: Crash logs or Diagnostics would then need a fresh look.
 - Syncing or backing up reminders or notes to any server (including adding cloud backup), sending the installed-apps list to a server, or using a cloud model that receives reminder or note text.
 
@@ -306,3 +310,120 @@ Chats are held only in memory. Alarms, timers and calendar events live in the cl
 If Ko still wants a deletion link (for example in the listing), use the privacy policy's §6 anchor. Google accepts an anchor link to an existing policy section for the account-deletion URL (13327111: *"the data deletion section should be highlighted and reasonably prominent (for example, through an anchor link)"*). Revisit this if accounts, sync or a server-side report store are added (§6).
 
 **Fixed in this check:** privacy policy §6 (and the French summary) said notes couldn't be deleted in the app. They can, since PR #62. Part C item 5 is updated too.
+
+## 9. Re-check at `fda17657` (2026-11-15): Play Billing, model download, voice, SDKs and `INTERNET`
+
+**Result: no form answer changes.** Form B (§1–§4) stands as written. Every claim below was re-read in the code at `fda17657`, and line numbers are at that commit; §5's line numbers are from `cc5c809`, and 9.2 gives the current ones. Nothing was submitted to Play.
+
+### 9.0 Google pages read on 2026-11-15
+
+Each page was fetched with `curl` or WebFetch on 2026-11-15. The quotes used in this file are on these pages as of that date.
+
+| Page | URL | Used for |
+|---|---|---|
+| Provide information for Google Play's Data safety section ("DS help") | https://support.google.com/googleplay/android-developer/answer/10787469?hl=en | §0 definitions (all still on the page), the payment-service FAQ (9.1), and SDK data (9.1, 9.4) |
+| User Data policy | https://support.google.com/googleplay/android-developer/answer/10144311?hl=en | 9.5 and the privacy-policy rule (9.7) |
+| AI-Generated Content policy | https://support.google.com/googleplay/android-developer/answer/13985936?hl=en | [PLAY_SUBMISSION §3.4](PLAY_SUBMISSION.md#34-ai-generated-content-answers-re-checked-at-fda17657-2026-11-15) |
+| Prepare your app for review (the App content page) | https://support.google.com/googleplay/android-developer/answer/9859455?hl=en | PLAY_SUBMISSION §3.4 |
+| Declaring AI-generated content in Play Console | https://support.google.com/googleplay/android-developer/answer/17262077?hl=en | PLAY_SUBMISSION §3.3 and §3.4 |
+| Declare your app's data use (Android Developers; "Last updated 2026-03-06 UTC") | https://developer.android.com/privacy-and-security/declare-data-use | 9.1: lists *"Uses Google Play's Billing Library"* as an example of how an app *"may access user data related to financial information"* |
+| Prepare for Google Play's data disclosure requirements (Google Play services; "Last updated 2025-08-07 UTC") | https://developers.google.com/android/guides/play-data-disclosure | 9.1: covers `play-services-base`, `-basement`, `-oss-licenses` and `-tasks` only |
+| Google Play SDK Index: Google Play Billing | https://play.google.com/sdks/details/com-android-billingclient-billing | 9.1: shows 9.1.0 as the latest version, and no link to Data safety guidance |
+
+### 9.1 Play Billing (#315; `:licensing`, `:licensing-play`)
+
+**What the code does**
+
+| Fact | Code |
+|---|---|
+| Billing is opt-in at build time. `-PplayBilling=true` adds `:licensing-play` to `playReleaseImplementation` only. Without the flag, `BillingGateways.create` returns `UnavailableBillingGateway`, and debug and test builds never contain the library | `app/build.gradle.kts:61`, `:453-457`; `app/src/billingPlay/kotlin/com/kokannadian/companion/app/licensing/BillingGateways.kt:11`; `app/src/billingOff/kotlin/com/kokannadian/companion/app/licensing/BillingGateways.kt:13`; `licensing-play/build.gradle.kts:2` |
+| The product ID comes from `-PunlockProductId`. The placeholder is `TODO_KO_full_unlock`, and a billing build refuses to run with it. It's passed to the app as `BuildConfig.UNLOCK_PRODUCT_ID` | `app/build.gradle.kts:62-74`, `:170` |
+| The library is `com.android.billingclient:billing` 9.1.0 | `gradle/libs.versions.toml:23`, `:58`; `licensing-play/build.gradle.kts:22` |
+| One-time product (`INAPP`) only | `licensing-play/src/main/kotlin/com/kokannadian/companion/licensing/play/PlayStoreBillingClient.kt:72`, `:109` |
+| The payment sheet is Google's (`launchBillingFlow`). The app never sees card or payment details | `PlayStoreBillingClient.kt:87-105` |
+| What the app reads from Play, in memory only: the product's formatted price, and for each purchase its products, purchase token, state and whether it's acknowledged. It acknowledges with the token | `PlayStoreBillingClient.kt:66-85`, `:107-119`, `:129-140` |
+| What the app stores: the trial counters, `full_unlock_owned`, and `full_unlock_verified_at_consumed_ms` (when the store last confirmed the unlock, measured on the trial clock). It stores no token, order ID or price. They're kept in the `licensing` DataStore, which is excluded from backup and device transfer | `licensing/src/main/kotlin/com/kokannadian/companion/licensing/TrialEntitlementRepository.kt:76-83`; `licensing/.../android/TrialDataStore.kt:13`; `app/src/main/AndroidManifest.xml:16` (`allowBackup="false"`); `app/src/main/res/xml/backup_rules.xml:8`; `data_extraction_rules.xml:11`, `:22` |
+| No server. The code says *"On-device only: there is no server-side verification of the purchase token"*. There's no network code in `licensing/` or `licensing-play/`: a `git grep` of main Kotlin sources for `java.net.`, `HttpURLConnection`, `okhttp`, `Socket(`, `WebView` and `URL(` finds only four files, none in licensing (9.5) | `licensing/.../billing/PlayBillingGateway.kt:21` |
+| Restore runs on every resume, and a refund removes the unlock | `app/src/main/kotlin/com/kokannadian/companion/app/licensing/Licensing.kt:73-81` (`ResumeSync`); `licensing/.../billing/UnlockCoordinator.kt:53-57`, `:72` |
+| **Offline grace: 14 days, PENDING Ko.** A cached unlock stays valid for 14 days after the store last confirmed it. After that the trial rules apply until the store confirms it again. This is a time stamp on the phone, and nothing is sent. Changing the number changes no form answer ([KO-OPEN-DECISIONS](KO-OPEN-DECISIONS.md)) | `licensing/.../OfflineGrace.kt:22`, `:26`; `TrialAccounting.kt:99-103` |
+| Debug and tester builds are always unlocked (K13), so none of this runs there | `OfflineGrace.kt:19-20`; `app/build.gradle.kts:147-152` |
+
+**Google's processing and ours (DS help, re-read 2026-11-15)**
+- **Google's processing:** *"If your app uses a payment service such as PayPal, Google Pay, Google Play's billing system, or similar services to complete payment transactions, you don't need to declare collection of the data that the payment service collects in connection with its processing of financial transactions, such as a credit card number, if the following conditions are met: Your app never accesses this information; and The payment service collects this information directly from the user, and collection is governed by that service's terms."*
+- **What to check on our side:** *"You should also consider whether your app collects other financial information, like purchase history, and whether your app receives any relevant data from the payments service, for example for risk and anti-fraud purposes."*
+- **SDKs count:** collection *"includes user data transmitted off device from your app by libraries and/or SDKs used in your app, irrespective of whether data is transmitted to you or a third-party server."*
+
+**Answers**
+
+| Data type | Collected | Shared | Why |
+|---|---|---|---|
+| Financial info › **User payment info** | **No** | No | Both conditions hold. Google's sheet collects payment details directly under Google Play's terms (`PlayStoreBillingClient.kt:104`), and the app never accesses them. This is Google's processing, not ours |
+| Financial info › **Purchase history** | **No** (proposed) | No | The app does receive data from the payment service (product, token, state), but it uses it only on the phone and keeps only the unlock flag and its time (table above). Nothing leaves the device through our code, so it isn't "collected". Google Play's own record of the purchase is Google's, as the payment service |
+| Financial info › Credit score, Other financial info | **No** | No | Not accessed |
+
+**[UNVERIFIED], question for Ko:** what the Play Billing Library itself sends. Billing 9.1.0 pulls in `play-services-base`, `-basement`, `-tasks`, `-location` and `-places-placereport`, plus Google Data Transport (`transport-api`, `-backend-cct`, `-runtime`) and `firebase-encoders` ([NOTICES-REVIEW.md:136](NOTICES-REVIEW.md)). Google's Play services page says only that *"The Google Play services SDKs listed in the preceding sections don't collect any end-user data"*, and it lists base, basement, OSS licenses and tasks. It doesn't cover the Billing Library, `-location`, `-places-placereport` or Data Transport. The SDK Index page for Billing shows no Data safety guidance link. We found no Google page saying what, if anything, the library sends. Until that's settled, the answer stays **No**. If Ko wants it checked first, capture the network traffic of a `-PplayBilling=true` build on a licence-tester phone, or ask Play developer support. If the library turns out to send purchase or diagnostic data, declare **Purchase history** (and **Diagnostics**, if relevant) as collected, purpose **App functionality**.
+
+### 9.2 Model download (current line numbers; §5 has the full analysis)
+
+| Fact | Code at `fda17657` |
+|---|---|
+| Where it comes from: one Hugging Face URL, pinned to a commit, with its size and SHA-256 | `chat/src/main/kotlin/com/kokannadian/companion/chat/llm/ModelCatalog.kt:27`, `:29`, `:30` |
+| What's sent: an HTTPS GET with a generic `User-Agent: CompanionApp/<versionName>` and, when resuming, `Range`. Redirects are followed. Timeouts are 15 s to connect and 30 s to read. No cookies, query parameters, body or IDs | `chat/.../llm/ModelDownloader.kt:83-86`, `:93-98`; the version comes from `app/src/main/kotlin/com/kokannadian/companion/app/chat/ChatSession.kt:183` |
+| Only after the user taps **Download** on a card that names Hugging Face. The approval is single-use, and the app never downloads on its own | `app/src/main/res/values/strings_model.xml:14`; `chat/.../llm/ModelSetup.kt:63-73`, `:187-189`; `ChatSession.kt:295` |
+| The metered-network check stays on the phone | `app/.../chat/ChatViewModel.kt:204` |
+| Stored app-private in `noBackupFilesDir/models` | `ChatSession.kt:179` |
+| Replies are made on the phone: `LocalLlmBackend` over llama.cpp, and the bridge says *"No network I/O anywhere"* | `ChatSession.kt:187`; `chat/src/main/cpp/llama_bridge.cpp:6` |
+
+**What leaves the phone:** only the file request. Nothing about the user is in it, and chats never leave the phone. Hugging Face and its CDN see the phone's IP address as part of the connection. **Answers unchanged:** not collected and not shared. Whether the IP the host sees counts as Approximate location is still [KO-DECISIONS](KO-DECISIONS.md) **C20** (§5).
+
+### 9.3 Voice (speech-to-text, text-to-speech, microphone)
+
+- **Speech-to-text is on the phone by default.** The app uses `createOnDeviceSpeechRecognizer` when `isOnDeviceRecognitionAvailable` is true. It uses the system recognizer, which may be online, only if `allowOnline()` is true, and that setting is off by default. Every request sets `EXTRA_PREFER_OFFLINE` (`voice/src/main/kotlin/com/kokannadian/companion/voice/android/AndroidRecognizerEngine.kt:66-82`, `:90`; `VoiceSettings.kt:17`; key `allow_online_recognition`, default false, `VoiceSettingsRepository.kt:94`, `:113`). If the user opts in, the audio goes to the system speech service under its provider's terms, and our code never receives or sends raw audio (§3 Audio row, §7 item 4).
+- **Microphone:** `RECORD_AUDIO` (`voice/src/main/AndroidManifest.xml:5`), with the microphone feature marked optional (`:9-11`). The app checks the permission at runtime (`voice/.../android/VoiceFactory.kt:69`) and asks for it only when the mic is used (`VoiceController.kt:31`, `:390`). There's no microphone foreground-service type, and the overlay never records (§5c, §5d).
+- **Text-to-speech:** the system engine (`voice/.../android/AndroidTtsEngine.kt:29`, `:129`). The voice list offers only voices that don't need a network connection (`:45`). **[UNVERIFIED]:** when no voice is picked, the engine's own default voice is used (`:38`, `:55`), and the app doesn't control whether the engine runs it on the phone (PRIVACY.md:286 already says this). Piper voices run on the phone through sherpa-onnx `OfflineTts` (`voice/.../android/PiperTtsEngine.kt:8-11`). Their downloads are covered in §5b (`voice/.../piper/VoiceDataDownloader.kt:120-125`; `PiperVoiceCatalog.kt:78`, `:91`). Spoken audio is played, not stored (§5g).
+- **Answers unchanged:** Audio › Voice or sound recordings: **No**, and Audio › Other audio files: **No**.
+
+### 9.4 No analytics, crash-reporting or ad SDK
+
+- **Dependencies:** `gradle/libs.versions.toml:28-58` declares AndroidX, Compose, coroutines, DataStore, sherpa-onnx, test libraries and `play-billing`, and nothing else. The module dependency blocks (`app/build.gradle.kts:443-470`, `chat/build.gradle.kts:124-126`, `voice/build.gradle.kts:83-100`, `licensing/build.gradle.kts:20-30`, `licensing-play/build.gradle.kts:20-23`, and those of `actions`, `avatar` and `core`) use only these.
+- **Grep:** `git grep -i -E 'firebase|crashlytics|sentry|analytics|bugsnag|acra|appcenter|amplitude|mixpanel|segment\.io|play-services-ads|gms:|com\.google\.android\.gms|adjust|appsflyer|datadog|posthog'` over `*.kts`, `*.toml`, `*.xml`, `*.properties` and `*.pro` outside `docs/` finds only `android:windowSoftInputMode="adjustResize"` (`app/src/main/AndroidManifest.xml:29`, `:64`), which isn't an SDK.
+- **Manifests:** the source manifests declare no `AD_ID`, location or other data permission (permission list in 9.5).
+- **Billing build only:** Google Data Transport and `firebase-encoders` come in through the Billing Library (9.1). They're a Google logging transport, not Firebase Analytics or Crashlytics. What they send is part of the 9.1 question.
+- **Answers unchanged:** Crash logs **No**; Diagnostics **No**, except in emailed reports (§3b); App interactions **No**; Device or other IDs **No**.
+
+### 9.5 `INTERNET`
+
+- **Declared once:** `chat/src/main/AndroidManifest.xml:9`. Its comment (`:2-7`) lists every network use. `:voice` doesn't ask for it (`voice/src/main/AndroidManifest.xml:2-3`, comment).
+- **The app's own connections:** two user-approved HTTPS GETs that carry no user data, the model (`ModelDownloader.kt:93`) and the Piper voices with CMUdict (`VoiceDataDownloader.kt:120`). The network `git grep` (9.1) also matches `actions/.../tools/GetAppTool.kt:21` (`URLEncoder`) and `app/.../settings/PrivacyLink.kt:11` (`URI`). Both only build links that another app opens, and neither opens a connection.
+- **Through other apps or services:** Play Billing (the Play Store app), store and web links, emailed reports (the user's email app), and opt-in online speech recognition (a system service).
+- **Cleartext:** there's no `usesCleartextTraffic` or `networkSecurityConfig` in any manifest, and `targetSdk` is 36, so cleartext HTTP is blocked (§5).
+- **Policy:** `INTERNET` is a normal permission with no Console form. On security in transit, the User Data policy says: *"Protect all user data with appropriate security measures, including modern cryptography for data in transit."* Both downloads use HTTPS only. The form's encryption question is §2.
+- **Source manifest permissions at `fda17657`:** `app`: `SYSTEM_ALERT_WINDOW`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE`, `ACCESS_NETWORK_STATE` (`app/src/main/AndroidManifest.xml:8-13`); `actions`: `POST_NOTIFICATIONS`, `SCHEDULE_EXACT_ALARM`, `RECEIVE_BOOT_COMPLETED`, `SET_ALARM` (`actions/src/main/AndroidManifest.xml:5-12`); `chat`: `INTERNET`; `voice`: `RECORD_AUDIO`. With `-PplayBilling=true`, the library adds `com.android.vending.BILLING` (PLAY_SUBMISSION §0).
+
+### 9.6 Form answers at `fda17657` (summary)
+
+| Question or type | Answer | Section |
+|---|---|---|
+| Collects or shares required data types? | **Yes**, for emailed reports only (recommended; Ko decides, C9) | §2, §3b |
+| Messages, Other user-generated content, Email address, Other app performance data | Collected, optional, only through emailed reports | §3b |
+| Financial info (User payment info, Purchase history) | **No** (Library question open) | 9.1 |
+| Audio | **No** | 9.3 |
+| Location › Approximate | **No** (C20 open) | §5, 9.2 |
+| Crash logs, App interactions, Device or other IDs | **No** | 9.4 |
+| Shared with third parties | **No** | §3a |
+| Encrypted in transit | **No** recommended, unless Ko confirms the mailbox provider uses TLS | §2 |
+| Deletion | **Yes**, by email; no account | §2, §8 |
+
+### 9.7 PRIVACY.md lines that no longer match the code (not edited here)
+
+1. **PRIVACY.md:69** says there are *"no analytics, crash-reporting, ads, attribution, Firebase or Play Services SDKs."* That's true of the default build. The production build must be the `-PplayBilling=true` build (PLAY_SUBMISSION §7 item 0), and it contains `play-services-base`, `-basement`, `-tasks`, `-location` and `-places-placereport`, Google Data Transport and `firebase-encoders` (NOTICES-REVIEW.md:136). There's still no analytics, crash or ads SDK (9.4).
+2. **PRIVACY.md:233** says the billing build *"gains … `ACCESS_NETWORK_STATE`"*. Every build has it now (`app/src/main/AndroidManifest.xml:13`, since #126).
+3. **PRIVACY.md:234** and **:289** say the app keeps *"only"* the "unlocked" flag. Since #315 it also stores when the store last confirmed the unlock (`full_unlock_verified_at_consumed_ms`, `TrialEntitlementRepository.kt:83`). The unlock lapses after 14 days without the store (`OfflineGrace.kt:26`, PENDING Ko), and Part B §1 doesn't say so. Nothing is sent, so no Data safety answer changes.
+4. **PRIVACY.md:289** and **:333** label Google Play billing *"[FUTURE – not in current build]"*. The code has been on `main` since #69 and #315, and production must use the billing build. The label should come off before the production release.
+
+### 9.8 Questions for Ko
+
+1. **Play Billing Library traffic (9.1):** keep Financial info at **No** on Google's payment-service guidance, or check the billing build's traffic on a licence-tester phone first?
+2. **C20 (IP at the download hosts):** still open, and the answer is unchanged (§5).
+3. **Offline grace:** 14 days is PENDING ([KO-OPEN-DECISIONS](KO-OPEN-DECISIONS.md)). Any value leaves these answers the same.
+4. **C9 (emailed reports as collection):** still open (§3b).

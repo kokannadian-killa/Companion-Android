@@ -299,11 +299,137 @@ class IntentParser(
             return null
         }
         body = body.replace(Regex("^(?:to|for|about|that|:)\\s*", RegexOption.IGNORE_CASE), "")
-        val found = TimeExpressions.find(body, now())
-        val text = cleanup(found?.remainder ?: body).replace(Regex("^(?:to|that|about)\\s+", RegexOption.IGNORE_CASE), "")
+        val extracted = extractRepeat(body)
+        val found = TimeExpressions.find(extracted.body, now())
+        val text =
+            cleanup(found?.remainder ?: extracted.body).replace(
+                Regex("^(?:to|that|about)\\s+", RegexOption.IGNORE_CASE),
+                "",
+            )
         if (text.isEmpty()) return Intent.NeedsDetail(ToolNames.SET_REMINDER, "text")
         if (found == null) return Intent.NeedsDetail(ToolNames.SET_REMINDER, "time")
-        return tool(ToolNames.SET_REMINDER, "text" to text, "at" to isoOf(found.dateTime))
+        return tool(
+            ToolNames.SET_REMINDER,
+            "text" to text,
+            "at" to isoOf(found.dateTime),
+            "repeat" to extracted.repeat,
+        )
+    }
+
+    /**
+     * Typed `repeat` for set_reminder from English schedule phrases. Same object SetReminderTool /
+     * RepeatArg accept (`{"freq":"daily"|"weekdays"|"weekly","days"?}`). Non-schedule uses of
+     * "every" ("every time I…", "every now and then", "every other day") are left alone.
+     */
+    private data class ExtractedRepeat(
+        val body: String,
+        val repeat: Map<String, Any>?,
+    )
+
+    private data class RepeatHit(
+        val start: Int,
+        val endExclusive: Int,
+        val rule: Map<String, Any>,
+        /** For "every Monday", leave the weekday so TimeExpressions can pick the first date. */
+        val leaveInBody: String? = null,
+    )
+
+    // Longer names first so "monday" wins over "mon".
+    private val WEEKDAY_CANON =
+        mapOf(
+            "mondays" to "MON",
+            "monday" to "MON",
+            "mon" to "MON",
+            "tuesdays" to "TUE",
+            "tuesday" to "TUE",
+            "tues" to "TUE",
+            "tue" to "TUE",
+            "wednesdays" to "WED",
+            "wednesday" to "WED",
+            "weds" to "WED",
+            "wed" to "WED",
+            "thursdays" to "THU",
+            "thursday" to "THU",
+            "thurs" to "THU",
+            "thur" to "THU",
+            "thu" to "THU",
+            "fridays" to "FRI",
+            "friday" to "FRI",
+            "fri" to "FRI",
+            "saturdays" to "SAT",
+            "saturday" to "SAT",
+            "sat" to "SAT",
+            "sundays" to "SUN",
+            "sunday" to "SUN",
+            "sun" to "SUN",
+        )
+
+    private val weekdayAlt = WEEKDAY_CANON.keys.joinToString("|")
+
+    private val everyWeekdaysRe = Regex("\\bevery\\s+weekdays?\\b", RegexOption.IGNORE_CASE)
+
+    private val everyWeekdayNameRe = Regex("\\bevery\\s+($weekdayAlt)\\b", RegexOption.IGNORE_CASE)
+
+    private val everyDayRe = Regex("\\b(?:every\\s+day|everyday|daily)\\b", RegexOption.IGNORE_CASE)
+
+    private val everyWeekRe = Regex("\\b(?:every\\s+week|weekly)\\b", RegexOption.IGNORE_CASE)
+
+    private val determinerWords =
+        setOf("the", "a", "an", "my", "our", "your", "this", "that", "his", "her", "their")
+
+    private fun precededByDeterminer(
+        body: String,
+        start: Int,
+    ): Boolean {
+        val before = body.substring(0, start).trimEnd()
+        if (before.isEmpty()) return false
+        val prev = before.substringAfterLast(' ').lowercase().trimEnd(',', '.', ':', ';', '-')
+        return prev in determinerWords
+    }
+
+    private fun extractRepeat(body: String): ExtractedRepeat {
+        val hit = findRepeat(body) ?: return ExtractedRepeat(body, null)
+        val rewritten = body.replaceRange(hit.start, hit.endExclusive, hit.leaveInBody ?: "")
+        val cleaned =
+            rewritten
+                .replace(Regex("\\s+,\\s*"), ", ")
+                .replace(Regex("\\s+"), " ")
+                .trim()
+                .trim(',', ' ', '-')
+        return ExtractedRepeat(cleaned, hit.rule)
+    }
+
+    private fun findRepeat(body: String): RepeatHit? {
+        val hits = mutableListOf<RepeatHit>()
+        everyWeekdaysRe.find(body)?.let { m ->
+            hits += RepeatHit(m.range.first, m.range.last + 1, mapOf("freq" to "weekdays"))
+        }
+        everyWeekdayNameRe.find(body)?.let { m ->
+            val raw = m.groupValues[1]
+            val canon = WEEKDAY_CANON[raw.lowercase()] ?: return@let
+            hits +=
+                RepeatHit(
+                    m.range.first,
+                    m.range.last + 1,
+                    mapOf("freq" to "weekly", "days" to listOf(canon)),
+                    leaveInBody = raw,
+                )
+        }
+        everyDayRe.find(body)?.let { m ->
+            val token = m.value.lowercase()
+            // "the daily briefing" / "my everyday routine" are not a schedule.
+            if ((token == "daily" || token == "everyday") && precededByDeterminer(body, m.range.first)) {
+                return@let
+            }
+            hits += RepeatHit(m.range.first, m.range.last + 1, mapOf("freq" to "daily"))
+        }
+        everyWeekRe.find(body)?.let { m ->
+            if (m.value.equals("weekly", ignoreCase = true) && precededByDeterminer(body, m.range.first)) {
+                return@let
+            }
+            hits += RepeatHit(m.range.first, m.range.last + 1, mapOf("freq" to "weekly"))
+        }
+        return hits.minByOrNull { it.start }
     }
 
     // ---- add_calendar_event ------------------------------------------------------------------
