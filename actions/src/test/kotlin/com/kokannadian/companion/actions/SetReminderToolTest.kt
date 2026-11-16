@@ -2,6 +2,7 @@ package com.kokannadian.companion.actions
 
 import com.kokannadian.companion.actions.internal.InvalidArgsException
 import com.kokannadian.companion.actions.platform.AndroidPermissionNames
+import com.kokannadian.companion.actions.reminders.Freq
 import com.kokannadian.companion.actions.reminders.Repeat
 import com.kokannadian.companion.actions.tools.SetReminderArgs
 import com.kokannadian.companion.actions.tools.SetReminderTool
@@ -14,6 +15,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
+import java.time.DayOfWeek
 import java.time.Duration
 
 class SetReminderToolTest {
@@ -47,6 +49,33 @@ class SetReminderToolTest {
         assertEquals(TEST_NOW.plus(Duration.ofMinutes(5)), parse("""{"text":"x","in_minutes":"5"}""").triggerAt)
         assertEquals(Repeat.DAILY, parse("""{"text":"x","in_minutes":5,"repeat":"Daily"}""").repeat)
         assertEquals(Repeat.WEEKLY, parse("""{"text":"x","in_minutes":5,"repeat":"weekly"}""").repeat)
+    }
+
+    /**
+     * The JSON objects IntentParser emits for "every day" / "daily", "every weekday",
+     * "every Monday" / "every Friday", and "weekly" must be accepted by SetReminderArgs
+     * (RepeatArg) — the same parser SetReminderTool uses. Do not invent a second format.
+     */
+    @Test fun offlineParserRepeatShapesRoundTrip() {
+        assertEquals(
+            Repeat.DAILY,
+            parse("""{"text":"take my pills","at":"2026-10-30T08:00","repeat":{"freq":"daily"}}""").repeat,
+        )
+        assertEquals(
+            Repeat.WEEKDAYS,
+            parse("""{"text":"take the train","at":"2026-10-30T08:00","repeat":{"freq":"weekdays"}}""").repeat,
+        )
+        val mon =
+            parse("""{"text":"pay rent","at":"2026-11-02T10:00","repeat":{"freq":"weekly","days":["MON"]}}""")
+        assertEquals(Repeat(Freq.WEEKLY, setOf(DayOfWeek.MONDAY)), mon.repeat)
+        val fri =
+            parse("""{"text":"submit hours","at":"2026-10-30T16:00","repeat":{"freq":"weekly","days":["FRI"]}}""")
+        assertEquals(Repeat(Freq.WEEKLY, setOf(DayOfWeek.FRIDAY)), fri.repeat)
+        assertEquals(
+            Repeat.WEEKLY,
+            parse("""{"text":"water the plants","at":"2026-10-29T21:00","repeat":{"freq":"weekly"}}""").repeat,
+        )
+        assertEquals(Repeat.NONE, parse("""{"text":"call mom","at":"2026-10-29T18:00"}""").repeat)
     }
 
     @Test fun justPassedTimeFiresSoon() {

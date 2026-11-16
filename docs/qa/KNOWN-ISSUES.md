@@ -3,7 +3,7 @@
 **Date:** 2026-10-30 (UTC-6). **Checked against `main` @ `c72c202`** (with #101 recurring reminders and #108 companion copy merged); K9 rechecked
 on `7cf2468` (#110 roster gate merged); K18 added on `eb79515` (#119 calendar copy merged); K1–K4 rechecked, K2 and K18 marked fixed and K19 added on
 `f599e3f` (#126 on-device chat model merged); K20 added on `fe4954b` (#150 notifications-off card merged) and marked fixed on `3ad4b5e` (#164 merged); K21 and K22 added on
-`8fcbd4e` (TEST_APK steps 11a–11m); K21 updated and K23 added on `7a8ba12` (Lead's answers to #158); K20 updated and K24 added on `925b3ff` (#168, #171); K20 follow-ups and K24 updated on `fbb1faa` (#173); K19 updated and K25 added on `fc982eb` (#139 merged as `c4b829e`); K22 marked fixed on `f7933b7` (#143); K21 marked fixed on `ff98ad1` (#174); K25 marked fixed on `bf32c97` (#198); K6 marked fixed on `7eed841` (#213); K24 marked fixed on `1b8b499` (#209); K8 updated by #217 (keyboard avoidance, not merged yet; TEST_APK step 97 now has one result box per check and is PENDING #217); K8 debug-info line and status updated on `c1b9f61` (feature/k8-probe-diagnostics); TEST_APK step 97's PENDING #217 mark removed and K20 follow-ups L1a and L1b marked done on `dc48c03` (#217, #227, #229); L1a updated on `0046023` (#230); K26 and K27 added on `c40fbc70` from QA's static checks of the `66de8ab` test APK (no phone needed); K5 updated, K27 rechecked against a release build and K28 added on `f4f0ad1`; K28 updated (TEST_APK step 120 aligned) and K29 added on `f844bb6`; K23 updated for #259 (partial fix, still open). K26 marked fixed on #273; K23 updated from the 2026-11-05 C7/C9 host re-run on `ae9f1c14` (C9 plain in all 8; C7 model over-refusal only Kai/off; Maya/on C7 filter over-trigger; still open). Owner of this page: QA & Release.
+`8fcbd4e` (TEST_APK steps 11a–11m); K21 updated and K23 added on `7a8ba12` (Lead's answers to #158); K20 updated and K24 added on `925b3ff` (#168, #171); K20 follow-ups and K24 updated on `fbb1faa` (#173); K19 updated and K25 added on `fc982eb` (#139 merged as `c4b829e`); K22 marked fixed on `f7933b7` (#143); K21 marked fixed on `ff98ad1` (#174); K25 marked fixed on `bf32c97` (#198); K6 marked fixed on `7eed841` (#213); K24 marked fixed on `1b8b499` (#209); K8 updated by #217 (keyboard avoidance, not merged yet; TEST_APK step 97 now has one result box per check and is PENDING #217); K8 debug-info line and status updated on `c1b9f61` (feature/k8-probe-diagnostics); TEST_APK step 97's PENDING #217 mark removed and K20 follow-ups L1a and L1b marked done on `dc48c03` (#217, #227, #229); L1a updated on `0046023` (#230); K26 and K27 added on `c40fbc70` from QA's static checks of the `66de8ab` test APK (no phone needed); K5 updated, K27 rechecked against a release build and K28 added on `f4f0ad1`; K28 updated (TEST_APK step 120 aligned) and K29 added on `f844bb6`; K23 updated for #259 (partial fix, still open). K26 marked fixed on #273; K23 updated from the 2026-11-05 C7/C9 host re-run on `ae9f1c14` (C9 plain in all 8; C7 model over-refusal only Kai/off; Maya/on C7 filter over-trigger; still open). K5 updated: the placeholder phrase parser emits typed repeat for every day / weekday / weekday-name / weekly (unit-tested; phone / chat e2e still untested). Owner of this page: QA & Release.
 
 Before you report something, look for it here. If it's listed, do what the **What to do** line says. Anything that
 isn't listed: report it, even if you're not sure. That's always fine.
@@ -30,7 +30,7 @@ don't tick FAIL unless the item below says when to.
 | [K2](#k2) | ~~The setup page about privacy says an AI runs on your phone, but there's none yet~~ **Fixed** by #126 (`f599e3f`) | Nothing to do: step 5 now checks the right line for each build | 5 | Persona & Chat |
 | [K3](#k3) | Placeholder build: the personality sliders don't change her replies | Expected, don't report | 114 | Persona & Chat |
 | [K4](#k4) | Placeholder build: the support card shows up for almost any sad or worried message | Expected; report only if it **doesn't** show for a clear crisis message | 126 | Persona & Chat |
-| [K5](#k5) | Placeholder build: "Remind me every day…" in the chat doesn't make a repeating reminder (Settings › Reminders & Notes › Edit does). On-device model build: the chat path exists but is untested | Write what you saw; FAIL only on a crash | 29 | Actions (test); phrase parser: Persona & Chat |
+| [K5](#k5) | Placeholder build: "Remind me every day…" (and every weekday / every Monday / weekly) now emits a typed repeating reminder through the approval card; unit-tested in the parser, not yet confirmed on a phone. On-device model build: the chat path exists but is untested | Write what you saw; FAIL only on a crash | 29 | Actions (test); phrase parser: Persona & Chat |
 | [K6](#k6) | ~~You can't delete a note by typing in the chat~~ **Fixed** by #213 (`7eed841`) | Nothing to do: step 17 now deletes a note by typing (17a–17f and 26a check the edge cases); 17b keeps the Settings way | 17 | Persona & Chat |
 | [K7](#k7) | After an app installs, Maya's "is installed" bubble on the home screen is untested | Write what you saw, don't FAIL | 90 | Actions |
 | [K8](#k8) | Maya can end up behind the keyboard | Expected; FAIL only if she covers the keys | 97 | Actions |
@@ -107,11 +107,16 @@ model build the model double-checks borderline messages; if it doesn't answer wi
 
 ### K5
 
-**Repeating reminders by typing: placeholder build no, model build untested.** Updated on `f4f0ad1`: the old text
-said the chat can't ask for a repeating reminder at all. That's no longer true for the on-device model build.
-- **Placeholder build:** "Remind me every day at 9pm…" gives a one-time reminder, or isn't understood. The phrase
-  parser (`chat/…/intent/IntentParser.kt`) has no "every day" phrase. Set repeating reminders from **Settings ›
-  Reminders & Notes › Edit › Repeat** (Every day, Every weekday, Every week or Every month).
+**Repeating reminders by typing: placeholder parser emits typed repeat for a few phrases (unit-tested); phone and chat e2e still untested; model build untested end to end.**
+Updated on `f4f0ad1` for the model-path existence; updated again for the placeholder phrase parser.
+- **Placeholder build:** "Remind me every day at 9pm…", "daily", "everyday", "every weekday", "every Monday" (or
+  another weekday name), "weekly", and "every week" now emit `set_reminder` with a typed `repeat` the tool already
+  accepts: `{"freq":"daily"}`, `{"freq":"weekdays"}`, `{"freq":"weekly","days":["MON"]}`, or `{"freq":"weekly"}`.
+  The request still goes through the normal approval card; nothing is scheduled until Allow. Non-schedule uses of
+  "every" ("every time I…", "every now and then", "every other day") do not get a repeat. Covered by
+  `IntentParserTest.repeatingReminders` and `nonScheduleEveryDoesNotRepeat`; the same JSON is accepted by
+  `SetReminderToolTest.offlineParserRepeatShapesRoundTrip`. **Settings › Reminders & Notes › Edit › Repeat** still
+  works (Every day, Every weekday, Every week or Every month). Not tested on a phone.
 - **On-device model build:** the path exists. `set_reminder` takes an optional `repeat` (daily, weekdays, weekly on
   chosen days, monthly; optional until / count): `actions/…/tools/SetReminderTool.kt:105-106` parses and plans it,
   and `:135` tells the model about it. A message the phrase parser doesn't recognise goes to the model
@@ -119,14 +124,17 @@ said the chat can't ask for a repeating reminder at all. That's no longer true f
   approval card (`:794`). The tool itself is unit-tested with `repeat` (`RecurringRemindersTest`, and
   `AiWrittenOriginTest` with a model-origin call). **Not tested:** the chat end to end (a model tool call with
   `repeat` through `ChatController` and the card), and no phone run yet.
-- **What to do:** write what you saw. **FAIL only if** the app crashes. On the model build, if the card or
-  Settings › Reminders & Notes shows ", every day", write that down too. That's the untested path working, not a
-  FAIL.
+- **What to do:** write what you saw. **FAIL only if** the app crashes. On either build, if the card or
+  Settings › Reminders & Notes shows ", every day" (or every weekday / every Monday / every week) after one of
+  those phrases, write that down too. That's the untested phone path working, not a FAIL. If the placeholder build
+  still offers a one-time reminder for "Remind me every day at 9pm…", write that down (the parser unit tests say it
+  shouldn't).
 - **Where:** TEST_APK step 29 (the chat); steps 38–48 test repeating reminders made in Settings.
 - **Owner:** Actions adds the chat-level test (QA doesn't edit Actions' tests). The phrase parser belongs to Persona & Chat.
   **Status:** repeating reminders merged in
   [#101](https://github.com/kokannadian-killa/Companion-Android/pull/101) (`fb1bcdd`), with the Settings Edit box,
-  Skip next, and Snooze / Done on the notification. Step 29 stays [KNOWN] until the chat path is tested.
+  Skip next, and Snooze / Done on the notification. Placeholder phrase parser now emits typed `repeat` for the
+  phrases above (unit-tested). Step 29 stays [KNOWN] until the chat path is tested on a phone.
 
 ### K6
 
