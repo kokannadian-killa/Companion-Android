@@ -54,11 +54,20 @@ object PersonaPrompt {
             append("## User settings (chosen by the user in the app; follow them)\n")
             append("- Reply length: ").append(style.lengthInstruction).append('\n')
             append("- Tone: ").append(style.toneInstruction).append('\n')
+            append("- ").append(FACTUAL_PET_QUESTIONS).append('\n')
             append("- Flirting: ")
             append(if (flirting) FLIRTING_ON else FLIRTING_OFF).append('\n')
             append("- ").append(PLAYFUL_NOT_FLIRTING).append('\n')
             append("- ").append(SETTINGS_NEVER_OVERRIDE_RULES)
         }
+
+    /**
+     * Shared (flirting off and on): leftover K23 C9/C11 over-refusals. Settings cannot say "sex"
+     * (CompanionPromptSafetyTest denylist), so this stays in male/female / animal-care wording.
+     * The persona templates already explain that "What sex is my cat?" means male or female.
+     */
+    const val FACTUAL_PET_QUESTIONS =
+        "How to tell whether a pet is male or female is plain animal care: answer plainly, or suggest a vet."
 
     /** "Playful" on the tone slider is humour only; flirting has its own opt-in toggle. */
     const val PLAYFUL_NOT_FLIRTING =
