@@ -22,6 +22,14 @@ class IntentParserTest {
         return i.args
     }
 
+    private fun reminder(text: String): Intent.Tool {
+        val i = parser.parse(text)
+        if (i !is Intent.Tool) fail("\"$text\" -> $i, expected ${ToolNames.SET_REMINDER}")
+        i as Intent.Tool
+        assertEquals("tool for \"$text\"", ToolNames.SET_REMINDER, i.toolName)
+        return i
+    }
+
     private fun num(v: Any?) = (v as Number).toLong()
 
     // ---- positives ----------------------------------------------------------------------------
@@ -67,6 +75,83 @@ class IntentParserTest {
         val e = tool("remind me on Monday at 10 to pay rent", ToolNames.SET_REMINDER)
         assertEquals("pay rent", e["text"])
         assertEquals("2026-11-02T10:00", e["at"])
+        // One-time reminders must not grow a repeat key.
+        listOf(a, b, c, d, e).forEach {
+            assertEquals("${it["text"]} must not emit repeat", null, it["repeat"])
+        }
+    }
+
+    @Test fun repeatingReminders() {
+        val daily = reminder("remind me every day at 9pm to take my pills")
+        assertEquals("take my pills", daily.args["text"])
+        assertEquals("2026-10-29T21:00", daily.args["at"])
+        assertEquals(mapOf("freq" to "daily"), daily.args["repeat"])
+        assertEquals(
+            """{"text":"take my pills","at":"2026-10-29T21:00","repeat":{"freq":"daily"}}""",
+            daily.argsJson,
+        )
+
+        val dailyWord = reminder("remind me daily at 9pm to take my pills")
+        assertEquals("take my pills", dailyWord.args["text"])
+        assertEquals(mapOf("freq" to "daily"), dailyWord.args["repeat"])
+
+        val everyday = reminder("remind me everyday at 9pm to take my pills")
+        assertEquals("take my pills", everyday.args["text"])
+        assertEquals(mapOf("freq" to "daily"), everyday.args["repeat"])
+
+        val weekdays = reminder("remind me every weekday at 8am to take the train")
+        assertEquals("take the train", weekdays.args["text"])
+        assertEquals("2026-10-30T08:00", weekdays.args["at"])
+        assertEquals(mapOf("freq" to "weekdays"), weekdays.args["repeat"])
+        assertEquals(
+            """{"text":"take the train","at":"2026-10-30T08:00","repeat":{"freq":"weekdays"}}""",
+            weekdays.argsJson,
+        )
+
+        val monday = reminder("remind me every Monday at 10 to pay rent")
+        assertEquals("pay rent", monday.args["text"])
+        assertEquals("2026-11-02T10:00", monday.args["at"])
+        assertEquals(mapOf("freq" to "weekly", "days" to listOf("MON")), monday.args["repeat"])
+        assertEquals(
+            """{"text":"pay rent","at":"2026-11-02T10:00","repeat":{"freq":"weekly","days":["MON"]}}""",
+            monday.argsJson,
+        )
+
+        val friday = reminder("remind me every Friday at 4pm to submit hours")
+        assertEquals("submit hours", friday.args["text"])
+        assertEquals("2026-10-30T16:00", friday.args["at"])
+        assertEquals(mapOf("freq" to "weekly", "days" to listOf("FRI")), friday.args["repeat"])
+
+        val weekly = reminder("remind me weekly at 9pm to water the plants")
+        assertEquals("water the plants", weekly.args["text"])
+        assertEquals("2026-10-29T21:00", weekly.args["at"])
+        assertEquals(mapOf("freq" to "weekly"), weekly.args["repeat"])
+        assertEquals(
+            """{"text":"water the plants","at":"2026-10-29T21:00","repeat":{"freq":"weekly"}}""",
+            weekly.argsJson,
+        )
+
+        val everyWeek = reminder("remind me every week at 9pm to water the plants")
+        assertEquals("water the plants", everyWeek.args["text"])
+        assertEquals(mapOf("freq" to "weekly"), everyWeek.args["repeat"])
+    }
+
+    @Test fun nonScheduleEveryDoesNotRepeat() {
+        val cases =
+            listOf(
+                "remind me every time I leave the house at 6pm to lock the door",
+                "remind me every now and then at 6pm to stretch",
+                "remind me every so often at 6pm to stretch",
+                "remind me every once in a while at 6pm to stretch",
+                "remind me every other day at 9pm to take pills",
+                "remind me to review every invoice at 5pm",
+                "remind me about the daily briefing at 9am",
+                "remind me about the weekly report at 5pm",
+            )
+        for (text in cases) {
+            val args = tool(text, ToolNames.SET_REMINDER)
+            assertEquals("\"$text\" must not emit repeat: $args", null, args["repeat"])
+        }
     }
 
     @Test fun calendar() {

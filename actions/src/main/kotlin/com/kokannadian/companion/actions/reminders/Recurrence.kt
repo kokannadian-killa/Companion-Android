@@ -31,7 +31,7 @@ enum class Freq(
  * - [until]: last local date (inclusive) an occurrence may fall on.
  * - [count]: total number of occurrences, including the first.
  *
- * The rule never holds natural language: the model fills the typed `repeat` object from the chat.
+ * The rule never holds natural language: the model or the offline IntentParser fills the typed `repeat` object from the chat.
  */
 data class Repeat(
     val freq: Freq?,
