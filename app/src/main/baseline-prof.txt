@@ -1,0 +1,10 @@
+# Cold-start classes (QA DP-03). Cheap ART baseline: no Macrobenchmark / emulator module.
+# HSP = hot + startup + post-startup. Keep this list to the launcher path only.
+HSPLcom/kokannadian/companion/app/CompanionApplication;-><init>()V
+HSPLcom/kokannadian/companion/app/CompanionApplication;->onCreate()V
+HSPLcom/kokannadian/companion/app/MainActivity;-><init>()V
+HSPLcom/kokannadian/companion/app/MainActivity;->onCreate(Landroid/os/Bundle;)V
+HSPLcom/kokannadian/companion/app/startup/AppStartup;-><clinit>()V
+HSPLcom/kokannadian/companion/app/startup/DebugThreadStrictMode;-><clinit>()V
+HSPLcom/kokannadian/companion/actions/ActionsStartup;-><init>()V
+HSPLcom/kokannadian/companion/actions/ActionsStartup;->onCreate()Z

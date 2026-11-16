@@ -269,12 +269,19 @@ class ChatSession private constructor(
         )
 
     /**
+     * Settings DataStore, CompanionNameMirror and [PersonaPrompt.load] run here, not on [scope] (Main).
+     * Eager [stateIn] of those flows on Main.immediate was part of the DP-03 main-thread stall
+     * (DataStore init contended with reminder-store startup).
+     */
+    private val diskScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /**
      * The selected companion with its name, style and flirting setting. [ActiveCompanion.profile]'s voiceHint is
      * what Voice should use (unknown or blank = the default voice).
      */
     val active: StateFlow<ActiveCompanion> =
         settings.active.stateIn(
-            scope,
+            diskScope,
             SharingStarted.Eagerly,
             ActiveCompanion(
                 CompanionRoster.default,
@@ -285,26 +292,29 @@ class ChatSession private constructor(
         )
 
     val companionName: StateFlow<String> =
-        settings.companionName.stateIn(scope, SharingStarted.Eagerly, PersonaPrompt.DEFAULT_COMPANION_NAME)
+        settings.companionName.stateIn(diskScope, SharingStarted.Eagerly, PersonaPrompt.DEFAULT_COMPANION_NAME)
 
     init {
         // The reminder notification's subText names the active companion (EU-AI-OUTPUT-MARKING-SPEC E1). It reads the
         // name from CompanionNameMirror itself (reminders fire in fresh processes), so keep that copy in step with the
         // saved selection. This is the settings flow, not the stateIn above, so the placeholder default is never written.
-        scope.launch { settings.companionName.collect { CompanionNameMirror.write(app, it) } }
-        scope.launch(Dispatchers.IO) { model.start() } // loads an already-downloaded model; never downloads by itself
-        scope.launch {
+        // Write is SharedPreferences I/O: keep it off the main thread.
+        diskScope.launch { settings.companionName.collect { CompanionNameMirror.write(app, it) } }
+        diskScope.launch { model.start() } // loads an already-downloaded model; never downloads by itself
+        diskScope.launch {
             settings.migrateLegacyName()
             settings.migrateLegacyStyle()
         }
-        scope.launch {
+        diskScope.launch {
             var lastId: String? = null
             settings.active.collect { a ->
                 flirtingOn = a.flirting
                 val prompt = PersonaPrompt.load(app, a.profile, a.name, a.style, a.flirting)
                 // History is kept across a switch; only a real change of companion (not the first load) adds a note.
                 val note = if (lastId != null && lastId != a.profile.id) app.getString(R.string.companion_switched_note, a.name) else null
-                controller.switchCompanion(prompt, note)
+                withContext(Dispatchers.Main.immediate) {
+                    controller.switchCompanion(prompt, note)
+                }
                 lastId = a.profile.id
             }
         }
