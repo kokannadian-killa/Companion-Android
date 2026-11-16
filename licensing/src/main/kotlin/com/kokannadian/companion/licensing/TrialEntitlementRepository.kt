@@ -26,13 +26,19 @@ import kotlin.time.Duration.Companion.minutes
  * [checkpoint], [recordMessage] and [setUnlocked], each of which first advances and stores the time used.
  *
  * @param refreshEvery how often [entitlement] re-checks the clock so a running app notices the trial ending.
+ * @param offlineGrace how long a cached unlock stays valid without a new store confirmation ([OfflineGrace]).
  */
 class TrialEntitlementRepository(
     private val store: DataStore<Preferences>,
     private val clock: TrialClock,
     private val limits: TrialLimits = TrialConfig.DEFAULT,
     private val refreshEvery: Duration = 1.minutes,
+    private val offlineGrace: java.time.Duration = OfflineGrace.DEFAULT,
 ) : EntitlementRepository {
+    init {
+        require(!offlineGrace.isNegative && !offlineGrace.isZero) { "Offline grace must be positive" }
+    }
+
     private val ticks: Flow<Unit> =
         flow {
             while (true) {
@@ -44,17 +50,20 @@ class TrialEntitlementRepository(
     override val entitlement: Flow<Entitlement> =
         store.data
             .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
-            .combine(ticks) { prefs, _ -> TrialAccounting.evaluate(TrialAccounting.advance(read(prefs), clock.sample()), limits) }
+            .combine(ticks) { prefs, _ -> evaluate(prefs) }
             .distinctUntilChanged()
 
     override suspend fun recordMessage() =
         update { state ->
-            if (state.unlocked) state else TrialAccounting.recordMessage(state)
+            if (TrialAccounting.unlockValid(state, offlineGrace)) state else TrialAccounting.recordMessage(state)
         }
 
     override suspend fun checkpoint() = update { it }
 
-    override suspend fun setUnlocked(unlocked: Boolean) = update { it.copy(unlocked = unlocked) }
+    private fun evaluate(prefs: Preferences): Entitlement =
+        TrialAccounting.evaluate(TrialAccounting.advance(read(prefs), clock.sample()), limits, offlineGrace)
+
+    override suspend fun setUnlocked(unlocked: Boolean) = update { TrialAccounting.setUnlocked(it, unlocked) }
 
     private suspend fun update(change: (TrialState) -> TrialState) {
         store.edit { prefs ->
@@ -71,6 +80,7 @@ class TrialEntitlementRepository(
         val LAST_BOOT = intPreferencesKey("trial_last_boot_count")
         val MESSAGES = intPreferencesKey("trial_messages_used")
         val UNLOCKED = booleanPreferencesKey("full_unlock_owned")
+        val UNLOCK_VERIFIED_AT = longPreferencesKey("full_unlock_verified_at_consumed_ms")
 
         fun read(p: Preferences) =
             TrialState(
@@ -81,6 +91,7 @@ class TrialEntitlementRepository(
                 lastBootCount = p[LAST_BOOT],
                 messagesUsed = p[MESSAGES] ?: 0,
                 unlocked = p[UNLOCKED] ?: false,
+                unlockVerifiedAtMillis = p[UNLOCK_VERIFIED_AT],
             )
 
         fun write(
@@ -94,6 +105,7 @@ class TrialEntitlementRepository(
             if (s.lastBootCount == null) p.remove(LAST_BOOT) else p[LAST_BOOT] = s.lastBootCount
             p[MESSAGES] = s.messagesUsed
             p[UNLOCKED] = s.unlocked
+            if (s.unlockVerifiedAtMillis == null) p.remove(UNLOCK_VERIFIED_AT) else p[UNLOCK_VERIFIED_AT] = s.unlockVerifiedAtMillis
         }
     }
 }

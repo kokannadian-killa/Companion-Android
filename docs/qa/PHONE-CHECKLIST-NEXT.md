@@ -136,8 +136,8 @@ covered. On a placeholder build, model-only rows are **skipped – placeholder b
 | P5 | Alarm, timer, calendar, open app | 57–62 (plus S5/S6 if not done) | 16 also checks a double-tapped **Allow** starts one timer |
 | P6 | Note | 15, 17–17f | |
 | P7 | Overlay: walking, tap, approval prompts, ✕ | 81–101 | 94 is the approval card while only Maya is showing |
-| P8 | Push-to-talk (#149) | 102–110 (110a optional) | Any build. On a **model build**, also hold and talk on the voice screen while **Loading the chat model…** shows (during 11g): it's held in the chat box, not sent later by itself, and status lines aren't spoken (#149; no TEST_APK row of its own yet, so write it next to 11g) |
-| P9 | Voice / text-to-speech, read-aloud cleanup and stop (#146) | 117, 117a, 118–121 | 117a: placeholder build only. Read-aloud skips roleplay actions and emoji, and reads a web address as "link". **Stop:** while she's reading a long reply aloud, send a new message: the reading stops at once (#146 also stops it when a newer reply comes in). No TEST_APK row checks the stop yet, so write it next to 117a |
+| P8 | Push-to-talk (#149) | 102–110 (110a optional), [11n–11p](../TEST_APK.md) | Any build for 102–110. On a **model build**, also run [11n–11p](../TEST_APK.md) (#149): chat **Mic** and the **Talk to Maya** screen while the model is getting ready |
+| P9 | Voice / text-to-speech, read-aloud cleanup and stop (#146) | 117, 117a, [117b](../TEST_APK.md), [117c](../TEST_APK.md), 118–121 | 117a: placeholder build only. Read-aloud skips roleplay actions and emoji, and reads a web address as "link". **Stop:** [117b](../TEST_APK.md) (typed send) and [117c](../TEST_APK.md) (**Mic** / spoken send) |
 | P10 | Licensing / paywall | 10 | The test APK is always unlocked ([K13](KNOWN-ISSUES.md#k13)): no trial, no paywall. The paywall itself needs a `-PenforceLicensing=true` build and isn't part of this run |
 | P11 | Settings screens | 10a, 112–116, 122–129 | Juno, Kai and Rowan stay hidden ([K9](KNOWN-ISSUES.md#k9)); not a FAIL |
 | P12 | Rotation, background/restore, Back | 20, 131–138 | 138 only on a tablet or unfolded foldable |
@@ -156,7 +156,7 @@ covered. On a placeholder build, model-only rows are **skipped – placeholder b
 ## 4. Steps to skip on a placeholder build
 
 This candidate is the placeholder build, so write **skipped – placeholder build** for:
-- **10b–10g** and **11a–11m** (11k included): the on-device model steps.
+- **10b–10g** and **11a–11p** (11k included): the on-device model steps.
 - **24c–24f**: the AI-written label only shows on items the model wrote.
 - **127a–127h**: the PG-13 checks with the model. #259's K23 fixes aren't in this build either; a model build from
   `main` after #259 runs 127b–127c against [K23](KNOWN-ISSUES.md#k23) as updated.
