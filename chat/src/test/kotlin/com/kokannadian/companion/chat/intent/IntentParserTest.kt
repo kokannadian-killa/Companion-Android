@@ -25,6 +25,7 @@ class IntentParserTest {
     private fun reminder(text: String): Intent.Tool {
         val i = parser.parse(text)
         if (i !is Intent.Tool) fail("\"$text\" -> $i, expected ${ToolNames.SET_REMINDER}")
+        i as Intent.Tool
         assertEquals("tool for \"$text\"", ToolNames.SET_REMINDER, i.toolName)
         return i
     }
@@ -75,7 +76,9 @@ class IntentParserTest {
         assertEquals("pay rent", e["text"])
         assertEquals("2026-11-02T10:00", e["at"])
         // One-time reminders must not grow a repeat key.
-        listOf(a, b, c, d, e).forEach { assertEquals(it["text"], null, it["repeat"]) }
+        listOf(a, b, c, d, e).forEach {
+            assertEquals("${it["text"]} must not emit repeat", null, it["repeat"])
+        }
     }
 
     @Test fun repeatingReminders() {
