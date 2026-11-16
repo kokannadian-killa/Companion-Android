@@ -58,6 +58,7 @@ area-level rights table is [`ASSETS.md`](../ASSETS.md). This file only maps **so
 | Screenshot frame templates `docs/store-assets/screenshots/01-…05-*.png`, `07-open-app.png`, `08-safety.png` and everything on `06-roster.png` except Maya's bust (gradient, stars, phone mock, screen placeholder pattern, cards, silhouettes, number badges) | Drawn in code by `make_screenshot_templates.py`; composites made with `compose.py` add only the user's own device captures and Poppins captions |
 | Status bar, home-screen wallpaper, placeholder dock icons, heads-up notification card and nav pill in the store screenshots (`screens/`, `final/`) | Drawn in code by `make_store_captures.py` (Roboto, SIL OFL 1.1); the app UI inside is a real render, not drawn |
 | Poppins font used for drawn '?' / z's / mock text | Google Fonts, SIL Open Font License 1.1 |
+| Store assets audit (2026-11-15): `docs/store-assets/AUDIT.md`, `docs/store-assets/ALT-TEXT.md`, `design/scripts/check_store_assets.py` | Text and a read-only Pillow check script, written by hand; no image made or changed, no font used. Every listing graphic and icon was checked against Play's current rules and none needed a new or redrawn file ([AUDIT.md](store-assets/AUDIT.md)) |
 
 ## Staged art (not on this branch)
 
