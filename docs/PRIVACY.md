@@ -267,7 +267,7 @@ So the hosts a phone talks to are **huggingface.co, Hugging Face's CDN (`*.hf.co
 | `play-services-base` 18.5.0, `-basement` 18.9.0, `-tasks` 18.2.0 | Transitive through Billing | **No** direct network code. `-basement` can load Google code from the Play services app at run time (`com.google.android.gms.dynamite`; [NOTICES-REVIEW §3a](NOTICES-REVIEW.md#3a-release-apk-check-g4-2026-10-30) item 7); that code isn't in our APK and runs under Google's terms | dex: no match under `com/google/android/gms`. Google: *"The Google Play services SDKs listed in the preceding sections don't collect any end-user data"* (base, basement, OSS licenses and tasks; https://developers.google.com/android/guides/play-data-disclosure, read 2026-11-15) |
 | `play-services-location` 19.0.0, `play-services-places-placereport` 17.0.0 | Transitive through Billing. The app declares no location permission (A.1), and our code calls no location API | **No** direct network code; **[UNVERIFIED]** whether Billing calls them | dex: no match under `com/google/android/gms`. Google's disclosure page (above) doesn't cover these two |
 
-**What this changes:** A.1's dependency paragraph is rewritten from this table. DATA_SAFETY §9.1 asks whether the Billing Library sends anything. This table narrows that: the code path to Google's logging service exists, and its payload and timing are still **[UNVERIFIED]** ([KO-OPEN-DECISIONS](KO-OPEN-DECISIONS.md), "Data safety: Financial info"). Part B §4's *"No third-party SDKs that collect data"* (and [fr/PRIVACY-SUMMARY](fr/PRIVACY-SUMMARY.md):87) rests on that same open question. It's not changed here.
+**What this changes:** A.1's dependency paragraph is rewritten from this table. DATA_SAFETY §9.1 asks whether the Billing Library sends anything. This table narrows that: the code path to Google's logging service exists, and its payload and timing are still **[UNVERIFIED]** ([KO-OPEN-DECISIONS](KO-OPEN-DECISIONS.md), "Data safety: Financial info"). Part B §4 and [fr/PRIVACY-SUMMARY](fr/PRIVACY-SUMMARY.md):87-88 used to say *"No third-party SDKs that collect data"*. They now name Google Data Transport and mark what it sends as [UNVERIFIED] until a traffic capture (2026-11-15).
 
 **Redo this** after any change to `gradle/libs.versions.toml`, a module's dependencies, the sherpa-onnx pin or the llama.cpp tag.
 
@@ -349,7 +349,8 @@ This Privacy Policy explains how {{app_name}} (the "App"), published on Google P
 - No account or sign-in.
 - No analytics, crash reporting, advertising, or advertising ID.
 - No tracking across apps or websites.
-- No sale or sharing of personal information. No third-party SDKs that collect data.
+- No sale or sharing of personal information. No analytics, crash-reporting, advertising or attribution SDKs.
+- The Google Play version of the App includes Google's Play Billing library (for the purchase). That library includes a Google component, Google Data Transport, which may send device details to Google, such as the device model, Android version, country, language and network type. We haven't yet checked what it actually sends [UNVERIFIED, pending a capture of the App's network traffic]. <!-- Source: Part A, A.9 (Play Billing Library and Google Data Transport rows; CctTransportBackend.java:169-184, read 2026-11-15). Remove the marker only after the capture (KO-OPEN-DECISIONS, Financial info row). -->
 - No access to your contacts, location, photos, files or calendar (calendar events open in your calendar app with the event filled in, and you save them there; you control that app).
 
 ## 5. Permissions
