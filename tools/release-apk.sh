@@ -54,7 +54,8 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-# Newest build-tools (aapt2, apksigner); ANDROID_HOME comes from env.sh, with the shared box SDK as fallback.
+# Newest build-tools (aapt2, apksigner) for the APK checks: the caller's ANDROID_HOME, else the shared box SDK
+# (env-here.sh's qa-sdk/build-tools is a symlink to the same companion-owned build-tools).
 BT="$(ls -d "${ANDROID_HOME:-/workspace/companion/toolchain/android-sdk}"/build-tools/*/ 2>/dev/null | sort -V | tail -1)"
 BT="${BT%/}"
 
@@ -195,10 +196,10 @@ if [[ -n "$CHECK_ONLY" ]]; then
   echo "release-apk: check FAILED: do not publish this APK." >&2; exit 1
 fi
 
-if [[ -f /workspace/companion/env.sh && -z "${JAVA_HOME:-}" ]]; then
-  # shellcheck disable=SC1091
-  source /workspace/companion/env.sh
-fi
+# Toolchain (K29): the clean one from scripts/env-here.sh when present, else env.sh / the caller's; never Lillith.
+# shellcheck source-path=SCRIPTDIR source=../scripts/lib/toolchain-env.sh
+source "$ROOT/scripts/lib/toolchain-env.sh"
+companion_toolchain_env "release-apk" || exit 2
 disk_ok() {
   if declare -F companion_disk_ok >/dev/null; then companion_disk_ok
   else  # same rule as env.sh's companion_disk_ok, for runs that set JAVA_HOME without sourcing env.sh

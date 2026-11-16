@@ -36,7 +36,8 @@
 #   COMPANION_BUILD_DIR is ignored: build.gradle.kts would move every build dir there, away from VERIFY_BUILD_ROOT where
 #                      this script reads tests, lint, the manifest and the APK. Gradle runs under
 #                      `env -u COMPANION_BUILD_DIR` (as in check-bundled-notices.sh) and a set value prints one warning.
-#   Source /workspace/companion/env.sh first on the shared box (JDK, SDK, Gradle cache).
+#   Toolchain: scripts/lib/toolchain-env.sh picks scripts/env-here.sh's clean toolchain when it exists, else
+#   /workspace/companion/env.sh (only without JAVA_HOME), else the caller's; it stops if anything resolves into Lillith.
 #
 # One verify at a time per machine: every worktree takes an flock on the same absolute path
 # (/workspace/companion/.verify.lock), and a second run waits for the first to finish (two full builds at once have
@@ -372,10 +373,10 @@ allprojects { p ->
 }
 GRADLE
 
-if [[ -f /workspace/companion/env.sh && -z "${JAVA_HOME:-}" ]]; then
-  # shellcheck disable=SC1091
-  source /workspace/companion/env.sh
-fi
+# Toolchain (K29): the clean one from scripts/env-here.sh when present, else env.sh / the caller's; never Lillith.
+# shellcheck source-path=SCRIPTDIR source=lib/toolchain-env.sh
+source "$ROOT/scripts/lib/toolchain-env.sh"
+companion_toolchain_env "verify.sh" || exit 2
 
 GRADLE_PID=""
 # Stop only the Gradle client this script started, clear our holder line (the file stays), release the lock.

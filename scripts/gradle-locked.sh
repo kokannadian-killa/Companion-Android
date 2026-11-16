@@ -12,10 +12,10 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT" || exit 2
 [[ $# -ge 1 ]] || { echo "usage: $0 <gradle tasks and args...>" >&2; exit 2; }
 
-if [[ -f /workspace/companion/env.sh && -z "${JAVA_HOME:-}" ]]; then
-  # shellcheck disable=SC1091
-  source /workspace/companion/env.sh
-fi
+# Toolchain (K29): the clean one from scripts/env-here.sh when present, else env.sh / the caller's; never Lillith.
+# shellcheck source-path=SCRIPTDIR source=lib/toolchain-env.sh
+source "$ROOT/scripts/lib/toolchain-env.sh"
+companion_toolchain_env "gradle-locked.sh" || exit 2
 # shellcheck source-path=SCRIPTDIR source=lib/lock-guard.sh
 source "$ROOT/scripts/lib/lock-guard.sh"
 lock_guard_enter "gradle-locked.sh"
