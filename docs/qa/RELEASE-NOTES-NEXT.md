@@ -428,6 +428,32 @@ Honest list for testers and reviewers. Items marked **[KNOWN]** in TEST_APK.md a
      Clear storage (which also deletes reminders, notes and settings) or uninstalling removes it
      ([KO-DECISIONS](../KO-DECISIONS.md) L9, [#144]).
 
+## Untested (blocked by host KVM fault)
+
+QA's emulator debug pass on `main` @ `f776b6e6` ([#311]; [DEBUG-PASS-2026-11-15.md](DEBUG-PASS-2026-11-15.md)) could
+only run install, launch, the age gate, **Before you chat**, the first intro pages and restore after process death.
+KVM on the shared build box faults in the host kernel (DP-01), so the emulator ran in software emulation and was too
+slow to drive past the intro pages. Ko chose to leave these flows untested for now. They still need a phone run of
+[TEST_APK.md](../TEST_APK.md), or an emulator host with working KVM:
+- first-run permissions, both **Allow** and **Don't allow** (notifications, Alarms & reminders);
+- chat with Maya and the approval card: **Allow**, **Not now** and the 2-minute expiry;
+- a reminder that really fires, plus alarm, timer, calendar event, note and open app;
+- Maya on the home screen (overlay): walking, tap, approval prompts;
+- voice and text-to-speech;
+- licensing and paywall states;
+- Settings screens, rotation, background/restore and offline.
+
+Juno, Kai and Rowan weren't testable in any case: the roster gate hides them ([K9](KNOWN-ISSUES.md#k9), [#110]).
+
+**Recheck on a phone** (both looked like the slow software emulator, not the app):
+- **DP-03:** one "Input dispatching timed out" ANR on the main screen (MainActivity) during setup, while the debug APK
+  still ran uncompiled on the emulator.
+- **ReportFlowUiTest:** 2 of its 4 instrumented tests (`saveNeedsAReasonAndOtherNeedsANoteThenHideKeepsText`,
+  `previewShowsExactlyTheEmailText`) timed out waiting for Compose to go idle. These were timeouts, not assertion
+  failures.
+
+The four lint warnings the pass found are cleared in [#312].
+
 ## Docs-only and build-only PRs (no change a tester can see)
 
 These are in the range but change nothing in the app a tester can see:
@@ -800,3 +826,5 @@ These are in the range but change nothing in the app a tester can see:
 [#308]: https://github.com/kokannadian-killa/Companion-Android/pull/308
 [#309]: https://github.com/kokannadian-killa/Companion-Android/pull/309
 [#310]: https://github.com/kokannadian-killa/Companion-Android/pull/310
+[#311]: https://github.com/kokannadian-killa/Companion-Android/pull/311
+[#312]: https://github.com/kokannadian-killa/Companion-Android/pull/312
