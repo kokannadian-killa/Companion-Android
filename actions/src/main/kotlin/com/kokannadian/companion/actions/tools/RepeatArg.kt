@@ -192,8 +192,9 @@ internal object RepeatArg {
     ): Plan {
         if (!rule.isRepeating) return Plan(at, null)
         val local = at.atZone(zone).toLocalDateTime()
+        // The first matching day ignores the interval: that day becomes the anchor, so its week / month is period 0.
         val first =
-            Recurrence.firstOnOrAfter(local.toLocalDate(), rule, local.toLocalDate())
+            Recurrence.firstOnOrAfter(local.toLocalDate(), rule.copy(interval = 1), local.toLocalDate())
                 ?: throw InvalidArgsException(FREQ_HELP, "no occurrence for $rule")
         val trigger = if (first == local.toLocalDate()) at else Recurrence.instantOf(first, local.toLocalTime(), zone)
         if (rule.until != null) {
