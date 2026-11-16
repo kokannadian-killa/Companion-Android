@@ -261,6 +261,14 @@ just after the tag, plus every merged PR from [#54] to [#208], and [#196], [#212
   to copy into your notes; it's kept in memory only and release builds don't show it ([#228]). TEST_APK 97.
 
 ### Voice
+- **No microphone needed to install** ([#273]): the app no longer requires a microphone on Google
+  Play. On phones and tablets without one, **Mic** and **Hold to talk** are hidden and typing works
+  as usual; the app never asks for microphone access there.
+- **Phones that can't speak** ([#268]): if the phone has no working text-to-speech engine (or the language
+  is missing), replies show as text with "Voice isn't available on this phone yet. Replies will show as
+  text." and a **Set up voice** button. It asks first, then opens the phone's speech settings or Speech
+  Services by Google on Google Play; the app never installs anything. Voice turns back on by itself when
+  you return and it works.
 - **Match my companion** ([#240]): with the **Piper voice** engine, each companion now has its own downloadable
   voice, and a new **Match my companion** row (on unless you'd already picked a Piper voice) makes the active
   companion speak with it once it's downloaded. Maya's is **LJ (US English)** (about 114 MB), tagged "Your
