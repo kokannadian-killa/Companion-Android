@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kokannadian.companion.app.chat.ChatScreen
 import com.kokannadian.companion.app.chat.ChatSession
@@ -25,16 +26,18 @@ import com.kokannadian.companion.app.licensing.Licensing
 import com.kokannadian.companion.app.onboarding.OnboardingPrefs
 import com.kokannadian.companion.app.onboarding.OnboardingScreen
 import com.kokannadian.companion.app.overlay.ChatForeground
-import com.kokannadian.companion.app.overlay.OverlayController
 import com.kokannadian.companion.app.permissions.ActivityPermissionRequester
 import com.kokannadian.companion.app.safety.AgeScreen
 import com.kokannadian.companion.app.safety.OnboardingNoticeScreen
 import com.kokannadian.companion.app.safety.SafetyGate
 import com.kokannadian.companion.app.safety.SafetyStep
 import com.kokannadian.companion.app.safety.UnderAgeScreen
+import com.kokannadian.companion.app.startup.AppStartup
+import com.kokannadian.companion.app.startup.DebugThreadStrictMode
 import com.kokannadian.companion.app.ui.theme.CompanionTheme
 import com.kokannadian.companion.core.permissions.PermissionRequester
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicBoolean
 
 class MainActivity : ComponentActivity() {
     /**
@@ -42,15 +45,26 @@ class MainActivity : ComponentActivity() {
      */
     private val permissionRequester: PermissionRequester = ActivityPermissionRequester(this)
 
+    /** False until [AppStartup.prepare] finishes off the main thread; the splash stays up until then. */
+    private val sessionReady = AtomicBoolean(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen() // shows the face-icon splash, then switches to Theme.Companion
+        val splash = installSplashScreen() // shows the face-icon splash, then switches to Theme.Companion
+        splash.setKeepOnScreenCondition { !sessionReady.get() }
+        DebugThreadStrictMode.installIfDebuggable(this)
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        ChatSession.get(this).permissions.attach(permissionRequester) // ChatController's permissionRequester
-        lifecycle.addObserver(Licensing.get(this).resumeObserver) // ON_RESUME: trial checkpoint + purchase restore
-        setContent { CompanionRoot(permissionRequester) }
-        // Opt-in overlay: started only from the app (never at boot), if the user turned it on and it's still allowed.
-        OverlayController(this).onAppOpened()
+        // ChatSession construction (DataStore, tools, PersonaPrompt, prefs, overlay start) is off the main
+        // thread; see AppStartup. The splash covers this wait so first composition is not blocked on disk.
+        lifecycleScope.launch {
+            val session = AppStartup.prepare(applicationContext)
+            session.permissions.attach(permissionRequester) // ChatController's permissionRequester
+            lifecycle.addObserver(Licensing.get(this@MainActivity).resumeObserver) // ON_RESUME: trial checkpoint + purchase restore
+            sessionReady.set(true)
+            // First ON_RESUME can run before prepare finishes; offer now if a pending get_app resume arrived.
+            session.offerPendingResume()
+            setContent { CompanionRoot(permissionRequester) }
+        }
     }
 
     override fun onStart() {
@@ -62,7 +76,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         // Back from the Play Store with the app get_app offered installed: offer to finish the request (new card).
         // Deduped with the process ON_START and overlay triggers in ChatSession.resume.
-        ChatSession.get(this).offerPendingResume()
+        if (sessionReady.get()) ChatSession.get(this).offerPendingResume()
     }
 
     override fun onStop() {
@@ -73,16 +87,19 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        ChatSession.get(this).greet() // brought forward by tapping the overlay: wave hello
+        if (sessionReady.get()) ChatSession.get(this).greet() // brought forward by tapping the overlay: wave hello
     }
 
     override fun onDestroy() {
-        ChatSession.get(this).permissions.detach(permissionRequester)
+        if (sessionReady.get()) ChatSession.get(this).permissions.detach(permissionRequester)
         super.onDestroy()
     }
 }
 
-/** Age screen + AI notice (STORE.md §6.3 R5/R6), onboarding (first run only), then the chosen companion's chat on the shared [ChatSession]. Used by every chat entry point. */
+/**
+ * Age screen + AI notice (STORE.md §6.3 R5/R6), onboarding (first run only), then the chosen companion's chat
+ * on the shared [ChatSession]. Used by every chat entry point.
+ */
 @Composable
 fun CompanionRoot(permissionRequester: PermissionRequester) {
     val context = LocalContext.current
