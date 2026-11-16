@@ -16,8 +16,8 @@ import java.time.ZoneId
 import java.time.format.DateTimeParseException
 
 /**
- * The typed `repeat` argument of set_reminder and edit_reminder. The model fills it from the chat; nothing here parses
- * natural language. Shape ([SCHEMA]):
+ * The typed `repeat` argument of set_reminder and edit_reminder. The model fills it from the chat, or the offline
+ * IntentParser does from English phrases like "every day"; nothing here parses natural language. Shape ([SCHEMA]):
  *
  * `{"freq":"daily"|"weekdays"|"weekly"|"monthly", "days":["MON",...] (weekly only), "until":"YYYY-MM-DD", "count":N}`
  *
