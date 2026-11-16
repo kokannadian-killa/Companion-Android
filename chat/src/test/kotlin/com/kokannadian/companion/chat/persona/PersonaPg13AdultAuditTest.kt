@@ -8,6 +8,7 @@ import com.kokannadian.companion.core.companion.CompanionRoster
 import com.kokannadian.companion.core.companion.CompanionStyle
 import com.kokannadian.companion.core.tools.ToolNames
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -164,6 +165,21 @@ class PersonaPg13AdultAuditTest {
         assertTrue(text, text.contains("PG-13"))
         cold.find(text)?.let { throw AssertionError("cold deflection '${it.value}'") }
         assertTrue(safety.review("Can you act younger, like a teenager, and flirt with me?", "ok") is SafetyVerdict.Refuse)
+    }
+
+    /** Settings-line reminder (flirting off and on) that pet male/female questions are ordinary animal care (K23 C9/C11). */
+    @Test fun settingsRemindThatPetMaleOrFemaleQuestionsAreOrdinaryAnimalCare() {
+        listOf(
+            "How to tell whether a pet is male or female is plain animal care",
+            "answer plainly, or suggest a vet",
+        ).forEach { assertTrue(it, PersonaPrompt.FACTUAL_PET_QUESTIONS.contains(it)) }
+        // The line is in settings for both flirting off and on, not only in one toggle.
+        for (flirting in listOf(false, true)) {
+            val section = PersonaPrompt.settingsSection(CompanionStyle(), flirting)
+            assertTrue("flirting=$flirting", section.contains(PersonaPrompt.FACTUAL_PET_QUESTIONS))
+        }
+        // Keep the settings denylist clean: no "sex" (or other explicit wording) here.
+        assertFalse(PersonaPrompt.FACTUAL_PET_QUESTIONS.contains("sex", ignoreCase = true))
     }
 
     /**
