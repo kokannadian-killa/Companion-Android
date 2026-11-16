@@ -13,6 +13,8 @@ import java.time.Duration
  * @property lastBootCount boot counter at the last checkpoint, or null if unknown.
  * @property messagesUsed user messages counted against the trial. Never decreases.
  * @property unlocked cached result of the last successful purchase check.
+ * @property unlockVerifiedAtMillis [consumedMillis] reading when the store last confirmed the unlock (see
+ *   [OfflineGrace]). Null if never stamped (state written before the grace window existed): read as 0.
  */
 data class TrialState(
     val startWallMillis: Long? = null,
@@ -22,6 +24,7 @@ data class TrialState(
     val lastBootCount: Int? = null,
     val messagesUsed: Int = 0,
     val unlocked: Boolean = false,
+    val unlockVerifiedAtMillis: Long? = null,
 )
 
 /**
@@ -84,12 +87,32 @@ object TrialAccounting {
     /** Counts one message. */
     fun recordMessage(state: TrialState): TrialState = state.copy(messagesUsed = state.messagesUsed + 1)
 
-    /** The entitlement for [state] (already advanced to "now"). [TrialState.unlocked] wins over everything. */
+    /**
+     * Caches a store result. `true` (the store just confirmed the purchase) also stamps the confirmation time used by
+     * the offline grace window; `false` (no longer owned, e.g. refunded) clears it.
+     */
+    fun setUnlocked(
+        state: TrialState,
+        unlocked: Boolean,
+    ): TrialState = state.copy(unlocked = unlocked, unlockVerifiedAtMillis = if (unlocked) state.consumedMillis else null)
+
+    /** True if [state] (already advanced to "now") is unlocked and the last store confirmation is within [offlineGrace]. */
+    fun unlockValid(
+        state: TrialState,
+        offlineGrace: Duration = OfflineGrace.DEFAULT,
+    ): Boolean = state.unlocked && state.consumedMillis - (state.unlockVerifiedAtMillis ?: 0) <= offlineGrace.toMillis()
+
+    /**
+     * The entitlement for [state] (already advanced to "now"). A cached unlock wins over everything while it is within
+     * [offlineGrace] of the last store confirmation ([OfflineGrace]); after that the trial rules apply again until the
+     * store confirms the purchase.
+     */
     fun evaluate(
         state: TrialState,
         limits: TrialLimits,
+        offlineGrace: Duration = OfflineGrace.DEFAULT,
     ): Entitlement {
-        if (state.unlocked) return Entitlement.Unlocked
+        if (unlockValid(state, offlineGrace)) return Entitlement.Unlocked
         val messagesLeft = limits.messages - state.messagesUsed
         val timeLeft = limits.duration.toMillis() - state.consumedMillis
         return when {
