@@ -261,6 +261,14 @@ just after the tag, plus every merged PR from [#54] to [#208], and [#196], [#212
   to copy into your notes; it's kept in memory only and release builds don't show it ([#228]). TEST_APK 97.
 
 ### Voice
+- **No microphone needed to install** ([#273]): the app no longer requires a microphone on Google
+  Play. On phones and tablets without one, **Mic** and **Hold to talk** are hidden and typing works
+  as usual; the app never asks for microphone access there.
+- **Phones that can't speak** ([#268]): if the phone has no working text-to-speech engine (or the language
+  is missing), replies show as text with "Voice isn't available on this phone yet. Replies will show as
+  text." and a **Set up voice** button. It asks first, then opens the phone's speech settings or Speech
+  Services by Google on Google Play; the app never installs anything. Voice turns back on by itself when
+  you return and it works.
 - **Match my companion** ([#240]): with the **Piper voice** engine, each companion now has its own downloadable
   voice, and a new **Match my companion** row (on unless you'd already picked a Piper voice) makes the active
   companion speak with it once it's downloaded. Maya's is **LJ (US English)** (about 114 MB), tagged "Your
@@ -427,6 +435,32 @@ Honest list for testers and reviewers. Items marked **[KNOWN]** in TEST_APK.md a
    - **Removing the chat model:** there's no in-app way to delete the downloaded model (about 1.1 GB). Only Android's
      Clear storage (which also deletes reminders, notes and settings) or uninstalling removes it
      ([KO-DECISIONS](../KO-DECISIONS.md) L9, [#144]).
+
+## Untested (blocked by host KVM fault)
+
+QA's emulator debug pass on `main` @ `f776b6e6` ([#311]; [DEBUG-PASS-2026-11-15.md](DEBUG-PASS-2026-11-15.md)) could
+only run install, launch, the age gate, **Before you chat**, the first intro pages and restore after process death.
+KVM on the shared build box faults in the host kernel (DP-01), so the emulator ran in software emulation and was too
+slow to drive past the intro pages. Ko chose to leave these flows untested for now. They still need a phone run of
+[TEST_APK.md](../TEST_APK.md), or an emulator host with working KVM:
+- first-run permissions, both **Allow** and **Don't allow** (notifications, Alarms & reminders);
+- chat with Maya and the approval card: **Allow**, **Not now** and the 2-minute expiry;
+- a reminder that really fires, plus alarm, timer, calendar event, note and open app;
+- Maya on the home screen (overlay): walking, tap, approval prompts;
+- voice and text-to-speech;
+- licensing and paywall states;
+- Settings screens, rotation, background/restore and offline.
+
+Juno, Kai and Rowan weren't testable in any case: the roster gate hides them ([K9](KNOWN-ISSUES.md#k9), [#110]).
+
+**Recheck on a phone** (both looked like the slow software emulator, not the app):
+- **DP-03:** one "Input dispatching timed out" ANR on the main screen (MainActivity) during setup, while the debug APK
+  still ran uncompiled on the emulator.
+- **ReportFlowUiTest:** 2 of its 4 instrumented tests (`saveNeedsAReasonAndOtherNeedsANoteThenHideKeepsText`,
+  `previewShowsExactlyTheEmailText`) timed out waiting for Compose to go idle. These were timeouts, not assertion
+  failures.
+
+The four lint warnings the pass found are cleared in [#312].
 
 ## Docs-only and build-only PRs (no change a tester can see)
 
@@ -800,3 +834,5 @@ These are in the range but change nothing in the app a tester can see:
 [#308]: https://github.com/kokannadian-killa/Companion-Android/pull/308
 [#309]: https://github.com/kokannadian-killa/Companion-Android/pull/309
 [#310]: https://github.com/kokannadian-killa/Companion-Android/pull/310
+[#311]: https://github.com/kokannadian-killa/Companion-Android/pull/311
+[#312]: https://github.com/kokannadian-killa/Companion-Android/pull/312
