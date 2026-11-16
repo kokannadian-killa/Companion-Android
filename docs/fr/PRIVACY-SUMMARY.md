@@ -84,7 +84,8 @@ Cette politique explique comment {{app_name}} (l'« Application »), publiée su
 - Aucun compte ni connexion.
 - Aucune analytique, aucun rapport de plantage, aucune publicité, aucun identifiant publicitaire.
 - Aucun pistage entre applications ou sites Web.
-- Aucune vente ni communication de renseignements personnels. Aucune trousse de développement (SDK) tierce qui collecte des données.
+- Aucune vente ni communication de renseignements personnels. Aucune trousse de développement (SDK) d'analytique, de rapports de plantage, de publicité ou d'attribution.
+- La version Google Play de l'Application inclut la bibliothèque Play Billing de Google (pour l'achat). Cette bibliothèque comprend un composant de Google, Google Data Transport, qui peut envoyer à Google des renseignements sur l'appareil, comme le modèle de l'appareil, la version d'Android, le pays, la langue et le type de réseau. Nous n'avons pas encore vérifié ce qu'il envoie réellement [UNVERIFIED, en attente d'une capture du trafic réseau de l'Application]. <!-- Source PRIVACY.md Part A, A.9 (2026-11-15) -->
 - Aucun accès à vos contacts, à votre position, à vos photos, à vos fichiers ou à votre agenda (les événements s'ouvrent dans votre application d'agenda, déjà remplis, et vous les y enregistrez ; c'est vous qui contrôlez cette application).
 
 ## 5. Autorisations
