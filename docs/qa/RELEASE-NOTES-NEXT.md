@@ -552,7 +552,8 @@ These are in the range but change nothing in the app a tester can see:
   and `design/scripts/check_store_assets.py`; PLAY_SUBMISSION §3.3 points at the upload copies; no listing image was
   created or changed), [#316] (Voice bullets for the already-shipped microphone-optional fix [#273] and no-speech-engine
   path [#268]), [#318] (TEST_APK 117b and 117c for stopping read-aloud [#146], 11n–11p for voice while the model loads
-  [#149]; PHONE-CHECKLIST-NEXT P8/P9 link those rows).
+  [#149]; PHONE-CHECKLIST-NEXT P8/P9 link those rows), [#320] (this draft: notes catch-up for [#313], [#314],
+  [#315], [#316] and [#318]; through `f1d7dc41`).
 - **Test-only:** [#73], the overlay clock injection. Its night-time behaviour is described above. [#112] and [#121]
   (ResumeOverlayTest made deterministic; `ChatSession.io` is a test seam, app behaviour unchanged). [#103] and [#123]
   also add tests (the release-copy guard and a deterministic `PiperVoiceManagerTest`); their visible fixes are above.
@@ -852,3 +853,4 @@ These are in the range but change nothing in the app a tester can see:
 [#315]: https://github.com/kokannadian-killa/Companion-Android/pull/315
 [#316]: https://github.com/kokannadian-killa/Companion-Android/pull/316
 [#318]: https://github.com/kokannadian-killa/Companion-Android/pull/318
+[#320]: https://github.com/kokannadian-killa/Companion-Android/pull/320
