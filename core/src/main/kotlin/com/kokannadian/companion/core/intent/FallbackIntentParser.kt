@@ -653,7 +653,11 @@ class FallbackIntentParser(
         }
         if (WEEKEND_ONE_OFF.containsMatchIn(s)) return RepeatHit.UNSUPPORTED // "this weekend": Saturday or Sunday?
         REPEAT_MONTHLY_DAY.find(s)?.let { m ->
-            val raw = m.groupValues.drop(1).firstOrNull { it.isNotEmpty() }?.lowercase() ?: return RepeatHit.UNSUPPORTED
+            val raw =
+                m.groupValues
+                    .drop(1)
+                    .firstOrNull { it.isNotEmpty() }
+                    ?.lowercase() ?: return RepeatHit.UNSUPPORTED
             val day = if (raw == "first") 1 else raw.toIntOrNull() ?: return RepeatHit.UNSUPPORTED
             if (day !in 1..31) return RepeatHit.UNSUPPORTED
             return RepeatHit(m.range, "monthly", monthDay = day)
@@ -791,6 +795,7 @@ class FallbackIntentParser(
                 IC,
             )
         private val DURATION_IN = Regex("\\b(?:in|within)\\s+(${DURATION.pattern.removePrefix("\\b")})", IC)
+
         /** Months/years ahead, and vague counts ("a couple of days", "a week or two"): never guessed. */
         private val UNSUPPORTED_RELATIVE =
             Regex(
