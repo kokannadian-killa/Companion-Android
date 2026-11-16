@@ -1,0 +1,70 @@
+# Non-action chat lines for FallbackIntentParserAccuracyTest: the fallback parser must return null for every line.
+# Many mention tool words (alarm, timer, note, calendar, app names) in narrative, question or negated form. PG-13.
+# One line per utterance; blank lines and lines starting with # are ignored.
+I set an alarm yesterday and slept through it
+my alarm is so loud lol
+my alarm goes off at 6 every day and I hate it
+the timer on my oven is broken
+I opened Spotify and found a great song
+remember when we talked about the beach
+can you remember my name
+let me know what you think
+tell me a story about dragons
+tell me about your day
+I have a dentist appointment on friday at 2, wish me luck
+I spent 10 minutes on the clock waiting for the bus
+my mom told me to call her at 6
+I need a hug
+I need an hour to myself
+give me a minute
+two minutes and I'm back
+hold on, give me 5 minutes
+can you keep a secret
+save that thought for later
+I want to look at the stars tonight
+switch to english please
+bring it up later
+can you hop into the conversation
+in 10 minutes I have to leave
+the library books are due friday
+that note you wrote was sweet
+this friday at 2 I have a meeting
+every morning I drink coffee
+I wake up at 6 every day
+what time is it
+set the mood
+start the day with a smile
+can you ping me sometime
+remind me why we argued
+don't remind me about the dentist in 10 minutes
+never mind, don't set the alarm for 7am
+how long is a 25 minute timer
+my phone buzzed at 5:45 and woke me up
+would you ever open up to me
+I'm so tired, I could sleep for 10 hours
+my sister has a birthday party tomorrow at 3
+the concert is thursday from 7 to 9
+I love that song, play it again
+check in with me later
+keep going, I love this story
+open up to me
+I need to get up early tomorrow
+let me know if you need anything
+let's talk tomorrow at noon
+good morning! how did you sleep
+I'm going to the gym at 6
+remind me what we talked about yesterday
+I'll take the bins out tomorrow morning
+what's on my calendar tomorrow
+do I have any notes about rent
+I want to look at you
+take me to the beach someday
+can you switch me to a happier mood
+honestly the camera on my phone is terrible
+go to sleep
+every day at 9 I feel sad
+in half an hour I'll be home
+I should set an alarm for 6am
+he told me to remind him at 5
+can you delete that last message
+forget it, delete the parking memo
