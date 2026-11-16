@@ -58,6 +58,7 @@ and uploads the debug APK as an artifact.
 - [docs/TRADEMARK-AGENT-BRIEF-KOKOMPANION.md](docs/TRADEMARK-AGENT-BRIEF-KOKOMPANION.md): handoff brief for a Canadian trademark agent (nothing filed or contacted)
 - [docs/REQUIREMENTS-TRACE.md](docs/REQUIREMENTS-TRACE.md): each of Ko's must-haves traced to its source, code, tests and open gaps
 - [docs/PLAY-CONSOLE-RUNBOOK.md](docs/PLAY-CONSOLE-RUNBOOK.md): click-by-click Play Console checklist for the day the developer account is opened
+- [docs/RELEASE-SIGNING.md](docs/RELEASE-SIGNING.md): upload key, GitHub secrets, and how to sign a release APK/AAB
 - [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md): branches, PRs, build etiquette
 - [docs/TOOLS.md](docs/TOOLS.md): the chat → action tool contract
 - [docs/CONTENT_POLICY.md](docs/CONTENT_POLICY.md): PG-13 persona rules

@@ -83,6 +83,42 @@ jobs:
           COMPANION_MIN_MEM_MIB: "3072"
         run: scripts/check-bundled-notices.sh
 
+      - name: Decode release keystore if the secret is present
+        # secrets.* cannot be used in `if:` (it is always true). Guard on a non-empty env value instead.
+        env:
+          KOKOMPANION_KEYSTORE_BASE64: ${{ secrets.KOKOMPANION_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          set +x
+          if [ -z "${KOKOMPANION_KEYSTORE_BASE64}" ]; then
+            echo "KOKOMPANION_KEYSTORE_BASE64 is empty; skipping signed release (unsigned is fine)."
+            echo "RELEASE_SIGNING=0" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          out="${RUNNER_TEMP}/kokompanion-release.jks"
+          printf '%s' "$KOKOMPANION_KEYSTORE_BASE64" | tr -d '\n' | base64 --decode > "$out"
+          echo "KOKOMPANION_KEYSTORE_PATH=$out" >> "$GITHUB_ENV"
+          echo "RELEASE_SIGNING=1" >> "$GITHUB_ENV"
+          echo "Decoded release keystore into runner temp (path exported, contents not printed)."
+
+      - name: Assemble signed playRelease if signing secrets exist
+        env:
+          KOKOMPANION_KEYSTORE_PASSWORD: ${{ secrets.KOKOMPANION_KEYSTORE_PASSWORD }}
+          KOKOMPANION_KEY_ALIAS: ${{ secrets.KOKOMPANION_KEY_ALIAS }}
+          KOKOMPANION_KEY_PASSWORD: ${{ secrets.KOKOMPANION_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          set +x
+          if [ "${RELEASE_SIGNING:-0}" != "1" ] ||
+             [ -z "${KOKOMPANION_KEYSTORE_PATH:-}" ] ||
+             [ -z "${KOKOMPANION_KEYSTORE_PASSWORD}" ] ||
+             [ -z "${KOKOMPANION_KEY_ALIAS}" ] ||
+             [ -z "${KOKOMPANION_KEY_PASSWORD}" ]; then
+            echo "Release signing secrets are not fully set; skipping assemblePlayRelease."
+            exit 0
+          fi
+          ./gradlew --max-workers=2 assemblePlayRelease
+
       - name: Upload debug APK
         # A full artifact storage quota must not fail the build (the APK is a convenience copy).
         continue-on-error: true
