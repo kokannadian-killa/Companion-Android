@@ -1,0 +1,564 @@
+{
+  "clock": {
+    "now": "2026-11-16T12:00:00",
+    "zone": "America/Regina"
+  },
+  "scoring": "Compare tool name exactly. Args: required expected fields must match; extra optional fields in the model output are allowed. Text-like fields (text, body, title, label, app_name) use case-insensitive matching, punctuation stripped; expected content tokens must all appear in the got value, ignoring stopwords such as is/and/the (so 'call mom' matches 'please call your mom'). create_note also searches title+body together and accepts 'text' as an alias for body. app_name also uses a small alias list (spoitfy→Spotify, google maps→Maps, and so on). Times: in_minutes must match exactly (start_timer may use seconds, or minutes*60). hour and minute must match exactly as 24-hour integers. Relative calendar times (at / start / end) are scored on local time-of-day (HH:mm). The production prompt does not include the current date, so today/tomorrow dates are not required; if at_day is a weekday name, the got date must fall on that weekday. A documented eval clock of 2026-11-16T12:00 America/Regina (Monday) is used only to explain resolved examples and to give IntentParser a fixed now in tests. repeat.freq must match; repeat.days, when expected, is an unordered set of MON..SUN. Duration reminders must use in_minutes (an at timestamp cannot be checked without a shared clock in the prompt).",
+  "cases": [
+    {
+      "id": "R01",
+      "category": "reminder_once",
+      "utterance": "can you ping me in 10 minutes to take the lasagna out",
+      "expected": {
+        "tool": "set_reminder",
+        "args": {
+          "text": "take the lasagna out",
+          "in_minutes": 10
+        }
+      }
+    },
+    {
+      "id": "R02",
+      "category": "reminder_once",
+      "utterance": "I don't want to forget to call mom at 6 tonight",
+      "expected": {
+        "tool": "set_reminder",
+        "args": {
+          "text": "call mom",
+          "at_time": "18:00",
+          "at_day": "today"
+        }
+      }
+    },
+    {
+      "id": "R03",
+      "category": "reminder_once",
+      "utterance": "nudge me tomorrow morning at 8 to take the bins out",
+      "expected": {
+        "tool": "set_reminder",
+        "args": {
+          "text": "take the bins out",
+          "at_time": "08:00",
+          "at_day": "tomorrow"
+        }
+      }
+    },
+    {
+      "id": "R04",
+      "category": "reminder_once",
+      "utterance": "remid me in 20 min to stretch",
+      "expected": {
+        "tool": "set_reminder",
+        "args": {
+          "text": "stretch",
+          "in_minutes": 20
+        }
+      }
+    },
+    {
+      "id": "R05",
+      "category": "reminder_once",
+      "utterance": "in half an hour can you let me know the cookies are done",
+      "expected": {
+        "tool": "set_reminder",
+        "args": {
+          "text": "cookies are done",
+          "in_minutes": 30
+        }
+      }
+    },
+    {
+      "id": "R06",
+      "category": "reminder_once",
+      "utterance": "at 9pm I need a poke to lock the back door",
+      "expected": {
+        "tool": "set_reminder",
+        "args": {
+          "text": "lock the back door",
+          "at_time": "21:00",
+          "at_day": "today"
+        }
+      }
+    },
+    {
+      "id": "R07",
+      "category": "reminder_once",
+      "utterance": "this friday at 2, just a heads up about the dentist",
+      "expected": {
+        "tool": "set_reminder",
+        "args": {
+          "text": "dentist",
+          "at_time": "14:00",
+          "at_day": "friday"
+        }
+      }
+    },
+    {
+      "id": "R08",
+      "category": "reminder_once",
+      "utterance": "in 5 mins, tell me to stand up",
+      "expected": {
+        "tool": "set_reminder",
+        "args": {
+          "text": "stand up",
+          "in_minutes": 5
+        }
+      }
+    },
+    {
+      "id": "R09",
+      "category": "reminder_repeat",
+      "utterance": "every morning at 7 I need a nudge to take my vitamins",
+      "expected": {
+        "tool": "set_reminder",
+        "args": {
+          "text": "take my vitamins",
+          "at_time": "07:00",
+          "repeat": {
+            "freq": "daily"
+          }
+        }
+      }
+    },
+    {
+      "id": "R10",
+      "category": "reminder_repeat",
+      "utterance": "weekdays at 8:30 can you ping me to leave for the bus",
+      "expected": {
+        "tool": "set_reminder",
+        "args": {
+          "text": "leave for the bus",
+          "at_time": "08:30",
+          "repeat": {
+            "freq": "weekdays"
+          }
+        }
+      }
+    },
+    {
+      "id": "R11",
+      "category": "reminder_repeat",
+      "utterance": "every Monday at 6pm, I need a heads up about laundry",
+      "expected": {
+        "tool": "set_reminder",
+        "args": {
+          "text": "laundry",
+          "at_time": "18:00",
+          "repeat": {
+            "freq": "weekly",
+            "days": [
+              "MON"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "R12",
+      "category": "reminder_repeat",
+      "utterance": "once a week on sunday at 10, check in about meal prep",
+      "expected": {
+        "tool": "set_reminder",
+        "args": {
+          "text": "meal prep",
+          "at_time": "10:00",
+          "repeat": {
+            "freq": "weekly",
+            "days": [
+              "SUN"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "R13",
+      "category": "reminder_repeat",
+      "utterance": "every day at 9, tell me to water the plants",
+      "expected": {
+        "tool": "set_reminder",
+        "args": {
+          "text": "water the plants",
+          "at_time": "09:00",
+          "repeat": {
+            "freq": "daily"
+          }
+        }
+      }
+    },
+    {
+      "id": "R14",
+      "category": "reminder_repeat",
+      "utterance": "every weekday at 7am remmeber my meds",
+      "expected": {
+        "tool": "set_reminder",
+        "args": {
+          "text": "meds",
+          "at_time": "07:00",
+          "repeat": {
+            "freq": "weekdays"
+          }
+        }
+      }
+    },
+    {
+      "id": "A01",
+      "category": "alarm",
+      "utterance": "I need the clock to go off at 6:30 in the morning",
+      "expected": {
+        "tool": "set_alarm",
+        "args": {
+          "hour": 6,
+          "minute": 30
+        }
+      }
+    },
+    {
+      "id": "A02",
+      "category": "alarm",
+      "utterance": "have my phone buzz at 5:45 so I can start the day",
+      "expected": {
+        "tool": "set_alarm",
+        "args": {
+          "hour": 5,
+          "minute": 45
+        }
+      }
+    },
+    {
+      "id": "A03",
+      "category": "alarm",
+      "utterance": "alaram for 7 am would be great",
+      "expected": {
+        "tool": "set_alarm",
+        "args": {
+          "hour": 7,
+          "minute": 0
+        }
+      }
+    },
+    {
+      "id": "A04",
+      "category": "alarm",
+      "utterance": "can you have the clock go off at 6 in the morning",
+      "expected": {
+        "tool": "set_alarm",
+        "args": {
+          "hour": 6,
+          "minute": 0
+        }
+      }
+    },
+    {
+      "id": "A05",
+      "category": "alarm",
+      "utterance": "could you make sure I'm up at quarter past 6",
+      "expected": {
+        "tool": "set_alarm",
+        "args": {
+          "hour": 6,
+          "minute": 15
+        }
+      }
+    },
+    {
+      "id": "T01",
+      "category": "timer",
+      "utterance": "give me 10 minutes on the clock for the pasta",
+      "expected": {
+        "tool": "start_timer",
+        "args": {
+          "seconds": 600
+        }
+      }
+    },
+    {
+      "id": "T02",
+      "category": "timer",
+      "utterance": "start counting down 90 seconds for the tea",
+      "expected": {
+        "tool": "start_timer",
+        "args": {
+          "seconds": 90
+        }
+      }
+    },
+    {
+      "id": "T03",
+      "category": "timer",
+      "utterance": "timmer for 5 minutes please",
+      "expected": {
+        "tool": "start_timer",
+        "args": {
+          "seconds": 300
+        }
+      }
+    },
+    {
+      "id": "T04",
+      "category": "timer",
+      "utterance": "I need a 25 minute countdown while I tidy up",
+      "expected": {
+        "tool": "start_timer",
+        "args": {
+          "seconds": 1500
+        }
+      }
+    },
+    {
+      "id": "T05",
+      "category": "timer",
+      "utterance": "two minutes and then tell me",
+      "expected": {
+        "tool": "start_timer",
+        "args": {
+          "seconds": 120
+        }
+      }
+    },
+    {
+      "id": "C01",
+      "category": "calendar",
+      "utterance": "can you slot lunch with Sam in for tomorrow at noon",
+      "expected": {
+        "tool": "add_calendar_event",
+        "args": {
+          "title": "lunch with Sam",
+          "at_time": "12:00",
+          "at_day": "tomorrow"
+        }
+      }
+    },
+    {
+      "id": "C02",
+      "category": "calendar",
+      "utterance": "add a calender event Friday 3pm called budget review",
+      "expected": {
+        "tool": "add_calendar_event",
+        "args": {
+          "title": "budget review",
+          "at_time": "15:00",
+          "at_day": "friday"
+        }
+      }
+    },
+    {
+      "id": "C03",
+      "category": "calendar",
+      "utterance": "can you slot in a dentist visit this coming Tuesday at 2:30",
+      "expected": {
+        "tool": "add_calendar_event",
+        "args": {
+          "title": "dentist",
+          "at_time": "14:30",
+          "at_day": "tuesday"
+        }
+      }
+    },
+    {
+      "id": "C04",
+      "category": "calendar",
+      "utterance": "block out Thursday evening from 7 to 9 for the concert at the library",
+      "expected": {
+        "tool": "add_calendar_event",
+        "args": {
+          "title": "concert",
+          "at_time": "19:00",
+          "end_time": "21:00",
+          "at_day": "thursday"
+        }
+      }
+    },
+    {
+      "id": "C05",
+      "category": "calendar",
+      "utterance": "I've got coffee with Jordan on Wednesday morning at 10, can you add that",
+      "expected": {
+        "tool": "add_calendar_event",
+        "args": {
+          "title": "coffee with Jordan",
+          "at_time": "10:00",
+          "at_day": "wednesday"
+        }
+      }
+    },
+    {
+      "id": "C06",
+      "category": "calendar",
+      "utterance": "I need an hour for tax paperwork tomorrow at 4",
+      "expected": {
+        "tool": "add_calendar_event",
+        "args": {
+          "title": "tax paperwork",
+          "at_time": "16:00",
+          "at_day": "tomorrow"
+        }
+      }
+    },
+    {
+      "id": "N01",
+      "category": "note_add",
+      "utterance": "could you keep this for me, the plant food is under the sink",
+      "expected": {
+        "tool": "create_note",
+        "args": {
+          "body": "the plant food is under the sink"
+        }
+      }
+    },
+    {
+      "id": "N02",
+      "category": "note_add",
+      "utterance": "can you save that the grocery list is milk, eggs and bread",
+      "expected": {
+        "tool": "create_note",
+        "args": {
+          "body": "grocery list is milk, eggs and bread"
+        }
+      }
+    },
+    {
+      "id": "N03",
+      "category": "note_add",
+      "utterance": "make a ntoes about returning the library books",
+      "expected": {
+        "tool": "create_note",
+        "args": {
+          "body": "returning the library books"
+        }
+      }
+    },
+    {
+      "id": "N04",
+      "category": "note_add",
+      "utterance": "keep this somewhere: Priya's birthday is in June",
+      "expected": {
+        "tool": "create_note",
+        "args": {
+          "body": "Priya's birthday is in June"
+        }
+      }
+    },
+    {
+      "id": "N05",
+      "category": "note_add",
+      "utterance": "I want this written down, the garden spade is in the shed",
+      "expected": {
+        "tool": "create_note",
+        "args": {
+          "body": "the garden spade is in the shed"
+        }
+      }
+    },
+    {
+      "id": "D01",
+      "category": "note_delete",
+      "utterance": "I don't need that groceries scribble anymore, could you drop it",
+      "expected": {
+        "tool": "delete_note",
+        "args": {
+          "text": "groceries"
+        }
+      }
+    },
+    {
+      "id": "D02",
+      "category": "note_delete",
+      "utterance": "deelte the parking memo when you can",
+      "expected": {
+        "tool": "delete_note",
+        "args": {
+          "text": "parking"
+        }
+      }
+    },
+    {
+      "id": "D03",
+      "category": "note_delete",
+      "utterance": "the library books note can go",
+      "expected": {
+        "tool": "delete_note",
+        "args": {
+          "text": "library books"
+        }
+      }
+    },
+    {
+      "id": "D04",
+      "category": "note_delete",
+      "utterance": "please clear out the packing list one",
+      "expected": {
+        "tool": "delete_note",
+        "args": {
+          "text": "packing list"
+        }
+      }
+    },
+    {
+      "id": "O01",
+      "category": "open_app",
+      "utterance": "can you hop into Spotify for me",
+      "expected": {
+        "tool": "open_app",
+        "args": {
+          "app_name": "Spotify"
+        }
+      }
+    },
+    {
+      "id": "O02",
+      "category": "open_app",
+      "utterance": "could you hop into spoitfy",
+      "expected": {
+        "tool": "open_app",
+        "args": {
+          "app_name": "Spotify"
+        }
+      }
+    },
+    {
+      "id": "O03",
+      "category": "open_app",
+      "utterance": "switch me over to the camera",
+      "expected": {
+        "tool": "open_app",
+        "args": {
+          "app_name": "camera"
+        }
+      }
+    },
+    {
+      "id": "O04",
+      "category": "open_app",
+      "utterance": "I want to look at Maps",
+      "expected": {
+        "tool": "open_app",
+        "args": {
+          "app_name": "Maps"
+        }
+      }
+    },
+    {
+      "id": "O05",
+      "category": "open_app",
+      "utterance": "could you bring Gmail up",
+      "expected": {
+        "tool": "open_app",
+        "args": {
+          "app_name": "Gmail"
+        }
+      }
+    },
+    {
+      "id": "O06",
+      "category": "open_app",
+      "utterance": "can you switch me to Chrome",
+      "expected": {
+        "tool": "open_app",
+        "args": {
+          "app_name": "Chrome"
+        }
+      }
+    }
+  ]
+}
