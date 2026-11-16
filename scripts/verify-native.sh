@@ -3,7 +3,8 @@
 # (-Pcompanion.chat.native=true). Native stays OFF in verify.sh.
 #
 # Needs NDK r27 (ndk;27.3.13750724) + cmake;3.22.1 in $ANDROID_HOME
-# (/workspace/companion/toolchain/android-sdk on the shared box) and network
+# (on the shared box: /workspace/companion/toolchain/qa-sdk via scripts/env-here.sh, whose NDK has build/; the shared
+# toolchain/android-sdk/ndk has none, K29) and network
 # access on first run (CMake FetchContent pulls the pinned llama.cpp tarball).
 # Compiles with -j 2 (CMake job pool) and --max-workers=2.
 #
@@ -17,10 +18,10 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT" || exit 2
 
-if [[ -f /workspace/companion/env.sh && -z "${JAVA_HOME:-}" ]]; then
-  # shellcheck disable=SC1091
-  source /workspace/companion/env.sh
-fi
+# Toolchain (K29): the clean one from scripts/env-here.sh when present, else env.sh / the caller's; never Lillith.
+# shellcheck source-path=SCRIPTDIR source=lib/toolchain-env.sh
+source "$ROOT/scripts/lib/toolchain-env.sh"
+companion_toolchain_env "verify-native" || exit 2
 
 NDK_VERSION="27.3.13750724"
 if [[ ! -d "${ANDROID_HOME:-/nonexistent}/ndk/$NDK_VERSION" ]]; then
@@ -28,6 +29,14 @@ if [[ ! -d "${ANDROID_HOME:-/nonexistent}/ndk/$NDK_VERSION" ]]; then
   echo "Install it with sdkmanager \"ndk;$NDK_VERSION\" \"cmake;3.22.1\"." >&2
   exit 2
 fi
+# K29: an NDK dir without build/ (a partial unpack) makes AGP's CMake configure fail late; stop before the lock.
+NDK_TC="$ANDROID_HOME/ndk/$NDK_VERSION/build/cmake/android.toolchain.cmake"
+if [[ ! -f "$NDK_TC" ]]; then
+  echo "verify-native: NDK $NDK_VERSION at $(readlink -f "$ANDROID_HOME/ndk/$NDK_VERSION") has no build/cmake/android.toolchain.cmake (K29: partial NDK)." >&2
+  echo "Reinstall it into a clean SDK (scripts/setup-toolchain.sh); never into the shared toolchain/android-sdk/ndk." >&2
+  exit 2
+fi
+echo "verify-native: NDK $NDK_VERSION -> $(readlink -f "$ANDROID_HOME/ndk/$NDK_VERSION") (toolchain file present)"
 
 export VERIFY_BUILD_ROOT="${VERIFY_NATIVE_BUILD_ROOT:-$ROOT/.verify-native-build}"
 # verify.sh reads its own flags first, so the native property goes last.
