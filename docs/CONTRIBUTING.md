@@ -158,7 +158,7 @@ tests switch on automatically once `com.kokannadian.companion.chat.safety.Keywor
 
 ## Secrets: never commit
 No keystores, signing configs with passwords, API keys, tokens, `.env`, `google-services.json`, or model weights (`*.gguf`).
-They are in `.gitignore`; if you add a new kind of secret file, add it there too. Release signing uses CI secrets only.
+They are in `.gitignore`; if you add a new kind of secret file, add it there too. Release signing uses CI secrets only; see [RELEASE-SIGNING.md](RELEASE-SIGNING.md).
 
 ## Code from the desktop project
 Do not copy git history, explicit content, or secrets from the desktop avatar repo. Any borrowed code must be

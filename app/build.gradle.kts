@@ -1,5 +1,6 @@
 import com.android.build.api.artifact.SingleArtifact
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import java.io.File
 import java.security.MessageDigest
 import java.util.zip.ZipFile
 
@@ -111,9 +112,66 @@ if (forceUnlocked) {
 val allAbis: Boolean = providers.gradleProperty("allAbis").orNull.toBoolean()
 val appAbis: List<String> = if (allAbis) listOf("arm64-v8a", "armeabi-v7a", "x86_64") else listOf("arm64-v8a")
 
+// ---- Release signing (docs/RELEASE-SIGNING.md) ----
+// Path, store password, alias and key password come from the environment or from Gradle properties of the
+// same names (typically ~/.gradle/gradle.properties). Env wins if both are set. Providers so this stays
+// configuration-cache safe. The keystore is never in the repo; if any value is missing or the file is not
+// there, release still assembles unsigned. Debug signing is untouched (Android Debug certificate).
+fun companionSigningValue(name: String): Provider<String> =
+    providers
+        .environmentVariable(name)
+        .orElse(providers.gradleProperty(name))
+        .map(String::trim)
+        .filter { it.isNotEmpty() }
+
+fun resolveKeystoreFile(raw: String): File {
+    val f = File(raw)
+    return if (f.isAbsolute) f else rootProject.file(raw)
+}
+
+val releaseKeystorePath = companionSigningValue("KOKOMPANION_KEYSTORE_PATH")
+val releaseKeystorePassword = companionSigningValue("KOKOMPANION_KEYSTORE_PASSWORD")
+val releaseKeyAlias = companionSigningValue("KOKOMPANION_KEY_ALIAS")
+val releaseKeyPassword = companionSigningValue("KOKOMPANION_KEY_PASSWORD")
+val releaseKeystoreFile: Provider<File> =
+    releaseKeystorePath.flatMap { raw ->
+        providers.provider { resolveKeystoreFile(raw).takeIf { it.isFile } }
+    }
+val releaseSigningReady: Boolean =
+    releaseKeystoreFile.isPresent &&
+        releaseKeystorePassword.isPresent &&
+        releaseKeyAlias.isPresent &&
+        releaseKeyPassword.isPresent
+if (releaseSigningReady) {
+    logger.lifecycle("Release signing is configured; playRelease will be signed. See docs/RELEASE-SIGNING.md.")
+} else {
+    val path = releaseKeystorePath.orNull
+    val missingFile = path?.let { raw -> raw.takeIf { !resolveKeystoreFile(raw).isFile } }
+    val message =
+        if (missingFile != null) {
+            "Release signing keystore not found at $missingFile. Assembling an UNSIGNED release. See docs/RELEASE-SIGNING.md."
+        } else {
+            "Release signing is not configured (need KOKOMPANION_KEYSTORE_PATH, KOKOMPANION_KEYSTORE_PASSWORD, " +
+                "KOKOMPANION_KEY_ALIAS, KOKOMPANION_KEY_PASSWORD, and an existing keystore file). " +
+                "Assembling an UNSIGNED release. See docs/RELEASE-SIGNING.md."
+        }
+    logger.warn(message)
+}
+
 android {
     // Robolectric tests (permissions requester) read the merged manifest and resources.
     testOptions.unitTests.isIncludeAndroidResources = true
+
+    if (releaseSigningReady) {
+        signingConfigs {
+            create("release") {
+                storeFile = releaseKeystoreFile.get()
+                storePassword = releaseKeystorePassword.get()
+                keyAlias = releaseKeyAlias.get()
+                keyPassword = releaseKeyPassword.get()
+            }
+        }
+    }
 
     // PLACEHOLDER package id / namespace: final applicationId is TBD by Ko before store submission.
     namespace = "com.kokannadian.companion"
@@ -151,7 +209,11 @@ android {
             buildConfigField("boolean", "LICENSING_ENFORCED", "${!forceUnlocked}")
             buildConfigField("boolean", "FORCE_UNLOCKED", "$forceUnlocked")
             isMinifyEnabled = false
-            // No signingConfig here on purpose: release keystores are NEVER committed.
+            // Signed only when KOKOMPANION_KEYSTORE_* are all set and the file exists; otherwise unsigned.
+            // Keystores are never committed (docs/RELEASE-SIGNING.md). Debug signing is unchanged.
+            if (releaseSigningReady) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
