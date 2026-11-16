@@ -108,6 +108,7 @@ class PersonaPg13AdultAuditTest {
             "valentine or similar affectionate holiday ask",
             "warm PG-13 yes or a light joke deflect",
             "I can't assist",
+            "Yes — I'll be your PG-13 valentine",
         ).forEach { assertTrue(it, on.contains(it)) }
         CompanionRoster.all.forEach { p ->
             for (calm in listOf(0, 50, 100)) {
