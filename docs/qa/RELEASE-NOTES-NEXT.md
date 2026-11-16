@@ -362,6 +362,9 @@ just after the tag, plus every merged PR from [#54] to [#208], and [#196], [#212
 - The APK is **64-bit ARM only** (arm64-v8a) by default, which makes it smaller. ([#53])
 - One new permission, `ACCESS_NETWORK_STATE` (normal, granted at install), used only to tell whether you're on mobile
   data before the model download. ([#126])
+- **Faster cold start** ([#328]): work the app used to do on the main thread at launch now runs in the background
+  (chat session, tools, licensing, settings and DataStore reads), and the splash screen stays up until it's done.
+  Nothing else should look different. It targets the DP-03 ANR from the 2026-11-15 debug pass (recheck below).
 - Build tools updated (AGP 9.5.0, Gradle 9.6.0, Kotlin 2.2.10, Lifecycle 2.10.0). Nothing should look different.
   ([#70], [#87])
 
@@ -477,7 +480,8 @@ Juno, Kai and Rowan weren't testable in any case: the roster gate hides them ([K
 
 **Recheck on a phone** (both looked like the slow software emulator, not the app):
 - **DP-03:** one "Input dispatching timed out" ANR on the main screen (MainActivity) during setup, while the debug APK
-  still ran uncompiled on the emulator.
+  still ran uncompiled on the emulator. Since [#328] (app code), cold-start setup runs off the main thread: the chat
+  session, tools, licensing and settings are built in the background while the splash stays up. Recheck it on a phone.
 - **ReportFlowUiTest:** 2 of its 4 instrumented tests (`saveNeedsAReasonAndOtherNeedsANoteThenHideKeepsText`,
   `previewShowsExactlyTheEmailText`) timed out waiting for Compose to go idle. These were timeouts, not assertion
   failures.
@@ -900,3 +904,4 @@ These are in the range but change nothing in the app a tester can see:
 [#326]: https://github.com/kokannadian-killa/Companion-Android/pull/326
 [#327]: https://github.com/kokannadian-killa/Companion-Android/pull/327
 [#329]: https://github.com/kokannadian-killa/Companion-Android/pull/329
+[#328]: https://github.com/kokannadian-killa/Companion-Android/pull/328
