@@ -20,7 +20,8 @@ class ActionsStartup : ContentProvider() {
         // Earliest process hook (before Application.onCreate). Debug builds: log main-thread disk/network.
         if (app.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
             StrictMode.setThreadPolicy(
-                StrictMode.ThreadPolicy.Builder()
+                StrictMode.ThreadPolicy
+                    .Builder()
                     .detectDiskReads()
                     .detectDiskWrites()
                     .detectNetwork()
