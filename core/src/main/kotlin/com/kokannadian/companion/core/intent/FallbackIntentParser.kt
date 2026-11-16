@@ -96,7 +96,12 @@ class FallbackIntentParser(
         rawBody: String,
         minWords: Int,
     ): ToolCall? {
-        val body = rawBody.trim().trim(',', ';', ':', '-', ' ').replace(TRAILING_FILLER, "").trim()
+        val body =
+            rawBody
+                .trim()
+                .trim(',', ';', ':', '-', ' ')
+                .replace(TRAILING_FILLER, "")
+                .trim()
         if (body.length !in 1..5000 || words(body) < minWords || !body.any { it.isLetter() }) return null
         if (REMINDER_WORDS.containsMatchIn(body)) return null // "keep this: remind me at 6" is a reminder, not a note
         return call(ToolNames.CREATE_NOTE, "body" to body)
@@ -405,7 +410,11 @@ class FallbackIntentParser(
         APPS[key]?.let { return it }
         val compact = key.replace(" ", "")
         if (compact.length >= 5) {
-            val close = APPS.keys.filter { it.length >= 5 && osaDistance(compact, it.replace(" ", "")) <= 1 }.map { APPS[it] }.toSet()
+            val close =
+                APPS.keys
+                    .filter { it.length >= 5 && osaDistance(compact, it.replace(" ", "")) <= 1 }
+                    .map { APPS[it] }
+                    .toSet()
             if (close.size == 1) return close.first()
         }
         return null
@@ -438,7 +447,14 @@ class FallbackIntentParser(
                 "tomorrow", "tmrw", "tmr" -> today.plusDays(1)
                 else -> {
                     val dow = DayOfWeek.valueOf(word.uppercase())
-                    if (dow == today.dayOfWeek) null else today.with(java.time.temporal.TemporalAdjusters.next(dow))
+                    if (dow == today.dayOfWeek) {
+                        null
+                    } else {
+                        today.with(
+                            java.time.temporal.TemporalAdjusters
+                                .next(dow),
+                        )
+                    }
                 }
             }
     }
@@ -468,7 +484,12 @@ class FallbackIntentParser(
     }
 
     private fun clockOf(raw: String): ClockHit? {
-        val t = raw.lowercase().trim().replace(".", "").replace(Regex("^(?:at|@|for|by)\\s*"), "")
+        val t =
+            raw
+                .lowercase()
+                .trim()
+                .replace(".", "")
+                .replace(Regex("^(?:at|@|for|by)\\s*"), "")
         when (t) {
             "noon", "midday" -> return ClockHit(12, 0, 'p', true, LocalTime.NOON)
             "midnight" -> return ClockHit(0, 0, 'a', true, LocalTime.MIDNIGHT)
@@ -517,7 +538,14 @@ class FallbackIntentParser(
         }
         return when (mode) {
             Mode.ALARM -> null // "alarm at 7" with no am/pm or wake-up cue: leave it to the keyword parser / the model
-            Mode.DAY -> if (h == 12) LocalTime.of(12, m) else if (h <= 6) LocalTime.of(h + 12, m) else LocalTime.of(h, m)
+            Mode.DAY ->
+                if (h == 12) {
+                    LocalTime.of(12, m)
+                } else if (h <= 6) {
+                    LocalTime.of(h + 12, m)
+                } else {
+                    LocalTime.of(h, m)
+                }
             Mode.NEXT -> {
                 // The next one of h am / h pm still ahead today.
                 val am = LocalTime.of(if (h == 12) 0 else h, m)
@@ -585,8 +613,14 @@ class FallbackIntentParser(
         val days =
             Regex(DAY_NAMES, RegexOption.IGNORE_CASE)
                 .findAll(dayList)
-                .map { DayOfWeek.valueOf(it.value.lowercase().removeSuffix("s").uppercase()) }
-                .distinct()
+                .map {
+                    DayOfWeek.valueOf(
+                        it.value
+                            .lowercase()
+                            .removeSuffix("s")
+                            .uppercase(),
+                    )
+                }.distinct()
                 .sorted()
                 .toList()
         return if (days.isEmpty()) RepeatHit.UNSUPPORTED else RepeatHit(range, "weekly", days, partOf(part))
@@ -622,7 +656,11 @@ class FallbackIntentParser(
     private fun cut(
         s: String,
         re: Regex,
-    ) = s.replace(re, " ").replace(Regex("\\s+"), " ").replace(" ,", ",").trim()
+    ) = s
+        .replace(re, " ")
+        .replace(Regex("\\s+"), " ")
+        .replace(" ,", ",")
+        .trim()
 
     private fun stripPolite(s: String): String {
         var r = s.trim()
@@ -650,10 +688,28 @@ class FallbackIntentParser(
 
         private val NUMBER_WORDS =
             mapOf(
-                "a" to 1L, "an" to 1L, "one" to 1L, "two" to 2L, "three" to 3L, "four" to 4L, "five" to 5L, "six" to 6L,
-                "seven" to 7L, "eight" to 8L, "nine" to 9L, "ten" to 10L, "eleven" to 11L, "twelve" to 12L,
-                "fifteen" to 15L, "twenty" to 20L, "thirty" to 30L, "forty" to 40L, "forty-five" to 45L, "fifty" to 50L,
-                "sixty" to 60L, "ninety" to 90L,
+                "a" to 1L,
+                "an" to 1L,
+                "one" to 1L,
+                "two" to 2L,
+                "three" to 3L,
+                "four" to 4L,
+                "five" to 5L,
+                "six" to 6L,
+                "seven" to 7L,
+                "eight" to 8L,
+                "nine" to 9L,
+                "ten" to 10L,
+                "eleven" to 11L,
+                "twelve" to 12L,
+                "fifteen" to 15L,
+                "twenty" to 20L,
+                "thirty" to 30L,
+                "forty" to 40L,
+                "forty-five" to 45L,
+                "fifty" to 50L,
+                "sixty" to 60L,
+                "ninety" to 90L,
             )
         private const val HOUR_WORDS = "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve"
         private const val NUMBER =
