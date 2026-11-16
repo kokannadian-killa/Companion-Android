@@ -1,0 +1,34 @@
+# Held-out paraphrases for FallbackIntentParserAccuracyTest (NOT the M2 fixture): written after the parser, scored
+# with ToolAccuracyScorer against the same eval clock. TAB-separated: utterance, expected tool, expected args JSON.
+could you nudge me in 15 minutes to check the laundry	set_reminder	{"text":"check the laundry","in_minutes":15}
+remind me at 7pm to feed the cat	set_reminder	{"text":"feed the cat","at_time":"19:00","at_day":"today"}
+tomorrow at 9am give me a heads up about the vet	set_reminder	{"text":"vet","at_time":"09:00","at_day":"tomorrow"}
+every tuesday at 5pm remind me to take out the recycling	set_reminder	{"text":"take out the recycling","at_time":"17:00","repeat":{"freq":"weekly","days":["TUE"]}}
+on weekdays at 7:15 ping me to pack lunch	set_reminder	{"text":"pack lunch","at_time":"07:15","repeat":{"freq":"weekdays"}}
+every night at 10 tell me to put my phone down	set_reminder	{"text":"put my phone down","at_time":"22:00","repeat":{"freq":"daily"}}
+in an hour remind me to move the car	set_reminder	{"text":"move the car","in_minutes":60}
+don't let me forget to text Alex at 8 tonight	set_reminder	{"text":"text Alex","at_time":"20:00","at_day":"today"}
+wednesday at 4 nudge me about the parent meeting	set_reminder	{"text":"parent meeting","at_time":"16:00","at_day":"wednesday"}
+wake me up at 6:45 am	set_alarm	{"hour":6,"minute":45}
+set an alarm for 5:30 in the morning	set_alarm	{"hour":5,"minute":30}
+I need to be up at half past 7 tomorrow	set_alarm	{"hour":7,"minute":30}
+alarm at 9pm please	set_alarm	{"hour":21,"minute":0}
+set a timer for 45 seconds	start_timer	{"seconds":45}
+start a 3 minute timer for the eggs	start_timer	{"seconds":180}
+countdown for an hour and a half	start_timer	{"seconds":5400}
+put 1 hour 15 minutes on the clock	start_timer	{"seconds":4500}
+add a calendar event saturday at 11am called brunch with Lee	add_calendar_event	{"title":"brunch with Lee","at_time":"11:00","at_day":"saturday"}
+block off friday from 1 to 3 for the team offsite	add_calendar_event	{"title":"team offsite","at_time":"13:00","end_time":"15:00","at_day":"friday"}
+I've got a haircut tomorrow at 3, can you put that in my calendar	add_calendar_event	{"title":"haircut","at_time":"15:00","at_day":"tomorrow"}
+put band practice on my calendar for thursday at 6pm	add_calendar_event	{"title":"band practice","at_time":"18:00","at_day":"thursday"}
+jot this down: the wifi password is on the router	create_note	{"body":"the wifi password is on the router"}
+make a note about calling the landlord	create_note	{"body":"calling the landlord"}
+save this for me, the spare key is with Dana	create_note	{"body":"the spare key is with Dana"}
+remove the wifi note	delete_note	{"text":"wifi"}
+the recipe memo can go	delete_note	{"text":"recipe"}
+get rid of my gift ideas note	delete_note	{"text":"gift ideas"}
+hop into whatsapp for me	open_app	{"app_name":"WhatsApp"}
+switch me to netflix	open_app	{"app_name":"Netflix"}
+could you bring Instagram up	open_app	{"app_name":"Instagram"}
+launch the camera app	open_app	{"app_name":"camera"}
+I want to check youtube	open_app	{"app_name":"YouTube"}
