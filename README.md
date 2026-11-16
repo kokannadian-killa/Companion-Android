@@ -53,6 +53,7 @@ and uploads the debug APK as an artifact.
 
 - [docs/PLAN.md](docs/PLAN.md): milestones and owners
 - [docs/KO-DECISIONS.md](docs/KO-DECISIONS.md): every open decision waiting for Ko, on one page
+- [docs/KO-OPEN-DECISIONS.md](docs/KO-OPEN-DECISIONS.md): short index of decisions only Ko can make, with the current recommendation and a link to the source
 - [docs/NAME-TRADEMARK-PRESCREEN-KOKOMPANION.md](docs/NAME-TRADEMARK-PRESCREEN-KOKOMPANION.md): Nov 9 knockout pre-screen for KOKompanion (provisional high)
 - [docs/TRADEMARK-AGENT-BRIEF-KOKOMPANION.md](docs/TRADEMARK-AGENT-BRIEF-KOKOMPANION.md): handoff brief for a Canadian trademark agent (nothing filed or contacted)
 - [docs/REQUIREMENTS-TRACE.md](docs/REQUIREMENTS-TRACE.md): each of Ko's must-haves traced to its source, code, tests and open gaps
