@@ -161,7 +161,14 @@ just after the tag, plus every merged PR from [#54] to [#208], and [#196], [#212
 - **Repeating reminders:** in Settings › Reminders & Notes, **Edit** changes a reminder's text, next time and repeat
   (doesn't repeat, every day, every weekday, every week or every month). Repeating ones show "Repeats …" with the
   next time, plus **Skip next** and **Delete all**. Every change goes through the Allow / Not now card, showing old →
-  new. The chat can't set a repeat yet (Known gaps 3). ([#101])
+  new. The chat can't set a repeat yet (Known gaps 3); typed repeat phrases can since [#323] (below). ([#101])
+- **Typed repeat for reminders** ([#323], K5): typed reminder phrases now set a repeat. **every day**, **daily** or
+  **everyday** repeats daily, **every weekday** on weekdays, **every Monday** (or another weekday name) weekly on that
+  day, and **weekly** or **every week** weekly on the first reminder's weekday. Like any other reminder, it goes through
+  the Allow / Not now card, and nothing is scheduled until you tap Allow. Phrases like "every time I…", "every now and
+  then", "every other day", "the daily briefing" or "the weekly report" don't set a repeat. Only the offline parser
+  (typed commands, any build) is affected. It's unit-tested only and not yet seen on a phone, so K5 isn't marked fully
+  fixed and TEST_APK step 29 stays [KNOWN].
 - **Snooze 10 min / Done** on a reminder's notification. These are your own taps on the notification, so there's no
   card. A missed occurrence of a repeating reminder shows once as "Missed reminder", then it moves on to the next one.
   ([#101])
@@ -345,7 +352,10 @@ just after the tag, plus every merged PR from [#54] to [#208], and [#196], [#212
   restore is confirmed, the unlock keeps working for 14 days if the store can't be reached. After that the usual trial
   rules apply again, with **Trial ended** and **Restore purchase**. A refund still locks at once when the store can be
   reached. No new wording. The sideloaded test APK still has no billing and is always unlocked
-  ([K13](KNOWN-ISSUES.md#k13)).
+  ([K13](KNOWN-ISSUES.md#k13)). The 14 days is a **proposed default, marked PENDING for Ko, not a decided policy**
+  (`OfflineGrace.OFFLINE_GRACE_DAYS`). The docs now say it that way: "for up to 14 days (proposed, pending Ko)" in
+  STORE and PRICING, and a PENDING row in the new KO-OPEN-DECISIONS page ([#321]). The privacy policy marks it "[OPEN for Ko: 14 days is
+  proposed, not decided]" ([#324], below).
 
 ### Platform
 - Targets **Android 16** (targetSdk 36): edge-to-edge screens and predictive Back. ([#47])
@@ -380,6 +390,12 @@ just after the tag, plus every merged PR from [#54] to [#208], and [#196], [#212
   instead of "one of four companions… switch any time", which isn't true while only Maya can be picked ([#244]).
 - Store screenshot 07 is retaken natively as one exchange (open Calculator, one Allow card, with the AI label), and
   02 and 05 are re-rendered without the AI-banner sliver at the top ([#231]).
+- The privacy page and its French summary now describe the Play billing build ([#324]). No analytics, crash, ads or
+  attribution SDK is in any build. The Play build with billing turned on contains Google's Play Billing libraries,
+  and what those send is still marked unverified. The app stores only whether the full unlock is owned and when it
+  was last confirmed. If the app can't check with Google Play for 14 days, the unlock pauses and the free-trial
+  limits apply again until Google Play confirms the purchase, which isn't lost. The page marks the 14 days
+  "[OPEN for Ko: 14 days is proposed, not decided]". `ACCESS_NETWORK_STATE` is now listed for every build since [#126].
 
 ## Known gaps
 
@@ -411,7 +427,8 @@ Honest list for testers and reviewers. Items marked **[KNOWN]** in TEST_APK.md a
 3. **The chat can't set repeating reminders.** Repeating reminders work ([#101]) (every day, every weekday, every week or every
    month, set from Settings › Reminders & Notes › Edit, with Skip next and Snooze / Done on the notification), but
    `IntentParser` never sets a repeat: only one-time reminders come from chat. (TEST_APK step 29; Settings way: TEST_APK
-   steps 38–48.)
+   steps 38–48.) Since [#323] (`660cfc27`), the offline parser sets a repeat for typed phrases such as **every day** or
+   **every Monday**. That's unit-tested only, and step 29 stays [KNOWN] until a phone run confirms it.
 4. ~~**No chat command to delete a note.** Notes can only be deleted from Settings › Reminders & Notes, and that always
    asks first.~~ **Fixed** by [#213] (`7eed841`): type **delete the groceries note**; it asks first (TEST_APK 17–17f).
 5. **The phone checklist hasn't been run on a real phone.** Every PR was checked with unit and Robolectric tests only.
@@ -553,7 +570,12 @@ These are in the range but change nothing in the app a tester can see:
   created or changed), [#316] (Voice bullets for the already-shipped microphone-optional fix [#273] and no-speech-engine
   path [#268]), [#318] (TEST_APK 117b and 117c for stopping read-aloud [#146], 11n–11p for voice while the model loads
   [#149]; PHONE-CHECKLIST-NEXT P8/P9 link those rows), [#320] (this draft: notes catch-up for [#313], [#314],
-  [#315], [#316] and [#318]; through `f1d7dc41`).
+  [#315], [#316] and [#318]; through `f1d7dc41`), [#321] (new KO-OPEN-DECISIONS page: every decision only Ko can make,
+  with a recommendation and source each; STORE and PRICING say the offline unlock lasts "up to 14 days (proposed,
+  pending Ko)"; README link) and [#322] (Play AI-generated content and Data safety answers re-checked at `fda17657`
+  against Play Billing [#315], the model download, voice, SDKs and INTERNET, in DATA_SAFETY §9 and PLAY_SUBMISSION
+  §3.4; no Data safety form answer changes). [#324] is mostly docs too (KO-DECISIONS and KO-OPEN-DECISIONS rows for
+  Financial info, C20 and C9); its privacy-page change is above.
 - **Test-only:** [#73], the overlay clock injection. Its night-time behaviour is described above. [#112] and [#121]
   (ResumeOverlayTest made deterministic; `ChatSession.io` is a test seam, app behaviour unchanged). [#103] and [#123]
   also add tests (the release-copy guard and a deterministic `PiperVoiceManagerTest`); their visible fixes are above.
@@ -582,6 +604,13 @@ These are in the range but change nothing in the app a tester can see:
   marker) and [#142] (`scripts/lib/lock-guard.sh`: the Gradle helper scripts take the shared verify lock and the
   disk and memory guards, or run under verify.sh's `COMPANION_LOCK_HELD` marker; `STORE_CAPTURES_OUT` is a declared
   test input).
+- **Release signing** ([#325]): release builds can now be signed from `KOKOMPANION_KEYSTORE_PATH`,
+  `KOKOMPANION_KEYSTORE_PASSWORD`, `KOKOMPANION_KEY_ALIAS` and `KOKOMPANION_KEY_PASSWORD` (environment variables or
+  Gradle properties). CI uses the matching GitHub secrets, plus `KOKOMPANION_KEYSTORE_BASE64`, decoded into the
+  runner's temp dir. When the signing secrets aren't set (or the keystore file is missing), `assemblePlayRelease` /
+  `bundlePlayRelease` still succeed, but the release APK or AAB is **unsigned**, with a Gradle warning. CI only runs
+  a signed `assemblePlayRelease` when all the secrets are set. The keystore is never in the repo. Debug builds, and
+  so the sideloaded test APK, still use the Android Debug certificate. How-to: docs/RELEASE-SIGNING.md.
 
 [#37]: https://github.com/kokannadian-killa/Companion-Android/pull/37
 [#40]: https://github.com/kokannadian-killa/Companion-Android/pull/40
@@ -854,3 +883,8 @@ These are in the range but change nothing in the app a tester can see:
 [#316]: https://github.com/kokannadian-killa/Companion-Android/pull/316
 [#318]: https://github.com/kokannadian-killa/Companion-Android/pull/318
 [#320]: https://github.com/kokannadian-killa/Companion-Android/pull/320
+[#321]: https://github.com/kokannadian-killa/Companion-Android/pull/321
+[#322]: https://github.com/kokannadian-killa/Companion-Android/pull/322
+[#323]: https://github.com/kokannadian-killa/Companion-Android/pull/323
+[#324]: https://github.com/kokannadian-killa/Companion-Android/pull/324
+[#325]: https://github.com/kokannadian-killa/Companion-Android/pull/325
