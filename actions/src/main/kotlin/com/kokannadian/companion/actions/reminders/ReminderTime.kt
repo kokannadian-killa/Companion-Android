@@ -67,7 +67,8 @@ object ReminderTime {
     ): String = repeatLabel(repeat, anchor).let { if (it.isEmpty()) "" else ", $it" }
 
     /**
-     * "every day", "every weekday", "every week on Mon, Wed", "every month on the 31st (or the last day)", with
+     * "every day", "every weekday", "every week on Mon, Wed", "every month on the 31st (or the last day)"; with an
+     * interval "every 2 days", "every 2 weeks on Mon", "every 3 months on the 15th"; then
      * " until Dec 31, 2026" / " 5 times in all"; "" for a one-time reminder. [anchor] = the series' first local
      * date-time (weekday of a plain weekly, day of a monthly).
      */
@@ -78,25 +79,28 @@ object ReminderTime {
     ): String {
         val f = repeat.freq ?: return ""
         val dayName = { d: DayOfWeek -> d.getDisplayName(TextStyle.SHORT, locale) }
+        val n = repeat.interval
+        // Interval 1 keeps the old text ("every day"); N > 1 is always numeric ("every 2 days", "every 3 weeks on Mon").
+        val every = { unit: String -> if (n > 1) "every $n ${unit}s" else "every $unit" }
         val base =
             when (f) {
-                Freq.DAILY -> "every day"
+                Freq.DAILY -> every("day")
                 Freq.WEEKDAYS -> "every weekday"
                 Freq.WEEKLY -> {
                     val days = repeat.days.ifEmpty { anchor?.let { setOf(it.dayOfWeek) } ?: emptySet() }
                     if (days.isEmpty()) {
-                        "every week"
+                        every("week")
                     } else {
-                        "every week on " +
+                        every("week") + " on " +
                             Repeat.DAY_ORDER.filter { it in days }.joinToString(", ") { dayName(it) }
                     }
                 }
                 Freq.MONTHLY -> {
                     val d = anchor?.dayOfMonth
                     when {
-                        d == null -> "every month"
-                        d > 28 -> "every month on the ${ordinal(d)} (or the last day)"
-                        else -> "every month on the ${ordinal(d)}"
+                        d == null -> every("month")
+                        d > 28 -> every("month") + " on the ${ordinal(d)} (or the last day)"
+                        else -> every("month") + " on the ${ordinal(d)}"
                     }
                 }
             }

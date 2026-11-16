@@ -38,6 +38,14 @@ class FallbackIntentParserAccuracyTest {
     ): Scored {
         val call = parser.parse(utterance)
         val r = ToolAccuracyScorer.score(tool, args, call?.name, call?.argsJson)
+        // The shared scorer doesn't look at repeat.interval; held-out rows that expect a repeat check it here (absent = 1).
+        val wantRepeat = args["repeat"] as? Map<*, *>
+        if (r.pass && wantRepeat != null) {
+            val gotRepeat = call?.argsJson?.let { MiniJson.parseObject(it) }?.get("repeat") as? Map<*, *>
+            val want = (wantRepeat["interval"] as? Number)?.toInt() ?: 1
+            val got = (gotRepeat?.get("interval") as? Number)?.toInt() ?: 1
+            if (want != got) return Scored(id, tool, utterance, false, "repeat.interval: expected $want, got $got")
+        }
         return Scored(id, tool, utterance, r.pass, if (r.pass) "${call?.argsJson}" else r.reason)
     }
 
@@ -69,7 +77,7 @@ class FallbackIntentParserAccuracyTest {
                 score("H%02d".format(i + 1), cols[0], cols[1], MiniJson.parseObject(cols[2]) ?: error("bad args: $line"))
             }
         println(table("FallbackIntentParser on m2/fallback-holdout.tsv", rows))
-        assertTrue("need a real held-out set", rows.size >= 30)
+        assertTrue("need a real held-out set", rows.size >= 56)
         assertTrue(table("held-out misses", rows), rows.all { it.pass })
     }
 

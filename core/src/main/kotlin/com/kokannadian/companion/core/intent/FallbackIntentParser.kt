@@ -20,16 +20,21 @@ import java.time.format.DateTimeFormatter
  *
  * Dates: today / tonight / tomorrow, "in N days" / "in N weeks" (today + N, up to 365 days), and weekday names
  * as defined on [weekdayDate] ("next friday" = Friday of the next Monday-to-Sunday week). Repeats: daily, weekdays,
- * weekly on named days, weekends (weekly SAT+SUN) and monthly on a day number ("on the 15th of every month").
+ * weekly on named days, weekends (weekly SAT+SUN) and monthly on a day number ("on the 15th of every month"); with a
+ * `repeat.interval`: "every other day" / "every second day" / "every N days" (daily, 2..365) and "every other week" /
+ * "every N weeks" / "fortnightly" (weekly, 2..52) only together with named days ("every 2 weeks on monday",
+ * "every other tuesday", "on fridays every other week").
  *
  * Covers set_reminder (incl. typed `repeat`), set_alarm, start_timer, add_calendar_event, create_note,
  * delete_note and open_app. It is deliberately conservative and returns null when:
  * - the text is a question ("what…", "do you…"), a narrative ("I set an alarm yesterday"), or a negated request;
  * - a required detail is missing or ambiguous (an alarm "at 7" with no am/pm or wake-up cue, a one-off reminder on
  *   today's bare weekday name, a day but no clock time, "this weekend", "next week", a bare "on the 15th");
- * - the repeat can't be written in the set_reminder `repeat` schema (daily | weekdays | weekly+days | monthly):
- *   "every other day" / "every 2 weeks" (no interval field), "every month" with no day number, or a monthly day the
- *   first upcoming month doesn't have (see [firstOccurrence]). add_calendar_event has no recurrence at all;
+ * - the repeat can't be written in the set_reminder `repeat` schema or would be a guess: "every other week" with no
+ *   day (which weekday?), "every second monday" (every other Monday, or the 2nd Monday of the month?), "biweekly"
+ *   (twice a week or every two weeks?), "every couple of days", "every other month", "every month" with no day
+ *   number, or a monthly day the first upcoming month doesn't have (see [firstOccurrence]). add_calendar_event has
+ *   no recurrence at all;
  * - more than one tool would match.
  *
  * Not wired into ChatController (it runs after the keyword IntentParser and the model, once wiring is decided).
@@ -227,6 +232,7 @@ class FallbackIntentParser(
             val time = resolve(clockHit, part, Mode.DAY, now) ?: return null
             val first = firstOccurrence(repeat, time, now) ?: return null
             val rep = linkedMapOf<String, Any?>("freq" to repeat.freq)
+            if (repeat.interval > 1) rep["interval"] = repeat.interval
             if (repeat.days.isNotEmpty()) rep["days"] = repeat.days.map { it.name.take(3) }
             return call(ToolNames.SET_REMINDER, "text" to text, "at" to iso(first), "repeat" to rep)
         }
@@ -472,6 +478,7 @@ class FallbackIntentParser(
         val days: List<DayOfWeek> = emptyList(),
         val part: PartOfDay? = null,
         val monthDay: Int? = null,
+        val interval: Int = 1,
     ) {
         companion object {
             val UNSUPPORTED = RepeatHit(IntRange.EMPTY, "unsupported")
@@ -647,6 +654,12 @@ class FallbackIntentParser(
     }
 
     private fun findRepeat(s: String): RepeatHit? {
+        intervalRepeat(s)?.let { hit ->
+            if (hit === RepeatHit.UNSUPPORTED) return hit
+            // A second repeat phrase next to it ("every other day and every sunday") is a guess either way.
+            if (findRepeat(s.replaceRange(hit.range, " ")) != null) return RepeatHit.UNSUPPORTED
+            return hit
+        }
         if (REPEAT_UNSUPPORTED.containsMatchIn(s)) return RepeatHit.UNSUPPORTED
         REPEAT_WEEKENDS.find(s)?.let { m ->
             return RepeatHit(m.range, "weekly", listOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY), partOf(m.groupValues[1]))
@@ -672,6 +685,53 @@ class FallbackIntentParser(
         REPEAT_PLURAL_DAYS.find(s)?.let { m -> return weekly(m.range, m.groupValues[1], m.groupValues[2]) }
         if (REPEAT_WEEKLY_BARE.containsMatchIn(s)) return RepeatHit.UNSUPPORTED
         return null
+    }
+
+    /** "every other day", "every 3 days", "every 2 weeks on monday", "every other tuesday", "fortnightly on fridays". */
+    private fun intervalRepeat(s: String): RepeatHit? {
+        REPEAT_EVERY_N_DAYS.find(s)?.let { m ->
+            val n = intervalOf(m.groupValues[1], plural = m.groupValues[2].endsWith("s")) ?: return RepeatHit.UNSUPPORTED
+            if (n !in 2..MAX_DAY_INTERVAL) return RepeatHit.UNSUPPORTED
+            return RepeatHit(m.range, "daily", part = partOf(m.groupValues[3]), interval = n)
+        }
+        REPEAT_EVERY_N_WEEKS_ON.find(s)?.let { m ->
+            val n = intervalOf(m.groupValues[1], plural = m.groupValues[2].endsWith("s")) ?: return RepeatHit.UNSUPPORTED
+            return weeklyInterval(m.range, n, m.groupValues[3], m.groupValues[4])
+        }
+        REPEAT_ON_DAYS_EVERY_N_WEEKS.find(s)?.let { m ->
+            val n = intervalOf(m.groupValues[2], plural = m.groupValues[3].endsWith("s")) ?: return RepeatHit.UNSUPPORTED
+            return weeklyInterval(m.range, n, m.groupValues[1], m.groupValues[4])
+        }
+        REPEAT_FORTNIGHTLY_ON.find(s)?.let { m -> return weeklyInterval(m.range, 2, m.groupValues[1], m.groupValues[2]) }
+        REPEAT_EVERY_OTHER_DAY_NAME.find(s)?.let { m -> return weeklyInterval(m.range, 2, m.groupValues[1], m.groupValues[2]) }
+        return null
+    }
+
+    private fun weeklyInterval(
+        range: IntRange,
+        n: Int,
+        dayList: String,
+        part: String,
+    ): RepeatHit {
+        if (n !in 2..MAX_WEEK_INTERVAL) return RepeatHit.UNSUPPORTED
+        val w = weekly(range, dayList, part)
+        return if (w === RepeatHit.UNSUPPORTED) w else RepeatHit(w.range, w.freq, w.days, w.part, interval = n)
+    }
+
+    /**
+     * "other" / "second" / "2nd" / "third" / "3rd" with a singular unit ("every other day"), a number or number word
+     * with a plural one ("every 3 days", "every two weeks"). Anything else (incl. "every 3 day") is null.
+     */
+    private fun intervalOf(
+        raw: String,
+        plural: Boolean,
+    ): Int? {
+        val w = raw.lowercase()
+        val ordinal = mapOf("other" to 2, "second" to 2, "2nd" to 2, "third" to 3, "3rd" to 3)
+        ordinal[w]?.let { return if (plural) null else it }
+        if (!plural) return null
+        val n = w.toLongOrNull() ?: NUMBER_WORDS[w]?.takeIf { w != "a" && w != "an" } ?: return null
+        return n.takeIf { it in 1..1000 }?.toInt()
     }
 
     private fun weekly(
@@ -854,6 +914,22 @@ class FallbackIntentParser(
                     "(\\d{1,2}(?::\\d{2})?\\s*(?:am|pm)?)\\b",
                 IC,
             )
+
+        /** Largest `repeat.interval` emitted (the tool allows 365 daily, 52 weekly). */
+        private const val MAX_DAY_INTERVAL = 365
+        private const val MAX_WEEK_INTERVAL = 52
+        private const val INTERVAL_WORD = "other|second|2nd|third|3rd|\\d{1,4}|$HOUR_WORDS|fifteen|twenty|thirty"
+        private const val DAY_LIST = "(?:$DAY_NAMES|$DAY_NAMES_PLURAL)(?:\\s*(?:,|and|&)\\s*(?:$DAY_NAMES|$DAY_NAMES_PLURAL))*"
+        private val REPEAT_EVERY_N_DAYS =
+            Regex("\\b(?:every|each)\\s+($INTERVAL_WORD)\\s+(days?)\\b(?:\\s+($PART))?", IC)
+        private val REPEAT_EVERY_N_WEEKS_ON =
+            Regex("\\b(?:every|each)\\s+($INTERVAL_WORD)\\s+(weeks?)\\s+on\\s+($DAY_LIST)\\b(?:\\s+($PART))?", IC)
+        private val REPEAT_ON_DAYS_EVERY_N_WEEKS =
+            Regex("\\bon\\s+($DAY_LIST)\\s+(?:every|each)\\s+($INTERVAL_WORD)\\s+(weeks?)\\b(?:\\s+($PART))?", IC)
+        private val REPEAT_FORTNIGHTLY_ON = Regex("\\bfortnightly\\s+on\\s+($DAY_LIST)\\b(?:\\s+($PART))?", IC)
+
+        /** "every other monday"; not "every second monday" (could mean the 2nd Monday of the month). */
+        private val REPEAT_EVERY_OTHER_DAY_NAME = Regex("\\bevery\\s+other\\s+($DAY_LIST)\\b(?:\\s+($PART))?", IC)
 
         private val REPEAT_UNSUPPORTED =
             Regex(

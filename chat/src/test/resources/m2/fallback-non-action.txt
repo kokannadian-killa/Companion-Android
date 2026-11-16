@@ -92,3 +92,17 @@ every other day at 9 I go running
 monthly check-ins are my favourite
 I'll see you next saturday
 we should do this every weekend
+# feature/reminder-interval: interval phrases in narrative form, and the ambiguous ones.
+every 3 days my cat knocks a plant over
+I water the plants every other day
+every two weeks we get paid
+my mom calls every other sunday
+we have band practice every other tuesday at 6pm
+I go running every 2 days at 7am
+remind me why I do this every other day
+every other week on friday at 5 we have pizza night
+fortnightly on thursdays the bins get collected
+every 2 weeks on monday at 9 the cleaners come
+do you think I should water it every other day?
+every second monday the club meets at 7pm
+biweekly meetings are so tiring

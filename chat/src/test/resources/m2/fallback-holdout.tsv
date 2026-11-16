@@ -49,3 +49,11 @@ add a calendar event next wednesday at 3pm called dentist checkup	add_calendar_e
 I've got a job interview in 2 weeks at 11am, can you add that	add_calendar_event	{"title":"job interview","at_time":"11:00","at_day":"monday"}
 put the school concert on my calendar for this friday at 6pm	add_calendar_event	{"title":"school concert","at_time":"18:00","at_day":"friday"}
 block off next thursday from 1 to 3 for the workshop	add_calendar_event	{"title":"workshop","at_time":"13:00","end_time":"15:00","at_day":"thursday"}
+could you remind me every other day at 10am to refill the bird feeder	set_reminder	{"text":"refill the bird feeder","at_time":"10:00","repeat":{"freq":"daily","interval":2}}
+every 4 days at 7pm ping me to charge the bike	set_reminder	{"text":"charge the bike","at_time":"19:00","repeat":{"freq":"daily","interval":4}}
+nudge me every second day at 6am to do my stretches	set_reminder	{"text":"do my stretches","at_time":"06:00","repeat":{"freq":"daily","interval":2}}
+remind me every three weeks on saturday at 10am to mow the lawn	set_reminder	{"text":"mow the lawn","at_time":"10:00","repeat":{"freq":"weekly","days":["SAT"],"interval":3}}
+every other week on wednesday at 4pm remind me about piano lessons	set_reminder	{"text":"piano lessons","at_time":"16:00","repeat":{"freq":"weekly","days":["WED"],"interval":2}}
+remind me every other sunday at 11am to call my aunt	set_reminder	{"text":"call my aunt","at_time":"11:00","repeat":{"freq":"weekly","days":["SUN"],"interval":2}}
+on tuesdays every other week at 5pm remind me to pick up the dry cleaning	set_reminder	{"text":"pick up the dry cleaning","at_time":"17:00","repeat":{"freq":"weekly","days":["TUE"],"interval":2}}
+fortnightly on fridays at 3pm remind me to send the report	set_reminder	{"text":"send the report","at_time":"15:00","repeat":{"freq":"weekly","days":["FRI"],"interval":2}}

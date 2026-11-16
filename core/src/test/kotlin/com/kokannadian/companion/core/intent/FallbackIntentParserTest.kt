@@ -126,7 +126,7 @@ class FallbackIntentParserTest {
         assertNone("remind me monday at 3 to pay rent") // today is Monday: today or next week?
         assertNone("remind me tomorrow to call the bank") // no time of day
         assertNone("remind me in 10 minutes") // nothing to remind about
-        assertNone("remind me every other day at 9 to water the plants") // no interval in the repeat schema
+        assertNone("remind me every other week at 9am to water the plants") // every other week on which day?
         assertNone("remind me in 2 days to renew the passport") // in_minutes only, no guessing
         assertNone("set a timer for 2 days")
         assertNone("open the door")
@@ -301,10 +301,88 @@ class FallbackIntentParserTest {
         assertNone("on the 32nd of every month at 9am remind me to pay rent")
     }
 
-    @Test fun `repeats the schema cannot express stay null`() {
-        assertNone("remind me every other day at 9 to water the plants")
-        assertNone("every 2 days at 9am remind me to water the plants")
-        assertNone("every second week on monday at 9am remind me to take out the bins")
-        assertNone("every other month on the 1st at 9am remind me to change the filter")
+    @Test fun `every other day and every N days emit a daily interval`() {
+        assertCall(
+            "remind me every other day at 9am to water the plants",
+            ToolNames.SET_REMINDER,
+            """{"text":"water the plants","at":"2026-11-17T09:00","repeat":{"freq":"daily","interval":2}}""",
+        )
+        assertCall(
+            "every 3 days at 8pm remind me to change the cat litter",
+            ToolNames.SET_REMINDER,
+            """{"text":"change the cat litter","at":"2026-11-16T20:00","repeat":{"freq":"daily","interval":3}}""",
+        )
+        assertCall(
+            "remind me every second day at 7am to stretch",
+            ToolNames.SET_REMINDER,
+            """{"text":"stretch","at":"2026-11-17T07:00","repeat":{"freq":"daily","interval":2}}""",
+        )
+        assertCall(
+            "remind me every third day at 6pm to check the tomatoes",
+            ToolNames.SET_REMINDER,
+            """{"text":"check the tomatoes","at":"2026-11-16T18:00","repeat":{"freq":"daily","interval":3}}""",
+        )
+        assertCall(
+            "remind me every two days at 9am to water the ferns",
+            ToolNames.SET_REMINDER,
+            """{"text":"water the ferns","at":"2026-11-17T09:00","repeat":{"freq":"daily","interval":2}}""",
+        )
+        assertCall(
+            "remind me every other day in the morning at 8 to take my vitamins",
+            ToolNames.SET_REMINDER,
+            """{"text":"take my vitamins","at":"2026-11-17T08:00","repeat":{"freq":"daily","interval":2}}""",
+        )
+    }
+
+    @Test fun `every N weeks needs named days and emits a weekly interval`() {
+        assertCall(
+            "remind me every 2 weeks on monday at 9am to take out the recycling",
+            ToolNames.SET_REMINDER,
+            """{"text":"take out the recycling","at":"2026-11-23T09:00","repeat":{"freq":"weekly","interval":2,"days":["MON"]}}""",
+        )
+        assertCall(
+            "every other week on tuesday at 6pm remind me to call grandma",
+            ToolNames.SET_REMINDER,
+            """{"text":"call grandma","at":"2026-11-17T18:00","repeat":{"freq":"weekly","interval":2,"days":["TUE"]}}""",
+        )
+        assertCall(
+            "remind me every other friday at 5pm to submit my timesheet",
+            ToolNames.SET_REMINDER,
+            """{"text":"submit my timesheet","at":"2026-11-20T17:00","repeat":{"freq":"weekly","interval":2,"days":["FRI"]}}""",
+        )
+        assertCall(
+            "remind me on mondays every other week at 8am to back up the laptop",
+            ToolNames.SET_REMINDER,
+            """{"text":"back up the laptop","at":"2026-11-23T08:00","repeat":{"freq":"weekly","interval":2,"days":["MON"]}}""",
+        )
+        assertCall(
+            "remind me fortnightly on thursdays at 7pm to clean the fridge",
+            ToolNames.SET_REMINDER,
+            """{"text":"clean the fridge","at":"2026-11-19T19:00","repeat":{"freq":"weekly","interval":2,"days":["THU"]}}""",
+        )
+        assertCall(
+            "remind me every 2 weeks on monday and thursday at 9am to water the garden",
+            ToolNames.SET_REMINDER,
+            """{"text":"water the garden","at":"2026-11-19T09:00","repeat":{"freq":"weekly","interval":2,"days":["MON","THU"]}}""",
+        )
+    }
+
+    @Test fun `ambiguous or out of range intervals stay null`() {
+        assertNone("remind me every other week at 9am to call grandma") // which weekday?
+        assertNone("remind me every 2 weeks at 9am to pay the sitter")
+        assertNone("remind me every second monday at 9am to book the meeting room") // or the 2nd Monday of the month?
+        assertNone("remind me biweekly on friday at 5pm to pay the sitter") // twice a week or every two weeks?
+        assertNone("remind me every couple of days at 9am to water the plants")
+        assertNone("every other month on the 1st at 9am remind me to change the filter") // not emitted (yet)
+        assertNone("remind me every 1 day at 9am to drink water")
+        assertNone("remind me every 400 days at 9am to renew it") // over 365
+        assertNone("remind me every 60 weeks on monday at 9am to renew it") // over 52
+        assertNone("remind me every 3 day at 9am to stretch")
+        assertNone("remind me every other day and every sunday at 9am to water the plants") // two repeats
+        assertNone("remind me every other day to water the plants") // no time
+        assertNone("set an alarm every other day at 7am") // alarms don't repeat here
+        assertNone("add yoga to my calendar every other monday at 6pm") // calendar has no recurrence
+        assertNone("every other day I feel tired")
+        assertNone("I go running every 2 days at 7am")
     }
 }
