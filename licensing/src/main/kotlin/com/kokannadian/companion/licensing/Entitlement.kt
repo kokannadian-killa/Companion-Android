@@ -18,7 +18,10 @@ sealed interface Entitlement {
             }
     }
 
-    /** The one-time full unlock has been bought (cached locally so it works offline). Overrides the trial. */
+    /**
+     * The one-time full unlock has been bought. Cached locally so it works offline, for up to
+     * [OfflineGrace.OFFLINE_GRACE_DAYS] since the store last confirmed it. Overrides the trial.
+     */
     data object Unlocked : Entitlement
 
     /** Trial is over and nothing was bought. */
@@ -46,6 +49,9 @@ interface EntitlementRepository {
     /** Persist the latest time reading (call on app start / resume) so time spent is never lost. */
     suspend fun checkpoint()
 
-    /** Cache the purchase result: true after a verified, acknowledged purchase; false if it is no longer owned. */
+    /**
+     * Cache the purchase result: true after a verified, acknowledged purchase (each call is a fresh store confirmation
+     * and restarts the [OfflineGrace] window); false if it is no longer owned.
+     */
     suspend fun setUnlocked(unlocked: Boolean)
 }
