@@ -52,6 +52,7 @@ object ListsTags {
     const val REMINDERS_EMPTY = "reminders_empty"
     const val NOTES_EMPTY = "notes_empty"
     const val REPEAT_LABEL = "reminder_repeat_label"
+    const val INTERVAL_NOTE = "reminder_edit_interval_note"
     const val EDIT_DIALOG = "reminder_edit_dialog"
     const val AI_WRITTEN = "ai_written_label"
     const val EDIT_UNTIL = "reminder_edit_until"
@@ -271,6 +272,9 @@ private fun EditReminderDialog(
                     singleLine = true,
                 )
                 Text("Repeat", style = MaterialTheme.typography.labelLarge)
+                RemindersNotesViewModel.intervalNote(row, freq)?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag(ListsTags.INTERVAL_NOTE))
+                }
                 for ((wire, label) in RemindersNotesViewModel.FREQS) {
                     Row(
                         Modifier

@@ -45,6 +45,11 @@ data class ReminderRow(
     val until: String? = null,
     /** `repeat.count` (total including the first), or null if unlimited. */
     val count: Int? = null,
+    /**
+     * `repeat.interval` (every Nth day / week / month); 1 when absent. The dialog has no interval control, so an edit
+     * that keeps the frequency keeps it, and switching frequency resets it to 1 (the card shows old → new before Allow).
+     */
+    val interval: Int = 1,
     /** The model wrote it (`ai_written`): the row shows the "Written by …" label (EU-AI-OUTPUT-MARKING-SPEC E1). */
     val aiWritten: Boolean = false,
 ) {
@@ -249,6 +254,7 @@ class RemindersNotesViewModel(
                 count == row.count
         if (same) return UNCHANGED
         return JSONObject().put("freq", freq).apply {
+            if (freq == row.freq && row.interval > 1) put("interval", row.interval)
             if (freq == "weekly" && days.isNotEmpty()) {
                 put("days", JSONArray(WEEK_DAY_WIRES.filter { it in days }))
             }
@@ -396,6 +402,7 @@ class RemindersNotesViewModel(
                     } else {
                         null
                     }
+                val interval = repeatObj?.optInt("interval", 1)?.takeIf { it >= 1 } ?: 1
                 val label = o.optString("repeat_label", "").ifBlank { if (freq == "none") "" else freq }
                 ReminderRow(
                     id = o.optString("id"),
@@ -408,6 +415,7 @@ class RemindersNotesViewModel(
                     days = days,
                     until = until,
                     count = count,
+                    interval = interval,
                     aiWritten = o.optBoolean("ai_written", false),
                 )
             }.sortedBy { it.atMillis }
@@ -533,6 +541,25 @@ class RemindersNotesViewModel(
 
         val EDIT_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", Locale.US)
         val UNTIL_FORMAT: DateTimeFormatter = DateTimeFormatter.ISO_LOCAL_DATE
+
+        /**
+         * The edit dialog's line for an interval series ("Every 2 weeks: kept unless you pick another option."), while
+         * the chosen frequency is still the row's; null otherwise (the dialog has no interval control of its own).
+         */
+        internal fun intervalNote(
+            row: ReminderRow,
+            freq: String,
+        ): String? {
+            if (row.interval <= 1 || freq != row.freq) return null
+            val unit =
+                when (freq) {
+                    "daily" -> "days"
+                    "weekly" -> "weeks"
+                    "monthly" -> "months"
+                    else -> return null
+                }
+            return "Every ${row.interval} $unit: kept unless you pick another option."
+        }
 
         /** "daily" → "every day" etc. for bare names; a full label passes through; "none" / "" → "". */
         internal fun repeatPhrase(repeat: String): String =

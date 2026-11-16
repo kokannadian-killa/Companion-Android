@@ -404,6 +404,39 @@ class RemindersNotesViewModelTest {
             assertEquals("Tomorrow, 8:00 AM, every week on Mon, Fri", r2.whenLabel)
         }
 
+    @Test fun intervalRowShowsItsLabelAndEditsKeepItUnlessTheFrequencyChanges() =
+        runTest {
+            seed()
+            repeats["r2"] =
+                JSONObject()
+                    .put("freq", "weekly")
+                    .put("interval", 2)
+                    .put("days", JSONArray().put("MON")) to "every 2 weeks on Mon"
+            val (vm, _) = setup()
+            val r2 = vm.ui.value.reminders[1]
+            assertEquals(2, r2.interval)
+            assertEquals("every 2 weeks on Mon", r2.repeatLabel)
+            assertEquals("Tomorrow, 8:00 AM, every 2 weeks on Mon", r2.whenLabel)
+            assertEquals(
+                1,
+                vm.ui.value.reminders[0]
+                    .interval,
+            )
+            assertEquals("Every 2 weeks: kept unless you pick another option.", RemindersNotesViewModel.intervalNote(r2, "weekly"))
+            assertEquals(null, RemindersNotesViewModel.intervalNote(r2, "daily"))
+            assertEquals(null, RemindersNotesViewModel.intervalNote(vm.ui.value.reminders[0], "none"))
+            // Same frequency, new end date: the interval is sent along so the rule isn't reset to every week.
+            vm.editReminder(r2, ReminderEditValues(r2.text, vm.editTimeText(r2), "weekly", setOf("MON"), until = "2027-03-01"))
+            vm.allow()
+            val kept = editArgs.removeAt(0).getJSONObject("repeat")
+            assertEquals(2, kept.getInt("interval"))
+            assertEquals("2027-03-01", kept.getString("until"))
+            // A different frequency starts over at interval 1 (the card shows old -> new before Allow).
+            vm.editReminder(r2, ReminderEditValues(r2.text, vm.editTimeText(r2), "daily"))
+            vm.allow()
+            assertFalse(editArgs.single().getJSONObject("repeat").has("interval"))
+        }
+
     @Test fun legacyStringRepeatStillLabels() =
         runTest {
             assertEquals("every day", RemindersNotesViewModel.repeatPhrase("daily"))

@@ -28,6 +28,8 @@ class FallbackIntentParserContractTest {
             "every weekend at 10am remind me to call my sister" to ToolNames.SET_REMINDER,
             "on the 1st of every month at 9am remind me to pay rent" to ToolNames.SET_REMINDER,
             "next friday at 2, remind me to pick up the cake" to ToolNames.SET_REMINDER,
+            "remind me every other day at 9am to water the plants" to ToolNames.SET_REMINDER,
+            "remind me every 2 weeks on monday and thursday at 9am to water the garden" to ToolNames.SET_REMINDER,
             "in two weeks at 6pm, nudge me to book the vet" to ToolNames.SET_REMINDER,
             "add a calendar event next wednesday at 3pm called dentist checkup" to ToolNames.ADD_CALENDAR_EVENT,
             "I need the clock to go off at 6:30 in the morning" to ToolNames.SET_ALARM,
@@ -63,6 +65,38 @@ class FallbackIntentParserContractTest {
                 assertTrue(g.store.all().isEmpty() && g.catalog.launched.isEmpty())
                 val done = reg.dispatch(call.name, req!!.argsJson, reg.approve(req.id))
                 assertTrue("$text -> ${done.message} ${done.data}", done.ok)
+            }
+        }
+
+    @Test fun intervalProposalsMatchTheRepeatSchemaAndShowOnTheCard() =
+        runBlocking {
+            val expected =
+                mapOf(
+                    "remind me every other day at 9am to water the plants" to "every 2 days",
+                    "every 3 days at 8pm remind me to change the cat litter" to "every 3 days",
+                    "remind me every other friday at 5pm to submit my timesheet" to "every 2 weeks on Fri",
+                    "remind me every 2 weeks on monday and thursday at 9am to water the garden" to "every 2 weeks on Mon, Thu",
+                )
+            for ((text, label) in expected) {
+                val g = TestGraph()
+                val call = FallbackIntentParser(g.clock).parse(text)!!
+                val reg = ToolRegistry(g.graph.tools)
+                val schema = JSONObject(reg.all().single { it.name == ToolNames.SET_REMINDER }.parametersJsonSchema)
+                val repeatProps = schema.getJSONObject("properties").getJSONObject("repeat").getJSONObject("properties")
+                val repeat = JSONObject(call.argsJson).getJSONObject("repeat")
+                for (k in repeat.keys()) assertTrue("$text: repeat.$k is not in the schema", repeatProps.has(k))
+                val ask = reg.dispatch(call.name, call.argsJson)
+                val req = ask.approvalRequest
+                assertNotNull("$text: ${ask.message}", req)
+                assertTrue("$text card: ${req!!.summary}", req.summary.contains(label))
+                val done = reg.dispatch(call.name, req.argsJson, reg.approve(req.id))
+                assertTrue("$text -> ${done.message}", done.ok)
+                assertTrue(
+                    g.store
+                        .all()
+                        .single()
+                        .repeat.interval > 1,
+                )
             }
         }
 }
