@@ -17,6 +17,7 @@ shipped is modified. Outputs go to design/alt-no-horns/.
                     background, normalised Gaussian interpolation), so sparkles never get copied in.
   vectors (monochrome launcher layer, notification icon): the two horn <path>s are dropped; the
     head-and-bob path is kept as is (its top was already a closed smooth dome under the horns).
+    A second '-notch' variant also cuts a small hair parting into the top of the dome (see notch_path).
 
 usage: python3 design/scripts/make_no_horns_alts.py [repo_root]
 """
@@ -204,6 +205,68 @@ def strip_horn_paths(text):
     return text
 
 
+# ---------- hair-part notch variant (vectors) ----------
+# The head-and-bob sub-path of the shipped vectors starts and ends at the top of the dome:
+#   M12,5.5 C16.4,5.5 19.5,8.7 19.5,13.2 ... C4.5,8.7 7.6,5.5 12,5.5 Z
+# The notch variant splits those two cubic segments (de Casteljau, exact) at NOTCH_L / NOTCH_R and
+# routes the outline down into a small parting that sweeps to Maya's left like her fringe, so the dome
+# reads as a bob. Only alpha changes; the eyes and the rest of the outline are untouched.
+HEAD_START = 'M12,5.5 C16.4,5.5 19.5,8.7 19.5,13.2 '
+HEAD_END = ' C4.5,8.7 7.6,5.5 12,5.5 Z'
+NOTCH_L, NOTCH_R = 10.7, 13.7        # x where the parting leaves the dome (24-unit viewport)
+NOTCH_TIP = (11.8, 9.4)              # bottom of the parting
+NOTCH_CTRL_L = (11.05, 7.1)          # quadratic controls: left side steep, right side a soft sweep
+NOTCH_CTRL_R = (12.75, 7.0)
+
+
+def _bez(p, t):
+    """de Casteljau split of a cubic: returns (point, left half, right half)."""
+    a = [p]
+    while len(a[-1]) > 1:
+        q = a[-1]
+        a.append([(q[i][0] * (1 - t) + q[i + 1][0] * t, q[i][1] * (1 - t) + q[i + 1][1] * t) for i in range(len(q) - 1)])
+    left = [a[k][0] for k in range(4)]
+    right = [a[3 - k][k] for k in range(4)]
+    return a[3][0], left, right
+
+
+def _t_at_x(p, x, increasing):
+    lo, hi = 0.0, 1.0
+    for _ in range(60):
+        mid = (lo + hi) / 2
+        if (_bez(p, mid)[0][0] < x) == increasing:
+            lo = mid
+        else:
+            hi = mid
+    return (lo + hi) / 2
+
+
+def notch_path(d):
+    assert d.startswith(HEAD_START) and HEAD_END in d, 'shipped head path changed; re-check the notch'
+    head_end = d.index(HEAD_END) + len(HEAD_END)
+    middle = d[len(HEAD_START):d.index(HEAD_END)]
+    rest = d[head_end:]
+    first = [(12, 5.5), (16.4, 5.5), (19.5, 8.7), (19.5, 13.2)]
+    last = [(4.5, 13.2), (4.5, 8.7), (7.6, 5.5), (12, 5.5)]
+    tr = _t_at_x(first, NOTCH_R, True)
+    _, _, first_r = _bez(first, tr)            # NOTCH_R -> (19.5,13.2)
+    tl = _t_at_x(last, NOTCH_L, True)
+    _, last_l, _ = _bez(last, tl)              # (4.5,13.2) -> NOTCH_L
+    f = lambda pt: f'{pt[0]:.3f},{pt[1]:.3f}'
+    out = (f'M{f(first_r[0])} C{f(first_r[1])} {f(first_r[2])} {f(first_r[3])} ' + middle
+           + f' C{f(last_l[1])} {f(last_l[2])} {f(last_l[3])}'
+           + f' Q{f(NOTCH_CTRL_L)} {f(NOTCH_TIP)} Q{f(NOTCH_CTRL_R)} {f(first_r[0])} Z' + rest)
+    return out
+
+
+def notch_variant(no_horns_xml, src):
+    m = re.search(r'android:pathData="([^"]+)"', no_horns_xml)
+    t = no_horns_xml[:m.start(1)] + notch_path(m.group(1)) + no_horns_xml[m.end(1):]
+    t = t.replace('horn-free copy of ' + src, 'horn-free copy of ' + src + ' with a hair-part notch', 1)
+    t = t.replace('bob silhouette (no-horns alternate)', 'bob silhouette with a hair-part notch (no-horns + notch alternate)')
+    return t
+
+
 # ---------- vector renders + side-by-side preview ----------
 A_NS = '{http://schemas.android.com/apk/res/android}'
 
@@ -264,42 +327,46 @@ def font(sz):
     return ImageFont.load_default()
 
 
-def make_preview(pairs):
-    """pairs: [(row label, current RGBA, alternate RGBA)] -> labelled two-column sheet."""
+def make_preview(rows, headers):
+    """rows: [(row label, [RGBA or None per column])] -> labelled sheet; None cells read 'n/a'."""
     from PIL import ImageDraw
-    colw, labw, pad, head = 580, 210, 20, 64
-    rows_h = [max(c.height, a.height) + 2 * pad for _, c, a in pairs]
-    W = labw + 2 * colw
+    colw, labw, pad, head = 540, 210, 20, 64
+    n = len(headers)
+    rows_h = [max(im.height for im in cells if im is not None) + 2 * pad for _, cells in rows]
+    W = labw + n * colw
     H = head + sum(rows_h)
     sheet = Image.new('RGBA', (W, H), (250, 248, 253, 255))
     d = ImageDraw.Draw(sheet)
-    fh, fr = font(26), font(18)
-    for i, t in enumerate(('Current (horns)', 'Alternate (no horns)')):
-        x = labw + i * colw
-        d.text((x + colw // 2, head // 2), t, fill=(40, 30, 60), font=fh, anchor='mm')
+    fh, fr = font(24), font(18)
+    for i, t in enumerate(headers):
+        d.text((labw + i * colw + colw // 2, head // 2), t, fill=(40, 30, 60), font=fh, anchor='mm')
     y = head
-    for (label, cur, alt), rh in zip(pairs, rows_h):
+    for (label, cells), rh in zip(rows, rows_h):
         d.line((0, y, W, y), fill=(220, 214, 232), width=2)
         d.multiline_text((pad, y + rh // 2), label, fill=(70, 60, 90), font=fr, anchor='lm', spacing=4)
-        for i, im in enumerate((cur, alt)):
+        for i, im in enumerate(cells):
+            if im is None:
+                d.text((labw + i * colw + colw // 2, y + rh // 2), 'n/a', fill=(170, 160, 190), font=fr, anchor='mm')
+                continue
             x = labw + i * colw + (colw - im.width) // 2
             sheet.alpha_composite(im, (x, y + (rh - im.height) // 2))
         y += rh
-    d.line((labw + colw, 0, labw + colw, H), fill=(220, 214, 232), width=2)
+    for i in range(1, n):
+        d.line((labw + i * colw, 0, labw + i * colw, H), fill=(220, 214, 232), width=2)
     return sheet.convert('RGB')
 
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    pairs = []
-    for (src, dst, box, centre, rmax), label, scale in zip(RASTERS, ('Play icon\n512 x 512', 'Feature graphic\n1024 x 500'), (0.7, 0.55)):
+    rows = []
+    for (src, dst, box, centre, rmax), label, scale in zip(RASTERS, ('Play icon\n512 x 512', 'Feature graphic\n1024 x 500'), (0.7, 0.5)):
         cur = Image.open(os.path.join(R, src)).convert('RGBA')
         im, _, _ = remove_horns(os.path.join(R, src), box, centre, rmax)
         p = os.path.join(OUT, dst)
         im.save(p, 'PNG', optimize=True)
         print('wrote', os.path.relpath(p, R), im.mode, im.size)
         sz = (round(cur.width * scale), round(cur.height * scale))
-        pairs.append((label, cur.resize(sz, Image.LANCZOS), im.convert('RGBA').resize(sz, Image.LANCZOS)))
+        rows.append((label, [cur.resize(sz, Image.LANCZOS), im.convert('RGBA').resize(sz, Image.LANCZOS), None]))
     for (src, dst), label, kind in zip(VECTORS, ('Monochrome\nlauncher layer\n(192/48/24 px)', 'Notification\nicon\n(192/48/24 px)'), ('mono', 'stat')):
         with open(os.path.join(R, src)) as f:
             orig = f.read()
@@ -315,8 +382,17 @@ def main():
         rp = p[:-4] + '-render.png'
         alt_strip.save(rp, 'PNG', optimize=True)
         print('wrote', os.path.relpath(rp, R))
-        pairs.append((label, size_strip(orig, kind), alt_strip))
-    sheet = make_preview(pairs)
+        tn = notch_variant(t, src)
+        pn = p[:-4] + '-notch.xml'
+        with open(pn, 'w') as f:
+            f.write(tn)
+        print('wrote', os.path.relpath(pn, R))
+        notch_strip = size_strip(tn, kind)
+        rpn = pn[:-4] + '-render.png'
+        notch_strip.save(rpn, 'PNG', optimize=True)
+        print('wrote', os.path.relpath(rpn, R))
+        rows.append((label, [size_strip(orig, kind), alt_strip, notch_strip]))
+    sheet = make_preview(rows, ('Current (horns)', 'Alternate (no horns)', 'Alternate (no horns + notch)'))
     pp = os.path.join(OUT, 'preview-horns-vs-no-horns.png')
     sheet.save(pp, 'PNG', optimize=True)
     print('wrote', os.path.relpath(pp, R), sheet.size)
