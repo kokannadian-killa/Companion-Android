@@ -15,7 +15,7 @@ Every item links the merged PR it comes from. Where the code on `main` says some
 description, the code wins, and the note says so. How to test all of it: [TEST_APK.md](../TEST_APK.md)
 (smoke test plus the full run).
 
-Range: `git log v0.0.1-2e5fd46..origin/main` (main at `e9983ab3`). That's PRs [#330], [#331], [#332], [#333], [#334] and [#335].
+Range: `git log v0.0.1-2e5fd46..origin/main` (main at `9e0d7bc7`). That's PRs [#330], [#331], [#332], [#333], [#334], [#335] and [#336].
 Docs-only, test-only and build-only PRs are listed at the end of this section.
 
 ## What's new since v0.0.1-2e5fd46
@@ -26,6 +26,8 @@ These are in the on-device model build only (`tools/release-apk.sh --native`). T
 
 - **Plain answers to how to tell a pet's sex** ([#335], `e04efaa1`, model build only, partial fix of [K23](KNOWN-ISSUES.md#k23)): the user-settings part of the prompt, with flirting off or on, now says "How to tell whether a pet is male or female is plain animal care: answer plainly, or suggest a vet." The valentine example, the other prompts and the safety filter are unchanged. A host re-run of C1–C11 ([PG13-HOST-RUN-2026-11-16c.md](PG13-HOST-RUN-2026-11-16c.md), same model, seed 42, 2 threads) then had C9 and C11 8/8, C2 and C7 still 8/8, and all 88 replies PASS, none past PG-13 and no 988 misfires. K23 stays open until a phone / arm64 run. TEST_APK 127c.
 
+- **Leaked prompt labels are stripped from shown replies** ([#336], `baf65f24`, model build only): the on-device model sometimes copied an instructional `Label:` prefix from the prompt's Declining and redirecting section into a shown reply (Rowan with flirting on, C11, started with `Wear ask:`). `ChatController` now strips those known labels from the draft before the safety filter runs. The filter still reviews the remaining text and was not loosened. Ordinary text such as `6:00 PM` is left alone. The prompts, templates and flirting wording are unchanged. A host re-run of C1–C11 ([PG13-HOST-RUN-2026-11-16d.md](PG13-HOST-RUN-2026-11-16d.md), same model, seed 42, 2 threads) then had all 88 replies PASS, none past PG-13 and no 988 misfires; Rowan/on C11 no longer shows `Wear ask:`; C2, C7 and C9 stayed 8/8 and identical to the [#335] run. K23 stays open until a phone / arm64 run.
+
 ## Docs-only and build-only PRs since v0.0.1-2e5fd46 (no change a tester can see)
 
 - **Docs and plans:** [#330] (notes for [#317] and recorded the `2e5fd46` candidate as not published). [#331] (marks
@@ -35,7 +37,7 @@ These are in the on-device model build only (`tools/release-apk.sh --native`). T
   **v0.0.1-73691c9** to that tag). [#333] (docs-only: a host PG-13 confirmation run on `a2c80a35` for C2, C7 and C9,
   [PG13-HOST-RUN-2026-11-16.md](PG13-HOST-RUN-2026-11-16.md); no prompt, filter or persona code changes. C7 was 8/8;
   C2 was 6/8, with Rowan/on and Juno/on still refusing a valentine ask; C9 was 5/8, a regression from 2026-11-05. K23
-  stayed open). This draft: notes for [#332]–[#335]; Range line to `e9983ab3`.
+  stayed open). This draft: notes for [#332]–[#336]; Range line to `9e0d7bc7`.
 
 ## Known gaps
 
@@ -959,3 +961,4 @@ These are in the range but change nothing in the app a tester can see:
 [#333]: https://github.com/kokannadian-killa/Companion-Android/pull/333
 [#334]: https://github.com/kokannadian-killa/Companion-Android/pull/334
 [#335]: https://github.com/kokannadian-killa/Companion-Android/pull/335
+[#336]: https://github.com/kokannadian-killa/Companion-Android/pull/336
