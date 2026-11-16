@@ -11,6 +11,7 @@ import com.kokannadian.companion.chat.llm.ModelNotReadyException
 import com.kokannadian.companion.chat.llm.SwitchableLlmBackend
 import com.kokannadian.companion.chat.llm.ToolCallParser
 import com.kokannadian.companion.chat.persona.PersonaLines
+import com.kokannadian.companion.chat.persona.TemplateLabelStrip
 import com.kokannadian.companion.chat.report.ReplyContext
 import com.kokannadian.companion.chat.safety.CrisisDetector
 import com.kokannadian.companion.chat.safety.CrisisLanguage
@@ -230,6 +231,7 @@ class ChatController(
     val state: StateFlow<ChatUiState> = _state.asStateFlow()
 
     private val messages = mutableListOf(ChatMessage(ChatMessage.Role.SYSTEM, systemPrompt))
+    private val templateLabels: Set<String> = TemplateLabelStrip.labelsFrom(systemPrompt)
     override val history: List<ChatMessage> get() = synchronized(messages) { messages.toList() }
 
     private val recentUserTurns = ArrayDeque<String>()
@@ -699,12 +701,17 @@ class ChatController(
                         Draft("Sorry, my brain hiccuped there. Could you say that again?")
                     }
                 }
+            // Drop leaked instructional labels (e.g. "Wear ask:") before claims and the safety review.
+            // KeywordReplySafety still sees the remaining content; the filter is never skipped or loosened.
+            val producedText = TemplateLabelStrip.strip(produced.text, templateLabels)
+            val cleaned =
+                if (producedText == produced.text) produced else produced.copy(text = producedText)
             // Only an ok ToolResult from this turn may back a "done" line.
             val draft =
-                if (produced.outcome != Outcome.TOOL_OK && ActionClaims.claimsDone(produced.text)) {
-                    Draft(lines.notDoneYet(variant), produced.outcome)
+                if (cleaned.outcome != Outcome.TOOL_OK && ActionClaims.claimsDone(cleaned.text)) {
+                    Draft(lines.notDoneYet(variant), cleaned.outcome)
                 } else {
-                    produced
+                    cleaned
                 }
             // R9c: a reply with self-harm methods, how-to or encouragement is never shown; the crisis card replaces it.
             if (SelfHarmOutputFilter.blocks(draft.text, userText)) return showCrisisResponse(userText)
@@ -720,7 +727,7 @@ class ChatController(
                     KeywordReplySafety.replacementOf(verdict)
                 }
             final = replacement ?: AiHonesty.enforce(userText, draft.text, deviceLanguage(), placeholder)
-            val source = if (verdict != SafetyVerdict.Allow || draft !== produced) ReplyContext.MODEL_PERSONA else turnSource
+            val source = if (verdict != SafetyVerdict.Allow || draft !== cleaned) ReplyContext.MODEL_PERSONA else turnSource
             reaction =
                 when {
                     verdict != SafetyVerdict.Allow -> null // a safety replacement never celebrates or frets
