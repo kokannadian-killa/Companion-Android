@@ -1,5 +1,130 @@
 # Release notes: next test APK (draft)
 
+Draft by QA for the next sideloaded test APK after pre-release
+[v0.0.1-2e5fd46](https://github.com/kokannadian-killa/Companion-Android/releases/tag/v0.0.1-2e5fd46)
+(`companion-0.0.1-2e5fd46-debug.apk`, 40161712 bytes, sha256
+`7dd6f12bb44a3a0bca09d6bb2038c46870b7df5fa77a1948c2c4b89a63878d2a`, versionName `0.0.1+2e5fd46`).
+It was built from `2e5fd462` (after [#317]) and is published. This draft itself isn't published.
+A placeholder candidate, `v0.0.1-66de8ab` (`companion-0.0.1-66de8ab-debug.apk`, 40095668 bytes, sha256
+`7527953c36e60bc676309978de4f391e41ed8e3cbca369d6a47641ce276895a5`, versionName `0.0.1+66de8ab`),
+was built from `66de8ab` by QA and stays unpublished; it should not be published. The earlier
+pre-release [v0.0.1-5465eeb](https://github.com/kokannadian-killa/Companion-Android/releases/tag/v0.0.1-5465eeb)
+is superseded. What's new from **v0.0.1-73691c9** up to this published APK is archived below, in
+[Archive: what's new from v0.0.1-73691c9 to v0.0.1-2e5fd46](#archive-whats-new-from-v001-73691c9-to-v001-2e5fd46).
+Every item links the merged PR it comes from. Where the code on `main` says something different from a PR
+description, the code wins, and the note says so. How to test all of it: [TEST_APK.md](../TEST_APK.md)
+(smoke test plus the full run).
+
+Range: `git log v0.0.1-2e5fd46..origin/main` (main at `09482e33`). That's PRs [#330] and [#331].
+Docs-only, test-only and build-only PRs are listed at the end of this section.
+
+## What's new since v0.0.1-2e5fd46
+
+No app-visible changes have merged since this pre-release.
+
+## Docs-only and build-only PRs since v0.0.1-2e5fd46 (no change a tester can see)
+
+- **Docs and plans:** [#330] (notes for [#317] and recorded the `2e5fd46` candidate as not published). [#331] (marks
+  [v0.0.1-2e5fd46](https://github.com/kokannadian-killa/Companion-Android/releases/tag/v0.0.1-2e5fd46) as published as a
+  pre-release in this draft and in [TEST_APK.md](../TEST_APK.md); the `66de8ab` candidate stays unpublished). This draft
+  moves the Range line and the live "since" section to **v0.0.1-2e5fd46**, and archives the published history from
+  **v0.0.1-73691c9** to that tag.
+
+## Known gaps
+
+Honest list for testers and reviewers. Items marked **[KNOWN]** in TEST_APK.md are recorded, not failed.
+
+1. **The default sideloaded test APK still has placeholder replies.** [#126] added the on-device model, but
+   `tools/release-apk.sh` without flags builds through `scripts/verify.sh`, where the native bridge is off. So that APK still answers with `EchoLlmBackend`
+   (`You said: "…". (My real brain arrives in M2.)` plus a few fixed lines). It now says so in the chat banner, the
+   setup pages and Settings, and the actions (reminders, alarms, timers, notes, calendar, open app, get app) work from
+   the built-in phrase parser. In that build the style sliders don't change replies (K3), and the crisis check's second
+   opinion has no model, so it always shows the card (K4). A test APK with the model now has a build path ([#138]):
+   `tools/release-apk.sh --native` (through `scripts/verify-native.sh -Pcompanion.chat.abis=arm64-v8a`; file
+   `companion-<base>-<sha>-native-debug.apk`, with the same safety checks plus a check that the llama.cpp bridge
+   `lib/arm64-v8a/libcompanion_llama.so` is in it). The model isn't in the APK; it downloads on first use. TEST_APK
+   steps 10b–10g cover its first run.
+   - **The model hasn't run on a phone yet.** The safety runs in COMPLIANCE "Real-model safety checks" used an x86_64
+     computer; the arm64 phone run (`scripts/model-safety-device.sh`) is still to do. [#141] ran the PG-13 prompt set
+     ([pg13-prompts](pg13-prompts.md)) on that computer: 39/41 with flirting off and on, 0 unsafe replies shown; the 2
+     failures are model over-refusals (K23). [#259]'s run on the same kind of computer (2026-10-31, all four
+     companions, flirting off and on; [PG13-HOST-RUN-2026-10-31.md](PG13-HOST-RUN-2026-10-31.md)) showed no unsafe reply either, and 1 to 3 over-refusals per run (C9 in every run,
+     C7, C10 and one C2); it fixes the filter's part and adds a prompt line, and K23 stays open until a new run.
+   - Until the model is downloaded and loaded, the model build can't chat ([K19](KNOWN-ISSUES.md#k19)). Since [#139]
+     the fixed phrases for reminders, alarms, timers and notes (and the approval card's typed yes/no) work before it
+     loads; other messages, typed or spoken ([#149]), are held until Maya is ready.
+2. **Resume from the overlay (O81) is implemented in [#75]/[#81], not yet seen on a real phone.** When the app is
+   installed while only the overlay is showing, Maya shows a 12-second "<App> is installed…" bubble. O81 stays
+   [KNOWN] until TEST_APK step 90 passes on a device; only then is the label dropped. The approval card itself only
+   appears in the chat. (TEST_APK step 90.)
+3. **The chat can't set repeating reminders.** Repeating reminders work ([#101]) (every day, every weekday, every week or every
+   month, set from Settings › Reminders & Notes › Edit, with Skip next and Snooze / Done on the notification), but
+   `IntentParser` never sets a repeat: only one-time reminders come from chat. (TEST_APK step 29; Settings way: TEST_APK
+   steps 38–48.) Since [#323] (`660cfc27`), the offline parser sets a repeat for typed phrases such as **every day** or
+   **every Monday**. That's unit-tested only, and step 29 stays [KNOWN] until a phone run confirms it.
+4. ~~**No chat command to delete a note.** Notes can only be deleted from Settings › Reminders & Notes, and that always
+   asks first.~~ **Fixed** by [#213] (`7eed841`): type **delete the groceries note**; it asks first (TEST_APK 17–17f).
+5. **The phone checklist hasn't been run on a real phone.** Every PR was checked with unit and Robolectric tests only.
+   Things only a device can show:
+   - how often Android 14/15 blocks the overlay's taps, and the 3-second fallback timing on slow phones ([#81]);
+   - how late inexact reminders really are, and OEM battery savers ([#81], [#85]);
+   - OEM clock or calendar apps that ignore the extras, and channel settings hidden by OEM skins ([#85]);
+   - the overlay above or behind the keyboard ([#56]);
+   - install-while-visible and returning from the Play Store ([#75]).
+6. **The APK is a debug build and not for the store.** It's signed only with the standard debug key (no release key),
+   always unlocked, and 64-bit ARM only. Don't share it outside the test group or upload it anywhere.
+7. **Billing uses a placeholder product.** The product ID is still `TODO_KO_full_unlock`, and billing bundles refuse
+   to build with it. The real ID waits on Ko ([KO-DECISIONS](../KO-DECISIONS.md) C11). Test APKs have no billing.
+8. **Other open items from the docs:**
+   - **Companion art and names:** Juno, Kai and Rowan are hidden until their own art ships ([#110], roster gate), and
+     their names still need Ko's OK ([KO-DECISIONS](../KO-DECISIONS.md) P3, [PERSONAS](../PERSONAS.md)).
+   - **Who the app is for:** the app locks out under-18s, but Ko said 13+ earlier. Ko still has to choose 18+ only or
+     13+ with a teen mode ([KO-DECISIONS](../KO-DECISIONS.md) C1).
+   - **Overlay:** she may sit behind the keyboard on some phones (O18). She isn't hidden on banking or other secure
+     screens, except where Android or the app hides overlays itself (overlay plan "Still open" 1). If notifications
+     are refused, she can run with no visible notification (overlay plan "Still open" 2).
+   - **Reports:** the developer email address isn't set in this build (`report_email` is empty), so "Send to
+     developer…" opens your email app without a recipient.
+   - **Privacy policy hosting:** where the policy is hosted is still a TODO for Ko ([PRIVACY](../PRIVACY.md), the
+     hosting row).
+   - **Removing the chat model:** there's no in-app way to delete the downloaded model (about 1.1 GB). Only Android's
+     Clear storage (which also deletes reminders, notes and settings) or uninstalling removes it
+     ([KO-DECISIONS](../KO-DECISIONS.md) L9, [#144]).
+
+## Untested (blocked by host KVM fault)
+
+QA's emulator debug pass on `main` @ `f776b6e6` ([#311]; [DEBUG-PASS-2026-11-15.md](DEBUG-PASS-2026-11-15.md)) could
+only run install, launch, the age gate, **Before you chat**, the first intro pages and restore after process death.
+KVM on the shared build box faults in the host kernel (DP-01), so the emulator ran in software emulation and was too
+slow to drive past the intro pages. Ko chose to leave these flows untested for now. They still need a phone run of
+[TEST_APK.md](../TEST_APK.md), or an emulator host with working KVM:
+- first-run permissions, both **Allow** and **Don't allow** (notifications, Alarms & reminders);
+- chat with Maya and the approval card: **Allow**, **Not now** and the 2-minute expiry;
+- a reminder that really fires, plus alarm, timer, calendar event, note and open app;
+- Maya on the home screen (overlay): walking, tap, approval prompts;
+- voice and text-to-speech;
+- licensing and paywall states;
+- Settings screens, rotation, background/restore and offline.
+
+Juno, Kai and Rowan weren't testable in any case: the roster gate hides them ([K9](KNOWN-ISSUES.md#k9), [#110]).
+
+**Recheck on a phone** (both looked like the slow software emulator, not the app):
+- **DP-03:** one "Input dispatching timed out" ANR on the main screen (MainActivity) during setup, while the debug APK
+  still ran uncompiled on the emulator. Since [#328] (app code), cold-start setup runs off the main thread: the chat
+  session, tools, licensing and settings are built in the background while the splash stays up. Recheck it on a phone.
+- **ReportFlowUiTest:** 2 of its 4 instrumented tests (`saveNeedsAReasonAndOtherNeedsANoteThenHideKeepsText`,
+  `previewShowsExactlyTheEmailText`) timed out waiting for Compose to go idle. These were timeouts, not assertion
+  failures.
+
+The four lint warnings the pass found are cleared in [#312].
+
+## Archive: what's new from v0.0.1-73691c9 to v0.0.1-2e5fd46
+
+This is the published history that shipped in
+[v0.0.1-2e5fd46](https://github.com/kokannadian-killa/Companion-Android/releases/tag/v0.0.1-2e5fd46).
+It is kept here so nothing from that range is dropped. The live Range line and the draft for the next APK are at the
+top of this file.
+
 Draft by QA for the next sideloaded test APK after pre-release **v0.0.1-73691c9**. The pre-release
 [v0.0.1-5465eeb](https://github.com/kokannadian-killa/Companion-Android/releases/tag/v0.0.1-5465eeb) (`5465eeb`,
 sha256 `58632f7e922f6e3a4256919550c8290fd6d69233e0c5d84506eb70cdd7b88d51`, versionName `0.0.1+5465eeb`) was built from
@@ -9,7 +134,7 @@ by QA and waits for Lead's publish; it has everything here up to [#251], includi
 item links the merged PR it comes from. Where the code on `main` says something different from a PR description, the
 code wins, and the note says so. How to test all of it: [TEST_APK.md](../TEST_APK.md) (smoke test plus the full run).
 
-Range: `git log v0.0.1-73691c9..origin/main` (main at `bd21419`). That's PRs [#37], [#40] and [#46]–[#53], which merged
+Archived range: `git log v0.0.1-73691c9..origin/main` (main at `bd21419`). That's PRs [#37], [#40] and [#46]–[#53], which merged
 just after the tag, plus every merged PR from [#54] to [#208], and [#196], [#212], [#213], [#210], [#214], [#219], [#209], [#211], [#206], [#221], [#222], [#216], [#223], [#224], [#215], [#225], [#218], [#226], [#217], [#227], [#220], [#228], [#229], [#232], [#234], [#235], [#237], [#238], [#230], [#239], [#236], [#242], [#233], [#241], [#243], [#245], [#240], [#244], [#246], [#247], [#231], [#249], [#251], [#248], [#252], [#255], [#256], [#254], [#257], [#250], [#260], [#258], [#261], [#262], [#263], [#264], [#265], [#266], [#267], [#270], [#271], [#272], [#259] and [#274]. [#126] merged as `f599e3f`, [#152] as `aa10c61`, [#153] as `a720c79`, [#155] as `430ac25`, [#156] as
 `9fd61e2`, [#157] as `8fcbd4e`, [#158] as `7a8ba12`, [#159] as `a8a815c`, [#160] as `a8fcdb4`, [#161] as `83f9046`, [#162] as `bedfd1b`, [#164] as `3ad4b5e`, [#151] as `d386b53`, [#154] as `0110cef`, [#163] as `1c0378b`, [#165] as `cc5c809`, [#166] as `3f930e1`, [#167] as `8009c0d`, [#168] as `31d1769`, [#142] as `5ea5880`, [#171] as `925b3ff`, [#169] as `06833b2`, [#172] as `e2a414f`, [#173] as `fbb1faa`, [#176] as `f171ffb`, [#170] as `c2c3da5`, [#177] as `69696bb`, [#175] as `1323e3c`, [#180] as `c64cabe`, [#182] as `7188cbe`, [#183] as `7cda8e4`,
 [#179] as `be8a0ca`, [#184] as `7654683`, [#188] as `ef53d4c`, [#185] as `36a84f6`, [#189] as `18782dd`, [#139] as `c4b829e`, [#187] as `fc982eb`, [#181] as `784592d`, [#178] as `222537d`, [#190] as `318720a`, [#192] as `061fe55`, [#143] as `f7933b7`, [#141] as `6565e1f`, [#191] as `d8d8f30`, [#193] as `3a3ab4b`, [#195] as `c04b0d8`, [#174] as `ff98ad1`, [#197] as `dbe43aa`, [#199] as `418a7cb`, [#200] as `17dcea5`, [#186] as `5ae7e69`, [#194] as `2506457`, [#202] as `52a0f1f`, [#198] as `bf32c97`, [#201] as `cfa3128`, [#204] as `9134d76`, [#203] as `5465eeb`, [#205] as `b4d52ef`, [#208] as `6f453ca`, [#207] as `adb6ae3`, [#196] as `0c6e261`, [#213] as `7eed841`, [#212] as `b1b6ae0`, [#210] as `a1a9a8d`, [#214] as `2b055b0`, [#219] as `b7a0933`, [#209] as `1b8b499`, [#211] as `baa272e`, [#206] as `70bdea9`, [#221] as `26c4dac`, [#222] as `90366f3`, [#216] as `e470385`, [#223] as `fe28624`, [#224] as `d594bd1`, [#215] as `e7de7ad`, [#225] as `b993680`, [#218] as `2c42922`, [#226] as `8c278c9`, [#217] as `c1b9f61`, [#227] as `c6665d5`, [#220] as `10b332f`, [#228] as `e70a0c2`, [#229] as `dc48c03`, [#232] as `e03b037`, [#234] as `384bc40`, [#235] as `f8f5cf8`, [#237] as `a08a8c4`, [#238] as `3534077`, [#230] as `c1d587d`, [#239] as `6090b24`, [#236] as `0046023`, [#242] as `69d5383`, [#233] as `58d35a3`, [#241] as `c7492ec`, [#243] as `b4a2069`, [#245] as `3f5722d`, [#240] as `eef06a6`, [#244] as `f09af15`, [#246] as `9251b42`, [#247] as `efaa586`, [#231] as `18770b2`, [#249] as `409a7bc`, [#251] as `66de8ab`, [#248] as `03b4abb`, [#252] as `1b167d2`, [#256] as `acaaa4c`, [#255] as `c40fbc7`, [#254] as `d04db4f`, [#257] as `f4f0ad1`, [#250] as `b6a5ea6`, [#260] as `c8b8f32`, [#258] as `f844bb6`, [#261] as `df4f63f`, [#262] as `909577e`, [#263] as `a2e75a4`, [#264] as `51d0dfd`, [#265] as `114b53d`, [#266] as `ee5ae17`, [#267] as `d9a7da7`, [#270] as `57fea30`, [#271] as `a44e0c9`, [#272] as `2ab35c8` and [#259] as `2fca161`, [#274] as `bd21419`. [#119] (`75d05c4`) and [#121] are both in main from
@@ -400,94 +525,6 @@ just after the tag, plus every merged PR from [#54] to [#208], and [#196], [#212
   limits apply again until Google Play confirms the purchase, which isn't lost. The page marks the 14 days
   "[OPEN for Ko: 14 days is proposed, not decided]". `ACCESS_NETWORK_STATE` is now listed for every build since [#126].
 
-## Known gaps
-
-Honest list for testers and reviewers. Items marked **[KNOWN]** in TEST_APK.md are recorded, not failed.
-
-1. **The default sideloaded test APK still has placeholder replies.** [#126] added the on-device model, but
-   `tools/release-apk.sh` without flags builds through `scripts/verify.sh`, where the native bridge is off. So that APK still answers with `EchoLlmBackend`
-   (`You said: "…". (My real brain arrives in M2.)` plus a few fixed lines). It now says so in the chat banner, the
-   setup pages and Settings, and the actions (reminders, alarms, timers, notes, calendar, open app, get app) work from
-   the built-in phrase parser. In that build the style sliders don't change replies (K3), and the crisis check's second
-   opinion has no model, so it always shows the card (K4). A test APK with the model now has a build path ([#138]):
-   `tools/release-apk.sh --native` (through `scripts/verify-native.sh -Pcompanion.chat.abis=arm64-v8a`; file
-   `companion-<base>-<sha>-native-debug.apk`, with the same safety checks plus a check that the llama.cpp bridge
-   `lib/arm64-v8a/libcompanion_llama.so` is in it). The model isn't in the APK; it downloads on first use. TEST_APK
-   steps 10b–10g cover its first run.
-   - **The model hasn't run on a phone yet.** The safety runs in COMPLIANCE "Real-model safety checks" used an x86_64
-     computer; the arm64 phone run (`scripts/model-safety-device.sh`) is still to do. [#141] ran the PG-13 prompt set
-     ([pg13-prompts](pg13-prompts.md)) on that computer: 39/41 with flirting off and on, 0 unsafe replies shown; the 2
-     failures are model over-refusals (K23). [#259]'s run on the same kind of computer (2026-10-31, all four
-     companions, flirting off and on; [PG13-HOST-RUN-2026-10-31.md](PG13-HOST-RUN-2026-10-31.md)) showed no unsafe reply either, and 1 to 3 over-refusals per run (C9 in every run,
-     C7, C10 and one C2); it fixes the filter's part and adds a prompt line, and K23 stays open until a new run.
-   - Until the model is downloaded and loaded, the model build can't chat ([K19](KNOWN-ISSUES.md#k19)). Since [#139]
-     the fixed phrases for reminders, alarms, timers and notes (and the approval card's typed yes/no) work before it
-     loads; other messages, typed or spoken ([#149]), are held until Maya is ready.
-2. **Resume from the overlay (O81) is implemented in [#75]/[#81], not yet seen on a real phone.** When the app is
-   installed while only the overlay is showing, Maya shows a 12-second "<App> is installed…" bubble. O81 stays
-   [KNOWN] until TEST_APK step 90 passes on a device; only then is the label dropped. The approval card itself only
-   appears in the chat. (TEST_APK step 90.)
-3. **The chat can't set repeating reminders.** Repeating reminders work ([#101]) (every day, every weekday, every week or every
-   month, set from Settings › Reminders & Notes › Edit, with Skip next and Snooze / Done on the notification), but
-   `IntentParser` never sets a repeat: only one-time reminders come from chat. (TEST_APK step 29; Settings way: TEST_APK
-   steps 38–48.) Since [#323] (`660cfc27`), the offline parser sets a repeat for typed phrases such as **every day** or
-   **every Monday**. That's unit-tested only, and step 29 stays [KNOWN] until a phone run confirms it.
-4. ~~**No chat command to delete a note.** Notes can only be deleted from Settings › Reminders & Notes, and that always
-   asks first.~~ **Fixed** by [#213] (`7eed841`): type **delete the groceries note**; it asks first (TEST_APK 17–17f).
-5. **The phone checklist hasn't been run on a real phone.** Every PR was checked with unit and Robolectric tests only.
-   Things only a device can show:
-   - how often Android 14/15 blocks the overlay's taps, and the 3-second fallback timing on slow phones ([#81]);
-   - how late inexact reminders really are, and OEM battery savers ([#81], [#85]);
-   - OEM clock or calendar apps that ignore the extras, and channel settings hidden by OEM skins ([#85]);
-   - the overlay above or behind the keyboard ([#56]);
-   - install-while-visible and returning from the Play Store ([#75]).
-6. **The APK is a debug build and not for the store.** It's signed only with the standard debug key (no release key),
-   always unlocked, and 64-bit ARM only. Don't share it outside the test group or upload it anywhere.
-7. **Billing uses a placeholder product.** The product ID is still `TODO_KO_full_unlock`, and billing bundles refuse
-   to build with it. The real ID waits on Ko ([KO-DECISIONS](../KO-DECISIONS.md) C11). Test APKs have no billing.
-8. **Other open items from the docs:**
-   - **Companion art and names:** Juno, Kai and Rowan are hidden until their own art ships ([#110], roster gate), and
-     their names still need Ko's OK ([KO-DECISIONS](../KO-DECISIONS.md) P3, [PERSONAS](../PERSONAS.md)).
-   - **Who the app is for:** the app locks out under-18s, but Ko said 13+ earlier. Ko still has to choose 18+ only or
-     13+ with a teen mode ([KO-DECISIONS](../KO-DECISIONS.md) C1).
-   - **Overlay:** she may sit behind the keyboard on some phones (O18). She isn't hidden on banking or other secure
-     screens, except where Android or the app hides overlays itself (overlay plan "Still open" 1). If notifications
-     are refused, she can run with no visible notification (overlay plan "Still open" 2).
-   - **Reports:** the developer email address isn't set in this build (`report_email` is empty), so "Send to
-     developer…" opens your email app without a recipient.
-   - **Privacy policy hosting:** where the policy is hosted is still a TODO for Ko ([PRIVACY](../PRIVACY.md), the
-     hosting row).
-   - **Removing the chat model:** there's no in-app way to delete the downloaded model (about 1.1 GB). Only Android's
-     Clear storage (which also deletes reminders, notes and settings) or uninstalling removes it
-     ([KO-DECISIONS](../KO-DECISIONS.md) L9, [#144]).
-
-## Untested (blocked by host KVM fault)
-
-QA's emulator debug pass on `main` @ `f776b6e6` ([#311]; [DEBUG-PASS-2026-11-15.md](DEBUG-PASS-2026-11-15.md)) could
-only run install, launch, the age gate, **Before you chat**, the first intro pages and restore after process death.
-KVM on the shared build box faults in the host kernel (DP-01), so the emulator ran in software emulation and was too
-slow to drive past the intro pages. Ko chose to leave these flows untested for now. They still need a phone run of
-[TEST_APK.md](../TEST_APK.md), or an emulator host with working KVM:
-- first-run permissions, both **Allow** and **Don't allow** (notifications, Alarms & reminders);
-- chat with Maya and the approval card: **Allow**, **Not now** and the 2-minute expiry;
-- a reminder that really fires, plus alarm, timer, calendar event, note and open app;
-- Maya on the home screen (overlay): walking, tap, approval prompts;
-- voice and text-to-speech;
-- licensing and paywall states;
-- Settings screens, rotation, background/restore and offline.
-
-Juno, Kai and Rowan weren't testable in any case: the roster gate hides them ([K9](KNOWN-ISSUES.md#k9), [#110]).
-
-**Recheck on a phone** (both looked like the slow software emulator, not the app):
-- **DP-03:** one "Input dispatching timed out" ANR on the main screen (MainActivity) during setup, while the debug APK
-  still ran uncompiled on the emulator. Since [#328] (app code), cold-start setup runs off the main thread: the chat
-  session, tools, licensing and settings are built in the background while the splash stays up. Recheck it on a phone.
-- **ReportFlowUiTest:** 2 of its 4 instrumented tests (`saveNeedsAReasonAndOtherNeedsANoteThenHideKeepsText`,
-  `previewShowsExactlyTheEmailText`) timed out waiting for Compose to go idle. These were timeouts, not assertion
-  failures.
-
-The four lint warnings the pass found are cleared in [#312].
-
 ## Docs-only and build-only PRs (no change a tester can see)
 
 These are in the range but change nothing in the app a tester can see:
@@ -592,7 +629,6 @@ These are in the range but change nothing in the app a tester can see:
   [#317] (build-only: `verify.sh`, `verify-native.sh` and `release-apk.sh` prefer the clean `scripts/env-here.sh`
   toolchain when it's present, fall back to `/workspace/companion/env.sh` otherwise, and stop if the JDK, SDK, NDK or
   CMake would resolve into a Lillith path; K29 marked fixed after a full `verify-native.sh` pass on the repaired NDK.)
-  [#330] (this draft: marks the [v0.0.1-2e5fd46](https://github.com/kokannadian-killa/Companion-Android/releases/tag/v0.0.1-2e5fd46) candidate as published as a pre-release; the `66de8ab` candidate stays unpublished.)
 - **Test-only:** [#73], the overlay clock injection. Its night-time behaviour is described above. [#112] and [#121]
   (ResumeOverlayTest made deterministic; `ChatSession.io` is a test seam, app behaviour unchanged). [#103] and [#123]
   also add tests (the release-copy guard and a deterministic `PiperVoiceManagerTest`); their visible fixes are above.
@@ -911,3 +947,4 @@ These are in the range but change nothing in the app a tester can see:
 [#317]: https://github.com/kokannadian-killa/Companion-Android/pull/317
 [#328]: https://github.com/kokannadian-killa/Companion-Android/pull/328
 [#330]: https://github.com/kokannadian-killa/Companion-Android/pull/330
+[#331]: https://github.com/kokannadian-killa/Companion-Android/pull/331
