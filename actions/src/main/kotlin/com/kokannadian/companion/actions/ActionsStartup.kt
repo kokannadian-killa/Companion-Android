@@ -2,8 +2,10 @@ package com.kokannadian.companion.actions
 
 import android.content.ContentProvider
 import android.content.ContentValues
+import android.content.pm.ApplicationInfo
 import android.database.Cursor
 import android.net.Uri
+import android.os.StrictMode
 
 /**
  * Runs on **every process start** (Android creates manifest ContentProviders before Application.onCreate and before
@@ -15,6 +17,17 @@ import android.net.Uri
 class ActionsStartup : ContentProvider() {
     override fun onCreate(): Boolean {
         val app = context?.applicationContext ?: return true
+        // Earliest process hook (before Application.onCreate). Debug builds: log main-thread disk/network.
+        if (app.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
+            StrictMode.setThreadPolicy(
+                StrictMode.ThreadPolicy.Builder()
+                    .detectDiskReads()
+                    .detectDiskWrites()
+                    .detectNetwork()
+                    .penaltyLog()
+                    .build(),
+            )
+        }
         startupThread =
             Thread({ runCatching { ActionsGraph.get(app).ensureStarted() } }, "companion-reminders-startup").also { it.start() }
         return true
