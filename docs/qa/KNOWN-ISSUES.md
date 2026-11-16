@@ -573,6 +573,14 @@ affected.
   `toolchain/qa-sdk/ndk/27.3.13750724` **also has no `build/` directory** (no sdkmanager was running). So
   `scripts/verify-native.sh` now resolves to the clean SDK but stops at the new NDK check, and was not run with Gradle.
   Free disk on `/` was also under the 8192 MiB guard (5350 MiB).
+- **NDK repaired 2026-11-15, 21:12 UTC-6** (QA, with Lead's go): the partial dir was moved aside, not deleted, to
+  `toolchain/qa-sdk-ndk-27.3.13750724.partial-20261115-2112` (1980 MiB; deleting it is Ko's call). Then
+  `sdkmanager --sdk_root=toolchain/qa-sdk --install "ndk;27.3.13750724"` reinstalled only the NDK. It now has
+  `build/cmake/android.toolchain.cmake`, and `source.properties` says `Pkg.Revision = 27.3.13750724`. The next
+  `scripts/verify-native.sh --fast` resolved `ANDROID_HOME` to `toolchain/qa-sdk` and the NDK to
+  `toolchain/qa-sdk/ndk/27.3.13750724`, and took the verify lock. 33 s in, QA stopped it because free disk on `/`
+  fell under 9216 MiB (9188 MiB), from other jobs on the box. It did not pass or fail, so K29 stays open until a full
+  run passes.
 - **Owner:** shared infra / Companion Lead (the toolchain is read-only for the team). **Status:** worked around, not
   fixed, still open. It closes when `scripts/verify-native.sh` passes against an NDK that has its `build/` directory.
 
