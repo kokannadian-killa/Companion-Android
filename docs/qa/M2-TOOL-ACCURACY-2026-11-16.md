@@ -1,6 +1,6 @@
 # M2 tool-call accuracy host run (2026-11-16)
 
-Owner: Persona & Chat. First host run of the 40+-utterance natural-language tool set in
+Owner: Persona & Chat. Write-up for [#338](https://github.com/kokannadian-killa/Companion-Android/pull/338). First host run of the 40+-utterance natural-language tool set in
 `chat/src/test/resources/m2/tool-accuracy.json`, against the default on-device model. This is the M2 accept
 row in [docs/PLAN.md](../PLAN.md) ("≥ 90% of a 40-utterance natural-language test set triggers the right tool
 with correct args"). **The score is under 90%.** This PR adds the fixture, scorer, opt-in host harness and
