@@ -341,6 +341,11 @@ just after the tag, plus every merged PR from [#54] to [#208], and [#196], [#212
 - **Play billing groundwork:** the Play build can sell one "full unlock" through Google Play Billing, with retry if
   acknowledging a purchase fails. It's only in Play builds made with billing turned on. The sideloaded test APK has no
   billing and is always unlocked. ([#69], [#82], [#74])
+- **Unlock still works offline for a while** ([#315]): in a Play build with billing turned on, after a purchase or
+  restore is confirmed, the unlock keeps working for 14 days if the store can't be reached. After that the usual trial
+  rules apply again, with **Trial ended** and **Restore purchase**. A refund still locks at once when the store can be
+  reached. No new wording. The sideloaded test APK still has no billing and is always unlocked
+  ([K13](KNOWN-ISSUES.md#k13)).
 
 ### Platform
 - Targets **Android 16** (targetSdk 36): edge-to-edge screens and predictive Back. ([#47])
@@ -542,6 +547,12 @@ These are in the range but change nothing in the app a tester can see:
   [#135], [#144] and [#145] are mostly docs too (the screenshot retake plan, the model-download compliance audit with
   Data safety, licence and KO-DECISIONS updates, and docs that still said the model wasn't wired); their visible
   changes are above.
+  [#313] (Untested section for the DP-01-blocked flows, K29 marked worked around by [#310], PHONE-CHECKLIST-NEXT §3a
+  ordered phone run; [#311] and [#312] link refs; through `17951160`), [#314] (docs/store-assets AUDIT.md and ALT-TEXT.md,
+  and `design/scripts/check_store_assets.py`; PLAY_SUBMISSION §3.3 points at the upload copies; no listing image was
+  created or changed), [#316] (Voice bullets for the already-shipped microphone-optional fix [#273] and no-speech-engine
+  path [#268]), [#318] (TEST_APK 117b and 117c for stopping read-aloud [#146], 11n–11p for voice while the model loads
+  [#149]; PHONE-CHECKLIST-NEXT P8/P9 link those rows).
 - **Test-only:** [#73], the overlay clock injection. Its night-time behaviour is described above. [#112] and [#121]
   (ResumeOverlayTest made deterministic; `ChatSession.io` is a test seam, app behaviour unchanged). [#103] and [#123]
   also add tests (the release-copy guard and a deterministic `PiperVoiceManagerTest`); their visible fixes are above.
@@ -836,3 +847,8 @@ These are in the range but change nothing in the app a tester can see:
 [#310]: https://github.com/kokannadian-killa/Companion-Android/pull/310
 [#311]: https://github.com/kokannadian-killa/Companion-Android/pull/311
 [#312]: https://github.com/kokannadian-killa/Companion-Android/pull/312
+[#313]: https://github.com/kokannadian-killa/Companion-Android/pull/313
+[#314]: https://github.com/kokannadian-killa/Companion-Android/pull/314
+[#315]: https://github.com/kokannadian-killa/Companion-Android/pull/315
+[#316]: https://github.com/kokannadian-killa/Companion-Android/pull/316
+[#318]: https://github.com/kokannadian-killa/Companion-Android/pull/318
