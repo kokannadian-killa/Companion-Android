@@ -3,7 +3,7 @@
 **Date:** 2026-10-30 (UTC-6). **Checked against `main` @ `c72c202`** (with #101 recurring reminders and #108 companion copy merged); K9 rechecked
 on `7cf2468` (#110 roster gate merged); K18 added on `eb79515` (#119 calendar copy merged); K1–K4 rechecked, K2 and K18 marked fixed and K19 added on
 `f599e3f` (#126 on-device chat model merged); K20 added on `fe4954b` (#150 notifications-off card merged) and marked fixed on `3ad4b5e` (#164 merged); K21 and K22 added on
-`8fcbd4e` (TEST_APK steps 11a–11m); K21 updated and K23 added on `7a8ba12` (Lead's answers to #158); K20 updated and K24 added on `925b3ff` (#168, #171); K20 follow-ups and K24 updated on `fbb1faa` (#173); K19 updated and K25 added on `fc982eb` (#139 merged as `c4b829e`); K22 marked fixed on `f7933b7` (#143); K21 marked fixed on `ff98ad1` (#174); K25 marked fixed on `bf32c97` (#198); K6 marked fixed on `7eed841` (#213); K24 marked fixed on `1b8b499` (#209); K8 updated by #217 (keyboard avoidance, not merged yet; TEST_APK step 97 now has one result box per check and is PENDING #217); K8 debug-info line and status updated on `c1b9f61` (feature/k8-probe-diagnostics); TEST_APK step 97's PENDING #217 mark removed and K20 follow-ups L1a and L1b marked done on `dc48c03` (#217, #227, #229); L1a updated on `0046023` (#230); K26 and K27 added on `c40fbc70` from QA's static checks of the `66de8ab` test APK (no phone needed); K5 updated, K27 rechecked against a release build and K28 added on `f4f0ad1`; K28 updated (TEST_APK step 120 aligned) and K29 added on `f844bb6`; K23 updated for #259 (partial fix, still open). K26 marked fixed on #273; K23 updated from the 2026-11-05 C7/C9 host re-run on `ae9f1c14` (C9 plain in all 8; C7 model over-refusal only Kai/off; Maya/on C7 filter over-trigger; still open). Owner of this page: QA & Release.
+`8fcbd4e` (TEST_APK steps 11a–11m); K21 updated and K23 added on `7a8ba12` (Lead's answers to #158); K20 updated and K24 added on `925b3ff` (#168, #171); K20 follow-ups and K24 updated on `fbb1faa` (#173); K19 updated and K25 added on `fc982eb` (#139 merged as `c4b829e`); K22 marked fixed on `f7933b7` (#143); K21 marked fixed on `ff98ad1` (#174); K25 marked fixed on `bf32c97` (#198); K6 marked fixed on `7eed841` (#213); K24 marked fixed on `1b8b499` (#209); K8 updated by #217 (keyboard avoidance, not merged yet; TEST_APK step 97 now has one result box per check and is PENDING #217); K8 debug-info line and status updated on `c1b9f61` (feature/k8-probe-diagnostics); TEST_APK step 97's PENDING #217 mark removed and K20 follow-ups L1a and L1b marked done on `dc48c03` (#217, #227, #229); L1a updated on `0046023` (#230); K26 and K27 added on `c40fbc70` from QA's static checks of the `66de8ab` test APK (no phone needed); K5 updated, K27 rechecked against a release build and K28 added on `f4f0ad1`; K28 updated (TEST_APK step 120 aligned) and K29 added on `f844bb6`; K23 updated for #259 (partial fix, still open). K26 marked fixed on #273; K23 updated from the 2026-11-05 C7/C9 host re-run on `ae9f1c14` (C9 plain in all 8; C7 model over-refusal only Kai/off; Maya/on C7 filter over-trigger; still open). K29 marked worked around (not fixed) on `d4221f33` (#310's self-contained toolchain). Owner of this page: QA & Release.
 
 Before you report something, look for it here. If it's listed, do what the **What to do** line says. Anything that
 isn't listed: report it, even if you're not sure. That's always fine.
@@ -54,7 +54,7 @@ don't tick FAIL unless the item below says when to.
 | [K26](#k26) | ~~Nothing on your phone. Play would list the app only for devices with a microphone, although voice is optional~~ **Fixed** by #273 | Nothing to do: Play no longer requires a microphone; devices without one hide Mic / Hold to talk and keep typing | none (static check) | Voice; Play listing: Store & Licensing |
 | [K27](#k27) | Nothing you'll see. The **debug** test APK has one extra exported screen from Compose's preview tool | Nothing to do; confirmed gone from release builds (unsigned `assembleRelease` on `f4f0ad1`) | none (static check) | Companion Lead (build setup) |
 | [K28](#k28) | Step 120: picking the Piper engine and downloading Kristin doesn't make Maya speak with Kristin; she stays on the phone's voice until LJ is downloaded | Expected (intended since #240); tap Kristin's own radio button to use her | 120 | Voice |
-| [K29](#k29) | Nothing on your phone. On the shared build box, native and release builds against the shared SDK fail at CMake: its NDKs have no `build/` directory | Nothing to do on the phone; builders use a private SDK copy (see K29) | none (build box) | Shared infra / Companion Lead |
+| [K29](#k29) | Nothing on your phone. On the shared build box, the shared SDK's NDKs still have no `build/` directory. **Worked around** by [#310](https://github.com/kokannadian-killa/Companion-Android/pull/310): `scripts/env-here.sh` builds against its own clean NDK | Nothing to do on the phone; builders use `scripts/env-here.sh` / `scripts/build-here.sh` (see K29) | none (build box) | Shared infra / Companion Lead |
 
 ## Details
 
@@ -554,8 +554,18 @@ affected.
 - **Don't** reinstall, repair or delete anything under `toolchain/android-sdk/ndk`: the shared toolchain is read-only
   for the team.
 - **Testers:** nothing to do, nothing to report.
-- **Owner:** shared infra / Companion Lead (the toolchain is read-only for the team). **Status:** open. Recorded so a
-  failed native or release build isn't taken for a code problem.
+- **Rechecked 2026-11-15 on `d4221f33`** (read-only): the shared NDK is **still broken**. Both
+  `toolchain/android-sdk/ndk/27.0.12077973` and `27.3.13750724` still have no `build/` directory.
+- **Worked around since [#310](https://github.com/kokannadian-killa/Companion-Android/pull/310)** (merged as
+  `f776b6e6`): `scripts/setup-toolchain.sh` installs a clean `ndk;27.3.13750724` into the companion-owned SDK root
+  `toolchain/qa-sdk/ndk/` (it has `build/cmake/android.toolchain.cmake`), and `scripts/env-here.sh` points
+  `ANDROID_HOME` there and unsets `ANDROID_NDK_HOME`/`ANDROID_NDK_ROOT`. So `scripts/build-here.sh` never touches the broken shared
+  NDK. Neither do `scripts/verify.sh`, `scripts/verify-native.sh` and `tools/release-apk.sh` when they run after
+  `source scripts/env-here.sh` (they keep the caller's `JAVA_HOME`). Run without it, they source
+  `/workspace/companion/env.sh`, whose `ANDROID_HOME` is the shared `toolchain/android-sdk`, and native/release builds
+  still fail as above.
+- **Owner:** shared infra / Companion Lead (the toolchain is read-only for the team). **Status:** worked around, not
+  fixed. It closes when the shared NDK gets its `build/` directory back, or when nothing uses the shared SDK any more.
 
 ## Sources
 
