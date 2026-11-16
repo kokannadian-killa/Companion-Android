@@ -288,9 +288,10 @@ Before filing: run QA's steps on a device (once PR #54 merges) as the evidence f
 - **What Play says.** *"You must provide a self-declaration for any submitted assets … Images and videos used in your Store listings, Promotional content, YouTube videos etc."* Each upload flow shows a checkbox: *"Regulations require that AI-generated content be labeled under certain circumstances"* ([Declaring AI-generated content, PC/17262077](https://support.google.com/googleplay/android-developer/answer/17262077?hl=en)).
 - **Our assets.** The character and Play art were made with GenerateImage ([design/ART-LICENSES.md](../design/ART-LICENSES.md)).
 - **Tick the box [KO]** on each of these in Store listings:
-  - the app icon `design/ic_launcher_play_512.png`
-  - the feature graphic `design/play_feature_graphic_1024x500.png`
-  - every screenshot in `design/store/`, which are composed from the AI-generated character
+  - the app icon `docs/store-assets/hi-res-icon-512x512.png` (the 32-bit upload copy; `design/ic_launcher_play_512.png` is a 24-bit design copy, don't upload it)
+  - the feature graphic `docs/store-assets/feature-graphic-1024x500.png`
+  - every screenshot in `docs/store-assets/screenshots/final/` (the upload set; `design/store/` holds superseded mocks), which show the AI-generated character
+  - Checked against Play's current rules in [store-assets/AUDIT.md](store-assets/AUDIT.md) (2026-11-15).
 - **If unsure,** tick it. The label is shown on Play, and that is accurate.
 - **Separate issue:** ART-LICENSES.md says commercial-use rights for GenerateImage output are **unconfirmed**. Ko must confirm them before a paid release.
 
