@@ -14,7 +14,8 @@ import org.junit.Test
 
 /**
  * Contract between :core's [FallbackIntentParser] and the real Actions tools: every proposed call uses only schema
- * keys, still stops at the approval card (nothing runs before Allow), and is accepted as-is once approved.
+ * keys, still stops at the approval card (nothing runs before Allow), and is accepted as-is once approved (including the
+ * weekly SAT+SUN and monthly repeats and the next-week / in-N-weeks dates).
  * Clock: Thursday 2026-10-29 14:00 America/Edmonton (TEST_NOW).
  */
 class FallbackIntentParserContractTest {
@@ -24,6 +25,11 @@ class FallbackIntentParserContractTest {
             "I don't want to forget to call mom at 6 tonight" to ToolNames.SET_REMINDER,
             "every Monday at 6pm, I need a heads up about laundry" to ToolNames.SET_REMINDER,
             "weekdays at 8:30 can you ping me to leave for the bus" to ToolNames.SET_REMINDER,
+            "every weekend at 10am remind me to call my sister" to ToolNames.SET_REMINDER,
+            "on the 1st of every month at 9am remind me to pay rent" to ToolNames.SET_REMINDER,
+            "next friday at 2, remind me to pick up the cake" to ToolNames.SET_REMINDER,
+            "in two weeks at 6pm, nudge me to book the vet" to ToolNames.SET_REMINDER,
+            "add a calendar event next wednesday at 3pm called dentist checkup" to ToolNames.ADD_CALENDAR_EVENT,
             "I need the clock to go off at 6:30 in the morning" to ToolNames.SET_ALARM,
             "start counting down 90 seconds for the tea" to ToolNames.START_TIMER,
             "block out Saturday evening from 7 to 9 for the concert at the library" to ToolNames.ADD_CALENDAR_EVENT,

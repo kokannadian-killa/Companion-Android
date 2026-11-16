@@ -32,3 +32,20 @@ switch me to netflix	open_app	{"app_name":"Netflix"}
 could you bring Instagram up	open_app	{"app_name":"Instagram"}
 launch the camera app	open_app	{"app_name":"camera"}
 I want to check youtube	open_app	{"app_name":"YouTube"}
+# feature/m2-parser-dates: in N days/weeks, next/this <weekday>, weekends, monthly on a day number (written before the run).
+remind me in 3 days at 9am to renew my library card	set_reminder	{"text":"renew my library card","at_time":"09:00","at_day":"thursday"}
+in two weeks at 6pm, nudge me to book the vet	set_reminder	{"text":"book the vet","at_time":"18:00","at_day":"monday"}
+in a week at 10am give me a heads up about the car service	set_reminder	{"text":"car service","at_time":"10:00","at_day":"monday"}
+next friday at 2, remind me to pick up the cake	set_reminder	{"text":"pick up the cake","at_time":"14:00","at_day":"friday"}
+next tuesday at 4pm ping me about the parent call	set_reminder	{"text":"parent call","at_time":"16:00","at_day":"tuesday"}
+this thursday at 7pm remind me to bring snacks	set_reminder	{"text":"bring snacks","at_time":"19:00","at_day":"thursday"}
+this monday at 5pm remind me to call grandma	set_reminder	{"text":"call grandma","at_time":"17:00","at_day":"monday"}
+every weekend at 10am remind me to call my sister	set_reminder	{"text":"call my sister","at_time":"10:00","repeat":{"freq":"weekly","days":["SAT","SUN"]}}
+on weekends at 9 tell me to go for a run	set_reminder	{"text":"go for a run","at_time":"09:00","repeat":{"freq":"weekly","days":["SAT","SUN"]}}
+on the 1st of every month at 9am remind me to pay rent	set_reminder	{"text":"pay rent","at_time":"09:00","repeat":{"freq":"monthly"}}
+every month on the 15th at 8pm ping me to check the budget	set_reminder	{"text":"check the budget","at_time":"20:00","repeat":{"freq":"monthly"}}
+monthly on the 20th at 10, remind me to water the cactus	set_reminder	{"text":"water the cactus","at_time":"10:00","repeat":{"freq":"monthly"}}
+add a calendar event next wednesday at 3pm called dentist checkup	add_calendar_event	{"title":"dentist checkup","at_time":"15:00","at_day":"wednesday"}
+I've got a job interview in 2 weeks at 11am, can you add that	add_calendar_event	{"title":"job interview","at_time":"11:00","at_day":"monday"}
+put the school concert on my calendar for this friday at 6pm	add_calendar_event	{"title":"school concert","at_time":"18:00","at_day":"friday"}
+block off next thursday from 1 to 3 for the workshop	add_calendar_event	{"title":"workshop","at_time":"13:00","end_time":"15:00","at_day":"thursday"}

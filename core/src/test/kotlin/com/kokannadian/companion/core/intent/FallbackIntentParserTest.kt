@@ -123,11 +123,10 @@ class FallbackIntentParserTest {
 
     @Test fun `ambiguous or incomplete requests return null`() {
         assertNone("set an alarm for 7") // am or pm?
-        assertNone("remind me next friday at 2 to call the bank") // this week's or next week's Friday?
         assertNone("remind me monday at 3 to pay rent") // today is Monday: today or next week?
         assertNone("remind me tomorrow to call the bank") // no time of day
         assertNone("remind me in 10 minutes") // nothing to remind about
-        assertNone("remind me every other day at 9 to water the plants") // unsupported repeat
+        assertNone("remind me every other day at 9 to water the plants") // no interval in the repeat schema
         assertNone("remind me in 2 days to renew the passport") // in_minutes only, no guessing
         assertNone("set a timer for 2 days")
         assertNone("open the door")
@@ -168,5 +167,144 @@ class FallbackIntentParserTest {
     @Test fun `typo distance allows one swap or edit`() {
         assertEquals(1, FallbackIntentParser.osaDistance("spoitfy", "spotify"))
         assertEquals(3, FallbackIntentParser.osaDistance("spfy", "spotify"))
+    }
+
+    private fun parserAt(
+        y: Int,
+        mo: Int,
+        d: Int,
+        h: Int = 12,
+    ) = FallbackIntentParser(Clock.fixed(LocalDateTime.of(y, mo, d, h, 0).atZone(zone).toInstant(), zone), zone)
+
+    private fun argsAt(
+        p: FallbackIntentParser,
+        text: String,
+    ) = p.parse(text)?.argsJson
+
+    @Test fun `in N days and weeks are dates that still need a time`() {
+        assertCall(
+            "remind me in 3 days at 9am to renew my library card",
+            ToolNames.SET_REMINDER,
+            """{"text":"renew my library card","at":"2026-11-19T09:00"}""",
+        )
+        assertCall(
+            "in two weeks at 6pm, nudge me to book the vet",
+            ToolNames.SET_REMINDER,
+            """{"text":"book the vet","at":"2026-11-30T18:00"}""",
+        )
+        assertCall(
+            "I've got a job interview in 2 weeks at 11am, can you add that",
+            ToolNames.ADD_CALENDAR_EVENT,
+            """{"title":"job interview","start":"2026-11-30T11:00"}""",
+        )
+        assertNone("remind me in 2 weeks to renew the passport") // a day with no time
+        assertNone("remind me in a week or two at 9 to call the bank") // vague
+        assertNone("remind me in a couple of days at 9 to call the bank")
+        assertNone("remind me in 3 months at 9 to renew the passport") // months/years: not resolved
+        assertNone("remind me in 400 days at 9 to renew the passport") // over a year
+        assertNone("set an alarm for 7am in 3 days") // set_alarm has no date
+    }
+
+    @Test fun `next weekday is that day in the next Monday-to-Sunday week`() {
+        // Monday 2026-11-16: next week is Mon 23 .. Sun 29.
+        assertCall(
+            "next friday at 2, remind me to pick up the cake",
+            ToolNames.SET_REMINDER,
+            """{"text":"pick up the cake","at":"2026-11-27T14:00"}""",
+        )
+        assertCall(
+            "next monday at 9am remind me to call the bank",
+            ToolNames.SET_REMINDER,
+            """{"text":"call the bank","at":"2026-11-23T09:00"}""",
+        )
+        // Thursday 2026-11-19: "next tuesday" is the 24th, "next friday" the 27th (not tomorrow).
+        val thu = parserAt(2026, 11, 19)
+        assertEquals("""{"text":"call the bank","at":"2026-11-24T16:00"}""", argsAt(thu, "next tuesday at 4pm remind me to call the bank"))
+        assertEquals("""{"text":"call the bank","at":"2026-11-27T16:00"}""", argsAt(thu, "next friday at 4pm remind me to call the bank"))
+        // Sunday-start calendars disagree whenever today or the named day is a Sunday.
+        assertNone("next sunday at 10am remind me to call grandma")
+        assertNull(argsAt(parserAt(2026, 11, 22), "next monday at 10am remind me to call grandma"))
+        assertNull(argsAt(parserAt(2026, 11, 22), "next friday at 10am remind me to call grandma"))
+        assertNone("next week at 9am remind me to call mom") // which day?
+    }
+
+    @Test fun `this weekday is the one in the current week on or after today`() {
+        assertCall(
+            "this thursday at 7pm remind me to bring snacks",
+            ToolNames.SET_REMINDER,
+            """{"text":"bring snacks","at":"2026-11-19T19:00"}""",
+        )
+        // Today's own name with "this": today, if the time is still ahead.
+        assertCall(
+            "this monday at 5pm remind me to call grandma",
+            ToolNames.SET_REMINDER,
+            """{"text":"call grandma","at":"2026-11-16T17:00"}""",
+        )
+        assertNone("this monday at 9am remind me to call grandma") // 9 am today has passed
+        assertNone("remind me monday at 5pm to call grandma") // bare name of today: today or next week?
+        // Wednesday 2026-11-18: Monday of this week is past.
+        assertNull(argsAt(parserAt(2026, 11, 18), "this monday at 5pm remind me to call grandma"))
+        assertEquals(
+            """{"text":"call grandma","at":"2026-11-22T17:00"}""",
+            argsAt(parserAt(2026, 11, 18), "this sunday at 5pm remind me to call grandma"),
+        )
+    }
+
+    @Test fun `weekends repeat weekly on saturday and sunday, one weekend stays null`() {
+        assertCall(
+            "every weekend at 10am remind me to call my sister",
+            ToolNames.SET_REMINDER,
+            """{"text":"call my sister","at":"2026-11-21T10:00","repeat":{"freq":"weekly","days":["SAT","SUN"]}}""",
+        )
+        assertNone("this weekend at 10am remind me to clean the garage") // Saturday or Sunday?
+        assertNone("remind me next weekend at 10am to clean the garage")
+        assertNone("add yoga to my calendar every weekend at 9am") // add_calendar_event has no recurrence
+    }
+
+    @Test fun `monthly on a day number anchors on a real date of that day`() {
+        assertCall(
+            "on the 1st of every month at 9am remind me to pay rent",
+            ToolNames.SET_REMINDER,
+            """{"text":"pay rent","at":"2026-12-01T09:00","repeat":{"freq":"monthly"}}""",
+        )
+        assertCall(
+            "monthly on the 20th at 10, remind me to water the cactus",
+            ToolNames.SET_REMINDER,
+            """{"text":"water the cactus","at":"2026-11-20T10:00","repeat":{"freq":"monthly"}}""",
+        )
+        // Today is the 16th at noon: 9 am has passed (next month), 6 pm has not (today).
+        assertCall(
+            "on the 16th of every month at 9am remind me to pay rent",
+            ToolNames.SET_REMINDER,
+            """{"text":"pay rent","at":"2026-12-16T09:00","repeat":{"freq":"monthly"}}""",
+        )
+        assertCall(
+            "on the 16th of every month at 6pm remind me to pay rent",
+            ToolNames.SET_REMINDER,
+            """{"text":"pay rent","at":"2026-11-16T18:00","repeat":{"freq":"monthly"}}""",
+        )
+        // 29th-31st: fine when the first month has that day (the tool clamps later short months to their last day) ...
+        assertCall(
+            "on the 30th of every month at 9am remind me to pay rent",
+            ToolNames.SET_REMINDER,
+            """{"text":"pay rent","at":"2026-11-30T09:00","repeat":{"freq":"monthly"}}""",
+        )
+        assertEquals(
+            """{"text":"pay rent","at":"2026-12-31T09:00","repeat":{"freq":"monthly"}}""",
+            argsAt(parserAt(2026, 12, 1), "on the 31st of every month at 9am remind me to pay rent"),
+        )
+        // ... but null when it doesn't: November has no 31st (skip November, or anchor on the 30th?), nor February a 30th.
+        assertNone("on the 31st of every month at 9am remind me to pay rent")
+        assertNull(argsAt(parserAt(2027, 1, 31), "on the 30th of every month at 9am remind me to pay rent"))
+        assertNone("every month at 9am remind me to pay rent") // which day?
+        assertNone("remind me on the 15th at 9am to pay rent") // a one-off day number: which month?
+        assertNone("on the 32nd of every month at 9am remind me to pay rent")
+    }
+
+    @Test fun `repeats the schema cannot express stay null`() {
+        assertNone("remind me every other day at 9 to water the plants")
+        assertNone("every 2 days at 9am remind me to water the plants")
+        assertNone("every second week on monday at 9am remind me to take out the bins")
+        assertNone("every other month on the 1st at 9am remind me to change the filter")
     }
 }
