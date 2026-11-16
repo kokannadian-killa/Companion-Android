@@ -5,10 +5,12 @@ pre-release **v0.0.1-73691c9**: PRs #37, #40, #46–#53 (merged just after that 
 on-device chat model (#126). You don't need a computer.
 
 **Current test APK:** the pre-release
-[v0.0.1-5465eeb](https://github.com/kokannadian-killa/Companion-Android/releases/tag/v0.0.1-5465eeb), file
-`companion-0.0.1-5465eeb-debug.apk` (version `0.0.1+5465eeb`, a placeholder build), sha256
-`58632f7e922f6e3a4256919550c8290fd6d69233e0c5d84506eb70cdd7b88d51`. Which steps to run on it:
-[qa/PHONE-CHECKLIST-5465eeb.md](qa/PHONE-CHECKLIST-5465eeb.md).
+[v0.0.1-2e5fd46](https://github.com/kokannadian-killa/Companion-Android/releases/tag/v0.0.1-2e5fd46), file
+`companion-0.0.1-2e5fd46-debug.apk` (version `0.0.1+2e5fd46`, a placeholder build, 40161712 bytes), sha256
+`7dd6f12bb44a3a0bca09d6bb2038c46870b7df5fa77a1948c2c4b89a63878d2a`. Run the smoke test and the full run in this file.
+The earlier pre-release
+[v0.0.1-5465eeb](https://github.com/kokannadian-killa/Companion-Android/releases/tag/v0.0.1-5465eeb)
+has its own steps in [qa/PHONE-CHECKLIST-5465eeb.md](qa/PHONE-CHECKLIST-5465eeb.md).
 
 The run is **one ordered list**. Do the steps top to bottom. Each step says what to **Do**, what **You should see**,
 which **Android** versions it matters on, and has a box to tick:
