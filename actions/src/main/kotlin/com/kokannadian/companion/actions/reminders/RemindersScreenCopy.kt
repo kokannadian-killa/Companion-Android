@@ -21,6 +21,8 @@ object RemindersScreenCopy {
     /** The screen's own messages (edit validation, Not now). The view model hands these out, never English text. */
     enum class Msg(
         internal val id: Int,
+        /** A plural resource: the first arg (an Int) picks the quantity. */
+        internal val plural: Boolean = false,
     ) {
         /** "Use a date and time like 2026-10-30 08:00." */
         BAD_TIME(R.string.actions_screen_msg_bad_time),
@@ -41,19 +43,19 @@ object RemindersScreenCopy {
         UNTIL_BEFORE_FIRST(R.string.actions_screen_msg_until_before_first),
 
         /** arg: max years. "The end date can be at most 10 years away." */
-        UNTIL_TOO_FAR(R.string.actions_screen_msg_until_too_far),
+        UNTIL_TOO_FAR(R.plurals.actions_screen_msg_until_too_far, plural = true),
 
         /** arg: max count. "The number of times should be a whole number from 1 to 1000." */
         BAD_COUNT(R.string.actions_screen_msg_bad_count),
 
         /** arg: max. "How often should it repeat? Use a whole number from 1 to 365 days." */
-        BAD_INTERVAL_DAYS(R.string.actions_screen_msg_bad_interval_days),
+        BAD_INTERVAL_DAYS(R.plurals.actions_screen_msg_bad_interval_days, plural = true),
 
         /** arg: max. "… from 1 to 52 weeks." */
-        BAD_INTERVAL_WEEKS(R.string.actions_screen_msg_bad_interval_weeks),
+        BAD_INTERVAL_WEEKS(R.plurals.actions_screen_msg_bad_interval_weeks, plural = true),
 
         /** arg: max. "… from 1 to 12 months." */
-        BAD_INTERVAL_MONTHS(R.string.actions_screen_msg_bad_interval_months),
+        BAD_INTERVAL_MONTHS(R.plurals.actions_screen_msg_bad_interval_months, plural = true),
 
         /** After Not now: "Okay, nothing changed." */
         NOTHING_CHANGED(R.string.actions_screen_msg_nothing_changed),
@@ -88,7 +90,12 @@ object RemindersScreenCopy {
     ): String =
         when (m) {
             is Message.Tool -> m.text
-            is Message.Copy -> if (m.args.isEmpty()) res.getString(m.msg.id) else res.getString(m.msg.id, *m.args.toTypedArray())
+            is Message.Copy ->
+                when {
+                    m.msg.plural -> res.getQuantityString(m.msg.id, m.args.first() as Int, *m.args.toTypedArray())
+                    m.args.isEmpty() -> res.getString(m.msg.id)
+                    else -> res.getString(m.msg.id, *m.args.toTypedArray())
+                }
         }
 
     /** "Today, 6:00 PM" / "Tomorrow, 8:00 AM" / "Fri, Oct 30, 9:15 AM"; then ", every day" when [repeat] isn't blank. */

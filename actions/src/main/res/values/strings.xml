@@ -147,17 +147,29 @@
     <string name="actions_screen_delete_all_a11y">Delete all of the repeating reminder %1$s</string>
     <string name="actions_screen_delete_note">Delete</string>
     <string name="actions_screen_delete_note_a11y">Delete note %1$s</string>
-    <string name="actions_screen_msg_bad_time">Use a date and time like 2026-10-30 08:00.</string>
+    <string name="actions_screen_msg_bad_time" tools:ignore="TypographyDashes">Use a date and time like 2026-10-30 08:00.</string>
     <string name="actions_screen_msg_nothing_to_change">Nothing to change.</string>
     <string name="actions_screen_msg_bad_freq">I can repeat reminders daily, on weekdays, weekly or monthly.</string>
     <string name="actions_screen_msg_bad_day">I didn\'t recognise that day. Use Mon-Sun.</string>
-    <string name="actions_screen_msg_bad_until">I couldn\'t understand the end date. Use a date like 2026-12-31.</string>
+    <string name="actions_screen_msg_bad_until" tools:ignore="TypographyDashes">I couldn\'t understand the end date. Use a date like 2026-12-31.</string>
     <string name="actions_screen_msg_until_before_first">The end date is before the first reminder.</string>
-    <string name="actions_screen_msg_until_too_far">The end date can be at most %1$d years away.</string>
+    <plurals name="actions_screen_msg_until_too_far">
+        <item quantity="one">The end date can be at most %1$d year away.</item>
+        <item quantity="other">The end date can be at most %1$d years away.</item>
+    </plurals>
     <string name="actions_screen_msg_bad_count">The number of times should be a whole number from 1 to %1$d.</string>
-    <string name="actions_screen_msg_bad_interval_days">How often should it repeat? Use a whole number from 1 to %1$d days.</string>
-    <string name="actions_screen_msg_bad_interval_weeks">How often should it repeat? Use a whole number from 1 to %1$d weeks.</string>
-    <string name="actions_screen_msg_bad_interval_months">How often should it repeat? Use a whole number from 1 to %1$d months.</string>
+    <plurals name="actions_screen_msg_bad_interval_days">
+        <item quantity="one">How often should it repeat? Use a whole number from 1 to %1$d day.</item>
+        <item quantity="other">How often should it repeat? Use a whole number from 1 to %1$d days.</item>
+    </plurals>
+    <plurals name="actions_screen_msg_bad_interval_weeks">
+        <item quantity="one">How often should it repeat? Use a whole number from 1 to %1$d week.</item>
+        <item quantity="other">How often should it repeat? Use a whole number from 1 to %1$d weeks.</item>
+    </plurals>
+    <plurals name="actions_screen_msg_bad_interval_months">
+        <item quantity="one">How often should it repeat? Use a whole number from 1 to %1$d month.</item>
+        <item quantity="other">How often should it repeat? Use a whole number from 1 to %1$d months.</item>
+    </plurals>
     <string name="actions_screen_msg_nothing_changed">Okay, nothing changed.</string>
     <plurals name="actions_screen_more_notes">
         <item quantity="one">Showing the %1$s most recent notes. %2$d older note isn\'t shown.</item>

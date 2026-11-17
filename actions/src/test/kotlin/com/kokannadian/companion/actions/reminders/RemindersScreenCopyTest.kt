@@ -109,6 +109,9 @@ class RemindersScreenCopyTest {
         assertEquals("How often should it repeat? Use a whole number from 1 to 52 weeks.", m(Msg.BAD_INTERVAL_WEEKS, 52))
         assertEquals("How often should it repeat? Use a whole number from 1 to 12 months.", m(Msg.BAD_INTERVAL_MONTHS, 12))
         assertEquals("Okay, nothing changed.", m(Msg.NOTHING_CHANGED))
+        // Plurals (lint PluralsCandidate); the real maxes are always > 1, but 1 still reads right.
+        assertEquals("The end date can be at most 1 year away.", m(Msg.UNTIL_TOO_FAR, 1))
+        assertEquals("How often should it repeat? Use a whole number from 1 to 1 week.", m(Msg.BAD_INTERVAL_WEEKS, 1))
         // A tool's own line is shown as the tool wrote it, in any locale.
         assertEquals("Deleted your note \"x\".", RemindersScreenCopy.message(frCa, Message.Tool("Deleted your note \"x\".")))
     }
@@ -188,6 +191,10 @@ class RemindersScreenCopyTest {
                     r.getQuantityString(R.plurals.actions_screen_more_notes, n, "2", n),
                 )
             }
+            assertEquals(
+                "La date de fin peut être au plus dans 10 ans.",
+                RemindersScreenCopy.message(r, Message.Copy(Msg.UNTIL_TOO_FAR, listOf(10))),
+            )
             for (m in Msg.entries) {
                 val args = listOf(7)
                 assertNotEquals(
