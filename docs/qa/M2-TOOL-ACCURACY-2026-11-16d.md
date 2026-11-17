@@ -176,5 +176,19 @@ pre-existing and not a reconciliation invention.
 
 ## Verify and CI
 
-Pending a full local `VERIFY_BUILD_ROOT=/workspace/companion/build-m2-call-reconcile scripts/verify.sh`
-and GitHub CI on the PR. Not merged.
+A first `VERIFY_BUILD_ROOT=/workspace/companion/build-m2-call-reconcile scripts/verify.sh` on
+`61c6c7bb` failed Format: one file, `chat/src/test/kotlin/com/kokannadian/companion/chat/ChatControllerCallReconcileTest.kt`,
+needed ktlint wrapping (`spotlessApply`). That is commit `4e582976`. The re-run on `4e582976`
+finished at 23:32 America/Regina (UTC-6) on 16 Nov 2026 with exit 0:
+
+| | |
+|---|---|
+| Commit | `4e582976` on `feature/m2-call-reconcile` |
+| Gradle | `assembleDebug test spotlessCheck lintDebug :app:lintPlayDebug`, exit 0, 3m 3s, `--max-workers=2` |
+| Unit tests | 4041 passed, 0 failed, 25 skipped (4066 total) |
+| Android Lint | 0 errors, 3 warnings not in baseline (4 baselined), 7 modules |
+| Format | clean (Spotless + ktlint) |
+| Debug APK | `app-play-debug.apk` 40301239 bytes |
+| Release notes | report-only lag: 6 of 6 PRs merged after `63794ed` have no `[#N]` link ref (`#344`, `#342`, `#346`, `#345`, `#347`, `#348`). Same pattern as #346; not a merge blocker by itself. |
+
+GitHub CI (Android CI `build`) for `4e582976` is recorded once it finishes: https://github.com/kokannadian-killa/Companion-Android/actions/runs/44024410728 . Not merged.
