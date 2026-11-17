@@ -39,23 +39,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.kokannadian.companion.R
 import com.kokannadian.companion.actions.reminders.AiWrittenCopy
 import com.kokannadian.companion.actions.reminders.Freq
 import com.kokannadian.companion.actions.reminders.ReminderEditCopy
+import com.kokannadian.companion.actions.reminders.RemindersScreenCopy
 import com.kokannadian.companion.actions.reminders.RepeatIntervalCopy
-import com.kokannadian.companion.app.permissions.PermissionCopy
 
 /** Touch target for the interval − / + buttons (M3's IconButton is 40 dp) and the frequency rows. */
 private val MIN_TOUCH = 48.dp
@@ -82,6 +82,25 @@ object ListsTags {
     const val EDIT_SAVE = "reminder_edit_save"
     const val EDIT_CANCEL = "reminder_edit_cancel"
     const val MORE_NOTES = "notes_more_not_shown"
+    const val TITLE = "lists_title"
+    const val REFRESH = "lists_refresh"
+    const val DONE = "lists_done"
+    const val MESSAGE = "lists_message"
+    const val REMINDERS_HEADING = "reminders_heading"
+    const val NOTES_HEADING = "notes_heading"
+    const val CARD_TEXT = "lists_card_text"
+    const val CARD_ALLOW = "lists_card_allow"
+    const val CARD_NOT_NOW = "lists_card_not_now"
+    const val CARD_DISMISS = "lists_card_dismiss"
+    const val REMINDER_PREFIX = "reminder_row_"
+    const val WHEN_PREFIX = "reminder_when_"
+    const val BADGE_ALARM = "reminder_badge_alarm"
+    const val BADGE_MISSED = "reminder_badge_missed"
+    const val EDIT_PREFIX = "reminder_edit_button_"
+    const val SKIP_PREFIX = "reminder_skip_next_"
+    const val CANCEL_PREFIX = "reminder_cancel_"
+    const val NOTE_PREFIX = "note_row_"
+    const val DELETE_NOTE_PREFIX = "note_delete_"
 }
 
 /**
@@ -111,6 +130,12 @@ private fun AiWrittenLabel(companionName: String) {
  * empty state. A repeating reminder shows its rule ("Repeats every week on Mon, Fri"). Edit (dialog: text, time,
  * repeat), Skip next (repeating), Delete and note Delete only *ask*: the Allow / Not now card at the top comes from
  * the shared ToolRegistry, the same approval flow as the chat (edit_reminder's card shows old → new).
+ *
+ * Copy comes from :actions ([RemindersScreenCopy]; EN + FR, FR pending native review). The tools' own text (result
+ * lines, the card's request summary, `repeat_label`) is shown as the tools wrote it. TalkBack: the title and the two
+ * section titles are headings; every button is at least 48 dp tall and names its item ("Edit reminder call mom");
+ * the exact / inexact / missed badges are plain text, not buttons; the card and the message line are polite live
+ * regions, so they are read out when they appear or change.
  */
 @Composable
 fun RemindersNotesScreen(
@@ -128,6 +153,7 @@ fun RemindersNotesScreen(
     /** The active companion's saved display name, for the "Written by …" label ("" = the generic fallback). */
     companionName: String = "",
 ) {
+    val res = LocalResources.current
     val busy = ui.card != null && ui.card.status != ListApprovalCard.Status.EXPIRED
     var editing by remember { mutableStateOf<ReminderRow?>(null) }
     editing?.let { row ->
@@ -149,18 +175,42 @@ fun RemindersNotesScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Reminders & Notes", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-            TextButton(onClick = onRefresh) { Text("Refresh") }
-            TextButton(onClick = onClose) { Text("Done") }
+            Text(
+                RemindersScreenCopy.title(res),
+                Modifier.weight(1f).testTag(ListsTags.TITLE).semantics { heading() },
+                style = MaterialTheme.typography.titleLarge,
+            )
+            TextButton(
+                onClick = onRefresh,
+                modifier =
+                    Modifier.heightIn(min = MIN_TOUCH).testTag(ListsTags.REFRESH).semantics {
+                        contentDescription =
+                            RemindersScreenCopy.refreshA11y(res)
+                    },
+            ) { Text(RemindersScreenCopy.refresh(res)) }
+            TextButton(
+                onClick = onClose,
+                modifier =
+                    Modifier.heightIn(min = MIN_TOUCH).testTag(ListsTags.DONE).semantics {
+                        contentDescription =
+                            RemindersScreenCopy.doneA11y(res)
+                    },
+            ) { Text(RemindersScreenCopy.done(res)) }
         }
         ui.card?.let { ApprovalCardView(it, onAllow, onNotNow, onDismissCard) }
         ui.message?.let {
-            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // Announced when it appears or changes (validation errors, "Okay, nothing changed.", tool results).
+            Text(
+                RemindersScreenCopy.message(res, it),
+                modifier = Modifier.testTag(ListsTags.MESSAGE).semantics { liveRegion = LiveRegionMode.Polite },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            item { SectionTitle("Upcoming reminders") }
+            item { SectionTitle(RemindersScreenCopy.remindersHeading(res), ListsTags.REMINDERS_HEADING) }
             if (!ui.loading && ui.reminders.isEmpty()) {
-                item { EmptyLine("No reminders set. Ask me to remind you about something.", ListsTags.REMINDERS_EMPTY) }
+                item { EmptyLine(RemindersScreenCopy.remindersEmpty(res), ListsTags.REMINDERS_EMPTY) }
             }
             items(ui.reminders, key = { "r:" + it.id }) { r ->
                 ReminderItem(
@@ -174,14 +224,21 @@ fun RemindersNotesScreen(
                 )
             }
             item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
-            item { SectionTitle("Notes") }
+            item { SectionTitle(RemindersScreenCopy.notesHeading(res), ListsTags.NOTES_HEADING) }
             if (!ui.loading && ui.notes.isEmpty()) {
-                item { EmptyLine("No notes yet. Ask me to save a note.", ListsTags.NOTES_EMPTY) }
+                item { EmptyLine(RemindersScreenCopy.notesEmpty(res), ListsTags.NOTES_EMPTY) }
             }
             items(ui.notes, key = { "n:" + it.id }) { n ->
                 NoteItem(n, companionName, enabled = !busy) { onDeleteNote(n.id) }
             }
-            if (ui.moreNotes > 0) item { EmptyLine(RemindersNotesViewModel.moreNotesMessage(ui.moreNotes), ListsTags.MORE_NOTES) }
+            if (ui.moreNotes > 0) {
+                item {
+                    EmptyLine(
+                        RemindersScreenCopy.moreNotes(res, ui.moreNotes, RemindersNotesViewModel.NOTES_SHOWN_CAP),
+                        ListsTags.MORE_NOTES,
+                    )
+                }
+            }
         }
     }
 }
@@ -193,9 +250,11 @@ private fun ApprovalCardView(
     onNotNow: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val res = LocalResources.current
     val expired = card.status == ListApprovalCard.Status.EXPIRED
     Card(
-        Modifier.fillMaxWidth().testTag(ListsTags.CARD),
+        // TalkBack announces the card when it appears or turns expired.
+        Modifier.fillMaxWidth().testTag(ListsTags.CARD).semantics { liveRegion = LiveRegionMode.Polite },
         colors =
             CardDefaults.cardColors(
                 containerColor = if (expired) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.secondaryContainer,
@@ -203,14 +262,28 @@ private fun ApprovalCardView(
     ) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (expired) {
-                Text("That request expired after 2 minutes, so I didn't ${card.request.summary}. Nothing changed.")
-                TextButton(onClick = onDismiss) { Text("Dismiss") }
+                Text(RemindersScreenCopy.expired(res, card.request.summary), modifier = Modifier.testTag(ListsTags.CARD_TEXT))
+                TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = MIN_TOUCH).testTag(ListsTags.CARD_DISMISS)) {
+                    Text(RemindersScreenCopy.dismiss(res))
+                }
             } else {
-                Text("Quick check: ${card.request.summary}?", color = MaterialTheme.colorScheme.onSecondaryContainer)
+                Text(
+                    RemindersScreenCopy.quickCheck(res, card.request.summary),
+                    modifier = Modifier.testTag(ListsTags.CARD_TEXT),
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     val running = card.status == ListApprovalCard.Status.RUNNING
-                    Button(onClick = onAllow, enabled = !running) { Text(stringResource(R.string.approval_allow)) }
-                    OutlinedButton(onClick = onNotNow, enabled = !running) { Text(stringResource(R.string.approval_not_now)) }
+                    Button(
+                        onClick = onAllow,
+                        enabled = !running,
+                        modifier = Modifier.heightIn(min = MIN_TOUCH).testTag(ListsTags.CARD_ALLOW),
+                    ) { Text(RemindersScreenCopy.allow(res)) }
+                    OutlinedButton(
+                        onClick = onNotNow,
+                        enabled = !running,
+                        modifier = Modifier.heightIn(min = MIN_TOUCH).testTag(ListsTags.CARD_NOT_NOW),
+                    ) { Text(RemindersScreenCopy.notNow(res)) }
                 }
             }
         }
@@ -227,13 +300,20 @@ private fun ReminderItem(
     onSkipNext: () -> Unit,
     onCancel: () -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth()) {
+    val res = LocalResources.current
+    val phrase = RemindersScreenCopy.repeatPhrase(res, r.repeatLabel, r.freq)
+    Column(Modifier.fillMaxWidth().testTag(ListsTags.REMINDER_PREFIX + r.id)) {
         Text(r.text, style = MaterialTheme.typography.bodyLarge)
         if (r.aiWritten) AiWrittenLabel(companionName)
-        Text(r.whenLabel, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (r.repeating && r.repeatLabel.isNotEmpty()) {
+        Text(
+            RemindersScreenCopy.whenLabel(res, r.whenAt, phrase),
+            modifier = Modifier.testTag(ListsTags.WHEN_PREFIX + r.id),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (r.repeating && phrase.isNotEmpty()) {
             Text(
-                "Repeats ${r.repeatLabel}",
+                RemindersScreenCopy.repeats(res, phrase),
                 modifier = Modifier.testTag(ListsTags.REPEAT_LABEL),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.primary,
@@ -241,29 +321,65 @@ private fun ReminderItem(
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             // Exact-alarm access is app-wide: with it every reminder is armed exactly, without it inexactly.
-            AssistChip(onClick = {}, label = { Text(if (exact) "Exact" else "Inexact: ${PermissionCopy.INEXACT_DELAY}") })
-            if (r.missed) AssistChip(onClick = {}, label = { Text("Missed: notifications were off") })
+            // Badges, not buttons: no click action or button role for TalkBack, just the text.
+            Badge(if (exact) RemindersScreenCopy.exact(res) else RemindersScreenCopy.inexact(res), ListsTags.BADGE_ALARM)
+            if (r.missed) Badge(RemindersScreenCopy.missed(res), ListsTags.BADGE_MISSED)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             TextButton(
                 onClick = onEdit,
                 enabled = enabled,
-                modifier = Modifier.semantics { contentDescription = "Edit reminder ${r.text}" },
-            ) { Text("Edit") }
+                modifier =
+                    Modifier.heightIn(min = MIN_TOUCH).testTag(ListsTags.EDIT_PREFIX + r.id).semantics {
+                        contentDescription = RemindersScreenCopy.editA11y(res, r.text)
+                    },
+            ) { Text(RemindersScreenCopy.edit(res)) }
             if (r.repeating) {
                 TextButton(
                     onClick = onSkipNext,
                     enabled = enabled,
-                    modifier = Modifier.semantics { contentDescription = "Skip the next reminder ${r.text}" },
-                ) { Text("Skip next") }
+                    modifier =
+                        Modifier.heightIn(min = MIN_TOUCH).testTag(ListsTags.SKIP_PREFIX + r.id).semantics {
+                            contentDescription = RemindersScreenCopy.skipNextA11y(res, r.text)
+                        },
+                ) { Text(RemindersScreenCopy.skipNext(res)) }
             }
+            val cancelA11y =
+                if (r.repeating) {
+                    RemindersScreenCopy.deleteAllA11y(
+                        res,
+                        r.text,
+                    )
+                } else {
+                    RemindersScreenCopy.cancelA11y(res, r.text)
+                }
             TextButton(
                 onClick = onCancel,
                 enabled = enabled,
-                modifier = Modifier.semantics { contentDescription = "Cancel reminder ${r.text}" },
-            ) { Text(if (r.repeating) "Delete all" else "Cancel") }
+                modifier =
+                    Modifier.heightIn(min = MIN_TOUCH).testTag(ListsTags.CANCEL_PREFIX + r.id).semantics {
+                        contentDescription =
+                            cancelA11y
+                    },
+            ) { Text(if (r.repeating) RemindersScreenCopy.deleteAll(res) else RemindersScreenCopy.cancel(res)) }
         }
     }
+}
+
+/** A read-only badge (exact / inexact alarms, missed): an AssistChip's look without its click action or role. */
+@Composable
+private fun Badge(
+    label: String,
+    tag: String,
+) {
+    AssistChip(
+        onClick = {},
+        label = { Text(label) },
+        modifier =
+            Modifier.testTag(tag).clearAndSetSemantics {
+                text = AnnotatedString(label)
+            },
+    )
 }
 
 /**
@@ -501,7 +617,8 @@ private fun NoteItem(
     enabled: Boolean,
     onDelete: () -> Unit,
 ) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    val res = LocalResources.current
+    Row(Modifier.fillMaxWidth().testTag(ListsTags.NOTE_PREFIX + n.id), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(n.title, style = MaterialTheme.typography.bodyLarge)
             if (n.aiWritten) AiWrittenLabel(companionName)
@@ -512,13 +629,19 @@ private fun NoteItem(
         TextButton(
             onClick = onDelete,
             enabled = enabled,
-            modifier = Modifier.semantics { contentDescription = "Delete note ${n.title}" },
-        ) { Text("Delete") }
+            modifier =
+                Modifier.heightIn(min = MIN_TOUCH).testTag(ListsTags.DELETE_NOTE_PREFIX + n.id).semantics {
+                    contentDescription = RemindersScreenCopy.deleteNoteA11y(res, n.title)
+                },
+        ) { Text(RemindersScreenCopy.deleteNote(res)) }
     }
 }
 
 @Composable
-private fun SectionTitle(text: String) = Text(text, style = MaterialTheme.typography.titleMedium)
+private fun SectionTitle(
+    text: String,
+    tag: String,
+) = Text(text, modifier = Modifier.testTag(tag).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
 
 @Composable
 private fun EmptyLine(
