@@ -53,6 +53,6 @@
 12:00	-		alarm for 7 every day
 12:00	-		my sister's alarm rings at 6 and wakes the whole house
 12:00	-		alarm for 7 tomorrow and remind me to pack
-12:00	-		set an alarm for 6 tomorrow
+12:00	set_alarm	hour=6|minute=0	set an alarm for 6 tomorrow
 12:00	-		erase my most recent note
 12:00	-		alarm for 7 and remind me to pack
