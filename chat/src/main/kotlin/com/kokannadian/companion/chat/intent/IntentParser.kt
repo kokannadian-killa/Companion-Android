@@ -260,6 +260,7 @@ class IntentParser(
 
     private fun alarm(req: String): Intent? {
         val m = alarmRe.matchEntire(req) ?: return null
+        if (hasIntervalPhrase(req)) return null // "every other day at 7am": alarms here don't repeat
         val explicit = !req.lowercase().startsWith("alarm")
         val whenText = m.groupValues[1].trim()
         if (whenText.isEmpty()) return if (explicit) Intent.NeedsDetail(ToolNames.SET_ALARM, "time") else null
@@ -298,8 +299,9 @@ class IntentParser(
         ) {
             return null
         }
-        body = body.replace(Regex("^(?:to|for|about|that|:)\\s*", RegexOption.IGNORE_CASE), "")
-        val extracted = extractRepeat(body)
+        // \b: "fortnightly" must keep its "for".
+        body = body.replace(Regex("^(?:(?:to|for|about|that)\\b|:)\\s*", RegexOption.IGNORE_CASE), "")
+        val extracted = extractRepeat(body) ?: return null
         val found = TimeExpressions.find(extracted.body, now())
         val text =
             cleanup(found?.remainder ?: extracted.body).replace(
@@ -318,8 +320,15 @@ class IntentParser(
 
     /**
      * Typed `repeat` for set_reminder from English schedule phrases. Same object SetReminderTool /
-     * RepeatArg accept (`{"freq":"daily"|"weekdays"|"weekly","days"?}`). Non-schedule uses of
-     * "every" ("every time I…", "every now and then", "every other day") are left alone.
+     * RepeatArg accept (`{"freq":"daily"|"weekdays"|"weekly","interval"?,"days"?}`). Non-schedule uses of
+     * "every" ("every time I…", "every now and then") are left alone.
+     *
+     * Intervals match FallbackIntentParser: "every other / second / 2nd / third / 3rd day", "every N days"
+     * (2..365), "every other / N weeks on <days>", "on <days> every other week", "every other <weekday>",
+     * "fortnightly on <days>" (2..52). Ambiguous ones make the whole reminder fall through (null), never a
+     * one-off with the phrase left in its text: "every other week" / "every 2 weeks" with no day, "every second
+     * monday" (or the 2nd Monday of the month?), "biweekly", "every couple of days", "every other month" (no
+     * monthly intervals here), "every 1 day", "every 3 day", out of range, or two repeat phrases at once.
      */
     private data class ExtractedRepeat(
         val body: String,
@@ -387,8 +396,12 @@ class IntentParser(
         return prev in determinerWords
     }
 
-    private fun extractRepeat(body: String): ExtractedRepeat {
-        val hit = findRepeat(body) ?: return ExtractedRepeat(body, null)
+    /** null = an interval phrase this parser won't guess at: the reminder falls through. */
+    private fun extractRepeat(body: String): ExtractedRepeat? {
+        val interval = findIntervalRepeat(body)
+        if (interval === AMBIGUOUS_INTERVAL) return null
+        if (interval != null && findRepeat(body.replaceRange(interval.start, interval.endExclusive, " ")) != null) return null
+        val hit = interval ?: findRepeat(body) ?: return ExtractedRepeat(body, null)
         val rewritten = body.replaceRange(hit.start, hit.endExclusive, hit.leaveInBody ?: "")
         val cleaned =
             rewritten
@@ -432,6 +445,121 @@ class IntentParser(
         return hits.minByOrNull { it.start }
     }
 
+    private val AMBIGUOUS_INTERVAL = RepeatHit(-1, -1, emptyMap())
+
+    /** Same limits as RepeatArg (daily 365, weekly 52). */
+    private val MAX_DAY_INTERVAL = 365
+    private val MAX_WEEK_INTERVAL = 52
+
+    private val intervalWordAlt =
+        "other|second|2nd|third|3rd|\\d{1,4}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty"
+    private val dayListAlt = "(?:$weekdayAlt)(?:\\s*(?:,|and|&)\\s*(?:$weekdayAlt))*"
+    private val everyNDaysRe = Regex("\\b(?:every|each)\\s+($intervalWordAlt)\\s+(days?)\\b", RegexOption.IGNORE_CASE)
+    private val everyNWeeksOnRe =
+        Regex("\\b(?:every|each)\\s+($intervalWordAlt)\\s+(weeks?)\\s+on\\s+($dayListAlt)\\b", RegexOption.IGNORE_CASE)
+    private val onDaysEveryNWeeksRe =
+        Regex("\\bon\\s+($dayListAlt)\\s+(?:every|each)\\s+($intervalWordAlt)\\s+(weeks?)\\b", RegexOption.IGNORE_CASE)
+    private val fortnightlyOnRe = Regex("\\bfortnightly\\s+on\\s+($dayListAlt)\\b", RegexOption.IGNORE_CASE)
+    private val everyOtherDayNameRe = Regex("\\bevery\\s+other\\s+($dayListAlt)\\b", RegexOption.IGNORE_CASE)
+
+    /** Interval-looking phrases left after the supported ones: never guessed. */
+    private val intervalUnsupportedRe =
+        Regex(
+            "\\b(?:(?:every|each)\\s+(?:$intervalWordAlt|couple|few)\\b|bi-?weekly|fortnightly|bi-?monthly)",
+            RegexOption.IGNORE_CASE,
+        )
+
+    private val numberWords =
+        mapOf(
+            "one" to 1,
+            "two" to 2,
+            "three" to 3,
+            "four" to 4,
+            "five" to 5,
+            "six" to 6,
+            "seven" to 7,
+            "eight" to 8,
+            "nine" to 9,
+            "ten" to 10,
+            "eleven" to 11,
+            "twelve" to 12,
+            "fifteen" to 15,
+            "twenty" to 20,
+            "thirty" to 30,
+        )
+
+    /** "other"/"second"/"2nd"/"third"/"3rd" with a singular unit, a number (word) with a plural one; else null. */
+    private fun intervalOf(
+        raw: String,
+        unit: String,
+    ): Int? {
+        val w = raw.lowercase()
+        val plural = unit.endsWith("s", ignoreCase = true)
+        val ordinal = mapOf("other" to 2, "second" to 2, "2nd" to 2, "third" to 3, "3rd" to 3)
+        ordinal[w]?.let { return if (plural) null else it }
+        if (!plural) return null
+        return w.toIntOrNull() ?: numberWords[w]
+    }
+
+    private fun daysOf(list: String): List<String> =
+        Regex("\\b($weekdayAlt)\\b", RegexOption.IGNORE_CASE)
+            .findAll(list)
+            .mapNotNull { WEEKDAY_CANON[it.value.lowercase()] }
+            .distinct()
+            .sortedBy { DAY_ORDER.indexOf(it) }
+            .toList()
+
+    private val DAY_ORDER = listOf("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN")
+    private val DAY_FULL =
+        mapOf(
+            "MON" to "monday",
+            "TUE" to "tuesday",
+            "WED" to "wednesday",
+            "THU" to "thursday",
+            "FRI" to "friday",
+            "SAT" to "saturday",
+            "SUN" to "sunday",
+        )
+
+    private fun weeklyIntervalHit(
+        range: IntRange,
+        n: Int?,
+        dayList: String,
+    ): RepeatHit {
+        if (n == null || n !in 2..MAX_WEEK_INTERVAL) return AMBIGUOUS_INTERVAL
+        val days = daysOf(dayList)
+        if (days.isEmpty()) return AMBIGUOUS_INTERVAL
+        return RepeatHit(
+            range.first,
+            range.last + 1,
+            mapOf("freq" to "weekly", "interval" to n, "days" to days),
+            // One day: leave it so TimeExpressions picks its first date. Several: the tool starts on the first match.
+            leaveInBody = if (days.size == 1) DAY_FULL.getValue(days[0]) else null,
+        )
+    }
+
+    /** A supported interval, [AMBIGUOUS_INTERVAL], or null when the text has no interval phrase at all. */
+    private fun findIntervalRepeat(body: String): RepeatHit? {
+        everyNDaysRe.find(body)?.let { m ->
+            val n = intervalOf(m.groupValues[1], m.groupValues[2])
+            if (n == null || n !in 2..MAX_DAY_INTERVAL) return AMBIGUOUS_INTERVAL
+            return RepeatHit(m.range.first, m.range.last + 1, mapOf("freq" to "daily", "interval" to n))
+        }
+        everyNWeeksOnRe.find(body)?.let { m ->
+            return weeklyIntervalHit(m.range, intervalOf(m.groupValues[1], m.groupValues[2]), m.groupValues[3])
+        }
+        onDaysEveryNWeeksRe.find(body)?.let { m ->
+            return weeklyIntervalHit(m.range, intervalOf(m.groupValues[2], m.groupValues[3]), m.groupValues[1])
+        }
+        fortnightlyOnRe.find(body)?.let { m -> return weeklyIntervalHit(m.range, 2, m.groupValues[1]) }
+        everyOtherDayNameRe.find(body)?.let { m -> return weeklyIntervalHit(m.range, 2, m.groupValues[1]) }
+        if (intervalUnsupportedRe.containsMatchIn(body)) return AMBIGUOUS_INTERVAL
+        return null
+    }
+
+    /** Whether [text] has an interval phrase at all (alarms and calendar events don't repeat: fall through). */
+    private fun hasIntervalPhrase(text: String): Boolean = findIntervalRepeat(text) != null
+
     // ---- add_calendar_event ------------------------------------------------------------------
 
     private val calendarRes =
@@ -451,6 +579,7 @@ class IntentParser(
         )
 
     private fun calendar(req: String): Intent? {
+        if (hasIntervalPhrase(req)) return null // add_calendar_event has no recurrence
         for ((i, re) in calendarRes.withIndex()) {
             val m = re.matchEntire(req) ?: continue
             val joined =
