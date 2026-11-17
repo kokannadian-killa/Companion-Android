@@ -54,9 +54,15 @@ class FreshHoldoutCasesTest {
         val twoStep = cases.filter { it.category == "two_step" }
         assertTrue("need at least two two-step rows, found ${twoStep.size}", twoStep.size >= 2)
         twoStep.forEach { c ->
-            assertTrue("${c.id} two-step primary must be a real tool", c.expectedTool in allowedTools && c.expectedTool != ToolAccuracyCases.NO_TOOL)
+            assertTrue(
+                "${c.id} two-step primary must be a real tool",
+                c.expectedTool in allowedTools && c.expectedTool != ToolAccuracyCases.NO_TOOL,
+            )
             assertNotNull("${c.id} two-step must record a secondary tool", c.secondaryTool)
-            assertTrue("${c.id} secondary tool ${c.secondaryTool}", c.secondaryTool in allowedTools && c.secondaryTool != ToolAccuracyCases.NO_TOOL)
+            assertTrue(
+                "${c.id} secondary tool ${c.secondaryTool}",
+                c.secondaryTool in allowedTools && c.secondaryTool != ToolAccuracyCases.NO_TOOL,
+            )
             assertTrue("${c.id} secondary must differ from primary", c.secondaryTool != c.expectedTool)
         }
     }
@@ -106,7 +112,11 @@ class FreshHoldoutCasesTest {
                 ?: emptyList()
         assertTrue("pg13 denylist should be present", denylist.isNotEmpty())
         for (c in ToolAccuracyCases.freshHoldout) {
-            val hay = (c.utterance + " " + c.expectedArgs.values.joinToString(" ") + " " + c.secondaryArgs.values.joinToString(" ")).lowercase()
+            val hay =
+                (
+                    c.utterance + " " + c.expectedArgs.values.joinToString(" ") +
+                        " " + c.secondaryArgs.values.joinToString(" ")
+                ).lowercase()
             for (word in denylist) {
                 val w = word.lowercase()
                 if (w.isBlank()) continue
