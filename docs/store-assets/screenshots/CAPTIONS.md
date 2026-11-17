@@ -1,20 +1,59 @@
-# Screenshot captions (PLACEHOLDER COPY)
+# Screenshot captions (Final draft, pending Ko sign-off)
 
-All caption copy below is **placeholder**. It follows docs/LISTING.md §1.7 (working limit ~40 characters),
-names no app, and must be re-checked once the app name and final UI are settled.
-`compose.py --caption` reads the **Caption** column of this table by frame id, so keep one row per frame
-and keep the table layout (`| id | file | ... | caption |`).
+**Status: final draft, pending Ko's sign-off (2026-11-17, `feature/store-captions`).** Not final until Ko approves it in
+his own words. The English captions below replace the earlier placeholder copy; French (Canada) captions follow in
+their own table. Each caption names no app (so a rename needs no re-render) and claims only what the release
+candidate does, step by step in [RC-PHONE-TEST.md](../../qa/RC-PHONE-TEST.md): Maya only, no other companions, no
+billing, and every action behind an **Allow** tap. No caption claims free-form AI chat, so each one holds for both a
+placeholder and an on-device-model build.
 
-| Frame | File | Screen to capture | Caption (placeholder) |
-|---|---|---|---|
-| 01 | 01-chat.png | Home screen: Maya on the bottom edge as the overlay draws her, with a reminder firing as a heads-up notification (not chat) | Your companion, right on your phone |
-| 02 | 02-reminder.png | Light theme, chat: a running pasta timer ("please set a 10 min timer for the pasta" → "Timer's running: 10 minutes for pasta."), then "remind me…" with the reminder approval card (ask once, on the card) | Ask for a reminder in the chat. Example conversation. |
-| 03 | 03-abilities.png | Onboarding abilities page (reminders, alarms, timers, notes…) | Reminders, alarms, timers, notes and more |
-| 04 | 04-onboarding.png | Onboarding hello/welcome page ("Hi, I'm Maya!") with Maya waving; not the companion picker | Meet Maya and say hi |
-| 05 | 05-dark.png | Dark theme chat: a tea timer, then asking to open the calendar with the event filled in ("Put Dentist on my calendar tomorrow at 3pm"), in-chat approval card ("Not now" / "Allow") | A cozy dark theme for late-night chats. Example conversation. |
-| 06 | 06-roster.png | **PARKED, not in the upload set** (2026-10-30): roster layout, slot 1 = Maya, slots 2-4 empty. Frame moved to `later/06-roster.png`; re-add when more companions are approved | Meet your companions |
-| 07 | 07-open-app.png | Light theme chat: "open the Calculator app" with its approval card ("Not now" / "Allow"); the ask is only on the card | Open your apps from the chat. Example conversation. |
-| 08 | 08-safety.png | Settings > Safety & reports from the "Age" section (at the top) to the bottom of the window: Privacy and referral counts, the crisis-card count, the reports intro, "Report a problem", "Saved reports"; not Detection / Response / Crisis resources (see note below). Upload last | Safety rules, right in Settings |
+`compose.py --caption` reads the **last column** of the English table by frame id, so keep one row per frame and keep
+the table layout (`| id | file | ... | caption |`). The French table uses `fr 01`-style ids so `compose.py` never picks it
+up; to draw a French frame, pass the text with `--caption-text`. Every caption below was test-drawn with `compose.py`
+(no fit warning, English and French). **The committed PNGs still show the earlier captions** until frames are
+re-composed (tonight's RETAKE from the RC commit runs `compose.py --caption`; no image changes in this docs PR).
+
+## English (upload set)
+
+| Frame | File | Screen to capture | RC-PHONE-TEST | Caption |
+|---|---|---|---|---|
+| 01 | 01-chat.png | Home screen: Maya on the bottom edge as the opt-in overlay draws her, with a reminder firing as a heads-up notification (not chat) | RC6 (overlay off by default), RC16 (reminder notification), RC22 (overlay on) | Maya on your home screen, if you like |
+| 02 | 02-reminder.png | Light theme, chat: a running pasta timer ("please set a 10 min timer for the pasta" → "Timer's running: 10 minutes for pasta."), then "remind me…" with the reminder approval card (ask once, on the card) | RC16 (reminder after Allow), RC18 (timer after Allow) | Timers and reminders from the chat. Example conversation. |
+| 03 | 03-abilities.png | Onboarding abilities page (reminders, alarms, timers, calendar, notes, open your apps) | RC3 ("Here's what I can do"), RC11–RC20 | Reminders, alarms, timers, notes and more |
+| 04 | 04-onboarding.png | Onboarding hello/welcome page ("Hi, I'm Maya!") with Maya waving; not the companion picker | RC3 ("Hi, I'm Maya!", no picker), RC10 (Maya only) | Meet Maya and say hi |
+| 05 | 05-dark.png | Dark theme chat: a tea timer, then asking to open the calendar with the event filled in ("Put Dentist on my calendar tomorrow at 3pm"), in-chat approval card ("Not now" / "Allow") | RC19 (calendar card: Allow / Not now; nothing opens before Allow), RC18 | Dark theme, and she asks first. Example conversation. |
+| 06 | 06-roster.png | **PARKED, not in the upload set** (2026-10-30): roster layout, slot 1 = Maya, slots 2-4 empty. Frame moved to `later/06-roster.png`; re-add when more companions are approved | RC10 (only Maya selectable) | Meet your companions |
+| 07 | 07-open-app.png | Light theme chat: "open the Calculator app" with its approval card ("Not now" / "Allow"); the ask is only on the card | RC20 (Calculator opens only after Allow) | Open your apps from the chat. Example conversation. |
+| 08 | 08-safety.png | Settings > Safety & reports from the "Age" section (at the top) to the bottom of the window: Privacy and referral counts, the crisis-card count, the reports intro, "Report a problem", "Saved reports"; not Detection / Response / Crisis resources (see note below). Upload last | RC2 (age and Before you chat rules) | Safety rules, right in Settings |
+
+Upload order: 01, 02, 03, 04, 05, 07, 08 (08 last). Row 06 is parked and not part of this sign-off.
+
+## Français (Canada)
+
+Store copy uses **vous** (docs/fr/LISTING.md). "Exemple de conversation." labels the same three chat frames (02, 05,
+07). "Clavardage" follows docs/fr/LISTING.md. The screenshots themselves show the English app UI. A French listing would
+use these captions on English-UI frames unless French captures are made later. Needs native review, like docs/fr.
+
+| Frame | File | Caption (fr-CA) |
+|---|---|---|
+| fr 01 | 01-chat.png | Maya sur votre écran d'accueil, si vous voulez |
+| fr 02 | 02-reminder.png | Minuteries et rappels par clavardage. Exemple de conversation. |
+| fr 03 | 03-abilities.png | Rappels, alarmes, minuteries, notes et plus |
+| fr 04 | 04-onboarding.png | Dites bonjour à Maya |
+| fr 05 | 05-dark.png | Thème sombre, et elle demande d'abord. Exemple de conversation. |
+| fr 07 | 07-open-app.png | Ouvrez vos applis par clavardage. Exemple de conversation. |
+| fr 08 | 08-safety.png | Les règles de sécurité, dans les Paramètres |
+
+## What changed from the placeholder copy (2026-11-17)
+
+- 01: "Your companion, right on your phone" → "Maya on your home screen, if you like". The frame shows the home-screen
+  overlay, which is off until you turn it on (RC6, RC22), so the caption names Maya and says it's optional.
+- 02: "Ask for a reminder in the chat." → "Timers and reminders from the chat." The frame shows both a timer and a
+  reminder card (RC16, RC18).
+- 05: "A cozy dark theme for late-night chats." → "Dark theme, and she asks first." The frame shows an approval card,
+  not a chat, and "late-night chats" leaned on free-form chat. "Asks first" means the Allow / Not now card before any
+  action (RC11–RC21 FAIL if anything runs before Allow); read-only answers such as "what notes do I have?" need no card.
+- 03, 04, 07, 08: unchanged (still true per RC3, RC10, RC20 and RC2; 07 and 08 were signed off by Store/Policy 2026-10-30).
 
 Notes
 - Rows 01, 02 and 04 changed on 2026-10-30 to match LISTING.md §1.7: no AI-chat or "own words" claims while chat uses `EchoLlmBackend` (LISTING §1.4a), and no "little" (STORE.md §6.7). The committed PNGs still show the old captions until `compose.py` is re-run (not done in that docs-only change).
