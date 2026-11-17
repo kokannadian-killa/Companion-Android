@@ -2,6 +2,7 @@ package com.kokannadian.companion.app.lists
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kokannadian.companion.actions.reminders.ReminderEditCopy
 import com.kokannadian.companion.core.tools.ApprovalErrors
 import com.kokannadian.companion.core.tools.ApprovalRequest
 import com.kokannadian.companion.core.tools.CallOrigin
@@ -192,7 +193,7 @@ class RemindersNotesViewModel(
         firstDate: LocalDate,
     ): Any? {
         val freq = edit.freq
-        if (freq !in FREQS.map { it.first }) {
+        if (freq !in FREQS) {
             _ui.update { it.copy(message = "I can repeat reminders daily, on weekdays, weekly or monthly.") }
             return null
         }
@@ -523,29 +524,13 @@ class RemindersNotesViewModel(
             }
         }
 
-        /** The edit dialog's repeat choices: wire freq → label. */
-        val FREQS: List<Pair<String, String>> =
-            listOf(
-                "none" to "Doesn't repeat",
-                "daily" to "Every day",
-                "weekdays" to "Every weekday",
-                "weekly" to "Every week",
-                "monthly" to "Every month",
-            )
+        /** The edit dialog's repeat choices (wire freq names, dialog order); labels are ReminderEditCopy's (:actions). */
+        val FREQS: List<String> = ReminderEditCopy.freqWires
 
-        /** Weekly day chips: wire name → short label (same order as the tool). */
-        val WEEK_DAYS: List<Pair<String, String>> =
-            listOf(
-                "MON" to "Mon",
-                "TUE" to "Tue",
-                "WED" to "Wed",
-                "THU" to "Thu",
-                "FRI" to "Fri",
-                "SAT" to "Sat",
-                "SUN" to "Sun",
-            )
+        /** Weekly day chips: wire names, same order as the tool; labels are ReminderEditCopy's (:actions). */
+        val WEEK_DAYS: List<String> = ReminderEditCopy.dayWires
 
-        val WEEK_DAY_WIRES: Set<String> = WEEK_DAYS.map { it.first }.toSet()
+        val WEEK_DAY_WIRES: Set<String> = WEEK_DAYS.toSet()
 
         /** Matches RepeatArg.MAX_COUNT / MAX_UNTIL_YEARS. */
         const val MAX_REPEAT_COUNT = 1000

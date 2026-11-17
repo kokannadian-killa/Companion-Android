@@ -2,8 +2,8 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!--
         French for the E1 label on reminders and notes the model wrote (docs/EU-AI-OUTPUT-MARKING-SPEC.md, option E1).
-        Source: Store, docs/fr/AI-BANNER-DRAFT.md §3.3 (#195), through Persona. Only these six strings and the repeat
-        interval control below are translated; the rest of :actions stays English for now. %1$s = the active companion's display name, never translated.
+        Source: Store, docs/fr/AI-BANNER-DRAFT.md §3.3 (#195), through Persona. Only these six strings, the repeat
+        interval control and the edit dialog below are translated; the rest of :actions stays English for now. %1$s = the active companion's display name, never translated.
         Open questions, not decided in code: tu vs vous, compagnon vs compagne (no gender or formality variants).
     -->
     <!-- Pending native review (AI-BANNER-DRAFT §3.3, #195). Visible label in Reminders & Notes. -->
@@ -64,4 +64,41 @@
     <string name="actions_interval_fewer_months">Moins de mois entre les rappels</string>
     <string name="actions_interval_more_months">Plus de mois entre les rappels</string>
     <string name="actions_interval_error">Utilise un nombre entier de 1 à %1$d.</string>
+    <!--
+        Reminder edit dialog: everything but the interval control (values/strings.xml, ReminderEditCopy), asked for in
+        EN and FR by the Lead. Draft by Actions, informal "tu" like the strings above: PENDING NATIVE-SPEAKER REVIEW.
+        Day names lower case, short forms with a period (lun., mar.), as in French dates. The fields still parse
+        YYYY-MM-DD HH:MM; AAAA-MM-JJ is only the French way to write that pattern in the label.
+    -->
+    <string name="actions_edit_title">Modifier le rappel</string>
+    <string name="actions_edit_text_label">Rappelle-moi de</string>
+    <string name="actions_edit_time_label">Prochaine fois (AAAA-MM-JJ HH:MM)</string>
+    <string name="actions_edit_repeat_heading">Répétition</string>
+    <string name="actions_edit_freq_none">Ne se répète pas</string>
+    <string name="actions_edit_freq_daily">Chaque jour</string>
+    <string name="actions_edit_freq_weekdays">Chaque jour de semaine</string>
+    <string name="actions_edit_freq_weekly">Chaque semaine</string>
+    <string name="actions_edit_freq_monthly">Chaque mois</string>
+    <string name="actions_edit_days_heading">Ces jours-là</string>
+    <string name="actions_edit_days_hint">Laisse les jours vides pour garder le jour de semaine de la prochaine fois.</string>
+    <string name="actions_edit_day_mon">lun.</string>
+    <string name="actions_edit_day_tue">mar.</string>
+    <string name="actions_edit_day_wed">mer.</string>
+    <string name="actions_edit_day_thu">jeu.</string>
+    <string name="actions_edit_day_fri">ven.</string>
+    <string name="actions_edit_day_sat">sam.</string>
+    <string name="actions_edit_day_sun">dim.</string>
+    <string name="actions_edit_day_mon_full">lundi</string>
+    <string name="actions_edit_day_tue_full">mardi</string>
+    <string name="actions_edit_day_wed_full">mercredi</string>
+    <string name="actions_edit_day_thu_full">jeudi</string>
+    <string name="actions_edit_day_fri_full">vendredi</string>
+    <string name="actions_edit_day_sat_full">samedi</string>
+    <string name="actions_edit_day_sun_full">dimanche</string>
+    <string name="actions_edit_state_selected">Sélectionné</string>
+    <string name="actions_edit_state_not_selected">Non sélectionné</string>
+    <string name="actions_edit_until_label">Se termine le (AAAA-MM-JJ, facultatif)</string>
+    <string name="actions_edit_count_label">Nombre de fois (facultatif)</string>
+    <string name="actions_edit_save">Enregistrer</string>
+    <string name="actions_edit_cancel">Annuler</string>
 </resources>

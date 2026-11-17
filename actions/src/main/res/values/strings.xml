@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Only the E1 "Written by" strings below have French (values-fr, pending native review); the reminder strings
-         are English for now, so each carries tools:ignore="MissingTranslation". The six E1 strings keep the check. -->
+    <!-- The E1 "Written by" strings and the edit dialog strings below have French (values-fr, pending native review);
+         the notification strings just below are English for now, so each carries tools:ignore="MissingTranslation". -->
     <string name="actions_reminder_channel_name" tools:ignore="MissingTranslation">Reminders</string>
     <string name="actions_reminder_channel_description" tools:ignore="MissingTranslation">Reminders you asked for in chat</string>
     <string name="actions_reminder_title" tools:ignore="MissingTranslation">Reminder</string>
@@ -63,4 +63,41 @@
     <string name="actions_interval_fewer_months">Fewer months between reminders</string>
     <string name="actions_interval_more_months">More months between reminders</string>
     <string name="actions_interval_error">Use a whole number from 1 to %1$d.</string>
+    <!--
+        Reminder edit dialog (Reminders & Notes), everything but the interval control above: read through
+        ReminderEditCopy. English and French (values-fr, pending native review). The *_full day names and the
+        state_* strings are what a screen reader hears for the day chips and frequency rows (visible label stays short).
+        The date / time formats in the field labels are what the fields parse; French shows AAAA-MM-JJ for the same input.
+    -->
+    <string name="actions_edit_title">Edit reminder</string>
+    <string name="actions_edit_text_label">Remind me to</string>
+    <string name="actions_edit_time_label">Next time (YYYY-MM-DD HH:MM)</string>
+    <string name="actions_edit_repeat_heading">Repeat</string>
+    <string name="actions_edit_freq_none">Doesn\'t repeat</string>
+    <string name="actions_edit_freq_daily">Every day</string>
+    <string name="actions_edit_freq_weekdays">Every weekday</string>
+    <string name="actions_edit_freq_weekly">Every week</string>
+    <string name="actions_edit_freq_monthly">Every month</string>
+    <string name="actions_edit_days_heading">On these days</string>
+    <string name="actions_edit_days_hint">Leave days empty to use the weekday of the next time.</string>
+    <string name="actions_edit_day_mon">Mon</string>
+    <string name="actions_edit_day_tue">Tue</string>
+    <string name="actions_edit_day_wed">Wed</string>
+    <string name="actions_edit_day_thu">Thu</string>
+    <string name="actions_edit_day_fri">Fri</string>
+    <string name="actions_edit_day_sat">Sat</string>
+    <string name="actions_edit_day_sun">Sun</string>
+    <string name="actions_edit_day_mon_full">Monday</string>
+    <string name="actions_edit_day_tue_full">Tuesday</string>
+    <string name="actions_edit_day_wed_full">Wednesday</string>
+    <string name="actions_edit_day_thu_full">Thursday</string>
+    <string name="actions_edit_day_fri_full">Friday</string>
+    <string name="actions_edit_day_sat_full">Saturday</string>
+    <string name="actions_edit_day_sun_full">Sunday</string>
+    <string name="actions_edit_state_selected">Selected</string>
+    <string name="actions_edit_state_not_selected">Not selected</string>
+    <string name="actions_edit_until_label">Ends on (YYYY-MM-DD, optional)</string>
+    <string name="actions_edit_count_label">Number of times (optional)</string>
+    <string name="actions_edit_save">Save</string>
+    <string name="actions_edit_cancel">Cancel</string>
 </resources>
