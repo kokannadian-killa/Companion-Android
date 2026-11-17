@@ -27,8 +27,11 @@ import java.time.format.DateTimeFormatter
  *
  * Covers set_reminder (incl. typed `repeat`), set_alarm, start_timer, add_calendar_event, create_note,
  * delete_note and open_app. It is deliberately conservative and returns null when:
- * - the text is a question ("what…", "do you…"), a narrative ("I set an alarm yesterday"), or a negated request;
- * - a required detail is missing or ambiguous (a one-off reminder on today's bare weekday name, a day but no clock time, "this weekend", "next week", a bare "on the 15th");
+ * - the text is a question ("what…", "do you…"), a narrative ("I set an alarm yesterday"), or a negated request
+ *   ([CommandNegation]: "don't remind me", "stop reminding me", "never mind", and similar; "don't forget to
+ *   remind me" and "remind me not to forget" still count as reminders);
+ * - a required detail is missing or ambiguous (a one-off reminder on today's bare weekday name, a day but no clock
+ *   time, "this weekend", "next week", a bare "on the 15th");
  * - the repeat can't be written in the set_reminder `repeat` schema or would be a guess: "every other week" with no
  *   day (which weekday?), "every second monday" (every other Monday, or the 2nd Monday of the month?), "biweekly"
  *   (twice a week or every two weeks?), "every couple of days", "every other month", "every month" with no day
@@ -69,7 +72,7 @@ class FallbackIntentParser(
     fun parse(text: String): ToolCall? {
         val t = prepare(text) ?: return null
         if (QUESTION_START.containsMatchIn(t)) return null
-        if (NEVER_MIND.containsMatchIn(t) || NEGATED_ACTION.containsMatchIn(t)) return null
+        if (CommandNegation.isDeclined(t)) return null
         val now = LocalDateTime.ofInstant(clock.instant(), zone).withSecond(0).withNano(0)
         val candidates =
             listOfNotNull(
@@ -1169,13 +1172,8 @@ class FallbackIntentParser(
                     "have\\s+you|has\\s+it|had|should|shall|am\\s+i|isn't|aren't|wasn't|if|what\\s+if|imagine|pretend|let's)\\b",
                 IC,
             )
-        private val NEVER_MIND = Regex("\\b(?:never\\s*mind|nevermind|forget\\s+it|no\\s+need|not\\s+now)\\b", IC)
-        private val NEGATED_ACTION =
-            Regex(
-                "\\b(?:don't|dont|do\\s+not|never|doesn't|didn't|won't|not)\\s+(?:\\w+\\s+){0,2}?" +
-                    "(?:set|remind|ping|nudge|open|launch|delete|remove|start|add|make|save|schedule|create|wake|book)\\b",
-                IC,
-            )
+
+        // Negated requests and 'never mind' are handled by CommandNegation.isDeclined in parse().
         private val NARRATIVE =
             Regex(
                 "\\b(?:yesterday|last\\s+(?:night|week|time|month|year)|ago|used\\s+to|was|were|did|didn't|had|went|" +
