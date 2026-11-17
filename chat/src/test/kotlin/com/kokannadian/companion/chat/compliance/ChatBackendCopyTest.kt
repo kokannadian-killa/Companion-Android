@@ -42,7 +42,7 @@ class ChatBackendCopyTest {
         )
         assertEquals(ComplianceCopy.PLACEHOLDER_NOTICE, ComplianceCopy.aiNoticeBanner(ChatBackendKind.PLACEHOLDER, "de"))
         assertEquals(
-            "Version de test : tu ne discutes pas avec une personne, et les réponses du chat sont un espace réservé, pas une IA.",
+            "Version de test : tu ne discutes pas avec une personne, et les réponses du chat sont un texte de remplacement, pas une IA.",
             ComplianceCopy.aiNoticeBanner(ChatBackendKind.PLACEHOLDER, "fr"),
         )
         assertEquals(ComplianceCopy.PLACEHOLDER_NOTICE_FR, ComplianceCopy.aiNoticeBanner(ChatBackendKind.PLACEHOLDER, "fr-CA"))

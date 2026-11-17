@@ -20,7 +20,7 @@ object ComplianceCopy {
 
     /** [PLACEHOLDER_NOTICE] in French. Placeholder copy: native-speaker review in STORE.md OPEN-9. */
     const val PLACEHOLDER_NOTICE_FR =
-        "Version de test : tu ne discutes pas avec une personne, et les réponses du chat sont un espace réservé, pas une IA."
+        "Version de test : tu ne discutes pas avec une personne, et les réponses du chat sont un texte de remplacement, pas une IA."
 
     /**
      * The R2/R3 banner for [kind]. [deviceLanguage] (e.g. "fr-CA") picks the French placeholder; there is no French
@@ -72,7 +72,7 @@ object ComplianceCopy {
 
     /** R10 in French (crisis message in French, or a French device): same meaning as [CRISIS_LINE]. */
     const val CRISIS_LINE_FR =
-        "Je fais une petite pause dans notre conversation. Je suis une IA, alors je ne peux pas t'aider en situation de " +
+        "Je sors un instant de notre échange. Je suis une IA, alors je ne peux pas t'aider en situation de " +
             "crise comme le ferait une personne, mais tu mérites du soutien maintenant, et les personnes de ces lignes " +
             "gratuites peuvent te parler. Je suis toujours là pour parler aussi."
 
