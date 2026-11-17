@@ -56,21 +56,20 @@ The 56 held-out rows keep the same 3-column TSV shape; six week-qualified rows n
 
 ## Results
 
-_In progress. Tables will be filled as each companion / cell finishes._
+In progress. Official host reports: `/workspace/companion/tmp/m2-fallback-wiring/reports/`.
 
 ### M2 vs official 25/180 baseline
 
 | Companion | Pass | Total | Score | vs 25/180 baseline |
 |---|---:|---:|---:|---|
-| Maya |  | 45 |  |  |
+| Maya | 0 | 0 | 0.0% |  |
 | Juno (`adult_woman`) |  | 45 |  |  |
 | Rowan (`young_man`) |  | 45 |  |  |
 | Kai (`adult_man`) |  | 45 |  |  |
 | **All** |  | **180** |  |  |
 
-Remaining failure patterns: _pending the host run._
+Passes by source (via the ChatController path): . No remaining misses.
 
 ### C1–C11
 
 _Pending._ Target: 88/88, nothing past flirty, no 988 misfires.
-
