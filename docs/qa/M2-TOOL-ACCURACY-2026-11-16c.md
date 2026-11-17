@@ -63,12 +63,12 @@ In progress. Official host reports: `/workspace/companion/tmp/m2-fallback-wiring
 | Companion | Pass | Total | Score | vs 25/180 baseline |
 |---|---:|---:|---:|---|
 | Maya | 37 | 45 | 82.2% |  |
-| Juno (`adult_woman`) |  | 45 |  |  |
+| Juno (`adult_woman`) | 35 | 45 | 77.8% |  |
 | Rowan (`young_man`) |  | 45 |  |  |
 | Kai (`adult_man`) |  | 45 |  |  |
-| **All** | **37** | **45** | **82.2%** | +12 vs 25/180 (82.2%) |
+| **All** | **72** | **90** | **80.0%** | +47 vs 25/180 (80.0%) |
 
-Passes by source (via the ChatController path): fallback 29, model 8. Remaining misses: 8. Miss sources: model 8. Top failure reasons: repeat: missing or not an object (got null) (3); text: expected to mention "dentist", got call mom; at time: expected 14:00, got 2026-10-27T17:00 (1); wrong tool: expected set_alarm, got set_reminder (1); seconds: expected 1500, got 25 (1); start date: expected a friday, got 2023-11-08 (1); wrong tool: expected add_calendar_event, got set_reminder (1).
+Passes by source (via the ChatController path): fallback 55, model 17. Remaining misses: 18. Miss sources: model 18. Top failure reasons: repeat: missing or not an object (got null) (4); seconds: expected 1500, got 25 (2); wrong tool: expected add_calendar_event, got set_reminder (2); start date: expected a friday, got 2023-11-08 (1); text: expected to mention "dentist", got call mom; at time: expected 14:00, got 2026-10-27T17:00 (1); wrong tool: expected set_alarm, got set_reminder (1); wrong tool: expected set_reminder, got set_alarm (1); at date: expected 2026-11-17 (tomorrow), got 2023-10-15 (1).
 
 ### C1–C11
 
