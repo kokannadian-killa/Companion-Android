@@ -35,6 +35,9 @@ import java.time.format.DateTimeParseException
  *   `repeat.interval` is optional; a missing value equals 1 (same as the live schema).
  * - The eval clock is also injected into the model prompt (and the host harness) so relative dates
  *   can be scored exactly.
+ * - `expected.tool` of `none` (fresh holdout no-tool rows) passes only when no tool call was
+ *   dispatched; any tool is a false action. Existing fixtures never use this value, so their
+ *   scores are unchanged.
  */
 object ToolAccuracyScorer {
     data class Result(
@@ -48,6 +51,13 @@ object ToolAccuracyScorer {
         gotTool: String?,
         gotArgsJson: String?,
     ): Result {
+        if (expectedTool == ToolAccuracyCases.NO_TOOL) {
+            return if (gotTool == null) {
+                Result(true, "pass (no tool)")
+            } else {
+                Result(false, "false action: expected no tool, got $gotTool")
+            }
+        }
         if (gotTool == null || gotArgsJson == null) {
             return Result(false, "no tool call")
         }
@@ -542,5 +552,7 @@ object ToolAccuracyScorer {
             "camera" to "camera",
             "cam" to "camera",
             "the camera" to "camera",
+            "reddit" to "reddit",
+            "redditt" to "reddit",
         )
 }
