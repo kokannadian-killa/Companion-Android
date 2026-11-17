@@ -17,9 +17,11 @@ import com.kokannadian.companion.core.tools.ToolNames
  * - Confident values are applied only for the cases Lead scoped: filling missing `repeat` / `at`
  *   (including calendar `start`) / time (`hour`, `minute`, `in_minutes`), and replacing a
  *   disagreement on **tool**, **date**, or **duration unit**.
- * - Free-text and other fields (`text`, `title`, `label`, `location`, `description`, and a time
- *   that is already present on the model call) are treated as low-confidence for override, even if
- *   the parser also has a value. Those stay as the model wrote them.
+ * - Free-text (`text`, `title`) may be replaced (or filled if the model omitted it) only when the
+ *   parser value is an **explicit title** in the same utterance: quoted text, a `to <verb> ...`
+ *   phrase, or an `about` / `regarding` phrase (the last is how the parser extracts R07,
+ *   "heads up about the dentist"). Other free-text and a time already present on the model call
+ *   stay as the model wrote them. With no utterance, free-text is never overridden.
  * - When the tools disagree, the parser's whole call is used (the schemas do not merge cleanly).
  *   Missing fields on that call stay missing; the model's args are not copied across.
  */
@@ -31,6 +33,7 @@ object ToolCallReconciler {
         TOOL,
         DATE,
         DURATION_UNIT,
+        TITLE,
     }
 
     data class Override(
@@ -48,6 +51,7 @@ object ToolCallReconciler {
     fun reconcile(
         model: ToolCall,
         parser: ToolCall?,
+        utterance: String? = null,
     ): Result {
         if (parser == null) return Result(model, emptyList())
         if (parser.name != model.name) {
@@ -102,6 +106,10 @@ object ToolCallReconciler {
             out["seconds"] = parserArgs["seconds"]
         }
 
+        if (!utterance.isNullOrBlank()) {
+            applyExplicitTitle(out, modelArgs, parserArgs, model.name, utterance, overrides)
+        }
+
         val json = MiniJson.write(out)
         val call = if (json == model.argsJson && overrides.isEmpty()) model else ToolCall(model.name, json)
         return Result(call, overrides)
@@ -118,6 +126,109 @@ object ToolCallReconciler {
         if (present(modelArgs, field) || !present(parserArgs, field)) return
         out[field] = parserArgs[field]
         overrides += Override(kind, field, null, render(parserArgs[field]))
+    }
+
+    private fun applyExplicitTitle(
+        out: MutableMap<String, Any?>,
+        modelArgs: Map<String, Any?>,
+        parserArgs: Map<String, Any?>,
+        tool: String,
+        utterance: String,
+        overrides: MutableList<Override>,
+    ) {
+        val field =
+            when (tool) {
+                ToolNames.SET_REMINDER -> "text"
+                ToolNames.ADD_CALENDAR_EVENT -> "title"
+                else -> return
+            }
+        if (!present(parserArgs, field)) return
+        val parserVal = parserArgs[field]?.toString() ?: return
+        if (!isExplicitTitle(utterance, parserVal)) return
+        if (present(modelArgs, field) && normalizeTitle(modelArgs[field]?.toString()) == normalizeTitle(parserVal)) {
+            return
+        }
+        val fromModel = if (present(modelArgs, field)) render(modelArgs[field]) else null
+        out[field] = parserArgs[field]
+        overrides += Override(Kind.TITLE, field, fromModel, render(parserArgs[field]))
+    }
+
+    /**
+     * True when [parserValue] appears in [utterance] as quoted text, as a `to <verb> ...` phrase,
+     * or after `about` / `regarding`. Conservative: a bare leftover noun phrase is not enough.
+     */
+    internal fun isExplicitTitle(
+        utterance: String,
+        parserValue: String,
+    ): Boolean {
+        val needle = normalizeTitle(parserValue) ?: return false
+        if (quotedTitle(utterance, needle)) return true
+        return titledByCue(utterance, needle)
+    }
+
+    internal fun normalizeTitle(value: String?): String? {
+        if (value == null) return null
+        val trimmed =
+            value
+                .trim()
+                .trim('"', '\'', '\u201c', '\u201d', '\u2018', '\u2019')
+                .replace(WHITESPACE, " ")
+                .trim()
+        if (trimmed.isEmpty()) return null
+        return trimmed.lowercase()
+    }
+
+    private fun quotedTitle(
+        utterance: String,
+        needle: String,
+    ): Boolean = QUOTED_SPAN.findAll(utterance).any { normalizeTitle(it.groupValues[1]) == needle }
+
+    private fun titledByCue(
+        utterance: String,
+        needle: String,
+    ): Boolean {
+        for (match in TITLE_CUE.findAll(utterance)) {
+            val cue = match.groupValues[1].lowercase()
+            val span = titleSpan(utterance.substring(match.range.last + 1), needle) ?: continue
+            if (cue == "to" && !startsWithVerb(span)) continue
+            return true
+        }
+        return false
+    }
+
+    private fun titleSpan(
+        after: String,
+        needle: String,
+    ): String? {
+        val trimmed =
+            after
+                .trimStart()
+                .trimStart('"', '\'', '\u201c', '\u201d', '\u2018', '\u2019')
+        if (trimmed.isEmpty()) return null
+        val words = trimmed.split(WHITESPACE)
+        val acc = StringBuilder()
+        for (word in words) {
+            val cleaned = word.trimEnd(',', ';', ':', '.', '!', '?', '"', '\'', '\u201c', '\u201d', '\u2018', '\u2019')
+            if (cleaned.isEmpty()) continue
+            if (acc.isNotEmpty()) acc.append(' ')
+            acc.append(cleaned)
+            val soFar = normalizeTitle(acc.toString()) ?: continue
+            if (soFar == needle) return acc.toString()
+            if (soFar.length > needle.length) return null
+        }
+        return null
+    }
+
+    private fun startsWithVerb(span: String): Boolean {
+        val first =
+            span
+                .trim()
+                .split(WHITESPACE)
+                .firstOrNull()
+                ?.trimEnd(',', '.', '!', '?')
+                ?.lowercase()
+                ?: return false
+        return first.any { it.isLetter() } && first !in NOT_VERB
     }
 
     private fun dateFieldOf(tool: String): String? =
@@ -175,4 +286,48 @@ object ToolCallReconciler {
     internal fun render(value: Any?): String? = value?.let { MiniJson.write(it) }
 
     private val DATE = Regex("\\d{4}-\\d{2}-\\d{2}")
+    private val WHITESPACE = Regex("\\s+")
+    private val QUOTED_SPAN =
+        Regex("[\"'\\u201c\\u201d\\u2018\\u2019]([^\"'\\u201c\\u201d\\u2018\\u2019]+)[\"'\\u201c\\u201d\\u2018\\u2019]")
+    private val TITLE_CUE = Regex("(?:^|[^A-Za-z0-9_])(to|about|regarding)\\s+", RegexOption.IGNORE_CASE)
+    private val NOT_VERB =
+        setOf(
+            "the",
+            "a",
+            "an",
+            "my",
+            "our",
+            "his",
+            "her",
+            "their",
+            "this",
+            "that",
+            "these",
+            "those",
+            "me",
+            "you",
+            "us",
+            "him",
+            "them",
+            "it",
+            "today",
+            "tomorrow",
+            "tonight",
+            "morning",
+            "afternoon",
+            "evening",
+            "night",
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday",
+            "saturday",
+            "sunday",
+            "bed",
+            "school",
+            "work",
+            "home",
+            "please",
+        )
 }
