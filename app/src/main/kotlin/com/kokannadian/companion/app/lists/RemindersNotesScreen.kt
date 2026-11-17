@@ -2,9 +2,11 @@ package com.kokannadian.companion.app.lists
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -12,6 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
@@ -40,6 +43,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.text
@@ -49,13 +53,11 @@ import androidx.compose.ui.unit.dp
 import com.kokannadian.companion.R
 import com.kokannadian.companion.actions.reminders.AiWrittenCopy
 import com.kokannadian.companion.actions.reminders.Freq
+import com.kokannadian.companion.actions.reminders.ReminderEditCopy
 import com.kokannadian.companion.actions.reminders.RepeatIntervalCopy
 import com.kokannadian.companion.app.permissions.PermissionCopy
 
-/** Weekly day chips per line in the edit dialog (Mon-Thu, Fri-Sun): fits a 320 dp-wide dialog. */
-private const val DAY_CHIPS_PER_ROW = 4
-
-/** Touch target for the interval − / + buttons (M3's IconButton is 40 dp). */
+/** Touch target for the interval − / + buttons (M3's IconButton is 40 dp) and the frequency rows. */
 private val MIN_TOUCH = 48.dp
 
 /** UI-test tags. */
@@ -72,6 +74,13 @@ object ListsTags {
     const val EDIT_UNTIL = "reminder_edit_until"
     const val EDIT_COUNT = "reminder_edit_count"
     const val EDIT_DAY_PREFIX = "reminder_edit_day_"
+    const val EDIT_DAYS = "reminder_edit_days"
+    const val EDIT_TITLE = "reminder_edit_title"
+    const val EDIT_TEXT = "reminder_edit_text"
+    const val EDIT_TIME = "reminder_edit_time"
+    const val EDIT_FREQ_PREFIX = "reminder_edit_freq_"
+    const val EDIT_SAVE = "reminder_edit_save"
+    const val EDIT_CANCEL = "reminder_edit_cancel"
     const val MORE_NOTES = "notes_more_not_shown"
 }
 
@@ -261,6 +270,11 @@ private fun ReminderItem(
  * Edit: text, time, frequency with its interval ([IntervalStepper]), and (when weekly/repeating) days / until / count.
  * Save only asks; nothing changes here. Save is off while the interval isn't a number in range.
  *
+ * Copy comes from :actions ([ReminderEditCopy], [RepeatIntervalCopy]; EN + FR, FR pending native review). TalkBack: the
+ * title and the "Repeat" / "On these days" labels are headings; the frequency rows are one radio group (48 dp rows,
+ * "Selected" / "Not selected"); each day chip reads its full name ("Monday") and state, with M3's 48 dp touch target;
+ * fields read their labels, Save / Cancel their text.
+ *
  * [asDialog] = false lays out the same title, fields and buttons in place (no dialog window). That is only for
  * Robolectric UI tests, where an OutlinedTextField inside an AlertDialog window never goes idle.
  */
@@ -280,56 +294,89 @@ internal fun EditReminderDialog(
     var count by remember(row.id) { mutableStateOf(row.count?.toString().orEmpty()) }
     var interval by remember(row.id) { mutableStateOf(row.interval.toString()) }
     val intervalOk = ReminderIntervalInput.maxFor(freq) == null || ReminderIntervalInput.parse(interval, freq) != null
-    val title: @Composable () -> Unit = { Text("Edit reminder") }
+    val res = LocalResources.current
+    val title: @Composable () -> Unit = {
+        Text(ReminderEditCopy.title(res), modifier = Modifier.testTag(ListsTags.EDIT_TITLE).semantics { heading() })
+    }
     val fields: @Composable () -> Unit = {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(value = text, onValueChange = { text = it }, label = { Text("Remind me to") }, singleLine = false)
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it },
+                label = { Text(ReminderEditCopy.textLabel(res)) },
+                singleLine = false,
+                modifier = Modifier.testTag(ListsTags.EDIT_TEXT),
+            )
             OutlinedTextField(
                 value = time,
                 onValueChange = { time = it },
-                label = { Text("Next time (YYYY-MM-DD HH:MM)") },
+                label = { Text(ReminderEditCopy.timeLabel(res)) },
                 singleLine = true,
+                modifier = Modifier.testTag(ListsTags.EDIT_TIME),
             )
-            Text("Repeat", style = MaterialTheme.typography.labelLarge)
-            for ((wire, label) in RemindersNotesViewModel.FREQS) {
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .selectable(
-                            selected = freq == wire,
-                            onClick = {
-                                freq = wire
-                                if (wire != "weekly") days = emptySet()
-                                interval = ReminderIntervalInput.onFrequencyChange(interval, wire)
-                            },
-                            role = Role.RadioButton,
-                        ),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    RadioButton(selected = freq == wire, onClick = null)
-                    Text(label, Modifier.padding(start = 8.dp))
+            Text(
+                ReminderEditCopy.repeatHeading(res),
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.semantics { heading() },
+            )
+            Column(Modifier.selectableGroup()) {
+                for (wire in RemindersNotesViewModel.FREQS) {
+                    val label = ReminderEditCopy.freqLabel(res, wire) ?: continue
+                    val on = freq == wire
+                    val state = ReminderEditCopy.selectedState(res, on)
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = MIN_TOUCH)
+                            .testTag(ListsTags.EDIT_FREQ_PREFIX + wire)
+                            .selectable(
+                                selected = on,
+                                onClick = {
+                                    freq = wire
+                                    if (wire != "weekly") days = emptySet()
+                                    interval = ReminderIntervalInput.onFrequencyChange(interval, wire)
+                                },
+                                role = Role.RadioButton,
+                            ).semantics { stateDescription = state },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = on, onClick = null)
+                        Text(label, Modifier.padding(start = 8.dp))
+                    }
                 }
             }
             IntervalStepper(freq, interval) { interval = it }
             if (freq == "weekly") {
-                Text("On these days", style = MaterialTheme.typography.labelLarge)
-                // Plain Rows, not FlowRow: :app compiles against foundation-layout 1.7.6 (BOM) but the APK ships
-                // 1.9.0, which dropped the FlowRow overload 1.7.6 call sites bind to (NoSuchMethodError on open).
-                for (week in RemindersNotesViewModel.WEEK_DAYS.chunked(DAY_CHIPS_PER_ROW)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        for ((wire, label) in week) {
-                            val on = wire in days
-                            FilterChip(
-                                selected = on,
-                                onClick = { days = if (on) days - wire else days + wire },
-                                label = { Text(label) },
-                                modifier = Modifier.testTag(ListsTags.EDIT_DAY_PREFIX + wire),
-                            )
-                        }
+                Text(
+                    ReminderEditCopy.daysHeading(res),
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.semantics { heading() },
+                )
+                // FlowRow again since #345 aligned Compose (BOM 2025.08.00: compile and APK both foundation-layout
+                // 1.9.0). Before that it hit NoSuchMethodError on open, so #343 used plain rows of four chips.
+                FlowRow(
+                    modifier = Modifier.testTag(ListsTags.EDIT_DAYS),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    for (wire in RemindersNotesViewModel.WEEK_DAYS) {
+                        val short = ReminderEditCopy.dayShort(res, wire) ?: continue
+                        val full = ReminderEditCopy.dayFull(res, wire) ?: short
+                        val on = wire in days
+                        val state = ReminderEditCopy.selectedState(res, on)
+                        FilterChip(
+                            selected = on,
+                            onClick = { days = if (on) days - wire else days + wire },
+                            label = { Text(short) },
+                            modifier =
+                                Modifier.testTag(ListsTags.EDIT_DAY_PREFIX + wire).semantics {
+                                    contentDescription = full
+                                    stateDescription = state
+                                },
+                        )
                     }
                 }
                 Text(
-                    "Leave days empty to use the weekday of the next time.",
+                    ReminderEditCopy.daysHint(res),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -338,15 +385,16 @@ internal fun EditReminderDialog(
                 OutlinedTextField(
                     value = until,
                     onValueChange = { until = it },
-                    label = { Text("Ends on (YYYY-MM-DD, optional)") },
+                    label = { Text(ReminderEditCopy.untilLabel(res)) },
                     singleLine = true,
                     modifier = Modifier.testTag(ListsTags.EDIT_UNTIL),
                 )
                 OutlinedTextField(
                     value = count,
                     onValueChange = { count = it.filter { ch -> ch.isDigit() }.take(4) },
-                    label = { Text("Number of times (optional)") },
+                    label = { Text(ReminderEditCopy.countLabel(res)) },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.testTag(ListsTags.EDIT_COUNT),
                 )
             }
@@ -368,9 +416,12 @@ internal fun EditReminderDialog(
                 )
             },
             enabled = text.isNotBlank() && intervalOk,
-        ) { Text("Save") }
+            modifier = Modifier.testTag(ListsTags.EDIT_SAVE),
+        ) { Text(ReminderEditCopy.save(res)) }
     }
-    val dismiss: @Composable () -> Unit = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    val dismiss: @Composable () -> Unit = {
+        TextButton(onClick = onDismiss, modifier = Modifier.testTag(ListsTags.EDIT_CANCEL)) { Text(ReminderEditCopy.cancel(res)) }
+    }
     if (asDialog) {
         AlertDialog(
             onDismissRequest = onDismiss,
