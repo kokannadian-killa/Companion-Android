@@ -6,6 +6,7 @@ import com.kokannadian.companion.actions.internal.optIntStrict
 import com.kokannadian.companion.actions.internal.optText
 import com.kokannadian.companion.actions.internal.parseArgs
 import com.kokannadian.companion.actions.notes.NoteStore
+import com.kokannadian.companion.actions.reminders.ToolText.Fixed
 import com.kokannadian.companion.core.tools.CompanionTool
 import com.kokannadian.companion.core.tools.ToolNames
 import com.kokannadian.companion.core.tools.ToolResult
@@ -47,7 +48,7 @@ class ListNotesTool(
                 withContext(io) { store.all() }
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                return Results.error("internal", "I couldn't read your notes.", e.message)
+                return Results.error("internal", "I couldn't read your notes.", e.message, toolLine(Fixed.READ_NOTES_FAILED))
             }
         val matching =
             all

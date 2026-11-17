@@ -175,4 +175,89 @@
         <item quantity="one">Showing the %1$s most recent notes. %2$d older note isn\'t shown.</item>
         <item quantity="other">Showing the %1$s most recent notes. %2$d older notes aren\'t shown.</item>
     </plurals>
+    <!--
+        Tool result lines and approval-card summaries shown on screen (ToolCopy, :actions): cancel_reminder,
+        edit_reminder, delete_note, list_reminders' repeat rules, list_* load errors. Display only: the model still gets
+        each tool's English message / summary, unchanged (ModelFacingTextGoldenTest). The English here must render
+        exactly that English text (ToolCopyTest). Summaries complete "Quick check: %1$s?", so they start lower case.
+        %1$s in reminder_* = the reminder's own text (never translated); when_* = time (%1$s) and date (%2$s).
+    -->
+    <string name="actions_tool_time_pattern">h:mm a</string>
+    <string name="actions_tool_date_pattern">EEE, MMM d</string>
+    <string name="actions_tool_date_year_pattern">EEE, MMM d, yyyy</string>
+    <string name="actions_tool_until_pattern">MMM d, yyyy</string>
+    <string name="actions_tool_when_today">%1$s today</string>
+    <string name="actions_tool_when_tomorrow">%1$s tomorrow</string>
+    <string name="actions_tool_when_date">%1$s on %2$s</string>
+    <string name="actions_tool_quote">\"%1$s\"</string>
+    <string name="actions_tool_reminder_one">\"%1$s\" at %2$s</string>
+    <string name="actions_tool_reminder_repeating">\"%1$s\" %2$s, next at %3$s</string>
+    <string name="actions_tool_reminder_snoozed">%1$s, snoozed until %2$s</string>
+    <string name="actions_tool_item_separator">"; "</string>
+    <string name="actions_tool_day_separator">", "</string>
+    <string name="actions_tool_rule_day">every day</string>
+    <plurals name="actions_tool_rule_days">
+        <item quantity="one">every %1$d day</item>
+        <item quantity="other">every %1$d days</item>
+    </plurals>
+    <string name="actions_tool_rule_weekdays">every weekday</string>
+    <string name="actions_tool_rule_week">every week</string>
+    <plurals name="actions_tool_rule_weeks">
+        <item quantity="one">every %1$d week</item>
+        <item quantity="other">every %1$d weeks</item>
+    </plurals>
+    <string name="actions_tool_rule_month">every month</string>
+    <plurals name="actions_tool_rule_months">
+        <item quantity="one">every %1$d month</item>
+        <item quantity="other">every %1$d months</item>
+    </plurals>
+    <string name="actions_tool_rule_on_days">%1$s on %2$s</string>
+    <string name="actions_tool_rule_on_day">%1$s on the %2$s</string>
+    <string name="actions_tool_rule_on_day_or_last">%1$s on the %2$s (or the last day)</string>
+    <string name="actions_tool_ordinal_first">%1$dst</string>
+    <string name="actions_tool_ordinal_st">%1$dst</string>
+    <string name="actions_tool_ordinal_nd">%1$dnd</string>
+    <string name="actions_tool_ordinal_rd">%1$drd</string>
+    <string name="actions_tool_ordinal_th">%1$dth</string>
+    <string name="actions_tool_rule_until">%1$s until %2$s</string>
+    <plurals name="actions_tool_rule_count">
+        <item quantity="one">%1$s, once</item>
+        <item quantity="other">%1$s, %2$d times in all</item>
+    </plurals>
+    <string name="actions_tool_cancelled">Cancelled your reminder %1$s.</string>
+    <string name="actions_tool_skipped_last">Skipped %1$s. That was the last one, so the reminder is now cancelled.</string>
+    <string name="actions_tool_skipped_next">Skipped the next one. Your reminder is now %1$s.</string>
+    <string name="actions_tool_changed">Changed your reminder to %1$s.</string>
+    <string name="actions_tool_already_is">Your reminder is already %1$s, so nothing changed.</string>
+    <string name="actions_tool_reminders_match">A few reminders match: %1$s. Which one?</string>
+    <string name="actions_tool_reminder_not_found">I couldn\'t find that reminder. It may have already gone off.</string>
+    <string name="actions_tool_reminder_not_found_edit">I couldn\'t find that reminder. It may have already gone off or been cancelled.</string>
+    <string name="actions_tool_read_reminders_failed">I couldn\'t read your reminders.</string>
+    <string name="actions_tool_cancel_failed">Something went wrong cancelling that reminder.</string>
+    <string name="actions_tool_skip_failed">Something went wrong skipping that reminder, so nothing changed.</string>
+    <string name="actions_tool_change_failed">I couldn\'t change that reminder, so it\'s unchanged. Please try again.</string>
+    <string name="actions_tool_generic_failed">Something went wrong. Please try again.</string>
+    <string name="actions_tool_which_reminder_cancel">Which reminder should I cancel?</string>
+    <string name="actions_tool_skip_or_all">Should I skip just the next one or cancel them all?</string>
+    <string name="actions_tool_bad_time">I couldn\'t understand that time.</string>
+    <string name="actions_tool_which_reminder_change">Which reminder should I change? I need its id from your reminder list.</string>
+    <string name="actions_tool_what_to_change">What should I change: the text, the time or how it repeats?</string>
+    <string name="actions_tool_time_or_minutes">Give me either a time or a number of minutes, not both.</string>
+    <string name="actions_tool_minutes_range">I can set reminders from 1 minute to 1 year ahead.</string>
+    <string name="actions_tool_max_year">I can set reminders up to 1 year ahead.</string>
+    <string name="actions_tool_time_passed">That time has already passed.</string>
+    <string name="actions_tool_note_deleted">Deleted your note %1$s.</string>
+    <string name="actions_tool_notes_match">A few notes match: %1$s. Which one?</string>
+    <string name="actions_tool_note_not_found">I couldn\'t find that note. It may already be deleted.</string>
+    <string name="actions_tool_delete_note_failed">Something went wrong deleting that note.</string>
+    <string name="actions_tool_which_note">Which note should I delete?</string>
+    <string name="actions_tool_read_notes_failed">I couldn\'t read your notes.</string>
+    <string name="actions_tool_summary_skip_next">skip the next one of your reminder %1$s (it keeps repeating)</string>
+    <string name="actions_tool_summary_cancel_repeating">cancel your repeating reminder %1$s, all future ones</string>
+    <string name="actions_tool_summary_cancel">cancel your reminder %1$s</string>
+    <string name="actions_tool_summary_cancel_generic">cancel a reminder</string>
+    <string name="actions_tool_summary_change">change your reminder %1$s → %2$s</string>
+    <string name="actions_tool_summary_change_generic">change a reminder</string>
+    <string name="actions_tool_summary_delete_note">delete your note %1$s</string>
+    <string name="actions_tool_summary_delete_note_generic">delete a note</string>
 </resources>

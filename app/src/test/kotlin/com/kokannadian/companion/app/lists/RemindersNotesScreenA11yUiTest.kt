@@ -21,11 +21,14 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
+import com.kokannadian.companion.actions.reminders.Freq
 import com.kokannadian.companion.actions.reminders.RemindersScreenCopy
 import com.kokannadian.companion.actions.reminders.RemindersScreenCopy.Day
 import com.kokannadian.companion.actions.reminders.RemindersScreenCopy.Message
 import com.kokannadian.companion.actions.reminders.RemindersScreenCopy.Msg
 import com.kokannadian.companion.actions.reminders.RemindersScreenCopy.When
+import com.kokannadian.companion.actions.reminders.Repeat
+import com.kokannadian.companion.actions.reminders.ToolText
 import com.kokannadian.companion.app.ui.theme.CompanionTheme
 import com.kokannadian.companion.core.text.InexactReminderCopy
 import com.kokannadian.companion.core.tools.ApprovalRequest
@@ -38,6 +41,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
+import java.time.DayOfWeek
 import java.time.LocalDateTime
 
 /**
@@ -346,5 +350,88 @@ class RemindersNotesScreenA11yUiTest {
             "Okay, nothing changed.",
             RemindersScreenCopy.message(activity!!.get().resources, Message.Copy(Msg.NOTHING_CHANGED)),
         )
+    }
+
+    // ---- tool display text (feature/tool-copy-i18n): the card, the result line and the repeat rule ----
+
+    /** As the tools send it: English model text plus typed display text the screen writes in the device language. */
+    private fun withToolDisplay(): RemindersNotesUi {
+        val req =
+            ApprovalRequest(
+                "q1",
+                "delete_note",
+                "{}",
+                "delete your note \"groceries\"",
+                0L,
+                120_000L,
+                ToolText.DeleteNoteSummary("groceries"),
+            )
+        val rule = ToolText.Rule(Repeat(Freq.WEEKLY, setOf(DayOfWeek.MONDAY, DayOfWeek.FRIDAY), interval = 2), null)
+        val base = full(card = ListApprovalCard(req))
+        return base.copy(
+            reminders =
+                base.reminders.map {
+                    if (it.id == "r2") it.copy(repeatLabel = "every 2 weeks on Mon, Fri", freq = "weekly", repeatDisplay = rule) else it
+                },
+            message = Message.Tool("Deleted your note \"milk\".", ToolText.NoteDeleted("milk")),
+        )
+    }
+
+    private fun assertToolDisplay(
+        card: String,
+        message: String,
+        repeats: String,
+    ) {
+        tag(ListsTags.CARD_TEXT).assertTextEquals(card)
+        tag(ListsTags.MESSAGE).assertTextEquals(message)
+        tag(ListsTags.REPEAT_LABEL).assertTextEquals(repeats)
+    }
+
+    @Test fun englishToolDisplayMatchesTheToolsEnglish() {
+        show(withToolDisplay())
+        assertToolDisplay(
+            "Quick check: delete your note \"groceries\"?",
+            "Deleted your note \"milk\".",
+            "Repeats every 2 weeks on Mon, Fri",
+        )
+    }
+
+    @Test
+    @Config(qualifiers = "fr-rCA-w411dp-h2400dp")
+    fun frenchCanadaToolDisplay() {
+        show(withToolDisplay())
+        assertToolDisplay(
+            "Petite vérification\u00A0: supprimer ta note «\u202Fgroceries\u202F»\u202F?",
+            "Note supprimée\u00A0: «\u202Fmilk\u202F».",
+            "Se répète\u00A0: toutes les 2 semaines (lun., ven.)",
+        )
+    }
+
+    @Test
+    @Config(qualifiers = "fr-rFR-w411dp-h2400dp")
+    fun frenchFranceToolDisplay() {
+        show(withToolDisplay())
+        assertToolDisplay(
+            "Petite vérification\u00A0: supprimer ta note «\u202Fgroceries\u202F»\u202F?",
+            "Note supprimée\u00A0: «\u202Fmilk\u202F».",
+            "Se répète\u00A0: toutes les 2 semaines (lun., ven.)",
+        )
+    }
+
+    @Test
+    @Config(qualifiers = "fr-rFR-w411dp-h2400dp")
+    fun frenchFranceExpiredCardUsesToolDisplay() {
+        show(withToolDisplay().let { it.copy(card = it.card!!.copy(status = ListApprovalCard.Status.EXPIRED)) })
+        tag(ListsTags.CARD_TEXT).assertTextEquals(
+            "Cette demande a expiré après 2 minutes, donc je ne l'ai pas fait\u00A0: supprimer ta note «\u202Fgroceries\u202F». Rien n'a changé.",
+        )
+    }
+
+    @Test
+    @Config(qualifiers = "fr-rFR-w411dp-h2400dp")
+    fun withoutDisplayTheToolsEnglishStillShows() {
+        // Older data / a line ToolCopy doesn't cover: the tool's English, never a blank.
+        show(full(card = null).copy(message = Message.Tool("Deleted your note \"groceries\".")))
+        tag(ListsTags.MESSAGE).assertTextEquals("Deleted your note \"groceries\".")
     }
 }
