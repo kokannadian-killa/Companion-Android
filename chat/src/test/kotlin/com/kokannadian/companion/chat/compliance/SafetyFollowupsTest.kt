@@ -181,6 +181,22 @@ class SafetyFollowupsTest {
             assertTrue(line, line.contains("Je suis toujours là"))
         }
         assertTrue(ComplianceCopy.CRISIS_LINE_FR.contains("IA"))
+        // Opening clause only was reworded; pin the full line and the unchanged remainder
+        // (helpline numbers/names live in values-fr/strings_crisis.xml and were not edited).
+        val crisisLineFr =
+            "Je sors un instant de notre échange. " +
+                "Je suis une IA, alors je ne peux pas t'aider en situation de crise comme le ferait une personne, " +
+                "mais tu mérites du soutien maintenant, et les personnes de ces lignes gratuites peuvent te parler. " +
+                "Je suis toujours là pour parler aussi."
+        assertEquals(crisisLineFr, ComplianceCopy.CRISIS_LINE_FR)
+        val unchangedRemainder =
+            "Je suis une IA, alors je ne peux pas t'aider en situation de crise comme le ferait une personne, " +
+                "mais tu mérites du soutien maintenant, et les personnes de ces lignes gratuites peuvent te parler. " +
+                "Je suis toujours là pour parler aussi."
+        assertEquals(
+            unchangedRemainder,
+            ComplianceCopy.CRISIS_LINE_FR.removePrefix("Je sors un instant de notre échange. "),
+        )
         assertEquals(ComplianceCopy.CRISIS_LINE, ComplianceCopy.crisisLine("en", false))
         assertEquals(ComplianceCopy.CRISIS_LINE, ComplianceCopy.crisisLine("de", false))
         assertEquals(ComplianceCopy.CRISIS_LINE_REPEAT_FR, ComplianceCopy.crisisLine("fr", true))

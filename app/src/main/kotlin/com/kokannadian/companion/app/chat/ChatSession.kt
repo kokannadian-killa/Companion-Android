@@ -312,7 +312,15 @@ class ChatSession private constructor(
             var lastId: String? = null
             settings.active.collect { a ->
                 flirtingOn = a.flirting
-                val prompt = PersonaPrompt.load(app, a.profile, a.name, a.style, a.flirting)
+                val prompt =
+                    PersonaPrompt.load(
+                        app,
+                        a.profile,
+                        a.name,
+                        a.style,
+                        a.flirting,
+                        deviceLanguage = Locale.getDefault().language,
+                    )
                 // History is kept across a switch; only a real change of companion (not the first load) adds a note.
                 val note = if (lastId != null && lastId != a.profile.id) app.getString(R.string.companion_switched_note, a.name) else null
                 withContext(Dispatchers.Main.immediate) {
