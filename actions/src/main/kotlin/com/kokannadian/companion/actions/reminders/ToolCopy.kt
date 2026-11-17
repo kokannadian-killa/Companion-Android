@@ -138,6 +138,20 @@ sealed interface ToolText : DisplayText {
     data class DeleteNoteSummary(
         val label: String,
     ) : ToolText
+
+    /**
+     * set_alarm's card (feature/alarm-no-ampm): the time with its day, `set an alarm for 7:00 AM tomorrow`, so a wrong
+     * am/pm guess is easy to catch. The day is when the phone's clock app will ring: [hour]:[minute] today if that is
+     * still ahead of [nowMillis] in [zoneId], else tomorrow. [label] is already one line and shortened (no quotes).
+     * Card only: the model keeps set_alarm's own summary, `set an alarm for 7:00 AM`.
+     */
+    data class AlarmSummary(
+        val hour: Int,
+        val minute: Int,
+        val label: String?,
+        val nowMillis: Long,
+        val zoneId: String,
+    ) : ToolText
 }
 
 /** Writes [ToolText] in the device language. English output equals the tools' own English text for the same call. */
@@ -197,7 +211,31 @@ object ToolCopy {
             is ToolText.ChangeSummary ->
                 res.getString(R.string.actions_tool_summary_change, reminder(res, t.old), reminder(res, t.new))
             is ToolText.DeleteNoteSummary -> res.getString(R.string.actions_tool_summary_delete_note, quote(res, t.label))
+            is ToolText.AlarmSummary -> alarm(res, t)
         }
+
+    private fun alarm(
+        res: Resources,
+        a: ToolText.AlarmSummary,
+    ): String {
+        val zone = runCatching { ZoneId.of(a.zoneId) }.getOrDefault(ZoneId.systemDefault())
+        val now = Instant.ofEpochMilli(a.nowMillis)
+        val today = now.atZone(zone)
+        val todayAt = today.toLocalDate().atTime(a.hour, a.minute).atZone(zone)
+        val at =
+            if (todayAt.toInstant().isAfter(now)) {
+                todayAt
+            } else {
+                today
+                    .toLocalDate()
+                    .plusDays(1)
+                    .atTime(a.hour, a.minute)
+                    .atZone(zone)
+            }
+        val time = whenText(res, at.toInstant(), now, zone)
+        return a.label?.let { res.getString(R.string.actions_tool_summary_alarm_label, time, quote(res, it)) }
+            ?: res.getString(R.string.actions_tool_summary_alarm, time)
+    }
 
     private fun quote(
         res: Resources,
