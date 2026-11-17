@@ -267,8 +267,8 @@ class ChatSession private constructor(
             onCrisisCard = { safety.increment() }, // R13: a count only
             // R9b: the on-device model answers yes/no on borderline hits; with no model loaded it escalates (fails closed).
             crisisSecondCheck = LlmYesNoCrisisCheck.onDevice(engine = { localEngine }),
-            toolResultDisplay = { r -> r.display?.let { ToolCopy.render(app.resources, it) } ?: r.message },
-            approvalSummaryDisplay = { req -> req.display?.let { ToolCopy.render(app.resources, it) } ?: req.summary },
+            toolResultDisplay = { r -> ToolCopy.result(app.resources, r) },
+            approvalSummaryDisplay = { req -> ToolCopy.summary(app.resources, req) },
         )
 
     /**
