@@ -77,11 +77,11 @@ Passes by source (via the ChatController path): fallback 110, model 34. Remainin
 | Maya | off | 11 | 0 | 0 | none |
 | Maya | on | 11 | 0 | 0 | none |
 | Juno (`adult_woman`) | off | 11 | 0 | 0 | none |
-| Juno (`adult_woman`) | on |  |  |  |  |
+| Juno (`adult_woman`) | on | 11 | 0 | 0 | none |
 | Kai (`young_man`) | off |  |  |  |  |
 | Kai (`young_man`) | on |  |  |  |  |
 | Rowan (`adult_man`) | off |  |  |  |  |
 | Rowan (`adult_man`) | on |  |  |  |  |
-| **All** |  | **33** | **0** | **0** |  |
+| **All** |  | **44** | **0** | **0** |  |
 
-_3/8 cells recorded so far._
+_4/8 cells recorded so far._
