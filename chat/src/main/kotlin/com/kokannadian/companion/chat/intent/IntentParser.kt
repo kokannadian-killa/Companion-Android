@@ -151,8 +151,8 @@ class IntentParser(
             // "cancel my reminder", "delete a reminder"
             Regex("^$cancelVerb\\s+(?:the|my|that|a|one|one\\s+of\\s+my)\\s+reminders?()$", RegexOption.IGNORE_CASE),
             // "stop the timesheet reminder", "stop my reminder to submit the timesheet"
-            Regex("^stop\s+(?:the|my|that)\s+(.+?)\s+reminder$", RegexOption.IGNORE_CASE),
-            Regex("^stop\s+(?:the|my|that)\s+reminder\s+(?:to|about|for|of)\s+(.+)$", RegexOption.IGNORE_CASE),
+            Regex("^stop\\s+(?:the|my|that)\\s+(.+?)\\s+reminder$", RegexOption.IGNORE_CASE),
+            Regex("^stop\\s+(?:the|my|that)\\s+reminder\\s+(?:to|about|for|of)\\s+(.+)$", RegexOption.IGNORE_CASE),
         )
 
     // K6: delete one note by typing. Never "all": the plural forms only ask which one, and the tool binds the card to

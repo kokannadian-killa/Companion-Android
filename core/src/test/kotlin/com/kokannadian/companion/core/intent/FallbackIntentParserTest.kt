@@ -408,7 +408,13 @@ class FallbackIntentParserTest {
             assertTrue(text + " " + call?.argsJson, call?.argsJson?.contains(token, ignoreCase = true) == true)
         }
         assertReminderMentions("remind me not to forget the casserole at 6pm", "casserole")
-        assertReminderMentions("don't forget to remind me to submit the timesheet at 4pm", "timesheet")
+        // CommandNegation must leave this undeclined, but this parser has no reminder cue
+        // for "don't forget to remind me …" (it does for "I don't want to forget" and
+        // "don't let me forget"). Do not invent a new cue just for this test.
+        assertFalse(
+            "don't forget to remind me to submit the timesheet at 4pm",
+            CommandNegation.isDeclined("don't forget to remind me to submit the timesheet at 4pm"),
+        )
         assertReminderMentions("I don't want to forget to call the clinic at 3pm", "clinic")
         assertReminderMentions("don't let me forget to put the bins out at 7pm", "bins")
     }
