@@ -100,4 +100,79 @@
     <string name="actions_edit_count_label">Number of times (optional)</string>
     <string name="actions_edit_save">Save</string>
     <string name="actions_edit_cancel">Cancel</string>
+    <!--
+        Reminders & Notes screen, everything but the edit dialog: read through RemindersScreenCopy. English and French
+        (values-fr, pending native review). The *_a11y strings are TalkBack names; each starts with the visible word.
+        msg_* are the screen's own messages (the view model hands out RemindersScreenCopy.Msg, never text).
+        badge_inexact = "Inexact: " + core InexactReminderCopy.DELAY (RemindersScreenCopyTest keeps them equal).
+        date_pattern / time_pattern are java.time patterns for the device locale; when_* join the parts.
+        %1$s in card_* / repeats is the tool's own English text (request summary, repeat_label): not translated here.
+        more_notes: %1$s = the cap (2,000) grouped for the locale, %2$d = notes not shown (always >= 1).
+    -->
+    <string name="actions_screen_title">Reminders &amp; Notes</string>
+    <string name="actions_screen_refresh">Refresh</string>
+    <string name="actions_screen_refresh_a11y">Refresh reminders and notes</string>
+    <string name="actions_screen_done">Done</string>
+    <string name="actions_screen_done_a11y">Done, close Reminders &amp; Notes</string>
+    <string name="actions_screen_reminders_heading">Upcoming reminders</string>
+    <string name="actions_screen_reminders_empty">No reminders set. Ask me to remind you about something.</string>
+    <string name="actions_screen_notes_heading">Notes</string>
+    <string name="actions_screen_notes_empty">No notes yet. Ask me to save a note.</string>
+    <string name="actions_screen_card_quick_check">Quick check: %1$s?</string>
+    <string name="actions_screen_card_expired">That request expired after 2 minutes, so I didn\'t %1$s. Nothing changed.</string>
+    <string name="actions_screen_allow">Allow</string>
+    <string name="actions_screen_not_now">Not now</string>
+    <string name="actions_screen_dismiss">Dismiss</string>
+    <string name="actions_screen_badge_exact">Exact</string>
+    <string name="actions_screen_badge_inexact">Inexact: may be up to about an hour late, or later while the phone is asleep</string>
+    <string name="actions_screen_badge_missed">Missed: notifications were off</string>
+    <string name="actions_screen_repeats">Repeats %1$s</string>
+    <string name="actions_screen_repeat_daily">every day</string>
+    <string name="actions_screen_repeat_weekdays">every weekday</string>
+    <string name="actions_screen_repeat_weekly">every week</string>
+    <string name="actions_screen_repeat_monthly">every month</string>
+    <string name="actions_screen_when_today">Today, %1$s</string>
+    <string name="actions_screen_when_tomorrow">Tomorrow, %1$s</string>
+    <string name="actions_screen_when_date">%1$s, %2$s</string>
+    <string name="actions_screen_when_repeat">%1$s, %2$s</string>
+    <string name="actions_screen_date_pattern">EEE, MMM d</string>
+    <string name="actions_screen_time_pattern">h:mm a</string>
+    <string name="actions_screen_edit">Edit</string>
+    <string name="actions_screen_edit_a11y">Edit reminder %1$s</string>
+    <string name="actions_screen_skip_next">Skip next</string>
+    <string name="actions_screen_skip_next_a11y">Skip next: reminder %1$s</string>
+    <string name="actions_screen_cancel">Cancel</string>
+    <string name="actions_screen_cancel_a11y">Cancel reminder %1$s</string>
+    <string name="actions_screen_delete_all">Delete all</string>
+    <string name="actions_screen_delete_all_a11y">Delete all of the repeating reminder %1$s</string>
+    <string name="actions_screen_delete_note">Delete</string>
+    <string name="actions_screen_delete_note_a11y">Delete note %1$s</string>
+    <string name="actions_screen_msg_bad_time" tools:ignore="TypographyDashes">Use a date and time like 2026-10-30 08:00.</string>
+    <string name="actions_screen_msg_nothing_to_change">Nothing to change.</string>
+    <string name="actions_screen_msg_bad_freq">I can repeat reminders daily, on weekdays, weekly or monthly.</string>
+    <string name="actions_screen_msg_bad_day">I didn\'t recognise that day. Use Mon-Sun.</string>
+    <string name="actions_screen_msg_bad_until" tools:ignore="TypographyDashes">I couldn\'t understand the end date. Use a date like 2026-12-31.</string>
+    <string name="actions_screen_msg_until_before_first">The end date is before the first reminder.</string>
+    <plurals name="actions_screen_msg_until_too_far">
+        <item quantity="one">The end date can be at most %1$d year away.</item>
+        <item quantity="other">The end date can be at most %1$d years away.</item>
+    </plurals>
+    <string name="actions_screen_msg_bad_count">The number of times should be a whole number from 1 to %1$d.</string>
+    <plurals name="actions_screen_msg_bad_interval_days">
+        <item quantity="one">How often should it repeat? Use a whole number from 1 to %1$d day.</item>
+        <item quantity="other">How often should it repeat? Use a whole number from 1 to %1$d days.</item>
+    </plurals>
+    <plurals name="actions_screen_msg_bad_interval_weeks">
+        <item quantity="one">How often should it repeat? Use a whole number from 1 to %1$d week.</item>
+        <item quantity="other">How often should it repeat? Use a whole number from 1 to %1$d weeks.</item>
+    </plurals>
+    <plurals name="actions_screen_msg_bad_interval_months">
+        <item quantity="one">How often should it repeat? Use a whole number from 1 to %1$d month.</item>
+        <item quantity="other">How often should it repeat? Use a whole number from 1 to %1$d months.</item>
+    </plurals>
+    <string name="actions_screen_msg_nothing_changed">Okay, nothing changed.</string>
+    <plurals name="actions_screen_more_notes">
+        <item quantity="one">Showing the %1$s most recent notes. %2$d older note isn\'t shown.</item>
+        <item quantity="other">Showing the %1$s most recent notes. %2$d older notes aren\'t shown.</item>
+    </plurals>
 </resources>

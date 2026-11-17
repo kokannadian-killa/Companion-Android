@@ -35,6 +35,7 @@ import com.kokannadian.companion.actions.reminders.ReminderEngine
 import com.kokannadian.companion.actions.reminders.ReminderNotifier
 import com.kokannadian.companion.actions.reminders.ReminderScheduler
 import com.kokannadian.companion.actions.reminders.ReminderStore
+import com.kokannadian.companion.actions.reminders.RemindersScreenCopy
 import com.kokannadian.companion.actions.reminders.Repeat
 import com.kokannadian.companion.actions.tools.EditReminderTool
 import com.kokannadian.companion.actions.tools.ListRemindersTool
@@ -121,7 +122,7 @@ class ReminderIntervalStepperUiTest {
         "r1",
         "water plants",
         1_000L,
-        "Mon, Nov 2, 8:00 AM",
+        RemindersScreenCopy.When(RemindersScreenCopy.Day.OTHER, LocalDateTime.of(2026, 11, 2, 8, 0)),
         repeatLabel = "every $interval weeks on Mon",
         freq = freq,
         days = if (freq == "weekly") setOf("MON") else emptySet(),

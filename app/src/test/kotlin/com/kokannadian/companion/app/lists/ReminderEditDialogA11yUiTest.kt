@@ -24,6 +24,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import com.kokannadian.companion.actions.reminders.RemindersScreenCopy
 import com.kokannadian.companion.app.ui.theme.CompanionTheme
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -35,6 +36,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
+import java.time.LocalDateTime
 
 /**
  * The reminder edit dialog's copy and what TalkBack hears for every control, in English and French (values-fr in
@@ -67,7 +69,7 @@ class ReminderEditDialogA11yUiTest {
                 "r1",
                 "water plants",
                 1_000L,
-                "Mon, Nov 2, 8:00 AM",
+                RemindersScreenCopy.When(RemindersScreenCopy.Day.OTHER, LocalDateTime.of(2026, 11, 2, 8, 0)),
                 repeatLabel = "every week on Mon",
                 freq = freq,
                 days = if (freq == "weekly") setOf("MON") else emptySet(),
