@@ -5,8 +5,8 @@ pre-release for the final RC. This file is a draft in the repo. Fill the placeho
 when the RC APK is built. Do not publish from this page; Companion Lead publishes, and
 only after Ko says yes in Lead's chat.
 
-Written against `main` @ **`9b0a3747`** (merge of
-[#368](https://github.com/kokannadian-killa/Companion-Android/pull/368)).
+Written against `main` @ **`fb96b491`** (merge of
+[#375](https://github.com/kokannadian-killa/Companion-Android/pull/375)).
 
 ## Fill at RC time
 
@@ -17,7 +17,7 @@ into the GitHub pre-release (you can leave this checklist out of the pasted text
 - [ ] `{{SHA}}` — full `main` commit the APK was built from
 - [ ] `{{APK_SHA256}}` — sha256 of the APK file
 - [ ] `{{APK_SIZE}}` — size in bytes (and a short MiB figure if you like)
-- [ ] `{{FROZEN_SCORE}}` — latest fresh-holdout host score out of 160 (how often Maya picks the right action on phrases nobody tuned for; see Known limits; last measured 97/160 = 60.6% after #361, host not phone)
+- [ ] `{{FROZEN_SCORE}}` — latest fresh-holdout host score out of 160 (how often Maya picks the right action on phrases nobody tuned for; see Known limits; last measured 101/160 = 63.1% after #375, host not phone)
 - [ ] `{{M2_SCORE}}` — latest tuned-set host score out of 180 (secondary only; see Known limits; this set was overfit)
 - [ ] Kind of build: placeholder (stand-in chat replies) or on-device model
 - [ ] APK file name (usually `companion-{{VERSION}}-debug.apk`)
@@ -57,7 +57,8 @@ These are the things you can try on this build, in the short phone run
   conversation. On an on-device model build, her replies come from a model that
   downloads to the phone (about 1.1 GB, Wi-Fi recommended).
 - Notes: add one, list them, and delete one. Each change asks first.
-- Reminders, alarms, and timers.
+- Reminders, alarms, and timers. A line like "don't remind me…" should be
+  treated as chat, not as a cancel (#375).
 - Calendar: she opens your calendar with the event filled in. Nothing is saved until
   you tap Save there.
 - Open an app you already have (for example Calculator), or offer the Play Store for
@@ -117,17 +118,22 @@ wrong.
 
 - **Action accuracy (computer, not phone).** This is how often Maya picks the right
   action on phrases nobody tuned for. On the frozen, untuned set (the fresh holdout)
-  the score is **{{FROZEN_SCORE}}/160** (97/160 = 60.6% after #361). That run is on a
+  the score is **{{FROZEN_SCORE}}/160** (101/160 = 63.1% after #375). That run is on a
   computer, not on a phone. A second, tuned set scores **{{M2_SCORE}}/180** (last
   measured 180/180 on #356, host not phone). That tuned set was overfit, so it
   overstates real accuracy.
 - **Only Maya can be picked.** Juno, Kai and Rowan are in the app but locked until
   their own art is ready. That is a roster decision still pending, not a crash.
   Settings › Companion shows Maya only.
-- **French text is waiting for a native-speaker review.** The wording is listed in
-  [FR-NATIVE-REVIEW-PACK.md](FR-NATIVE-REVIEW-PACK.md). On Reminders & Notes, many
-  lines are already in French. Chat replies and some tool lines (new reminders, new
-  notes, clock, calendar, and open-app) can still appear in English.
+- **French text.** Scripted companion lines were reviewed in #384 (informal **tu**
+  is kept). On a French phone, tool result lines, approval-card summaries and
+  tool-failure bubbles in the chat now follow the phone's language (#381, #386),
+  as do the failure lines and many Reminders & Notes lines (#354, #385). Approval
+  card buttons are **Autoriser** / **Ouvrir les paramètres** / **Pas maintenant**
+  (#385). Some wording is still waiting for a native-speaker review (listed in
+  [FR-NATIVE-REVIEW-PACK.md](FR-NATIVE-REVIEW-PACK.md)). A few success lines with
+  no display text (a new note, or a successful alarm, timer, calendar or open-app)
+  can still fall back to English.
 - **No Google Play billing in this file.** This test APK has no store purchase or
   trial. It is always unlocked. The real product ID is still a placeholder, so a
   billing store build is not part of this release. Don't try to pay for this file,
@@ -160,8 +166,9 @@ wrong.
   notification; you can stop her from the app or by dragging her to ✕.
 - **Your phone's own Clock or Calendar app** may treat a filled-in alarm, timer or
   event a little differently. Please tell us your phone model and Android version.
-- **A line like "don't remind me…" may still offer to cancel a reminder.** Nothing
-  should run until you tap Allow.
+- **A line like "don't remind me…" should stay chat**, not cancel a reminder
+  (#375). An explicit "cancel my reminder" still asks first. Nothing should run
+  until you tap Allow.
 
 More detail, including known issues marked **[KNOWN]** on the long checklist, is in
 [KNOWN-ISSUES.md](KNOWN-ISSUES.md). Please don't treat those as fails unless a step

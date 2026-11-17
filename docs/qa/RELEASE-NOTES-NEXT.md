@@ -33,7 +33,7 @@ Every item links the merged PR it comes from. Where the code on `main` says some
 description, the code wins, and the note says so. How to test all of it: [TEST_APK.md](../TEST_APK.md)
 (smoke test plus the full run), or the condensed RC run in [RC-PHONE-TEST.md](RC-PHONE-TEST.md). Draft GitHub release body: [RELEASE-BODY-RC.md](RELEASE-BODY-RC.md).
 
-Range: `git log v0.0.1-2e5fd46..origin/main` (main at `9b0a3747`). That's PRs [#330], [#331], [#332], [#333], [#334], [#335], [#336], [#337], [#338], [#339], [#340], [#341], [#342], [#343], [#344], [#345], [#346], [#347], [#348], [#349], [#350], [#351], [#352], [#353], [#354], [#355], [#356], [#357], [#358], [#359], [#360], [#361], [#362], [#363], [#365], [#366], [#367] and [#368].
+Range: `git log v0.0.1-2e5fd46..origin/main` (main at `fb96b491`). That's PRs [#330], [#331], [#332], [#333], [#334], [#335], [#336], [#337], [#338], [#339], [#340], [#341], [#342], [#343], [#344], [#345], [#346], [#347], [#348], [#349], [#350], [#351], [#352], [#353], [#354], [#355], [#356], [#357], [#358], [#359], [#360], [#361], [#362], [#363], [#364], [#365], [#366], [#367], [#368], [#371], [#372], [#373], [#374], [#375], [#376], [#377], [#378], [#380], [#381], [#382], [#383], [#384], [#385] and [#386].
 Docs-only, test-only and build-only PRs are listed at the end of this section.
 
 ## What's new since v0.0.1-2e5fd46
@@ -73,6 +73,29 @@ These next items are in every build (the placeholder and the model build). They 
 - **Chat Mic explains a refused microphone, and turning Speak replies off stops her at once** ([#365]): if you refuse the microphone after tapping **Mic** in the chat, Maya now says so ("I need the microphone to hear you. Tap Mic and choose Allow, or just type."). After **Don't ask again**, Android no longer shows its prompt and **Mic** used to do nothing; she now says "The microphone is off for this app. Turn it on in App info › Permissions, or just type." Turning **Speak replies** off in **Settings › Voice** now also stops a reply she is reading right now, including the sentences not read yet; changing the voice, speed or pitch doesn't interrupt her. The **Talk to Maya** screen is unchanged. No new permissions. Unit-tested (`VoiceControllerTest`, `ChatVoiceBridgeTest`); not yet seen on a phone. Phone steps: [RC-PHONE-TEST.md](RC-PHONE-TEST.md) RC28 (refused microphone) and RC29 (Speak replies off mid-reply).
 
 - **A Stop button in the chat for read-aloud** ([#371]): while she is reading a reply aloud, **Stop** shows above the message box. Tapping it stops the reading at once, including the sentences not read yet, the same as sending a message or tapping **Mic**; the reply stays on screen as text. **Stop** is hidden whenever she isn't speaking. TalkBack reads "Stop reading the reply aloud", and on a French phone "Arrêter la lecture à voix haute" (French pending native review); the visible word stays English like **Mic**. The **Talk to Maya** screen is unchanged. No new permissions. Unit-tested (`StopReadingButtonUiTest`); not yet seen on a phone. Phone step: [RC-PHONE-TEST.md](RC-PHONE-TEST.md) RC30.
+
+
+- **Negated reminder requests are declined** ([#375], `507bc95f`): a shared `CommandNegation` guard in both the keyword parser and the backup parser so "don't remind me…", "do not", "never", "no need to" and "stop reminding" stay chat, not a tool call. This also fixes the keyword-parser bug where "don't remind me to…" was treated as cancel. A real reminder that happens to use a negation word still works ("I don't want to forget…", "don't let me forget…"), and an explicit cancel still works ("cancel my reminder", "stop the X reminder"). Every action still waits for the Allow / Not now card. The safety filter is unchanged. Unit-tested (`CommandNegationTest`, `IntentParserTest`, `FallbackIntentParserTest`). On the frozen fresh holdout from [#359], the official host score moved from 97/160 (60.6%) after [#361] to **101/160 (63.1%)**; the +4 is H36 ("don't remind me to call my brother, I already did"), which now passes on all four companions, and false actions went from 4/32 to **0/32**. That run is on a computer, not a phone. The tuned 180/180 set is unchanged and remains overfit, so it is secondary only. Write-up: [INTENT-NEGATION-GUARD-2026-11-17.md](INTENT-NEGATION-GUARD-2026-11-17.md). Phone step: [RC-PHONE-TEST.md](RC-PHONE-TEST.md) RC27.
+
+- **Alarms and deleting a note understand more phrasing** ([#373]): the offline backup parser now handles "minutes past / to" clocks ("ten to 7", "quarter to 5 am") without reading ranges such as "nine to five" as a time, plus "7 sharp", military times ("for 0600"), "6:30 in the morning", and relative alarms ("wake me up in 8 hours", "nap alarm in half an hour"). More delete-note wording (toss out, junk, shred), quoted titles, "the note that starts with…", and list notes ("delete my shopping list"). A typo fix: "ten to 7 in the morning" no longer becomes 10:00. Bare hours with no am/pm were still no action in this PR (they are handled in [#377]). Every action still waits for the approval card. Unit-tested on a new dev set (39/39 alarms, 31/31 delete_note, 54/54 negatives). No frozen-holdout rescore in this PR. Not yet seen on a phone.
+
+- **A bare alarm hour picks the next time of day, and the card names the day** ([#377], `6730ca34`): "alarm for 7" or "set an alarm at 6:30" with no am/pm, morning/evening cue or wake-up wording is the nearest 7:00 AM or 7:00 PM that is still ahead; if both have passed, it is tomorrow's AM. Wake-up cues ("wake me at 5") still mean morning. The approval card now names the day the clock app will ring (today or tomorrow), in English and French. "Alarm for 7 tomorrow" was still unconstrained here (see [#378]). Every action still waits for the approval card. Unit-tested. Not yet seen on a phone.
+
+- **Alarm day words are kept only when the clock will actually ring that day** ([#378], `b75289a9`): the clock app has no date, so it rings at the next occurrence of that time. "Alarm for 7 tomorrow" is accepted only when that would ring tomorrow, not today; otherwise there is no card, so it never promises a day the alarm won't ring on. The same check applies to "today" / "tonight" and to explicit am/pm. The card still names the real ring day, from [#377]. Every action still waits for the approval card. Unit-tested. Not yet seen on a phone.
+
+- **Timers, calendar events and open-app understand more phrasing** ([#380], `e943959a`): the backup parser now handles labelled timers ("pasta timer for 8 min"), "two and a half minutes", compound number words ("forty five minutes" is 45, not 5), calendar phrasing ("book X", "event: X", "gym session tomorrow at 6am", "on the 21st", "for an hour"), and "show me X" / "whats app" / "snap" for known apps. A request that mixes two tools, or a time it can't actually deliver, still does nothing. Every action still waits for the approval card. Unit-tested on a new dev set (210/210). No frozen-holdout rescore in this PR. Not yet seen on a phone.
+
+- **One-off and repeating reminders understand more phrasing** ([#382], `e566995f`): the backup parser now accepts "dont let me forget…", "remind me too…", "each week on friday", "every work day", day lists without commas, "for 5 days" / "for 3 weeks" (a count, on daily or single-day weekly repeats) and "until friday". A repeat it can't represent ("every weeknight", "N times a day", two times) is now no action, instead of a one-off with that phrase left in the text. Compound requests, questions, past tense and "remind me what I said" still do nothing. Every action still waits for the approval card. Unit-tested on a new dev set (234/234). No frozen-holdout rescore in this PR. Not yet seen on a phone.
+
+- **Friendly English and French when the phone says no, and approval buttons that wrap** ([#385]): every "the phone says no" path already stopped without saving; those failure lines now have French display text as well (notifications off, Reminders channel off, no clock or calendar app, app not installed, and so on). The Reminders channel-off prompt names the real button, **Ouvrir les paramètres**, and the channel **Rappels**. The chat approval card's buttons are **Allow** / **Open settings** / **Not now**, and in French **Autoriser** / **Ouvrir les paramètres** / **Pas maintenant**; they sit in a FlowRow so they wrap on a narrow screen or with large text instead of being cut off. What the model sees is unchanged. Chat failure bubbles in French arrive in [#386]; some success lines (a new note, a successful alarm, timer, calendar or open-app) can still fall back to English. Robolectric can't measure real line breaks, so wrapping needs a phone check. Phone steps: [RC-PHONE-TEST.md](RC-PHONE-TEST.md) RC31 (approval buttons) and RC32 (channel-off prompt).
+
+- **Chat tool lines and approval-card summaries follow the phone's language** ([#381]): the chat now shows tool result lines and approval-card summaries through `ToolCopy`, so a French phone sees the French text from [#354] and later, not the tools' English. What the model sees, and what is stored in the history, stays English and unchanged. Every action still waits for the approval card. The safety filter is unchanged. Unit-tested (`ChatToolCopyDisplayTest`). The tuned 180/180 set is unchanged and remains overfit, so it is secondary only. Write-up: [CHAT-TOOL-COPY-2026-11-17.md](CHAT-TOOL-COPY-2026-11-17.md). Phone step: [RC-PHONE-TEST.md](RC-PHONE-TEST.md) RC25.
+
+- **Tool-failure bubbles in the chat follow the phone's language** ([#386]): when a tool fails, the chat bubble (and spoken reply) now uses the same `ToolCopy` French or English as Reminders & Notes, instead of the English `PersonaLines.failure` line. The model-facing history stays English and unchanged. Persona, safety and the approval card are unchanged. Unit-tested (`ChatFailureCopyDisplayTest`, including after Allow). Write-up: [CHAT-FAILURE-COPY-2026-11-17.md](CHAT-FAILURE-COPY-2026-11-17.md). Phone step: [RC-PHONE-TEST.md](RC-PHONE-TEST.md) RC25.
+
+- **French companion lines keep tu, with two wording fixes** ([#384]): a review of the scripted French lines the companions can say, plus shared French chat and safety copy. Informal **tu** is kept for Maya, Juno, Kai and Rowan. "espace réservé" becomes "texte de remplacement", and the crisis line now opens "Je sors un instant de notre échange" (the get-help remainder, and the helpline numbers, are unchanged). A French-address instruction is added to the prompt only when the phone language is French, and only if the user writes in French; English chats stay in English. AgeGate and flirt-gating were not changed. Write-up: [FR-PERSONA-PASS-2026-11-17.md](FR-PERSONA-PASS-2026-11-17.md). The tuned 180/180 set is unchanged and remains overfit, so it is secondary only. A host re-run of C1–C11 stayed 88/88.
+
+- **Settings lines that named Companion now use the app name string** ([#383]): the three Settings lines in persona copy that hard-coded "Companion" now read the same `app_name` string as the rest of the app, so a rename is one change. The visible English is unchanged today. Prompts, PG-13 rules, filter order and approval-card gating are unchanged. Write-up: [PERSONA-APP-NAME-2026-11-17.md](PERSONA-APP-NAME-2026-11-17.md).
 
 ## Docs-only and build-only PRs since v0.0.1-2e5fd46 (no change a tester can see)
 
@@ -118,12 +141,20 @@ These next items are in every build (the placeholder and the model build). They 
   [AUDIT.md](../store-assets/AUDIT.md), provenance and listing notes refreshed; test-only
   `StoreScreenCaptureTest` now runs with a microphone feature and Speak replies off; no new
   art and no app-code change; at `9b0a3747`). [#364] ([RELEASE-BODY-RC.md](RELEASE-BODY-RC.md),
-  the draft GitHub pre-release body for the final RC; notes for [#363]). This draft:
-  [RELEASE-BODY-RC.md](RELEASE-BODY-RC.md), a plain-language GitHub pre-release body for the final RC
-  (what works, how to install, how to report a problem, and known limits); RC26 is no longer
-  pending [#361]; the release-body frozen holdout figure is 97/160 = 60.6% after [#361] (host,
-  not phone); notes for [#363], [#362], [#366], [#367], [#361], [#365] and [#368]; Range line
-  to `9b0a3747`.
+  a plain-language GitHub pre-release body for the final RC; RC26 no longer pending [#361];
+  the release-body frozen holdout figure was 97/160 = 60.6% after [#361] (host, not phone);
+  notes for [#363], [#362], [#366], [#367], [#361], [#365] and [#368]; Range line to
+  `9b0a3747`). [#374]
+  (Ko decision hooks: one line per launch decision in
+  [KO-DECISION-HOOKS.md](../store/KO-DECISION-HOOKS.md); no current value changes; at
+  `c36ff3c7`). [#376]
+  (install and emulator scripts read the package id from `launchApplicationId`, so it
+  lives in one place; no value changes; at `4c1877e5`). This draft: notes for [#373],
+  [#377], [#378], [#380], [#382], [#385], [#374], [#376], [#381], [#386], [#383],
+  [#384], [#375], [#372], [#371] and [#364]; RC27, RC28, RC29 and RC30 are no longer
+  pending; RC31 and RC32 check French approval buttons and the Reminders channel-off
+  prompt on a real phone at narrow width and 1.3× font; the release-body frozen holdout
+  figure is 101/160 = 63.1% after [#375] (host, not phone); Range line to `fb96b491`.
 
 - **M2 tool-call accuracy harness and first host baseline** ([#338], `3b4c1e0c`, test-only): a 45-utterance fixture and
   an opt-in host harness (`HOST_TEST=m2 scripts/model-safety-host.sh`) that drives the real chat stack with dry-run
@@ -1129,3 +1160,16 @@ These are in the range but change nothing in the app a tester can see:
 [#371]: https://github.com/kokannadian-killa/Companion-Android/pull/371
 [#364]: https://github.com/kokannadian-killa/Companion-Android/pull/364
 [#372]: https://github.com/kokannadian-killa/Companion-Android/pull/372
+[#373]: https://github.com/kokannadian-killa/Companion-Android/pull/373
+[#377]: https://github.com/kokannadian-killa/Companion-Android/pull/377
+[#378]: https://github.com/kokannadian-killa/Companion-Android/pull/378
+[#380]: https://github.com/kokannadian-killa/Companion-Android/pull/380
+[#382]: https://github.com/kokannadian-killa/Companion-Android/pull/382
+[#385]: https://github.com/kokannadian-killa/Companion-Android/pull/385
+[#374]: https://github.com/kokannadian-killa/Companion-Android/pull/374
+[#376]: https://github.com/kokannadian-killa/Companion-Android/pull/376
+[#381]: https://github.com/kokannadian-killa/Companion-Android/pull/381
+[#386]: https://github.com/kokannadian-killa/Companion-Android/pull/386
+[#383]: https://github.com/kokannadian-killa/Companion-Android/pull/383
+[#384]: https://github.com/kokannadian-killa/Companion-Android/pull/384
+[#375]: https://github.com/kokannadian-killa/Companion-Android/pull/375
