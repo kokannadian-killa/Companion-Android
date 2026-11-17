@@ -44,11 +44,17 @@ class ModelFacingTextGoldenTest {
     private suspend fun build(): String {
         val g = TestGraph()
         val out = StringBuilder()
+
         fun rec(
             title: String,
             body: String,
         ) {
-            out.append("### ").append(title).append('\n').append(body).append("\n\n")
+            out
+                .append("### ")
+                .append(title)
+                .append('\n')
+                .append(body)
+                .append("\n\n")
         }
         for (t in g.graph.tools.sortedBy { it.name }) {
             rec(
@@ -58,7 +64,9 @@ class ModelFacingTextGoldenTest {
             )
         }
         val tools = g.graph.tools.associateBy { it.name }
+
         fun tool(n: String) = tools.getValue(n)
+
         suspend fun call(
             n: String,
             args: String,
@@ -74,6 +82,7 @@ class ModelFacingTextGoldenTest {
             rec("invoke $n $args", t.invoke(args, CallOrigin.USER).line())
         }
         val now = TEST_NOW
+
         fun at(minutes: Long) = now.plusSeconds(minutes * 60).toEpochMilli()
         val anchorDaily = java.time.LocalDateTime.of(2026, 10, 30, 8, 0)
         g.engine.add(Reminder("r1", "call mom", at(240), Repeat.NONE, now.toEpochMilli()))

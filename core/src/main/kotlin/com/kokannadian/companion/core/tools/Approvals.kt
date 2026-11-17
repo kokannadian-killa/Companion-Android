@@ -7,6 +7,8 @@ package com.kokannadian.companion.core.tools
  * @param argsJson the exact args that will run if approved (byte-for-byte; nothing is re-parsed or merged).
  * @param createdAtMillis on the registry's monotonic clock ([MonotonicClock] / elapsedRealtime), **not** epoch time.
  * @param expiresAtMillis same clock; compare only with that clock (e.g. the ChatController's expiry timer).
+ * @param display optional typed, localisable form of [summary] ([CompanionTool.approvalDisplay]) for the card. Never
+ *   sent to the model; null = show [summary].
  */
 data class ApprovalRequest(
     val id: String,
@@ -15,6 +17,7 @@ data class ApprovalRequest(
     val summary: String,
     val createdAtMillis: Long,
     val expiresAtMillis: Long,
+    val display: DisplayText? = null,
 ) {
     fun isExpired(nowMillis: Long): Boolean = nowMillis >= expiresAtMillis
 

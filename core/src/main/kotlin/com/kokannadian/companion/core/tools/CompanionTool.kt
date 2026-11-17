@@ -36,6 +36,13 @@ interface CompanionTool {
     fun approvalSummary(argsJson: String): String = "use $name"
 
     /**
+     * Optional user-facing, localisable form of [approvalSummary] for the same args ([ApprovalRequest.display]). Never
+     * sent to the model: [approvalSummary] stays the English text in the needs-approval result. Must not throw (a
+     * throw is treated as null); null = the card shows [approvalSummary].
+     */
+    fun approvalDisplay(argsJson: String): DisplayText? = null
+
+    /**
      * Called by [ToolRegistry.dispatch] *before* it creates an [ApprovalRequest] for this call, so a tool can resolve
      * what the call refers to right now and pin the card to it (e.g. cancel_reminder turns `{"text":"mom"}` into the
      * matching reminder's `{"id":...}`). The bound args are what [ApprovalRequest.argsJson] carries, what
@@ -68,6 +75,10 @@ interface CompanionTool {
  * @param needsPermission Android permission name (e.g. "android.permission.READ_CALENDAR"/
  *   "android.permission.POST_NOTIFICATIONS") the user must grant before this can succeed;
  *   non-null implies ok=false and the UI should request it, then retry.
+ * @param display optional typed, localisable form of [message] for screens that render the result to the user.
+ *   Never sent to the model ([message] and [data] are); null = show [message].
+ * @param itemDisplay optional typed display text keyed by item id (e.g. list_reminders' repeat rule per reminder id).
+ *   Never sent to the model.
  */
 data class ToolResult(
     val ok: Boolean,
@@ -76,6 +87,8 @@ data class ToolResult(
     val needsPermission: String? = null,
     /** Non-null: nothing ran; show this card and dispatch again with the user's [Approval]. Implies ok=false. */
     val approvalRequest: ApprovalRequest? = null,
+    val display: DisplayText? = null,
+    val itemDisplay: Map<String, DisplayText> = emptyMap(),
 ) {
     companion object {
         fun success(

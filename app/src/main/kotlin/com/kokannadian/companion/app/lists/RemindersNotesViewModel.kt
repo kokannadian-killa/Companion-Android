@@ -9,6 +9,7 @@ import com.kokannadian.companion.actions.reminders.RemindersScreenCopy.Msg
 import com.kokannadian.companion.core.tools.ApprovalErrors
 import com.kokannadian.companion.core.tools.ApprovalRequest
 import com.kokannadian.companion.core.tools.CallOrigin
+import com.kokannadian.companion.core.tools.DisplayText
 import com.kokannadian.companion.core.tools.ToolNames
 import com.kokannadian.companion.core.tools.ToolRegistry
 import com.kokannadian.companion.core.tools.ToolResult
@@ -44,6 +45,11 @@ data class ReminderRow(
      * when an older build sent none (the screen then uses [RemindersScreenCopy.repeatPhrase] for [freq]).
      */
     val repeatLabel: String = "",
+    /**
+     * list_reminders' typed repeat rule for this id ([ToolResult.itemDisplay]); the screen writes it in the device
+     * language with ToolCopy, falling back to [repeatLabel]. null for a one-time reminder.
+     */
+    val repeatDisplay: DisplayText? = null,
     /** `repeat.freq` ("daily", "weekdays", "weekly", "monthly") or "none": the edit dialog's starting choice. */
     val freq: String = "none",
     /** Weekly only: `repeat.days` wire names (`MON`…`SUN`); empty = tool default (weekday of the first occurrence). */
@@ -312,7 +318,7 @@ class RemindersNotesViewModel(
                 expiredFromRegistry(req.id, force = true)
                 return@launch
             }
-            _ui.update { it.copy(card = null, message = Message.Tool(r.message)) }
+            _ui.update { it.copy(card = null, message = Message.Tool(r.message, r.display)) }
             reload()
         }
     }
@@ -357,7 +363,7 @@ class RemindersNotesViewModel(
                 _ui.update { it.copy(card = ListApprovalCard(req), message = null) }
             } else {
                 // Answered without a card (already gone, bad id) or, never for these tools, auto-approved.
-                _ui.update { it.copy(message = Message.Tool(r.message)) }
+                _ui.update { it.copy(message = Message.Tool(r.message, r.display)) }
                 reload()
             }
         }
@@ -386,16 +392,19 @@ class RemindersNotesViewModel(
         _ui.update {
             it.copy(
                 loading = false,
-                reminders = if (rem.ok) parseReminders(rem.data) else it.reminders,
+                reminders = if (rem.ok) parseReminders(rem.data, rem.itemDisplay) else it.reminders,
                 notes = if (notes.result.ok) notes.rows else it.notes,
                 moreNotes = if (notes.result.ok) notes.more else it.moreNotes,
                 exactAlarms = exact,
-                message = failed?.let { f -> Message.Tool(f.message) } ?: it.message,
+                message = failed?.let { f -> Message.Tool(f.message, f.display) } ?: it.message,
             )
         }
     }
 
-    private fun parseReminders(data: String?): List<ReminderRow> {
+    private fun parseReminders(
+        data: String?,
+        displays: Map<String, DisplayText> = emptyMap(),
+    ): List<ReminderRow> {
         val arr = data?.let { runCatching { JSONObject(it).optJSONArray("reminders") }.getOrNull() } ?: return emptyList()
         return (0 until arr.length())
             .mapNotNull { i ->
@@ -426,13 +435,15 @@ class RemindersNotesViewModel(
                     }
                 val interval = repeatObj?.optInt("interval", 1)?.takeIf { it >= 1 } ?: 1
                 val label = o.optString("repeat_label", "")
+                val id = o.optString("id")
                 ReminderRow(
-                    id = o.optString("id"),
+                    id = id,
                     text = o.optString("text"),
                     atMillis = at,
                     whenAt = whenOf(at),
                     missed = o.optBoolean("missed", false),
                     repeatLabel = label,
+                    repeatDisplay = displays[id],
                     freq = freq,
                     days = days,
                     until = until,
