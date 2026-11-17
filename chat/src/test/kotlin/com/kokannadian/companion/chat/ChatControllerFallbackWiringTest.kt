@@ -1,5 +1,6 @@
 package com.kokannadian.companion.chat
 
+import com.kokannadian.companion.chat.compliance.ComplianceCopy
 import com.kokannadian.companion.chat.intent.IntentParser
 import com.kokannadian.companion.chat.m2.ToolAccuracyCases
 import com.kokannadian.companion.chat.persona.PersonaLines
@@ -138,10 +139,12 @@ class ChatControllerFallbackWiringTest {
             assertNull(c.state.value.pending)
             assertTrue(reminder.calls.isEmpty())
             assertTrue(alarm.calls.isEmpty())
-            assertTrue("crisis card should mention 988", shown.contains("988"))
-            assertTrue(
+            assertEquals(ComplianceCopy.CRISIS_LINE, shown)
+            assertEquals(
+                SystemCard.CRISIS,
                 c.state.value.messages
-                    .any { it.system == SystemCard.CRISIS },
+                    .last()
+                    .system,
             )
         }
 
