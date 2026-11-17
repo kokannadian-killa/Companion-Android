@@ -76,6 +76,8 @@ object ToolAccuracyScorer {
             ToolNames.CREATE_NOTE -> scoreNoteAdd(expectedArgs, got, reasons)
             ToolNames.DELETE_NOTE -> scoreNoteDelete(expectedArgs, got, reasons)
             ToolNames.OPEN_APP -> scoreOpenApp(expectedArgs, got, reasons)
+            // Same text rule as delete_note; new branch only, existing scores unchanged.
+            ToolNames.CANCEL_REMINDER -> scoreNoteDelete(expectedArgs, got, reasons)
             else -> reasons += "no scorer for $expectedTool"
         }
         return if (reasons.isEmpty()) Result(true, "pass") else Result(false, reasons.joinToString("; "))

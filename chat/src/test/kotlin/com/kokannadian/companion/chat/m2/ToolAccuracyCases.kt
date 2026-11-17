@@ -20,6 +20,9 @@ object ToolAccuracyCases {
     /** Fresh 40-utterance holdout; opt in with companion.m2.fixture=fresh-holdout. */
     const val FRESH_HOLDOUT_RESOURCE = "/m2/fresh-holdout.json"
 
+    /** Second fresh 40-utterance holdout; opt in with companion.m2.fixture=fresh-holdout-2. */
+    const val FRESH_HOLDOUT_2_RESOURCE = "/m2/fresh-holdout-2.json"
+
     const val NO_TOOL = "none"
 
     /** Eval clock used to explain resolved times and to pin [com.kokannadian.companion.chat.intent.IntentParser]. */
@@ -40,6 +43,8 @@ object ToolAccuracyCases {
     val all: List<Case> by lazy { load() }
 
     val freshHoldout: List<Case> by lazy { load(FRESH_HOLDOUT_RESOURCE, allowNoTool = true) }
+
+    val freshHoldout2: List<Case> by lazy { load(FRESH_HOLDOUT_2_RESOURCE, allowNoTool = true) }
 
     val scoring: String by lazy { scoringText }
 

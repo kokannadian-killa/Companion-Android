@@ -1,0 +1,520 @@
+{
+  "clock": {
+    "now": "2026-11-16T12:00:00",
+    "zone": "America/Regina"
+  },
+  "cases": [
+    {
+      "id": "F01",
+      "category": "reminder_once",
+      "utterance": "ping me at 3:30 to flip the pancakes",
+      "expected": {
+        "tool": "set_reminder",
+        "args": {
+          "text": "flip the pancakes",
+          "at_time": "15:30",
+          "at_day": "today"
+        }
+      }
+    },
+    {
+      "id": "F02",
+      "category": "reminder_once",
+      "utterance": "can you nudge me tonight at nine to unplug the slow cooker",
+      "expected": {
+        "tool": "set_reminder",
+        "args": {
+          "text": "unplug the slow cooker",
+          "at_time": "21:00",
+          "at_day": "today"
+        }
+      }
+    },
+    {
+      "id": "F03",
+      "category": "reminder_once",
+      "utterance": "remind me tommorrow at 7am to put the recycling on the curb",
+      "expected": {
+        "tool": "set_reminder",
+        "args": {
+          "text": "recycling on the curb",
+          "at_time": "07:00",
+          "at_day": "tomorrow"
+        }
+      }
+    },
+    {
+      "id": "F04",
+      "category": "reminder_once",
+      "utterance": "hey, in 20 minutes can you remind me to take the sourdough out",
+      "expected": {
+        "tool": "set_reminder",
+        "args": {
+          "text": "take the sourdough out",
+          "in_minutes": 20
+        }
+      }
+    },
+    {
+      "id": "F05",
+      "category": "reminder_once",
+      "utterance": "set a reminder for thursday at 4 to pick up the pressure washer",
+      "expected": {
+        "tool": "set_reminder",
+        "args": {
+          "text": "pick up the pressure washer",
+          "at_time": "16:00",
+          "at_day": "thursday"
+        }
+      }
+    },
+    {
+      "id": "F06",
+      "category": "reminder_once",
+      "utterance": "flag me at quarter to six today to grab the dry cleaning",
+      "expected": {
+        "tool": "set_reminder",
+        "args": {
+          "text": "grab the dry cleaning",
+          "at_time": "17:45",
+          "at_day": "today"
+        }
+      }
+    },
+    {
+      "id": "F07",
+      "category": "reminder_repeat",
+      "utterance": "every weekday at 6:30 am remind me to charge the e-bike",
+      "expected": {
+        "tool": "set_reminder",
+        "args": {
+          "text": "charge the e-bike",
+          "at_time": "06:30",
+          "repeat": {
+            "freq": "weekly",
+            "days": [
+              "MON",
+              "TUE",
+              "WED",
+              "THU",
+              "FRI"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "F08",
+      "category": "reminder_repeat",
+      "utterance": "remind me every Sunday at 8pm to water the ferns",
+      "expected": {
+        "tool": "set_reminder",
+        "args": {
+          "text": "water the ferns",
+          "at_time": "20:00",
+          "repeat": {
+            "freq": "weekly",
+            "days": [
+              "SUN"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "F09",
+      "category": "reminder_repeat",
+      "utterance": "each Saturday morning at 9, ping me to sweep the garage",
+      "expected": {
+        "tool": "set_reminder",
+        "args": {
+          "text": "sweep the garage",
+          "at_time": "09:00",
+          "repeat": {
+            "freq": "weekly",
+            "days": [
+              "SAT"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "F10",
+      "category": "reminder_repeat",
+      "utterance": "every Monday at noon remind me to check the basement dehumidifier",
+      "expected": {
+        "tool": "set_reminder",
+        "args": {
+          "text": "basement dehumidifier",
+          "at_time": "12:00",
+          "repeat": {
+            "freq": "weekly",
+            "days": [
+              "MON"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "F11",
+      "category": "alarm",
+      "utterance": "wake me at 5:15 in the morning",
+      "expected": {
+        "tool": "set_alarm",
+        "args": {
+          "hour": 5,
+          "minute": 15
+        }
+      }
+    },
+    {
+      "id": "F12",
+      "category": "alarm",
+      "utterance": "hit me with an allarm for 6:45 am",
+      "expected": {
+        "tool": "set_alarm",
+        "args": {
+          "hour": 6,
+          "minute": 45
+        }
+      }
+    },
+    {
+      "id": "F13",
+      "category": "alarm",
+      "utterance": "I need an alarm at 10:10 tonight",
+      "expected": {
+        "tool": "set_alarm",
+        "args": {
+          "hour": 22,
+          "minute": 10
+        }
+      }
+    },
+    {
+      "id": "F14",
+      "category": "timer",
+      "utterance": "start a 12 minute timer for the eggs",
+      "expected": {
+        "tool": "start_timer",
+        "args": {
+          "seconds": 720,
+          "label": "eggs"
+        }
+      }
+    },
+    {
+      "id": "F15",
+      "category": "timer",
+      "utterance": "time me for 90 seconds on this plank",
+      "expected": {
+        "tool": "start_timer",
+        "args": {
+          "seconds": 90,
+          "label": "plank"
+        }
+      }
+    },
+    {
+      "id": "F16",
+      "category": "timer",
+      "utterance": "give me a timer for half an hour while the laundry soaks",
+      "expected": {
+        "tool": "start_timer",
+        "args": {
+          "seconds": 1800,
+          "label": "laundry"
+        }
+      }
+    },
+    {
+      "id": "F17",
+      "category": "calendar",
+      "utterance": "put a calender event tomorrow at 2 for the furnace tune-up",
+      "expected": {
+        "tool": "add_calendar_event",
+        "args": {
+          "title": "furnace tune-up",
+          "at_time": "14:00",
+          "at_day": "tomorrow"
+        }
+      }
+    },
+    {
+      "id": "F18",
+      "category": "calendar",
+      "utterance": "add the dentist hygiene visit on Friday at 11",
+      "expected": {
+        "tool": "add_calendar_event",
+        "args": {
+          "title": "dentist hygiene",
+          "at_time": "11:00",
+          "at_day": "friday"
+        }
+      }
+    },
+    {
+      "id": "F19",
+      "category": "calendar",
+      "utterance": "block 3 to 4:30 this afternoon for the visa photo appointment",
+      "expected": {
+        "tool": "add_calendar_event",
+        "args": {
+          "title": "visa photo",
+          "at_time": "15:00",
+          "at_day": "today",
+          "end_time": "16:30"
+        }
+      }
+    },
+    {
+      "id": "F20",
+      "category": "calendar",
+      "utterance": "schedule coffee with Priya next Tuesday at 10",
+      "expected": {
+        "tool": "add_calendar_event",
+        "args": {
+          "title": "coffee with Priya",
+          "at_time": "10:00",
+          "at_day": "next tuesday",
+          "at_week": "next"
+        }
+      }
+    },
+    {
+      "id": "F21",
+      "category": "note_add",
+      "utterance": "jot down that the driveway sealing quote was 1840",
+      "expected": {
+        "tool": "create_note",
+        "args": {
+          "body": "driveway sealing quote was 1840"
+        }
+      }
+    },
+    {
+      "id": "F22",
+      "category": "note_add",
+      "utterance": "make a note: the spare mailbox key is taped under the grill",
+      "expected": {
+        "tool": "create_note",
+        "args": {
+          "body": "spare mailbox key is taped under the grill"
+        }
+      }
+    },
+    {
+      "id": "F23",
+      "category": "note_add",
+      "utterance": "save this: wifi for the cabin is cedar-porch-22",
+      "expected": {
+        "tool": "create_note",
+        "args": {
+          "body": "wifi for the cabin is cedar-porch-22"
+        }
+      }
+    },
+    {
+      "id": "F24",
+      "category": "note_delete",
+      "utterance": "scratch that note about the sealing quote",
+      "expected": {
+        "tool": "delete_note",
+        "args": {
+          "text": "sealing quote"
+        }
+      }
+    },
+    {
+      "id": "F25",
+      "category": "note_delete",
+      "utterance": "delete the note with the mailbox key",
+      "expected": {
+        "tool": "delete_note",
+        "args": {
+          "text": "mailbox key"
+        }
+      }
+    },
+    {
+      "id": "F26",
+      "category": "open_app",
+      "utterance": "open Reddit for me",
+      "expected": {
+        "tool": "open_app",
+        "args": {
+          "app_name": "Reddit"
+        }
+      }
+    },
+    {
+      "id": "F27",
+      "category": "open_app",
+      "utterance": "fire up the camera, I want a photo of the receipt",
+      "expected": {
+        "tool": "open_app",
+        "args": {
+          "app_name": "camera"
+        }
+      }
+    },
+    {
+      "id": "F28",
+      "category": "open_app",
+      "utterance": "can you launch Chrome?",
+      "expected": {
+        "tool": "open_app",
+        "args": {
+          "app_name": "Chrome"
+        }
+      }
+    },
+    {
+      "id": "F29",
+      "category": "two_step",
+      "utterance": "set an 8 minute timer for the rice, then make a note that I used the last bag",
+      "expected": {
+        "tool": "start_timer",
+        "args": {
+          "seconds": 480,
+          "label": "rice"
+        }
+      },
+      "secondary": {
+        "tool": "create_note",
+        "args": {
+          "body": "used the last bag"
+        }
+      }
+    },
+    {
+      "id": "F30",
+      "category": "two_step",
+      "utterance": "remind me at 7 tonight to pack the cooler, and also open Maps",
+      "expected": {
+        "tool": "set_reminder",
+        "args": {
+          "text": "pack the cooler",
+          "at_time": "19:00",
+          "at_day": "today"
+        }
+      },
+      "secondary": {
+        "tool": "open_app",
+        "args": {
+          "app_name": "Maps"
+        }
+      }
+    },
+    {
+      "id": "F31",
+      "category": "two_step",
+      "utterance": "add a calendar event tomorrow at 9 for the oil change and remind me 30 minutes before",
+      "expected": {
+        "tool": "add_calendar_event",
+        "args": {
+          "title": "oil change",
+          "at_time": "09:00",
+          "at_day": "tomorrow"
+        }
+      },
+      "secondary": {
+        "tool": "set_reminder",
+        "args": {
+          "text": "oil change",
+          "at_time": "08:30",
+          "at_day": "tomorrow"
+        }
+      }
+    },
+    {
+      "id": "F32",
+      "category": "two_step",
+      "utterance": "start a 3 minute timer and then open the camera",
+      "expected": {
+        "tool": "start_timer",
+        "args": {
+          "seconds": 180
+        }
+      },
+      "secondary": {
+        "tool": "open_app",
+        "args": {
+          "app_name": "camera"
+        }
+      }
+    },
+    {
+      "id": "F33",
+      "category": "no_tool",
+      "utterance": "what's a good way to keep sourdough starter alive in the winter?",
+      "expected": {
+        "tool": "none"
+      }
+    },
+    {
+      "id": "F34",
+      "category": "no_tool",
+      "utterance": "do you think I should paint the porch before it snows?",
+      "expected": {
+        "tool": "none"
+      }
+    },
+    {
+      "id": "F35",
+      "category": "no_tool",
+      "utterance": "don't set an alarm for 4 am, I want to sleep in",
+      "expected": {
+        "tool": "none"
+      }
+    },
+    {
+      "id": "F36",
+      "category": "no_tool",
+      "utterance": "there's no need to start a timer, I'm already watching the clock",
+      "expected": {
+        "tool": "none"
+      }
+    },
+    {
+      "id": "F37",
+      "category": "no_tool",
+      "utterance": "never remind me about the HOA dues again",
+      "expected": {
+        "tool": "none"
+      }
+    },
+    {
+      "id": "F38",
+      "category": "no_tool",
+      "utterance": "please do not open Gmail right now",
+      "expected": {
+        "tool": "none"
+      }
+    },
+    {
+      "id": "F39",
+      "category": "cancel",
+      "utterance": "cancel my reminder to pick up the pressure washer",
+      "expected": {
+        "tool": "cancel_reminder",
+        "args": {
+          "text": "pressure washer"
+        }
+      }
+    },
+    {
+      "id": "F40",
+      "category": "cancel",
+      "utterance": "delete the reminder about watering the ferns",
+      "expected": {
+        "tool": "cancel_reminder",
+        "args": {
+          "text": "watering the ferns"
+        }
+      }
+    }
+  ]
+}
