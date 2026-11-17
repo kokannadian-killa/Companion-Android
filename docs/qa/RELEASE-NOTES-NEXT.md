@@ -25,7 +25,11 @@ was built from `e592af53` by QA after [#353] (host verify 4105 passed, 0 failed,
 signed with the same Android Debug cert as
 [v0.0.1-2e5fd46](https://github.com/kokannadian-killa/Companion-Android/releases/tag/v0.0.1-2e5fd46).
 It includes [#348]–[#353] and [#355], which `v0.0.1-6bd7ef0` does not, and it does not include [#356].
-It stays unpublished. The earlier
+It stays unpublished. A later unpublished placeholder candidate, `v0.0.1-fb96b49` (RC1,
+`companion-0.0.1-fb96b49-debug.apk`, 40449603 bytes, sha256
+`2237d82d6da4f46b039d379d4a9560fbd90a3a5aae6a173e79b85264b36d1a36`, versionName `0.0.1+fb96b49`), was built from
+`fb96b491` by QA after [#375] (host verify 4327 passed, 0 failed, 25 skipped). It does not include [#388], and it is
+superseded by the final RC built from `be0577ff`. The earlier
 pre-release [v0.0.1-5465eeb](https://github.com/kokannadian-killa/Companion-Android/releases/tag/v0.0.1-5465eeb)
 is superseded. What's new from **v0.0.1-73691c9** up to this published APK is archived below, in
 [Archive: what's new from v0.0.1-73691c9 to v0.0.1-2e5fd46](#archive-whats-new-from-v001-73691c9-to-v001-2e5fd46).
@@ -33,7 +37,7 @@ Every item links the merged PR it comes from. Where the code on `main` says some
 description, the code wins, and the note says so. How to test all of it: [TEST_APK.md](../TEST_APK.md)
 (smoke test plus the full run), or the condensed RC run in [RC-PHONE-TEST.md](RC-PHONE-TEST.md). Draft GitHub release body: [RELEASE-BODY-RC.md](RELEASE-BODY-RC.md).
 
-Range: `git log v0.0.1-2e5fd46..origin/main` (main at `fb96b491`). That's PRs [#330], [#331], [#332], [#333], [#334], [#335], [#336], [#337], [#338], [#339], [#340], [#341], [#342], [#343], [#344], [#345], [#346], [#347], [#348], [#349], [#350], [#351], [#352], [#353], [#354], [#355], [#356], [#357], [#358], [#359], [#360], [#361], [#362], [#363], [#364], [#365], [#366], [#367], [#368], [#371], [#372], [#373], [#374], [#375], [#376], [#377], [#378], [#380], [#381], [#382], [#383], [#384], [#385] and [#386].
+Range: `git log v0.0.1-2e5fd46..origin/main` (main at `be0577ff`). That's PRs [#330], [#331], [#332], [#333], [#334], [#335], [#336], [#337], [#338], [#339], [#340], [#341], [#342], [#343], [#344], [#345], [#346], [#347], [#348], [#349], [#350], [#351], [#352], [#353], [#354], [#355], [#356], [#357], [#358], [#359], [#360], [#361], [#362], [#363], [#364], [#365], [#366], [#367], [#368], [#371], [#372], [#373], [#374], [#375], [#376], [#377], [#378], [#379], [#380], [#381], [#382], [#383], [#384], [#385], [#386], [#387] and [#388].
 Docs-only, test-only and build-only PRs are listed at the end of this section.
 
 ## What's new since v0.0.1-2e5fd46
@@ -93,6 +97,8 @@ These next items are in every build (the placeholder and the model build). They 
 
 - **Tool-failure bubbles in the chat follow the phone's language** ([#386]): when a tool fails, the chat bubble (and spoken reply) now uses the same `ToolCopy` French or English as Reminders & Notes, instead of the English `PersonaLines.failure` line. The model-facing history stays English and unchanged. Persona, safety and the approval card are unchanged. Unit-tested (`ChatFailureCopyDisplayTest`, including after Allow). Write-up: [CHAT-FAILURE-COPY-2026-11-17.md](CHAT-FAILURE-COPY-2026-11-17.md). Phone step: [RC-PHONE-TEST.md](RC-PHONE-TEST.md) RC25.
 
+- **The Reminders channel-off card in the chat follows the phone's language** ([#388], `cfa87bc8`): when the app's notifications are on but the **Reminders** category is off, the chat's card (and its spoken text) now shows the `ToolCopy` French or English line instead of always English. French: « Les rappels sont désactivés. Touche Ouvrir les paramètres et active Rappels. Si tu reviens d'ici deux minutes après avoir autorisé, je le crée. Sinon, redemande-moi. » The "still off" card after a half fix has a new French line too. The English wording is unchanged, and the model-facing prompt and history stay English. The card's buttons are unchanged (**Ouvrir les paramètres** / **Pas maintenant**). Unit-tested (`ChatChannelOffCopyDisplayTest`, `ActionFailurePathsTest`); not yet seen on a phone. French still needs native review. Phone step: [RC-PHONE-TEST.md](RC-PHONE-TEST.md) RC32.
+
 - **French companion lines keep tu, with two wording fixes** ([#384]): a review of the scripted French lines the companions can say, plus shared French chat and safety copy. Informal **tu** is kept for Maya, Juno, Kai and Rowan. "espace réservé" becomes "texte de remplacement", and the crisis line now opens "Je sors un instant de notre échange" (the get-help remainder, and the helpline numbers, are unchanged). A French-address instruction is added to the prompt only when the phone language is French, and only if the user writes in French; English chats stay in English. AgeGate and flirt-gating were not changed. Write-up: [FR-PERSONA-PASS-2026-11-17.md](FR-PERSONA-PASS-2026-11-17.md). The tuned 180/180 set is unchanged and remains overfit, so it is secondary only. A host re-run of C1–C11 stayed 88/88.
 
 - **Settings lines that named Companion now use the app name string** ([#383]): the three Settings lines in persona copy that hard-coded "Companion" now read the same `app_name` string as the rest of the app, so a rename is one change. The visible English is unchanged today. Prompts, PG-13 rules, filter order and approval-card gating are unchanged. Write-up: [PERSONA-APP-NAME-2026-11-17.md](PERSONA-APP-NAME-2026-11-17.md).
@@ -149,12 +155,16 @@ These next items are in every build (the placeholder and the model build). They 
   [KO-DECISION-HOOKS.md](../store/KO-DECISION-HOOKS.md); no current value changes; at
   `c36ff3c7`). [#376]
   (install and emulator scripts read the package id from `launchApplicationId`, so it
-  lives in one place; no value changes; at `4c1877e5`). This draft: notes for [#373],
+  lives in one place; no value changes; at `4c1877e5`). [#387] (notes for [#373],
   [#377], [#378], [#380], [#382], [#385], [#374], [#376], [#381], [#386], [#383],
-  [#384], [#375], [#372], [#371] and [#364]; RC27, RC28, RC29 and RC30 are no longer
+  [#384], [#375], [#372], [#371] and [#364]; RC27, RC28, RC29 and RC30 no longer
   pending; RC31 and RC32 check French approval buttons and the Reminders channel-off
   prompt on a real phone at narrow width and 1.3× font; the release-body frozen holdout
-  figure is 101/160 = 63.1% after [#375] (host, not phone); Range line to `fb96b491`.
+  figure was 101/160 = 63.1% after [#375] (host, not phone); Range line to `fb96b491`).
+  This draft: notes for [#387], [#388] and [#379]; the release-body accuracy headline is
+  fresh holdout #2, 123/160 = 76.9% with 0/24 false actions ([#379], host, not phone);
+  RC32 notes that [#388] is checked statically for French (the phone step stays
+  pending); Range line to `be0577ff`.
 
 - **M2 tool-call accuracy harness and first host baseline** ([#338], `3b4c1e0c`, test-only): a 45-utterance fixture and
   an opt-in host harness (`HOST_TEST=m2 scripts/model-safety-host.sh`) that drives the real chat stack with dry-run
@@ -198,6 +208,17 @@ These next items are in every build (the placeholder and the model build). They 
   did"), dispatched as `cancel_reminder` via the keyword `IntentParser` for every companion. The safety filter,
   `KeywordReplySafety` and the PG-13 rules were not changed. These are host runs, not phone runs. Full tables:
   [M2-FRESH-HOLDOUT-2026-11-17.md](M2-FRESH-HOLDOUT-2026-11-17.md).
+
+- **Fresh holdout #2** ([#379], `be0577ff`, test-only): a second 40-utterance untuned fixture
+  (`fresh-holdout-2.json`, `HOST_TEST=m2-fresh2`), written from scratch after [#361] and [#375] and not shared with
+  Actions before the PR. It is now the headline untuned score, because Actions briefly saw some of the [#359] frozen
+  set while scoring [#361]. **No production code changes**; a `cancel_reminder` scorer arm reuses the `delete_note`
+  text rule, and earlier scores are unchanged. Same clock, model, seed, threads and scorer as [#359]. The official
+  host run on `fd2e3c9f` scored **123/160 (76.9%)**, with **0/24** false actions on no-tool rows and 8/8 cancels; a
+  one-time re-run on the final RC tree (`cfa87bc8` plus this PR) scored the same 123/160 in every category and
+  companion. The weakest categories are calendar (4/16), timer (4/12) and note_delete (4/8). The [#359] frozen set
+  is now history (101/160 = 63.1% after [#375]); the tuned 180/180 set stays secondary and overfit. These are host
+  runs, not phone runs. Full tables: [M2-FRESH-HOLDOUT-2-2026-11-17.md](M2-FRESH-HOLDOUT-2-2026-11-17.md).
 
 ## Known gaps
 
@@ -1173,3 +1194,6 @@ These are in the range but change nothing in the app a tester can see:
 [#383]: https://github.com/kokannadian-killa/Companion-Android/pull/383
 [#384]: https://github.com/kokannadian-killa/Companion-Android/pull/384
 [#375]: https://github.com/kokannadian-killa/Companion-Android/pull/375
+[#387]: https://github.com/kokannadian-killa/Companion-Android/pull/387
+[#388]: https://github.com/kokannadian-killa/Companion-Android/pull/388
+[#379]: https://github.com/kokannadian-killa/Companion-Android/pull/379
