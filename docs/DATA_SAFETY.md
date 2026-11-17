@@ -338,7 +338,7 @@ Each page was fetched with `curl` or WebFetch on 2026-11-15. The quotes used in 
 |---|---|
 | Billing is opt-in at build time. `-PplayBilling=true` adds `:licensing-play` to `playReleaseImplementation` only. Without the flag, `BillingGateways.create` returns `UnavailableBillingGateway`, and debug and test builds never contain the library | `app/build.gradle.kts:62`, `:515-519`; `app/src/billingPlay/kotlin/com/kokannadian/companion/app/licensing/BillingGateways.kt:11`; `app/src/billingOff/kotlin/com/kokannadian/companion/app/licensing/BillingGateways.kt:13`; `licensing-play/build.gradle.kts:2` |
 | The product ID comes from `-PunlockProductId`. The placeholder is `TODO_KO_full_unlock`, and a billing build refuses to run with it. It's passed to the app as `BuildConfig.UNLOCK_PRODUCT_ID` | `app/build.gradle.kts:63-75`, `:232` |
-| The library is `com.android.billingclient:billing` 9.1.0 | `gradle/libs.versions.toml:23`, `:58`; `licensing-play/build.gradle.kts:22` |
+| The library is `com.android.billingclient:billing` 9.1.0 | `gradle/libs.versions.toml:25`, `:60`; `licensing-play/build.gradle.kts:22` |
 | One-time product (`INAPP`) only | `licensing-play/src/main/kotlin/com/kokannadian/companion/licensing/play/PlayStoreBillingClient.kt:72`, `:109` |
 | The payment sheet is Google's (`launchBillingFlow`). The app never sees card or payment details | `PlayStoreBillingClient.kt:87-105` |
 | What the app reads from Play, in memory only: the product's formatted price, and for each purchase its products, purchase token, state and whether it's acknowledged. It acknowledges with the token | `PlayStoreBillingClient.kt:66-85`, `:107-119`, `:129-140` |
@@ -385,7 +385,7 @@ Each page was fetched with `curl` or WebFetch on 2026-11-15. The quotes used in 
 
 ### 9.4 No analytics, crash-reporting or ad SDK
 
-- **Dependencies:** `gradle/libs.versions.toml:28-58` declares AndroidX, Compose, coroutines, DataStore, sherpa-onnx, test libraries and `play-billing`, and nothing else. The module dependency blocks (`app/build.gradle.kts:505-532`, `chat/build.gradle.kts:124-126`, `voice/build.gradle.kts:83-100`, `licensing/build.gradle.kts:20-30`, `licensing-play/build.gradle.kts:20-23`, and those of `actions`, `avatar` and `core`) use only these.
+- **Dependencies:** `gradle/libs.versions.toml:30-60` declares AndroidX, Compose, coroutines, DataStore, sherpa-onnx, test libraries and `play-billing`, and nothing else. The module dependency blocks (`app/build.gradle.kts:505-532`, `chat/build.gradle.kts:128-130`, `voice/build.gradle.kts:83-100`, `licensing/build.gradle.kts:20-30`, `licensing-play/build.gradle.kts:20-23`, and those of `actions`, `avatar` and `core`) use only these.
 - **Grep:** `git grep -i -E 'firebase|crashlytics|sentry|analytics|bugsnag|acra|appcenter|amplitude|mixpanel|segment\.io|play-services-ads|gms:|com\.google\.android\.gms|adjust|appsflyer|datadog|posthog'` over `*.kts`, `*.toml`, `*.xml`, `*.properties` and `*.pro` outside `docs/` finds only `android:windowSoftInputMode="adjustResize"` (`app/src/main/AndroidManifest.xml:29`, `:64`), which isn't an SDK.
 - **Manifests:** the source manifests declare no `AD_ID`, location or other data permission (permission list in 9.5).
 - **Billing build only:** Google Data Transport and `firebase-encoders` come in through the Billing Library (9.1). They're a Google logging transport, not Firebase Analytics or Crashlytics. What they send is part of the 9.1 question.
