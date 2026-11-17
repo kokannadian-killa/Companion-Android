@@ -94,7 +94,7 @@ These next items are in every build (the placeholder and the model build). They 
   listing every French string pending native review from [#343], [#348] and [#349], with a placeholder
   for [#354] (still open at the time); notes for [#358]; Range line to `2a6bdb57`). [#363]
   ([RC-PHONE-TEST.md](RC-PHONE-TEST.md); filled the [#354] FR review section; notes for [#359], [#354] and [#360]).
-  [#362] (launch-readiness checklist and refreshed launch/submission docs). [#366] (refreshed Store source citations). This draft:
+  [#362] (launch-readiness checklist and refreshed launch/submission docs). [#366] (refreshed Store source citations). [#367] (Ko decision sheet for launch). This draft:
   [RC-PHONE-TEST.md](RC-PHONE-TEST.md), a condensed ~30–45 min phone checklist for an RC build of the
   whole app; fills the [#354] section of [FR-NATIVE-REVIEW-PACK.md](FR-NATIVE-REVIEW-PACK.md) (66
   strings: tool result lines, card summaries and repeat rules) and updates the pack header to
@@ -1100,3 +1100,4 @@ These are in the range but change nothing in the app a tester can see:
 
 [#362]: https://github.com/kokannadian-killa/Companion-Android/pull/362
 [#366]: https://github.com/kokannadian-killa/Companion-Android/pull/366
+[#367]: https://github.com/kokannadian-killa/Companion-Android/pull/367
