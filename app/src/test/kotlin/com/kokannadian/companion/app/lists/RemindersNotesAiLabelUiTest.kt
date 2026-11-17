@@ -10,6 +10,7 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import com.kokannadian.companion.actions.reminders.RemindersScreenCopy
 import com.kokannadian.companion.app.permissions.PermissionCopy
 import com.kokannadian.companion.app.ui.theme.CompanionTheme
 import org.junit.After
@@ -20,6 +21,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
+import java.time.LocalDateTime
 
 /**
  * EU-AI-OUTPUT-MARKING-SPEC E1 in the Reminders & Notes list: "Written by <active companion>" under a reminder or note
@@ -66,8 +68,20 @@ class RemindersNotesAiLabelUiTest {
             loading = false,
             reminders =
                 listOf(
-                    ReminderRow("r1", "call mom", 1_000L, "Today, 6:00 PM", aiWritten = true),
-                    ReminderRow("r2", "water plants", 2_000L, "Today, 7:00 PM", aiWritten = false),
+                    ReminderRow(
+                        "r1",
+                        "call mom",
+                        1_000L,
+                        RemindersScreenCopy.When(RemindersScreenCopy.Day.TODAY, LocalDateTime.of(2026, 11, 2, 18, 0)),
+                        aiWritten = true,
+                    ),
+                    ReminderRow(
+                        "r2",
+                        "water plants",
+                        2_000L,
+                        RemindersScreenCopy.When(RemindersScreenCopy.Day.TODAY, LocalDateTime.of(2026, 11, 2, 19, 0)),
+                        aiWritten = false,
+                    ),
                 ),
             notes =
                 listOf(

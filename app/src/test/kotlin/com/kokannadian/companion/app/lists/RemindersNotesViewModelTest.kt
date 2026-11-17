@@ -1,5 +1,9 @@
 package com.kokannadian.companion.app.lists
 
+import com.kokannadian.companion.actions.reminders.RemindersScreenCopy.Day
+import com.kokannadian.companion.actions.reminders.RemindersScreenCopy.Message
+import com.kokannadian.companion.actions.reminders.RemindersScreenCopy.Msg
+import com.kokannadian.companion.actions.reminders.RemindersScreenCopy.When
 import com.kokannadian.companion.core.tools.ApprovalBinding
 import com.kokannadian.companion.core.tools.ApprovalRequest
 import com.kokannadian.companion.core.tools.CompanionTool
@@ -27,6 +31,7 @@ import org.junit.Before
 import org.junit.Test
 import java.time.Clock
 import java.time.Instant
+import java.time.LocalDateTime
 import java.time.ZoneId
 
 /**
@@ -184,7 +189,15 @@ class RemindersNotesViewModelTest {
             val ui = vm.ui.value
             assertFalse(ui.loading)
             assertEquals(listOf("call mom", "dentist"), ui.reminders.map { it.text })
-            assertEquals(listOf("Today, 6:00 PM", "Tomorrow, 8:00 AM"), ui.reminders.map { it.whenLabel })
+            assertEquals(
+                listOf(
+                    When(Day.TODAY, LocalDateTime.of(2026, 10, 29, 18, 0)),
+                    When(Day.TOMORROW, LocalDateTime.of(2026, 10, 30, 8, 0)),
+                ),
+                ui.reminders.map {
+                    it.whenAt
+                },
+            )
             assertFalse("no exact-alarm access -> inexact badge", ui.exactAlarms)
             assertEquals(listOf(NoteRow("n1", "groceries", "milk, eggs"), NoteRow("n2", "call the plumber", "about the sink")), ui.notes)
         }
@@ -248,14 +261,7 @@ class RemindersNotesViewModelTest {
             assertEquals(2_000, RemindersNotesViewModel.NOTES_SHOWN_CAP) // hard cap unchanged
             assertEquals(10, vm.ui.value.moreNotes)
             assertEquals(RemindersNotesViewModel.MAX_NOTE_PAGES, listNotesArgs.size)
-            assertEquals(
-                "Showing the 2,000 most recent notes. 10 older notes aren't shown.",
-                RemindersNotesViewModel.moreNotesMessage(10),
-            )
-            assertEquals(
-                "Showing the 2,000 most recent notes. 1 older note isn't shown.",
-                RemindersNotesViewModel.moreNotesMessage(1),
-            )
+            // The overflow line itself (EN / FR) is RemindersScreenCopyTest's; here only the count it is given.
         }
 
     @Test fun deleteNoteShowsTheRegistryCardAndOnlyDeletesAfterAllow() =
@@ -272,7 +278,7 @@ class RemindersNotesViewModelTest {
             vm.allow()
             assertEquals(listOf("delete_note n1"), calls)
             assertNull(vm.ui.value.card)
-            assertEquals("Done: note n1.", vm.ui.value.message)
+            assertEquals(Message.Tool("Done: note n1."), vm.ui.value.message)
             assertEquals(
                 "list refreshed",
                 listOf("n2"),
@@ -305,6 +311,7 @@ class RemindersNotesViewModelTest {
             val req = assertCard(vm, ListApprovalCard.Status.PENDING).request
             vm.notNow()
             assertNull(vm.ui.value.card)
+            assertEquals(Message.Copy(Msg.NOTHING_CHANGED), vm.ui.value.message)
             assertTrue(calls.isEmpty())
             assertEquals(2, vm.ui.value.reminders.size)
             assertNull("denied: can't be approved any more", reg.approve(req.id))
@@ -338,7 +345,7 @@ class RemindersNotesViewModelTest {
             notes.remove("n1") // deleted from chat meanwhile
             vm.deleteNote("n1")
             assertNull(vm.ui.value.card)
-            assertEquals("I couldn't find that note.", vm.ui.value.message)
+            assertEquals(Message.Tool("I couldn't find that note."), vm.ui.value.message)
             assertTrue(reg.pendingRequests.value.isEmpty())
             assertEquals(
                 listOf("n2"),
@@ -355,7 +362,7 @@ class RemindersNotesViewModelTest {
             notes.remove("n1")
             vm.allow()
             assertNull(vm.ui.value.card)
-            assertEquals("It's already gone.", vm.ui.value.message)
+            assertEquals(Message.Tool("It's already gone."), vm.ui.value.message)
             assertEquals(listOf("n2"), notes.keys.toList())
         }
 
@@ -378,8 +385,8 @@ class RemindersNotesViewModelTest {
         runTest {
             val (vm, _) = setup()
             val in2Days = now.plusSeconds(2 * 86_400).toEpochMilli()
-            assertEquals("Sat, Oct 31, 2:00 PM, every week", vm.whenLabel(in2Days, "weekly"))
-            assertEquals("Today, 2:00 PM, every day", vm.whenLabel(now.toEpochMilli(), "daily"))
+            assertEquals(When(Day.OTHER, LocalDateTime.of(2026, 10, 31, 14, 0)), vm.whenOf(in2Days))
+            assertEquals(When(Day.TODAY, LocalDateTime.of(2026, 10, 29, 14, 0)), vm.whenOf(now.toEpochMilli()))
         }
 
     @Test fun repeatingRowShowsRuleFromRepeatLabel() =
@@ -401,7 +408,7 @@ class RemindersNotesViewModelTest {
             assertEquals("weekly", r2.freq)
             assertEquals(setOf("MON", "FRI"), r2.days)
             assertEquals("every week on Mon, Fri", r2.repeatLabel)
-            assertEquals("Tomorrow, 8:00 AM, every week on Mon, Fri", r2.whenLabel)
+            assertEquals(When(Day.TOMORROW, LocalDateTime.of(2026, 10, 30, 8, 0)), r2.whenAt)
         }
 
     @Test fun intervalRowShowsItsLabelAndEditsKeepItUnlessTheFrequencyChanges() =
@@ -416,7 +423,7 @@ class RemindersNotesViewModelTest {
             val r2 = vm.ui.value.reminders[1]
             assertEquals(2, r2.interval)
             assertEquals("every 2 weeks on Mon", r2.repeatLabel)
-            assertEquals("Tomorrow, 8:00 AM, every 2 weeks on Mon", r2.whenLabel)
+            assertEquals(When(Day.TOMORROW, LocalDateTime.of(2026, 10, 30, 8, 0)), r2.whenAt)
             assertEquals(
                 1,
                 vm.ui.value.reminders[0]
@@ -453,17 +460,17 @@ class RemindersNotesViewModelTest {
             // The same interval and nothing else: nothing to change.
             edit("weekly", "2")
             assertNull(vm.ui.value.card)
-            assertEquals("Nothing to change.", vm.ui.value.message)
+            assertEquals(Message.Copy(Msg.NOTHING_TO_CHANGE), vm.ui.value.message)
             // Out of range or not a number: a message, no card.
             for (bad in listOf("0", "53", "abc")) {
                 edit("weekly", bad)
                 assertNull(bad, vm.ui.value.card)
-                assertEquals(bad, "How often should it repeat? Use a whole number from 1 to 52 weeks.", vm.ui.value.message)
+                assertEquals(bad, Message.Copy(Msg.BAD_INTERVAL_WEEKS, listOf(52)), vm.ui.value.message)
             }
             edit("monthly", "13")
-            assertEquals("How often should it repeat? Use a whole number from 1 to 12 months.", vm.ui.value.message)
+            assertEquals(Message.Copy(Msg.BAD_INTERVAL_MONTHS, listOf(12)), vm.ui.value.message)
             edit("daily", "366")
-            assertEquals("How often should it repeat? Use a whole number from 1 to 365 days.", vm.ui.value.message)
+            assertEquals(Message.Copy(Msg.BAD_INTERVAL_DAYS, listOf(365)), vm.ui.value.message)
             assertTrue(editArgs.isEmpty())
             // A new interval goes to the card, then to the tool on Allow.
             edit("weekly", "3")
@@ -481,12 +488,7 @@ class RemindersNotesViewModelTest {
             assertFalse(wd.has("interval"))
         }
 
-    @Test fun legacyStringRepeatStillLabels() =
-        runTest {
-            assertEquals("every day", RemindersNotesViewModel.repeatPhrase("daily"))
-            assertEquals("", RemindersNotesViewModel.repeatPhrase("none"))
-            assertEquals("every week on Mon", RemindersNotesViewModel.repeatPhrase("every week on Mon"))
-        }
+    // Legacy bare repeat names ("daily" → "every day") are now the screen's copy: RemindersScreenCopyTest.englishWhenAndRepeat.
 
     @Test fun editSendsOnlyChangesThroughTheApprovalCard() =
         runTest {
@@ -513,10 +515,10 @@ class RemindersNotesViewModelTest {
             val r1 = vm.ui.value.reminders[0]
             vm.editReminder(r1, ReminderEditValues("call mom", vm.editTimeText(r1), "none"))
             assertEquals(null, vm.ui.value.card)
-            assertEquals("Nothing to change.", vm.ui.value.message)
+            assertEquals(Message.Copy(Msg.NOTHING_TO_CHANGE), vm.ui.value.message)
             vm.editReminder(r1, ReminderEditValues("call mom", "tomorrow-ish", "none"))
             assertEquals(null, vm.ui.value.card)
-            assertEquals("Use a date and time like 2026-10-30 08:00.", vm.ui.value.message)
+            assertEquals(Message.Copy(Msg.BAD_TIME), vm.ui.value.message)
             vm.editReminder(r1, ReminderEditValues("call mom and dad", vm.editTimeText(r1), "weekly"))
             assertCard(vm, ListApprovalCard.Status.PENDING)
             vm.notNow()
@@ -567,13 +569,22 @@ class RemindersNotesViewModelTest {
             val r1 = vm.ui.value.reminders[0]
             vm.editReminder(r1, ReminderEditValues("call mom", vm.editTimeText(r1), "daily", until = "not-a-date"))
             assertNull(vm.ui.value.card)
-            assertEquals("I couldn't understand the end date. Use a date like 2026-12-31.", vm.ui.value.message)
+            assertEquals(Message.Copy(Msg.BAD_UNTIL), vm.ui.value.message)
             vm.editReminder(r1, ReminderEditValues("call mom", vm.editTimeText(r1), "daily", until = "2026-10-01"))
             assertNull(vm.ui.value.card)
-            assertEquals("The end date is before the first reminder.", vm.ui.value.message)
+            assertEquals(Message.Copy(Msg.UNTIL_BEFORE_FIRST), vm.ui.value.message)
             vm.editReminder(r1, ReminderEditValues("call mom", vm.editTimeText(r1), "daily", count = "0"))
             assertNull(vm.ui.value.card)
-            assertEquals("The number of times should be a whole number from 1 to 1000.", vm.ui.value.message)
+            assertEquals(Message.Copy(Msg.BAD_COUNT, listOf(1000)), vm.ui.value.message)
+            vm.editReminder(r1, ReminderEditValues("call mom", vm.editTimeText(r1), "daily", until = "2037-01-01"))
+            assertNull(vm.ui.value.card)
+            assertEquals(Message.Copy(Msg.UNTIL_TOO_FAR, listOf(10)), vm.ui.value.message)
+            vm.editReminder(r1, ReminderEditValues("call mom", vm.editTimeText(r1), "yearly"))
+            assertNull(vm.ui.value.card)
+            assertEquals(Message.Copy(Msg.BAD_FREQ), vm.ui.value.message)
+            vm.editReminder(r1, ReminderEditValues("call mom", vm.editTimeText(r1), "weekly", days = setOf("XYZ")))
+            assertNull(vm.ui.value.card)
+            assertEquals(Message.Copy(Msg.BAD_DAY), vm.ui.value.message)
             // days are ignored for non-weekly; changing only to daily still asks with freq=daily.
             vm.editReminder(r1, ReminderEditValues("call mom", vm.editTimeText(r1), "daily", days = setOf("MON")))
             assertCard(vm, ListApprovalCard.Status.PENDING)
@@ -590,7 +601,7 @@ class RemindersNotesViewModelTest {
                     .first { it.id == "r1" }
             vm.editReminder(r1b, ReminderEditValues("call mom", vm.editTimeText(r1b), "daily", days = setOf("MON")))
             assertNull(vm.ui.value.card)
-            assertEquals("Nothing to change.", vm.ui.value.message)
+            assertEquals(Message.Copy(Msg.NOTHING_TO_CHANGE), vm.ui.value.message)
             assertTrue(editArgs.isEmpty())
         }
 

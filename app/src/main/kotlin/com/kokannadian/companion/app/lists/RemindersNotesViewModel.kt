@@ -3,6 +3,9 @@ package com.kokannadian.companion.app.lists
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kokannadian.companion.actions.reminders.ReminderEditCopy
+import com.kokannadian.companion.actions.reminders.RemindersScreenCopy
+import com.kokannadian.companion.actions.reminders.RemindersScreenCopy.Message
+import com.kokannadian.companion.actions.reminders.RemindersScreenCopy.Msg
 import com.kokannadian.companion.core.tools.ApprovalErrors
 import com.kokannadian.companion.core.tools.ApprovalRequest
 import com.kokannadian.companion.core.tools.CallOrigin
@@ -32,11 +35,14 @@ data class ReminderRow(
     val id: String,
     val text: String,
     val atMillis: Long,
-    /** "Today, 6:00 PM", "Tomorrow, 8:00 AM", "Fri, Oct 30, 9:15 AM"; plus ", every day" etc. for a repeating one. */
-    val whenLabel: String,
+    /** Next time in the device zone; the screen writes it ("Today, 6:00 PM", "Fri, Oct 30, 9:15 AM") with RemindersScreenCopy. */
+    val whenAt: RemindersScreenCopy.When,
     /** The last time it came due, the notification couldn't be shown (kept and retried). */
     val missed: Boolean = false,
-    /** list_reminders' `repeat_label` ("every week on Mon, Fri"); "" for a one-time reminder. */
+    /**
+     * list_reminders' `repeat_label` as the tool wrote it ("every week on Mon, Fri"); "" for a one-time reminder or
+     * when an older build sent none (the screen then uses [RemindersScreenCopy.repeatPhrase] for [freq]).
+     */
     val repeatLabel: String = "",
     /** `repeat.freq` ("daily", "weekdays", "weekly", "monthly") or "none": the edit dialog's starting choice. */
     val freq: String = "none",
@@ -107,8 +113,8 @@ data class RemindersNotesUi(
     /** Exact-alarm access right now: reminders are armed exactly (else inexact: up to about an hour late, or later while the phone is asleep). */
     val exactAlarms: Boolean = true,
     val card: ListApprovalCard? = null,
-    /** Short result line ("Deleted your note "groceries"."), or a load error. */
-    val message: String? = null,
+    /** Short result line: the screen's own copy, or a tool's line / load error as the tool wrote it. */
+    val message: Message? = null,
 )
 
 /**
@@ -170,14 +176,14 @@ class RemindersNotesViewModel(
             try {
                 LocalDateTime.parse(edit.atLocal.trim(), EDIT_FORMAT)
             } catch (e: DateTimeParseException) {
-                _ui.update { it.copy(message = "Use a date and time like 2026-10-30 08:00.") }
+                _ui.update { it.copy(message = Message.Copy(Msg.BAD_TIME)) }
                 return
             }
         if (newAt != localOf(row.atMillis)) args.put("at", newAt.toString())
         val repeatJson = buildRepeatChange(row, edit, newAt.toLocalDate()) ?: return
         if (repeatJson != UNCHANGED) args.put("repeat", repeatJson)
         if (args.length() == 1) {
-            _ui.update { it.copy(message = "Nothing to change.") }
+            _ui.update { it.copy(message = Message.Copy(Msg.NOTHING_TO_CHANGE)) }
             return
         }
         ask(ToolNames.EDIT_REMINDER, args)
@@ -194,7 +200,7 @@ class RemindersNotesViewModel(
     ): Any? {
         val freq = edit.freq
         if (freq !in FREQS) {
-            _ui.update { it.copy(message = "I can repeat reminders daily, on weekdays, weekly or monthly.") }
+            _ui.update { it.copy(message = Message.Copy(Msg.BAD_FREQ)) }
             return null
         }
         if (freq == "none") {
@@ -208,7 +214,7 @@ class RemindersNotesViewModel(
                         .filter { it in WEEK_DAY_WIRES }
                         .toSet()
                 if (edit.days.any { it.uppercase() !in WEEK_DAY_WIRES }) {
-                    _ui.update { it.copy(message = "I didn't recognise that day. Use Mon-Sun.") }
+                    _ui.update { it.copy(message = Message.Copy(Msg.BAD_DAY)) }
                     return null
                 }
                 // Empty is allowed (tool defaults to the weekday of the first occurrence), matching set_reminder.
@@ -224,17 +230,17 @@ class RemindersNotesViewModel(
                 try {
                     LocalDate.parse(untilStr.take(10))
                 } catch (e: DateTimeParseException) {
-                    _ui.update { it.copy(message = "I couldn't understand the end date. Use a date like 2026-12-31.") }
+                    _ui.update { it.copy(message = Message.Copy(Msg.BAD_UNTIL)) }
                     return null
                 }
             }
         if (until != null) {
             if (until.isBefore(firstDate)) {
-                _ui.update { it.copy(message = "The end date is before the first reminder.") }
+                _ui.update { it.copy(message = Message.Copy(Msg.UNTIL_BEFORE_FIRST)) }
                 return null
             }
             if (until.isAfter(firstDate.plusYears(MAX_UNTIL_YEARS))) {
-                _ui.update { it.copy(message = "The end date can be at most $MAX_UNTIL_YEARS years away.") }
+                _ui.update { it.copy(message = Message.Copy(Msg.UNTIL_TOO_FAR, listOf(MAX_UNTIL_YEARS.toInt()))) }
                 return null
             }
         }
@@ -245,7 +251,7 @@ class RemindersNotesViewModel(
             } else {
                 val n = countStr.toIntOrNull()
                 if (n == null || n !in 1..MAX_REPEAT_COUNT) {
-                    _ui.update { it.copy(message = "The number of times should be a whole number from 1 to $MAX_REPEAT_COUNT.") }
+                    _ui.update { it.copy(message = Message.Copy(Msg.BAD_COUNT, listOf(MAX_REPEAT_COUNT))) }
                     return null
                 }
                 n
@@ -256,9 +262,9 @@ class RemindersNotesViewModel(
                 edit.interval.isBlank() -> if (freq == row.freq) row.interval else 1
                 else ->
                     ReminderIntervalInput.parse(edit.interval, freq) ?: run {
-                        val max = ReminderIntervalInput.maxFor(freq)
-                        val unit = INTERVAL_UNITS[freq]
-                        _ui.update { it.copy(message = "How often should it repeat? Use a whole number from 1 to $max $unit.") }
+                        val max = ReminderIntervalInput.maxFor(freq) ?: 1
+                        val m = INTERVAL_MESSAGES.getValue(freq)
+                        _ui.update { it.copy(message = Message.Copy(m, listOf(max))) }
                         return null
                     }
             }
@@ -306,7 +312,7 @@ class RemindersNotesViewModel(
                 expiredFromRegistry(req.id, force = true)
                 return@launch
             }
-            _ui.update { it.copy(card = null, message = r.message) }
+            _ui.update { it.copy(card = null, message = Message.Tool(r.message)) }
             reload()
         }
     }
@@ -315,7 +321,7 @@ class RemindersNotesViewModel(
     fun notNow() {
         val card = _ui.value.card ?: return
         tools.deny(card.request.id)
-        _ui.update { it.copy(card = null, message = "Okay, nothing changed.") }
+        _ui.update { it.copy(card = null, message = Message.Copy(Msg.NOTHING_CHANGED)) }
     }
 
     /** Dismiss an expired card. */
@@ -351,7 +357,7 @@ class RemindersNotesViewModel(
                 _ui.update { it.copy(card = ListApprovalCard(req), message = null) }
             } else {
                 // Answered without a card (already gone, bad id) or, never for these tools, auto-approved.
-                _ui.update { it.copy(message = r.message) }
+                _ui.update { it.copy(message = Message.Tool(r.message)) }
                 reload()
             }
         }
@@ -384,7 +390,7 @@ class RemindersNotesViewModel(
                 notes = if (notes.result.ok) notes.rows else it.notes,
                 moreNotes = if (notes.result.ok) notes.more else it.moreNotes,
                 exactAlarms = exact,
-                message = failed?.message ?: it.message,
+                message = failed?.let { f -> Message.Tool(f.message) } ?: it.message,
             )
         }
     }
@@ -419,14 +425,14 @@ class RemindersNotesViewModel(
                         null
                     }
                 val interval = repeatObj?.optInt("interval", 1)?.takeIf { it >= 1 } ?: 1
-                val label = o.optString("repeat_label", "").ifBlank { if (freq == "none") "" else freq }
+                val label = o.optString("repeat_label", "")
                 ReminderRow(
                     id = o.optString("id"),
                     text = o.optString("text"),
                     atMillis = at,
-                    whenLabel = whenLabel(at, label),
+                    whenAt = whenOf(at),
                     missed = o.optBoolean("missed", false),
-                    repeatLabel = repeatPhrase(label),
+                    repeatLabel = label,
                     freq = freq,
                     days = days,
                     until = until,
@@ -481,23 +487,17 @@ class RemindersNotesViewModel(
         return rows to (o.optInt("total", offset + rows.size) - offset - rows.size).coerceAtLeast(0)
     }
 
-    /** [repeat]: list_reminders' `repeat_label` ("every week on Mon"), or a bare legacy / freq name ("daily"). */
-    internal fun whenLabel(
-        atMillis: Long,
-        repeat: String,
-    ): String {
-        val zone = clock.zone
-        val at = Instant.ofEpochMilli(atMillis).atZone(zone)
+    /** The day (today / tomorrow / other) and local time of [atMillis] in the clock's zone; the screen writes it. */
+    internal fun whenOf(atMillis: Long): RemindersScreenCopy.When {
+        val at = Instant.ofEpochMilli(atMillis).atZone(clock.zone).toLocalDateTime()
         val today = LocalDate.now(clock)
-        val time = at.format(DateTimeFormatter.ofPattern("h:mm a", Locale.US))
         val day =
             when (at.toLocalDate()) {
-                today -> "Today"
-                today.plusDays(1) -> "Tomorrow"
-                else -> at.format(DateTimeFormatter.ofPattern("EEE, MMM d", Locale.US))
+                today -> RemindersScreenCopy.Day.TODAY
+                today.plusDays(1) -> RemindersScreenCopy.Day.TOMORROW
+                else -> RemindersScreenCopy.Day.OTHER
             }
-        val every = repeatPhrase(repeat).let { if (it.isEmpty()) "" else ", $it" }
-        return "$day, $time$every"
+        return RemindersScreenCopy.When(day, at)
     }
 
     companion object {
@@ -510,20 +510,6 @@ class RemindersNotesViewModel(
         /** Newest notes the Settings list will load: [NOTES_PAGE] × [MAX_NOTE_PAGES]. */
         const val NOTES_SHOWN_CAP = NOTES_PAGE * MAX_NOTE_PAGES
 
-        /**
-         * Honest overflow line when [moreNotes] > 0: the list shows the [NOTES_SHOWN_CAP] most recent notes;
-         * the rest are not shown (no load-more; cap unchanged).
-         */
-        fun moreNotesMessage(moreNotes: Int): String {
-            require(moreNotes > 0) { "moreNotesMessage is only for overflow" }
-            val cap = "%,d".format(Locale.US, NOTES_SHOWN_CAP)
-            return if (moreNotes == 1) {
-                "Showing the $cap most recent notes. 1 older note isn't shown."
-            } else {
-                "Showing the $cap most recent notes. $moreNotes older notes aren't shown."
-            }
-        }
-
         /** The edit dialog's repeat choices (wire freq names, dialog order); labels are ReminderEditCopy's (:actions). */
         val FREQS: List<String> = ReminderEditCopy.freqWires
 
@@ -535,7 +521,12 @@ class RemindersNotesViewModel(
         /** Matches RepeatArg.MAX_COUNT / MAX_UNTIL_YEARS. */
         const val MAX_REPEAT_COUNT = 1000
 
-        private val INTERVAL_UNITS = mapOf("daily" to "days", "weekly" to "weeks", "monthly" to "months")
+        private val INTERVAL_MESSAGES =
+            mapOf(
+                "daily" to Msg.BAD_INTERVAL_DAYS,
+                "weekly" to Msg.BAD_INTERVAL_WEEKS,
+                "monthly" to Msg.BAD_INTERVAL_MONTHS,
+            )
         const val MAX_UNTIL_YEARS = 10L
 
         /** Sentinel from [buildRepeatChange]: leave the stored repeat rule alone. */
@@ -543,17 +534,6 @@ class RemindersNotesViewModel(
 
         val EDIT_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", Locale.US)
         val UNTIL_FORMAT: DateTimeFormatter = DateTimeFormatter.ISO_LOCAL_DATE
-
-        /** "daily" → "every day" etc. for bare names; a full label passes through; "none" / "" → "". */
-        internal fun repeatPhrase(repeat: String): String =
-            when (repeat) {
-                "", "none" -> ""
-                "daily" -> "every day"
-                "weekdays" -> "every weekday"
-                "weekly" -> "every week"
-                "monthly" -> "every month"
-                else -> repeat
-            }
 
         private fun oneLine(s: String): String {
             val one = s.replace(Regex("\\s+"), " ").trim()
