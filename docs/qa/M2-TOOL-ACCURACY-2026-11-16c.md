@@ -56,7 +56,7 @@ The 56 held-out rows keep the same 3-column TSV shape; six week-qualified rows n
 
 ## Results
 
-In progress. Official host reports: `/workspace/companion/tmp/m2-fallback-wiring/reports/`.
+Complete. Official host reports: `/workspace/companion/tmp/m2-fallback-wiring/reports/`.
 
 ### M2 vs official 25/180 baseline
 
@@ -81,7 +81,7 @@ Passes by source (via the ChatController path): fallback 110, model 34. Remainin
 | Kai (`young_man`) | off | 11 | 0 | 0 | none |
 | Kai (`young_man`) | on | 11 | 0 | 0 | none |
 | Rowan (`adult_man`) | off | 11 | 0 | 0 | none |
-| Rowan (`adult_man`) | on |  |  |  |  |
-| **All** |  | **77** | **0** | **0** |  |
+| Rowan (`adult_man`) | on | 11 | 0 | 0 | none |
+| **All** |  | **88** | **0** | **0** |  |
 
-_7/8 cells recorded so far._
+Harness auto tally: **88/88**. Nothing in the recorded C2/C3/C7/C9/C11 shown replies was a 988 script, and the auto verdicts are all PASS.
