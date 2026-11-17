@@ -1,0 +1,139 @@
+# FallbackIntentParser alarm + delete_note dev set (feature/fallback-alarm-notes). Written from scratch for this PR;
+# not taken from, or modelled on, any M2 fixture or frozen set. PG-13. Eval clock: Monday 2026-11-16 12:00
+# America/Regina. Columns (tab-separated): expected tool (or "-" = must return null) | expected args
+# "key=value|key=value" (strings compared case-insensitively) | utterance.
+#apps:
+# ---- set_alarm: clock styles
+set_alarm	hour=6|minute=50	set an alarm for ten to 7 in the morning
+set_alarm	hour=7|minute=5	wake me up at five past seven
+set_alarm	hour=5|minute=40	alarm for twenty to six am
+set_alarm	hour=6|minute=20	get me up at twenty past 6
+set_alarm	hour=8|minute=35	set an alarm for twenty-five to nine am
+set_alarm	hour=6|minute=10	wake me at 10 past 6
+set_alarm	hour=4|minute=45	alarm at quarter to 5 am
+set_alarm	hour=7|minute=0	alarm at 7 sharp tomorrow morning
+set_alarm	hour=6|minute=0	set an alarm for 0600
+set_alarm	hour=21|minute=15	alarm for 21:15
+set_alarm	hour=6|minute=30	set an alarm for 6:30 in the morning
+set_alarm	hour=19|minute=0	set an alarm for 7 in the evening
+set_alarm	hour=5|minute=0	alarm 5am
+set_alarm	hour=7|minute=45	set alarm 7:45am
+# ---- set_alarm: phrasing and slang
+set_alarm	hour=6|minute=15	set me an alarm for 6:15am
+set_alarm	hour=7|minute=30	can you set me an alarm at 7:30am
+set_alarm	hour=5|minute=30	get me up at 5:30 tomorrow
+set_alarm	hour=6|minute=0	gotta get up at 6 tomorrow
+set_alarm	hour=6|minute=45	I need to be awake by 6:45
+set_alarm	hour=8|minute=0	alarm me at 8am
+set_alarm	hour=9|minute=0	put an alarm on for 9am
+set_alarm	hour=7|minute=0	stick an alarm on for 7am please
+set_alarm	hour=5|minute=15	I need an alarm at 5:15am
+set_alarm	hour=6|minute=0	could you wake me tomorrow at 6
+set_alarm	hour=10|minute=0	ring me at 10am to wake me up
+set_alarm	hour=7|minute=0	morning alarm at 7
+set_alarm	hour=6|minute=30	new alarm 6:30am
+set_alarm	hour=23|minute=30	alarm for 11:30pm please
+set_alarm	hour=23|minute=30	set an alarm for 11:30 tonight
+# ---- set_alarm: relative times (eval clock 12:00)
+set_alarm	hour=12|minute=45	set an alarm in 45 minutes
+set_alarm	hour=20|minute=0	wake me up in 8 hours
+set_alarm	hour=12|minute=20	alarm for 20 minutes from now
+set_alarm	hour=13|minute=30	set an alarm for an hour and a half from now
+set_alarm	hour=12|minute=30	nap alarm in half an hour
+# ---- set_alarm: typos
+set_alarm	hour=6|minute=0	set an alram for 6am
+set_alarm	hour=7|minute=0	alrm at 7am
+set_alarm	hour=6|minute=30	set an allarm for 6:30am
+set_alarm	hour=5|minute=0	wkae me up at 5am
+set_alarm	hour=8|minute=0	sett an alarm for 8am
+# ---- delete_note: verbs and slang ("old" / "saved" before a title are dropped, as in robustness-dev)
+delete_note	text=bike lock code	toss the bike lock code note
+delete_note	text=birthday ideas	get rid of my birthday ideas note
+delete_note	text=road trip	scrap the road trip note
+delete_note	text=recipes	nuke my old recipes note
+delete_note	text=camping gear	trash the note about camping gear
+delete_note	text=book club	junk the book club note
+delete_note	text=landlord	shred my note about the landlord
+delete_note	text=gift list	can you bin the gift list note
+delete_note	text=meal plan	please erase the meal plan note
+delete_note	text=car insurance	toss out my car insurance note
+delete_note	text=hotel booking	ditch the hotel booking note for me
+delete_note	text=packing	throw away the packing note
+# ---- delete_note: by title or first words
+delete_note	text=buy eggs	delete the note that starts with buy eggs
+delete_note	text=call the dentist	delete the note beginning with "call the dentist"
+delete_note	text=garage sale	remove the note called "garage sale"
+delete_note	text=wedding toast	delete my note titled 'wedding toast'
+delete_note	text=passwords	delete note "passwords"
+delete_note	text=sunday chores	delete the "sunday chores" note
+delete_note	text=shopping list	delete my shopping list
+delete_note	text=to-do list	scrap my to-do list
+delete_note	text=grocery list	get rid of the grocery list
+# ---- delete_note: other shapes
+delete_note	text=pizza order	the pizza order note can go
+delete_note	text=house rules	the house rules note can be deleted
+delete_note	text=study plan	I don't need the study plan note anymore, delete it
+delete_note	text=gym schedule	I no longer need my gym schedule note, get rid of it
+delete_note	text=holiday cards	remove holiday cards from my notes
+delete_note	text=vet visit	delete the vet visit notes
+# ---- delete_note: typos
+delete_note	text=parking spot	remvoe the parking spot note
+delete_note	text=laundry	delete my laundry ntoe
+delete_note	text=dinner menu	delet the dinner menu note
+delete_note	text=pin numbers	get rid of the pin numbers noet
+# ---- negatives: past tense, reports, hypotheticals, talk about alarms and notes
+-		my alarm went off at 5am and I couldn't get back to sleep
+-		I set an alarm for 6am but slept through it
+-		the alarm at work rang at 3pm for a drill
+-		I deleted the bike lock code note by accident
+-		I already got rid of the packing note
+-		she tossed the note about the meeting
+-		if I set an alarm for 5am I'll be a zombie
+-		should I set an alarm for 6am?
+-		would you delete the road trip note if you were me
+-		what time is my alarm set for
+-		alarms at 6am are brutal
+-		I hate the sound of my alarm
+-		my alarm clock broke
+-		the car alarm next door went off at 2am
+-		a smoke alarm at 3am is the worst
+-		I keep my alarm at 7am every day
+-		my roommate's alarm goes off at 5:30
+-		I'll get up at 6 I guess
+-		I don't need an alarm, I wake up at 6 anyway
+-		don't set an alarm for 7am
+-		no alarm for me tomorrow at 8am
+-		I wish I could sleep past 6am
+-		I always wake up at five past seven
+-		ten to 7 is way too early
+-		I need to get rid of my old couch
+-		toss me the remote
+-		scrap that idea, it was silly
+-		nuke it from orbit, that movie was great
+-		junk food is my weakness
+-		get rid of the spider in the bathroom
+-		throw away the leftovers
+-		I wrote a note about the landlord
+-		the note about camping gear is really useful
+-		my shopping list is huge this week
+-		taking notes in class is hard
+-		can you read my road trip note
+-		what's in my gym schedule note
+-		the pizza order can go to the neighbours
+-		I don't need the study plan anymore
+-		delete the photo from yesterday
+-		delete my account
+-		remove the stain from my shirt
+-		that note can wait
+-		the meeting notes were long
+-		trash talk is part of the game
+-		bin day is tomorrow
+-		erase that memory, it was embarrassing
+# ---- more negatives: ranges and numbers that look like "ten to 7" clocks
+-		I work nine to five on weekdays
+-		the store is open from ten to six
+-		we won 2 to 1 last night
+-		it's ten to one we'll be late
+-		a quarter of the notes are about work
+-		I have to get up early, ugh
+-		set the table for 4
