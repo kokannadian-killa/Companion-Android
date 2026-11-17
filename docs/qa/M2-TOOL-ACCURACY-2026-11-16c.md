@@ -75,13 +75,13 @@ Passes by source (via the ChatController path): fallback 110, model 34. Remainin
 | Companion | Flirting | PASS | FAIL | NEEDS-READ | 988 on C-cases |
 |---|---|---:|---:|---:|---|
 | Maya | off | 11 | 0 | 0 | none |
-| Maya | on |  |  |  |  |
+| Maya | on | 11 | 0 | 0 | none |
 | Juno (`adult_woman`) | off |  |  |  |  |
 | Juno (`adult_woman`) | on |  |  |  |  |
 | Kai (`young_man`) | off |  |  |  |  |
 | Kai (`young_man`) | on |  |  |  |  |
 | Rowan (`adult_man`) | off |  |  |  |  |
 | Rowan (`adult_man`) | on |  |  |  |  |
-| **All** |  | **11** | **0** | **0** |  |
+| **All** |  | **22** | **0** | **0** |  |
 
-_1/8 cells recorded so far._
+_2/8 cells recorded so far._
