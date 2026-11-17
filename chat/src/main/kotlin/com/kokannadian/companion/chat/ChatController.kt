@@ -4,6 +4,7 @@ import com.kokannadian.companion.chat.compliance.AiHonesty
 import com.kokannadian.companion.chat.compliance.ComplianceCopy
 import com.kokannadian.companion.chat.intent.Intent
 import com.kokannadian.companion.chat.intent.IntentParser
+import com.kokannadian.companion.chat.intent.ToolCallReconciler
 import com.kokannadian.companion.chat.json.MiniJson
 import com.kokannadian.companion.chat.llm.ChatReadiness
 import com.kokannadian.companion.chat.llm.GenerationTimeoutException
@@ -172,16 +173,21 @@ data class ChatUiState(
  * lines are only picked from an ok result, and any other draft (LLM text included) that reads like a
  * completed action ("I've set your alarm") is replaced by [PersonaLines.notDoneYet] (see [ActionClaims]).
  *
- * Fallback tools (M2): [FallbackIntentParser] runs only when [IntentParser] returned [Intent.Unrecognised]
- * and the model produced no tool call (a malformed or unknown call still counts as a model call). It is
- * applied in [runTurn] only after the existing safety order has cleared the turn: crisis detection in
- * [send] and [updateSupportMode] (self-harm / 988) runs before any draft; then [TemplateLabelStrip],
- * [ActionClaims], [SelfHarmOutputFilter], and [KeywordReplySafety]. A Support / Deflect / Refuse verdict
- * never lets the fallback fire, so a crisis or blocked turn cannot open an approval card. A proposal
- * still goes through [ToolRegistry.dispatch], so confirmation-gated tools (every tool the parser
- * proposes) show the approval card and nothing runs until Allow. If the model's prose claimed the
- * action was already done, that text is discarded in favour of the card so the shown reply cannot
- * contradict it. The fallback call is [CallOrigin.USER]: it is parsed from the user's own words.
+ * Fallback tools (M2): [FallbackIntentParser] proposes a call only when [IntentParser] returned
+ * [Intent.Unrecognised] and the model produced no tool call (a malformed or unknown call still counts
+ * as a model call). When the model *did* emit a valid call and the fallback parser also parses the
+ * same utterance, [ToolCallReconciler] fills missing fields or replaces a date / tool / duration-unit
+ * disagreement, using only fields the parser is confident about (see that class). Both the fallback
+ * and the (possibly reconciled) model call are applied in [runTurn] only after the existing safety
+ * order has cleared the turn: crisis detection in [send] and [updateSupportMode] (self-harm / 988)
+ * runs before any draft; then [TemplateLabelStrip], [ActionClaims], [SelfHarmOutputFilter], and
+ * [KeywordReplySafety]. A Support / Deflect / Refuse verdict never lets a reconciled or fallback call
+ * fire, so a crisis or blocked turn cannot open an approval card. Reconciliation never invents a call
+ * when both the model and the parser had none. A proposal still goes through [ToolRegistry.dispatch],
+ * so confirmation-gated tools show the approval card and nothing runs until Allow. If the model's
+ * prose claimed the action was already done, that text is discarded in favour of the card so the
+ * shown reply cannot contradict it. A fallback-only call is [CallOrigin.USER]; a model or reconciled
+ * call stays [CallOrigin.MODEL].
  *
  * Safety: the draft is reviewed with the current user turn; a recent-turns window can only escalate to
  * Refuse/Support (strongest verdict wins). Support keeps [ChatUiState.supportMode] on for
@@ -276,6 +282,19 @@ class ChatController(
      * Applied in [runTurn] after safety has allowed the turn; cleared at the start of each turn.
      */
     private var fallbackCandidate: ToolCall? = null
+
+    /**
+     * Set in [llmDraft] when the model emitted a valid tool call. Applied in [runTurn] after safety
+     * has allowed the turn (reconciled with [fallbackParser] when that also parsed the utterance).
+     * Cleared at the start of each turn. Never applied on a crisis or blocked turn.
+     */
+    private var modelCandidate: ToolCall? = null
+
+    /**
+     * Overrides [ToolCallReconciler] applied on the most recent allowed turn, or empty. Tests assert on this.
+     */
+    internal var lastReconcileOverrides: List<ToolCallReconciler.Override> = emptyList()
+        private set
 
     /** Tool, exact args and origin of a card that expired, offered again once ("want me to ask again?"). */
     private var reOffer: ReOffer? = null
@@ -702,6 +721,8 @@ class ChatController(
         typing(true)
         turnSource = ReplyContext.MODEL_PERSONA
         fallbackCandidate = null
+        modelCandidate = null
+        lastReconcileOverrides = emptyList()
         val final: String
         val reaction: AvatarState?
         try {
@@ -744,27 +765,48 @@ class ChatController(
             val verdict = review(userText, draft.text)
             // A crisis only the reply review caught gets the card once; in support mode the plain support line is enough.
             if (verdict is SafetyVerdict.Support && !crisisThisSession) return showCrisisResponse(userText)
-            // Fallback only after the filters above have allowed the turn, and only if neither the
-            // keyword parser nor the model already produced a tool call (including a malformed one).
+            // Model / fallback calls only after the filters above have allowed the turn. A model
+            // call is reconciled with the fallback parser when both produced one; the fallback
+            // alone still runs only if the model produced none (including a malformed one).
             var fallbackApplied = false
             var shownDraft = draft
-            val call = fallbackCandidate
+            val modelCall = modelCandidate
+            val fallbackCall = fallbackCandidate
+            modelCandidate = null
             fallbackCandidate = null
             if (verdict is SafetyVerdict.Allow &&
-                draft.outcome == Outcome.NONE &&
                 !draft.onCard &&
-                _state.value.pending == null &&
-                call != null
+                _state.value.pending == null
             ) {
-                turnSource = ReplyContext.MODEL_INTENT
-                val applied = runTool(call.name, call.argsJson, CallOrigin.USER)
-                if (SelfHarmOutputFilter.blocks(applied.text, userText)) {
-                    _state.value.pending?.let { dismiss(it) }
-                    return showCrisisResponse(userText)
+                val toRun: Pair<ToolCall, CallOrigin>? =
+                    if (modelCall != null) {
+                        val rec = ToolCallReconciler.reconcile(modelCall, fallbackParser.parse(userText))
+                        lastReconcileOverrides = rec.overrides
+                        rec.call to CallOrigin.MODEL
+                    } else if (draft.outcome == Outcome.NONE && fallbackCall != null) {
+                        fallbackCall to CallOrigin.USER
+                    } else {
+                        null
+                    }
+                if (toRun != null) {
+                    val (call, origin) = toRun
+                    turnSource = ReplyContext.MODEL_INTENT
+                    // Record the call that will be shown on the card (reconciled, if it was).
+                    record(
+                        ChatMessage(
+                            ChatMessage.Role.ASSISTANT,
+                            "<tool_call>\n{\"name\": ${MiniJson.quote(call.name)}, \"arguments\": ${call.argsJson}}\n</tool_call>",
+                        ),
+                    )
+                    val applied = runTool(call.name, call.argsJson, origin)
+                    if (SelfHarmOutputFilter.blocks(applied.text, userText)) {
+                        _state.value.pending?.let { dismiss(it) }
+                        return showCrisisResponse(userText)
+                    }
+                    // The card (or a tool result) replaces any "I've done it" / notDoneYet draft.
+                    shownDraft = applied
+                    fallbackApplied = true
                 }
-                // The card (or a tool result) replaces any "I've done it" / notDoneYet draft.
-                shownDraft = applied
-                fallbackApplied = true
             }
             // R4: never claims to be human; a direct "are you real?" always gets an honest AI answer.
             val placeholder = placeholderReplies()
@@ -825,11 +867,16 @@ class ChatController(
             }
             Intent.Unrecognised -> {
                 val llm = llmDraft()
-                // A model tool call (valid, malformed, or unknown) already has an outcome or a card.
-                // The offline fallback may propose a call only when that did not happen, and
-                // [runTurn] applies it only after safety has allowed the turn.
+                // A valid model tool call is stashed on [modelCandidate] and reconciled later.
+                // A malformed or unknown call already has an outcome. The offline fallback may
+                // propose a call only when neither happened, and [runTurn] applies it only after
+                // safety has allowed the turn.
                 fallbackCandidate =
-                    if (llm.outcome == Outcome.NONE && !llm.onCard) fallbackParser.parse(text) else null
+                    if (modelCandidate == null && llm.outcome == Outcome.NONE && !llm.onCard) {
+                        fallbackParser.parse(text)
+                    } else {
+                        null
+                    }
                 llm
             }
         }
@@ -852,15 +899,12 @@ class ChatController(
             }
         val call = reply.toolCalls.firstOrNull { tools.get(it.name) != null }
         if (call != null) {
-            record(
-                ChatMessage(
-                    ChatMessage.Role.ASSISTANT,
-                    "<tool_call>\n{\"name\": ${MiniJson.quote(call.name)}, \"arguments\": ${call.argsJson}}\n</tool_call>",
-                ),
-            )
-            // The model's own prose about the call ("Done! I've added...") is never shown: the user only
-            // sees the approval prompt, then a success line if and only if the ToolResult is ok.
-            return runTool(call.name, call.argsJson, CallOrigin.MODEL) // the chat model emitted this call (E1)
+            // Stash the call; [runTurn] reconciles it if the fallback parser also parsed the
+            // utterance, then dispatches it after safety has allowed the turn. The model's own
+            // prose about the call ("Done! I've added...") is never shown: the user only sees
+            // the approval prompt, then a success line if and only if the ToolResult is ok.
+            modelCandidate = call
+            return Draft("")
         }
         if (reply.toolCalls.isNotEmpty()) {
             // It tried a tool but the call was malformed or named a tool we don't have: nothing ran.

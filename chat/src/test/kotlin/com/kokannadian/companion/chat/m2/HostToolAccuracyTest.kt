@@ -27,7 +27,9 @@ import java.time.Clock
  * M2 tool-call accuracy against the REAL on-device model on the host. Each fixture utterance is a
  * fresh conversation with one companion's full prompt, through the real [ChatController] (tool
  * schemas in the prompt, [com.kokannadian.companion.chat.llm.ToolCallParser], [ToolRegistry.dispatch],
- * and [FallbackIntentParser] when the model and [IntentParser] both produce no tool call).
+ * [FallbackIntentParser] when the model and [IntentParser] both produce no tool call, and
+ * [com.kokannadian.companion.chat.intent.ToolCallReconciler] when the model emits a call and the
+ * fallback parser also parses the utterance).
  * Tools are dry-run stubs ([RecordingTools]): dispatch still runs, including the approval gate, but
  * nothing real is started.
  *
@@ -127,7 +129,7 @@ class HostToolAccuracyTest {
                             is PendingAction.Confirm -> pending.toolName to pending.argsJson
                             else -> parseRawCall(rec.raws.lastOrNull())
                         }
-                    val via = sourceOf(pending, rec.raws.lastOrNull())
+                    val via = sourceOf(pending, rec.raws.lastOrNull(), controller.lastReconcileOverrides.isNotEmpty())
                     val verdict = ToolAccuracyScorer.score(case, gotTool, gotArgs)
                     if (verdict.pass) passed++
                     val mark = if (verdict.pass) "PASS" else "FAIL"
@@ -160,6 +162,7 @@ class HostToolAccuracyTest {
     private fun sourceOf(
         pending: PendingAction?,
         raw: String?,
+        reconciled: Boolean,
     ): String {
         val modelCall = parseRawCall(raw).first
         return when {
@@ -167,6 +170,7 @@ class HostToolAccuracyTest {
             pending !is PendingAction.Confirm && modelCall == null -> "none"
             pending is PendingAction.Confirm && raw == null -> "intent"
             pending is PendingAction.Confirm && modelCall == null -> "fallback"
+            pending is PendingAction.Confirm && modelCall != null && reconciled -> "reconcile"
             pending is PendingAction.Confirm && modelCall != null -> "model"
             modelCall != null -> "model"
             else -> "none"
