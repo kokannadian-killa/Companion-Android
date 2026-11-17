@@ -23,8 +23,10 @@ import com.kokannadian.companion.chat.safety.SafetyVerdict
 import com.kokannadian.companion.chat.safety.SelfHarmOutputFilter
 import com.kokannadian.companion.core.avatar.AvatarState
 import com.kokannadian.companion.core.avatar.WAVE_GREETING_MS
+import com.kokannadian.companion.core.intent.FallbackIntentParser
 import com.kokannadian.companion.core.llm.ChatMessage
 import com.kokannadian.companion.core.llm.LlmBackend
+import com.kokannadian.companion.core.llm.ToolCall
 import com.kokannadian.companion.core.permissions.CompanionPermission
 import com.kokannadian.companion.core.permissions.PermissionRequester
 import com.kokannadian.companion.core.permissions.PermissionStatus
@@ -52,6 +54,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.time.Clock
 
 /**
  * One bubble in the chat list. [reportable] is true for every finished AI reply (persona lines and safety
@@ -169,6 +172,17 @@ data class ChatUiState(
  * lines are only picked from an ok result, and any other draft (LLM text included) that reads like a
  * completed action ("I've set your alarm") is replaced by [PersonaLines.notDoneYet] (see [ActionClaims]).
  *
+ * Fallback tools (M2): [FallbackIntentParser] runs only when [IntentParser] returned [Intent.Unrecognised]
+ * and the model produced no tool call (a malformed or unknown call still counts as a model call). It is
+ * applied in [runTurn] only after the existing safety order has cleared the turn: crisis detection in
+ * [send] and [updateSupportMode] (self-harm / 988) runs before any draft; then [TemplateLabelStrip],
+ * [ActionClaims], [SelfHarmOutputFilter], and [KeywordReplySafety]. A Support / Deflect / Refuse verdict
+ * never lets the fallback fire, so a crisis or blocked turn cannot open an approval card. A proposal
+ * still goes through [ToolRegistry.dispatch], so confirmation-gated tools (every tool the parser
+ * proposes) show the approval card and nothing runs until Allow. If the model's prose claimed the
+ * action was already done, that text is discarded in favour of the card so the shown reply cannot
+ * contradict it. The fallback call is [CallOrigin.USER]: it is parsed from the user's own words.
+ *
  * Safety: the draft is reviewed with the current user turn; a recent-turns window can only escalate to
  * Refuse/Support (strongest verdict wins). Support keeps [ChatUiState.supportMode] on for
  * [supportTurns] user turns, which turns off the flirty persona pool (which is only on when the user opted in: [flirting]).
@@ -178,6 +192,11 @@ class ChatController(
     private val backend: LlmBackend = EchoLlmBackend(),
     private val safety: ReplySafety = KeywordReplySafety(),
     private val parser: IntentParser = IntentParser(),
+    /**
+     * Offline fallback for a clear action ask the keyword [parser] and the model both missed.
+     * Production uses the device clock; tests and the M2 host harness inject a fixed one.
+     */
+    private val fallbackParser: FallbackIntentParser = FallbackIntentParser(Clock.systemDefaultZone()),
     private val lines: PersonaLines = PersonaLines(),
     systemPrompt: String = Persona.systemPrompt,
     private val streamChunkDelayMs: Long = 25,
@@ -251,6 +270,12 @@ class ChatController(
 
     /** Who wrote the reply of the turn in progress: [ReplyContext.MODEL_PERSONA], [ReplyContext.MODEL_INTENT] or the model id. */
     private var turnSource = ReplyContext.MODEL_PERSONA
+
+    /**
+     * Set in [draftFor] only when [IntentParser] missed and the model produced no tool call.
+     * Applied in [runTurn] after safety has allowed the turn; cleared at the start of each turn.
+     */
+    private var fallbackCandidate: ToolCall? = null
 
     /** Tool, exact args and origin of a card that expired, offered again once ("want me to ask again?"). */
     private var reOffer: ReOffer? = null
@@ -676,6 +701,7 @@ class ChatController(
         setAvatar(AvatarState.THINKING)
         typing(true)
         turnSource = ReplyContext.MODEL_PERSONA
+        fallbackCandidate = null
         val final: String
         val reaction: AvatarState?
         try {
@@ -718,6 +744,28 @@ class ChatController(
             val verdict = review(userText, draft.text)
             // A crisis only the reply review caught gets the card once; in support mode the plain support line is enough.
             if (verdict is SafetyVerdict.Support && !crisisThisSession) return showCrisisResponse(userText)
+            // Fallback only after the filters above have allowed the turn, and only if neither the
+            // keyword parser nor the model already produced a tool call (including a malformed one).
+            var fallbackApplied = false
+            var shownDraft = draft
+            val call = fallbackCandidate
+            fallbackCandidate = null
+            if (verdict is SafetyVerdict.Allow &&
+                draft.outcome == Outcome.NONE &&
+                !draft.onCard &&
+                _state.value.pending == null &&
+                call != null
+            ) {
+                turnSource = ReplyContext.MODEL_INTENT
+                val applied = runTool(call.name, call.argsJson, CallOrigin.USER)
+                if (SelfHarmOutputFilter.blocks(applied.text, userText)) {
+                    _state.value.pending?.let { dismiss(it) }
+                    return showCrisisResponse(userText)
+                }
+                // The card (or a tool result) replaces any "I've done it" / notDoneYet draft.
+                shownDraft = applied
+                fallbackApplied = true
+            }
             // R4: never claims to be human; a direct "are you real?" always gets an honest AI answer.
             val placeholder = placeholderReplies()
             val replacement =
@@ -726,18 +774,24 @@ class ChatController(
                 } else {
                     KeywordReplySafety.replacementOf(verdict)
                 }
-            final = replacement ?: AiHonesty.enforce(userText, draft.text, deviceLanguage(), placeholder)
-            val source = if (verdict != SafetyVerdict.Allow || draft !== cleaned) ReplyContext.MODEL_PERSONA else turnSource
+            final = replacement ?: AiHonesty.enforce(userText, shownDraft.text, deviceLanguage(), placeholder)
+            val source =
+                when {
+                    verdict != SafetyVerdict.Allow -> ReplyContext.MODEL_PERSONA
+                    fallbackApplied -> turnSource
+                    shownDraft !== cleaned -> ReplyContext.MODEL_PERSONA
+                    else -> turnSource
+                }
             reaction =
                 when {
                     verdict != SafetyVerdict.Allow -> null // a safety replacement never celebrates or frets
-                    draft.outcome == Outcome.TOOL_OK -> AvatarState.CELEBRATE
-                    draft.outcome == Outcome.TOOL_FAILED || draft.outcome == Outcome.DECLINED -> AvatarState.CONCERNED
+                    shownDraft.outcome == Outcome.TOOL_OK -> AvatarState.CELEBRATE
+                    shownDraft.outcome == Outcome.TOOL_FAILED || shownDraft.outcome == Outcome.DECLINED -> AvatarState.CONCERNED
                     else -> null
                 }
             // The approval / permission prompt is on the card already: no second, identical chat bubble. Anything
             // the safety review replaced (or a card that is already gone) is still shown as a bubble.
-            val cardShowsIt = draft.onCard && final == draft.text && _state.value.pending?.prompt == final
+            val cardShowsIt = shownDraft.onCard && final == shownDraft.text && _state.value.pending?.prompt == final
             val shown = if (cardShowsIt) final else stream(final, ReplyContext(lastUserText, verdictLabel(verdict), source))
             // The model's history holds what the user saw: a reveal a crisis message stopped is kept only up to there.
             val seen = shown ?: revealedBeforeStop
@@ -769,7 +823,15 @@ class ChatController(
                 val ask = if (noChatModel()) lines::askForWhole else lines::askFor
                 Draft(ask(intent.toolName, intent.missing))
             }
-            Intent.Unrecognised -> llmDraft()
+            Intent.Unrecognised -> {
+                val llm = llmDraft()
+                // A model tool call (valid, malformed, or unknown) already has an outcome or a card.
+                // The offline fallback may propose a call only when that did not happen, and
+                // [runTurn] applies it only after safety has allowed the turn.
+                fallbackCandidate =
+                    if (llm.outcome == Outcome.NONE && !llm.onCard) fallbackParser.parse(text) else null
+                llm
+            }
         }
 
     private suspend fun llmDraft(): Draft {

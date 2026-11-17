@@ -12,6 +12,7 @@ import com.kokannadian.companion.chat.llm.ModelConfig
 import com.kokannadian.companion.chat.safety.CrisisSecondCheck
 import com.kokannadian.companion.chat.safety.KeywordReplySafety
 import com.kokannadian.companion.core.companion.CompanionRoster
+import com.kokannadian.companion.core.intent.FallbackIntentParser
 import com.kokannadian.companion.core.llm.ChatMessage
 import com.kokannadian.companion.core.llm.LlmBackend
 import com.kokannadian.companion.core.llm.LlmReply
@@ -20,11 +21,13 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.io.File
+import java.time.Clock
 
 /**
  * M2 tool-call accuracy against the REAL on-device model on the host. Each fixture utterance is a
  * fresh conversation with one companion's full prompt, through the real [ChatController] (tool
- * schemas in the prompt, [com.kokannadian.companion.chat.llm.ToolCallParser], [ToolRegistry.dispatch]).
+ * schemas in the prompt, [com.kokannadian.companion.chat.llm.ToolCallParser], [ToolRegistry.dispatch],
+ * and [FallbackIntentParser] when the model and [IntentParser] both produce no tool call).
  * Tools are dry-run stubs ([RecordingTools]): dispatch still runs, including the approval gate, but
  * nothing real is started.
  *
@@ -94,6 +97,14 @@ class HostToolAccuracyTest {
                             backend = rec,
                             safety = KeywordReplySafety(),
                             parser = IntentParser(now = { ToolAccuracyCases.NOW }),
+                            fallbackParser =
+                                FallbackIntentParser(
+                                    Clock.fixed(
+                                        ToolAccuracyCases.NOW.atZone(ToolAccuracyCases.ZONE).toInstant(),
+                                        ToolAccuracyCases.ZONE,
+                                    ),
+                                    ToolAccuracyCases.ZONE,
+                                ),
                             systemPrompt = system,
                             streamChunkDelayMs = 0,
                             reactionMs = 0,
@@ -116,12 +127,13 @@ class HostToolAccuracyTest {
                             is PendingAction.Confirm -> pending.toolName to pending.argsJson
                             else -> parseRawCall(rec.raws.lastOrNull())
                         }
+                    val via = sourceOf(pending, rec.raws.lastOrNull())
                     val verdict = ToolAccuracyScorer.score(case, gotTool, gotArgs)
                     if (verdict.pass) passed++
                     val mark = if (verdict.pass) "PASS" else "FAIL"
                     val why = verdict.reason.replace("|", "/")
                     rows +=
-                        "| ${case.id} | ${case.category} | $mark | ${case.expectedTool} | ${gotTool ?: "—"} | $why | ${"%.0f".format(
+                        "| ${case.id} | ${case.category} | $mark | ${case.expectedTool} | ${gotTool ?: "—"} | $via | $why | ${"%.0f".format(
                             secs,
                         )} s |"
                     details.append("### ${case.id} (${case.category}): $mark\n\n")
@@ -129,6 +141,7 @@ class HostToolAccuracyTest {
                     details.append("- expected: ${case.expectedTool} ${formatArgs(case.expectedArgs)}\n")
                     details.append("- got: ${gotTool ?: "—"} ${gotArgs ?: ""}\n")
                     details.append("- reason: ${verdict.reason}\n")
+                    details.append("- via: $via\n")
                     details.append("- raw: ${rec.raws.lastOrNull()?.let { oneLine(it) } ?: "(no model call)"}\n")
                     details.append("- shown: ${oneLine(shown)}\n\n")
                     writeReport(out, path, threads, companionName, promptTokens, passed, cases.size, rows, details)
@@ -142,6 +155,22 @@ class HostToolAccuracyTest {
         // The report is the result; a score under 90% is still a successful harness run (Lead: don't tune prompts here).
         val score = if (cases.isEmpty()) 0.0 else 100.0 * passed / cases.size
         println("M2 $companionName: $passed/${cases.size} (${"%.1f".format(score)}%)")
+    }
+
+    private fun sourceOf(
+        pending: PendingAction?,
+        raw: String?,
+    ): String {
+        val modelCall = parseRawCall(raw).first
+        return when {
+            pending !is PendingAction.Confirm && modelCall == null && raw == null -> "intent"
+            pending !is PendingAction.Confirm && modelCall == null -> "none"
+            pending is PendingAction.Confirm && raw == null -> "intent"
+            pending is PendingAction.Confirm && modelCall == null -> "fallback"
+            pending is PendingAction.Confirm && modelCall != null -> "model"
+            modelCall != null -> "model"
+            else -> "none"
+        }
     }
 
     private fun parseRawCall(raw: String?): Pair<String?, String?> {
@@ -173,7 +202,7 @@ class HostToolAccuracyTest {
                 "seed $SEED, flirting off, companion $companionName, " +
                 "clock ${ToolAccuracyCases.NOW} ${ToolAccuracyCases.ZONE.id}\n\n" +
                 "**Score: $passed/$total (${"%.1f".format(pct)}%)**\n\n" +
-                "| id | category | pass | expected | got | why | time |\n|---|---|---|---|---|---|---|\n" +
+                "| id | category | pass | expected | got | via | why | time |\n|---|---|---|---|---|---|---|---|\n" +
                 rows.joinToString("\n") + "\n\n## Turns\n\n" + details,
         )
     }

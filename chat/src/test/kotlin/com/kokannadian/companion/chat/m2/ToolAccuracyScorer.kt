@@ -23,11 +23,12 @@ import java.time.format.DateTimeParseException
  * - `hour` and `minute` are exact 24-hour integers (string numbers are coerced).
  * - Relative `at` / `start` / `end` values are scored on local time-of-day (`at_time` / `end_time`
  *   as `HH:mm`). When `at_day` is `today` or `tomorrow`, the got date must be that calendar day
- *   resolved from the eval clock (Monday 2026-11-16 12:00 America/Regina). When `at_day` is a
- *   weekday name, the got date must fall on that weekday (any matching week). A bare "friday" in
- *   the M2 fixture and Actions' "next friday" (Friday of the next Mon–Sun week) therefore both
- *   pass if the got day is a Friday. Wrong-weekday dates still fail, including the original
- *   "Friday 3pm" → 2023-11-08 (a Wednesday) miss.
+ *   resolved from the eval clock (Monday 2026-11-16 12:00 America/Regina). A bare weekday name
+ *   (`friday`) still matches any date on that weekday (the M2 fixture). A week-qualified value is
+ *   exact: `next friday` or `at_week=next` must be that weekday in the following Mon–Sun week
+ *   (Friday 2026-11-27 from Monday 2026-11-16, Actions' contract); `in two weeks` / `in 2 weeks`
+ *   or `at_week=2` must be today + 14 days (Monday 2026-11-30). Wrong-week dates fail. Wrong
+ *   weekdays still fail, including the original "Friday 3pm" → 2023-11-08 (a Wednesday) miss.
  * - Duration reminders (`in_minutes`) must use that field; a bare `at` timestamp is not accepted
  *   in its place.
  * - `repeat.freq` must match. `repeat.days`, when expected, is an unordered set of `MON`..`SUN`.
@@ -294,10 +295,21 @@ object ToolAccuracyScorer {
         }
         val day = expected.string("at_day")?.lowercase() ?: return
         val gotDate = parsed?.toLocalDate()
+        // Week-qualified and today/tomorrow are exact. Bare weekday names stay "any week".
+        val expectedDate = resolveExactDate(day, atWeek = expected["at_week"])
+        if (expectedDate != null) {
+            if (gotDate == null) {
+                reasons += "$field date: expected $expectedDate ($day), got time-only $gotRaw"
+                return
+            }
+            if (gotDate != expectedDate) {
+                reasons += "$field date: expected $expectedDate ($day), got $gotDate"
+            }
+            return
+        }
         val weekday = WEEKDAYS[day]
         if (weekday != null) {
-            // Bare weekday names (and Actions holdout rows like "next friday" with at_day=friday)
-            // score as "that weekday", not the next occurrence from the eval clock.
+            // Bare weekday names (M2 fixture "friday") score as "that weekday", any week.
             if (gotDate == null) {
                 reasons += "$field date: expected a $day, got time-only $gotRaw"
                 return
@@ -305,34 +317,63 @@ object ToolAccuracyScorer {
             if (gotDate.dayOfWeek != weekday) {
                 reasons += "$field date: expected a $day, got $gotDate"
             }
-            return
-        }
-        val expectedDate = resolveDate(day, expectedTime)
-        if (expectedDate == null) return
-        if (gotDate == null) {
-            reasons += "$field date: expected $expectedDate ($day), got time-only $gotRaw"
-            return
-        }
-        if (gotDate != expectedDate) {
-            reasons += "$field date: expected $expectedDate ($day), got $gotDate"
         }
     }
 
     /**
-     * Calendar day for [atDay] (`today`, `tomorrow`, or a weekday name) at [atTime], relative to
-     * the fixture eval clock.
+     * Calendar day for [atDay] at [atTime], relative to the fixture eval clock.
+     *
+     * `today` / `tomorrow` are exact. `next <weekday>` (or [atWeek] = "next") is that weekday in
+     * the following Monday–Sunday week, matching [com.kokannadian.companion.core.intent.FallbackIntentParser]:
+     * "next Friday" from Monday 2026-11-16 is 2026-11-27, not 2026-11-20. `in two weeks` /
+     * `in 2 weeks` (or [atWeek] = 2, optionally with a weekday) is today + 14 days. A bare
+     * weekday name returns the next occurrence (including today if that time is still ahead);
+     * [scoreWhen] treats a bare weekday as "any week" and does not use this date as an exact
+     * expected value.
      */
     internal fun resolveDate(
         atDay: String,
         atTime: LocalTime,
         now: LocalDateTime = ToolAccuracyCases.NOW,
+        atWeek: Any? = null,
     ): LocalDate? {
-        val day = atDay.lowercase()
+        return resolveExactDate(atDay, now, atWeek) ?: nextWeekdayOccurrence(atDay, atTime, now)
+    }
+
+    /** Exact calendar day for week-qualified [atDay] / [atWeek], or today/tomorrow; null for a bare weekday. */
+    internal fun resolveExactDate(
+        atDay: String,
+        now: LocalDateTime = ToolAccuracyCases.NOW,
+        atWeek: Any? = null,
+    ): LocalDate? {
+        val day = atDay.lowercase().trim().replace(Regex("\\s+"), " ")
+        val week = normalizeWeek(atWeek) ?: weekFromDay(day)
+        val weekdayName = stripWeekPrefix(day)
         when (day) {
             "today" -> return now.toLocalDate()
             "tomorrow" -> return now.toLocalDate().plusDays(1)
         }
-        val weekday = WEEKDAYS[day] ?: return null
+        if (week == null) return null
+        if (week is WeekSpec.Next) {
+            val weekday = WEEKDAYS[weekdayName ?: day] ?: return null
+            return weekdayInNextWeek(now.toLocalDate(), weekday)
+        }
+        if (week is WeekSpec.InWeeks) {
+            val base = now.toLocalDate().plusWeeks(week.n.toLong())
+            val weekday = WEEKDAYS[weekdayName ?: day]
+            if (weekday == null) return base
+            val monday = base.minusDays((base.dayOfWeek.value - 1).toLong())
+            return monday.plusDays((weekday.value - 1).toLong())
+        }
+        return null
+    }
+
+    private fun nextWeekdayOccurrence(
+        atDay: String,
+        atTime: LocalTime,
+        now: LocalDateTime,
+    ): LocalDate? {
+        val weekday = WEEKDAYS[atDay.lowercase().trim()] ?: return null
         var date = now.toLocalDate()
         val todayAt = LocalDateTime.of(date, atTime)
         if (date.dayOfWeek == weekday && !todayAt.isBefore(now)) return date
@@ -341,6 +382,51 @@ object ToolAccuracyScorer {
             date = date.plusDays(1)
         }
         return date
+    }
+
+    private sealed interface WeekSpec {
+        object Next : WeekSpec
+
+        data class InWeeks(
+            val n: Int,
+        ) : WeekSpec
+    }
+
+    private fun normalizeWeek(raw: Any?): WeekSpec? {
+        if (raw == null) return null
+        if (raw is Number) {
+            val n = raw.toInt()
+            return if (n == 1) null else WeekSpec.InWeeks(n)
+        }
+        val t = raw.toString().lowercase().trim()
+        if (t == "next") return WeekSpec.Next
+        if (t == "this" || t == "1") return null
+        t.toIntOrNull()?.let { n -> return if (n == 1) null else WeekSpec.InWeeks(n) }
+        TWO_WEEKS.matchEntire(t)?.let { return WeekSpec.InWeeks(2) }
+        IN_WEEKS.matchEntire(t)?.let { return WeekSpec.InWeeks(it.groupValues[1].toInt()) }
+        return null
+    }
+
+    private fun weekFromDay(day: String): WeekSpec? {
+        NEXT_WEEKDAY.matchEntire(day)?.let { return WeekSpec.Next }
+        if (day == "in two weeks" || day == "in 2 weeks") return WeekSpec.InWeeks(2)
+        WEEKDAY_IN_TWO_WEEKS.matchEntire(day)?.let { return WeekSpec.InWeeks(2) }
+        return null
+    }
+
+    private fun stripWeekPrefix(day: String): String? {
+        NEXT_WEEKDAY.matchEntire(day)?.let { return it.groupValues[1] }
+        WEEKDAY_IN_TWO_WEEKS.matchEntire(day)?.let { return it.groupValues[1] }
+        return null
+    }
+
+    /** Friday of the next Mon–Sun week: from Monday 2026-11-16 that is 2026-11-27, not 2026-11-20. */
+    internal fun weekdayInNextWeek(
+        today: LocalDate,
+        weekday: DayOfWeek,
+    ): LocalDate {
+        val thisMonday = today.minusDays((today.dayOfWeek.value - 1).toLong())
+        return thisMonday.plusDays(7L + weekday.value - 1)
     }
 
     private fun scoreRepeat(
@@ -424,6 +510,12 @@ object ToolAccuracyScorer {
 
     private val STOPWORDS =
         setOf("a", "an", "and", "for", "is", "me", "my", "of", "or", "that", "the", "to")
+
+    private val NEXT_WEEKDAY = Regex("^next (monday|tuesday|wednesday|thursday|friday|saturday|sunday)$")
+    private val WEEKDAY_IN_TWO_WEEKS =
+        Regex("^(monday|tuesday|wednesday|thursday|friday|saturday|sunday) in (?:two|2) weeks$")
+    private val TWO_WEEKS = Regex("^(?:in )?(?:two|2) weeks$")
+    private val IN_WEEKS = Regex("^in (\\d+) weeks?$")
 
     private val WEEKDAYS =
         mapOf(
