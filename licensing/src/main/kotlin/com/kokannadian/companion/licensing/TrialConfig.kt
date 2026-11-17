@@ -9,6 +9,8 @@ import java.time.Duration
  * PENDING Ko's final choice: change these two constants only; nothing else hard-codes the numbers.
  */
 object TrialConfig {
+    // Ko's launch decision #7, the trial terms (docs/store/KO-DECISION-SHEET.md, docs/store/KO-DECISION-HOOKS.md).
+
     /** Calendar days of trial, counted from first launch (see [TrialAccounting] for how time is measured). */
     const val TRIAL_DAYS: Long = 3
 

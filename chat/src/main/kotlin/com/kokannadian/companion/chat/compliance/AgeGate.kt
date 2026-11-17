@@ -8,6 +8,10 @@ import java.time.LocalDate
  * never stored: only [AgeStore.ageConfirmedAdult] (+ the date the check was done) or [AgeStore.underAgeLocked] is kept.
  */
 object AgeGate {
+    /**
+     * Ko's launch decision #8, the minimum age (docs/store/KO-DECISION-SHEET.md, docs/store/KO-DECISION-HOOKS.md).
+     * The one place to change it: the gate, [ComplianceCopy]'s age lines and [SafetyProtocol]'s "Age" section all read it.
+     */
     const val ADULT_AGE = 18
     private const val MAX_AGE = 120
 
