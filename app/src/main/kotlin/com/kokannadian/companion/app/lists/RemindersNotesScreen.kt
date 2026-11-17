@@ -2,18 +2,17 @@ package com.kokannadian.companion.app.lists
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -52,6 +51,12 @@ import com.kokannadian.companion.actions.reminders.AiWrittenCopy
 import com.kokannadian.companion.actions.reminders.Freq
 import com.kokannadian.companion.actions.reminders.RepeatIntervalCopy
 import com.kokannadian.companion.app.permissions.PermissionCopy
+
+/** Weekly day chips per line in the edit dialog (Mon-Thu, Fri-Sun): fits a 320 dp-wide dialog. */
+private const val DAY_CHIPS_PER_ROW = 4
+
+/** Touch target for the interval − / + buttons (M3's IconButton is 40 dp). */
+private val MIN_TOUCH = 48.dp
 
 /** UI-test tags. */
 object ListsTags {
@@ -255,14 +260,17 @@ private fun ReminderItem(
 /**
  * Edit: text, time, frequency with its interval ([IntervalStepper]), and (when weekly/repeating) days / until / count.
  * Save only asks; nothing changes here. Save is off while the interval isn't a number in range.
+ *
+ * [asDialog] = false lays out the same title, fields and buttons in place (no dialog window). That is only for
+ * Robolectric UI tests, where an OutlinedTextField inside an AlertDialog window never goes idle.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun EditReminderDialog(
+internal fun EditReminderDialog(
     row: ReminderRow,
     initialTime: String,
     onSave: (ReminderEditValues) -> Unit,
     onDismiss: () -> Unit,
+    asDialog: Boolean = true,
 ) {
     var text by remember(row.id) { mutableStateOf(row.text) }
     var time by remember(row.id) { mutableStateOf(initialTime) }
@@ -272,11 +280,8 @@ private fun EditReminderDialog(
     var count by remember(row.id) { mutableStateOf(row.count?.toString().orEmpty()) }
     var interval by remember(row.id) { mutableStateOf(row.interval.toString()) }
     val intervalOk = ReminderIntervalInput.maxFor(freq) == null || ReminderIntervalInput.parse(interval, freq) != null
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        modifier = Modifier.testTag(ListsTags.EDIT_DIALOG),
-        title = { Text("Edit reminder") },
-        text = {
+    val title: @Composable () -> Unit = { Text("Edit reminder") }
+    val fields: @Composable () -> Unit = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(value = text, onValueChange = { text = it }, label = { Text("Remind me to") }, singleLine = false)
                 OutlinedTextField(
@@ -308,15 +313,19 @@ private fun EditReminderDialog(
                 IntervalStepper(freq, interval) { interval = it }
                 if (freq == "weekly") {
                     Text("On these days", style = MaterialTheme.typography.labelLarge)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        for ((wire, label) in RemindersNotesViewModel.WEEK_DAYS) {
-                            val on = wire in days
-                            FilterChip(
-                                selected = on,
-                                onClick = { days = if (on) days - wire else days + wire },
-                                label = { Text(label) },
-                                modifier = Modifier.testTag(ListsTags.EDIT_DAY_PREFIX + wire),
-                            )
+                    // Plain Rows, not FlowRow: :app compiles against foundation-layout 1.7.6 (BOM) but the APK ships
+                    // 1.9.0, which dropped the FlowRow overload 1.7.6 call sites bind to (NoSuchMethodError on open).
+                    for (week in RemindersNotesViewModel.WEEK_DAYS.chunked(DAY_CHIPS_PER_ROW)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            for ((wire, label) in week) {
+                                val on = wire in days
+                                FilterChip(
+                                    selected = on,
+                                    onClick = { days = if (on) days - wire else days + wire },
+                                    label = { Text(label) },
+                                    modifier = Modifier.testTag(ListsTags.EDIT_DAY_PREFIX + wire),
+                                )
+                            }
                         }
                     }
                     Text(
@@ -342,8 +351,8 @@ private fun EditReminderDialog(
                     )
                 }
             }
-        },
-        confirmButton = {
+    }
+    val confirm: @Composable () -> Unit = {
             Button(
                 onClick = {
                     onSave(
@@ -360,9 +369,27 @@ private fun EditReminderDialog(
                 },
                 enabled = text.isNotBlank() && intervalOk,
             ) { Text("Save") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-    )
+    }
+    val dismiss: @Composable () -> Unit = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    if (asDialog) {
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            modifier = Modifier.testTag(ListsTags.EDIT_DIALOG),
+            title = title,
+            text = fields,
+            confirmButton = confirm,
+            dismissButton = dismiss,
+        )
+    } else {
+        Column(Modifier.testTag(ListsTags.EDIT_DIALOG).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            title()
+            fields()
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                dismiss()
+                confirm()
+            }
+        }
+    }
 }
 
 /**
@@ -391,7 +418,7 @@ private fun IntervalStepper(
         IconButton(
             onClick = { onText(ReminderIntervalInput.step(text, -1, freq)) },
             enabled = value == null || value > 1,
-            modifier = Modifier.testTag(ListsTags.INTERVAL_MINUS).semantics { contentDescription = fewer },
+            modifier = Modifier.size(MIN_TOUCH).testTag(ListsTags.INTERVAL_MINUS).semantics { contentDescription = fewer },
         ) { Text("−", style = MaterialTheme.typography.titleLarge, modifier = Modifier.clearAndSetSemantics {}) }
         OutlinedTextField(
             value = text,
@@ -411,7 +438,7 @@ private fun IntervalStepper(
         IconButton(
             onClick = { onText(ReminderIntervalInput.step(text, 1, freq)) },
             enabled = value == null || value < max,
-            modifier = Modifier.testTag(ListsTags.INTERVAL_PLUS).semantics { contentDescription = more },
+            modifier = Modifier.size(MIN_TOUCH).testTag(ListsTags.INTERVAL_PLUS).semantics { contentDescription = more },
         ) { Text("+", style = MaterialTheme.typography.titleLarge, modifier = Modifier.clearAndSetSemantics {}) }
     }
 }

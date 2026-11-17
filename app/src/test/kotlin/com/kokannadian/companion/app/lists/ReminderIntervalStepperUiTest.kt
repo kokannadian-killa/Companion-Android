@@ -2,6 +2,7 @@ package com.kokannadian.companion.app.lists
 
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -60,7 +61,8 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 
 /**
- * The edit dialog's interval stepper: what TalkBack hears ("Repeat every 2 weeks", "Fewer / More weeks between
+ * The edit dialog's interval stepper (its real fields and buttons laid out in place: under Robolectric an
+ * OutlinedTextField inside an AlertDialog window never goes idle): what TalkBack hears ("Repeat every 2 weeks", "Fewer / More weeks between
  * reminders" buttons, no "−" / "+" glyphs), 48 dp targets, limits, typing, frequency changes; and the whole edit →
  * approval card (old → new) → Allow flow against the real reminder engine and edit_reminder / list_reminders tools.
  */
@@ -88,27 +90,19 @@ class ReminderIntervalStepperUiTest {
 
     private fun save() = compose.onNodeWithText("Save")
 
+    /** What the dialog's Save handed over (the real Save button, so its enabled state is the dialog's). */
+    private val saved = mutableListOf<ReminderEditValues>()
+
+    /** The edit dialog's real fields and buttons, laid out in place (see [EditReminderDialog] `asDialog`). */
     private fun showStatic(row: ReminderRow) {
         val c = Robolectric.buildActivity(ComponentActivity::class.java).setup().also { activity = it }
         c.get().setContent {
             CompanionTheme {
                 Surface {
-                    RemindersNotesScreen(
-                        ui = RemindersNotesUi(loading = false, reminders = listOf(row)),
-                        onRefresh = {},
-                        onCancelReminder = {},
-                        onDeleteNote = {},
-                        editTimeText = { "2026-11-02 08:00" },
-                        onAllow = {},
-                        onNotNow = {},
-                        onDismissCard = {},
-                        onClose = {},
-                    )
+                    EditReminderDialog(row, "2026-11-02 08:00", onSave = { saved += it }, onDismiss = {}, asDialog = false)
                 }
             }
         }
-        compose.waitForIdle()
-        compose.onNodeWithContentDescription("Edit reminder ${row.text}").performClick()
         compose.waitForIdle()
     }
 
@@ -145,6 +139,10 @@ class ReminderIntervalStepperUiTest {
         field().assert(valueIs("1")).assert(stateIs("Repeat every week")).assertTextContains("week")
         minus().assertIsNotEnabled()
         plus().assertIsEnabled()
+        plus().performClick()
+        save().performClick()
+        assertEquals("2", saved.single().interval)
+        assertEquals("weekly", saved.single().freq)
     }
 
     @Test fun limitsTypingAndSaveValidation() {
@@ -166,6 +164,8 @@ class ReminderIntervalStepperUiTest {
         plus().performClick() // empty steps from 1
         field().assert(valueIs("2"))
         save().assertIsEnabled()
+        save().performClick()
+        assertEquals("2", saved.single().interval)
     }
 
     @Test fun changingFrequencyClampsAndWeekdaysHidesIt() {
@@ -184,6 +184,9 @@ class ReminderIntervalStepperUiTest {
         field().assertDoesNotExist()
         compose.onNodeWithText("Every week").performClick()
         field().assert(valueIs("12")).assert(stateIs("Repeat every 12 weeks"))
+        compose.onNodeWithText("Every weekday").performClick()
+        save().performClick()
+        assertEquals("weekdays send no interval", "", saved.single().interval)
     }
 
     // --- edit → card (old → new) → Allow, with the real engine and tools ---
@@ -228,7 +231,14 @@ class ReminderIntervalStepperUiTest {
         override val requiresConfirmation = false
 
         override suspend fun invoke(argsJson: String) =
-            ToolResult.success("ok", JSONObject().put("notes", JSONArray()).put("total", 0).put("offset", 0).toString())
+            ToolResult.success(
+                "ok",
+                JSONObject()
+                    .put("notes", JSONArray())
+                    .put("total", 0)
+                    .put("offset", 0)
+                    .toString(),
+            )
     }
 
     @Test fun editIntervalShowsOldToNewOnTheCardAndAllowChangesIt() {
@@ -256,6 +266,11 @@ class ReminderIntervalStepperUiTest {
             val ui by vm.ui.collectAsState()
             CompanionTheme {
                 Surface {
+                  Column {
+                    // The list's edit dialog, in place (see EditReminderDialog asDialog), wired like the screen wires it.
+                    ui.reminders.firstOrNull()?.let { row ->
+                        EditReminderDialog(row, vm.editTimeText(row), onSave = { vm.editReminder(row, it) }, onDismiss = {}, asDialog = false)
+                    }
                     RemindersNotesScreen(
                         ui = ui,
                         onRefresh = vm::refresh,
@@ -268,14 +283,15 @@ class ReminderIntervalStepperUiTest {
                         onDismissCard = vm::dismissCard,
                         onClose = {},
                     )
+                  }
                 }
             }
         }
         vm.refresh()
         compose.waitForIdle()
-        compose.onNodeWithText("every 2 weeks on Mon", substring = true).assertExists()
+        compose.onNodeWithText("Repeats every 2 weeks on Mon").assertExists()
 
-        compose.onNodeWithContentDescription("Edit reminder water plants").performClick()
+        compose.onNodeWithContentDescription("Edit reminder water plants").assertExists()
         field().assert(stateIs("Repeat every 2 weeks"))
         plus().performClick()
         field().assert(stateIs("Repeat every 3 weeks"))
@@ -299,6 +315,6 @@ class ReminderIntervalStepperUiTest {
         compose.waitForIdle()
         assertEquals(3, store.get("r1")!!.repeat.interval)
         assertEquals(setOf(DayOfWeek.MONDAY), store.get("r1")!!.repeat.days)
-        compose.onNodeWithText("every 3 weeks on Mon", substring = true).assertExists()
+        compose.onNodeWithText("Repeats every 3 weeks on Mon").assertExists()
     }
 }

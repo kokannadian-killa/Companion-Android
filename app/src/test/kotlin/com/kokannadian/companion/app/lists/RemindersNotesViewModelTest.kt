@@ -444,6 +444,7 @@ class RemindersNotesViewModelTest {
                     .put("days", JSONArray().put("MON")) to "every 2 weeks on Mon"
             val (vm, _) = setup()
             val r2 = vm.ui.value.reminders[1]
+
             fun edit(
                 freq: String,
                 interval: String,
