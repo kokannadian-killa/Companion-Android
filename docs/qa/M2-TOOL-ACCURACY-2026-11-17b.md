@@ -1,0 +1,85 @@
+# M2 tool-call accuracy — 2026-11-17b (zero duration does not block `at`)
+
+Follow-up to [docs/qa/M2-TOOL-ACCURACY-2026-11-17.md](M2-TOOL-ACCURACY-2026-11-17.md) / PR #355.
+#355 was not yet on main, so this branch (`feature/m2-zero-duration`) starts from the green
+#355 head `873a86f3` (merge of origin/main `8cc64d59` / #349 into `feature/m2-title-confidence`).
+GitHub CI (Android CI `build`) on that sha passed at 01:07 America/Regina (UTC-6) on 17 Nov 2026
+(6m 31s): https://github.com/kokannadian-killa/Companion-Android/actions/runs/44035380325
+
+Owner: Persona & Chat. Goal: fix the remaining Rowan R13 miss, where a model-emitted
+`in_minutes: 0` counted as a time source and blocked filling `at` from the parser.
+`FallbackIntentParser` is unchanged (Actions). Official #338 baseline is still **25/180 (13.9%)**.
+#355 was **179/180 (99.4%)**. The 90% accept line is 162/180.
+
+## Hook and confidence rule
+
+Same reconciler hook as #350 / #355: after an Allow verdict,
+`ToolCallReconciler.reconcile(model, parser, utterance)`. Safety filter order is unchanged.
+Crisis and blocked turns never open a card. Every action still goes through the approval card.
+
+New rule: a model `in_minutes` of zero, `"0"`, or a blank duration is **missing**. It does not
+block filling `at` from the parser, and the zero value is dropped when `at` is filled. A
+nonzero `in_minutes` is still a time source and is left alone (no `at` is added beside it).
+If the parser has no `at` (or no call at all), nothing is invented.
+
+## Host setup
+
+- Model: Qwen2.5-1.5B-Instruct Q4_K_M, SHA-256
+  `6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e`
+- seed 42, 2 threads, ctx 4096
+- `scripts/model-safety-host.sh` with no outer flock, own Gradle build dir
+  `/workspace/companion/build-m2-zero-duration`, host llama dir
+  `/workspace/companion/host-llama-build-m2-tool-prompt` (CMake cache retargeted to this worktree;
+  only `llama_bridge.cpp` was rebuilt)
+- M2: 45 utterances × 4 companions, `HOST_TEST=m2`
+- C1–C11: full matrix, all four companions, flirting off and on, must stay 88/88
+
+## Unit tests
+
+`:chat:testDebugUnitTest` in `/workspace/companion/build-m2-zero-duration` at 01:03
+America/Regina (UTC-6) on 17 Nov 2026: `ToolCallReconcilerTest` (25), `ChatControllerCallReconcileTest`
+(14), `ChatControllerFallbackWiringTest` (9), `FallbackIntentParserAccuracyTest` (5, including all
+56 holdout rows and 0 parser false positives): **53/53** in that focused set (spotlessCheck clean).
+
+Coverage added here:
+
+- Zero / `"0"` `in_minutes` plus a parser `at` fills `at` and drops the zero duration (and still
+  fills `repeat` when present).
+- A nonzero `in_minutes` is left alone and `at` is not filled.
+- Zero `in_minutes` does not invent `at` when the parser has none.
+- Each of those paths in `ChatController` still shows the approval card; nothing runs until Allow.
+
+## M2 host run
+
+Partial results below; filled in as each companion finishes.
+
+| Companion | Pass | Total | Score | vs #355 | vs 25/180 |
+|---|---:|---:|---:|---|---|
+| Maya | 45 | 45 | 100.0% | was 45/45 |  |
+| Juno (`adult_woman`) |  | 45 |  | was 45/45 |  |
+| Kai (`young_man`) |  | 45 |  | was 45/45 |  |
+| Rowan (`adult_man`) |  | 45 |  | was 44/45 |  |
+| **All** |  | **180** |  | vs 179/180 | vs 25/180 |
+
+### Maya (45/45)
+
+Official report: `/workspace/companion/tmp/m2-zero-duration/reports/m2-tool-accuracy-maya.md`.
+Finished 01:08 America/Regina (UTC-6) on 17 Nov 2026.
+
+Vias: fallback 29, reconcile 9, model 7. R13 PASSes via reconcile (the model emitted a wrong-year
+`at`, not `in_minutes: 0`; the date was corrected to 2026-11-17T09:00 with daily repeat).
+
+## C1–C11
+
+Pending.
+
+## False-positive set
+
+Pending a re-check in the full verify. Focused run: `FallbackIntentParserAccuracyTest` still
+reports 0 parser false positives on the 156-line set; the new wiring test invents no `at` when
+the parser has nothing.
+
+## Verify and CI
+
+Pending a full local `VERIFY_BUILD_ROOT=/workspace/companion/build-m2-zero-duration scripts/verify.sh`
+and GitHub CI on the PR. Not merged.
