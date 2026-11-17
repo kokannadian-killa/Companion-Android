@@ -64,11 +64,11 @@ In progress. Official host reports: `/workspace/companion/tmp/m2-fallback-wiring
 |---|---:|---:|---:|---|
 | Maya | 37 | 45 | 82.2% |  |
 | Juno (`adult_woman`) | 35 | 45 | 77.8% |  |
-| Rowan (`young_man`) |  | 45 |  |  |
+| Rowan (`young_man`) | 36 | 45 | 80.0% |  |
 | Kai (`adult_man`) |  | 45 |  |  |
-| **All** | **72** | **90** | **80.0%** | +47 vs 25/180 (80.0%) |
+| **All** | **108** | **135** | **80.0%** | +83 vs 25/180 (80.0%) |
 
-Passes by source (via the ChatController path): fallback 55, model 17. Remaining misses: 18. Miss sources: model 18. Top failure reasons: repeat: missing or not an object (got null) (4); seconds: expected 1500, got 25 (2); wrong tool: expected add_calendar_event, got set_reminder (2); start date: expected a friday, got 2023-11-08 (1); text: expected to mention "dentist", got call mom; at time: expected 14:00, got 2026-10-27T17:00 (1); wrong tool: expected set_alarm, got set_reminder (1); wrong tool: expected set_reminder, got set_alarm (1); at date: expected 2026-11-17 (tomorrow), got 2023-10-15 (1).
+Passes by source (via the ChatController path): fallback 83, model 25. Remaining misses: 27. Miss sources: model 27. Top failure reasons: repeat: missing or not an object (got null) (6); wrong tool: expected set_reminder, got set_alarm (6); wrong tool: expected add_calendar_event, got set_reminder (3); seconds: expected 1500, got 25 (2); start date: expected a friday, got 2026-10-08 (2); start date: expected a friday, got 2023-11-08 (1); text: expected to mention "dentist", got call mom; at time: expected 14:00, got 2026-10-27T17:00 (1); wrong tool: expected set_alarm, got set_reminder (1).
 
 ### C1–C11
 
