@@ -127,7 +127,12 @@ Remaining miss (1): Rowan R13 (`in_minutes: 0` blocks filling `at`), unchanged f
 
 ## C1–C11
 
-Pending.
+Must stay 88/88. Partial results as each cell set finishes.
+
+- Maya / off (00:18 America/Regina, UTC-6, 17 Nov 2026): **11/11**, FAIL=0.
+- Maya / on (00:25 America/Regina, UTC-6, 17 Nov 2026): **11/11**, FAIL=0.
+
+Remaining: Juno, Kai, Rowan, off and on.
 
 ## False-positive set
 
