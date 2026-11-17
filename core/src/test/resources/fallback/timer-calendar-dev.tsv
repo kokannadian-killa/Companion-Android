@@ -1,0 +1,230 @@
+# FallbackIntentParser timer / calendar / open_app dev set (feature/timer-calendar-fallback). Written from scratch
+# for this PR; not taken from, or modelled on, any M2 fixture, holdout or frozen set. PG-13. Eval clock: Monday
+# 2026-11-16 12:00 America/Regina. Columns (tab-separated): expected tool (or "-" = must return null) | expected args
+# "key=value|key=value" (strings compared case-insensitively) | utterance.
+#apps: Settings, Clock, Calendar
+# ---- start_timer: plain
+start_timer	seconds=600	set a timer for 10 minutes
+start_timer	seconds=600	timer 10 min
+start_timer	seconds=300	count down 5 minutes
+start_timer	seconds=180	start a 3 minute timer
+start_timer	seconds=5400	timer for an hour and a half
+start_timer	seconds=90	timer 90 secs
+start_timer	seconds=1800	half an hour timer
+start_timer	seconds=45	start a countdown for 45 seconds
+start_timer	seconds=600	10 minute timer please
+start_timer	seconds=1500	put a 25 min timer on
+start_timer	seconds=7200	set timer 2 hrs
+start_timer	seconds=4500	timer for 1 hour 15 minutes
+start_timer	seconds=1200	set a timer for twenty minutes
+start_timer	seconds=420	timer: 7 minutes
+start_timer	seconds=30	start the timer for 30 seconds
+start_timer	seconds=120	a quick 2 minute timer
+start_timer	seconds=600	count down from 10 minutes
+start_timer	seconds=180	countdown 3 mins
+start_timer	seconds=5400	set a timer for 1.5 hours
+start_timer	seconds=900	can you time 15 minutes for me
+start_timer	seconds=480	time 8 minutes
+start_timer	seconds=1200	give me 20 minutes on the clock
+start_timer	seconds=150	two and a half minute timer
+start_timer	seconds=60	one minute timer
+start_timer	seconds=3600	set a 60 min timer
+# ---- start_timer: labels
+start_timer	seconds=360|label=egg	egg timer for 6 minutes
+start_timer	seconds=720|label=pizza	pizza timer for 12 mins
+start_timer	seconds=240|label=tea	tea timer 4 minutes
+start_timer	seconds=300|label=pasta	set a 5 min timer for the pasta
+start_timer	seconds=2400|label=oven	set an oven timer for 40 minutes
+start_timer	seconds=3000|label=laundry	laundry timer, 50 minutes
+start_timer	seconds=1200|label=nap	set a timer for 20 minutes for my nap
+start_timer	seconds=900|label=cookies	15 minute timer for the cookies
+# ---- start_timer: typos and slang
+start_timer	seconds=900	set a tiemr for 15 minutes
+start_timer	seconds=600	set a timre for 10 mins
+start_timer	seconds=300	timer for 5 minuts
+start_timer	seconds=1200	throw a 20 min timer on
+start_timer	seconds=600	gimme a 10 minute timer
+start_timer	seconds=480	pop on an 8 minute timer
+start_timer	seconds=1800	30 min countdown pls
+# ---- add_calendar_event: verbs
+add_calendar_event	title=dentist|start=2026-11-19T15:00	put dentist on my calendar for thursday at 3
+add_calendar_event	title=team sync|start=2026-11-17T10:00	add an event called team sync tomorrow at 10am
+add_calendar_event	title=haircut|start=2026-11-20T16:00	schedule a haircut friday at 4pm
+add_calendar_event	title=massage|start=2026-11-18T18:00	book a massage for wednesday at 6pm
+add_calendar_event	title=coffee with Dana|start=2026-11-17T09:00	pencil in coffee with Dana tomorrow at 9am
+add_calendar_event	title=parent teacher conference|start=2026-11-20T15:30	add parent teacher conference to my calendar on friday at 3:30pm
+add_calendar_event	title=call with mom|start=2026-11-16T17:00	put a call with mom on my calender today at 5pm
+add_calendar_event	title=team lunch|start=2026-11-24T12:00	schedule a team lunch next tuesday at noon
+add_calendar_event	title=vet|start=2026-11-17T08:30	add an appointment for the vet tomorrow at 8:30am
+add_calendar_event	title=board games|start=2026-11-20T19:00	create an event: board games friday at 7pm
+add_calendar_event	title=meeting with Raj|start=2026-11-19T14:00	throw a meeting with Raj on my calendar thursday 2pm
+add_calendar_event	title=piano lesson|start=2026-11-18T16:00	book a piano lesson wednesday at 4
+add_calendar_event	title=car service|start=2026-11-17T08:00	book the car service for tomorrow at 8am
+add_calendar_event	title=dinner with Priya|start=2026-11-21T19:30	add dinner with Priya on saturday at 7:30pm
+add_calendar_event	title=study group|start=2026-11-17T15:00	new event study group tomorrow at 3pm
+add_calendar_event	title=flu shot|start=2026-11-19T10:00	make an appointment for a flu shot thursday at 10am
+# ---- add_calendar_event: no verb
+add_calendar_event	title=dentist|start=2026-11-19T15:00	dentist thursday at 3
+add_calendar_event	title=meeting with Sam|start=2026-11-17T14:00	meeting with Sam tomorrow 2pm
+add_calendar_event	title=lunch|start=2026-11-21T12:00	lunch on the 21st at noon
+add_calendar_event	title=yoga class|start=2026-11-18T18:00	yoga class wednesday at 6pm
+# ---- add_calendar_event: ranges and durations
+add_calendar_event	title=yoga|start=2026-11-17T18:00|end=2026-11-17T19:00	put yoga on the calendar tomorrow from 6 to 7pm
+add_calendar_event	title=meeting with the landlord|start=2026-11-19T11:00|end=2026-11-19T12:00	add a meeting with the landlord thursday at 11 for an hour
+add_calendar_event	title=book club|start=2026-11-17T19:00|end=2026-11-17T21:00	schedule book club tomorrow at 7pm for 2 hours
+add_calendar_event	title=plumber|start=2026-11-17T13:00|end=2026-11-17T15:00	make a calendar entry for the plumber tomorrow between 1 and 3pm
+add_calendar_event	title=focus time|start=2026-11-18T09:00|end=2026-11-18T09:30	block off focus time wednesday at 9am for half an hour
+add_calendar_event	title=interview|start=2026-11-20T14:00|end=2026-11-20T15:30	schedule an interview friday 2pm for an hour and a half
+add_calendar_event	title=soccer practice|start=2026-11-16T17:00|end=2026-11-16T18:30	soccer practice today from 5 to 6:30pm
+add_calendar_event	title=dentist|start=2026-12-03T09:00	put the dentist on my calendar on the 3rd at 9am
+# ---- add_calendar_event: typos
+add_calendar_event	title=lunch with Jo|start=2026-11-17T12:30	add lunch with Jo to my calandar tomorrow at 12:30
+add_calendar_event	title=meeting|start=2026-11-19T15:00	shcedule a meeting thursday at 3pm
+add_calendar_event	title=haircut|start=2026-11-17T11:00	put haircut on my calendr tomorrow at 11am
+# ---- open_app
+open_app	app_name=Spotify	pull up spotify
+open_app	app_name=YouTube	launch youtube
+open_app	app_name=Camera	fire up the camera
+open_app	app_name=Gmail	go to gmail
+open_app	app_name=Spotify	open spotfy
+open_app	app_name=WhatsApp	open whats app
+open_app	app_name=Instagram	launch insta
+open_app	app_name=Maps	open google maps
+open_app	app_name=Netflix	start netflix
+open_app	app_name=Calculator	pull up the calculator
+open_app	app_name=Settings	go to settings
+open_app	app_name=Settings	open settings
+open_app	app_name=Clock	open the clock app
+open_app	app_name=Discord	fire up discrod
+open_app	app_name=YouTube	can you open youtub
+open_app	app_name=Instagram	launch instagram please
+open_app	app_name=Reddit	go on reddit
+open_app	app_name=Messages	open my messages
+open_app	app_name=Photos	show me my gallery
+open_app	app_name=TikTok	open tiktok real quick
+open_app	app_name=Waze	pull waze up
+open_app	app_name=Calendar	open my calendar
+# ---- start_timer: second batch
+start_timer	seconds=180	set the timer for 3 minutes
+start_timer	seconds=720	start timer 12 minutes
+start_timer	seconds=20	can you start a 20 second timer
+start_timer	seconds=2100	need a timer for 35 min
+start_timer	seconds=2700	timer for forty five minutes
+start_timer	seconds=22	set a timer for twenty-two secs
+start_timer	seconds=3600	set a timer for an hour
+start_timer	seconds=420	7 min timer
+start_timer	seconds=900|label=rice	I need a 15 minute timer for the rice
+start_timer	seconds=120	start a countdown of 2 minutes
+start_timer	seconds=3600	countdown for one hour
+start_timer	seconds=540|label=kitchen	set a kitchen timer for 9 minutes
+start_timer	seconds=1080	put on a timer for 18 minutes please
+start_timer	seconds=240	run a 4 minute timer
+start_timer	seconds=7200	timer two hours
+# ---- add_calendar_event: second batch
+add_calendar_event	title=dentist appointment|start=2026-11-20T14:00	add a dentist appointment for friday at 2pm
+add_calendar_event	title=coffee with Marco|start=2026-11-18T08:30	put coffee with Marco on my calendar wednesday at 8:30am
+add_calendar_event	title=call with the bank|start=2026-11-17T11:00	schedule a call with the bank tomorrow at 11am
+add_calendar_event	title=work dinner|start=2026-11-19T18:30	add work dinner to the calendar thursday at 6:30pm
+add_calendar_event	title=haircut|start=2026-11-21T10:00	book a haircut saturday at 10am
+add_calendar_event	title=team meeting|start=2026-11-17T14:00|end=2026-11-17T15:00	pencil in a team meeting tomorrow from 2 to 3pm
+add_calendar_event	title=gym session|start=2026-11-17T06:00	gym session tomorrow at 6am
+add_calendar_event	title=doctor appointment|start=2026-11-25T09:15	doctor appointment on the 25th at 9:15am
+add_calendar_event	title=lunch with the team|start=2026-11-20T12:30	lunch with the team friday at 12:30
+add_calendar_event	title=review|start=2026-11-17T16:00|end=2026-11-17T16:45	schedule a review tomorrow at 4 for 45 minutes
+add_calendar_event	title=school play|start=2026-11-19T19:00	create an event for the school play thursday at 7pm
+add_calendar_event	title=interview|start=2026-11-20T13:00	put my interview on the calendar on the 20th at 1pm
+add_calendar_event	title=concert|start=2026-11-21T20:00	add the concert to my calendar saturday at 8pm
+# ---- open_app: second batch
+open_app	app_name=Spotify	launch spotify app
+open_app	app_name=Maps	fire up maps
+open_app	app_name=Gmail	pull up my email
+open_app	app_name=YouTube	go to youtube
+open_app	app_name=Snapchat	open snap
+open_app	app_name=WhatsApp	jump into whatsapp
+open_app	app_name=Photos	open the photo app
+# ---- negatives: timers
+-		how long is left on my timer
+-		what's my timer at
+-		I set a timer for 10 minutes yesterday
+-		the timer went off
+-		cancel the timer
+-		my egg timer broke
+-		timers are so annoying
+-		if I set a timer for 5 minutes I'll forget it
+-		should I set a timer for the pasta
+-		set a timer for 10 minutes and remind me to call mom
+-		don't start a timer
+-		give me 20 minutes
+-		give me a minute to think
+-		I need 10 minutes to myself
+-		pause the timer
+-		set a timer
+-		the countdown to the holidays has started
+-		that took 20 minutes
+-		I waited 30 minutes for the bus
+-		time flies
+# ---- negatives: calendar
+-		what's on my calendar tomorrow
+-		do I have anything thursday at 3
+-		I had a meeting with Sam yesterday at 2
+-		my calendar is a mess
+-		the meeting got moved to friday at 3
+-		if I book a massage friday I'll finally relax
+-		should I schedule the dentist for thursday
+-		cancel my 3pm meeting
+-		meetings all day tomorrow ugh
+-		I'm free thursday at 3
+-		see you tomorrow at 2pm
+-		add lunch to my calendar tomorrow at noon and remind me to call Kim
+-		book a flight to Paris
+-		schedule something tomorrow
+-		put dentist on my calendar
+-		all-day event friday for the conference
+-		my dentist is on thursday at 3
+-		we're meeting tomorrow at 2pm
+-		Sam said lunch tomorrow at noon
+-		lunch tomorrow at noon sounds good
+-		dinner friday at 7?
+-		busy thursday at 3
+-		can't do tomorrow at 2
+-		maybe coffee tomorrow at 9
+-		lunch on the 31st at noon
+# ---- negatives: open_app
+-		go to sleep
+-		go to bed
+-		go to the store
+-		open the door
+-		open up to me
+-		I opened spotify earlier
+-		launch the boat
+-		pull up a chair
+-		start over
+-		don't open youtube
+-		what apps do I have
+-		spotify is down
+-		delete the last note
+# ---- negatives: second batch
+-		yo set a timer for 5
+-		how much time is on the timer
+-		the timer is beeping
+-		I hate timers
+-		a timer would help me focus
+-		I'll set a timer later
+-		can timers run in the background
+-		my meeting tomorrow at 2 is cancelled
+-		is lunch tomorrow at noon still on
+-		coffee tomorrow at 9 works for me
+-		I've got a dentist appointment friday at 2pm
+-		the concert is saturday at 8pm
+-		we have practice tomorrow at 5
+-		dinner with mom on sunday was nice
+-		let me know if lunch on friday at 1 works
+-		open the window
+-		go to the gym tomorrow at 6am
+-		pull up the blinds
+-		fire up the grill
+-		launch a rocket
+-		show me how to cook rice
+-		start a new chapter
+-		book club was fun
+-		schedule is packed tomorrow
