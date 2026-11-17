@@ -10,11 +10,17 @@
 #   --apk PATH             install this APK instead of the newest one found
 #   --launch               start the app after installing
 #   --list                 only list the attached devices and the APK that would be installed
+#   --print-package-id     (only argument) print the package id read from app/build.gradle.kts and exit; no adb
 # The newest APK is searched (by modification time) in $HERE_BUILD_DIR (default .here-build, scripts/build-here.sh),
 # $COMPANION_BUILD_DIR, .verify-build (scripts/verify.sh) and app/build.
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT" || exit 2
+# Package id: Ko's decision #4, read from the one `val launchApplicationId = "..."` line in app/build.gradle.kts
+# (docs/store/KO-DECISION-HOOKS.md), so it is never hard-coded here.
+PKG="$(sed -n 's/^val launchApplicationId = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)"
+[[ -n "$PKG" ]] || { echo "install-on-phone.sh: can't read the package id: no 'val launchApplicationId = \"...\"' line in app/build.gradle.kts" >&2; exit 2; }
+[[ "${1:-}" == "--print-package-id" ]] && { echo "$PKG"; exit 0; }
 # shellcheck source-path=SCRIPTDIR source=env-here.sh
 source "$ROOT/scripts/env-here.sh"
 command -v adb >/dev/null || { echo "install-on-phone.sh: adb not found (platform-tools; run scripts/setup-toolchain.sh or install Android platform-tools)" >&2; exit 2; }
@@ -29,7 +35,7 @@ while (( $# )); do
     --apk) APK="$2"; shift ;;
     --launch) LAUNCH=1 ;;
     --list) LIST=1 ;;
-    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
     *) echo "install-on-phone.sh: unknown argument $1 (see --help)" >&2; exit 2 ;;
   esac
   shift
@@ -84,6 +90,6 @@ fi
 adb -s "$SERIAL" install -r "$APK" || { echo "install-on-phone.sh: install failed (a release build with another signature installed? uninstall it first)" >&2; exit 1; }
 echo "install-on-phone.sh: installed on $SERIAL"
 if [[ -n "$LAUNCH" ]]; then
-  adb -s "$SERIAL" shell monkey -p com.kokannadian.companion -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 \
+  adb -s "$SERIAL" shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 \
     && echo "install-on-phone.sh: launched"
 fi
