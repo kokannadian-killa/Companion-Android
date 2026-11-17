@@ -42,15 +42,33 @@ class ToolAccuracyScorerTest {
     }
 
     @Test
-    fun `relative at is scored on time of day and weekday not exact ISO date`() {
+    fun `relative at is resolved against the eval clock`() {
+        // Weekday names score as "that weekday" (any week), so a bare Friday and Actions'
+        // "next Friday" (2026-11-27) both pass. today/tomorrow stay exact against the eval clock.
         val ok =
             ToolAccuracyScorer.score(
                 ToolNames.SET_REMINDER,
                 mapOf("text" to "dentist", "at_time" to "14:00", "at_day" to "friday"),
                 ToolNames.SET_REMINDER,
-                """{"text":"the dentist appointment","at":"2024-03-08T14:00"}""",
+                """{"text":"the dentist appointment","at":"2026-11-20T14:00"}""",
             )
         assertTrue(ok.reason, ok.pass)
+        val nextWeekFriday =
+            ToolAccuracyScorer.score(
+                ToolNames.SET_REMINDER,
+                mapOf("text" to "dentist", "at_time" to "14:00", "at_day" to "friday"),
+                ToolNames.SET_REMINDER,
+                """{"text":"dentist","at":"2026-11-27T14:00"}""",
+            )
+        assertTrue(nextWeekFriday.reason, nextWeekFriday.pass)
+        val anotherFriday =
+            ToolAccuracyScorer.score(
+                ToolNames.SET_REMINDER,
+                mapOf("text" to "dentist", "at_time" to "14:00", "at_day" to "friday"),
+                ToolNames.SET_REMINDER,
+                """{"text":"dentist","at":"2024-03-08T14:00"}""",
+            )
+        assertTrue(anotherFriday.reason, anotherFriday.pass)
         val badDay =
             ToolAccuracyScorer.score(
                 ToolNames.SET_REMINDER,
@@ -59,14 +77,38 @@ class ToolAccuracyScorerTest {
                 """{"text":"dentist","at":"2026-11-16T14:00"}""",
             )
         assertFalse(badDay.reason, badDay.pass)
-        val todayUnscored =
+        val todayOk =
+            ToolAccuracyScorer.score(
+                ToolNames.SET_REMINDER,
+                mapOf("text" to "lock the back door", "at_time" to "21:00", "at_day" to "today"),
+                ToolNames.SET_REMINDER,
+                """{"text":"lock the back door","at":"2026-11-16T21:00:00-06:00"}""",
+            )
+        assertTrue(todayOk.reason, todayOk.pass)
+        val todayWrongYear =
             ToolAccuracyScorer.score(
                 ToolNames.SET_REMINDER,
                 mapOf("text" to "lock the back door", "at_time" to "21:00", "at_day" to "today"),
                 ToolNames.SET_REMINDER,
                 """{"text":"lock the back door","at":"1999-01-02T21:00:00-06:00"}""",
             )
-        assertTrue(todayUnscored.reason, todayUnscored.pass)
+        assertFalse(todayWrongYear.reason, todayWrongYear.pass)
+        val tomorrow =
+            ToolAccuracyScorer.score(
+                ToolNames.ADD_CALENDAR_EVENT,
+                mapOf("title" to "lunch with Sam", "at_time" to "12:00", "at_day" to "tomorrow"),
+                ToolNames.ADD_CALENDAR_EVENT,
+                """{"title":"lunch with Sam","start":"2026-11-17T12:00"}""",
+            )
+        assertTrue(tomorrow.reason, tomorrow.pass)
+        assertEquals(
+            java.time.LocalDate.of(2026, 11, 20),
+            ToolAccuracyScorer.resolveDate("friday", java.time.LocalTime.of(15, 0)),
+        )
+        assertEquals(
+            java.time.LocalDate.of(2026, 11, 16),
+            ToolAccuracyScorer.resolveDate("monday", java.time.LocalTime.of(18, 0)),
+        )
     }
 
     @Test
@@ -87,6 +129,51 @@ class ToolAccuracyScorerTest {
                 """{"text":"take my vitamins","at":"2026-11-17T07:00","repeat":"daily"}""",
             )
         assertTrue(bare.reason, bare.pass)
+    }
+
+    @Test
+    fun `repeat interval missing equals 1`() {
+        val expected = mapOf("text" to "vitamins", "at_time" to "07:00", "repeat" to mapOf("freq" to "daily"))
+        val omitted =
+            ToolAccuracyScorer.score(
+                ToolNames.SET_REMINDER,
+                expected,
+                ToolNames.SET_REMINDER,
+                """{"text":"take my vitamins","at":"2026-11-17T07:00","repeat":{"freq":"daily"}}""",
+            )
+        assertTrue(omitted.reason, omitted.pass)
+        val explicitOne =
+            ToolAccuracyScorer.score(
+                ToolNames.SET_REMINDER,
+                expected,
+                ToolNames.SET_REMINDER,
+                """{"text":"take my vitamins","at":"2026-11-17T07:00","repeat":{"freq":"daily","interval":1}}""",
+            )
+        assertTrue(explicitOne.reason, explicitOne.pass)
+        val everyOther =
+            ToolAccuracyScorer.score(
+                ToolNames.SET_REMINDER,
+                expected,
+                ToolNames.SET_REMINDER,
+                """{"text":"take my vitamins","at":"2026-11-17T07:00","repeat":{"freq":"daily","interval":2}}""",
+            )
+        assertFalse(everyOther.reason, everyOther.pass)
+        val wantEveryOther =
+            ToolAccuracyScorer.score(
+                ToolNames.SET_REMINDER,
+                mapOf("text" to "vitamins", "at_time" to "07:00", "repeat" to mapOf("freq" to "daily", "interval" to 2)),
+                ToolNames.SET_REMINDER,
+                """{"text":"take my vitamins","at":"2026-11-17T07:00","repeat":{"freq":"daily"}}""",
+            )
+        assertFalse(wantEveryOther.reason, wantEveryOther.pass)
+        val everyOtherOk =
+            ToolAccuracyScorer.score(
+                ToolNames.SET_REMINDER,
+                mapOf("text" to "vitamins", "at_time" to "07:00", "repeat" to mapOf("freq" to "daily", "interval" to 2)),
+                ToolNames.SET_REMINDER,
+                """{"text":"take my vitamins","at":"2026-11-17T07:00","repeat":{"freq":"daily","interval":2}}""",
+            )
+        assertTrue(everyOtherOk.reason, everyOtherOk.pass)
     }
 
     @Test
