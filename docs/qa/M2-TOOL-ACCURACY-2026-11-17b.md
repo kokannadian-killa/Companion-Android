@@ -51,15 +51,15 @@ Coverage added here:
 
 ## M2 host run
 
-Partial results below; filled in as each companion finishes.
+Full 4-companion run. Above the 90% accept line (162/180).
 
 | Companion | Pass | Total | Score | vs #355 | vs 25/180 |
 |---|---:|---:|---:|---|---|
 | Maya | 45 | 45 | 100.0% | was 45/45 |  |
 | Juno (`adult_woman`) | 45 | 45 | 100.0% | was 45/45 |  |
 | Kai (`young_man`) | 45 | 45 | 100.0% | was 45/45 |  |
-| Rowan (`adult_man`) |  | 45 |  | was 44/45 |  |
-| **All** |  | **180** |  | vs 179/180 | vs 25/180 |
+| Rowan (`adult_man`) | 45 | 45 | 100.0% | was 44/45 |  |
+| **All** | **180** | **180** | **100.0%** | **+1 vs 179/180 (99.4%)** | **+155 vs 25/180 (13.9%)** |
 
 ### Maya (45/45)
 
@@ -86,6 +86,25 @@ Finished 01:17 America/Regina (UTC-6) on 17 Nov 2026.
 
 Vias: fallback 28, reconcile 10, model 7. R13 PASSes via reconcile (wrong-year `at` corrected to
 2026-11-17T09:00 with daily repeat).
+
+
+### Rowan (45/45)
+
+Official report: `/workspace/companion/tmp/m2-zero-duration/reports/m2-tool-accuracy-adult_man.md`.
+Finished 01:22 America/Regina (UTC-6) on 17 Nov 2026.
+
+Vias: fallback 27, reconcile 9, model 9. R13 now PASSes via reconcile: the model still emitted
+`{"text":"water the plants","in_minutes":0}`; the reconciler treated that zero duration as missing,
+filled `repeat: daily` and `at: 2026-11-17T09:00`, and dropped `in_minutes`. The approval card
+showed "Want me to remind you to water the plants at 9:00 AM today? Tap Allow."
+
+## M2 totals
+
+All companions: **180/180 (100.0%)**. +155 vs the official 25/180 baseline, +1 vs #355's 179/180
+(the Rowan R13 miss). Vias overall: fallback 110, reconcile 39, model 31, intent-parser 0.
+Every proposed action showed an approval card.
+
+No remaining M2 misses on this host run.
 
 ## C1–C11
 
