@@ -298,7 +298,10 @@ class FallbackIntentParser(
     ): ToolCall? {
         if (narrative(t)) return null
         if (WAKE_CUE.containsMatchIn(t)) return null // "buzz me awake at 6", "make sure I'm up at 7": an alarm
-        var rest = t
+        if (REMINDER_AND_ANOTHER_TOOL.containsMatchIn(t)) return null // "… and set an alarm for 6": two requests
+        AND_OPEN_APP.find(t)?.let { m -> if (knownApp(m.groupValues[1]) != null) return null } // "… and open spotify"
+        if (CLOCK_ALTERNATIVE.containsMatchIn(t)) return null // "at 5 or 6", "at 5 and 6": which one?
+        var rest = expandDayAbbrevs(t).replace(WEEKLY_REMINDER_ON, "reminder weekly on ") // "a weekly reminder on tuesdays"
         // 1) "in 10 minutes", "in half an hour"
         val inMatches = DURATION_IN.findAll(rest).toList()
         if (inMatches.size > 1) return null
@@ -314,6 +317,26 @@ class FallbackIntentParser(
         val repeat = findRepeat(rest)
         if (repeat === RepeatHit.UNSUPPORTED) return null
         repeat?.let { rest = cut(rest, it.range) }
+        // 2b) series limits: "for 5 days" (daily) / "for 3 weeks" (weekly on one day) -> count; "until friday" -> until
+        var count: Int? = null
+        var until: LocalDate? = null
+        if (repeat != null) {
+            REPEAT_COUNT.find(rest)?.let { m ->
+                val n = (m.groupValues[1].toLongOrNull() ?: NUMBER_WORDS[m.groupValues[1].lowercase()])?.toInt() ?: return null
+                val unitDays = m.groupValues[2].lowercase().startsWith("day")
+                val fits =
+                    repeat.interval == 1 &&
+                        ((repeat.freq == "daily" && unitDays) || (repeat.freq == "weekly" && repeat.days.size == 1 && !unitDays))
+                if (!fits || n !in 2..MAX_REPEAT_COUNT) return null
+                count = n
+                rest = cut(rest, m.range)
+            }
+            REPEAT_UNTIL.find(rest)?.let { m ->
+                until = untilDate(m.groupValues[1], now.toLocalDate()) ?: return null
+                rest = cut(rest, m.range)
+            }
+            if (REPEAT_LIMIT_LEFTOVER.containsMatchIn(rest)) return null // "until the end of the month", "for a while"
+        }
         // 3) day ("tomorrow morning", "this friday", "tonight")
         val days = findDays(rest, now.toLocalDate())
         if (days.size > 1) return null
@@ -331,6 +354,7 @@ class FallbackIntentParser(
 
         // What and when
         val text = reminderText(rest) ?: return null
+        if (REPEAT_LEFTOVER.containsMatchIn(text)) return null // a repeat we couldn't read ("every weeknight") is not a one-off
         if (inMinutes != null) {
             if (repeat != null || day != null || clockHit != null) return null
             if (inMinutes!! > 525_600) return null
@@ -344,6 +368,11 @@ class FallbackIntentParser(
             val rep = linkedMapOf<String, Any?>("freq" to repeat.freq)
             if (repeat.interval > 1) rep["interval"] = repeat.interval
             if (repeat.days.isNotEmpty()) rep["days"] = repeat.days.map { it.name.take(3) }
+            until?.let { u ->
+                if (u.isBefore(first.toLocalDate())) return null
+                rep["until"] = u.toString()
+            }
+            count?.let { rep["count"] = it }
             return call(ToolNames.SET_REMINDER, "text" to text, "at" to iso(first), "repeat" to rep)
         }
         val at = oneOff(day, clockHit, part, now) ?: return null
@@ -384,6 +413,27 @@ class FallbackIntentParser(
         if (meaningful.isEmpty()) return null
         if (CONTENT_REJECT.containsMatchIn(content)) return null
         return content
+    }
+
+    /** "every mon and wed" / "on sat" → full day names, so the repeat and day finders see them. */
+    private fun expandDayAbbrevs(s: String): String =
+        DAY_ABBREV_RUN.replace(s) { m ->
+            DAY_ABBREV.replace(m.value) { a -> DAY_ABBREV_FULL.getValue(a.value.lowercase()) }
+        }
+
+    /** "until friday" → the next Friday after [today]; "until tomorrow" → tomorrow. Today's own weekday is ambiguous: null. */
+    private fun untilDate(
+        raw: String,
+        today: LocalDate,
+    ): LocalDate? {
+        val w = raw.lowercase()
+        if (w == "tomorrow") return today.plusDays(1)
+        val dow = DayOfWeek.entries.firstOrNull { it.name.lowercase() == w } ?: return null
+        if (dow == today.dayOfWeek) return null
+        return today.with(
+            java.time.temporal.TemporalAdjusters
+                .next(dow),
+        )
     }
 
     private fun oneOff(
@@ -1095,6 +1145,9 @@ class FallbackIntentParser(
 
         private const val DAY_NAMES = "monday|tuesday|wednesday|thursday|friday|saturday|sunday"
         private const val DAY_NAMES_PLURAL = "mondays|tuesdays|wednesdays|thursdays|fridays|saturdays|sundays"
+
+        /** Between listed days: "monday, wednesday and friday", "mon & wed", "monday wednesday friday". */
+        private const val DAY_SEP = "(?:\\s*,\\s*(?:and\\s+)?|\\s+(?:and|&)\\s+|\\s*&\\s*|\\s+)"
         private const val PART = "morning|afternoon|evening|night"
         private val WEEKDAY = Regex("\\b(?:$DAY_NAMES|$DAY_NAMES_PLURAL)\\b", IC)
         private val RELATIVE_DAY = Regex("\\b(today|tonight|tomorrow|tmrw|tmr)\\b(?:\\s+($PART))?", IC)
@@ -1168,7 +1221,7 @@ class FallbackIntentParser(
         private const val MAX_DAY_INTERVAL = 365
         private const val MAX_WEEK_INTERVAL = 52
         private const val INTERVAL_WORD = "other|second|2nd|third|3rd|\\d{1,4}|$HOUR_WORDS|fifteen|twenty|thirty"
-        private const val DAY_LIST = "(?:$DAY_NAMES|$DAY_NAMES_PLURAL)(?:\\s*(?:,|and|&)\\s*(?:$DAY_NAMES|$DAY_NAMES_PLURAL))*"
+        private const val DAY_LIST = "(?:$DAY_NAMES_PLURAL|$DAY_NAMES)(?:$DAY_SEP(?:$DAY_NAMES_PLURAL|$DAY_NAMES))*"
         private val REPEAT_EVERY_N_DAYS =
             Regex("\\b(?:every|each)\\s+($INTERVAL_WORD)\\s+(days?)\\b(?:\\s+($PART))?", IC)
         private val REPEAT_EVERY_N_WEEKS_ON =
@@ -1183,12 +1236,14 @@ class FallbackIntentParser(
         private val REPEAT_UNSUPPORTED =
             Regex(
                 "\\b(?:every\\s+(?:other|second|\\d+|two|three|hour|year|few|couple)|yearly|annually|" +
-                    "fortnightly|bi-?weekly|hourly|every\\s+\\w+\\s+(?:days|weeks))\\b",
+                    "fortnightly|bi-?weekly|hourly|every\\s+\\w+\\s+(?:days|weeks)|weeknights?|twice|times\\s+a|except|excluding|" +
+                    "apart\\s+from|other\\s+than)\\b",
                 IC,
             )
         private val REPEAT_WEEKDAYS =
             Regex(
-                "\\b(?:(?:every|each|on)\\s+weekdays?|weekdays|(?:every\\s+day\\s+)?monday\\s+(?:to|through|thru|-)\\s+friday)\\b" +
+                "\\b(?:(?:every|each|on)\\s+(?:weekdays?|work\\s*days?)|weekdays|workdays|" +
+                    "(?:every\\s+day\\s+)?monday\\s+(?:to|through|thru|-)\\s+friday)\\b" +
                     "(?:\\s+($PART))?",
                 IC,
             )
@@ -1196,18 +1251,19 @@ class FallbackIntentParser(
             Regex("\\b(?:every|each)\\s+(?:single\\s+)?(day|$PART)\\b|\\bdaily\\b|\\bnightly\\b", IC)
         private val REPEAT_WEEKLY_ON =
             Regex(
-                "\\b(?:once\\s+a\\s+week|weekly|every\\s+week)\\s+on\\s+((?:$DAY_NAMES)(?:\\s*(?:,|and|&)\\s*(?:$DAY_NAMES))*)\\b" +
+                "\\b(?:once\\s+a\\s+week|weekly|(?:every|each)\\s+week)\\s+on\\s+" +
+                    "((?:$DAY_NAMES_PLURAL|$DAY_NAMES)(?:$DAY_SEP(?:$DAY_NAMES_PLURAL|$DAY_NAMES))*)\\b" +
                     "(?:\\s+($PART))?",
                 IC,
             )
         private val REPEAT_EVERY_DAY_NAME =
-            Regex("\\b(?:every|each)\\s+((?:$DAY_NAMES)(?:\\s*(?:,|and|&)\\s*(?:$DAY_NAMES))*)\\b(?:\\s+($PART))?", IC)
+            Regex("\\b(?:every|each)\\s+((?:$DAY_NAMES)(?:$DAY_SEP(?:$DAY_NAMES))*)\\b(?:\\s+($PART))?", IC)
         private val REPEAT_PLURAL_DAYS =
             Regex(
-                "\\b(?:on\\s+)?((?:$DAY_NAMES_PLURAL)(?:\\s*(?:,|and|&)\\s*(?:$DAY_NAMES_PLURAL))*)\\b(?:\\s+($PART))?",
+                "\\b(?:on\\s+)?((?:$DAY_NAMES_PLURAL)(?:$DAY_SEP(?:$DAY_NAMES_PLURAL))*)\\b(?:\\s+($PART))?",
                 IC,
             )
-        private val REPEAT_WEEKLY_BARE = Regex("\\b(?:once\\s+a\\s+week|weekly|every\\s+week)\\b", IC)
+        private val REPEAT_WEEKLY_BARE = Regex("\\b(?:once\\s+a\\s+week|weekly|(?:every|each)\\s+week)\\b", IC)
         private val REPEAT_WEEKENDS =
             Regex("\\b(?:(?:every|each|on)\\s+weekends?|weekends)\\b(?:\\s+($PART))?", IC)
         private val WEEKEND_ONE_OFF = Regex("\\bweekend\\b", IC)
@@ -1273,6 +1329,10 @@ class FallbackIntentParser(
                 "remvoe|remoev|rmeove|reomve|remvove" to "remove",
                 "wkae|waek|wkea" to "wake",
                 "sett" to "set",
+                "evry|evrey|evey|everey|evrry" to "every",
+                "remider|reminer|remnder|reminderr" to "reminder",
+                "remind\\s+me\\s+too" to "remind me to",
+                "dont\\s+let\\s+me\\s+forget" to "don't let me forget",
             ).map { (wrong, right) -> Regex("\\b(?:$wrong)\\b", IC) to right }
 
         /** Chat spellings → the forms the patterns below expect. Order matters (clock fixes after the day words). */
@@ -1587,7 +1647,68 @@ class FallbackIntentParser(
         private val CONTENT_LEAD = Regex("^(?:[,;:\\-]\\s*)*(?:to|about|that|of|re|regarding|on|for\\s+me|for)\\b\\s*", IC)
         private val LET_ME_KNOW_CHAT =
             Regex("^(?:what|if|how|when|whether|why|who|which|your|you|anything|something|more)\\b", IC)
-        private val CONTENT_REJECT = Regex("\\b(?:you\\s+think|your\\s+day|a\\s+story|a\\s+joke)\\b", IC)
+        private val CONTENT_REJECT =
+            Regex(
+                "\\b(?:you\\s+think|your\\s+day|a\\s+story|a\\s+joke)\\b|^(?:is|was|were|if|would|could)\\b|" +
+                    "\\bif\\s+i\\s+(?:asked|ask|wanted|want|said)\\b",
+                IC,
+            )
+
+        /** Two requests in one ("… and set an alarm for 6", "… then start a timer"): the fallback picks neither. */
+        private val REMINDER_AND_ANOTHER_TOOL =
+            Regex(
+                "\\b(?:and|then)\\s+(?:also\\s+)?(?:set|start|add|create|make|put|delete|cancel)\\s+" +
+                    "(?:me\\s+)?(?:an?\\s+|the\\s+|my\\s+)?" +
+                    "(?:\\w+\\s+)?(?:alarm|timer|countdown|note|event|calendar)s?\\b",
+                IC,
+            )
+        private val AND_OPEN_APP = Regex("\\b(?:and|then)\\s+(?:also\\s+)?(?:open|launch)\\s+(?:the\\s+|my\\s+)?([a-z][\\w ]{1,30})$", IC)
+        private val CLOCK_ALTERNATIVE =
+            Regex(
+                "\\b(?:at|@)\\s*\\d{1,2}(?::\\d{2})?\\s*(?:am|pm)?\\s*(?:or|and|&|/)\\s*" +
+                    "(?:at\\s+)?\\d{1,2}(?::\\d{2})?(?!\\s*(?:$UNIT)\\b)\\b",
+                IC,
+            )
+        private const val MAX_REPEAT_COUNT = 1000
+        private val WEEKLY_REMINDER_ON = Regex("\\bweekly\\s+reminder\\s+on\\s+", IC)
+        private val REPEAT_COUNT =
+            Regex("\\bfor\\s+(?:the\\s+next\\s+)?(\\d{1,4}|$NUMBER)\\s+(days|weeks)\\b", IC)
+        private val REPEAT_UNTIL = Regex("\\b(?:until|till|til)\\s+(tomorrow|$DAY_NAMES)\\b", IC)
+        private val REPEAT_LIMIT_LEFTOVER =
+            Regex(
+                "\\b(?:until|till|til|for\\s+(?:the\\s+next\\s+)?(?:\\d+|$NUMBER|a\\s+few|a\\s+couple(?:\\s+of)?)\\s+" +
+                    "(?:days?|weeks?|months?|years?|times)|for\\s+a\\s+while)\\b",
+                IC,
+            )
+        private const val DAY_ABBR = "mon|tue|tues|wed|weds|thu|thur|thurs|fri|sat|sun"
+        private val DAY_ABBREV = Regex("\\b(?:$DAY_ABBR)\\b", IC)
+        private val DAY_ABBREV_RUN =
+            Regex(
+                "\\b(?:every|each|on)\\s+(?:$DAY_ABBR|$DAY_NAMES)(?:$DAY_SEP(?:$DAY_ABBR|$DAY_NAMES))*\\b(?=\\s|$|,)",
+                IC,
+            )
+        private val DAY_ABBREV_FULL =
+            mapOf(
+                "mon" to "monday",
+                "tue" to "tuesday",
+                "tues" to "tuesday",
+                "wed" to "wednesday",
+                "weds" to "wednesday",
+                "thu" to "thursday",
+                "thur" to "thursday",
+                "thurs" to "thursday",
+                "fri" to "friday",
+                "sat" to "saturday",
+                "sun" to "sunday",
+            )
+
+        /** Repeat words left in the reminder text: a repeat we couldn't read, so not a one-off either. */
+        private val REPEAT_LEFTOVER =
+            Regex(
+                "\\b(?:every|each)\\s+(?:\\w+\\s+)?(?:days?|weeks?|nights?|mornings?|evenings?|afternoons?|weeknights?|months?|" +
+                    "work\\s*days?|$DAY_NAMES|$DAY_NAMES_PLURAL|$DAY_ABBR)\\b|\\b(?:daily|weekly|nightly|weeknights?|monthly)\\b",
+                IC,
+            )
         private val PRONOUNS = setOf("me", "you", "it", "that", "this", "him", "her", "them", "us", "something", "stuff")
 
         // ---- calendar
