@@ -422,19 +422,63 @@ class RemindersNotesViewModelTest {
                 vm.ui.value.reminders[0]
                     .interval,
             )
-            assertEquals("Every 2 weeks: kept unless you pick another option.", RemindersNotesViewModel.intervalNote(r2, "weekly"))
-            assertEquals(null, RemindersNotesViewModel.intervalNote(r2, "daily"))
-            assertEquals(null, RemindersNotesViewModel.intervalNote(vm.ui.value.reminders[0], "none"))
-            // Same frequency, new end date: the interval is sent along so the rule isn't reset to every week.
+            // Same frequency, new end date, no interval given (callers without the control): the interval is kept.
             vm.editReminder(r2, ReminderEditValues(r2.text, vm.editTimeText(r2), "weekly", setOf("MON"), until = "2027-03-01"))
             vm.allow()
             val kept = editArgs.removeAt(0).getJSONObject("repeat")
             assertEquals(2, kept.getInt("interval"))
             assertEquals("2027-03-01", kept.getString("until"))
-            // A different frequency starts over at interval 1 (the card shows old -> new before Allow).
+            // A different frequency with no interval given starts over at 1 (the card shows old -> new before Allow).
             vm.editReminder(r2, ReminderEditValues(r2.text, vm.editTimeText(r2), "daily"))
             vm.allow()
             assertFalse(editArgs.single().getJSONObject("repeat").has("interval"))
+        }
+
+    @Test fun editSendsTheDialogsIntervalAndValidatesIt() =
+        runTest {
+            seed()
+            repeats["r2"] =
+                JSONObject()
+                    .put("freq", "weekly")
+                    .put("interval", 2)
+                    .put("days", JSONArray().put("MON")) to "every 2 weeks on Mon"
+            val (vm, _) = setup()
+            val r2 = vm.ui.value.reminders[1]
+
+            fun edit(
+                freq: String,
+                interval: String,
+                days: Set<String> = if (freq == "weekly") setOf("MON") else emptySet(),
+            ) = vm.editReminder(r2, ReminderEditValues(r2.text, vm.editTimeText(r2), freq, days, interval = interval))
+            // The same interval and nothing else: nothing to change.
+            edit("weekly", "2")
+            assertNull(vm.ui.value.card)
+            assertEquals("Nothing to change.", vm.ui.value.message)
+            // Out of range or not a number: a message, no card.
+            for (bad in listOf("0", "53", "abc")) {
+                edit("weekly", bad)
+                assertNull(bad, vm.ui.value.card)
+                assertEquals(bad, "How often should it repeat? Use a whole number from 1 to 52 weeks.", vm.ui.value.message)
+            }
+            edit("monthly", "13")
+            assertEquals("How often should it repeat? Use a whole number from 1 to 12 months.", vm.ui.value.message)
+            edit("daily", "366")
+            assertEquals("How often should it repeat? Use a whole number from 1 to 365 days.", vm.ui.value.message)
+            assertTrue(editArgs.isEmpty())
+            // A new interval goes to the card, then to the tool on Allow.
+            edit("weekly", "3")
+            assertCard(vm, ListApprovalCard.Status.PENDING)
+            vm.allow()
+            assertEquals(3, editArgs.removeAt(0).getJSONObject("repeat").getInt("interval"))
+            // Interval 1 is the plain rule (no field), and weekdays never send one.
+            edit("weekly", "1")
+            vm.allow()
+            assertFalse(editArgs.removeAt(0).getJSONObject("repeat").has("interval"))
+            edit("weekdays", "5")
+            vm.allow()
+            val wd = editArgs.single().getJSONObject("repeat")
+            assertEquals("weekdays", wd.getString("freq"))
+            assertFalse(wd.has("interval"))
         }
 
     @Test fun legacyStringRepeatStillLabels() =

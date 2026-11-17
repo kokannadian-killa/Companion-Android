@@ -24,4 +24,43 @@
     <!-- The reminder notification's subText. -->
     <string name="actions_ai_written_subtext">%1$s · AI companion</string>
     <string name="actions_ai_written_subtext_no_name">AI companion</string>
+    <!--
+        Reminder edit dialog (Reminders & Notes): the repeat interval control, read through RepeatIntervalCopy.
+        English and French (values-fr, pending native review). %1$d = the number of days / weeks / months, always >= 1
+        (1-365 days, 1-52 weeks, 1-12 months: RepeatArg). The state plurals are what a screen reader hears for the value.
+    -->
+    <string name="actions_interval_label_days">Every</string>
+    <string name="actions_interval_label_weeks">Every</string>
+    <string name="actions_interval_label_months">Every</string>
+    <plurals name="actions_interval_unit_days">
+        <item quantity="one">day</item>
+        <item quantity="other">days</item>
+    </plurals>
+    <plurals name="actions_interval_unit_weeks">
+        <item quantity="one">week</item>
+        <item quantity="other">weeks</item>
+    </plurals>
+    <plurals name="actions_interval_unit_months">
+        <item quantity="one">month</item>
+        <item quantity="other">months</item>
+    </plurals>
+    <plurals name="actions_interval_state_days">
+        <item quantity="one">Repeat every day</item>
+        <item quantity="other">Repeat every %1$d days</item>
+    </plurals>
+    <plurals name="actions_interval_state_weeks">
+        <item quantity="one">Repeat every week</item>
+        <item quantity="other">Repeat every %1$d weeks</item>
+    </plurals>
+    <plurals name="actions_interval_state_months">
+        <item quantity="one">Repeat every month</item>
+        <item quantity="other">Repeat every %1$d months</item>
+    </plurals>
+    <string name="actions_interval_fewer_days">Fewer days between reminders</string>
+    <string name="actions_interval_more_days">More days between reminders</string>
+    <string name="actions_interval_fewer_weeks">Fewer weeks between reminders</string>
+    <string name="actions_interval_more_weeks">More weeks between reminders</string>
+    <string name="actions_interval_fewer_months">Fewer months between reminders</string>
+    <string name="actions_interval_more_months">More months between reminders</string>
+    <string name="actions_interval_error">Use a whole number from 1 to %1$d.</string>
 </resources>

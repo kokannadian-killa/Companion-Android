@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!--
         French for the E1 label on reminders and notes the model wrote (docs/EU-AI-OUTPUT-MARKING-SPEC.md, option E1).
-        Source: Store, docs/fr/AI-BANNER-DRAFT.md §3.3 (#195), through Persona. Only these six strings are translated;
-        the rest of :actions stays English for now. %1$s = the active companion's display name, never translated.
+        Source: Store, docs/fr/AI-BANNER-DRAFT.md §3.3 (#195), through Persona. Only these six strings and the repeat
+        interval control below are translated; the rest of :actions stays English for now. %1$s = the active companion's display name, never translated.
         Open questions, not decided in code: tu vs vous, compagnon vs compagne (no gender or formality variants).
     -->
     <!-- Pending native review (AI-BANNER-DRAFT §3.3, #195). Visible label in Reminders & Notes. -->
@@ -18,4 +18,50 @@
     <string name="actions_ai_written_subtext">%1$s · compagnon IA</string>
     <!-- Pending native review (AI-BANNER-DRAFT §3.3, #195). Notification subText when the name is blank. -->
     <string name="actions_ai_written_subtext_no_name">Compagnon IA</string>
+    <!--
+        Reminder edit dialog: the repeat interval control (values/strings.xml, RepeatIntervalCopy), asked for in EN and
+        FR by the Lead. Draft by Actions, informal "tu" like the E1 strings: PENDING NATIVE-SPEAKER REVIEW.
+        "semaine" is feminine ("toutes les"), "jour" and "mois" masculine ("tous les"). %1$d >= 1, never 0, so the
+        "one" items need no number (ImpliedQuantity). "many" is the same as "other".
+    -->
+    <string name="actions_interval_label_days">Tous les</string>
+    <string name="actions_interval_label_weeks">Toutes les</string>
+    <string name="actions_interval_label_months">Tous les</string>
+    <plurals name="actions_interval_unit_days" tools:ignore="ImpliedQuantity">
+        <item quantity="one">jour</item>
+        <item quantity="many">jours</item>
+        <item quantity="other">jours</item>
+    </plurals>
+    <plurals name="actions_interval_unit_weeks" tools:ignore="ImpliedQuantity">
+        <item quantity="one">semaine</item>
+        <item quantity="many">semaines</item>
+        <item quantity="other">semaines</item>
+    </plurals>
+    <plurals name="actions_interval_unit_months" tools:ignore="ImpliedQuantity">
+        <item quantity="one">mois</item>
+        <item quantity="many">mois</item>
+        <item quantity="other">mois</item>
+    </plurals>
+    <plurals name="actions_interval_state_days" tools:ignore="ImpliedQuantity">
+        <item quantity="one">Répéter chaque jour</item>
+        <item quantity="many">Répéter tous les %1$d jours</item>
+        <item quantity="other">Répéter tous les %1$d jours</item>
+    </plurals>
+    <plurals name="actions_interval_state_weeks" tools:ignore="ImpliedQuantity">
+        <item quantity="one">Répéter chaque semaine</item>
+        <item quantity="many">Répéter toutes les %1$d semaines</item>
+        <item quantity="other">Répéter toutes les %1$d semaines</item>
+    </plurals>
+    <plurals name="actions_interval_state_months" tools:ignore="ImpliedQuantity">
+        <item quantity="one">Répéter chaque mois</item>
+        <item quantity="many">Répéter tous les %1$d mois</item>
+        <item quantity="other">Répéter tous les %1$d mois</item>
+    </plurals>
+    <string name="actions_interval_fewer_days">Moins de jours entre les rappels</string>
+    <string name="actions_interval_more_days">Plus de jours entre les rappels</string>
+    <string name="actions_interval_fewer_weeks">Moins de semaines entre les rappels</string>
+    <string name="actions_interval_more_weeks">Plus de semaines entre les rappels</string>
+    <string name="actions_interval_fewer_months">Moins de mois entre les rappels</string>
+    <string name="actions_interval_more_months">Plus de mois entre les rappels</string>
+    <string name="actions_interval_error">Utilise un nombre entier de 1 à %1$d.</string>
 </resources>

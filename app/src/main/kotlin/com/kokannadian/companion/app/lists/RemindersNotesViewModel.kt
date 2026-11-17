@@ -45,10 +45,7 @@ data class ReminderRow(
     val until: String? = null,
     /** `repeat.count` (total including the first), or null if unlimited. */
     val count: Int? = null,
-    /**
-     * `repeat.interval` (every Nth day / week / month); 1 when absent. The dialog has no interval control, so an edit
-     * that keeps the frequency keeps it, and switching frequency resets it to 1 (the card shows old → new before Allow).
-     */
+    /** `repeat.interval` (every Nth day / week / month); 1 when absent. The edit dialog's starting interval. */
     val interval: Int = 1,
     /** The model wrote it (`ai_written`): the row shows the "Written by …" label (EU-AI-OUTPUT-MARKING-SPEC E1). */
     val aiWritten: Boolean = false,
@@ -67,6 +64,11 @@ data class ReminderEditValues(
     val until: String = "",
     /** Optional total times (1…1000); blank clears / omits count. */
     val count: String = "",
+    /**
+     * Every N days / weeks / months ([ReminderIntervalInput] limits); ignored for "none" and weekdays. Blank (callers
+     * without the control) keeps the row's interval when the frequency stays the same, else 1.
+     */
+    val interval: String = "",
 )
 
 data class NoteRow(
@@ -247,14 +249,27 @@ class RemindersNotesViewModel(
                 }
                 n
             }
+        val interval: Int =
+            when {
+                ReminderIntervalInput.maxFor(freq) == null -> 1
+                edit.interval.isBlank() -> if (freq == row.freq) row.interval else 1
+                else ->
+                    ReminderIntervalInput.parse(edit.interval, freq) ?: run {
+                        val max = ReminderIntervalInput.maxFor(freq)
+                        val unit = INTERVAL_UNITS[freq]
+                        _ui.update { it.copy(message = "How often should it repeat? Use a whole number from 1 to $max $unit.") }
+                        return null
+                    }
+            }
         val same =
             freq == row.freq &&
+                interval == row.interval &&
                 days == (if (freq == "weekly") row.days else emptySet()) &&
                 until?.toString() == row.until &&
                 count == row.count
         if (same) return UNCHANGED
         return JSONObject().put("freq", freq).apply {
-            if (freq == row.freq && row.interval > 1) put("interval", row.interval)
+            if (interval > 1) put("interval", interval)
             if (freq == "weekly" && days.isNotEmpty()) {
                 put("days", JSONArray(WEEK_DAY_WIRES.filter { it in days }))
             }
@@ -534,6 +549,8 @@ class RemindersNotesViewModel(
 
         /** Matches RepeatArg.MAX_COUNT / MAX_UNTIL_YEARS. */
         const val MAX_REPEAT_COUNT = 1000
+
+        private val INTERVAL_UNITS = mapOf("daily" to "days", "weekly" to "weeks", "monthly" to "months")
         const val MAX_UNTIL_YEARS = 10L
 
         /** Sentinel from [buildRepeatChange]: leave the stored repeat rule alone. */
@@ -541,25 +558,6 @@ class RemindersNotesViewModel(
 
         val EDIT_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", Locale.US)
         val UNTIL_FORMAT: DateTimeFormatter = DateTimeFormatter.ISO_LOCAL_DATE
-
-        /**
-         * The edit dialog's line for an interval series ("Every 2 weeks: kept unless you pick another option."), while
-         * the chosen frequency is still the row's; null otherwise (the dialog has no interval control of its own).
-         */
-        internal fun intervalNote(
-            row: ReminderRow,
-            freq: String,
-        ): String? {
-            if (row.interval <= 1 || freq != row.freq) return null
-            val unit =
-                when (freq) {
-                    "daily" -> "days"
-                    "weekly" -> "weeks"
-                    "monthly" -> "months"
-                    else -> return null
-                }
-            return "Every ${row.interval} $unit: kept unless you pick another option."
-        }
 
         /** "daily" → "every day" etc. for bare names; a full label passes through; "none" / "" → "". */
         internal fun repeatPhrase(repeat: String): String =
