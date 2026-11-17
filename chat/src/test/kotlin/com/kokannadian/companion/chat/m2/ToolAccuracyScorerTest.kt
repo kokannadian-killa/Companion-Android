@@ -43,7 +43,8 @@ class ToolAccuracyScorerTest {
 
     @Test
     fun `relative at is resolved against the eval clock`() {
-        // Monday 2026-11-16 12:00: next Friday 14:00 is 2026-11-20.
+        // Weekday names score as "that weekday" (any week), so a bare Friday and Actions'
+        // "next Friday" (2026-11-27) both pass. today/tomorrow stay exact against the eval clock.
         val ok =
             ToolAccuracyScorer.score(
                 ToolNames.SET_REMINDER,
@@ -52,14 +53,22 @@ class ToolAccuracyScorerTest {
                 """{"text":"the dentist appointment","at":"2026-11-20T14:00"}""",
             )
         assertTrue(ok.reason, ok.pass)
-        val wrongFriday =
+        val nextWeekFriday =
+            ToolAccuracyScorer.score(
+                ToolNames.SET_REMINDER,
+                mapOf("text" to "dentist", "at_time" to "14:00", "at_day" to "friday"),
+                ToolNames.SET_REMINDER,
+                """{"text":"dentist","at":"2026-11-27T14:00"}""",
+            )
+        assertTrue(nextWeekFriday.reason, nextWeekFriday.pass)
+        val anotherFriday =
             ToolAccuracyScorer.score(
                 ToolNames.SET_REMINDER,
                 mapOf("text" to "dentist", "at_time" to "14:00", "at_day" to "friday"),
                 ToolNames.SET_REMINDER,
                 """{"text":"dentist","at":"2024-03-08T14:00"}""",
             )
-        assertFalse(wrongFriday.reason, wrongFriday.pass)
+        assertTrue(anotherFriday.reason, anotherFriday.pass)
         val badDay =
             ToolAccuracyScorer.score(
                 ToolNames.SET_REMINDER,

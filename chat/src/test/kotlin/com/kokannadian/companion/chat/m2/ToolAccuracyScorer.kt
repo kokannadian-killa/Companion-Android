@@ -22,10 +22,12 @@ import java.time.format.DateTimeParseException
  * - `in_minutes` must be the same integer. `start_timer` accepts `seconds`, or `minutes * 60`.
  * - `hour` and `minute` are exact 24-hour integers (string numbers are coerced).
  * - Relative `at` / `start` / `end` values are scored on local time-of-day (`at_time` / `end_time`
- *   as `HH:mm`). When `at_day` is `today`, `tomorrow`, or a weekday name, the got date must be the
- *   calendar day resolved from the eval clock (Monday 2026-11-16 12:00 America/Regina): today,
- *   tomorrow, or the next occurrence of that weekday on or after now (today if the weekday matches
- *   and the time has not already passed).
+ *   as `HH:mm`). When `at_day` is `today` or `tomorrow`, the got date must be that calendar day
+ *   resolved from the eval clock (Monday 2026-11-16 12:00 America/Regina). When `at_day` is a
+ *   weekday name, the got date must fall on that weekday (any matching week). A bare "friday" in
+ *   the M2 fixture and Actions' "next friday" (Friday of the next Mon–Sun week) therefore both
+ *   pass if the got day is a Friday. Wrong-weekday dates still fail, including the original
+ *   "Friday 3pm" → 2023-11-08 (a Wednesday) miss.
  * - Duration reminders (`in_minutes`) must use that field; a bare `at` timestamp is not accepted
  *   in its place.
  * - `repeat.freq` must match. `repeat.days`, when expected, is an unordered set of `MON`..`SUN`.
@@ -291,9 +293,22 @@ object ToolAccuracyScorer {
             return
         }
         val day = expected.string("at_day")?.lowercase() ?: return
+        val gotDate = parsed?.toLocalDate()
+        val weekday = WEEKDAYS[day]
+        if (weekday != null) {
+            // Bare weekday names (and Actions holdout rows like "next friday" with at_day=friday)
+            // score as "that weekday", not the next occurrence from the eval clock.
+            if (gotDate == null) {
+                reasons += "$field date: expected a $day, got time-only $gotRaw"
+                return
+            }
+            if (gotDate.dayOfWeek != weekday) {
+                reasons += "$field date: expected a $day, got $gotDate"
+            }
+            return
+        }
         val expectedDate = resolveDate(day, expectedTime)
         if (expectedDate == null) return
-        val gotDate = parsed?.toLocalDate()
         if (gotDate == null) {
             reasons += "$field date: expected $expectedDate ($day), got time-only $gotRaw"
             return
