@@ -279,7 +279,7 @@
     <string name="actions_tool_notifications_permission">J\'ai besoin de ta permission pour afficher des notifications, sinon ton rappel ne pourra pas s\'afficher.</string>
     <string name="actions_tool_notifications_off">Les notifications sont désactivées pour cette appli dans les Paramètres, donc je ne peux pas afficher de rappels. Rien n\'a été enregistré.</string>
     <!-- Channel-off card; names the real button (Ouvrir les paramètres), ≤ 170 chars for a 320 dp card. -->
-    <string name="actions_tool_reminders_channel_off">Les rappels sont désactivés. Touche Ouvrir les paramètres et active Rappels. Si tu reviens d\'ici deux minutes après l\'avoir touché, je le crée. Sinon, redemande-moi.</string>
+    <string name="actions_tool_reminders_channel_off">Les rappels sont désactivés. Touche Ouvrir les paramètres et active Rappels. Si tu reviens d\'ici deux minutes après avoir autorisé, je le crée. Sinon, redemande-moi.</string>
     <string name="actions_tool_reminders_channel_still_off">Les notifications sont activées maintenant, mais Rappels est toujours désactivé, donc je ne l\'ai pas créé. Touche Ouvrir les paramètres et active Rappels.</string>
     <string name="actions_tool_exact_alarms_ask">Autorise les alarmes et rappels pour que ton rappel sonne pile à l\'heure.</string>
     <string name="actions_tool_schedule_failed">Je n\'ai pas pu programmer ce rappel, donc je ne l\'ai pas enregistré. Réessaie.</string>

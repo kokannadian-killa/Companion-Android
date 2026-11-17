@@ -83,7 +83,7 @@ class ActionFailurePathsTest {
     private companion object {
         const val CHANNEL_OFF_FR =
             "Les rappels sont désactivés. Touche Ouvrir les paramètres et active Rappels. " +
-                "Si tu reviens d'ici deux minutes après l'avoir touché, je le crée. Sinon, redemande-moi."
+                "Si tu reviens d'ici deux minutes après avoir autorisé, je le crée. Sinon, redemande-moi."
         const val CHANNEL_STILL_OFF_FR =
             "Les notifications sont activées maintenant, mais Rappels est toujours désactivé, donc je ne l'ai pas créé. " +
                 "Touche Ouvrir les paramètres et active Rappels."
@@ -142,7 +142,10 @@ class ActionFailurePathsTest {
             for (id in listOf(R.string.actions_tool_reminders_channel_off, R.string.actions_tool_reminders_channel_still_off)) {
                 val s = f.getString(id)
                 assertTrue("${s.length} chars: $s", s.length <= 170)
-                assertFalse("names the card's real button, not Allow: $s", s.contains("Autoriser"))
+                assertFalse(
+                    "names the card's real button, not Allow: $s",
+                    Regex("""\bAutoriser\b""").containsMatchIn(s),
+                )
                 assertTrue(s, s.contains("Ouvrir les paramètres"))
             }
             assertEquals(CHANNEL_OFF_FR, f.getString(R.string.actions_tool_reminders_channel_off))

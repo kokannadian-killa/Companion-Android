@@ -98,7 +98,7 @@ English it is the tool's message word for word; the model still gets only the En
 |---|---|---|
 | set_reminder: notifications permission denied | `Line(NOTIFICATIONS_PERMISSION)` | « J'ai besoin de ta permission pour afficher des notifications, sinon ton rappel ne pourra pas s'afficher. » |
 | set_reminder: notifications off in Settings | `Line(NOTIFICATIONS_OFF)` | « Les notifications sont désactivées pour cette appli dans les Paramètres, … Rien n'a été enregistré. » |
-| set_reminder: Reminders channel off | `Line(REMINDERS_CHANNEL_OFF)` | « Les rappels sont désactivés. Touche Ouvrir les paramètres et active Rappels. Si tu reviens d'ici deux minutes après l'avoir touché, je le crée. Sinon, redemande-moi. » (≤ 170 characters for the 264 dp prompt; « Rappels » is the French channel name, `actions_reminder_channel_name`) |
+| set_reminder: Reminders channel off | `Line(REMINDERS_CHANNEL_OFF)` | « Les rappels sont désactivés. Touche Ouvrir les paramètres et active Rappels. Si tu reviens d'ici deux minutes après avoir autorisé, je le crée. Sinon, redemande-moi. » (≤ 170 characters for the 264 dp prompt; « Rappels » is the French channel name, `actions_reminder_channel_name`) |
 | set_reminder: exact alarms off (first ask) | `Line(EXACT_ALARMS_ASK)` | « Autorise les alarmes et rappels pour que ton rappel sonne pile à l'heure. » |
 | set_reminder: AlarmManager throws | `Line(SCHEDULE_FAILED)` | « Je n'ai pas pu programmer ce rappel, donc je ne l'ai pas enregistré. Réessaie. » |
 | set_reminder: time already passed (beyond the 1-minute grace) | `Line(TIME_PASSED)` | « Cette heure est déjà passée. » |

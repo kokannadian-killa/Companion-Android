@@ -104,7 +104,7 @@ class ChatChannelOffCopyDisplayTest {
 
     private val channelOffFr =
         "Les rappels sont désactivés. Touche Ouvrir les paramètres et active Rappels. " +
-            "Si tu reviens d'ici deux minutes après l'avoir touché, je le crée. Sinon, redemande-moi."
+            "Si tu reviens d'ici deux minutes après avoir autorisé, je le crée. Sinon, redemande-moi."
     private val channelStillOffFr =
         "Les notifications sont activées maintenant, mais Rappels est toujours désactivé, donc je ne l'ai pas créé. " +
             "Touche Ouvrir les paramètres et active Rappels."
