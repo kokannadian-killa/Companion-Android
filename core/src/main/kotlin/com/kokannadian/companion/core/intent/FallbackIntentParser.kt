@@ -37,12 +37,24 @@ import java.time.format.DateTimeFormatter
  *   no recurrence at all;
  * - more than one tool would match.
  *
- * Not wired into ChatController (it runs after the keyword IntentParser and the model, once wiring is decided).
+ * Robustness (feature/fallback-robustness): before matching, [prepare] normalises common chat spellings ("tmrw",
+ * "tonite", "can u", "me 2", "@", "6.30pm", "five thirty", "half six", "7 o'clock", "around 3pm", "1930") and fixes
+ * one-letter typos of the tool keywords ([fixKeywords]: same first letter, edit distance 1, or 2 for 8+ letters,
+ * never for the common look-alike words in [KEYWORD_LOOKALIKES]). Slang cues cover delete_note ("nuke / scrub / wipe
+ * the X note", "delete the note about X"), reminders ("shoot me a reminder", "hit me up", "text me", "jog my memory",
+ * "make sure I …", "…, remind me"), alarms ("6am alarm", "I gotta be up at 6", "wake-up call") and open_app
+ * ("bounce me over to X", "crack open X", "lemme check X"), plus "pencil in" for calendar events.
+ *
+ * open_app names: the built-in [APPS] list, plus [appLabels] (the phone's launcher app labels, e.g. from the Actions
+ * AppCatalog; nothing new is queried here), matched exactly or within one typo when that picks a single app.
+ *
  * Pure JVM, no Android or JSON dependencies, so :chat and :actions can both use it.
  */
 class FallbackIntentParser(
     private val clock: Clock,
     private val zone: ZoneId = clock.zone,
+    /** Launcher app labels for open_app matching; empty by default. Must be cheap: called once per [parse]. */
+    private val appLabels: () -> Collection<String> = { emptyList() },
 ) {
     fun parse(text: String): ToolCall? {
         val t = prepare(text) ?: return null
@@ -76,9 +88,49 @@ class FallbackIntentParser(
         if (t.length !in 3..MAX_INPUT) return null
         t = t.trimEnd('.', '!', '?', ' ')
         for ((re, fix) in TYPOS) t = t.replace(re, fix)
+        for ((re, fix) in NORMALIZE) t = t.replace(re, fix)
+        t = normalizeClockWords(t)
+        t = fixKeywords(t)
+        t = t.replace(Regex("\\s+"), " ").trim()
         t = t.replaceFirst(INTERJECTION, "").trim()
         return t.ifEmpty { null }
     }
+
+    /** "at five thirty" / "six forty-five am" → "at 5:30" / "6:45 am"; "at half six" → "at 6:30" (British). */
+    private fun normalizeClockWords(s: String): String {
+        var t =
+            CLOCK_WORDS.replace(s) { m ->
+                val lead = m.groupValues[1]
+                val mer = m.groupValues[4]
+                if (lead.isEmpty() && mer.isEmpty()) return@replace m.value
+                val h = NUMBER_WORDS[m.groupValues[2].lowercase()] ?: return@replace m.value
+                val min = MINUTE_WORDS[m.groupValues[3].lowercase().replace(Regex("[- ]+"), " ")] ?: return@replace m.value
+                lead + h + ":" + min.toString().padStart(2, '0') + mer
+            }
+        t =
+            HALF_HOUR_BRITISH.replace(t) { m ->
+                val h = m.groupValues[2].toIntOrNull() ?: NUMBER_WORDS[m.groupValues[2].lowercase()]?.toInt()
+                if (h == null || h !in 1..12) m.value else m.groupValues[1] + " " + h + ":30"
+            }
+        return t
+    }
+
+    /**
+     * One-typo fixes for the tool keywords ("rmeind" → "remind", "dleete" → "delete", "calnedar" → "calendar"): a
+     * word of 5+ letters with the keyword's first letter, at edit distance 1 (2 for keywords of 8+ letters), and
+     * not a real word that merely looks close ([KEYWORD_LOOKALIKES]: "times", "remain", "deplete", …).
+     */
+    private fun fixKeywords(s: String): String =
+        WORD5.replace(s) { m ->
+            val w = m.value
+            val lw = w.lowercase()
+            if (lw in KEYWORD_LOOKALIKES || KEYWORDS.any { lw.startsWith(it) }) return@replace w
+            val hits =
+                KEYWORDS.filter { k ->
+                    k[0] == lw[0] && osaDistance(lw, k) <= (if (k.length >= 8) 2 else 1)
+                }
+            hits.singleOrNull() ?: w
+        }
 
     private fun narrative(s: String) = NARRATIVE.containsMatchIn(s)
 
@@ -123,13 +175,14 @@ class FallbackIntentParser(
 
     private fun deleteNote(t: String): ToolCall? {
         val req = stripPolite(t)
-        if (narrative(req)) return null
+        // "the note that says call the plumber" names the note; it isn't reported speech.
+        if (narrative(req.replace(NOTE_THAT_SAYS, " "))) return null
         val subject =
             DELETE_NOTE_PATTERNS.firstNotNullOfOrNull { re -> re.matchEntire(req)?.groupValues?.get(1) } ?: return null
         val s =
             subject
                 .trim()
-                .replace(Regex("^(?:old|saved)\\s+", RegexOption.IGNORE_CASE), "")
+                .replace(Regex("^(?:(?:the|my|a|an|that|this|old|saved)\\s+)+", RegexOption.IGNORE_CASE), "")
                 .trim()
         if (s.isEmpty() || words(s) > 4 || s.length > 200 || !s.any { it.isLetter() }) return null
         if (NOT_NOTE_SUBJECT.containsMatchIn(s)) return null
@@ -188,6 +241,7 @@ class FallbackIntentParser(
         now: LocalDateTime,
     ): ToolCall? {
         if (narrative(t)) return null
+        if (WAKE_CUE.containsMatchIn(t)) return null // "buzz me awake at 6", "make sure I'm up at 7": an alarm
         var rest = t
         // 1) "in 10 minutes", "in half an hour"
         val inMatches = DURATION_IN.findAll(rest).toList()
@@ -242,7 +296,12 @@ class FallbackIntentParser(
 
     private fun reminderText(rest: String): String? {
         val r = stripPolite(rest.trim().trim(',', ';', ':', '-', ' '))
-        val m = REMINDER_CUE.find(r) ?: return null
+        val m = REMINDER_CUE.find(r)
+        if (m == null) {
+            // "I need to call the bank at 2pm, remind me": the cue comes last.
+            val sm = REMINDER_SUFFIX.matchEntire(r) ?: return null
+            return reminderContent(sm.groupValues[1].replaceFirst(SUFFIX_LEAD, ""))
+        }
         val cue = m.value.lowercase()
         var content = r.substring(m.range.last + 1).trim()
         if (cue.startsWith("tell me") && !content.startsWith("to ", ignoreCase = true)) return null
@@ -250,7 +309,13 @@ class FallbackIntentParser(
             return null
         }
         if (cue.startsWith("let me know") && LET_ME_KNOW_CHAT.containsMatchIn(content)) return null
+        if (cue.startsWith("make sure") && Regex("^(?:'m|am)\\b", RegexOption.IGNORE_CASE).containsMatchIn(content)) return null
         repeat(3) { content = content.replaceFirst(CONTENT_LEAD, "").trim() }
+        return reminderContent(content)
+    }
+
+    private fun reminderContent(raw: String): String? {
+        var content = raw.trim()
         content =
             content
                 .replace(TRAILING_FILLER, "")
@@ -428,22 +493,37 @@ class FallbackIntentParser(
         return null
     }
 
+    private fun appKey(raw: String): String =
+        raw
+            .lowercase()
+            .replace(Regex("^(?:the|my)\\s+"), "")
+            .replace(Regex("\\s+app$"), "")
+            .replace(Regex("[^a-z0-9 ]"), "")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+
     private fun knownApp(raw: String): String? {
-        val key =
-            raw
-                .lowercase()
-                .replace(Regex("^(?:the|my)\\s+"), "")
-                .replace(Regex("\\s+app$"), "")
-                .replace(Regex("[^a-z0-9 ]"), "")
-                .trim()
+        val key = appKey(raw)
         if (key.isEmpty()) return null
         APPS[key]?.let { return it }
+        val labels =
+            try {
+                appLabels()
+                    .map { it.trim() }
+                    .filter { it.isNotEmpty() }
+                    .associateBy { appKey(it) }
+                    .filterKeys { it.length >= 3 }
+            } catch (e: RuntimeException) {
+                emptyMap()
+            }
+        labels[key]?.let { return it }
         val compact = key.replace(" ", "")
         if (compact.length >= 5) {
+            val names = APPS + labels
             val close =
-                APPS.keys
+                names.keys
                     .filter { it.length >= 5 && osaDistance(compact, it.replace(" ", "")) <= 1 }
-                    .map { APPS[it] }
+                    .map { names.getValue(it) }
                     .toSet()
             if (close.size == 1) return close.first()
         }
@@ -1018,7 +1098,100 @@ class FallbackIntentParser(
                 "ntoes|noets|notse" to "notes",
                 "ntoe|noet" to "note",
                 "deelte|delte|delet|deleet|dlete" to "delete",
+                "scub|scrb|srcub" to "scrub",
             ).map { (wrong, right) -> Regex("\\b(?:$wrong)\\b", IC) to right }
+
+        /** Chat spellings → the forms the patterns below expect. Order matters (clock fixes after the day words). */
+        private val NORMALIZE: List<Pair<Regex, String>> =
+            listOf(
+                "\\b(?:tomorow|tommorow|tommorrow|tomorrw|tomorro|2morrow|2moro|2morro|tmw|tomoz)\\b" to "tomorrow",
+                "\\b(?:tonite|2nite|tonigt|tonght)\\b" to "tonight",
+                "\\b2day\\b" to "today",
+                "\\b(can|could|would|will)\\s+u\\b" to "$1 you",
+                "\\b(?:plz|plse|pleez)\\b" to "please",
+                "\\bme\\s+2\\s+(?=[a-z])" to "me to ",
+                "\\babt\\b" to "about",
+                "\\blemme\\b" to "let me",
+                "\\b(?:i\\s+gotta|i've\\s+got\\s+to|i\\s+got\\s+to)\\b" to "i have to",
+                "\\bwake-up\\b|\\bwakeup\\b" to "wake up",
+                // "7 o'clock" → "7"; "at around 5" / "around 3pm" → "at 5" / "at 3pm"; "5ish" → "5"
+                "\\b(\\d{1,2}|$HOUR_WORDS)\\s*o'?\\s?clock\\b" to "$1",
+                "\\b(at|for|by|@)\\s+(?:around|about|like|roughly|approximately|approx)\\s+(?=\\d|$HOUR_WORDS|noon)" to "$1 ",
+                "(?<![\\w@])(?:around|roughly)\\s+(?=\\d{1,2}(?::\\d{2})?\\s*(?:am|pm|a\\.m|p\\.m)\\b)" to "at ",
+                "\\b(\\d{1,2}(?::\\d{2})?\\s*(?:am|pm)?)ish\\b" to "$1",
+                // "6.30pm" / "at 6.30" → "6:30pm" / "at 6:30"; "6 30 pm" → "6:30 pm"; "630am" → "6:30am"
+                "\\b(\\d{1,2})\\.([0-5]\\d)(?=\\s*(?:a\\.?m\\b|p\\.?m\\b|am\\b|pm\\b))" to "$1:$2",
+                "\\b(at|for|by|@)\\s*(\\d{1,2})\\.([0-5]\\d)\\b" to "$1 $2:$3",
+                "\\b(\\d{1,2})\\s+([0-5]\\d)\\s*(am|pm)\\b" to "$1:$2$3",
+                "\\b(1[0-2]|[1-9])([0-5]\\d)\\s*(am|pm)\\b" to "$1:$2$3",
+                // "reminder at 6pm: call the dentist" (a colon right after the time reads as "6pm:" otherwise)
+                "\\b(\\d{1,2}(?::\\d{2})?\\s*(?:am|pm))\\s*:\\s+" to "$1, ",
+                // 24-hour "at 1930" / "alarm 0630" (never a bare number elsewhere)
+                "\\b(at|@|alarm)\\s+([01]\\d|2[0-3])([0-5]\\d)\\b(?!\\s*(?:am|pm|a\\.m|p\\.m|people|persons?|times?)\\b)" to "$1 $2:$3",
+            ).map { (re, fix) -> Regex(re, IC) to fix }
+
+        private val MINUTE_WORDS =
+            mapOf("fifteen" to 15, "thirty" to 30, "forty five" to 45, "twenty" to 20, "forty" to 40, "fifty" to 50, "ten" to 10)
+
+        /** "at five thirty", "for six forty-five am": an hour word then a minute word, after at/for/by or before am/pm. */
+        private val CLOCK_WORDS =
+            Regex(
+                "(\\b(?:at|for|by|@)\\s+)?\\b($HOUR_WORDS)\\s+(fifteen|thirty|forty[- ]five|twenty|forty|fifty|ten)\\b" +
+                    "(\\s*(?:a\\.?m\\.?|p\\.?m\\.?)(?!\\w))?",
+                IC,
+            )
+
+        /** British "at half six" = 6:30 (not "half an hour", not "half past six"). */
+        private val HALF_HOUR_BRITISH =
+            Regex("\\b(at|for|by)\\s+half\\s+(\\d{1,2}|$HOUR_WORDS)\\b(?!\\s*(?:past|to|after|hours?|:))", IC)
+
+        private val WORD5 = Regex("\\b[A-Za-z]{5,}\\b")
+
+        /** Tool keywords [fixKeywords] may restore from a one-letter typo. */
+        private val KEYWORDS = listOf("remind", "reminder", "remember", "alarm", "timer", "calendar", "delete", "schedule", "spotify")
+
+        /** Real words within one edit of a keyword: never "fixed". */
+        private val KEYWORD_LOOKALIKES =
+            setOf(
+                "times",
+                "timed",
+                "tamer",
+                "tiler",
+                "tiger",
+                "timor",
+                "tuner",
+                "taker",
+                "remain",
+                "remains",
+                "remand",
+                "rewind",
+                "rebind",
+                "remainder",
+                "remainders",
+                "remembers",
+                "deplete",
+                "delate",
+                "delete",
+                "delft",
+                "deletes",
+                "alarms",
+                "alamo",
+                "alarum",
+                "colander",
+                "renumber",
+                "schedules",
+                "scheduled",
+            )
+
+        /** "I need to call the bank at 2pm, remind me": the cue comes last (group 1 = what to remind about). */
+        private val REMINDER_SUFFIX =
+            Regex(
+                "^(.+?)\\s*[,;\\-]?\\s*(?:(?:so\\s+)?(?:can|could|would)\\s+you\\s+)?(?:please\\s+)?(?:remind|ping|nudge)\\s+me" +
+                    "(?:\\s+(?:about|of)\\s+(?:it|that|this))?(?:\\s+please)?$",
+                IC,
+            )
+        private val SUFFIX_LEAD =
+            Regex("^(?:i\\s+(?:need|have|want|must|should)\\s+to|i\\s+must|need\\s+to|have\\s+to|got\\s+to)\\s+", IC)
 
         // ---- notes
         private const val SEP = "\\s*(?:[:,;]|\\s-|\\u2013|\\u2014)\\s*"
@@ -1051,13 +1224,35 @@ class FallbackIntentParser(
 
         // ---- delete_note
         private const val DELETE_VERB =
-            "(?:delete|remove|drop|bin|trash|toss|ditch|scrap|erase|get\\s+rid\\s+of|clear\\s+out|clear|throw\\s+(?:out|away))"
+            "(?:delete|remove|drop|bin|trash|toss|ditch|scrap|erase|nuke|scrub|wipe|axe|zap|kill|purge|dump|chuck|lose|" +
+                "get\\s+rid\\s+of|clear\\s+out|clear|throw\\s+(?:out|away)|chuck\\s+(?:out|away))"
         private const val NOTE_NOUN = "(?:note|memo|scribble|jotting)"
         private const val DELETE_TAIL =
-            "(?:\\s+(?:from\\s+my\\s+notes|for\\s+me|now|please|when\\s+you\\s+can|when\\s+you\\s+get\\s+a\\s+chance))*"
+            "(?:\\s+(?:from\\s+my\\s+notes|for\\s+me|now|please|pls|thanks|when\\s+you\\s+can|when\\s+you\\s+get\\s+a\\s+chance))*"
         private val DELETE_NOTE_PATTERNS =
             listOf(
-                Regex("^$DELETE_VERB\\s+(?:the|my|that|this)\\s+(.+?)\\s+(?:$NOTE_NOUN|one)$DELETE_TAIL$", IC),
+                // "delete the note about groceries", "wipe my note on the book club", "trash the note called packing list"
+                Regex(
+                    "^$DELETE_VERB\\s+(?:(?:the|my|that|this|a)\\s+)?${NOTE_NOUN}s?\\s+" +
+                        "(?:about|on|re|regarding|for|called|named|titled|labell?ed|that\\s+says|saying|with)\\s+(.+?)$DELETE_TAIL$",
+                    IC,
+                ),
+                Regex("^$DELETE_VERB\\s+(?:the|my|that|this)\\s+(.+?)\\s+(?:$NOTE_NOUN|one)s?$DELETE_TAIL$", IC),
+                // "delete note: locker combo", "delete note recipe ideas"
+                Regex("^$DELETE_VERB\\s+(?:(?:the|my)\\s+)?$NOTE_NOUN\\s*(?::|-|\\s)\\s*(.+?)$DELETE_TAIL$", IC),
+                // "my old wifi note, nuke it"
+                Regex(
+                    "^(?:the|my|that|this)\\s+(.+?)\\s+$NOTE_NOUN\\s*[,;:\\-]\\s*(?:(?:can|could|would)\\s+you\\s+)?(?:please\\s+)?" +
+                        "(?:just\\s+)?$DELETE_VERB\\s+(?:it|that)$DELETE_TAIL$",
+                    IC,
+                ),
+                // "I'm done with the packing note, delete it"
+                Regex(
+                    "^(?:i'm|i\\s+am)\\s+(?:done|finished)\\s+with\\s+(?:the|my|that|this)\\s+(.+?)\\s+$NOTE_NOUN\\s*[,;.]?\\s*" +
+                        "(?:so\\s+)?(?:(?:can|could|would)\\s+you\\s+|you\\s+can\\s+)?(?:please\\s+)?(?:just\\s+)?" +
+                        "$DELETE_VERB\\s+(?:it|that)$DELETE_TAIL$",
+                    IC,
+                ),
                 Regex(
                     "^(?:the|my|that|this)\\s+(.+?)\\s+$NOTE_NOUN\\s+(?:can\\s+go|can\\s+be\\s+(?:deleted|removed|binned|trashed)|" +
                         "isn't\\s+needed(?:\\s+any\\s*more)?|is\\s+no\\s+longer\\s+needed|has\\s+to\\s+go)$",
@@ -1070,6 +1265,7 @@ class FallbackIntentParser(
                     IC,
                 ),
             )
+        private val NOTE_THAT_SAYS = Regex("\\b$NOTE_NOUN\\s+(?:that\\s+says|saying)\\b", IC)
         private val NOT_NOTE_SUBJECT =
             Regex("\\b(?:reminder|alarm|timer|event|app|photo|picture|email|message|text|chat|song|file|account|appointment)s?\\b", IC)
 
@@ -1095,13 +1291,15 @@ class FallbackIntentParser(
         private val WAKE_CUE =
             Regex(
                 "\\bwake\\s+me(?:\\s+up)?\\b|\\bget\\s+me\\s+up\\b|\\bmake\\s+sure\\s+(?:i'm|i\\s+am)\\s+(?:up|awake)\\b|" +
-                    "\\bi\\s+(?:need|have|want)\\s+to\\s+(?:be\\s+up|get\\s+up|wake\\s+up)\\b",
+                    "\\bi\\s+(?:need|have|want)\\s+to\\s+(?:be\\s+up|get\\s+up|wake\\s+up)\\b|" +
+                    "\\bbuzz\\s+me\\s+awake\\b|\\brouse\\s+me\\b|\\bwake\\s+up\\s+call\\b",
                 IC,
             )
         private val ALARM_REQUEST_START =
             Regex(
                 "^(?:set|make|create|put|add|get|give|have|wake|alarm|an\\s+alarm|need|i\\s+need|i\\s+want|i'd\\s+like|" +
-                    "i\\s+would\\s+like|i\\s+have\\s+to|make\\s+sure)\\b",
+                    "i\\s+would\\s+like|i\\s+have\\s+to|make\\s+sure|buzz|rouse|" +
+                    "(?:\\d{1,2}(?::\\d{2})?\\s*(?:am|pm)?|$HOUR_WORDS(?:\\s+(?:am|pm))?)(?=\\s+alarm\\b))\\b",
                 IC,
             )
         private val ALARM_EDIT =
@@ -1115,10 +1313,14 @@ class FallbackIntentParser(
                     "give\\s+me\\s+a\\s+(?:quick\\s+)?(?:heads[- ]?up|nudge|ping|poke|shout|reminder)|" +
                     "(?:i(?:'ll|\\s+will)?\\s+)?need\\s+a\\s+(?:quick\\s+)?(?:reminder|nudge|ping|poke|heads[- ]?up|shout)|" +
                     "(?:just\\s+)?(?:a\\s+)?(?:quick\\s+)?(?:heads[- ]?up|reminder|nudge)|check\\s+in|" +
-                    "i\\s+(?:don't|do\\s+not)\\s+want\\s+to\\s+forget|don't\\s+let\\s+me\\s+forget|remember)\\b",
+                    "i\\s+(?:don't|do\\s+not)\\s+want\\s+to\\s+forget|don't\\s+let\\s+me\\s+forget|remember|" +
+                    "(?:shoot|send|drop|throw|fire|flick)\\s+me\\s+(?:a\\s+)?(?:quick\\s+)?" +
+                    "(?:reminder|ping|nudge|heads[- ]?up|text|message|line)|" +
+                    "hit\\s+me\\s+up|holler\\s+at\\s+me|give\\s+me\\s+a\\s+(?:holler|buzz|bell)|(?:text|message)\\s+me|" +
+                    "jog\\s+my\\s+memory|make\\s+sure\\s+(?:that\\s+)?i(?!'m|\\s+am\\b|'ve|\\s+have\\b)(?:\\s+(?:don't|do\\s+not)\\s+forget\\s+to)?)\\b",
                 IC,
             )
-        private val CONTENT_LEAD = Regex("^(?:[,;:\\-]\\s*)*(?:to|about|that|of|re|regarding|on)\\b\\s*", IC)
+        private val CONTENT_LEAD = Regex("^(?:[,;:\\-]\\s*)*(?:to|about|that|of|re|regarding|on|for\\s+me|for)\\b\\s*", IC)
         private val LET_ME_KNOW_CHAT =
             Regex("^(?:what|if|how|when|whether|why|who|which|your|you|anything|something|more)\\b", IC)
         private val CONTENT_REJECT = Regex("\\b(?:you\\s+think|your\\s+day|a\\s+story|a\\s+joke)\\b", IC)
@@ -1136,7 +1338,9 @@ class FallbackIntentParser(
                 ),
                 Regex("^(?:add|create|make)\\s+(?:a\\s+|an\\s+)?calendar\\s+(?:event\\s+)?(?:called|named|titled|for)\\s+(.+)$", IC),
                 // "put lunch with Ana on my calendar"
-                Regex("^(?:add|put|pop|stick|write)\\s+(.+?)\\s+(?:to|on|in|into)\\s+(?:my|the)\\s+calendar$", IC),
+                Regex("^(?:add|put|pop|stick|write|throw|slap|chuck)\\s+(.+?)\\s+(?:to|on|in|into)\\s+(?:my|the)\\s+calendar$", IC),
+                // "pencil in lunch with Jo", "pencil me in for a haircut"
+                Regex("^pencil\\s+(?:me\\s+)?(?:in\\s+)?(?:for\\s+)?(.+?)(?:\\s+in)?$", IC),
                 // "slot lunch with Sam in", "slot in a dentist visit"
                 Regex("^slot\\s+(?:in\\s+)?(.+?)(?:\\s+in)?(?:\\s+for)?$", IC),
                 // "block out ... for the concert at the library"
@@ -1162,7 +1366,7 @@ class FallbackIntentParser(
         // ---- open_app
         private val OPEN_HARD =
             Regex(
-                "^(?:open|launch|run|fire\\s+up|load|start)\\s+(?:up\\s+)?(?:the\\s+|my\\s+)?(.+?)(\\s+app)?$",
+                "^(?:open|launch|run|fire\\s+up|load|start|boot|crack\\s+open|kick\\s+open)\\s+(?:up\\s+)?(?:the\\s+|my\\s+)?(.+?)(\\s+app)?$",
                 IC,
             )
         private val OPEN_SOFT =
@@ -1178,6 +1382,14 @@ class FallbackIntentParser(
                     IC,
                 ),
                 Regex("^take\\s+me\\s+(?:to|into)\\s+(?:the\\s+|my\\s+)?(.+)$", IC),
+                // slang: "bounce me over to Slack", "zip over to instagram", "get me into whatsapp", "throw on youtube"
+                Regex(
+                    "^(?:bounce|zip|flip|head|swing|scoot|skip|nip|hop|jump|go|pop|send|get)\\s+(?:me\\s+)?(?:over\\s+|across\\s+)?" +
+                        "(?:into|in\\s+to|onto|on|to)\\s+(?:the\\s+|my\\s+)?(.+)$",
+                    IC,
+                ),
+                Regex("^(?:throw|put|stick)\\s+on\\s+(?:the\\s+|my\\s+)?(.+)$", IC),
+                Regex("^let\\s+me\\s+(?:check|open|use|hop\\s+on|get\\s+on)\\s+(?:the\\s+|my\\s+)?(.+)$", IC),
             )
         private val NOT_APP = Regex("^(?:a|an|day|timer|alarm|reminder|countdown|note|it|that|this|over|again)\\b", IC)
 
@@ -1214,6 +1426,29 @@ class FallbackIntentParser(
                 app("Reddit")
                 app("Uber")
                 app("Duolingo")
+                app("Slack")
+                app("Zoom")
+                app("Outlook", "microsoft outlook")
+                app("Teams", "microsoft teams")
+                app("Signal")
+                app("Messenger", "facebook messenger")
+                app("LinkedIn", "linked in")
+                app("Pinterest")
+                app("Twitch")
+                app("Waze")
+                app("Lyft")
+                app("DoorDash", "door dash")
+                app("Venmo")
+                app("PayPal", "pay pal")
+                app("Amazon")
+                app("Shazam")
+                app("Pandora")
+                app("Audible")
+                app("Kindle")
+                app("Drive", "google drive")
+                app("Docs", "google docs")
+                app("Sheets", "google sheets")
+                app("Threads")
             }
 
         /** Optimal-string-alignment distance (Levenshtein plus adjacent swaps): "spoitfy" is 1 from "spotify". */

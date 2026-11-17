@@ -1,7 +1,8 @@
 # Store assets audit: Google Play listing graphics and app icons
 
-**Checked:** 2026-11-15, on `main` @ `d4221f33`, branch `feature/store-assets-audit`. **Working name:** KOKompanion
-(not locked; see [Swapping the name](#swapping-the-name)). **Shipping scope:** Maya only.
+**Checked:** 2026-11-17, on `main` @ `017fa118`, branch `feature/release-art-fixes` (release-day re-audit; first audit
+2026-11-15 at `d4221f33`, #314). **Working name:** KOKompanion (not locked; see [Swapping the name](#swapping-the-name)).
+**Shipping scope:** Maya only.
 
 Re-run the checks any time (read-only, Pillow only, exit 1 on a failed requirement):
 
@@ -18,7 +19,35 @@ python3 design/scripts/check_store_assets.py
 | [Adaptive icons](https://developer.android.com/develop/ui/views/launch/icon_design_adaptive) | All layers 108x108 dp, logo inside the inner 66x66 dp, monochrome layer for themed icons | last updated 2026-11-10 |
 | [Create a notification](https://developer.android.com/develop/ui/views/notifications/build-notification) | `setSmallIcon()` is the only required user-visible content; the small icon is drawn as a white/alpha silhouette | last updated 2026-11-10 |
 
-## Audit
+## Release-day re-audit (2026-11-17)
+
+Every shipped art asset on `main` @ `017fa118`, checked with `check_store_assets.py` (0 FAIL, 1 WARN, the 24-bit design
+copy below), Pillow (sizes, modes, sprite strip width = frames x frame width for all 15 entries in `avatar_sprites.json`)
+and `rg` for placeholder / TODO / test markers in `app/src/main/res`, `actions/src/main/res`, `avatar/src/main` and the
+art docs (none in shipped art; "placeholder" appears only in caption copy, the report address string and superseded
+`design/store/` mocks). No asset is a placeholder or a test frame.
+
+| Asset | Status | Paths |
+|---|---|---|
+| Launcher icon, adaptive (square + round) | **final** (Maya face fg 432x432 RGBA, gradient bg 432x432; `minSdk = 26`, so no legacy mipmap PNGs are needed or shipped) | `app/src/main/res/mipmap-anydpi-v26/ic_launcher{,_round}.xml`, `drawable/ic_launcher_{foreground,background}.xml`, `drawable-nodpi/ic_launcher_face_{fg,bg}.png` |
+| Monochrome (themed) icon | **final** (horns-and-bob vector; horn-free variants wait on Ko in draft #319) | `app/src/main/res/drawable/ic_launcher_monochrome.xml` |
+| Splash (Android 12+ and pre-12) | **final**: `Theme.Companion.Starting` (parent `Theme.SplashScreen.IconBackground`) sets `windowSplashScreenBackground`, `windowSplashScreenIconBackgroundColor` (light `#E9DDFF`, night `#523A8E`), `windowSplashScreenAnimatedIcon` = the launcher face, `postSplashScreenTheme`; `installSplashScreen()` in `MainActivity` gives API 26–30 the same splash through androidx core-splashscreen. Face sits inside the 2/3 icon circle in both themes | `app/src/main/res/values/themes.xml`, `values{,-night}/colors.xml`, `drawable/splash_face.xml` |
+| Notification small icon | **final** (24 dp vector, white only; all `setSmallIcon()` callers use it) | `actions/src/main/res/drawable/ic_stat_companion.xml` |
+| Notification large icon / picker face | **final** (256x256) | `actions/src/main/res/drawable-nodpi/ic_notification_large_face.png` |
+| Maya's avatar frames | **final**: 16 strips + `avatar_sprites.json` (15 animations); every strip's width matches frames x frame width (busts 384x512, full-body 192x256) | `avatar/src/main/assets/sprites/` |
+| Juno, Kai, Rowan avatar frames | **hidden by design**: no art of their own on `main`; only Maya is selectable (roster gate), and a non-selectable companion falls back to Maya's set (`AvatarDescription.kt`). Their sets stay on draft #253 until Ko says yes to roster sheet v2 | none on `main` |
+| Onboarding spots | **final** (480x480 RGBA WebP, shown on the onboarding pages) | `app/src/main/res/drawable-nodpi/onboarding_spot_*.webp` |
+| Play hi-res icon 512 | **final** (RGBA 512x512, 272 KB) | `docs/store-assets/hi-res-icon-512x512.png` |
+| Feature graphic | **final** (RGB 1024x500); optional redo below | `docs/store-assets/feature-graphic-1024x500.png` |
+| Phone screenshots (upload set) | **final, refreshed in this PR**: 7 frames re-rendered from capture commit `a069eda`; 02, 05, 07 updated to the current chat UI (reply ⋮ menu, Mic button, new footer); 01, 03, 04, 08 byte-identical | `docs/store-assets/screenshots/final/0{1,2,3,4,5,7,8}-*.png` |
+| Roster frame 06, old AI-chat 01 | **hidden by design** (parked in `later/`, not for upload) | `docs/store-assets/screenshots/later/` |
+| Screenshot captions and alt text | **text marked placeholder** (signed off for upload by Store/Policy on 2026-10-30, but the files still say "PLACEHOLDER COPY") | `docs/store-assets/screenshots/CAPTIONS.md`, `docs/store-assets/ALT-TEXT.md` |
+
+Why the screenshots were refreshed: a re-render at `017fa118` showed the chat had changed since the 2026-10-30 frames
+(reply-bubble ⋮ menu), and the capture test needed a fix first. See
+[RETAKE-NATIVE.md, "2026-11-17 re-render"](screenshots/RETAKE-NATIVE.md#2026-11-17-re-render-release-art-audit).
+
+## Audit (2026-11-15, #314)
 
 | Asset | Play requirement | Status | Repo path |
 |---|---|---|---|
@@ -52,10 +81,15 @@ new art, no new binaries, nothing moved or deleted).
    `.gitattributes`). Moving them to LFS would rewrite those files in a later commit; left as is so nothing moves.
 4. **Feature graphic (Play "highly recommended", not required).** Maya's face sits right of centre and is close to the
    icon. Play suggests a centred focal point and not repeating the icon. Optional redo, from the same shipped art.
-5. **Screenshot freshness.** The frames were captured 2026-10-30 (footer `Maya 0.0.1+4fb441e · built 2026-10-30 23:02 UTC`).
-   Re-check against the release build before upload. 08 is text-heavy; it stays last in the upload order.
+5. **Screenshot freshness.** Re-rendered 2026-11-17 at `a069eda` (footer `Maya 0.0.1+a069eda · built 2026-11-17 10:23 UTC`).
+   The footer names the capture commit; for a footer that matches the RC, re-run RETAKE-NATIVE.md's commands from the RC commit. 08 is text-heavy; it stays last in the upload order.
 6. **Parked frames.** `later/06-roster.png`, the `06-roster.png` template and `later/01-chat-ai-replies.png` are not for upload.
    Keep them parked; delete only if Ko wants (nothing deleted here).
+7. **Leftover keep rule (2026-11-17).** `app/src/main/res/raw/keep_onboarding_spots.xml` keeps the onboarding spots "until
+   they are referenced"; `OnboardingScreen.kt` uses them now, so the file is redundant but harmless. Remove only if Ko
+   says so (nothing deleted here).
+8. **Caption and alt-text labels (2026-11-17).** CAPTIONS.md and ALT-TEXT.md still call their copy "placeholder" although
+   Store/Policy signed the captions off on 2026-10-30. Final wording is a Store/Ko call; this PR doesn't change copy.
 
 ## Swapping the name
 
