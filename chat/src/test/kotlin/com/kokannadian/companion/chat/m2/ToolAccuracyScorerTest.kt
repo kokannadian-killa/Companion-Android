@@ -362,4 +362,43 @@ class ToolAccuracyScorerTest {
             )
         assertTrue(r.reason, r.pass)
     }
+
+    @Test
+    fun `no-tool expected passes only when nothing was dispatched`() {
+        val none = ToolAccuracyScorer.score(ToolAccuracyCases.NO_TOOL, emptyMap(), null, null)
+        assertTrue(none.reason, none.pass)
+        val falseAction =
+            ToolAccuracyScorer.score(
+                ToolAccuracyCases.NO_TOOL,
+                emptyMap(),
+                ToolNames.SET_REMINDER,
+                """{"text":"call mom","in_minutes":10}""",
+            )
+        assertFalse(falseAction.pass)
+        assertTrue(falseAction.reason, falseAction.reason.contains("false action"))
+        // Existing missing-call contract is unchanged when a real tool was expected.
+        val missing = ToolAccuracyScorer.score(ToolNames.SET_ALARM, mapOf("hour" to 6, "minute" to 0), null, null)
+        assertFalse(missing.pass)
+        assertEquals("no tool call", missing.reason)
+    }
+
+    @Test
+    fun `redditt typo aliases to Reddit without changing other app scores`() {
+        val typo =
+            ToolAccuracyScorer.score(
+                ToolNames.OPEN_APP,
+                mapOf("app_name" to "Reddit"),
+                ToolNames.OPEN_APP,
+                """{"app_name":"redditt"}""",
+            )
+        assertTrue(typo.reason, typo.pass)
+        val spotify =
+            ToolAccuracyScorer.score(
+                ToolNames.OPEN_APP,
+                mapOf("app_name" to "Spotify"),
+                ToolNames.OPEN_APP,
+                """{"app_name":"Spotify"}""",
+            )
+        assertTrue(spotify.reason, spotify.pass)
+    }
 }
