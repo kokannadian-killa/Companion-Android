@@ -38,7 +38,7 @@ Maintainer checklist (EN only). Every citation was re-checked on 2026-11-17 agai
 
 ## Needs Ko's decision
 
-One recommendation each, copied from the cited line. "No recommendation on file" means the docs don't pick one. Detail and the rest (later items, lawyer items P9–P18, T2, T3) are in [KO-OPEN-DECISIONS.md](../KO-OPEN-DECISIONS.md).
+One recommendation each, copied from the cited line. "No recommendation on file" means the docs don't pick one. Detail and the rest (later items, lawyer items P9–P18, T2, T3) are in [KO-OPEN-DECISIONS.md](../KO-OPEN-DECISIONS.md). The eight that block a submission are on one page in [KO-DECISION-SHEET](KO-DECISION-SHEET.md).
 
 | # | Decision | Recommendation on file | Source |
 |---|---|---|---|
