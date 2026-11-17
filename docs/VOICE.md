@@ -97,7 +97,7 @@ behind it, and `VoiceSettingsRepository` persists the values in DataStore Prefer
 
 | Setting | Default | Notes |
 |---|---|---|
-| Speak replies | on | `VoiceController.sayReply()` is silent when off; the preview still plays |
+| Speak replies | on | `VoiceController.sayReply()` is silent when off; the preview still plays. Turning it off also stops a reply being read right now |
 | Voice | System default (`null`) | Installed, offline-capable `TextToSpeech` voices, current language first. A saved voice that has been uninstalled falls back to the default |
 | Speed / pitch | 1.0 | 0.5–2.0, clamped on read and write; saved when the slider is released |
 | Allow online speech recognition | **off** | Only matters on phones without an on-device recognizer. When on, shows: "Audio may be sent to your phone's speech provider (e.g. Google) to turn it into text." When off there, the mic is unavailable and the section says typing still works |
@@ -167,7 +167,8 @@ Call it from the main thread. Speaking replies still goes through `VoiceControll
 `ChatVoiceBridge` that wires it to the shared `ChatSession`:
 
 - **Mic button** (next to Send): tap to talk, tap "Done" to finish. Needs-permission asks for `RECORD_AUDIO` and starts
-  listening when granted. The finished transcript is sent with `ChatSession.send` (the same path as typing, so tools
+  listening when granted. Refusing shows Maya's line on `micNotices` (`MIC_PERMISSION_DENIED`, or
+  `MIC_PERMISSION_BLOCKED` pointing to App info after "Don't ask again", when Android no longer shows its prompt). The finished transcript is sent with `ChatSession.send` (the same path as typing, so tools
   stay gated by the approval card). The live partial transcript shows above the input while listening.
 - **Mic unavailable:** the tap shows Maya's line from `micNotices` ("… Typing works just as well!") with an OK button.
 - **Spoken replies:** each new, finished assistant bubble goes to `VoiceController.sayReply`, which respects
@@ -234,7 +235,8 @@ shows its own fallback bubble (Actions' string, not ours). `PushToTalkActivity.A
 
 Voice installs no hook, because a hook would stop the overlay's launch. The overlay's mood and bubble are left alone.
 This is the simplest option: the reply is shown on the push-to-talk screen, which the user is looking at anyway.
-Nothing in Voice sets `OverlayHooks.voice`, so `PushToTalkActivity` is the only place that opens the mic.
+Nothing in Voice sets `OverlayHooks.voice`, so outside the app `PushToTalkActivity` is the only place that opens the mic
+(inside the app, it's the chat's **Mic** button).
 
 **Push-to-talk screen** (`PushToTalkActivity` + `PushToTalkSession`; not exported, excluded from recents, `singleTop`
 (a second long-press reuses it), its own task affinity so it doesn't bring the chat task forward):

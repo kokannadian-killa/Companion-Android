@@ -13,49 +13,48 @@ How to read this:
 
 ## Status at a glance
 
-**As of `main` @ `71a0d7f` (PR #86 merge), 2026-10-30; rows 7c, 12, 15, 18, 20, 24 and G3 re-checked at `dc48c03` (2026-10-31, about 08:20 MDT).** Update this table whenever a PR merges or a KO-DECISIONS item is settled. It's only right at the commit above. Sources: `git log`, `gh pr list`, the files cited, and [KO-DECISIONS.md](KO-DECISIONS.md) (C = before the closed test, P = before production).
+**Re-checked 2026-11-17 against `main` @ `232b031e`** (Store; docs only, nothing built or run). Every status cites a file:line, PR or command result from that day. Update this table whenever a PR merges or a Ko decision is settled. The one-page view with the Ko-decision list is [store/LAUNCH-READINESS](store/LAUNCH-READINESS.md). Ko-only items are indexed in [KO-OPEN-DECISIONS](KO-OPEN-DECISIONS.md) (KO-OPEN below), with the long form in [KO-DECISIONS.md](KO-DECISIONS.md).
 
-- **One row per §5 step**, plus one row per condition of the §7 item 0 hard gate (G1–G4; the same gate appears in §5 step 24 and §6). Step 7 has five code items, so it gets five rows (7a–7e).
-- **Statuses:** **Done** = merged (PR and merge commit given). **Done in code** = merged, but not yet run on a real arm64 phone. **Blocked** = waits on a named KO-DECISIONS item or another team's work. **To do** = nothing blocks it except its owner. **Unclear** = the repo and GitHub don't settle it (the row says why).
-- **Owner** is who acts next. A Console step can't happen before the app exists in Play Console (step 9), which isn't repeated in every row.
-- Totals: **Done 4, Done in code 1, Blocked 25, To do 4, Unclear 0** (34 rows). At `dc48c03`, G3 changed from Unclear to Done (local, not CI). 7c, 12, 18 and 24 dropped "#139 pending" (#139 merged as `c4b829e`), 15 gained C20 and 20 was rewritten after #186/#187; none of these changed status. G4 changed to Done on 2026-10-30 (QA, `feature/g4-license-scan`); 7c changed to Done in code at `bca7e89`, and the model part of steps 12, 18 and 24 was updated at `ea894d2` (they stay Blocked on their other items); the other rows are as of `71a0d7f`.
+- **One row per §5 step**, plus one row per condition of the §7 item 0 hard gate (G1–G4). Step 7 has five code items (7a–7e).
+- **Statuses:** **Done** = merged and usable. **Done in code** = merged, but not yet run on a real arm64 phone. **Blocked** = waits on a named Ko decision or another step. **To do** = only its owner is needed.
+- Totals: **Done 4, Done in code 2, Blocked 24, To do 4** (34 rows). Changes since the 2026-10-31 table: G3 is now Done in CI too (CI runs green again), 7d moved to Done in code (#315), 7c is still Done in code, and G4 is Done but due for a redo after #345 changed the Compose BOM.
 
-| Step or gate | Status | Evidence | Owner |
+| Step or gate | Status | Evidence (at `232b031e`, 2026-11-17) | Owner |
 |---|---|---|---|
-| 1. Choose the account type | Blocked | KO-DECISIONS **C3** is open | Ko |
-| 2. Register ($25) | Blocked | Needs step 1 (**C3**). The repo has no record of a Play developer account | Ko |
-| 3. Verify contact details and identity | Blocked | Needs the account (step 2, **C3**) and the contact email (**C4**) | Ko |
-| 4. Testing rule; recruit 12+ testers | To do | The rule and plan were written in PR #79 (`9528d39`) and #80 (`0a12e42`). "Recruiting … Ko" is still unchecked in [CLOSED-TEST-PLAN §8](CLOSED-TEST-PLAN.md#8-before-day-0-checklist). Recruit adults only until **C1** is settled (§4 there) | Ko |
-| 5. Payments profile | Blocked | Needs the account (step 2, **C3**) | Ko |
-| 6. Final name and `applicationId` | Blocked | **C2**; `app/build.gradle.kts:123` still has `applicationId = "com.kokannadian.companion" // PLACEHOLDER` | Ko decides; Android sets it |
-| 7a. Target API 36 | Done | PR #47 (`071faa1`) | Android |
-| 7b. Report flow | Done | PR #40 (`c81c9b4`). Re-test it on the release candidate (§7 item 2) | QA (re-test) |
-| 7c. Wire the real model | Done in code (#126, `f599e3f`; #139 merged as `c4b829e`); arm64 phone run pending | **Updated at `bca7e89`, line numbers re-checked at `cc5c809`:** every release build has the native model (`chat/build.gradle.kts:10-14`, `:30-38`); the user's **Download** tap starts `ModelDownloader` (`app/.../chat/ChatViewModel.kt:176-181` → `ChatSession.kt:219` → `chat/.../llm/ModelSetup.kt:174`; lines at `c04b0d8`), and replies then come from `LocalLlmBackend` (`ChatSession.kt:175-178`). ~~`ChatSession.kt:113` `backend = EchoLlmBackend()`; `ModelDownloader` has no caller.~~ [CLOSED-TEST-PLAN §4](CLOSED-TEST-PLAN.md#4-which-build-and-who-can-test): "Wire the model first". Items that wait on 7c below still need Lead to re-check them | Persona |
-| 7d. Real Play Billing gateway with the product | Blocked | Code is merged: PR #69 (`b7672ee`) and the ack retry in PR #82 (`f2a3ded`). Still needs **C11** (the build refuses `TODO_KO_full_unlock`, §6), the Console product (step 23) and G2 | Ko (C11), then Android/QA |
-| 7e. Privacy-policy link in the app | Blocked | Link built in PR #44 (`73691c9`), hidden until `-PprivacyPolicyUrl` is set. The URL waits on **C7** (hosting) and **C5** (developer name, effective date) | Ko |
-| 8. Upload key and signed AAB | Blocked | Ko makes the upload key off the repo and adds the GitHub secrets in [RELEASE-SIGNING.md](RELEASE-SIGNING.md). Release still assembles unsigned when those are absent. The AAB needs the final ID (**C2**); the billing AAB also needs **C11** | Ko |
+| 1. Choose the account type | Blocked | **C3** open; recommendation Personal (KO-OPEN:32) | Ko |
+| 2. Register (§5 A) | Blocked | Needs step 1. The repo has no record of a Play developer account | Ko |
+| 3. Verify contact details and identity | Blocked | Needs the account and the contact email (**C4**, KO-OPEN:33). `report_email` is empty (`app/src/main/res/values/strings.xml:15`) | Ko |
+| 4. Testing rule; recruit 12+ testers | To do | "Recruiting" is still unchecked ([CLOSED-TEST-PLAN](CLOSED-TEST-PLAN.md):144; **C17**, KO-OPEN:45). Adults only until **C1** | Ko |
+| 5. Payments profile | Blocked | Needs the account (step 2) | Ko |
+| 6. Final name and `applicationId` | Blocked | **C2** and applicationId (KO-OPEN:11-12); `app/build.gradle.kts:181` still `applicationId = "com.kokannadian.companion" // PLACEHOLDER` | Ko decides; Android sets it |
+| 7a. Target API 36 | Done | `app/build.gradle.kts:183` (`targetSdk = 36`; PR #47) | Android |
+| 7b. Report flow | Done | **Report this reply** is built (PR #40; [§3.4](#34-ai-generated-content-answers-re-checked-at-fda17657-2026-11-15)). Re-test it on the release candidate (§7 item 2) | QA (re-test) |
+| 7c. Wire the real model | Done in code | Every release build has the on-device model (`chat/build.gradle.kts:10-14`, `:30-38`); downloads start only from the user's tap (`chat/.../llm/ModelDownloader.kt:93`). No arm64 phone run is recorded: the 2026-11-15 pass was emulator-only and says those flows "still need a phone run" ([qa/DEBUG-PASS-2026-11-15](qa/DEBUG-PASS-2026-11-15.md):4-7) | QA (phone run) |
+| 7d. Real Play Billing gateway with the product | Done in code | Gateway, ack retry and offline grace merged (#69, #82, #315). Shipping it waits on **C11**: the build refuses `TODO_KO_full_unlock` (`app/build.gradle.kts:63`, `:71-75`; KO-OPEN:39) and the 14-day grace is PENDING (`OfflineGrace.kt:22`, `:26`; KO-OPEN:22) | Ko (C11), then Android/QA |
+| 7e. Privacy-policy link in the app | Blocked | Hidden until the build gets `-PprivacyPolicyUrl` (`app/build.gradle.kts:79-88`, `:188`). The URL waits on **C7** and **C5** (KO-OPEN:34, :36) | Ko |
+| 8. Upload key and signed AAB | Blocked | No upload key and no CI signing secrets: `gh secret list` returned none on 2026-11-17. CI skips signing when the secret is empty (`.github/workflows/android.yml:86-100`); setup is in [RELEASE-SIGNING](RELEASE-SIGNING.md):11-26. The AAB also needs **C2** and, for billing, **C11** | Ko |
 | 9. Create the app in Play Console | Blocked | Needs the account (**C3**) and the name (**C2**) | Ko |
-| 10. Privacy policy URL | Blocked | **C7** hosting; **C5** (`{{developer_name}}` and `{{effective_date}}` are still placeholders in `site/privacy.html`); **C8** retention is marked OPEN. Pages are generated: PR #65 (`8bf47b4`) | Ko |
-| 11. Ads: No | To do | Answer ready: no ads SDK ([PRIVACY.md](PRIVACY.md) Part A) | Ko |
-| 12. Sign-in details / app access | Blocked | **C14**. ~~§3.2 is [FUTURE until the model ships] (7c, Persona)~~ For §3.2, the model: done in code (#126, #139 merged as `c4b829e`); arm64 phone run pending (7c) | Ko; Store updates §3.2 |
-| 13. Content rating | Blocked | **C16** (rating target). Draft answers: [LISTING.md §2](LISTING.md) | Ko |
-| 14. Target audience | Blocked | **C1** CONFLICT: Ko chose 13+, but the app's age gate (PR #59, `be2f783`) locks out under-18s | Ko, Lead |
-| 15. Data safety | Blocked | **C9** (emailed reports), **C8** (retention) and **C20** (approximate location via the download host's view of the IP, [DATA_SAFETY](DATA_SAFETY.md) §5); [DATA_SAFETY.md](DATA_SAFETY.md); deletion questions answered in DATA_SAFETY §8 (no account-deletion URL needed) | Ko |
-| 16. Advertising ID: No | To do | Answer ready: no `AD_ID` in the merged manifest (§0) | Ko |
-| 17. Remaining declarations | To do | Answers in step 17 and §3.1; Console wording **[CONSOLE?]** | Ko |
-| 18. Foreground-service declaration | Blocked | **C13** (ship the overlay). Then close or accept the §1 GAPs and record the §1.6 video (§7 item 5) | Ko (C13). Video: **QA**, recorded from a real phone run (7c: the model: done in code (#126, #139 merged as `c4b829e`); arm64 phone run pending), with **Art** supplying the title card (per Companion Lead, 2026-10-30) |
-| 19. Listing copy | Blocked | Copy now claims only built features: PR #86 (`71a0d7f`). Still has placeholders: **C2** (`{{app_name}}`), **C4** (`{{contact_email}}`), **C7** (`{{privacy_url}}`). A French listing is optional (**P16**) | Ko; Store updates the copy |
-| 20. Graphics and AI label | Blocked | Screenshots: Art's native retake of 02–05 and 08 is merged (#186, `5ae7e69`; [RETAKE-NATIVE](store-assets/screenshots/RETAKE-NATIVE.md) "Status: done"). 02 and 05 carry the #187 "Example conversation." captions. The frame 07 retake and its caption are open as PR #231 (not merged at `dc48c03`). The upload set is 01–05, 07, 08, with 06 parked ([LISTING §1.7](LISTING.md)). Still open: **C15** (re-render Maya), **P2** (art for the other three companions; today only Maya can be picked, #110), **P1** (rights to the art) and the AI label (§3.3, §7 item 7) | Art (07, #231); Ko (C15, P1, AI label) |
-| 21. Category and contact email | Blocked | **C4** (must match `REPORT_EMAIL`) | Ko |
-| 22. Internal test | Blocked | Needs a signed AAB (step 8, **C2**) and the app (step 9) | Ko |
-| 23. In-app product | Blocked | **C10** price, **C11** product ID, **C12** trial; a billing AAB must be uploaded first | Ko |
-| 24. Closed test | Blocked | ~~The real model (7c, Persona)~~ 7c, the model: done in code (#126, #139 merged as `c4b829e`); arm64 phone run pending ([CLOSED-TEST-PLAN §8](CLOSED-TEST-PLAN.md#8-before-day-0-checklist)); the billing build (**C11**) with licence testers; app setup complete (**C5–C9**); adults only until **C1** | Ko; QA (7c arm64 phone run) |
-| 25. Apply for production | Blocked | 14 continuous days of closed testing (step 24) and gates G1–G4 | Ko |
-| 26. Production release | Blocked | Production approval (step 25) | Ko |
-| G1. Real Play Billing gateway in the uploaded AAB | Blocked | Code is in `main` (PR #69, #82). A default build still uses `UnavailableBillingGateway` (§6 table). Needs `-PplayBilling=true` with the real ID (**C11**) | Ko (C11), Android |
-| G2. Licence-tester purchase, restore and refund on a real phone | Blocked | Needs the Console product (step 23: **C10**, **C11**) and the billing AAB on Play | Ko, QA |
-| G3. `scripts/check-bundled-notices.sh` passes | Done (local, not CI) | `scripts/verify.sh` runs it on every local verify (`scripts/verify.sh:453`). The latest pass recorded on a merged PR is #194's verify summary: branch commit `cd1ff7c`, merged as `2506457`; "Play Billing build: 7 libraries carry 142 third_party_licenses notices; 142 shipped, 0 missing". CI still doesn't run it (`.github/workflows/android.yml:73`): the run on `dc48c03` (41209086392, 2026-10-31 08:12 MDT) ended "failure" before starting, with *"The job was not started because recent account payments have failed or your spending limit needs to be increased"*. It wasn't re-run here (no Gradle in a docs task). Redo it on the real billing AAB before production | QA (redo on the release AAB); Ko fixes GitHub Actions billing (T3) |
-| G4. Copyleft check of the real `playRelease` billing build | Done | QA built `playRelease -PplayBilling=true` from `main` @ `c8d50f5` (placeholder product ID; only that `BuildConfig` string differs from the real **C11** build) and inspected the APK: no GPL, LGPL, EPL, NPL, APSL or CPL code, no Google `.so`, no espeak-ng. Store's §3 answer is confirmed; the only weak copyleft is MPL-2.0 Eigen in sherpa-onnx (already noticed). See [NOTICES-REVIEW §3a](NOTICES-REVIEW.md#3a-release-apk-check-g4-2026-10-30). PR: `feature/g4-license-scan`. Redo after any dependency change. **P12** (Ko or a lawyer) is still open | QA (redo only if dependencies change) |
+| 10. Privacy policy URL | Blocked | **C7** hosting, **C5** (`{{developer_name}}`, `{{effective_date}}` at `site/privacy.html:45-46`), **C8** retention `[OPEN]` ([PRIVACY](PRIVACY.md):386). The Data Transport line is `[UNVERIFIED]` until the billing traffic capture ([PRIVACY](PRIVACY.md):353; KO-OPEN:49) | Ko |
+| 11. Ads: No | To do | Answer ready: "No analytics, crash reporting, advertising, or advertising ID" ([PRIVACY](PRIVACY.md):350) | Ko |
+| 12. Sign-in details / app access | Blocked | **C14**: reviewer access past the trial (KO-OPEN:42; [§3.2](#32-reviewer-access-instructions)) | Ko |
+| 13. Content rating | Blocked | **C16** (KO-OPEN:44). Draft answers: [LISTING §2](LISTING.md#2-iarc-content-rating-questionnaire-draft-answers) | Ko |
+| 14. Target audience | Blocked | **C1**: the policy says 13+ ([PRIVACY](PRIVACY.md):390), the app gate is 18 (`chat/.../compliance/AgeGate.kt:11`, `ComplianceCopy.kt:58`; KO-OPEN:31) | Ko, Lead |
+| 15. Data safety | Blocked | **C9**, **C20** and the Financial info capture (KO-OPEN:38, :48, :49). Drafts: [DATA_SAFETY §9.6](DATA_SAFETY.md#96-form-answers-at-fda17657-summary) | Ko |
+| 16. Advertising ID: No | To do | Answer ready: `rg AD_ID` finds no `AD_ID` in any `AndroidManifest.xml` (2026-11-17) | Ko |
+| 17. Remaining declarations | To do | Answers in step 17, §3.1 and [§3.4](#34-ai-generated-content-answers-re-checked-at-fda17657-2026-11-15); Console wording **[CONSOLE?]** | Ko |
+| 18. Foreground-service declaration | Blocked | **C13** (KO-OPEN:41). The §1.6 video needs a real phone run (7c) | Ko; QA (video) |
+| 19. Listing copy | Blocked | Placeholders `{{app_name}}`, `{{contact_email}}`, `{{privacy_url}}` ([LISTING](LISTING.md):10; **C2**, **C4**, **C7**). French is optional (**P16**, KO-OPEN:72) and needs native review ([fr/LISTING](fr/LISTING.md):1) | Ko; Store updates the copy |
+| 20. Graphics and AI label | Blocked | Frame 07 retake merged (#231, `18770b2d`). Still open: **C15** re-render, **P2** other companions' art, **P1** art rights and the AI label, Maya's horns (KO-OPEN:43, :58, :57, :21) | Ko; Art |
+| 21. Category and contact email | Blocked | **C4** (`strings.xml:15` empty; KO-OPEN:33). Category: **C19** (KO-OPEN:47) | Ko |
+| 22. Internal test | Blocked | Needs a signed AAB (step 8) and the app (step 9) | Ko |
+| 23. In-app product | Blocked | **C10** price, **C11** product ID, **C12** trial (KO-OPEN:13, :39, :40). A billing build has to be uploaded first ([PLAY-CONSOLE-RUNBOOK](PLAY-CONSOLE-RUNBOOK.md) §5.3) | Ko |
+| 24. Closed test | Blocked | Needs the billing build (**C11**) with licence testers, app setup (**C5–C9**), adults only until **C1**, and the 7c phone run | Ko; QA |
+| 25. Apply for production | Blocked | Needs the closed test (step 24, §5 F) and gates G1–G4 | Ko |
+| 26. Production release | Blocked | Needs production approval (step 25) | Ko |
+| G1. Real Play Billing gateway in the uploaded AAB | Blocked | A default release uses `UnavailableBillingGateway` (§6 table). Needs `-PplayBilling=true` with the real ID (`app/build.gradle.kts:62-75`; **C11**) | Ko (C11), Android |
+| G2. Licence-tester purchase, restore and refund on a real phone | Blocked | Needs the Console product (step 23) and the billing AAB on Play. Do the billing traffic capture in the same session (KO-OPEN:49) | Ko, QA |
+| G3. `scripts/check-bundled-notices.sh` passes | Done | Runs in CI (`.github/workflows/android.yml:78-84`); the step passed in run 44061919635 on `232b031e` (2026-11-17, 04:07 UTC-6). Also in every local verify (`scripts/verify.sh:479`). Redo on the real billing AAB before production | QA |
+| G4. Copyleft check of the real `playRelease` billing build | Done (redo due) | Done at `c8d50f5` ([NOTICES-REVIEW §3a](NOTICES-REVIEW.md#3a-release-apk-check-g4-2026-10-30)). Since then #345 (`44a2fb2a`) moved the Compose BOM from 2024.12.01 to 2025.08.00 (`gradle/libs.versions.toml`), and the rule is to redo it after any dependency change. **P12** is still open | QA |
 
 ---
 

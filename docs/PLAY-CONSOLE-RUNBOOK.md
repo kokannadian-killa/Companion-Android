@@ -157,7 +157,7 @@ Selling anything needs a payments profile linked to the Console ([PC/1153481](ht
 ### 5.2 Pick the product ID before building (C11)
 
 - *"Product IDs need to be unique for your app, and they can't be changed or reused after they've been created. Product IDs must start with a number or lowercase letter and can contain numbers (0-9), lowercase letters (a-z), underscores (_), and periods (.)"* ([PC/1153481](https://support.google.com/googleplay/android-developer/answer/1153481?hl=en)). Nothing starting with `android.test`.
-- The placeholder `TODO_KO_full_unlock` (`app/build.gradle.kts:62`) is **not** a valid ID (uppercase), on purpose: the billing build refuses it (`app/build.gradle.kts:70`) and checks the same pattern (`app/build.gradle.kts:68`). The suggestion in PLAY_SUBMISSION step 23 is `full_unlock`. **Ko picks the final ID (C11).**
+- The placeholder `TODO_KO_full_unlock` (`app/build.gradle.kts:63`) is **not** a valid ID (uppercase), on purpose: the billing build refuses it (`app/build.gradle.kts:71-75`) and checks the same pattern (`app/build.gradle.kts:69`). The suggestion in PLAY_SUBMISSION step 23 is `full_unlock`. **Ko picks the final ID (C11).**
 - The ID is just a string in the build, so Ko can choose it, build the billing AAB with it, upload that AAB, then create the product with the same ID.
 
 ### 5.3 Upload a billing build first

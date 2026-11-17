@@ -84,6 +84,44 @@ class VoiceControllerTest {
             assertEquals(MicState.NEEDS_PERMISSION, voice.micState.value)
         }
 
+    @Test fun deniedPermissionExplainsInsteadOfLookingDead() =
+        runTest(UnconfinedTestDispatcher()) {
+            permitted = false
+            val voice = controller()
+            val notices = mutableListOf<String>()
+            backgroundScope.launch { voice.micNotices.toList(notices) }
+            voice.onMicPermissionResult(granted = false) // Android can still ask
+            voice.onMicPermissionResult(granted = false, canAskAgain = false) // "Don't ask again"
+            assertEquals(listOf(VoiceController.MIC_PERMISSION_DENIED, VoiceController.MIC_PERMISSION_BLOCKED), notices)
+            assertEquals(MicState.NEEDS_PERMISSION, voice.micState.value)
+            assertEquals(0, stt.listens)
+        }
+
+    @Test fun grantedPermissionEmitsNoNotice() =
+        runTest(UnconfinedTestDispatcher()) {
+            permitted = false
+            val voice = controller()
+            val notices = mutableListOf<String>()
+            backgroundScope.launch { voice.micNotices.toList(notices) }
+            permitted = true
+            voice.onMicPermissionResult(granted = true, canAskAgain = false)
+            assertTrue(notices.isEmpty())
+            assertEquals(MicState.LISTENING, voice.micState.value)
+        }
+
+    @Test fun turningSpeakRepliesOffStopsTheReplyBeingRead() =
+        runTest(UnconfinedTestDispatcher()) {
+            val voice = controller()
+            voice.applySettings(VoiceSettings(speakReplies = true))
+            voice.applySettings(VoiceSettings(speakReplies = true, speechRate = 1.5f)) // other changes don't interrupt
+            assertEquals(0, synth.stops)
+            voice.applySettings(VoiceSettings(speakReplies = false))
+            assertEquals(1, synth.stops)
+            voice.applySettings(VoiceSettings(speakReplies = false, speechRate = 1.2f)) // already muted: no extra stop
+            voice.applySettings(VoiceSettings(speakReplies = true)) // turning it back on doesn't stop anything
+            assertEquals(1, synth.stops)
+        }
+
     @Test fun permissionRevokedMidSession() =
         runTest(UnconfinedTestDispatcher()) {
             val voice = controller()
