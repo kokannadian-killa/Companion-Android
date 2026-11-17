@@ -120,6 +120,7 @@ jobs:
           ./gradlew --max-workers=2 assemblePlayRelease
 
       - name: Upload debug APK
+        id: upload-debug-apk
         # A full artifact storage quota must not fail the build (the APK is a convenience copy).
         continue-on-error: true
         uses: actions/upload-artifact@v4
@@ -127,3 +128,8 @@ jobs:
           name: companion-debug-apk
           path: app/build/outputs/apk/*/debug/*.apk
           retention-days: 3
+
+      - name: Warn if the debug APK artifact was not uploaded
+        if: always() && steps.upload-debug-apk.outcome == 'failure'
+        run: |
+          echo "::warning::Debug APK artifact upload failed (likely the account artifact storage quota is full). The build itself is fine; the APK is not attached to this run."
