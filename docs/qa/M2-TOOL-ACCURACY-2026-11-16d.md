@@ -102,7 +102,7 @@ Maya's real-model run finished 22:38 America/Regina (UTC-6) on head `7ead2963`.
 | Companion | Pass | Total | Score | vs 25/180 | vs #346 144/180 |
 |---|---:|---:|---:|---|---|
 | Maya | 44 | 45 | 97.8% |  | was 37/45 in #346 |
-| Juno (`adult_woman`) |  | 45 |  |  |  |
+| Juno (`adult_woman`) | 44 | 45 | 97.8% |  | was 35/45 in #346 |
 | Kai (`young_man`) |  | 45 |  |  |  |
 | Rowan (`adult_man`) |  | 45 |  |  |  |
 | **All** |  | **180** |  |  |  |
@@ -112,6 +112,10 @@ Maya vias: fallback 25, reconcile 9, model 7, intent 0. The one remaining miss i
 (`2026-10-27T17:00` → `2026-11-20T14:00`) but left the model's free-text
 ("call mom") under the conservative confidence rule. #346's other seven Maya misses
 (R12, R13, R14, A02, T04, C02, C04) all passed via reconcile.
+
+Juno finished 22:50 America/Regina (UTC-6): also 44/45. Vias: fallback 26, reconcile 11,
+model 8, intent 0. The only miss is the same R07 text hallucination (date was corrected
+from `2023-11-17T17:00` to `2026-11-20T14:00`).
 
 ### C1–C11
 
