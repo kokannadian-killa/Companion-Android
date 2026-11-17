@@ -33,7 +33,7 @@ Every item links the merged PR it comes from. Where the code on `main` says some
 description, the code wins, and the note says so. How to test all of it: [TEST_APK.md](../TEST_APK.md)
 (smoke test plus the full run).
 
-Range: `git log v0.0.1-2e5fd46..origin/main` (main at `4398d510`). That's PRs [#330], [#331], [#332], [#333], [#334], [#335], [#336], [#337], [#338], [#339], [#340], [#341], [#342], [#343], [#344], [#345], [#346], [#347], [#348], [#349], [#350], [#351], [#352], [#353], [#355], [#356] and [#357].
+Range: `git log v0.0.1-2e5fd46..origin/main` (main at `2a6bdb57`). That's PRs [#330], [#331], [#332], [#333], [#334], [#335], [#336], [#337], [#338], [#339], [#340], [#341], [#342], [#343], [#344], [#345], [#346], [#347], [#348], [#349], [#350], [#351], [#352], [#353], [#355], [#356], [#357] and [#358].
 Docs-only, test-only and build-only PRs are listed at the end of this section.
 
 ## What's new since v0.0.1-2e5fd46
@@ -84,9 +84,11 @@ These next items are in every build (the placeholder and the model build). They 
   Range line to `3e4cfa2e`; CI: log a warning when the debug-APK artifact upload fails, likely the
   account-wide storage quota, without failing the job; `retention-days: 3` and `continue-on-error` were already
   set in [#310]). [#357] (notes for [#353] and [#356]; Range line to `b072ea76`; recorded the unpublished
-  `v0.0.1-e592af5` candidate (does not include [#356]) and that `v0.0.1-6bd7ef0` is superseded). This draft:
-  [TEST_APK.md](../TEST_APK.md) phone steps 48o–48t for chat-call reconciliation in [#350], [#355] and [#356];
-  notes for [#357]; Range line to `4398d510`.
+  `v0.0.1-e592af5` candidate (does not include [#356]) and that `v0.0.1-6bd7ef0` is superseded). [#358]
+  ([TEST_APK.md](../TEST_APK.md) phone steps 48o–48t for chat-call reconciliation in [#350], [#355] and
+  [#356]; notes for [#357]; Range line to `4398d510`). This draft: [FR-NATIVE-REVIEW-PACK.md](FR-NATIVE-REVIEW-PACK.md)
+  listing every French string pending native review from [#343], [#348] and [#349], with a placeholder
+  for [#354] (still open); notes for [#358]; Range line to `2a6bdb57`.
 
 - **M2 tool-call accuracy harness and first host baseline** ([#338], `3b4c1e0c`, test-only): a 45-utterance fixture and
   an opt-in host harness (`HOST_TEST=m2 scripts/model-safety-host.sh`) that drives the real chat stack with dry-run
@@ -1067,3 +1069,4 @@ These are in the range but change nothing in the app a tester can see:
 [#355]: https://github.com/kokannadian-killa/Companion-Android/pull/355
 [#356]: https://github.com/kokannadian-killa/Companion-Android/pull/356
 [#357]: https://github.com/kokannadian-killa/Companion-Android/pull/357
+[#358]: https://github.com/kokannadian-killa/Companion-Android/pull/358
