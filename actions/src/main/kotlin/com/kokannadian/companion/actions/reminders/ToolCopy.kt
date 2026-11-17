@@ -74,7 +74,51 @@ sealed interface ToolText : DisplayText {
         CANCEL_GENERIC_SUMMARY(R.string.actions_tool_summary_cancel_generic),
         CHANGE_GENERIC_SUMMARY(R.string.actions_tool_summary_change_generic),
         DELETE_NOTE_GENERIC_SUMMARY(R.string.actions_tool_summary_delete_note_generic),
+
+        // ---- when the phone says no (feature/action-failure-paths; docs/TOOL-DENIALS.md) ----
+        NOTIFICATIONS_PERMISSION(R.string.actions_tool_notifications_permission),
+        NOTIFICATIONS_OFF(R.string.actions_tool_notifications_off),
+        REMINDERS_CHANNEL_OFF(R.string.actions_tool_reminders_channel_off),
+        EXACT_ALARMS_ASK(R.string.actions_tool_exact_alarms_ask),
+        SCHEDULE_FAILED(R.string.actions_tool_schedule_failed),
+        NO_ALARM_APP(R.string.actions_tool_no_alarm_app),
+        ALARM_NOT_ACCEPTED(R.string.actions_tool_alarm_not_accepted),
+        NO_TIMER_APP(R.string.actions_tool_no_timer_app),
+        TIMER_NOT_ACCEPTED(R.string.actions_tool_timer_not_accepted),
+        NO_CALENDAR_APP(R.string.actions_tool_no_calendar_app),
+        CALENDAR_DIDNT_OPEN(R.string.actions_tool_calendar_didnt_open),
+        STORE_UNAVAILABLE(R.string.actions_tool_store_unavailable),
+        SAVE_NOTE_FAILED(R.string.actions_tool_save_note_failed),
     }
+
+    /**
+     * open_app couldn't open [label] (the app's name as the tool says it): [NOT_INSTALLED] "Spotify isn't installed.",
+     * [CANT_OPEN] no launch intent / no activity, [DIDNT_OPEN] the launch threw.
+     */
+    data class AppFailure(
+        val kind: Kind,
+        val label: String,
+    ) : ToolText {
+        enum class Kind { NOT_INSTALLED, CANT_OPEN, DIDNT_OPEN }
+    }
+
+    /**
+     * set_reminder's success line: `Reminder set: "call mom" at 6:00 PM today[, every day].` plus, when the alarm is
+     * inexact, the delay note naming [inexactAppName] (the launcher label). [rule] is null for a one-time reminder.
+     */
+    data class ReminderSet(
+        val text: String,
+        val atMillis: Long,
+        val rule: Rule?,
+        val nowMillis: Long,
+        val zoneId: String,
+        val inexactAppName: String?,
+    ) : ToolText
+
+    /** open_app matched several apps: "I found a few: A, B. Which one?" ([labels] as the tool lists them). */
+    data class AppsMatch(
+        val labels: List<String>,
+    ) : ToolText
 
     // ---- results ----
 
@@ -212,7 +256,35 @@ object ToolCopy {
                 res.getString(R.string.actions_tool_summary_change, reminder(res, t.old), reminder(res, t.new))
             is ToolText.DeleteNoteSummary -> res.getString(R.string.actions_tool_summary_delete_note, quote(res, t.label))
             is ToolText.AlarmSummary -> alarm(res, t)
+            is ToolText.AppFailure ->
+                res.getString(
+                    when (t.kind) {
+                        ToolText.AppFailure.Kind.NOT_INSTALLED -> R.string.actions_tool_app_not_installed
+                        ToolText.AppFailure.Kind.CANT_OPEN -> R.string.actions_tool_app_cant_open
+                        ToolText.AppFailure.Kind.DIDNT_OPEN -> R.string.actions_tool_app_didnt_open
+                    },
+                    t.label,
+                )
+            // The tool joins the labels with ", " in every language (they're app names, not prose).
+            is ToolText.AppsMatch -> res.getString(R.string.actions_tool_apps_match, t.labels.joinToString())
+            is ToolText.ReminderSet -> reminderSet(res, t)
         }
+
+    private fun reminderSet(
+        res: Resources,
+        s: ToolText.ReminderSet,
+    ): String {
+        val zone = runCatching { ZoneId.of(s.zoneId) }.getOrDefault(ZoneId.systemDefault())
+        val at = whenText(res, Instant.ofEpochMilli(s.atMillis), Instant.ofEpochMilli(s.nowMillis), zone)
+        val rule = s.rule?.let { rule(res, it.repeat, it.anchor) }?.takeIf { it.isNotEmpty() }
+        val base =
+            if (rule == null) {
+                res.getString(R.string.actions_tool_reminder_set, s.text, at)
+            } else {
+                res.getString(R.string.actions_tool_reminder_set_repeating, s.text, at, rule)
+            }
+        return s.inexactAppName?.let { base + " " + res.getString(R.string.actions_tool_reminder_set_inexact, it) } ?: base
+    }
 
     private fun alarm(
         res: Resources,
