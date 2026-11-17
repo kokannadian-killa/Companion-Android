@@ -5,10 +5,16 @@ import android.content.res.Configuration
 import android.content.res.Resources
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Card
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertTextEquals
@@ -36,7 +42,7 @@ import com.kokannadian.companion.actions.R as ActionsR
  * #385 (Companion Lead): the approval / permission card's buttons in French, and the prompt that names them.
  * "Touche Ouvrir les paramètres" in the FR Reminders-channel prompt must be the button's real label, and at 320 dp
  * (a 264 dp button row: 16 dp screen + 12 dp card padding each side) the two French labels sit side by side or Not now
- * wraps under the first ([PendingCardFrame]'s FlowRow), never squeezed or clipped. Robolectric under-measures fonts
+ * wraps under the first ([PendingCardButtons]' FlowRow), never squeezed or clipped. Robolectric under-measures fonts
  * (no real glyph widths), so this checks the layout rules, not the exact line breaks a phone draws.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -92,6 +98,11 @@ class PendingCardFrenchUiTest {
     @Config(qualifiers = "fr-rFR-w320dp-h891dp", fontScale = 1.3f)
     fun frenchAllowButtonsFitA320dpCardWithLargeText() = assertFits("Autoriser")
 
+    private companion object {
+        const val CARD = "test_pending_card"
+        const val TEXT = "test_pending_card_text"
+    }
+
     private fun tag(t: String): SemanticsNodeInteraction = compose.onNodeWithTag(t)
 
     private fun assertFits(primary: String) {
@@ -108,16 +119,26 @@ class PendingCardFrenchUiTest {
         c.get().setContent {
             CompanionTheme {
                 Surface {
-                    // ChatScreen's 16 dp column padding around the card.
-                    Column(Modifier.padding(16.dp)) { PendingCardFrame(prompt, label, onPrimary = {}, onNotNow = {}) }
+                    // As ChatScreen's PendingCard: 16 dp screen padding, a full-width Card with 12 dp padding, the
+                    // prompt, then the Row that holds [PendingCardButtons].
+                    Column(Modifier.padding(16.dp)) {
+                        Card(Modifier.fillMaxWidth().testTag(CARD)) {
+                            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(prompt, Modifier.testTag(TEXT))
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    PendingCardButtons(label, onPrimary = {}, onNotNow = {})
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
         compose.waitForIdle()
         val root = compose.onRoot().fetchSemanticsNode().boundsInRoot
-        val card = tag(PendingCardTags.CARD).fetchSemanticsNode().boundsInRoot
+        val card = tag(CARD).fetchSemanticsNode().boundsInRoot
         assertTrue("card $card inside the 320 dp screen $root", card.left >= root.left - 0.5f && card.right <= root.right + 0.5f)
-        for (t in listOf(PendingCardTags.TEXT, PendingCardTags.BUTTONS, PendingCardTags.PRIMARY, PendingCardTags.NOT_NOW)) {
+        for (t in listOf(TEXT, PendingCardTags.BUTTONS, PendingCardTags.PRIMARY, PendingCardTags.NOT_NOW)) {
             val b = tag(t).fetchSemanticsNode().boundsInRoot
             assertTrue("$t $b inside the card $card", b.left >= card.left - 0.5f && b.right <= card.right + 0.5f)
             assertTrue("$t $b not squeezed to nothing", b.width > 0f && b.height > 0f)
