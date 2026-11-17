@@ -261,6 +261,10 @@ class ToolCopyTest {
                 ToolText.CancelTextSummary("maman"),
                 ToolText.ChangeSummary(reminderToday, repeating),
                 ToolText.DeleteNoteSummary("courses"),
+                ToolText.AppFailure(ToolText.AppFailure.Kind.NOT_INSTALLED, "Spotify"),
+                ToolText.AppFailure(ToolText.AppFailure.Kind.CANT_OPEN, "Spotify"),
+                ToolText.AppFailure(ToolText.AppFailure.Kind.DIDNT_OPEN, "Spotify"),
+                ToolText.AppsMatch(listOf("Notes", "Notes Pro")),
             )
 
     private val englishWords =

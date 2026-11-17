@@ -16,6 +16,7 @@ import com.kokannadian.companion.actions.reminders.Reminder
 import com.kokannadian.companion.actions.reminders.ReminderEngine
 import com.kokannadian.companion.actions.reminders.ReminderTime
 import com.kokannadian.companion.actions.reminders.Repeat
+import com.kokannadian.companion.actions.reminders.ToolText.Fixed
 import com.kokannadian.companion.core.text.InexactReminderCopy
 import com.kokannadian.companion.core.tools.CallOrigin
 import com.kokannadian.companion.core.tools.CompanionTool
@@ -85,7 +86,11 @@ data class SetReminderArgs(
                         when {
                             t.isAfter(now) -> Unit
                             now.toEpochMilli() - t.toEpochMilli() <= PAST_GRACE_MS -> return planned(text, now.plusMillis(SOON_MS), o, zone)
-                            else -> throw InvalidArgsException("That time has already passed.", "at is in the past: $at")
+                            else -> throw InvalidArgsException(
+                                "That time has already passed.",
+                                "at is in the past: $at",
+                                toolLine(Fixed.TIME_PASSED),
+                            )
                         }
                         if (t.isAfter(ReminderTime.inMinutes(now, ReminderTime.MAX_IN_MINUTES.toLong()))) {
                             throw InvalidArgsException("I can set reminders up to 1 year ahead.", "at more than a year ahead: $at")
@@ -199,6 +204,7 @@ class SetReminderTool(
             return Results.needsPermission(
                 AndroidPermissionNames.POST_NOTIFICATIONS,
                 "I need permission to show notifications so your reminder can pop up.",
+                display = toolLine(Fixed.NOTIFICATIONS_PERMISSION),
             )
         }
         // Switched off in Settings (any API level, incl. 26-32 where there's no runtime permission): no dialog can fix it,
@@ -208,6 +214,7 @@ class SetReminderTool(
                 AndroidPermissionNames.APP_NOTIFICATION_SETTINGS,
                 "Notifications are turned off for this app in Settings, so I can't show reminders. Nothing was saved.",
                 error = "notifications_disabled",
+                display = toolLine(Fixed.NOTIFICATIONS_OFF),
             )
         }
         // Only the Reminders channel is off (the app's switch is on): point at that channel's own settings page.
@@ -218,6 +225,7 @@ class SetReminderTool(
                 "Reminder notifications are switched off, so I can't ping you. Tap Open settings and turn on Reminders. " +
                     "If you're back within two minutes of tapping Allow, I'll set it then; after that, just ask me again.",
                 error = "reminders_channel_disabled",
+                display = toolLine(Fixed.REMINDERS_CHANNEL_OFF),
             )
         }
         if (permissions.sdkInt >= AndroidPermissionNames.API_S && !permissions.canScheduleExactAlarms() && !exactPrompt.alreadyAsked()) {
@@ -225,6 +233,7 @@ class SetReminderTool(
             return Results.needsPermission(
                 AndroidPermissionNames.SCHEDULE_EXACT_ALARM,
                 "Allow alarms & reminders so your reminder goes off right on time.",
+                display = toolLine(Fixed.EXACT_ALARMS_ASK),
             )
         }
         val reminder =
@@ -244,7 +253,12 @@ class SetReminderTool(
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 // engine.add is all-or-nothing: nothing was saved or scheduled.
-                return Results.error("internal", "I couldn't schedule that reminder, so I didn't save it. Please try again.", e.message)
+                return Results.error(
+                    "internal",
+                    "I couldn't schedule that reminder, so I didn't save it. Please try again.",
+                    e.message,
+                    toolLine(Fixed.SCHEDULE_FAILED),
+                )
             }
         val whenText = ReminderTime.describe(args.triggerAt, now, clock.zone)
         val msg =

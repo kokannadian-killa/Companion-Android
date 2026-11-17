@@ -86,6 +86,34 @@ reminder goes off right on time." (`:212-217`).
 | delete_note | Already gone | all | ok=false, `not_found` | "I couldn't find that note. It may already be deleted." |
 | delete_note | Store write fails | all | ok=false, `internal` | "Something went wrong deleting that note." |
 
+## Screen text in English and French (feature/action-failure-paths)
+
+Every denial above that isn't a plain success also carries `ToolResult.display`: a `ToolText` line that
+`ToolCopy` writes in the device language (`actions_tool_*` in `actions/src/main/res/values` and `values-fr`). In
+English it is the tool's message word for word; the model still gets only the English `message` / `data`, unchanged
+(`ModelFacingTextGoldenTest`). Tests: `ActionFailurePathsTest` (one per path, EN + fr-CA + fr-FR) and `ToolCopyTest`
+(no English left in any French line, French spacing).
+
+| Path | `ToolText` | French |
+|---|---|---|
+| set_reminder: notifications permission denied | `Line(NOTIFICATIONS_PERMISSION)` | « J'ai besoin de ta permission pour afficher des notifications, sinon ton rappel ne pourra pas s'afficher. » |
+| set_reminder: notifications off in Settings | `Line(NOTIFICATIONS_OFF)` | « Les notifications sont désactivées pour cette appli dans les Paramètres, … Rien n'a été enregistré. » |
+| set_reminder: Reminders channel off | `Line(REMINDERS_CHANNEL_OFF)` | « Les notifications de rappel sont désactivées, donc je ne peux pas te prévenir. … » |
+| set_reminder: exact alarms off (first ask) | `Line(EXACT_ALARMS_ASK)` | « Autorise les alarmes et rappels pour que ton rappel sonne pile à l'heure. » |
+| set_reminder: AlarmManager throws | `Line(SCHEDULE_FAILED)` | « Je n'ai pas pu programmer ce rappel, donc je ne l'ai pas enregistré. Réessaie. » |
+| set_reminder: time already passed (beyond the 1-minute grace) | `Line(TIME_PASSED)` | « Cette heure est déjà passée. » |
+| set_alarm / start_timer: no clock app | `Line(NO_ALARM_APP)` / `Line(NO_TIMER_APP)` | « Je n'ai pas trouvé d'appli Horloge qui peut régler des alarmes. » / « … lancer des minuteries. » |
+| set_alarm / start_timer: clock app refused | `Line(ALARM_NOT_ACCEPTED)` / `Line(TIMER_NOT_ACCEPTED)` | « L'appli Horloge n'a pas accepté cette alarme, … » |
+| add_calendar_event: no calendar app / didn't open | `Line(NO_CALENDAR_APP)` / `Line(CALENDAR_DIDNT_OPEN)` | « Je n'ai pas trouvé d'appli de calendrier sur ce téléphone. » / « L'appli de calendrier ne s'est pas ouverte, donc rien n'a été créé. … » |
+| open_app: not installed / no launch intent / threw | `AppFailure(NOT_INSTALLED / CANT_OPEN / DIDNT_OPEN, label)` | « L'appli Spotify n'est pas installée. » / « … ne peut pas être ouverte d'ici. » / « … ne s'est pas ouverte. Essaie de l'ouvrir depuis ton écran d'accueil. » |
+| open_app: several apps match | `AppsMatch(labels)` | « J'en ai trouvé plusieurs : Notes, Notes Pro. Laquelle ? » |
+| get_app: no store and no browser | `Line(STORE_UNAVAILABLE)` | « Je n'ai pas pu ouvrir le Play Store sur ce téléphone. » |
+| create_note: store write fails | `Line(SAVE_NOTE_FAILED)` | « Un problème est survenu pendant l'enregistrement de cette note. » |
+
+Not covered here: the chat bubble still writes the English `message` (through `PersonaLines.failure`); showing
+`ToolCopy.result` there is a chat-side change. set_reminder's success line (incl. the inexact-delay note) has no
+display text yet.
+
 ## Platform calls that can throw, and where they're caught
 
 - `startActivity` (alarm, timer, calendar, get_app, open_app): `AndroidIntentLauncher` / `AndroidAppCatalog` map

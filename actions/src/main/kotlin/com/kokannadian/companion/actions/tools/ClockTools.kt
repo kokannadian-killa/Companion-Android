@@ -15,6 +15,7 @@ import com.kokannadian.companion.actions.platform.IntentLauncher
 import com.kokannadian.companion.actions.platform.IntentSpec
 import com.kokannadian.companion.actions.platform.LaunchOutcome
 import com.kokannadian.companion.actions.reminders.ToolText
+import com.kokannadian.companion.actions.reminders.ToolText.Fixed
 import com.kokannadian.companion.core.text.TimerText
 import com.kokannadian.companion.core.tools.CompanionTool
 import com.kokannadian.companion.core.tools.ToolNames
@@ -103,11 +104,13 @@ class SetAlarmTool(
                     KnownApps.CLOCK,
                     name,
                     argsJson,
+                    toolLine(Fixed.NO_ALARM_APP),
                 )
             LaunchOutcome.FAILED ->
                 Results.error(
                     "internal",
                     "The clock app didn't accept that alarm, so no alarm was set. You can set it in the Clock app.",
+                    display = toolLine(Fixed.ALARM_NOT_ACCEPTED),
                 )
         }
     }
@@ -181,11 +184,13 @@ class StartTimerTool(
                     KnownApps.CLOCK,
                     name,
                     argsJson,
+                    toolLine(Fixed.NO_TIMER_APP),
                 )
             LaunchOutcome.FAILED ->
                 Results.error(
                     "internal",
                     "The clock app didn't accept that timer, so no timer is running. You can start it in the Clock app.",
+                    display = toolLine(Fixed.TIMER_NOT_ACCEPTED),
                 )
         }
     }
