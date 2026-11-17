@@ -17,7 +17,8 @@ into the GitHub pre-release (you can leave this checklist out of the pasted text
 - [ ] `{{SHA}}` — full `main` commit the APK was built from
 - [ ] `{{APK_SHA256}}` — sha256 of the APK file
 - [ ] `{{APK_SIZE}}` — size in bytes (and a short MiB figure if you like)
-- [ ] `{{M2_SCORE}}` — latest frozen-set host score out of 180 (see Known limits)
+- [ ] `{{FROZEN_SCORE}}` — latest fresh-holdout host score out of 160 (how often Maya picks the right action on phrases nobody tuned for; see Known limits; last measured 78/160 at #359)
+- [ ] `{{M2_SCORE}}` — latest tuned-set host score out of 180 (secondary only; see Known limits; this set was overfit)
 - [ ] Kind of build: placeholder (stand-in chat replies) or on-device model
 - [ ] APK file name (usually `companion-{{VERSION}}-debug.apk`)
 - [ ] Repo verify result (passed / failed, and the counts)
@@ -114,9 +115,12 @@ isn't set yet, so that mail has no recipient.
 These are expected in this test build. Please still tell us if something else goes
 wrong.
 
-- **Action accuracy (computer, not phone).** On the frozen host test set the score is
-  **{{M2_SCORE}}/180** (latest at RC time; last measured 180/180 on #356, host not
-  phone). That run is on a computer, not on a phone.
+- **Action accuracy (computer, not phone).** This is how often Maya picks the right
+  action on phrases nobody tuned for. On the frozen, untuned set (the fresh holdout)
+  the score is **{{FROZEN_SCORE}}/160** (78/160 = 48.8% at #359). That run is on a
+  computer, not on a phone. A second, tuned set scores **{{M2_SCORE}}/180** (last
+  measured 180/180 on #356, host not phone). That tuned set was overfit, so it
+  overstates real accuracy.
 - **Only Maya can be picked.** Juno, Kai and Rowan are in the app but locked until
   their own art is ready. That is a roster decision still pending, not a crash.
   Settings › Companion shows Maya only.
