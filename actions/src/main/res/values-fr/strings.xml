@@ -271,4 +271,6 @@
     <string name="actions_tool_summary_change_generic">modifier un rappel</string>
     <string name="actions_tool_summary_delete_note">supprimer ta note %1$s</string>
     <string name="actions_tool_summary_delete_note_generic">supprimer une note</string>
+    <string name="actions_tool_summary_alarm">régler une alarme pour %1$s</string>
+    <string name="actions_tool_summary_alarm_label">régler une alarme pour %1$s (%2$s)</string>
 </resources>

@@ -262,4 +262,7 @@
     <string name="actions_tool_summary_change_generic">change a reminder</string>
     <string name="actions_tool_summary_delete_note">delete your note %1$s</string>
     <string name="actions_tool_summary_delete_note_generic">delete a note</string>
+    <!-- set_alarm's card, with the day: "set an alarm for 7:00 AM tomorrow" (%1$s = actions_tool_when_*), "… (\"run\")". -->
+    <string name="actions_tool_summary_alarm">set an alarm for %1$s</string>
+    <string name="actions_tool_summary_alarm_label">set an alarm for %1$s (%2$s)</string>
 </resources>
