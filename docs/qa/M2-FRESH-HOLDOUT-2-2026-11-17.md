@@ -130,6 +130,14 @@ Gradle `assembleDebug test spotlessCheck lintDebug :app:lintPlayDebug` exit 0 in
 0 warnings not in baseline. Format clean. Release-notes lag is report-only: #364
 and #372 have no `[#N]` link ref yet.
 
+Final RC `scripts/verify.sh` into `/workspace/companion/build-m2-fresh-holdout-2`
+on `a724dc9e` (docs recording the one-time `90cd11a2` score): **PASS**, exit 0,
+finished 16:06 America/Regina (UTC-6) on 17 Nov 2026. Gradle
+`assembleDebug test spotlessCheck lintDebug :app:lintPlayDebug` exit 0 in
+2m 17s. **4345 passed, 0 failed, 25 skipped** (4370 total). Android Lint: 0
+errors, 0 warnings not in baseline. Format clean. Release-notes lag is
+report-only: #387 and #388 have no `[#N]` link ref yet.
+
 GitHub Actions has not started a real build. Run
 [44100408412](https://github.com/kokannadian-killa/Companion-Android/actions/runs/44100408412)
 failed in 3s because recent account payments have failed or the spending limit
