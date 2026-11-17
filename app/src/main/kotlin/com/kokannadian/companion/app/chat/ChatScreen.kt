@@ -8,6 +8,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -319,40 +320,77 @@ private fun PendingCard(
             Text(pending.prompt, color = MaterialTheme.colorScheme.onSecondaryContainer)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 when (pending) {
-                    is PendingAction.Confirm -> {
-                        Button(onClick = { vm.confirm(true) }) { Text(stringResource(R.string.approval_allow)) }
-                        OutlinedButton(onClick = { vm.confirm(false) }) { Text(stringResource(R.string.approval_not_now)) }
-                    }
+                    // The buttons sit in a FlowRow ([PendingCardButtons]) inside this Row, so Not now can wrap at 320 dp.
+                    is PendingAction.Confirm ->
+                        PendingCardButtons(
+                            stringResource(R.string.approval_allow),
+                            onPrimary = { vm.confirm(true) },
+                            onNotNow = { vm.confirm(false) },
+                        )
                     is PendingAction.Permission -> {
-                        Button(onClick = {
-                            if (vm.usePermissionRequester) return@Button vm.allowPermission()
-                            when (val route = PermissionRoute.forPermission(context, pending.permission)) {
-                                PermissionRoute.AlreadyGranted -> vm.permissionResult(true)
-                                is PermissionRoute.Runtime -> runtime.launch(route.permissions.toTypedArray())
-                                PermissionRoute.ExactAlarmSettings ->
-                                    // No exact-alarm screen opens: DENIED like the real requester (set inexact), never
-                                    // settings_unavailable.
-                                    openExactAlarmSettings(
-                                        exactAlarmSettingsIntents(context),
-                                        { exactAlarm.launch(it) },
-                                        { vm.permissionResult(false) },
-                                    )
-                                PermissionRoute.NotificationSettings, PermissionRoute.ChannelNotificationSettings ->
-                                    // No settings screen on this device at all: settings_unavailable, no retry waiting.
-                                    openNotificationSettings(
-                                        notificationSettingsIntents(context, route),
-                                        { notifSettings.launch(it) },
-                                        { vm.settingsUnavailable() },
-                                    )
-                            }
-                        }) {
-                            val opensSettings = CompanionPermission.isNotificationSettings(pending.permission)
-                            Text(stringResource(if (opensSettings) R.string.approval_open_settings else R.string.approval_allow))
-                        }
-                        OutlinedButton(onClick = { vm.permissionResult(false) }) { Text(stringResource(R.string.approval_not_now)) }
+                        val opensSettings = CompanionPermission.isNotificationSettings(pending.permission)
+                        PendingCardButtons(
+                            stringResource(if (opensSettings) R.string.approval_open_settings else R.string.approval_allow),
+                            onPrimary = {
+                                if (vm.usePermissionRequester) {
+                                    vm.allowPermission()
+                                } else {
+                                    when (val route = PermissionRoute.forPermission(context, pending.permission)) {
+                                        PermissionRoute.AlreadyGranted -> vm.permissionResult(true)
+                                        is PermissionRoute.Runtime -> runtime.launch(route.permissions.toTypedArray())
+                                        PermissionRoute.ExactAlarmSettings ->
+                                            // No exact-alarm screen opens: DENIED like the real requester (set inexact),
+                                            // never settings_unavailable.
+                                            openExactAlarmSettings(
+                                                exactAlarmSettingsIntents(context),
+                                                { exactAlarm.launch(it) },
+                                                { vm.permissionResult(false) },
+                                            )
+                                        PermissionRoute.NotificationSettings, PermissionRoute.ChannelNotificationSettings ->
+                                            // No settings screen on this device at all: settings_unavailable, no retry waiting.
+                                            openNotificationSettings(
+                                                notificationSettingsIntents(context, route),
+                                                { notifSettings.launch(it) },
+                                                { vm.settingsUnavailable() },
+                                            )
+                                    }
+                                }
+                            },
+                            onNotNow = { vm.permissionResult(false) },
+                        )
                     }
                 }
             }
+        }
+    }
+}
+
+/** Test tags of the approval / permission card's buttons ([PendingCardButtons]). */
+internal object PendingCardTags {
+    const val BUTTONS = "pending_card_buttons"
+    const val PRIMARY = "pending_card_primary"
+    const val NOT_NOW = "pending_card_not_now"
+}
+
+/**
+ * The card's primary button (Allow / Open settings) and Not now. FlowRow (as the lists card, #372): at 320 dp the
+ * card's row is 264 dp wide and French "Ouvrir les paramètres" + "Pas maintenant" don't fit side by side, so Not now
+ * wraps under the primary button instead of being squeezed into a multi-line label.
+ */
+@Composable
+internal fun PendingCardButtons(
+    primaryLabel: String,
+    onPrimary: () -> Unit,
+    onNotNow: () -> Unit,
+) {
+    FlowRow(
+        modifier = Modifier.testTag(PendingCardTags.BUTTONS),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Button(onClick = onPrimary, modifier = Modifier.testTag(PendingCardTags.PRIMARY)) { Text(primaryLabel) }
+        OutlinedButton(onClick = onNotNow, modifier = Modifier.testTag(PendingCardTags.NOT_NOW)) {
+            Text(stringResource(R.string.approval_not_now))
         }
     }
 }

@@ -1,4 +1,10 @@
 <resources>
+    <!-- Approval / permission card buttons (#385, Companion Lead), an exception to "values-fr stays crisis-only" below:
+         they match the French prompts that name them (actions values-fr actions_tool_reminders_channel_off says
+         "Touche Ouvrir les paramètres") and the lists card (actions_screen_allow / actions_screen_not_now). -->
+    <string name="approval_allow">Autoriser</string>
+    <string name="approval_open_settings">Ouvrir les paramètres</string>
+    <string name="approval_not_now">Pas maintenant</string>
     <!-- values-fr stays crisis-only (strings_crisis.xml) until a full French pass, with this one exception: the held-Send
          hint (values/strings.xml chat_held_while_replying, ChatInputHint) says that a message about suicide or self-harm
          still sends right away with crisis lines, so French users get that safety line in French (Store, #205).

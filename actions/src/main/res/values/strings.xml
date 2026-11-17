@@ -265,4 +265,25 @@
     <!-- set_alarm's card, with the day: "set an alarm for 7:00 AM tomorrow" (%1$s = actions_tool_when_*), "… (\"run\")". -->
     <string name="actions_tool_summary_alarm">set an alarm for %1$s</string>
     <string name="actions_tool_summary_alarm_label">set an alarm for %1$s (%2$s)</string>
+    <!-- When the phone says no (feature/action-failure-paths): the screen form of each tool's English failure message (same words). docs/TOOL-DENIALS.md -->
+    <string name="actions_tool_notifications_permission">I need permission to show notifications so your reminder can pop up.</string>
+    <string name="actions_tool_notifications_off">Notifications are turned off for this app in Settings, so I can\'t show reminders. Nothing was saved.</string>
+    <string name="actions_tool_reminders_channel_off">Reminder notifications are switched off, so I can\'t ping you. Tap Open settings and turn on Reminders. If you\'re back within two minutes of tapping Allow, I\'ll set it then; after that, just ask me again.</string>
+    <string name="actions_tool_exact_alarms_ask">Allow alarms &amp; reminders so your reminder goes off right on time.</string>
+    <string name="actions_tool_schedule_failed">I couldn\'t schedule that reminder, so I didn\'t save it. Please try again.</string>
+    <string name="actions_tool_no_alarm_app">I couldn\'t find a clock app that can set alarms.</string>
+    <string name="actions_tool_alarm_not_accepted">The clock app didn\'t accept that alarm, so no alarm was set. You can set it in the Clock app.</string>
+    <string name="actions_tool_no_timer_app">I couldn\'t find a clock app that can run timers.</string>
+    <string name="actions_tool_timer_not_accepted">The clock app didn\'t accept that timer, so no timer is running. You can start it in the Clock app.</string>
+    <string name="actions_tool_no_calendar_app">I couldn\'t find a calendar app on this phone.</string>
+    <string name="actions_tool_calendar_didnt_open">The calendar app didn\'t open, so nothing was added. You can add the event in your calendar app.</string>
+    <string name="actions_tool_store_unavailable">I couldn\'t open the Play Store on this phone.</string>
+    <string name="actions_tool_save_note_failed">Something went wrong saving that note.</string>
+    <string name="actions_tool_app_not_installed">%1$s isn\'t installed.</string>
+    <string name="actions_tool_app_cant_open">%1$s can\'t be opened from here.</string>
+    <string name="actions_tool_app_didnt_open">%1$s didn\'t open. Try opening it from your home screen.</string>
+    <string name="actions_tool_apps_match">I found a few: %1$s. Which one?</string>
+    <string name="actions_tool_reminder_set">Reminder set: \"%1$s\" at %2$s.</string>
+    <string name="actions_tool_reminder_set_repeating">Reminder set: \"%1$s\" at %2$s, %3$s.</string>
+    <string name="actions_tool_reminder_set_inexact">Without the Alarms &amp; reminders permission it may be up to about an hour late, or later while the phone is asleep: turn it on for %1$s in Settings to make it on time.</string>
 </resources>

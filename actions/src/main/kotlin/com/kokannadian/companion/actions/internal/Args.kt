@@ -44,11 +44,13 @@ internal object Results {
         permission: String,
         message: String,
         error: String = "needs_permission",
+        display: DisplayText? = null,
     ) = ToolResult(
         ok = false,
         message = message,
         data = JSONObject().put("error", error).put("permission", permission).toString(),
         needsPermission = permission,
+        display = display,
     )
 }
 
