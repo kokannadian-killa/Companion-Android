@@ -143,7 +143,6 @@ class IntentParserTest {
                 "remind me every now and then at 6pm to stretch",
                 "remind me every so often at 6pm to stretch",
                 "remind me every once in a while at 6pm to stretch",
-                "remind me every other day at 9pm to take pills",
                 "remind me to review every invoice at 5pm",
                 "remind me about the daily briefing at 9am",
                 "remind me about the weekly report at 5pm",
@@ -151,6 +150,108 @@ class IntentParserTest {
         for (text in cases) {
             val args = tool(text, ToolNames.SET_REMINDER)
             assertEquals("\"$text\" must not emit repeat: $args", null, args["repeat"])
+        }
+    }
+
+    private fun assertReminder(
+        text: String,
+        json: String,
+    ) = assertEquals(text, json, reminder(text).argsJson)
+
+    /** Thursday 2026-10-29 14:00. Same phrasings and nulls as FallbackIntentParser (no monthly intervals). */
+    @Test fun intervalRepeats() {
+        assertReminder(
+            "remind me every other day at 9am to water the plants",
+            """{"text":"water the plants","at":"2026-10-30T09:00","repeat":{"freq":"daily","interval":2}}""",
+        )
+        assertReminder(
+            "remind me every 3 days at 8pm to change the cat litter",
+            """{"text":"change the cat litter","at":"2026-10-29T20:00","repeat":{"freq":"daily","interval":3}}""",
+        )
+        assertReminder(
+            "remind me every second day at 7am to stretch",
+            """{"text":"stretch","at":"2026-10-30T07:00","repeat":{"freq":"daily","interval":2}}""",
+        )
+        assertReminder(
+            "remind me every third day at 6pm to check the tomatoes",
+            """{"text":"check the tomatoes","at":"2026-10-29T18:00","repeat":{"freq":"daily","interval":3}}""",
+        )
+        assertReminder(
+            "remind me every two days at 9am to water the ferns",
+            """{"text":"water the ferns","at":"2026-10-30T09:00","repeat":{"freq":"daily","interval":2}}""",
+        )
+        assertReminder(
+            "remind me every 2 weeks on monday at 9am to take out the recycling",
+            """{"text":"take out the recycling","at":"2026-11-02T09:00","repeat":{"freq":"weekly","interval":2,"days":["MON"]}}""",
+        )
+        assertReminder(
+            "remind me every other week on tuesday at 6pm to call grandma",
+            """{"text":"call grandma","at":"2026-11-03T18:00","repeat":{"freq":"weekly","interval":2,"days":["TUE"]}}""",
+        )
+        assertReminder(
+            "remind me every other friday at 5pm to submit my timesheet",
+            """{"text":"submit my timesheet","at":"2026-10-30T17:00","repeat":{"freq":"weekly","interval":2,"days":["FRI"]}}""",
+        )
+        assertReminder(
+            "remind me on mondays every other week at 8am to back up the laptop",
+            """{"text":"back up the laptop","at":"2026-11-02T08:00","repeat":{"freq":"weekly","interval":2,"days":["MON"]}}""",
+        )
+        assertReminder(
+            "remind me fortnightly on fridays at 7pm to clean the fridge",
+            """{"text":"clean the fridge","at":"2026-10-30T19:00","repeat":{"freq":"weekly","interval":2,"days":["FRI"]}}""",
+        )
+        // Several days: `at` is just the time; set_reminder starts the series on the first matching day.
+        assertReminder(
+            "remind me every 2 weeks on monday and thursday at 9am to water the garden",
+            """{"text":"water the garden","at":"2026-10-30T09:00","repeat":{"freq":"weekly","interval":2,"days":["MON","THU"]}}""",
+        )
+        // No time: asks for one, like every other reminder.
+        assertEquals(
+            Intent.NeedsDetail(ToolNames.SET_REMINDER, "time"),
+            parser.parse("remind me every other day to water the plants"),
+        )
+    }
+
+    @Test fun ambiguousIntervalsFallThroughInsteadOfAOneOff() {
+        for (text in listOf(
+            "remind me every other week at 9am to call grandma", // which weekday?
+            "remind me every 2 weeks at 9am to pay the sitter",
+            "remind me fortnightly at 9am to call grandma",
+            "remind me every second monday at 9am to book the meeting room", // or the 2nd Monday of the month?
+            "remind me biweekly on friday at 5pm to pay the sitter", // twice a week or every two weeks?
+            "remind me every couple of days at 9am to water the plants",
+            "remind me every other month on the 1st at 9am to change the filter", // no monthly intervals
+            "remind me every 1 day at 9am to drink water",
+            "remind me every 400 days at 9am to renew it", // over 365
+            "remind me every 60 weeks on monday at 9am to renew it", // over 52
+            "remind me every 3 day at 9am to stretch",
+            "remind me every other day and every sunday at 9am to water the plants", // two repeats
+            "set an alarm every other day at 7am", // alarms don't repeat here
+            "add yoga to my calendar every other monday at 6pm", // calendar has no recurrence
+        )) {
+            assertEquals(text, Intent.Unrecognised, parser.parse(text))
+        }
+    }
+
+    @Test fun fortnightlyKeepsItsForAndForWordsStillStrip() {
+        assertEquals("call the fortune teller", tool("remind me to call the fortune teller at 5pm", ToolNames.SET_REMINDER)["text"])
+        assertEquals("the vet", tool("remind me about the vet at 5pm", ToolNames.SET_REMINDER)["text"])
+    }
+
+    @Test fun nonActionChatLinesNeverGetAnInterval() {
+        val lines =
+            javaClass
+                .getResourceAsStream("/m2/fallback-non-action.txt")!!
+                .bufferedReader()
+                .readLines()
+                .filter { it.isNotBlank() && !it.startsWith("#") }
+        assertTrue(lines.size >= 100)
+        for (line in lines) {
+            val i = parser.parse(line)
+            if (i is Intent.Tool) assertTrue("$line -> ${i.argsJson}", !i.argsJson.contains("\"interval\""))
+        }
+        for (line in listOf("every other day I feel tired", "my mom calls every other sunday", "I go running every 2 days at 7am")) {
+            assertEquals(line, Intent.Unrecognised, parser.parse(line))
         }
     }
 

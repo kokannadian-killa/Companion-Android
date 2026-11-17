@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -19,6 +21,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -39,11 +42,15 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.kokannadian.companion.R
 import com.kokannadian.companion.actions.reminders.AiWrittenCopy
+import com.kokannadian.companion.actions.reminders.Freq
+import com.kokannadian.companion.actions.reminders.RepeatIntervalCopy
 import com.kokannadian.companion.app.permissions.PermissionCopy
 
 /** UI-test tags. */
@@ -52,7 +59,9 @@ object ListsTags {
     const val REMINDERS_EMPTY = "reminders_empty"
     const val NOTES_EMPTY = "notes_empty"
     const val REPEAT_LABEL = "reminder_repeat_label"
-    const val INTERVAL_NOTE = "reminder_edit_interval_note"
+    const val INTERVAL_FIELD = "reminder_edit_interval"
+    const val INTERVAL_MINUS = "reminder_edit_interval_minus"
+    const val INTERVAL_PLUS = "reminder_edit_interval_plus"
     const val EDIT_DIALOG = "reminder_edit_dialog"
     const val AI_WRITTEN = "ai_written_label"
     const val EDIT_UNTIL = "reminder_edit_until"
@@ -243,7 +252,10 @@ private fun ReminderItem(
     }
 }
 
-/** Edit: text, time, frequency, and (when weekly/repeating) days / until / count. Save only asks; nothing changes here. */
+/**
+ * Edit: text, time, frequency with its interval ([IntervalStepper]), and (when weekly/repeating) days / until / count.
+ * Save only asks; nothing changes here. Save is off while the interval isn't a number in range.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun EditReminderDialog(
@@ -258,6 +270,8 @@ private fun EditReminderDialog(
     var days by remember(row.id) { mutableStateOf(row.days) }
     var until by remember(row.id) { mutableStateOf(row.until.orEmpty()) }
     var count by remember(row.id) { mutableStateOf(row.count?.toString().orEmpty()) }
+    var interval by remember(row.id) { mutableStateOf(row.interval.toString()) }
+    val intervalOk = ReminderIntervalInput.maxFor(freq) == null || ReminderIntervalInput.parse(interval, freq) != null
     AlertDialog(
         onDismissRequest = onDismiss,
         modifier = Modifier.testTag(ListsTags.EDIT_DIALOG),
@@ -272,9 +286,6 @@ private fun EditReminderDialog(
                     singleLine = true,
                 )
                 Text("Repeat", style = MaterialTheme.typography.labelLarge)
-                RemindersNotesViewModel.intervalNote(row, freq)?.let {
-                    Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag(ListsTags.INTERVAL_NOTE))
-                }
                 for ((wire, label) in RemindersNotesViewModel.FREQS) {
                     Row(
                         Modifier
@@ -284,6 +295,7 @@ private fun EditReminderDialog(
                                 onClick = {
                                     freq = wire
                                     if (wire != "weekly") days = emptySet()
+                                    interval = ReminderIntervalInput.onFrequencyChange(interval, wire)
                                 },
                                 role = Role.RadioButton,
                             ),
@@ -293,6 +305,7 @@ private fun EditReminderDialog(
                         Text(label, Modifier.padding(start = 8.dp))
                     }
                 }
+                IntervalStepper(freq, interval) { interval = it }
                 if (freq == "weekly") {
                     Text("On these days", style = MaterialTheme.typography.labelLarge)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -341,14 +354,66 @@ private fun EditReminderDialog(
                             days = if (freq == "weekly") days else emptySet(),
                             until = if (freq == "none") "" else until,
                             count = if (freq == "none") "" else count,
+                            interval = if (ReminderIntervalInput.maxFor(freq) == null) "" else interval,
                         ),
                     )
                 },
-                enabled = text.isNotBlank(),
+                enabled = text.isNotBlank() && intervalOk,
             ) { Text("Save") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
+}
+
+/**
+ * "Every [−] 2 [+] weeks" for daily / weekly / monthly (nothing for "doesn't repeat" and weekdays). The field takes
+ * digits; − and + step within [ReminderIntervalInput] limits and are disabled at the ends. TalkBack: the field's state
+ * is "Repeat every 2 weeks" (or the range error), the buttons are 48 dp buttons named "Fewer / More weeks between
+ * reminders", and their "−" / "+" glyphs are hidden from it.
+ */
+@Composable
+private fun IntervalStepper(
+    freq: String,
+    text: String,
+    onText: (String) -> Unit,
+) {
+    val f = Freq.fromWire(freq) ?: return
+    val unit = RepeatIntervalCopy.unitFor(f) ?: return
+    val max = ReminderIntervalInput.maxFor(freq) ?: return
+    val res = LocalResources.current
+    val value = ReminderIntervalInput.parse(text, freq)
+    val shown = value ?: 1
+    val error = RepeatIntervalCopy.outOfRange(res, max)
+    val fewer = RepeatIntervalCopy.fewer(res, unit)
+    val more = RepeatIntervalCopy.more(res, unit)
+    val state = value?.let { RepeatIntervalCopy.state(res, unit, it) } ?: error
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        IconButton(
+            onClick = { onText(ReminderIntervalInput.step(text, -1, freq)) },
+            enabled = value == null || value > 1,
+            modifier = Modifier.testTag(ListsTags.INTERVAL_MINUS).semantics { contentDescription = fewer },
+        ) { Text("−", style = MaterialTheme.typography.titleLarge, modifier = Modifier.clearAndSetSemantics {}) }
+        OutlinedTextField(
+            value = text,
+            onValueChange = { onText(ReminderIntervalInput.sanitize(it)) },
+            label = { Text(RepeatIntervalCopy.label(res, unit)) },
+            suffix = { Text(RepeatIntervalCopy.unitWord(res, unit, shown)) },
+            singleLine = true,
+            isError = value == null,
+            supportingText = if (value == null) ({ Text(error) }) else null,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier =
+                Modifier
+                    .width(160.dp)
+                    .testTag(ListsTags.INTERVAL_FIELD)
+                    .semantics { stateDescription = state },
+        )
+        IconButton(
+            onClick = { onText(ReminderIntervalInput.step(text, 1, freq)) },
+            enabled = value == null || value < max,
+            modifier = Modifier.testTag(ListsTags.INTERVAL_PLUS).semantics { contentDescription = more },
+        ) { Text("+", style = MaterialTheme.typography.titleLarge, modifier = Modifier.clearAndSetSemantics {}) }
+    }
 }
 
 @Composable
