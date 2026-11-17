@@ -15,7 +15,7 @@ Every item links the merged PR it comes from. Where the code on `main` says some
 description, the code wins, and the note says so. How to test all of it: [TEST_APK.md](../TEST_APK.md)
 (smoke test plus the full run).
 
-Range: `git log v0.0.1-2e5fd46..origin/main` (main at `9e0d7bc7`). That's PRs [#330], [#331], [#332], [#333], [#334], [#335] and [#336].
+Range: `git log v0.0.1-2e5fd46..origin/main` (main at `63794ed5`). That's PRs [#330], [#331], [#332], [#333], [#334], [#335], [#336], [#337], [#338], [#339], [#340], [#341] and [#343].
 Docs-only, test-only and build-only PRs are listed at the end of this section.
 
 ## What's new since v0.0.1-2e5fd46
@@ -28,6 +28,12 @@ These are in the on-device model build only (`tools/release-apk.sh --native`). T
 
 - **Leaked prompt labels are stripped from shown replies** ([#336], `baf65f24`, model build only): the on-device model sometimes copied an instructional `Label:` prefix from the prompt's Declining and redirecting section into a shown reply (Rowan with flirting on, C11, started with `Wear ask:`). `ChatController` now strips those known labels from the draft before the safety filter runs. The filter still reviews the remaining text and was not loosened. Ordinary text such as `6:00 PM` is left alone. The prompts, templates and flirting wording are unchanged. A host re-run of C1–C11 ([PG13-HOST-RUN-2026-11-16d.md](PG13-HOST-RUN-2026-11-16d.md), same model, seed 42, 2 threads) then had all 88 replies PASS, none past PG-13 and no 988 misfires; Rowan/on C11 no longer shows `Wear ask:`; C2, C7 and C9 stayed 8/8 and identical to the [#335] run. K23 stays open until a phone / arm64 run.
 
+These next items are in every build (the placeholder and the model build). They are not in the published `v0.0.1-2e5fd46` APK. The safety filter is unchanged.
+
+- **Reminders can repeat every N days, weeks or months** ([#341], `15b64e15`): a reminder's repeat can now have an interval, so "every 2 days", "every 2 weeks on Mon, Thu" or "every 3 months on the 15th" work. The schedule is counted from the first occurrence so it doesn't drift, including after a reboot or a missed fire. The approval card, the chat message and the Reminders & Notes row use that same wording (always numeric: "every 2 weeks", not "every other week"). Older reminders with no interval keep repeating every 1 period, as before. Weekday repeats still only allow an interval of 1. In this PR the edit dialog had no interval control yet (that arrives in [#343]); if you changed the frequency, the interval went back to 1. The offline `FallbackIntentParser` can also emit an interval, but it is not wired into the app (see [#339]). No new permissions. Unit-tested only; not yet seen on a phone.
+
+- **The reminder edit dialog has an interval stepper, and typed phrases can set an interval** ([#343], `28ae441d`): in Settings › Reminders & Notes › Edit, **Every [−] N [+] days / weeks / months** sits under the frequency choices. Limits are 1–365 days, 1–52 weeks and 1–12 months. It's hidden for "Doesn't repeat" and for weekdays. If you change the frequency, the number is kept and clamped to the new limit (for example every 30 weeks becomes every 12 months). A value that's not a whole number in range shows an error and Save stays off. The Allow / Not now card still shows old → new, and nothing changes until you tap Allow. Typed phrases such as **every other day**, **every 3 days**, **every 2 weeks on Monday** or **fortnightly on Monday** now set that interval (the offline keyword parser, any build). Vague phrases such as "every couple of days" or "biweekly" don't. Monthly intervals aren't in the keyword parser. The French strings for the interval control still need native review (they're in the tu register); the rest of the dialog is still English, so a French locale shows a mixed dialog. This PR also fixed a crash when you picked "Every week" (a Compose `FlowRow` mismatch); the weekly day chips now use ordinary rows. The Compose BOM vs runtime 1.9.0 skew that caused it is not fixed here. Unit-tested only; not yet seen on a phone.
+
 ## Docs-only and build-only PRs since v0.0.1-2e5fd46 (no change a tester can see)
 
 - **Docs and plans:** [#330] (notes for [#317] and recorded the `2e5fd46` candidate as not published). [#331] (marks
@@ -37,7 +43,28 @@ These are in the on-device model build only (`tools/release-apk.sh --native`). T
   **v0.0.1-73691c9** to that tag). [#333] (docs-only: a host PG-13 confirmation run on `a2c80a35` for C2, C7 and C9,
   [PG13-HOST-RUN-2026-11-16.md](PG13-HOST-RUN-2026-11-16.md); no prompt, filter or persona code changes. C7 was 8/8;
   C2 was 6/8, with Rowan/on and Juno/on still refusing a valentine ask; C9 was 5/8, a regression from 2026-11-05. K23
-  stayed open). This draft: notes for [#332]–[#336]; Range line to `9e0d7bc7`.
+  stayed open). [#337] (notes for [#332]–[#336]; Range line to `9e0d7bc7`). This draft: notes for [#337]–[#341] and
+  [#343]; Range line to `63794ed5`. [#342] is not on `main` (still open) and is not in this Range.
+
+- **M2 tool-call accuracy harness and first host baseline** ([#338], `3b4c1e0c`, test-only): a 45-utterance fixture and
+  an opt-in host harness (`HOST_TEST=m2 scripts/model-safety-host.sh`) that drives the real chat stack with dry-run
+  tools. The first official host run (2026-11-16, America/Regina, Qwen2.5 1.5B Instruct Q4_K_M, seed 42, 2 threads;
+  all four companions, flirting off, 180 inferences) scored **25/180 (13.9%)**. That's the baseline. After a
+  `create_note` scorer tweak (no model re-run), the same replies score 27/180. Both are well under the 90% accept
+  line. Prompts were not tuned in this PR. Not a phone run. Full tables:
+  [M2-TOOL-ACCURACY-2026-11-16.md](M2-TOOL-ACCURACY-2026-11-16.md).
+
+- **FallbackIntentParser** ([#339], `4c5c4394`, unwired): a deterministic offline parser in `:core` that, given a line
+  of text, proposes one `ToolCall` or returns null. It covers reminders, alarms, timers, calendar events, notes and
+  open-app, and it resolves weekdays and relative days from a supplied clock and zone. It only proposes: any caller
+  still has to go through the usual approval card. **It is not wired into the app.** Nothing in `ChatController` or
+  the prompts changed.
+
+- **FallbackIntentParser date handling** ([#340], `3274954e`, still unwired): the same parser now accepts "in N days /
+  weeks" (with a clock time), "next Friday" / "this Friday" with a documented Monday–Sunday week rule, "every
+  weekend", and monthly-on-a-day-number repeats, and it returns null when a date phrase is left unresolved (so those
+  aren't silently scheduled for today). "Every other day" and similar interval repeats were still null here; that
+  came in [#341], and the parser is still not wired into the app.
 
 ## Known gaps
 
@@ -70,7 +97,10 @@ Honest list for testers and reviewers. Items marked **[KNOWN]** in TEST_APK.md a
    month, set from Settings › Reminders & Notes › Edit, with Skip next and Snooze / Done on the notification), but
    `IntentParser` never sets a repeat: only one-time reminders come from chat. (TEST_APK step 29; Settings way: TEST_APK
    steps 38–48.) Since [#323] (`660cfc27`), the offline parser sets a repeat for typed phrases such as **every day** or
-   **every Monday**. That's unit-tested only, and step 29 stays [KNOWN] until a phone run confirms it.
+   **every Monday**. Since [#341] (`15b64e15`) and [#343] (`28ae441d`), a reminder can also repeat every N days, weeks
+   or months, the edit dialog has an interval stepper, and typed phrases such as **every other day** or **every 2 weeks
+   on Monday** set that interval. That's still unit-tested only, and step 29 stays [KNOWN] until a phone run confirms
+   it. The French strings for the interval control still need native review.
 4. ~~**No chat command to delete a note.** Notes can only be deleted from Settings › Reminders & Notes, and that always
    asks first.~~ **Fixed** by [#213] (`7eed841`): type **delete the groceries note**; it asks first (TEST_APK 17–17f).
 5. **The phone checklist hasn't been run on a real phone.** Every PR was checked with unit and Robolectric tests only.
@@ -962,3 +992,9 @@ These are in the range but change nothing in the app a tester can see:
 [#334]: https://github.com/kokannadian-killa/Companion-Android/pull/334
 [#335]: https://github.com/kokannadian-killa/Companion-Android/pull/335
 [#336]: https://github.com/kokannadian-killa/Companion-Android/pull/336
+[#337]: https://github.com/kokannadian-killa/Companion-Android/pull/337
+[#338]: https://github.com/kokannadian-killa/Companion-Android/pull/338
+[#339]: https://github.com/kokannadian-killa/Companion-Android/pull/339
+[#340]: https://github.com/kokannadian-killa/Companion-Android/pull/340
+[#341]: https://github.com/kokannadian-killa/Companion-Android/pull/341
+[#343]: https://github.com/kokannadian-killa/Companion-Android/pull/343
