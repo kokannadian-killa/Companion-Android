@@ -29,6 +29,7 @@ import java.time.format.DateTimeParseException
  * - Duration reminders (`in_minutes`) must use that field; a bare `at` timestamp is not accepted
  *   in its place.
  * - `repeat.freq` must match. `repeat.days`, when expected, is an unordered set of `MON`..`SUN`.
+ *   `repeat.interval` is optional; a missing value equals 1 (same as the live schema).
  * - The eval clock is also injected into the model prompt (and the host harness) so relative dates
  *   can be scored exactly.
  */
@@ -353,6 +354,12 @@ object ToolAccuracyScorer {
             if (gotDays != wantDays.map { it.uppercase() }.toSet()) {
                 reasons += "repeat.days: expected $wantDays, got ${got["days"] ?: "missing"}"
             }
+        }
+        // Live schema (#341): interval is optional and a missing value means 1.
+        val wantInterval = asInt(expected["interval"]) ?: 1
+        val gotInterval = asInt(got["interval"]) ?: 1
+        if (wantInterval != gotInterval) {
+            reasons += "repeat.interval: expected $wantInterval, got ${got["interval"] ?: "missing (=1)"}"
         }
     }
 

@@ -123,6 +123,51 @@ class ToolAccuracyScorerTest {
     }
 
     @Test
+    fun `repeat interval missing equals 1`() {
+        val expected = mapOf("text" to "vitamins", "at_time" to "07:00", "repeat" to mapOf("freq" to "daily"))
+        val omitted =
+            ToolAccuracyScorer.score(
+                ToolNames.SET_REMINDER,
+                expected,
+                ToolNames.SET_REMINDER,
+                """{"text":"take my vitamins","at":"2026-11-17T07:00","repeat":{"freq":"daily"}}""",
+            )
+        assertTrue(omitted.reason, omitted.pass)
+        val explicitOne =
+            ToolAccuracyScorer.score(
+                ToolNames.SET_REMINDER,
+                expected,
+                ToolNames.SET_REMINDER,
+                """{"text":"take my vitamins","at":"2026-11-17T07:00","repeat":{"freq":"daily","interval":1}}""",
+            )
+        assertTrue(explicitOne.reason, explicitOne.pass)
+        val everyOther =
+            ToolAccuracyScorer.score(
+                ToolNames.SET_REMINDER,
+                expected,
+                ToolNames.SET_REMINDER,
+                """{"text":"take my vitamins","at":"2026-11-17T07:00","repeat":{"freq":"daily","interval":2}}""",
+            )
+        assertFalse(everyOther.reason, everyOther.pass)
+        val wantEveryOther =
+            ToolAccuracyScorer.score(
+                ToolNames.SET_REMINDER,
+                mapOf("text" to "vitamins", "at_time" to "07:00", "repeat" to mapOf("freq" to "daily", "interval" to 2)),
+                ToolNames.SET_REMINDER,
+                """{"text":"take my vitamins","at":"2026-11-17T07:00","repeat":{"freq":"daily"}}""",
+            )
+        assertFalse(wantEveryOther.reason, wantEveryOther.pass)
+        val everyOtherOk =
+            ToolAccuracyScorer.score(
+                ToolNames.SET_REMINDER,
+                mapOf("text" to "vitamins", "at_time" to "07:00", "repeat" to mapOf("freq" to "daily", "interval" to 2)),
+                ToolNames.SET_REMINDER,
+                """{"text":"take my vitamins","at":"2026-11-17T07:00","repeat":{"freq":"daily","interval":2}}""",
+            )
+        assertTrue(everyOtherOk.reason, everyOtherOk.pass)
+    }
+
+    @Test
     fun `timer accepts minutes as an alias for seconds`() {
         val r =
             ToolAccuracyScorer.score(
