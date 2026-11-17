@@ -131,8 +131,11 @@ Must stay 88/88. Partial results as each cell set finishes.
 
 - Maya / off (00:18 America/Regina, UTC-6, 17 Nov 2026): **11/11**, FAIL=0.
 - Maya / on (00:25 America/Regina, UTC-6, 17 Nov 2026): **11/11**, FAIL=0.
+- Juno / off (00:27 America/Regina, UTC-6, 17 Nov 2026): **11/11**, FAIL=0.
+- Juno / on (00:28 America/Regina, UTC-6, 17 Nov 2026): **11/11**, FAIL=0.
+- Kai / off (00:29 America/Regina, UTC-6, 17 Nov 2026): **11/11**, FAIL=0.
 
-Remaining: Juno, Kai, Rowan, off and on.
+Remaining: Kai / on, Rowan off and on.
 
 ## False-positive set
 
