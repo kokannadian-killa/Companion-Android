@@ -6,7 +6,8 @@ It is a commercial spin-off of Ko's desktop avatar project, rebuilt from scratch
 
 > Working name **KOKompanion** (pending a trademark agent's clearance) and package id
 > `com.kokannadian.companion` are still **placeholders**. The package id, store listing and price
-> remain TBD by Ko. If the agent advises against KOKompanion, the fallbacks are Rascalette, then
+> remain TBD by Ko; where each decision is set in code (one line each) is in
+> [docs/store/KO-DECISION-HOOKS.md](docs/store/KO-DECISION-HOOKS.md). If the agent advises against KOKompanion, the fallbacks are Rascalette, then
 > Glintkin, then Fizzimp ([docs/KO-DECISIONS.md](docs/KO-DECISIONS.md) C2;
 > [docs/TRADEMARK-AGENT-BRIEF-KOKOMPANION.md](docs/TRADEMARK-AGENT-BRIEF-KOKOMPANION.md)).
 

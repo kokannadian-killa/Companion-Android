@@ -12,12 +12,18 @@
 #   --apk         default: the newest app-play-debug.apk (scripts/build-here.sh output). Default builds are arm64-v8a
 #                 only; the API 35 image runs them through arm64 translation, `scripts/build-here.sh --all-abis` adds x86_64
 #   --out         screenshot + logcat dir (default /workspace/qa-artifacts/emulator-<time>)
+#   --print-package-id  (only argument) print the package id read from app/build.gradle.kts and exit; no emulator
 # Exit: 0 launched without a crash; 1 crashed / didn't launch / install failed; 2 setup error; 3 low disk; 4 no KVM.
 # Uses its own adb server port (ANDROID_ADB_SERVER_PORT, default a per-process port) and console port 5584, and stops only the
 # emulator and adb server it started.
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT" || exit 2
+# Package id: Ko's decision #4, read from the one `val launchApplicationId = "..."` line in app/build.gradle.kts
+# (docs/store/KO-DECISION-HOOKS.md), so it is never hard-coded here.
+PKG="$(sed -n 's/^val launchApplicationId = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)"
+[[ -n "$PKG" ]] || { echo "run-emulator.sh: can't read the package id: no 'val launchApplicationId = \"...\"' line in app/build.gradle.kts" >&2; exit 2; }
+[[ "${1:-}" == "--print-package-id" ]] && { echo "$PKG"; exit 0; }
 # shellcheck source-path=SCRIPTDIR source=env-here.sh
 source "$ROOT/scripts/env-here.sh"
 
@@ -29,13 +35,13 @@ while (( $# )); do
     --check-only) CHECK_ONLY=1 ;;
     --keep) KEEP=1 ;;
     --software) SOFTWARE=1 ;;
-    -h|--help) sed -n '2,18p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,19p' "$0"; exit 0 ;;
     *) echo "run-emulator.sh: unknown argument $1" >&2; exit 2 ;;
   esac
   shift
 done
 API=35; IMAGE="system-images;android-$API;google_apis;x86_64"; AVD=companion-api$API
-PORT=5584; SERIAL="emulator-$PORT"; PKG=com.kokannadian.companion
+PORT=5584; SERIAL="emulator-$PORT"
 export ANDROID_ADB_SERVER_PORT="${ANDROID_ADB_SERVER_PORT:-$((20000 + $$ % 10000))}"
 EMU="$ANDROID_HOME/emulator/emulator"
 [[ -x "$EMU" ]] || { echo "run-emulator.sh: no emulator in $ANDROID_HOME (run scripts/setup-toolchain.sh)" >&2; exit 2; }
