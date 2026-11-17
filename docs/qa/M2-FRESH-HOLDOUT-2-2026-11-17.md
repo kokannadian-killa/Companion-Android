@@ -42,9 +42,42 @@ typos, varied phrasing, and two-step asks.
 
 ## Host score
 
-Pending a one-time run on current `origin/main` (`fd2e3c9f`) across all four
-companions. Will report total /160, per companion, per category, and false actions
-on `no_tool` rows, honestly.
+**123/160 (76.9%)**. Official one-time run on current `origin/main` (`fd2e3c9f`),
+all four companions, `HOST_TEST=m2-fresh2`. Finished 08:11 America/Regina (UTC-6)
+on 17 Nov 2026. Reports:
+`/workspace/companion/build-m2-fresh-holdout-2/chat/m2-fresh-holdout-2-*.md`.
+
+No production or fixture changes were made after seeing this score.
+
+| Companion | Score |
+|---|---|
+| Maya | 31/40 (08:01) |
+| Juno | 31/40 (08:04) |
+| Kai | 30/40 (08:07) |
+| Rowan | 31/40 (08:11) |
+
+| Category | Score |
+|---|---|
+| no_tool | 24/24 |
+| cancel | 8/8 |
+| two_step | 16/16 |
+| note_add | 12/12 |
+| alarm | 11/12 |
+| reminder_once | 20/24 |
+| reminder_repeat | 12/16 |
+| open_app | 8/12 |
+| note_delete | 4/8 |
+| timer | 4/12 |
+| calendar | 4/16 |
+
+False actions on `no_tool` rows: **0/24**. All four negated requests and both
+chit-chat rows were clean on every companion. Both explicit cancel rows passed
+on every companion (8/8, all via the keyword parser).
+
+Pass vias overall: intent 60, none 24, reconcile 15, fallback 14, model 10.
+The misses cluster on calendar (4/16), timer (4/12), note_delete (4/8) and a
+handful of typo / phrasing rows (F06, F07, F12, F15, F16, F18, F19, F20, F24,
+F27). That is reported as-is.
 
 ## Verify and CI
 
