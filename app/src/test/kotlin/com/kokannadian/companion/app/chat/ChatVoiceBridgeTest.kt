@@ -185,6 +185,33 @@ class ChatVoiceBridgeTest {
             assertTrue(sent.isEmpty())
         }
 
+    @Test fun refusedMicPermissionShowsALineInsteadOfNothing() =
+        runTest(UnconfinedTestDispatcher()) {
+            val (voice, b) = bridge()
+            voice.onMicPermissionResult(granted = false, canAskAgain = false) // "Don't ask again": no system prompt
+            assertEquals(VoiceController.MIC_PERMISSION_BLOCKED, b.notice.value)
+            assertEquals(MicState.NEEDS_PERMISSION, voice.micState.value)
+            voice.onMicPermissionResult(granted = false, canAskAgain = true)
+            assertEquals(VoiceController.MIC_PERMISSION_DENIED, b.notice.value)
+            assertTrue(sent.isEmpty())
+        }
+
+    @Test fun chatMicPassesWhetherAndroidCanStillAsk() {
+        val screen = java.io.File("src/main/kotlin/com/kokannadian/companion/app/chat/ChatScreen.kt").readText()
+        assertTrue(screen.contains("shouldShowRequestPermissionRationale(VoiceFactory.MIC_PERMISSION)"))
+        assertTrue(screen.contains("controller.onMicPermissionResult(granted, canAskAgain)"))
+    }
+
+    @Test fun turningSpeakRepliesOffStopsTheReplyBeingRead() =
+        runTest(UnconfinedTestDispatcher()) {
+            val (voice, _) = bridge()
+            reply(2, "A long reply. With a second sentence.")
+            assertEquals(1, speaker.spoken.size)
+            val before = speaker.stops
+            voice.applySettings(VoiceSettings(speakReplies = false)) // Settings › Voice, chat still open behind it
+            assertEquals(before + 1, speaker.stops)
+        }
+
     @Test fun streamingTokensAreNeverSpokenAndTheFinishedReplyOnceCleaned() =
         runTest(UnconfinedTestDispatcher()) {
             bridge()
