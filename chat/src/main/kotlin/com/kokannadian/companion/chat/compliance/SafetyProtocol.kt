@@ -38,7 +38,8 @@ object SafetyProtocol {
             ),
             Section(
                 "Age",
-                "The app is for ages 18 and over. Before the first chat, you type your birth year. If you're under 18 the " +
+                "The app is for ages " + AgeGate.ADULT_AGE + " and over. Before the first chat, you type your birth year. " +
+                    "If you're under " + AgeGate.ADULT_AGE + " the " +
                     "chat stays locked. The app keeps only a yes/no \"adult confirmed\" flag and the date it was answered, " +
                     "never your birth year, and nothing is sent anywhere.",
             ),
