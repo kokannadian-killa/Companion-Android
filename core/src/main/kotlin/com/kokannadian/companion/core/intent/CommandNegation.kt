@@ -1,9 +1,9 @@
 package com.kokannadian.companion.core.intent
 
 /**
- * Shared guard for the keyword IntentParser and [FallbackIntentParser]: a negated request must not become a tool call, while a real reminder
- * that happens to use a negation word, and an explicit cancel of an existing reminder, still
- * should.
+ * Shared guard for the keyword IntentParser and [FallbackIntentParser]: a negated request must
+ * not become a tool call, while a real reminder that happens to use a negation word, and an
+ * explicit cancel of an existing reminder, still should.
  *
  * Declined (no tool): "don't" / "dont" / "do not" / "never" / "no need to" plus an action verb
  * (remind, set, …); "stop reminding" / "quit reminding"; "never mind".
