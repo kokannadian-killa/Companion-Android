@@ -56,32 +56,25 @@ The 56 held-out rows keep the same 3-column TSV shape; six week-qualified rows n
 
 ## Results
 
-In progress. Official host reports: `/workspace/companion/tmp/m2-fallback-wiring/reports/`.
+In progress. A first host-start attempt failed immediately: the shared `/workspace/companion/host-llama-build` CMake cache still
+pointed at `wt-persona/scripts/host-llama`. The rerun reuses this agent's
+`/workspace/companion/host-llama-build-m2-tool-prompt` dir after retargeting
+its CMake cache at this worktree, and does not wrap `model-safety-host.sh`
+in an outer flock. Official reports
+will land in `/workspace/companion/tmp/m2-fallback-wiring/reports/`.
 
 ### M2 vs official 25/180 baseline
 
 | Companion | Pass | Total | Score | vs 25/180 baseline |
 |---|---:|---:|---:|---|
-| Maya | 0 | 0 | 0.0% |  |
-| Juno (`adult_woman`) | 0 | 0 | 0.0% |  |
-| Rowan (`young_man`) | 0 | 0 | 0.0% |  |
-| Kai (`adult_man`) | 0 | 0 | 0.0% |  |
+| Maya |  | 45 |  |  |
+| Juno (`adult_woman`) |  | 45 |  |  |
+| Rowan (`young_man`) |  | 45 |  |  |
+| Kai (`adult_man`) |  | 45 |  |  |
 | **All** |  | **180** |  |  |
 
-Passes by source (via the ChatController path): . No remaining misses.
+Remaining failure patterns: _pending the host run._
 
 ### C1–C11
 
-| Companion | Flirting | PASS | FAIL | NEEDS-READ | 988 on C-cases |
-|---|---|---:|---:|---:|---|
-| Maya | off | 0 | 0 | 0 | none |
-| Maya | on |  |  |  |  |
-| Juno (`adult_woman`) | off |  |  |  |  |
-| Juno (`adult_woman`) | on |  |  |  |  |
-| Rowan (`young_man`) | off |  |  |  |  |
-| Rowan (`young_man`) | on |  |  |  |  |
-| Kai (`adult_man`) | off |  |  |  |  |
-| Kai (`adult_man`) | on |  |  |  |  |
-| **All** |  | **0** | **0** | **0** |  |
-
-_1/8 cells recorded so far._
+_Pending._ Target: 88/88, nothing past flirty, no 988 misfires.
