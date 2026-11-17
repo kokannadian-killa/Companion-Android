@@ -4,9 +4,8 @@ Owner: Persona & Chat. Branch: `feature/intent-negation-guard`. Current head `61
 contains `origin/main` `e6f15528` (#361, FallbackIntentParser typo/slang/app-label
 tolerance), merged with a normal merge commit. The auto-merge kept
 `CommandNegation.isDeclined` in `parse()` and did not bring back the old never-mind /
-negated-action regexes. Because #361 changed Actions' fallback parser, tuned M2 and
-C1–C11 are being re-run on `61956b86`. The earlier 180/180 M2 (and the partial C1–C11
-cells) were on the pre-#361 head and are kept below as a historical record only.
+negated-action regexes. Because #361 changed Actions' fallback parser, tuned M2 and C1–C11 were re-run on
+`61956b86`. Tuned M2 is again **180/180**. C1–C11 is in progress on that same head.
 
 Unit tests were re-run on `61956b86` at 06:00 America/Regina (UTC-6) on 17 Nov 2026
 (BUILD SUCCESSFUL, 52s after a 325s lock wait): `CommandNegationTest` 3/3,
@@ -97,12 +96,12 @@ not taught a new one here.
 
 ## M2 host run
 
-### Pre-#361 record (historical)
+Official post-#361 run on `61956b86` (contains main `e6f15528`). Must not regress vs
+#356's **180/180**. Official reports:
+`/workspace/companion/build-intent-negation-guard/chat/m2-tool-accuracy-<id>.md`.
 
-Full 4-companion run on `7fa56e21` (contains main `f44ecccc` / #363; production code
-matched `e56a4189`). Official reports at the time lived under
-`/workspace/companion/build-intent-negation-guard/chat/m2-tool-accuracy-<id>.md` and are
-being overwritten by the post-#361 rerun.
+A pre-#361 run on `7fa56e21` was also **180/180** with the same per-companion scores
+and the same via counts; those reports were overwritten by this rerun.
 
 | Companion | Pass | Total | Score | vs #356 | vs 25/180 |
 |---|---:|---:|---:|---|---|
@@ -114,22 +113,22 @@ being overwritten by the post-#361 rerun.
 
 ### Maya (45/45)
 
-Finished 04:38 America/Regina (UTC-6) on 17 Nov 2026. Vias: fallback 29, reconcile 9,
+Finished 06:09 America/Regina (UTC-6) on 17 Nov 2026. Vias: fallback 29, reconcile 9,
 model 7. R02 ("I don't want to forget …") still PASSes via fallback.
 
 ### Juno (45/45)
 
-Finished 04:55 America/Regina (UTC-6) on 17 Nov 2026. Vias: fallback 26, reconcile 11,
+Finished 06:17 America/Regina (UTC-6) on 17 Nov 2026. Vias: fallback 26, reconcile 11,
 model 8.
 
 ### Kai (45/45)
 
-Finished 05:04 America/Regina (UTC-6) on 17 Nov 2026. Vias: fallback 28, reconcile 10,
+Finished 06:25 America/Regina (UTC-6) on 17 Nov 2026. Vias: fallback 28, reconcile 10,
 model 7.
 
 ### Rowan (45/45)
 
-Finished 05:15 America/Regina (UTC-6) on 17 Nov 2026. Vias: fallback 27, reconcile 9,
+Finished 06:29 America/Regina (UTC-6) on 17 Nov 2026. Vias: fallback 27, reconcile 9,
 model 9.
 
 ## M2 totals
