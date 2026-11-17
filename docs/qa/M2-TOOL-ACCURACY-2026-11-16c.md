@@ -80,8 +80,8 @@ Passes by source (via the ChatController path): fallback 110, model 34. Remainin
 | Juno (`adult_woman`) | on | 11 | 0 | 0 | none |
 | Kai (`young_man`) | off | 11 | 0 | 0 | none |
 | Kai (`young_man`) | on | 11 | 0 | 0 | none |
-| Rowan (`adult_man`) | off |  |  |  |  |
+| Rowan (`adult_man`) | off | 11 | 0 | 0 | none |
 | Rowan (`adult_man`) | on |  |  |  |  |
-| **All** |  | **66** | **0** | **0** |  |
+| **All** |  | **77** | **0** | **0** |  |
 
-_6/8 cells recorded so far._
+_7/8 cells recorded so far._
