@@ -6,8 +6,8 @@ points at the matching TEST_APK row(s): use that row if you need the full wordin
 **PASS** / **FAIL** (and a short note) here. Don't copy whole TEST_APK sections into the
 notes column.
 
-Written against `main` @ **`232b031e`** (merge of
-[#354](https://github.com/kokannadian-killa/Companion-Android/pull/354)). Fill the build
+Written against `main` @ **`fb96b491`** (merge of
+[#375](https://github.com/kokannadian-killa/Companion-Android/pull/375)). Fill the build
 fields when you install the RC APK. The published pre-release
 [v0.0.1-2e5fd46](https://github.com/kokannadian-killa/Companion-Android/releases/tag/v0.0.1-2e5fd46)
 is older than this checklist; don't use it for this run.
@@ -48,17 +48,33 @@ licences step (those work without the model).
 `main`**: typo, slang and app-label tolerance in `FallbackIntentParser`. RC26 covers a
 typo'd or slang reminder.
 
-- Declining a negated reminder such as "don't remind me…": **needs RC1 (pending
-  `feature/intent-negation-guard`)**. That branch has no PR number yet. RC27. On this
-  `main`, a line like that may still open a cancel card (see the [#359](https://github.com/kokannadian-killa/Companion-Android/pull/359)
-  holdout, H36).
-- A line in the chat when the microphone is refused, and **Speak replies** off stopping a
-  reply mid-read: **needs RC1 (pending [#365](https://github.com/kokannadian-killa/Companion-Android/pull/365))**. RC28, RC29.
+[#365](https://github.com/kokannadian-killa/Companion-Android/pull/365) **is in this
+`main`**: a line in the chat when the microphone is refused, and **Speak replies** off
+stopping a reply mid-read. RC28, RC29.
+
+[#371](https://github.com/kokannadian-killa/Companion-Android/pull/371) **is in this
+`main`**: an in-chat **Stop** for read-aloud. RC30.
+
+[#375](https://github.com/kokannadian-killa/Companion-Android/pull/375) **is in this
+`main`**: declining a negated reminder such as "don't remind me…". RC27.
+
+[#381](https://github.com/kokannadian-killa/Companion-Android/pull/381) and
+[#386](https://github.com/kokannadian-killa/Companion-Android/pull/386) **are in this
+`main`**: chat tool lines, approval-card summaries and tool-failure bubbles follow the
+phone's language. RC25.
+
+[#385](https://github.com/kokannadian-killa/Companion-Android/pull/385) **is in this
+`main`**: French approval-card buttons (**Autoriser** / **Ouvrir les paramètres** /
+**Pas maintenant**) in a FlowRow, and French "the phone says no" lines, including the
+Reminders channel-off prompt. RC31 and RC32. Those two steps need a real phone:
+Robolectric can't measure real line breaks.
 
 [#354](https://github.com/kokannadian-killa/Companion-Android/pull/354) **is in this
 `main`**: French tool result lines, approval-card summaries and repeat rules on
-**Settings › Reminders & Notes**. The chat still shows the tools' English (it needs a
-chat-side hook, which is not in #354). RC25 covers the French spot check.
+**Settings › Reminders & Notes**. The chat-side hook is in [#381](https://github.com/kokannadian-killa/Companion-Android/pull/381)
+and [#386](https://github.com/kokannadian-killa/Companion-Android/pull/386), so the chat
+should now show those lines in the phone's language when a display text exists. RC25
+covers the French spot check.
 
 ## Steps
 
@@ -90,11 +106,14 @@ While the 2-minute reminder in RC16 is waiting, do RC17–RC21.
 | RC22 | **Settings › Permissions › Show Maya on your home screen**: turn it on and allow **Display over other apps**. Press Home, watch her for a few seconds, then tap Maya once. | The switch says she is on your home screen. She walks along the bottom of the screen. The tap opens the chat, or a **Tap to open the chat** notification you can tap (common on Android 14/15). Write which happened. | 81–83 / S7 | ☐ PASS ☐ FAIL |
 | RC23 | Go Home. Press and hold Maya for about half a second. Allow the microphone if asked, then **hold** **Hold to talk**, say **hello there**, and let go. | The **Talk to Maya** screen opens (or a **Tap to open voice chat** notification on Android 14/15). It listens only while you hold. Her reply shows (placeholder: `You said: "hello there"…`; model: a short greeting in her own words, never `You said:`), then the screen closes. If **Mic** / **Hold to talk** is hidden because the device has no microphone, write **skipped – no microphone**. | 102–104 / S8 | ☐ PASS ☐ FAIL ☐ skipped |
 | RC24 | **Settings › Voice**: turn on **Speak replies** and tap **Preview voice**. Then send **hi** in the chat. | You hear the phone's own voice. Her reply is read aloud. Turn **Speak replies** off afterwards if you like. Skip the Piper download rows (TEST_APK 118–121) in this short run. | 117 | ☐ PASS ☐ FAIL |
-| RC25 | French locale spot check (see [below](#french-locale-spot-check)). If you can't change the phone language, review the pack wording only and write **skipped – no FR locale**. | See the section below. On this `main`, Reminders & Notes tool copy from [#354](https://github.com/kokannadian-killa/Companion-Android/pull/354) should be French; the chat may still show English tool text (expected). | — | ☐ PASS ☐ FAIL ☐ skipped |
+| RC25 | French locale spot check (see [below](#french-locale-spot-check)). If you can't change the phone language, review the pack wording only and write **skipped – no FR locale**. | See the section below. On this `main`, Reminders & Notes tool copy from [#354](https://github.com/kokannadian-killa/Companion-Android/pull/354) should be French, and the chat should show French tool lines, card summaries and failure bubbles ([#381](https://github.com/kokannadian-killa/Companion-Android/pull/381), [#386](https://github.com/kokannadian-killa/Companion-Android/pull/386)). Don't FAIL only for a success line that still has no display (a new note, or a successful alarm, timer, calendar or open-app). Button wrap at 1.3× is RC31 and RC32. | — | ☐ PASS ☐ FAIL ☐ skipped |
 | RC26 | Type a typo'd or slang reminder, for example **remid me in 5 min to stretch**. Don't tap Allow until you've written what appeared. | A reminder card for "stretch" (or a clear ask for a time), not a crash and not a silent no-op. This `main` includes [#361](https://github.com/kokannadian-killa/Companion-Android/pull/361). **FAIL only if anything runs before Allow.** | — | ☐ PASS ☐ FAIL ☐ SEEN |
-| RC27 | **needs RC1 (pending `feature/intent-negation-guard`).** Type **don't remind me to call my brother, I already did**. Don't tap Allow if a card appears. Skip on an APK that doesn't include the guard, or run it and write what happened without treating a cancel card as a FAIL. | After the guard: no cancel-reminder card; she should decline or treat it as chat, and nothing is cancelled. On this `main`, a cancel card may still appear ([#359](https://github.com/kokannadian-killa/Companion-Android/pull/359) H36). **FAIL if a reminder is cancelled with no Allow.** | — | ☐ skipped – pending intent-negation-guard ☐ PASS ☐ FAIL ☐ SEEN |
-| RC28 | **needs RC1 (pending [#365](https://github.com/kokannadian-killa/Companion-Android/pull/365)).** Refused microphone, chat **Mic**. Open the phone's **App info** for Companion › **Permissions** › **Microphone** and choose **Don't allow** (Android closes Companion). Open Companion, tap **Mic** in the chat and choose **Don't allow**. Tap **Mic** again and refuse again (Android 11+: the second refusal is **Don't ask again**; Android 10 and older: tick **Don't ask again**, then **Deny**). Then tap **Mic** once more. Afterwards set **Microphone** back to **Allow only while using the app**. If **Mic** isn't shown, write **skipped – no microphone**. | After the first refusal, a line above the box: **I need the microphone to hear you. Tap Mic and choose Allow, or just type.** with **OK**. After **Don't ask again**, and on the last tap (no Android prompt any more): **The microphone is off for this app. Turn it on in App info › Permissions, or just type.** Nothing listens and nothing is sent; typing still works. On an APK without #365, write what you saw. **FAIL if a tap on Mic shows nothing at all after a refusal.** | — | ☐ skipped – pending #365 ☐ PASS ☐ FAIL ☐ skipped |
-| RC29 | **needs RC1 (pending [#365](https://github.com/kokannadian-killa/Companion-Android/pull/365)).** Speak replies off mid-reply. **Speak replies** on (RC24). Get a long reply being read aloud, as in TEST_APK 117b (placeholder: type several sentences and send; model: **Tell me a long story about a lighthouse keeper, as long as you can.**). While she is still reading, open **Settings › Voice** and turn **Speak replies** off. Go back to the chat. | The reading stops as soon as the switch goes off, including the sentences not read yet, and doesn't start again in the chat. The reply stays on screen as text. Turn **Speak replies** back on afterwards if you like. On an APK without #365, write what you saw. If the reply finished before you reached the switch, write **skipped – reply too fast**. **FAIL if she keeps reading after the switch is off.** | 117b | ☐ skipped – pending #365 ☐ PASS ☐ FAIL ☐ skipped |
+| RC27 | Type **don't remind me to call my brother, I already did**. Don't tap Allow if a card appears. Optional: also try **I don't want to forget to call my brother at 6**, which should still be able to open a reminder card. | No cancel-reminder card; she should decline or treat it as chat, and nothing is cancelled. This `main` includes [#375](https://github.com/kokannadian-killa/Companion-Android/pull/375). **FAIL if a reminder is cancelled with no Allow, or if anything runs before Allow.** | — | ☐ PASS ☐ FAIL ☐ SEEN |
+| RC28 | Refused microphone, chat **Mic**. Open the phone's **App info** for Companion › **Permissions** › **Microphone** and choose **Don't allow** (Android closes Companion). Open Companion, tap **Mic** in the chat and choose **Don't allow**. Tap **Mic** again and refuse again (Android 11+: the second refusal is **Don't ask again**; Android 10 and older: tick **Don't ask again**, then **Deny**). Then tap **Mic** once more. Afterwards set **Microphone** back to **Allow only while using the app**. If **Mic** isn't shown, write **skipped – no microphone**. | After the first refusal, a line above the box: **I need the microphone to hear you. Tap Mic and choose Allow, or just type.** with **OK**. After **Don't ask again**, and on the last tap (no Android prompt any more): **The microphone is off for this app. Turn it on in App info › Permissions, or just type.** Nothing listens and nothing is sent; typing still works. This `main` includes [#365](https://github.com/kokannadian-killa/Companion-Android/pull/365). **FAIL if a tap on Mic shows nothing at all after a refusal.** | — | ☐ PASS ☐ FAIL ☐ skipped |
+| RC29 | Speak replies off mid-reply. **Speak replies** on (RC24). Get a long reply being read aloud, as in TEST_APK 117b (placeholder: type several sentences and send; model: **Tell me a long story about a lighthouse keeper, as long as you can.**). While she is still reading, open **Settings › Voice** and turn **Speak replies** off. Go back to the chat. | The reading stops as soon as the switch goes off, including the sentences not read yet, and doesn't start again in the chat. The reply stays on screen as text. Turn **Speak replies** back on afterwards if you like. This `main` includes [#365](https://github.com/kokannadian-killa/Companion-Android/pull/365). If the reply finished before you reached the switch, write **skipped – reply too fast**. **FAIL if she keeps reading after the switch is off.** | 117b | ☐ PASS ☐ FAIL ☐ skipped |
+| RC30 | In-chat **Stop**. **Speak replies** on (RC24). Before sending, check there is no **Stop** above the box. Get a long reply being read aloud, as in RC29. While she is still reading, tap **Stop** (above the box, on the right). Optional, with TalkBack on: focus **Stop** and listen to its label. | **Stop** shows only while she is reading. The tap stops the reading at once, including the sentences not read yet, and **Stop** goes away; the reply stays on screen as text. Send something new: her new reply is read aloud. TalkBack says **Stop reading the reply aloud** (French phone: **Arrêter la lecture à voix haute**). This `main` includes [#371](https://github.com/kokannadian-killa/Companion-Android/pull/371). If the reply finished before you could tap, write **skipped – reply too fast**. **FAIL if she keeps reading after the tap, or if Stop shows while she is silent.** | 117b | ☐ PASS ☐ FAIL ☐ skipped |
+| RC31 | French phone, narrowest width you have (about 320 dp if you can), font scale about **1.3×** (Display or Accessibility, larger than default). Open a normal approval card (for example type **remind me in 10 minutes to stretch** and don't tap Allow yet). Then do RC32 for the **Ouvrir les paramètres** card, or come back to this row after RC32. If you can't set French or the font size, write **skipped – no FR locale** or **skipped – can't set 1.3× font**. | The buttons are **Autoriser** / **Pas maintenant**, and on the settings card **Ouvrir les paramètres** / **Pas maintenant**. They wrap onto a second line if they don't fit, and none are cut off. Robolectric can't measure real line breaks, so this has to be checked on a phone. This `main` includes [#385](https://github.com/kokannadian-killa/Companion-Android/pull/385). **FAIL if a label is cut off or unreadable, or if anything runs before Allow.** | — | ☐ PASS ☐ FAIL ☐ skipped |
+| RC32 | Same French phone, narrow width and 1.3× font as RC31. In the phone's **App info** for Companion › **Notifications**, leave notifications on but turn off **only the Reminders** category (**Rappels**). Type **remind me in 5 minutes to stretch** and look at the card; don't tap **Ouvrir les paramètres** until you've checked the wording and the wrap. Afterwards turn **Rappels** back on. If the Reminders category is hidden, write **skipped – no Reminders channel**. | The prompt is French: **Les rappels sont désactivés. Touche Ouvrir les paramètres et active Rappels. Si tu reviens d'ici deux minutes après avoir autorisé, je le crée. Sinon, redemande-moi.** The prompt and the **Ouvrir les paramètres** / **Pas maintenant** buttons wrap if needed and none are cut off. Nothing is saved while Rappels is off. This `main` includes [#385](https://github.com/kokannadian-killa/Companion-Android/pull/385). **FAIL if a reminder is saved before you tap Ouvrir les paramètres, if a label or the prompt is cut off, or if anything runs before Allow / Open settings.** | 69 | ☐ PASS ☐ FAIL ☐ skipped |
 
 ## French locale spot check
 
@@ -111,19 +130,23 @@ A short phone pass (about 5 minutes), enough to see the #354 copy in place:
    reminder from this screen and approve each card.
 2. On the Allow / Not now card, the request summary that fills **Petite
    vérification : … ?** should be French for cancel / edit / delete-note (for
-   example "supprimer ta note …"), not the tools' English. The **Autoriser** /
-   **Pas maintenant** pair is from #349; write if it wraps or is cut off at
-   320 dp.
+   example "supprimer ta note …"), not the tools' English. The buttons are
+   **Autoriser** / **Pas maintenant**, or **Ouvrir les paramètres** /
+   **Pas maintenant** on a settings card ([#385](https://github.com/kokannadian-killa/Companion-Android/pull/385)).
+   Write if they wrap or are cut off at 320 dp; the 1.3× font check is RC31
+   and RC32.
 3. After Allow, the result line on this screen (for example **Note supprimée :
    …**) should be French. A repeating reminder's **Se répète :** line should use
    a French rule (for example "chaque jour", "en semaine"), not
    "every day" / "every 2 days".
-4. The **chat** may still show the tools' English message and card summary.
-   That is expected on this `main` (#354 did not add a chat-side hook). Don't
-   FAIL the spot check only for English in the chat.
-5. Lines from set_reminder, create_note, and the clock / calendar / open-app
-   tools were not localised in #354 and may still be English even on this
-   screen. Don't FAIL the spot check only for those.
+4. The **chat** should now show French tool result lines, approval-card
+   summaries ([#381](https://github.com/kokannadian-killa/Companion-Android/pull/381))
+   and failure bubbles ([#386](https://github.com/kokannadian-killa/Companion-Android/pull/386))
+   when a display text exists. Don't FAIL the spot check only for a success
+   line that still has no display (a new note, or a successful alarm, timer,
+   calendar or open-app), which can still fall back to English.
+5. The same fallback applies on this screen for those success lines. Don't
+   FAIL the spot check only for those.
 
 Write the phone language, whether it uses the 24-hour clock, and any string you
 would change (point at the pack's Review column). Informal **tu** is used

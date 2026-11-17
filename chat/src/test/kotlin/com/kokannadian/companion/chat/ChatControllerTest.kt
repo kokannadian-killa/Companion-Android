@@ -262,7 +262,12 @@ class ChatControllerTest {
         val r = c.respondToConfirmation(accept = true)
         assertEquals(1, broken.calls.size)
         assertFalse(r, ActionClaims.claimsDone(r))
-        assertTrue(r, r.contains("couldn't") || r.contains("wasn't able"))
+        // Bubble and return value are the tool's own message (or ToolCopy, when the app wires it).
+        assertEquals("clock app missing", r)
+        val recorded = c.history.last { it.role == ChatMessage.Role.ASSISTANT }.content
+        assertTrue(recorded, recorded.contains("couldn't") || recorded.contains("wasn't able"))
+        assertTrue(recorded, recorded.contains("clock app missing"))
+        assertFalse(recorded, ActionClaims.claimsDone(recorded))
         assertEquals(listOf(THINKING, TALKING, CONCERNED, IDLE), avatar)
     }
 

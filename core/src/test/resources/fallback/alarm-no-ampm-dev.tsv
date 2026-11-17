@@ -1,0 +1,58 @@
+# FallbackIntentParser bare-hour alarm dev set (feature/alarm-no-ampm). Written from scratch for this PR; not taken from,
+# or modelled on, any M2 fixture or frozen set. PG-13. Eval day: Monday 2026-11-16, America/Regina; each row names its
+# own clock. Columns (tab-separated): clock HH:mm | expected tool (or "-" = must return null) | expected args
+# "key=value|key=value" | utterance. Rule: a bare 1-12 hour is the next h:mm am / pm strictly after now, else tomorrow's am.
+# ---- bare hours at midday
+12:00	set_alarm	hour=19|minute=0	alarm for 7
+12:00	set_alarm	hour=18|minute=30	set an alarm at 6:30
+12:00	set_alarm	hour=16|minute=15	can you set an alarm for 4:15
+12:00	set_alarm	hour=21|minute=0	put an alarm on for 9
+12:00	set_alarm	hour=23|minute=0	I need an alarm at 11
+12:00	set_alarm	hour=13|minute=45	alarm at 1:45 please
+12:00	set_alarm	hour=17|minute=20	set me an alarm for twenty past 5
+12:00	set_alarm	hour=0|minute=0	make an alarm for 12
+# ---- the boundary around now
+18:59	set_alarm	hour=19|minute=0	alarm for 7
+19:00	set_alarm	hour=7|minute=0	alarm for 7
+07:00	set_alarm	hour=19|minute=0	alarm for 7
+06:59	set_alarm	hour=7|minute=0	could you set an alarm for 7
+18:58	set_alarm	hour=6|minute=58	set an alarm for 6:58
+20:10	set_alarm	hour=8|minute=5	quick alarm at 8:05
+# ---- noon and midnight
+11:59	set_alarm	hour=12|minute=0	alarm for 12
+00:00	set_alarm	hour=12|minute=0	alarm for 12
+23:30	set_alarm	hour=0|minute=0	set an alarm for 12
+23:30	set_alarm	hour=23|minute=45	set an alarm for 11:45
+12:30	set_alarm	hour=0|minute=30	alarm at 12:30
+10:00	set_alarm	hour=12|minute=0	alarm at noon
+10:00	set_alarm	hour=0|minute=0	alarm at midnight
+# ---- 24-hour times, explicit am/pm and day-part cues keep their meaning
+12:00	set_alarm	hour=15|minute=30	alarm for 15:30
+20:00	set_alarm	hour=6|minute=0	alarm at 0600
+12:00	set_alarm	hour=7|minute=15	set an alarm for 07:15
+06:00	set_alarm	hour=19|minute=0	alarm for 7 pm
+20:00	set_alarm	hour=8|minute=0	alarm for 8 in the morning
+09:00	set_alarm	hour=21|minute=0	set an alarm for 9 tonight
+12:00	set_alarm	hour=5|minute=0	wake me at 5
+12:00	set_alarm	hour=6|minute=40	get me up at 6:40
+# ---- relative alarms still need in / from now
+12:00	set_alarm	hour=12|minute=30	alarm in 30 minutes
+12:00	set_alarm	hour=14|minute=0	an alarm 2 hours from now
+# ---- negatives
+12:00	-		alarm for 30 minutes
+12:00	-		set an alarm for 45 minutes
+12:00	-		alarm for 2 hours
+12:00	-		delete the last note
+12:00	-		my alarm is set for 7
+12:00	-		should I set an alarm for 7
+12:00	-		don't set an alarm for 8
+12:00	-		I set an alarm for 6 last night
+12:00	-		alarm for 7 on friday
+12:00	-		set an alarm for 7 and another for 8
+12:00	-		what alarm did I set for 9
+12:00	-		alarm for 7 every day
+12:00	-		my sister's alarm rings at 6 and wakes the whole house
+12:00	-		alarm for 7 tomorrow and remind me to pack
+12:00	set_alarm	hour=6|minute=0	set an alarm for 6 tomorrow
+12:00	-		erase my most recent note
+12:00	-		alarm for 7 and remind me to pack

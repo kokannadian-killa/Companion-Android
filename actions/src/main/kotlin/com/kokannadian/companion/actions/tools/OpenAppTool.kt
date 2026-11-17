@@ -11,6 +11,7 @@ import com.kokannadian.companion.actions.internal.summaryOr
 import com.kokannadian.companion.actions.platform.AppCatalog
 import com.kokannadian.companion.actions.platform.IntentLauncher
 import com.kokannadian.companion.actions.platform.LaunchOutcome
+import com.kokannadian.companion.actions.reminders.ToolText
 import com.kokannadian.companion.core.tools.ApprovalBinding
 import com.kokannadian.companion.core.tools.CompanionTool
 import com.kokannadian.companion.core.tools.ToolNames
@@ -71,7 +72,11 @@ class OpenAppTool(
         return when (val m = AppMatcher.match(query, apps)) {
             is AppMatcher.Match.Found -> launch(m.app.label, m.app.packageName)
             is AppMatcher.Match.Ambiguous ->
-                Results.error("ambiguous", "I found a few: ${m.candidates.joinToString { it.label }}. Which one?") {
+                Results.error(
+                    "ambiguous",
+                    "I found a few: ${m.candidates.joinToString { it.label }}. Which one?",
+                    display = ToolText.AppsMatch(m.candidates.map { it.label }),
+                ) {
                     put("candidates", JSONArray(m.candidates.map { it.label }))
                 }
             AppMatcher.Match.NotFound -> {
@@ -92,7 +97,14 @@ class OpenAppTool(
         argsJson: String,
     ): ToolResult {
         val label = known?.label ?: query
-        return GetAppTool.missingApp("$label isn't installed.", label, known?.packageName, name, argsJson)
+        return GetAppTool.missingApp(
+            "$label isn't installed.",
+            label,
+            known?.packageName,
+            name,
+            argsJson,
+            display = ToolText.AppFailure(ToolText.AppFailure.Kind.NOT_INSTALLED, label),
+        )
     }
 
     private fun launch(
@@ -102,7 +114,17 @@ class OpenAppTool(
         when (catalog.launch(packageName)) {
             LaunchOutcome.LAUNCHED ->
                 Results.success("Opening $label.", JSONObject().put("app_name", label).put("package", packageName))
-            LaunchOutcome.NO_HANDLER -> Results.error("unavailable", "$label can't be opened from here.")
-            LaunchOutcome.FAILED -> Results.error("internal", "$label didn't open. Try opening it from your home screen.")
+            LaunchOutcome.NO_HANDLER ->
+                Results.error(
+                    "unavailable",
+                    "$label can't be opened from here.",
+                    display = ToolText.AppFailure(ToolText.AppFailure.Kind.CANT_OPEN, label),
+                )
+            LaunchOutcome.FAILED ->
+                Results.error(
+                    "internal",
+                    "$label didn't open. Try opening it from your home screen.",
+                    display = ToolText.AppFailure(ToolText.AppFailure.Kind.DIDNT_OPEN, label),
+                )
         }
 }

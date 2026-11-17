@@ -216,7 +216,7 @@ Les alarmes et minuteries que vous avez réglées, et les événements d'agenda 
 
 {{app_name}} n'est pas un service d'aide en situation de crise. « Si tu es en danger immédiat, appelle ton numéro d'urgence local. »
 
-Si vous écrivez au sujet du suicide, de l'automutilation ou d'un trouble alimentaire, l'application affiche une carte « Du soutien est disponible » avec des lignes de crise gratuites, choisies selon votre région. Votre compagnon dit alors : « Je fais une petite pause dans notre conversation. Je suis une IA, alors je ne peux pas t'aider en situation de crise comme le ferait une personne, mais tu mérites du soutien maintenant, et les personnes de ces lignes gratuites peuvent te parler. Je suis toujours là pour parler aussi. »
+Si vous écrivez au sujet du suicide, de l'automutilation ou d'un trouble alimentaire, l'application affiche une carte « Du soutien est disponible » avec des lignes de crise gratuites, choisies selon votre région. Votre compagnon dit alors : « Je sors un instant de notre échange. Je suis une IA, alors je ne peux pas t'aider en situation de crise comme le ferait une personne, mais tu mérites du soutien maintenant, et les personnes de ces lignes gratuites peuvent te parler. Je suis toujours là pour parler aussi. »
 
 Ce que la carte affiche en français :
 

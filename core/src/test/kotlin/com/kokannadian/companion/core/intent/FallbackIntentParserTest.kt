@@ -2,7 +2,9 @@ package com.kokannadian.companion.core.intent
 
 import com.kokannadian.companion.core.tools.ToolNames
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Clock
 import java.time.LocalDateTime
@@ -122,7 +124,7 @@ class FallbackIntentParserTest {
     }
 
     @Test fun `ambiguous or incomplete requests return null`() {
-        assertNone("set an alarm for 7") // am or pm?
+        assertNone("set an alarm for 30 minutes") // a duration with no "in" / "from now" (bare hours: FallbackAlarmNoAmPmDevTest)
         assertNone("remind me monday at 3 to pay rent") // today is Monday: today or next week?
         assertNone("remind me tomorrow to call the bank") // no time of day
         assertNone("remind me in 10 minutes") // nothing to remind about
@@ -384,5 +386,40 @@ class FallbackIntentParserTest {
         assertNone("add yoga to my calendar every other monday at 6pm") // calendar has no recurrence
         assertNone("every other day I feel tired")
         assertNone("I go running every 2 days at 7am")
+    }
+
+    @Test
+    fun `negation guard declines a request but keeps real reminder phrasing`() {
+        listOf(
+            "don't remind me to water the cactus tonight",
+            "do not remind me about the oil change",
+            "dont remind me to email the landlord",
+            "never remind me to check the attic",
+            "no need to remind me about the potluck",
+            "stop reminding me about the library fine",
+            "quit reminding me to stretch at lunch",
+            "never mind",
+            "please don't set a reminder for the meeting",
+            "do not set an alarm for 5 am",
+        ).forEach(::assertNone)
+
+        fun assertReminderMentions(
+            text: String,
+            token: String,
+        ) {
+            val call = parser.parse(text)
+            assertEquals(text, ToolNames.SET_REMINDER, call?.name)
+            assertTrue(text + " " + call?.argsJson, call?.argsJson?.contains(token, ignoreCase = true) == true)
+        }
+        assertReminderMentions("remind me not to forget the casserole at 6pm", "casserole")
+        // CommandNegation must leave this undeclined, but this parser has no reminder cue
+        // for "don't forget to remind me …" (it does for "I don't want to forget" and
+        // "don't let me forget"). Do not invent a new cue just for this test.
+        assertFalse(
+            "don't forget to remind me to submit the timesheet at 4pm",
+            CommandNegation.isDeclined("don't forget to remind me to submit the timesheet at 4pm"),
+        )
+        assertReminderMentions("I don't want to forget to call the clinic at 3pm", "clinic")
+        assertReminderMentions("don't let me forget to put the bins out at 7pm", "bins")
     }
 }

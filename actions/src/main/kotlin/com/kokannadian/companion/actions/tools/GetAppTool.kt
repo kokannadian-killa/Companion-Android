@@ -12,8 +12,10 @@ import com.kokannadian.companion.actions.internal.summaryOr
 import com.kokannadian.companion.actions.platform.IntentLauncher
 import com.kokannadian.companion.actions.platform.IntentSpec
 import com.kokannadian.companion.actions.platform.LaunchOutcome
+import com.kokannadian.companion.actions.reminders.ToolText.Fixed
 import com.kokannadian.companion.core.tools.ApprovalBinding
 import com.kokannadian.companion.core.tools.CompanionTool
+import com.kokannadian.companion.core.tools.DisplayText
 import com.kokannadian.companion.core.tools.GetApp
 import com.kokannadian.companion.core.tools.ToolNames
 import com.kokannadian.companion.core.tools.ToolResult
@@ -67,7 +69,9 @@ data class GetAppArgs(
             app: KnownApps.KnownApp,
             forTool: String,
             forArgs: String,
-        ): ToolResult = GetAppTool.missingApp(message, app.label, app.packageName, forTool, forArgs, code = "unavailable")
+            display: DisplayText? = null,
+        ): ToolResult =
+            GetAppTool.missingApp(message, app.label, app.packageName, forTool, forArgs, code = "unavailable", display = display)
 
         private fun isJsonObject(s: String) = runCatching { JSONObject(s) }.isSuccess
     }
@@ -126,7 +130,13 @@ class GetAppTool(
             }
         val opened = storeSpecs(a.appName, a.packageName).firstOrNull { launcher.launch(it) == LaunchOutcome.LAUNCHED }
         if (opened == null) {
-            return Results.error("unavailable", "I couldn't open the Play Store on this phone.") { put("play_store_opened", false) }
+            return Results.error(
+                "unavailable",
+                "I couldn't open the Play Store on this phone.",
+                display = toolLine(Fixed.STORE_UNAVAILABLE),
+            ) {
+                put("play_store_opened", false)
+            }
         }
         if (a.forTool != null && a.forArgs != null) {
             resume.remember(PendingResume(a.forTool, a.forArgs, a.appName, a.packageName, clock.millis()))
@@ -175,9 +185,10 @@ class GetAppTool(
             forTool: String,
             forArgs: String,
             code: String = GetApp.ERROR_NOT_INSTALLED,
+            display: DisplayText? = null,
         ): ToolResult {
             val offer = GetAppArgs(appName, packageName, forTool.takeIf { it in GetApp.RESUMABLE }, forArgs).toJson()
-            return Results.error(code, message) {
+            return Results.error(code, message, display = display) {
                 put(GetApp.OFFER_KEY, JSONObject(offer))
                 put("app_name", appName)
             }

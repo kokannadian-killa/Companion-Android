@@ -8,6 +8,7 @@ import com.kokannadian.companion.actions.internal.quoteForCard
 import com.kokannadian.companion.actions.internal.summaryOr
 import com.kokannadian.companion.actions.notes.Note
 import com.kokannadian.companion.actions.notes.NoteStore
+import com.kokannadian.companion.actions.reminders.ToolText.Fixed
 import com.kokannadian.companion.core.tools.CallOrigin
 import com.kokannadian.companion.core.tools.CompanionTool
 import com.kokannadian.companion.core.tools.ToolNames
@@ -66,7 +67,7 @@ class CreateNoteTool(
             withContext(io) { store.add(note) }
         } catch (e: Exception) {
             if (e is CancellationException) throw e
-            return Results.error("internal", "Something went wrong saving that note.", e.message)
+            return Results.error("internal", "Something went wrong saving that note.", e.message, toolLine(Fixed.SAVE_NOTE_FAILED))
         }
         return Results.success("Saved your note" + (note.title?.let { " \"$it\"" } ?: "") + ".", note.toJson())
     }

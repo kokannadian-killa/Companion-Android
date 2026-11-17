@@ -74,7 +74,52 @@ sealed interface ToolText : DisplayText {
         CANCEL_GENERIC_SUMMARY(R.string.actions_tool_summary_cancel_generic),
         CHANGE_GENERIC_SUMMARY(R.string.actions_tool_summary_change_generic),
         DELETE_NOTE_GENERIC_SUMMARY(R.string.actions_tool_summary_delete_note_generic),
+
+        // ---- when the phone says no (feature/action-failure-paths; docs/TOOL-DENIALS.md) ----
+        NOTIFICATIONS_PERMISSION(R.string.actions_tool_notifications_permission),
+        NOTIFICATIONS_OFF(R.string.actions_tool_notifications_off),
+        REMINDERS_CHANNEL_OFF(R.string.actions_tool_reminders_channel_off),
+        REMINDERS_CHANNEL_STILL_OFF(R.string.actions_tool_reminders_channel_still_off),
+        EXACT_ALARMS_ASK(R.string.actions_tool_exact_alarms_ask),
+        SCHEDULE_FAILED(R.string.actions_tool_schedule_failed),
+        NO_ALARM_APP(R.string.actions_tool_no_alarm_app),
+        ALARM_NOT_ACCEPTED(R.string.actions_tool_alarm_not_accepted),
+        NO_TIMER_APP(R.string.actions_tool_no_timer_app),
+        TIMER_NOT_ACCEPTED(R.string.actions_tool_timer_not_accepted),
+        NO_CALENDAR_APP(R.string.actions_tool_no_calendar_app),
+        CALENDAR_DIDNT_OPEN(R.string.actions_tool_calendar_didnt_open),
+        STORE_UNAVAILABLE(R.string.actions_tool_store_unavailable),
+        SAVE_NOTE_FAILED(R.string.actions_tool_save_note_failed),
     }
+
+    /**
+     * open_app couldn't open [label] (the app's name as the tool says it): [NOT_INSTALLED] "Spotify isn't installed.",
+     * [CANT_OPEN] no launch intent / no activity, [DIDNT_OPEN] the launch threw.
+     */
+    data class AppFailure(
+        val kind: Kind,
+        val label: String,
+    ) : ToolText {
+        enum class Kind { NOT_INSTALLED, CANT_OPEN, DIDNT_OPEN }
+    }
+
+    /**
+     * set_reminder's success line: `Reminder set: "call mom" at 6:00 PM today[, every day].` plus, when the alarm is
+     * inexact, the delay note naming [inexactAppName] (the launcher label). [rule] is null for a one-time reminder.
+     */
+    data class ReminderSet(
+        val text: String,
+        val atMillis: Long,
+        val rule: Rule?,
+        val nowMillis: Long,
+        val zoneId: String,
+        val inexactAppName: String?,
+    ) : ToolText
+
+    /** open_app matched several apps: "I found a few: A, B. Which one?" ([labels] as the tool lists them). */
+    data class AppsMatch(
+        val labels: List<String>,
+    ) : ToolText
 
     // ---- results ----
 
@@ -138,6 +183,20 @@ sealed interface ToolText : DisplayText {
     data class DeleteNoteSummary(
         val label: String,
     ) : ToolText
+
+    /**
+     * set_alarm's card (feature/alarm-no-ampm): the time with its day, `set an alarm for 7:00 AM tomorrow`, so a wrong
+     * am/pm guess is easy to catch. The day is when the phone's clock app will ring: [hour]:[minute] today if that is
+     * still ahead of [nowMillis] in [zoneId], else tomorrow. [label] is already one line and shortened (no quotes).
+     * Card only: the model keeps set_alarm's own summary, `set an alarm for 7:00 AM`.
+     */
+    data class AlarmSummary(
+        val hour: Int,
+        val minute: Int,
+        val label: String?,
+        val nowMillis: Long,
+        val zoneId: String,
+    ) : ToolText
 }
 
 /** Writes [ToolText] in the device language. English output equals the tools' own English text for the same call. */
@@ -155,6 +214,15 @@ object ToolCopy {
         res: Resources,
         request: ApprovalRequest,
     ): String = request.display?.let { render(res, it) } ?: request.summary
+
+    /** Screen text of the Reminders channel-off or still-off permission card, in the device language. */
+    fun remindersChannelPrompt(
+        res: Resources,
+        stillOff: Boolean,
+    ): String =
+        res.getString(
+            if (stillOff) R.string.actions_tool_reminders_channel_still_off else R.string.actions_tool_reminders_channel_off,
+        )
 
     /** [d] in the device language; null for a [DisplayText] this module doesn't define (show the English text). */
     fun render(
@@ -197,7 +265,59 @@ object ToolCopy {
             is ToolText.ChangeSummary ->
                 res.getString(R.string.actions_tool_summary_change, reminder(res, t.old), reminder(res, t.new))
             is ToolText.DeleteNoteSummary -> res.getString(R.string.actions_tool_summary_delete_note, quote(res, t.label))
+            is ToolText.AlarmSummary -> alarm(res, t)
+            is ToolText.AppFailure ->
+                res.getString(
+                    when (t.kind) {
+                        ToolText.AppFailure.Kind.NOT_INSTALLED -> R.string.actions_tool_app_not_installed
+                        ToolText.AppFailure.Kind.CANT_OPEN -> R.string.actions_tool_app_cant_open
+                        ToolText.AppFailure.Kind.DIDNT_OPEN -> R.string.actions_tool_app_didnt_open
+                    },
+                    t.label,
+                )
+            // The tool joins the labels with ", " in every language (they're app names, not prose).
+            is ToolText.AppsMatch -> res.getString(R.string.actions_tool_apps_match, t.labels.joinToString())
+            is ToolText.ReminderSet -> reminderSet(res, t)
         }
+
+    private fun reminderSet(
+        res: Resources,
+        s: ToolText.ReminderSet,
+    ): String {
+        val zone = runCatching { ZoneId.of(s.zoneId) }.getOrDefault(ZoneId.systemDefault())
+        val at = whenText(res, Instant.ofEpochMilli(s.atMillis), Instant.ofEpochMilli(s.nowMillis), zone)
+        val rule = s.rule?.let { rule(res, it.repeat, it.anchor) }?.takeIf { it.isNotEmpty() }
+        val base =
+            if (rule == null) {
+                res.getString(R.string.actions_tool_reminder_set, s.text, at)
+            } else {
+                res.getString(R.string.actions_tool_reminder_set_repeating, s.text, at, rule)
+            }
+        return s.inexactAppName?.let { base + " " + res.getString(R.string.actions_tool_reminder_set_inexact, it) } ?: base
+    }
+
+    private fun alarm(
+        res: Resources,
+        a: ToolText.AlarmSummary,
+    ): String {
+        val zone = runCatching { ZoneId.of(a.zoneId) }.getOrDefault(ZoneId.systemDefault())
+        val now = Instant.ofEpochMilli(a.nowMillis)
+        val today = now.atZone(zone)
+        val todayAt = today.toLocalDate().atTime(a.hour, a.minute).atZone(zone)
+        val at =
+            if (todayAt.toInstant().isAfter(now)) {
+                todayAt
+            } else {
+                today
+                    .toLocalDate()
+                    .plusDays(1)
+                    .atTime(a.hour, a.minute)
+                    .atZone(zone)
+            }
+        val time = whenText(res, at.toInstant(), now, zone)
+        return a.label?.let { res.getString(R.string.actions_tool_summary_alarm_label, time, quote(res, it)) }
+            ?: res.getString(R.string.actions_tool_summary_alarm, time)
+    }
 
     private fun quote(
         res: Resources,

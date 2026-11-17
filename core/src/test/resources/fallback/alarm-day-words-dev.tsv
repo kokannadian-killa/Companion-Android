@@ -1,0 +1,46 @@
+# FallbackIntentParser alarm day-word dev set (feature/alarm-day-words). Written from scratch for this PR; not taken
+# from, or modelled on, any M2 fixture or frozen set. PG-13. Eval day: Monday 2026-11-16, America/Regina; each row names
+# its own clock. Columns (tab-separated): clock HH:mm | expected tool (or "-" = must return null) | expected args |
+# utterance. set_alarm only has hour + minute (the clock app rings at the next one), so a day word is kept only when
+# that next ring is on the day named.
+# ---- tomorrow
+12:00	set_alarm	hour=7|minute=0	alarm for 7 tomorrow
+21:30	set_alarm	hour=6|minute=15	set an alarm at 6:15 tomorrow
+20:00	set_alarm	hour=19|minute=0	alarm for 7pm tomorrow
+22:00	set_alarm	hour=18|minute=45	alarm for 18:45 tomorrow
+23:59	set_alarm	hour=11|minute=0	alarm for 11 tomorrow
+07:00	set_alarm	hour=7|minute=0	could you put an alarm on for 7 tomorrow
+13:00	set_alarm	hour=12|minute=0	alarm at noon tomorrow
+12:00	set_alarm	hour=8|minute=0	alarm for 8 tomorrow morning
+12:00	set_alarm	hour=6|minute=0	wake me at 6 tmrw
+# ---- today
+12:00	set_alarm	hour=19|minute=0	alarm for 7 today
+06:00	set_alarm	hour=7|minute=0	alarm for 7 today
+06:59	set_alarm	hour=7|minute=0	can you set an alarm for 7 today
+18:59	set_alarm	hour=19|minute=0	alarm at 7 today
+12:00	set_alarm	hour=18|minute=30	set an alarm at 6:30 today
+05:00	set_alarm	hour=6|minute=30	set an alarm at 6:30 today
+08:00	set_alarm	hour=15|minute=0	alarm for 15:00 today
+00:00	set_alarm	hour=12|minute=0	alarm for 12 today
+11:59	set_alarm	hour=12|minute=0	alarm at noon today
+16:00	set_alarm	hour=21|minute=10	an alarm for 9:10 pm today please
+# ---- negatives: the clock app would ring on another day than the one named
+06:00	-		alarm for 7 tomorrow
+12:00	-		alarm for 7pm tomorrow
+20:00	-		alarm for 7 today
+19:00	-		alarm at 7 today
+12:00	-		alarm for 6:30 am today
+05:30	-		wake me at 6 tomorrow
+11:00	-		alarm at noon tomorrow
+# ---- negatives: ambiguous, compound, durations, talk
+12:00	-		alarm for 12 tomorrow
+12:00	-		alarm for 7 tomorrow and remind me to pack
+12:00	-		alarm for 7 today and then start a timer
+12:00	-		alarm for 30 minutes
+12:00	-		alarm for 30 minutes tomorrow
+12:00	-		alarm for 7 today and tomorrow
+12:00	-		should I set an alarm for 7 tomorrow
+12:00	-		I set an alarm for 7 today but missed it
+12:00	-		don't set an alarm for 6 tomorrow
+12:00	-		alarm for 7 on friday
+12:00	-		delete the last note

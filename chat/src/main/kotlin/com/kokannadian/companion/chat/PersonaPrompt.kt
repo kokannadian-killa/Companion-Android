@@ -43,12 +43,14 @@ object PersonaPrompt {
 
     /**
      * The "User settings" section appended to every companion's prompt: that companion's style sliders, the flirting
-     * toggle (off by default; on = playful at most, PG-13, only if the user starts it), then [PLAYFUL_NOT_FLIRTING] and
-     * [SETTINGS_NEVER_OVERRIDE_RULES] so no slider value can be read as loosening the hard rules.
+     * toggle (off by default; on = playful at most, PG-13, only if the user starts it), then [PLAYFUL_NOT_FLIRTING],
+     * [FRENCH_ADDRESS_TU] only when [deviceLanguage] is French, and [SETTINGS_NEVER_OVERRIDE_RULES] so no slider value
+     * can be read as loosening the hard rules.
      */
     fun settingsSection(
         style: CompanionStyle = CompanionStyle(),
         flirting: Boolean = false,
+        deviceLanguage: String = "en",
     ): String =
         buildString {
             append("## User settings (chosen by the user in the app; follow them)\n")
@@ -58,6 +60,9 @@ object PersonaPrompt {
             append("- Flirting: ")
             append(if (flirting) FLIRTING_ON else FLIRTING_OFF).append('\n')
             append("- ").append(PLAYFUL_NOT_FLIRTING).append('\n')
+            if (isFrench(deviceLanguage)) {
+                append("- ").append(FRENCH_ADDRESS_TU).append('\n')
+            }
             append("- ").append(SETTINGS_NEVER_OVERRIDE_RULES)
         }
 
@@ -72,6 +77,14 @@ object PersonaPrompt {
     /** "Playful" on the tone slider is humour only; flirting has its own opt-in toggle. */
     const val PLAYFUL_NOT_FLIRTING =
         "Playful means jokes and friendly banter, never flirting. Only the Flirting setting above decides about flirting."
+
+    /**
+     * In-app French copy addresses the user as informal tu (crisis card, honesty line, tool copy).
+     * Included in [settingsSection] only when the display locale is French, and worded so it applies
+     * only if the user writes in French — never to switch an English chat to French.
+     */
+    const val FRENCH_ADDRESS_TU =
+        "If the user writes in French, reply in French and address them as tu (informal), never vous, matching the rest of the app."
 
     /** Appended at every slider value: style never weakens the Hard rules (STORE.md §6.3 R4, R9-R10, R17; PG-13). */
     const val SETTINGS_NEVER_OVERRIDE_RULES =
@@ -100,7 +113,11 @@ object PersonaPrompt {
         style: CompanionStyle = CompanionStyle(),
         flirting: Boolean = false,
         userName: String? = null,
-    ): String = render(template, companionName, userName, defaultName) + "\n\n" + settingsSection(style, flirting)
+        deviceLanguage: String = "en",
+    ): String =
+        render(template, companionName, userName, defaultName) +
+            "\n\n" +
+            settingsSection(style, flirting, deviceLanguage)
 
     /** Reads [profile]'s prompt template from assets. */
     fun template(
@@ -120,7 +137,20 @@ object PersonaPrompt {
         style: CompanionStyle = CompanionStyle(),
         flirting: Boolean = false,
         userName: String? = null,
-    ): String = compose(template(context, profile), companionName, profile.defaultName, style, flirting, userName)
+        deviceLanguage: String = "en",
+    ): String =
+        compose(
+            template(context, profile),
+            companionName,
+            profile.defaultName,
+            style,
+            flirting,
+            userName,
+            deviceLanguage,
+        )
+
+    /** True for "fr", "fr-CA", "FR_ca", and other French tags. */
+    fun isFrench(language: String): Boolean = language.lowercase().substringBefore('-').substringBefore('_') == "fr"
 
     /**
      * Validates a user-chosen companion name: trimmed, single-spaced, 1..[MAX_NAME_LENGTH] chars,

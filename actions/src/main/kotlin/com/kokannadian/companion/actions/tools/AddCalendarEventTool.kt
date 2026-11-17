@@ -10,6 +10,7 @@ import com.kokannadian.companion.actions.platform.IntentLauncher
 import com.kokannadian.companion.actions.platform.IntentSpec
 import com.kokannadian.companion.actions.platform.LaunchOutcome
 import com.kokannadian.companion.actions.reminders.ReminderTime
+import com.kokannadian.companion.actions.reminders.ToolText.Fixed
 import com.kokannadian.companion.core.text.CalendarText
 import com.kokannadian.companion.core.tools.CompanionTool
 import com.kokannadian.companion.core.tools.ToolNames
@@ -129,11 +130,13 @@ class AddCalendarEventTool(
                     KnownApps.CALENDAR,
                     name,
                     argsJson,
+                    toolLine(Fixed.NO_CALENDAR_APP),
                 )
             LaunchOutcome.FAILED ->
                 Results.error(
                     "internal",
                     "The calendar app didn't open, so nothing was added. You can add the event in your calendar app.",
+                    display = toolLine(Fixed.CALENDAR_DIDNT_OPEN),
                 )
         }
     }
