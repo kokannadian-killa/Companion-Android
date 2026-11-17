@@ -42,6 +42,7 @@ SITE = ROOT / "site"
 DOCS = ROOT / "docs"
 SAFETY_KT = ROOT / "chat/src/main/kotlin/com/kokannadian/companion/chat/compliance/SafetyProtocol.kt"
 CRISIS_KT = ROOT / "chat/src/main/kotlin/com/kokannadian/companion/chat/safety/CrisisResources.kt"
+AGE_GATE_KT = ROOT / "chat/src/main/kotlin/com/kokannadian/companion/chat/compliance/AgeGate.kt"
 
 PLACEHOLDERS = ["app_name", "developer_name", "contact_email", "effective_date", "price", "report_email"]
 DEFAULT_SHOWN = {"report_email": "[REPORT_EMAIL — TBD]"}
@@ -120,6 +121,8 @@ def safety_protocol_sections() -> list[tuple[str, str]]:
         m.group(1): kotlin_string_expr(f'"{m.group(2)}"', {}, CRISIS_KT.name)
         for m in re.finditer(r'const val (\w+)\s*=\s*"((?:[^"\\]|\\.)*)"', CRISIS_KT.read_text(encoding="utf-8"))
     }
+    # Int constants SafetyProtocol concatenates (AgeGate.ADULT_AGE, Ko's decision #8; docs/store/KO-DECISION-HOOKS.md).
+    consts.update(re.findall(r"const val (\w+)\s*=\s*(\d+)\b", AGE_GATE_KT.read_text(encoding="utf-8")))
     src = SAFETY_KT.read_text(encoding="utf-8")
     found = re.findall(r'Section\(\s*"((?:[^"\\]|\\.)*)",\s*(.*?),\s*\)', src, re.S)
     if not found:

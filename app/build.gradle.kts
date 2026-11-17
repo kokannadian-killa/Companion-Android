@@ -10,6 +10,10 @@ plugins {
 }
 
 // ---- Build info (configuration-cache friendly: providers.exec results are CC inputs) ----
+// ---- Ko's launch decision #4: the final applicationId (docs/store/KO-DECISION-SHEET.md, docs/store/KO-DECISION-HOOKS.md).
+// Change this one line. The namespace below (the Kotlin / R package) does not need to change with it.
+val launchApplicationId = "com.kokannadian.companion" // PLACEHOLDER until Ko decides
+
 // Base version lives ONLY here. versionName becomes "<base>+<sha>", e.g. 0.0.1+abc1234.
 val baseVersionName = "0.0.1"
 
@@ -173,12 +177,12 @@ android {
         }
     }
 
-    // PLACEHOLDER package id / namespace: final applicationId is TBD by Ko before store submission.
+    // The namespace (Kotlin / R package) stays as is. The final applicationId is launchApplicationId, at the top of this file.
     namespace = "com.kokannadian.companion"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.kokannadian.companion" // PLACEHOLDER
+        applicationId = launchApplicationId // Ko's decision #4: set at the top of this file
         minSdk = 26
         targetSdk = 36
         versionCode = 1
