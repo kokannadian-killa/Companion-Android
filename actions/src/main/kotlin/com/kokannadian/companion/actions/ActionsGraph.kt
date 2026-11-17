@@ -68,7 +68,7 @@ class ActionsGraph(
     val tools: List<CompanionTool> by lazy {
         listOf(
             SetReminderTool(reminderEngine, permissions, exactAlarmPrompt, watcher = exactAccess, appName = appName),
-            SetAlarmTool(launcher),
+            SetAlarmTool(launcher, clock),
             StartTimerTool(launcher),
             AddCalendarEventTool(launcher, clock),
             CreateNoteTool(notes, clock),
