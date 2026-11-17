@@ -265,6 +265,8 @@ class ToolCopyTest {
                 ToolText.AppFailure(ToolText.AppFailure.Kind.CANT_OPEN, "Spotify"),
                 ToolText.AppFailure(ToolText.AppFailure.Kind.DIDNT_OPEN, "Spotify"),
                 ToolText.AppsMatch(listOf("Notes", "Notes Pro")),
+                ToolText.ReminderSet("appeler maman", reminderToday.atMillis, null, TEST_NOW.toEpochMilli(), TEST_ZONE.id, null),
+                ToolText.ReminderSet("arroser les plantes", repeating.atMillis, weekly, TEST_NOW.toEpochMilli(), TEST_ZONE.id, "Companion"),
             )
 
     private val englishWords =

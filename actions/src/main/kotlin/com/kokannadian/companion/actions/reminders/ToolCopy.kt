@@ -102,6 +102,19 @@ sealed interface ToolText : DisplayText {
         enum class Kind { NOT_INSTALLED, CANT_OPEN, DIDNT_OPEN }
     }
 
+    /**
+     * set_reminder's success line: `Reminder set: "call mom" at 6:00 PM today[, every day].` plus, when the alarm is
+     * inexact, the delay note naming [inexactAppName] (the launcher label). [rule] is null for a one-time reminder.
+     */
+    data class ReminderSet(
+        val text: String,
+        val atMillis: Long,
+        val rule: Rule?,
+        val nowMillis: Long,
+        val zoneId: String,
+        val inexactAppName: String?,
+    ) : ToolText
+
     /** open_app matched several apps: "I found a few: A, B. Which one?" ([labels] as the tool lists them). */
     data class AppsMatch(
         val labels: List<String>,
@@ -254,7 +267,24 @@ object ToolCopy {
                 )
             // The tool joins the labels with ", " in every language (they're app names, not prose).
             is ToolText.AppsMatch -> res.getString(R.string.actions_tool_apps_match, t.labels.joinToString())
+            is ToolText.ReminderSet -> reminderSet(res, t)
         }
+
+    private fun reminderSet(
+        res: Resources,
+        s: ToolText.ReminderSet,
+    ): String {
+        val zone = runCatching { ZoneId.of(s.zoneId) }.getOrDefault(ZoneId.systemDefault())
+        val at = whenText(res, Instant.ofEpochMilli(s.atMillis), Instant.ofEpochMilli(s.nowMillis), zone)
+        val rule = s.rule?.let { rule(res, it.repeat, it.anchor) }?.takeIf { it.isNotEmpty() }
+        val base =
+            if (rule == null) {
+                res.getString(R.string.actions_tool_reminder_set, s.text, at)
+            } else {
+                res.getString(R.string.actions_tool_reminder_set_repeating, s.text, at, rule)
+            }
+        return s.inexactAppName?.let { base + " " + res.getString(R.string.actions_tool_reminder_set_inexact, it) } ?: base
+    }
 
     private fun alarm(
         res: Resources,

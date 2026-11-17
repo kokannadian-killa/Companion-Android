@@ -98,21 +98,22 @@ English it is the tool's message word for word; the model still gets only the En
 |---|---|---|
 | set_reminder: notifications permission denied | `Line(NOTIFICATIONS_PERMISSION)` | « J'ai besoin de ta permission pour afficher des notifications, sinon ton rappel ne pourra pas s'afficher. » |
 | set_reminder: notifications off in Settings | `Line(NOTIFICATIONS_OFF)` | « Les notifications sont désactivées pour cette appli dans les Paramètres, … Rien n'a été enregistré. » |
-| set_reminder: Reminders channel off | `Line(REMINDERS_CHANNEL_OFF)` | « Les notifications de rappel sont désactivées, donc je ne peux pas te prévenir. … » |
+| set_reminder: Reminders channel off | `Line(REMINDERS_CHANNEL_OFF)` | « Les notifications de rappel sont désactivées. Touche Ouvrir les paramètres et active Rappels. Si tu reviens d'ici deux minutes, je le crée. Sinon, redemande-moi. » (≤ 170 characters for the 264 dp prompt; « Rappels » is the French channel name, `actions_reminder_channel_name`) |
 | set_reminder: exact alarms off (first ask) | `Line(EXACT_ALARMS_ASK)` | « Autorise les alarmes et rappels pour que ton rappel sonne pile à l'heure. » |
 | set_reminder: AlarmManager throws | `Line(SCHEDULE_FAILED)` | « Je n'ai pas pu programmer ce rappel, donc je ne l'ai pas enregistré. Réessaie. » |
 | set_reminder: time already passed (beyond the 1-minute grace) | `Line(TIME_PASSED)` | « Cette heure est déjà passée. » |
 | set_alarm / start_timer: no clock app | `Line(NO_ALARM_APP)` / `Line(NO_TIMER_APP)` | « Je n'ai pas trouvé d'appli Horloge qui peut régler des alarmes. » / « … lancer des minuteries. » |
 | set_alarm / start_timer: clock app refused | `Line(ALARM_NOT_ACCEPTED)` / `Line(TIMER_NOT_ACCEPTED)` | « L'appli Horloge n'a pas accepté cette alarme, … » |
-| add_calendar_event: no calendar app / didn't open | `Line(NO_CALENDAR_APP)` / `Line(CALENDAR_DIDNT_OPEN)` | « Je n'ai pas trouvé d'appli de calendrier sur ce téléphone. » / « L'appli de calendrier ne s'est pas ouverte, donc rien n'a été créé. … » |
+| add_calendar_event: no calendar app / didn't open | `Line(NO_CALENDAR_APP)` / `Line(CALENDAR_DIDNT_OPEN)` | « Je n'ai pas trouvé d'appli de calendrier sur ce téléphone. » / « L'appli de calendrier ne s'est pas ouverte, donc rien n'a été ajouté. … » |
 | open_app: not installed / no launch intent / threw | `AppFailure(NOT_INSTALLED / CANT_OPEN / DIDNT_OPEN, label)` | « L'appli Spotify n'est pas installée. » / « … ne peut pas être ouverte d'ici. » / « … ne s'est pas ouverte. Essaie de l'ouvrir depuis ton écran d'accueil. » |
 | open_app: several apps match | `AppsMatch(labels)` | « J'en ai trouvé plusieurs : Notes, Notes Pro. Laquelle ? » |
 | get_app: no store and no browser | `Line(STORE_UNAVAILABLE)` | « Je n'ai pas pu ouvrir le Play Store sur ce téléphone. » |
+| set_reminder: success (exact / inexact) | `ReminderSet(text, at, rule?, now, zone, inexactAppName?)` | « Rappel créé : « appeler maman » demain à 08:00[, chaque jour]. » + inexact: « Sans l'autorisation Alarmes et rappels, il peut avoir jusqu'à environ une heure de retard, ou plus quand le téléphone est en veille : active-la pour Companion dans les Paramètres pour qu'il sonne à l'heure. » |
 | create_note: store write fails | `Line(SAVE_NOTE_FAILED)` | « Un problème est survenu pendant l'enregistrement de cette note. » |
 
 Not covered here: the chat bubble still writes the English `message` (through `PersonaLines.failure`); showing
-`ToolCopy.result` there is a chat-side change. set_reminder's success line (incl. the inexact-delay note) has no
-display text yet.
+`ToolCopy.result` there is a chat-side change (Persona). The card's buttons ("Allow" / "Open settings" / "Not now",
+`app` module `approval_*`) have no French resources yet, so a French phone still shows "Open settings" on the card.
 
 ## Platform calls that can throw, and where they're caught
 

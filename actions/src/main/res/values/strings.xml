@@ -283,4 +283,7 @@
     <string name="actions_tool_app_cant_open">%1$s can\'t be opened from here.</string>
     <string name="actions_tool_app_didnt_open">%1$s didn\'t open. Try opening it from your home screen.</string>
     <string name="actions_tool_apps_match">I found a few: %1$s. Which one?</string>
+    <string name="actions_tool_reminder_set">Reminder set: \"%1$s\" at %2$s.</string>
+    <string name="actions_tool_reminder_set_repeating">Reminder set: \"%1$s\" at %2$s, %3$s.</string>
+    <string name="actions_tool_reminder_set_inexact">Without the Alarms &amp; reminders permission it may be up to about an hour late, or later while the phone is asleep: turn it on for %1$s in Settings to make it on time.</string>
 </resources>

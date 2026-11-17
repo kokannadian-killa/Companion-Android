@@ -16,6 +16,7 @@ import com.kokannadian.companion.actions.reminders.Reminder
 import com.kokannadian.companion.actions.reminders.ReminderEngine
 import com.kokannadian.companion.actions.reminders.ReminderTime
 import com.kokannadian.companion.actions.reminders.Repeat
+import com.kokannadian.companion.actions.reminders.ToolText
 import com.kokannadian.companion.actions.reminders.ToolText.Fixed
 import com.kokannadian.companion.core.text.InexactReminderCopy
 import com.kokannadian.companion.core.tools.CallOrigin
@@ -272,6 +273,15 @@ class SetReminderTool(
                     append(appName()).append(" in Settings to make it on time.")
                 }
             }
-        return Results.success(msg, reminder.toJson(clock.zone).put("exact", exact))
+        val display =
+            ToolText.ReminderSet(
+                args.text,
+                args.triggerAt.toEpochMilli(),
+                if (args.repeat.isRepeating) ToolText.Rule(args.repeat, args.anchor) else null,
+                now.toEpochMilli(),
+                clock.zone.id,
+                if (exact) null else appName(),
+            )
+        return Results.success(msg, reminder.toJson(clock.zone).put("exact", exact), display)
     }
 }

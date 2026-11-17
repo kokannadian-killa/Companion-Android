@@ -80,6 +80,12 @@ class ActionFailurePathsTest {
 
     private val remind = """{"text":"call mom","in_minutes":10}"""
 
+    private companion object {
+        const val CHANNEL_OFF_FR =
+            "Les notifications de rappel sont désactivées. Touche Ouvrir les paramètres et active Rappels. " +
+                "Si tu reviens d'ici deux minutes, je le crée. Sinon, redemande-moi."
+    }
+
     // 1. Calendar permission denied (incl. "don't ask again"): add_calendar_event uses no calendar permission at all.
     @Test fun calendarPermissionDeniedIsNeverAskedFor() {
         val r = run(ToolNames.ADD_CALENDAR_EVENT, """{"title":"Dentist","start":"2026-10-30T09:00"}""")
@@ -122,11 +128,71 @@ class ActionFailurePathsTest {
             r,
             "Reminder notifications are switched off, so I can't ping you. Tap Open settings and turn on Reminders. " +
                 "If you're back within two minutes of tapping Allow, I'll set it then; after that, just ask me again.",
-            "Les notifications de rappel sont désactivées, donc je ne peux pas te prévenir. Touche Ouvrir les paramètres et " +
-                "active Rappels. Si tu reviens dans les deux minutes après avoir touché Autoriser, je le crée à ce " +
-                "moment-là\u202F; sinon, redemande-moi simplement.",
+            CHANNEL_OFF_FR,
         )
         assertTrue(g.store.map.isEmpty())
+    }
+
+    /** The settings prompt is 264 dp wide: keep the French short (Persona review on #385: 253 chars ran 7–8 lines). */
+    @Test fun remindersChannelOffFrenchFitsThePrompt() {
+        for (f in fr) {
+            val s = f.getString(R.string.actions_tool_reminders_channel_off)
+            assertTrue("${s.length} chars: $s", s.length <= 170)
+            assertFalse("names the card's real button, not Allow: $s", s.contains("Autoriser"))
+            assertTrue(s, s.contains("Ouvrir les paramètres"))
+        }
+    }
+
+    /** The prompt says "active Rappels": the channel the user finds in Android's settings must have that name in French. */
+    @Test fun frenchChannelNameMatchesTheWordInThePrompt() {
+        assertEquals("Reminders", en.getString(R.string.actions_reminder_channel_name))
+        assertTrue(en.getString(R.string.actions_tool_reminders_channel_off).contains("turn on Reminders"))
+        for (f in fr) {
+            val name = f.getString(R.string.actions_reminder_channel_name)
+            assertEquals("Rappels", name)
+            assertTrue(f.getString(R.string.actions_tool_reminders_channel_off).contains("active $name."))
+        }
+    }
+
+    // Success line of set_reminder in French, incl. the inexact-alarm delay note (feature/action-failure-paths review).
+    @Test fun reminderSetSuccessLineInFrench() {
+        val r = run(ToolNames.SET_REMINDER, remind)
+        assertTrue(r.message, r.ok)
+        assertEquals(r.message, ToolCopy.result(en, r))
+        val at = ToolCopy.whenText(fr[0], g.clock.instant().plusSeconds(600), g.clock.instant(), g.clock.zone)
+        for (f in fr) assertEquals("Rappel créé\u00A0: «\u202Fcall mom\u202F» $at.", ToolCopy.result(f, r))
+    }
+
+    @Test fun repeatingReminderSetSuccessLineInFrench() {
+        val r = run(ToolNames.SET_REMINDER, """{"text":"pills","in_minutes":10,"repeat":{"freq":"daily"}}""")
+        assertTrue(r.message, r.ok)
+        assertTrue(r.message, r.message.endsWith(", every day."))
+        assertEquals(r.message, ToolCopy.result(en, r))
+        for (f in fr) {
+            val s = ToolCopy.result(f, r)
+            assertTrue(s, s.startsWith("Rappel créé\u00A0: «\u202Fpills\u202F» ") && s.endsWith(", chaque jour."))
+        }
+    }
+
+    @Test fun inexactReminderSetLateNoteInFrench() {
+        g.permissions.exact = false
+        g.scheduler.exact = false
+        run(ToolNames.SET_REMINDER, remind) // the first time asks for exact alarms once; then it's set inexact
+        val r = run(ToolNames.SET_REMINDER, remind)
+        assertTrue(r.message, r.ok)
+        assertTrue(r.message, r.message.contains("may be up to about an hour late, or later while the phone is asleep"))
+        assertEquals("English screen text = the model's text", r.message, ToolCopy.result(en, r))
+        for (f in fr) {
+            val s = ToolCopy.result(f, r)
+            assertTrue(s, s.startsWith("Rappel créé\u00A0: «\u202Fcall mom\u202F» "))
+            assertTrue(
+                s,
+                s.endsWith(
+                    ". Sans l'autorisation Alarmes et rappels, il peut avoir jusqu'à environ une heure de retard, ou plus quand " +
+                        "le téléphone est en veille\u00A0: active-la pour this app dans les Paramètres pour qu'il sonne à l'heure.",
+                ),
+            )
+        }
     }
 
     // 3. Exact alarms not allowed: asked once (friendly card text), then set inexact with the delay note.
@@ -209,7 +275,7 @@ class ActionFailurePathsTest {
         assertFriendly(
             run(ToolNames.ADD_CALENDAR_EVENT, """{"title":"Dentist","start":"2026-10-30T09:00"}"""),
             "The calendar app didn't open, so nothing was added. You can add the event in your calendar app.",
-            "L'appli de calendrier ne s'est pas ouverte, donc rien n'a été créé. Tu peux créer l'événement dans ton appli de calendrier.",
+            "L'appli de calendrier ne s'est pas ouverte, donc rien n'a été ajouté. Tu peux ajouter l'événement dans ton appli de calendrier.",
         )
     }
 
