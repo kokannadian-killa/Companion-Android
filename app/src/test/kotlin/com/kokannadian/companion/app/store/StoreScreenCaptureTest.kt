@@ -9,6 +9,7 @@ import android.content.IntentFilter
 import android.content.pm.ActivityInfo
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -44,6 +45,8 @@ import com.kokannadian.companion.chat.SystemCard
 import com.kokannadian.companion.chat.compliance.ChatBackendKind
 import com.kokannadian.companion.chat.compliance.ChatBuild
 import com.kokannadian.companion.chat.compliance.ComplianceCopy
+import com.kokannadian.companion.voice.android.voiceSettingsRepository
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -115,6 +118,13 @@ class StoreScreenCaptureTest {
         // Two ordinary launcher apps (MAIN/LAUNCHER, what AndroidAppCatalog lists) for the open-app frame.
         installLauncherApp("com.example.camera", "Camera")
         installLauncherApp("com.example.calculator", "Calculator")
+        // A phone with a microphone (almost every phone): the chat shows its Mic button, as in the 2026-10-30 frames.
+        // Robolectric reports no FEATURE_MICROPHONE, so since K26 the button would be hidden in the captures.
+        shadowOf(app.packageManager).setSystemFeature(PackageManager.FEATURE_MICROPHONE, true)
+        // "Speak replies" off (a normal user setting). Robolectric has no text-to-speech engine, so with it on every reply
+        // adds the "Voice isn't available on this phone yet" line, which a phone with a speech engine never shows. With
+        // it off the chat draws the same screen as a phone that reads replies aloud, minus the talking pose.
+        runBlocking { app.voiceSettingsRepository().setSpeakReplies(false) }
         freshSession()
         compose.mainClock.autoAdvance = false
     }
