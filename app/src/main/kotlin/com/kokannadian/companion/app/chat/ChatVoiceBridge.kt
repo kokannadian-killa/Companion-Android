@@ -118,7 +118,7 @@ class ChatVoiceBridge(
             if (reply.text != ChatReadiness.NOT_READY_REPLY) speak(reply.text)
         } else if (pending != null && pending != lastPending && !state.busy) {
             lastPending = pending
-            speak(pending.prompt)
+            speak(pending.displayPrompt)
         }
     }
 

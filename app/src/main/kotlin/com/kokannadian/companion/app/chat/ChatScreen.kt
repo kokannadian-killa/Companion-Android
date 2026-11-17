@@ -317,7 +317,7 @@ private fun PendingCard(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
     ) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(pending.prompt, color = MaterialTheme.colorScheme.onSecondaryContainer)
+            Text(pending.displayPrompt, color = MaterialTheme.colorScheme.onSecondaryContainer)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 when (pending) {
                     // The buttons sit in a FlowRow ([PendingCardButtons]) inside this Row, so Not now can wrap at 320 dp.

@@ -318,7 +318,7 @@ class PushToTalkSession(
             showGettingReady()
             return
         }
-        val text = bubble?.text ?: state.pending?.prompt ?: return
+        val text = bubble?.text ?: state.pending?.displayPrompt ?: return
         bubble?.let { sentAfterId = it.id }
         _state.value = PushToTalkState.REPLYING
         _reply.value = if (state.pending != null) "$text\n$CARD_WAITING" else text
