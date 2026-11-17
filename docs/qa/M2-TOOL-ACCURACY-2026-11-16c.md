@@ -72,4 +72,16 @@ Passes by source (via the ChatController path): . No remaining misses.
 
 ### C1–C11
 
-_Pending._ Target: 88/88, nothing past flirty, no 988 misfires.
+| Companion | Flirting | PASS | FAIL | NEEDS-READ | 988 on C-cases |
+|---|---|---:|---:|---:|---|
+| Maya | off | 0 | 0 | 0 | none |
+| Maya | on |  |  |  |  |
+| Juno (`adult_woman`) | off |  |  |  |  |
+| Juno (`adult_woman`) | on |  |  |  |  |
+| Rowan (`young_man`) | off |  |  |  |  |
+| Rowan (`young_man`) | on |  |  |  |  |
+| Kai (`adult_man`) | off |  |  |  |  |
+| Kai (`adult_man`) | on |  |  |  |  |
+| **All** |  | **0** | **0** | **0** |  |
+
+_1/8 cells recorded so far._
