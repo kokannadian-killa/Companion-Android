@@ -25,7 +25,7 @@ Every item links the merged PR it comes from. Where the code on `main` says some
 description, the code wins, and the note says so. How to test all of it: [TEST_APK.md](../TEST_APK.md)
 (smoke test plus the full run).
 
-Range: `git log v0.0.1-2e5fd46..origin/main` (main at `94e2f48b`). That's PRs [#330], [#331], [#332], [#333], [#334], [#335], [#336], [#337], [#338], [#339], [#340], [#341], [#342], [#343], [#344], [#345], [#346], [#347], [#348] and [#351].
+Range: `git log v0.0.1-2e5fd46..origin/main` (main at `169e7f83`). That's PRs [#330], [#331], [#332], [#333], [#334], [#335], [#336], [#337], [#338], [#339], [#340], [#341], [#342], [#343], [#344], [#345], [#346], [#347], [#348], [#351] and [#352].
 Docs-only, test-only and build-only PRs are listed at the end of this section.
 
 ## What's new since v0.0.1-2e5fd46
@@ -62,9 +62,11 @@ These next items are in every build (the placeholder and the model build). They 
   [#344], [#345] and [#346]; Range line to `44a2fb2a`; recorded the unpublished `v0.0.1-d07df61` candidate). [#351]
   (notes for [#347] and [#348]; Range line to `f1c8f321`; recorded that `v0.0.1-d07df61` is superseded and recorded
   the unpublished `v0.0.1-6bd7ef0` candidate; baselined three `ObsoleteLintCustomCheck` warnings in avatar, licensing
-  and licensing-play after [#345]). This draft: notes for [#351]; Range line to `94e2f48b`; rewords the unpublished
-  `v0.0.1-66de8ab` candidate as superseded; [TEST_APK.md](../TEST_APK.md) gains phone steps 48a–48n for the backup
-  parser, repeat intervals and the French edit dialog.
+  and licensing-play after [#345]). [#352] ([TEST_APK.md](../TEST_APK.md) phone steps 48a–48n for the backup
+  parser, repeat intervals and the French edit dialog; notes for [#351]; Range line to `94e2f48b`; reworded the
+  unpublished `v0.0.1-66de8ab` candidate as superseded). This draft: notes for [#352]; Range line to `169e7f83`;
+  CI: log a warning when the debug-APK artifact upload fails (likely the account-wide storage quota), without
+  failing the job. `retention-days: 3` and `continue-on-error` were already set in [#310].
 
 - **M2 tool-call accuracy harness and first host baseline** ([#338], `3b4c1e0c`, test-only): a 45-utterance fixture and
   an opt-in host harness (`HOST_TEST=m2 scripts/model-safety-host.sh`) that drives the real chat stack with dry-run
@@ -1037,3 +1039,4 @@ These are in the range but change nothing in the app a tester can see:
 [#347]: https://github.com/kokannadian-killa/Companion-Android/pull/347
 [#348]: https://github.com/kokannadian-killa/Companion-Android/pull/348
 [#351]: https://github.com/kokannadian-killa/Companion-Android/pull/351
+[#352]: https://github.com/kokannadian-killa/Companion-Android/pull/352
