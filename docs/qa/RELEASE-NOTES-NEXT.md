@@ -31,9 +31,9 @@ is superseded. What's new from **v0.0.1-73691c9** up to this published APK is ar
 [Archive: what's new from v0.0.1-73691c9 to v0.0.1-2e5fd46](#archive-whats-new-from-v001-73691c9-to-v001-2e5fd46).
 Every item links the merged PR it comes from. Where the code on `main` says something different from a PR
 description, the code wins, and the note says so. How to test all of it: [TEST_APK.md](../TEST_APK.md)
-(smoke test plus the full run), or the condensed RC run in [RC-PHONE-TEST.md](RC-PHONE-TEST.md).
+(smoke test plus the full run), or the condensed RC run in [RC-PHONE-TEST.md](RC-PHONE-TEST.md). Draft GitHub release body: [RELEASE-BODY-RC.md](RELEASE-BODY-RC.md).
 
-Range: `git log v0.0.1-2e5fd46..origin/main` (main at `232b031e`). That's PRs [#330], [#331], [#332], [#333], [#334], [#335], [#336], [#337], [#338], [#339], [#340], [#341], [#342], [#343], [#344], [#345], [#346], [#347], [#348], [#349], [#350], [#351], [#352], [#353], [#354], [#355], [#356], [#357], [#358], [#359] and [#360].
+Range: `git log v0.0.1-2e5fd46..origin/main` (main at `f44ecccc`). That's PRs [#330], [#331], [#332], [#333], [#334], [#335], [#336], [#337], [#338], [#339], [#340], [#341], [#342], [#343], [#344], [#345], [#346], [#347], [#348], [#349], [#350], [#351], [#352], [#353], [#354], [#355], [#356], [#357], [#358], [#359], [#360] and [#363].
 Docs-only, test-only and build-only PRs are listed at the end of this section.
 
 ## What's new since v0.0.1-2e5fd46
@@ -90,11 +90,14 @@ These next items are in every build (the placeholder and the model build). They 
   ([TEST_APK.md](../TEST_APK.md) phone steps 48o–48t for chat-call reconciliation in [#350], [#355] and
   [#356]; notes for [#357]; Range line to `4398d510`). [#360] ([FR-NATIVE-REVIEW-PACK.md](FR-NATIVE-REVIEW-PACK.md)
   listing every French string pending native review from [#343], [#348] and [#349], with a placeholder
-  for [#354] (still open at the time); notes for [#358]; Range line to `2a6bdb57`). This draft:
-  [RC-PHONE-TEST.md](RC-PHONE-TEST.md), a condensed ~30–45 min phone checklist for an RC build of the
+  for [#354] (still open at the time); notes for [#358]; Range line to `2a6bdb57`). [#363]
+  ([RC-PHONE-TEST.md](RC-PHONE-TEST.md), a condensed ~30–45 min phone checklist for an RC build of the
   whole app; fills the [#354] section of [FR-NATIVE-REVIEW-PACK.md](FR-NATIVE-REVIEW-PACK.md) (66
   strings: tool result lines, card summaries and repeat rules) and updates the pack header to
-  `232b031e`; notes for [#359], [#354] and [#360]; Range line to `232b031e`.
+  `232b031e`; notes for [#359], [#354] and [#360]; Range line to `232b031e`). This draft:
+  [RELEASE-BODY-RC.md](RELEASE-BODY-RC.md), a plain-language GitHub pre-release body for the final RC
+  (what works, how to install, how to report a problem, and known limits); notes for [#363]; Range
+  line to `f44ecccc`.
 
 - **M2 tool-call accuracy harness and first host baseline** ([#338], `3b4c1e0c`, test-only): a 45-utterance fixture and
   an opt-in host harness (`HOST_TEST=m2 scripts/model-safety-host.sh`) that drives the real chat stack with dry-run
@@ -1090,3 +1093,4 @@ These are in the range but change nothing in the app a tester can see:
 [#354]: https://github.com/kokannadian-killa/Companion-Android/pull/354
 [#359]: https://github.com/kokannadian-killa/Companion-Android/pull/359
 [#360]: https://github.com/kokannadian-killa/Companion-Android/pull/360
+[#363]: https://github.com/kokannadian-killa/Companion-Android/pull/363
