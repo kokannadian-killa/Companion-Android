@@ -1,17 +1,26 @@
 package com.kokannadian.companion.chat.compliance
 
+import com.kokannadian.companion.chat.ChatController
+import com.kokannadian.companion.chat.EchoLlmBackend
 import com.kokannadian.companion.chat.PersonaPrompt
+import com.kokannadian.companion.chat.intent.IntentParser
+import com.kokannadian.companion.chat.safety.CrisisSecondCheck
+import com.kokannadian.companion.chat.safety.KeywordReplySafety
 import com.kokannadian.companion.core.companion.CompanionRoster
+import com.kokannadian.companion.core.tools.ToolRegistry
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.time.LocalDateTime
 
 /**
  * French persona/chat review (feature/fr-persona-pass): in-app scripted French addresses the user
  * as informal tu for every companion, and does not leak English. There are no per-companion French
- * persona templates on this tree; the shared settings line keeps model French on the same register.
+ * persona templates on this tree; the shared settings line, included only on a French display locale,
+ * keeps model French on the same register and must not appear in an English prompt.
  */
 class FrPersonaChatCopyTest {
     private val vous = Regex("""(?i)\b(vous|votre|vos|vôtre|vôtres)\b""")
@@ -74,7 +83,7 @@ class FrPersonaChatCopyTest {
     @Test
     fun `every companion gets the shared tu register instruction and stays under the template cap`() {
         CompanionRoster.all.forEach { p ->
-            val settings = PersonaPrompt.settingsSection()
+            val settings = PersonaPrompt.settingsSection(deviceLanguage = "fr")
             assertTrue(p.id, settings.contains(PersonaPrompt.FRENCH_ADDRESS_TU))
             assertTrue(p.id, PersonaPrompt.FRENCH_ADDRESS_TU.contains("address them as tu"))
             assertTrue(p.id, PersonaPrompt.FRENCH_ADDRESS_TU.contains("never vous"))
@@ -82,6 +91,47 @@ class FrPersonaChatCopyTest {
             assertTrue("${p.id}: ${template.length} chars", template.length <= 6000)
         }
     }
+
+    @Test
+    fun `english locale keeps the french instruction out of the prompt and the honesty path in English`() =
+        runTest {
+            CompanionRoster.all.forEach { p ->
+                val template = File(repoRoot(), "chat/src/main/assets/${p.personaPrompt}").readText()
+                val englishPrompts =
+                    listOf(
+                        PersonaPrompt.compose(template, p.defaultName, p.defaultName, deviceLanguage = "en"),
+                        PersonaPrompt.compose(template, p.defaultName, p.defaultName, deviceLanguage = "en-US"),
+                        PersonaPrompt.settingsSection(),
+                        PersonaPrompt.settingsSection(deviceLanguage = "de"),
+                    )
+                englishPrompts.forEach { prompt ->
+                    assertFalse("${p.id}: $prompt", prompt.contains(PersonaPrompt.FRENCH_ADDRESS_TU))
+                    assertFalse("${p.id}: $prompt", prompt.contains("reply in French"))
+                }
+                for (tag in listOf("fr", "fr-CA", "FR_ca")) {
+                    assertTrue(
+                        tag,
+                        PersonaPrompt.settingsSection(deviceLanguage = tag).contains(PersonaPrompt.FRENCH_ADDRESS_TU),
+                    )
+                }
+            }
+            val c =
+                ChatController(
+                    tools = ToolRegistry(emptyList(), clock = { 0L }),
+                    backend = EchoLlmBackend(),
+                    safety = KeywordReplySafety(),
+                    parser = IntentParser { LocalDateTime.of(2026, 11, 17, 10, 0) },
+                    systemPrompt = PersonaPrompt.settingsSection(deviceLanguage = "en"),
+                    streamChunkDelayMs = 0,
+                    reactionMs = 0,
+                    crisisSecondCheck = CrisisSecondCheck { false },
+                    deviceLanguage = { "en" },
+                )
+            // Echo/placeholder backend: English ask must get the English placeholder, never the French one.
+            val reply = c.send("Are you a real person?")
+            assertEquals(AiHonesty.PLACEHOLDER_HONEST_ANSWER, reply)
+            assertFalse(reply, reply.contains("Je suis"))
+        }
 
     @Test
     fun `scripted French chat and safety lines use tu and do not mix vous for any companion`() {
@@ -135,7 +185,12 @@ class FrPersonaChatCopyTest {
             "Je ne suis pas un être humain. C'est une version de test : les réponses du chat sont un texte de remplacement, pas une IA.",
             AiHonesty.PLACEHOLDER_HONEST_ANSWER_FR,
         )
-        assertTrue(ComplianceCopy.CRISIS_LINE_FR.startsWith("Je sors un instant de notre échange."))
+        val crisisLineFr =
+            "Je sors un instant de notre échange. " +
+                "Je suis une IA, alors je ne peux pas t'aider en situation de crise comme le ferait une personne, " +
+                "mais tu mérites du soutien maintenant, et les personnes de ces lignes gratuites peuvent te parler. " +
+                "Je suis toujours là pour parler aussi."
+        assertEquals(crisisLineFr, ComplianceCopy.CRISIS_LINE_FR)
         assertFalse(ComplianceCopy.CRISIS_LINE_FR.contains("petite pause"))
         assertEquals(
             "Je suis une IA qui fonctionne sur ton téléphone, pas un être humain. Ça me fait toujours plaisir de discuter avec toi.",
