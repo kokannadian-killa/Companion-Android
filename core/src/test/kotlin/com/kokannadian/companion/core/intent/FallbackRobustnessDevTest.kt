@@ -23,7 +23,12 @@ class FallbackRobustnessDevTest {
 
     private fun load(): Pair<List<String>, List<Row>> {
         val lines = requireNotNull(javaClass.classLoader!!.getResource("fallback/robustness-dev.tsv")).readText().lines()
-        val apps = lines.firstOrNull { it.startsWith("#apps:") }?.removePrefix("#apps:")?.split(',')?.map { it.trim() } ?: emptyList()
+        val apps =
+            lines
+                .firstOrNull { it.startsWith("#apps:") }
+                ?.removePrefix("#apps:")
+                ?.split(',')
+                ?.map { it.trim() } ?: emptyList()
         val rows =
             lines.filter { it.isNotBlank() && !it.startsWith("#") }.map { l ->
                 val (tool, args, text) = l.split('\t')
@@ -63,7 +68,10 @@ class FallbackRobustnessDevTest {
         for (r in rows) {
             val ok = passes(p, r)
             val k = r.tool ?: "negatives (null)"
-            byTool.getOrPut(k) { IntArray(2) }.let { it[1]++; if (ok) it[0]++ }
+            byTool.getOrPut(k) { IntArray(2) }.let {
+                it[1]++
+                if (ok) it[0]++
+            }
             if (!ok) failed += "${r.tool ?: "-"} <- ${r.text} => ${p.parse(r.text)}"
         }
         val table = StringBuilder("FallbackIntentParser on fallback/robustness-dev.tsv\n| Tool | Pass | Total |\n|---|---:|---:|\n")
