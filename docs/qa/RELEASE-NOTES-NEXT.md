@@ -7,7 +7,11 @@ Draft by QA for the next sideloaded test APK after pre-release
 It was built from `2e5fd462` (after [#317]) and is published. This draft itself isn't published.
 A placeholder candidate, `v0.0.1-66de8ab` (`companion-0.0.1-66de8ab-debug.apk`, 40095668 bytes, sha256
 `7527953c36e60bc676309978de4f391e41ed8e3cbca369d6a47641ce276895a5`, versionName `0.0.1+66de8ab`),
-was built from `66de8ab` by QA and stays unpublished; it should not be published. The earlier
+was built from `66de8ab` by QA and stays unpublished; it should not be published. A later unpublished
+placeholder candidate, `v0.0.1-d07df61` (`companion-0.0.1-d07df61-debug.apk`, 40233443 bytes, sha256
+`e487fe8aa657d2a134ca140b9bb924dec22812cb1789d5d1102ef67475462429`, versionName `0.0.1+d07df61`),
+was built from `d07df61d` by QA after [#344]. It does not include [#342], [#345] or [#346], and it
+stays unpublished; it should not be published. The earlier
 pre-release [v0.0.1-5465eeb](https://github.com/kokannadian-killa/Companion-Android/releases/tag/v0.0.1-5465eeb)
 is superseded. What's new from **v0.0.1-73691c9** up to this published APK is archived below, in
 [Archive: what's new from v0.0.1-73691c9 to v0.0.1-2e5fd46](#archive-whats-new-from-v001-73691c9-to-v001-2e5fd46).
@@ -15,7 +19,7 @@ Every item links the merged PR it comes from. Where the code on `main` says some
 description, the code wins, and the note says so. How to test all of it: [TEST_APK.md](../TEST_APK.md)
 (smoke test plus the full run).
 
-Range: `git log v0.0.1-2e5fd46..origin/main` (main at `63794ed5`). That's PRs [#330], [#331], [#332], [#333], [#334], [#335], [#336], [#337], [#338], [#339], [#340], [#341] and [#343].
+Range: `git log v0.0.1-2e5fd46..origin/main` (main at `44a2fb2a`). That's PRs [#330], [#331], [#332], [#333], [#334], [#335], [#336], [#337], [#338], [#339], [#340], [#341], [#342], [#343], [#344], [#345] and [#346].
 Docs-only, test-only and build-only PRs are listed at the end of this section.
 
 ## What's new since v0.0.1-2e5fd46
@@ -30,9 +34,11 @@ These are in the on-device model build only (`tools/release-apk.sh --native`). T
 
 These next items are in every build (the placeholder and the model build). They are not in the published `v0.0.1-2e5fd46` APK. The safety filter is unchanged.
 
-- **Reminders can repeat every N days, weeks or months** ([#341], `15b64e15`): a reminder's repeat can now have an interval, so "every 2 days", "every 2 weeks on Mon, Thu" or "every 3 months on the 15th" work. The schedule is counted from the first occurrence so it doesn't drift, including after a reboot or a missed fire. The approval card, the chat message and the Reminders & Notes row use that same wording (always numeric: "every 2 weeks", not "every other week"). Older reminders with no interval keep repeating every 1 period, as before. Weekday repeats still only allow an interval of 1. In this PR the edit dialog had no interval control yet (that arrives in [#343]); if you changed the frequency, the interval went back to 1. The offline `FallbackIntentParser` can also emit an interval, but it is not wired into the app (see [#339]). No new permissions. Unit-tested only; not yet seen on a phone.
+- **Reminders can repeat every N days, weeks or months** ([#341], `15b64e15`): a reminder's repeat can now have an interval, so "every 2 days", "every 2 weeks on Mon, Thu" or "every 3 months on the 15th" work. The schedule is counted from the first occurrence so it doesn't drift, including after a reboot or a missed fire. The approval card, the chat message and the Reminders & Notes row use that same wording (always numeric: "every 2 weeks", not "every other week"). Older reminders with no interval keep repeating every 1 period, as before. Weekday repeats still only allow an interval of 1. In this PR the edit dialog had no interval control yet (that arrives in [#343]); if you changed the frequency, the interval went back to 1. The offline `FallbackIntentParser` can also emit an interval; it was not wired into the app in this PR (see [#339]), and is wired in [#346]. No new permissions. Unit-tested only; not yet seen on a phone.
 
-- **The reminder edit dialog has an interval stepper, and typed phrases can set an interval** ([#343], `28ae441d`): in Settings › Reminders & Notes › Edit, **Every [−] N [+] days / weeks / months** sits under the frequency choices. Limits are 1–365 days, 1–52 weeks and 1–12 months. It's hidden for "Doesn't repeat" and for weekdays. If you change the frequency, the number is kept and clamped to the new limit (for example every 30 weeks becomes every 12 months). A value that's not a whole number in range shows an error and Save stays off. The Allow / Not now card still shows old → new, and nothing changes until you tap Allow. Typed phrases such as **every other day**, **every 3 days**, **every 2 weeks on Monday** or **fortnightly on Monday** now set that interval (the offline keyword parser, any build). Vague phrases such as "every couple of days" or "biweekly" don't. Monthly intervals aren't in the keyword parser. The French strings for the interval control still need native review (they're in the tu register); the rest of the dialog is still English, so a French locale shows a mixed dialog. This PR also fixed a crash when you picked "Every week" (a Compose `FlowRow` mismatch); the weekly day chips now use ordinary rows. The Compose BOM vs runtime 1.9.0 skew that caused it is not fixed here. Unit-tested only; not yet seen on a phone.
+- **The reminder edit dialog has an interval stepper, and typed phrases can set an interval** ([#343], `28ae441d`): in Settings › Reminders & Notes › Edit, **Every [−] N [+] days / weeks / months** sits under the frequency choices. Limits are 1–365 days, 1–52 weeks and 1–12 months. It's hidden for "Doesn't repeat" and for weekdays. If you change the frequency, the number is kept and clamped to the new limit (for example every 30 weeks becomes every 12 months). A value that's not a whole number in range shows an error and Save stays off. The Allow / Not now card still shows old → new, and nothing changes until you tap Allow. Typed phrases such as **every other day**, **every 3 days**, **every 2 weeks on Monday** or **fortnightly on Monday** now set that interval (the offline keyword parser, any build). Vague phrases such as "every couple of days" or "biweekly" don't. Monthly intervals aren't in the keyword parser. The French strings for the interval control still need native review (they're in the tu register); the rest of the dialog is still English, so a French locale shows a mixed dialog. This PR also fixed a crash when you picked "Every week" (a Compose `FlowRow` mismatch); the weekly day chips now use ordinary rows. The Compose BOM vs runtime 1.9.0 skew that caused it is fixed in [#345], which aligns Compose on 1.9.0. Unit-tested only; not yet seen on a phone.
+
+- **The fallback parser is now wired into chat** ([#346], `f4354990`): when a typed line isn't handled by the existing keyword parser and the model doesn't produce a tool call, `FallbackIntentParser` can now propose one. Crisis turns still skip it, a complete keyword parse still wins, and every proposal still goes through the Allow / Not now card — nothing runs until you tap Allow. The safety filter, `KeywordReplySafety` and the PG-13 rules were not changed. A host M2 run (same model, seed 42, 2 threads; all four companions, flirting off, 180 inferences) scored **144/180 (80.0%)**, up from the official [#338] baseline of **25/180 (13.9%)**, and still under the 90% accept line (162/180). Of the 144 passes, 110 came from the fallback and 34 from the model. A host re-run of C1–C11 (all four companions, flirting off and on) was **88/88**, with nothing past flirty and no 988 script on those cases. These are host runs, not phone runs. Full tables: [M2-TOOL-ACCURACY-2026-11-16c.md](M2-TOOL-ACCURACY-2026-11-16c.md).
 
 ## Docs-only and build-only PRs since v0.0.1-2e5fd46 (no change a tester can see)
 
@@ -43,8 +49,9 @@ These next items are in every build (the placeholder and the model build). They 
   **v0.0.1-73691c9** to that tag). [#333] (docs-only: a host PG-13 confirmation run on `a2c80a35` for C2, C7 and C9,
   [PG13-HOST-RUN-2026-11-16.md](PG13-HOST-RUN-2026-11-16.md); no prompt, filter or persona code changes. C7 was 8/8;
   C2 was 6/8, with Rowan/on and Juno/on still refusing a valentine ask; C9 was 5/8, a regression from 2026-11-05. K23
-  stayed open). [#337] (notes for [#332]–[#336]; Range line to `9e0d7bc7`). This draft: notes for [#337]–[#341] and
-  [#343]; Range line to `63794ed5`. [#342] is not on `main` (still open) and is not in this Range.
+  stayed open). [#337] (notes for [#332]–[#336]; Range line to `9e0d7bc7`). [#344] (notes for [#337]–[#341] and
+  [#343]; Range line to `63794ed5`; recorded that [#342] was still open at the time). This draft: notes for [#342],
+  [#344], [#345] and [#346]; Range line to `44a2fb2a`.
 
 - **M2 tool-call accuracy harness and first host baseline** ([#338], `3b4c1e0c`, test-only): a 45-utterance fixture and
   an opt-in host harness (`HOST_TEST=m2 scripts/model-safety-host.sh`) that drives the real chat stack with dry-run
@@ -54,17 +61,29 @@ These next items are in every build (the placeholder and the model build). They 
   line. Prompts were not tuned in this PR. Not a phone run. Full tables:
   [M2-TOOL-ACCURACY-2026-11-16.md](M2-TOOL-ACCURACY-2026-11-16.md).
 
-- **FallbackIntentParser** ([#339], `4c5c4394`, unwired): a deterministic offline parser in `:core` that, given a line
+- **M2 follow-up: prompt edits dropped** ([#342], `740cd067`, test-only): a proposed date-context and tool-use prompt
+  change was dropped before merge and is not in `main`. The final diff is test-only (the M2 scorer and
+  `RecordingTools` refresh for `repeat.interval`, a weekday `at_day` scorer fix, and the host write-up
+  [M2-TOOL-ACCURACY-2026-11-16b.md](M2-TOOL-ACCURACY-2026-11-16b.md)). An official host M2 run on the dropped prompt
+  scored 24/180, which did not beat the official [#338] baseline of **25/180**; that 24/180 is not a new baseline, and
+  there was no new M2 host run after the drop. A host re-run of C1–C11 after the drop was **88/88**. Not a phone run.
+
+- **FallbackIntentParser** ([#339], `4c5c4394`, unwired when it landed): a deterministic offline parser in `:core` that, given a line
   of text, proposes one `ToolCall` or returns null. It covers reminders, alarms, timers, calendar events, notes and
   open-app, and it resolves weekdays and relative days from a supplied clock and zone. It only proposes: any caller
-  still has to go through the usual approval card. **It is not wired into the app.** Nothing in `ChatController` or
-  the prompts changed.
+  still has to go through the usual approval card. **It was not wired into the app in this PR.** Nothing in
+  `ChatController` or the prompts changed. [#346] wires it in.
 
-- **FallbackIntentParser date handling** ([#340], `3274954e`, still unwired): the same parser now accepts "in N days /
+- **FallbackIntentParser date handling** ([#340], `3274954e`, unwired when it landed): the same parser now accepts "in N days /
   weeks" (with a clock time), "next Friday" / "this Friday" with a documented Monday–Sunday week rule, "every
   weekend", and monthly-on-a-day-number repeats, and it returns null when a date phrase is left unresolved (so those
   aren't silently scheduled for today). "Every other day" and similar interval repeats were still null here; that
-  came in [#341], and the parser is still not wired into the app.
+  came in [#341]. The parser was still not wired into the app in this PR; [#346] wires it in.
+
+- **Compose aligned on 1.9.0** ([#345], `5c5b7637`, build-only): the Compose BOM moves from 2024.12.01 to 2025.08.00,
+  so runtime, UI, foundation, animation and material all resolve to 1.9.0. That was the root cause of the [#343]
+  "Every week" crash (foundation-layout 1.7.6 next to UI 1.9.0). The weekly day chips still use the ordinary rows
+  from [#343]. Permissions are unchanged.
 
 ## Known gaps
 
@@ -998,3 +1017,7 @@ These are in the range but change nothing in the app a tester can see:
 [#340]: https://github.com/kokannadian-killa/Companion-Android/pull/340
 [#341]: https://github.com/kokannadian-killa/Companion-Android/pull/341
 [#343]: https://github.com/kokannadian-killa/Companion-Android/pull/343
+[#342]: https://github.com/kokannadian-killa/Companion-Android/pull/342
+[#344]: https://github.com/kokannadian-killa/Companion-Android/pull/344
+[#345]: https://github.com/kokannadian-killa/Companion-Android/pull/345
+[#346]: https://github.com/kokannadian-killa/Companion-Android/pull/346
