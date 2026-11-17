@@ -79,6 +79,7 @@ sealed interface ToolText : DisplayText {
         NOTIFICATIONS_PERMISSION(R.string.actions_tool_notifications_permission),
         NOTIFICATIONS_OFF(R.string.actions_tool_notifications_off),
         REMINDERS_CHANNEL_OFF(R.string.actions_tool_reminders_channel_off),
+        REMINDERS_CHANNEL_STILL_OFF(R.string.actions_tool_reminders_channel_still_off),
         EXACT_ALARMS_ASK(R.string.actions_tool_exact_alarms_ask),
         SCHEDULE_FAILED(R.string.actions_tool_schedule_failed),
         NO_ALARM_APP(R.string.actions_tool_no_alarm_app),
@@ -213,6 +214,15 @@ object ToolCopy {
         res: Resources,
         request: ApprovalRequest,
     ): String = request.display?.let { render(res, it) } ?: request.summary
+
+    /** Screen text of the Reminders channel-off or still-off permission card, in the device language. */
+    fun remindersChannelPrompt(
+        res: Resources,
+        stillOff: Boolean,
+    ): String =
+        res.getString(
+            if (stillOff) R.string.actions_tool_reminders_channel_still_off else R.string.actions_tool_reminders_channel_off,
+        )
 
     /** [d] in the device language; null for a [DisplayText] this module doesn't define (show the English text). */
     fun render(
