@@ -53,6 +53,16 @@ object RepeatIntervalCopy {
         unit: Unit,
     ): String = res.getString(unit.label)
 
+    /**
+     * The label for the value [n] the field shows: [label], except for 1, where French "Tous les 1 jour" is not
+     * idiomatic, so it reads "Intervalle [1] jour" (English stays "Every [1] day").
+     */
+    fun label(
+        res: Resources,
+        unit: Unit,
+        n: Int,
+    ): String = if (n == 1) res.getString(R.string.actions_interval_label_single) else label(res, unit)
+
     /** The unit after the number: "day" / "days". */
     fun unitWord(
         res: Resources,

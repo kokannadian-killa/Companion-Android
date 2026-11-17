@@ -313,9 +313,18 @@ class ToolCopyTest {
                 ),
             )
             assertEquals("chaque mois, le 1er", render(r, ToolText.Rule(Repeat(Freq.MONTHLY), LocalDateTime.of(2026, 1, 1, 9, 0))))
+            // Only the 1st takes "er"; other days are bare numbers, as French writes dates ("le 2", "le 21").
+            for (d in listOf(2, 3, 11, 21, 22, 23)) {
+                assertEquals("chaque mois, le $d", render(r, ToolText.Rule(Repeat(Freq.MONTHLY), LocalDateTime.of(2026, 1, d, 9, 0))))
+            }
+            // The change summary breaks before the arrow so old and new each start a line on a narrow card.
+            assertEquals(
+                "modifier ton rappel «\u202Fappeler maman\u202F» aujourd'hui à 18:00\n→ «\u202Fappeler maman\u202F» demain à 08:00",
+                render(r, ToolText.ChangeSummary(reminderToday, reminderToday.copy(atMillis = reminderToday.atMillis + 14 * 3_600_000L))),
+            )
             assertEquals("chaque jour, une seule fois", render(r, ToolText.Rule(Repeat(Freq.DAILY, count = 1), null)))
             assertEquals("tous les 3 jours", render(r, ToolText.Rule(Repeat(Freq.DAILY, interval = 3), null)))
-            assertEquals("chaque jour de semaine", render(r, ToolText.Rule(Repeat(Freq.WEEKDAYS), null)))
+            assertEquals("en semaine", render(r, ToolText.Rule(Repeat(Freq.WEEKDAYS), null)))
             assertEquals("Note supprimée\u00A0: «\u202Fcourses\u202F».", render(r, ToolText.NoteDeleted("courses")))
             assertEquals(
                 "Plusieurs notes correspondent\u00A0: «\u202Fcourses\u202F»\u202F; «\u202Fcourses pour la fête\u202F». Laquelle\u202F?",

@@ -29,6 +29,8 @@
         English and French (values-fr, pending native review). %1$d = the number of days / weeks / months, always >= 1
         (1-365 days, 1-52 weeks, 1-12 months: RepeatArg). The state plurals are what a screen reader hears for the value.
     -->
+    <!-- Interval stepper label when the value is 1 (any unit): "Every [1] day". -->
+    <string name="actions_interval_label_single">Every</string>
     <string name="actions_interval_label_days">Every</string>
     <string name="actions_interval_label_weeks">Every</string>
     <string name="actions_interval_label_months">Every</string>
