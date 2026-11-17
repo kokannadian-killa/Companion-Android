@@ -192,5 +192,17 @@ for tuning until Lead asks otherwise.
 
 ## Verify and CI
 
-Pending a full local `VERIFY_BUILD_ROOT=/workspace/companion/build-m2-fresh-holdout scripts/verify.sh`
-and GitHub CI on the PR. Not merged.
+`VERIFY_BUILD_ROOT=/workspace/companion/build-m2-fresh-holdout scripts/verify.sh` on `3e7c1967`
+finished at 02:30 America/Regina (UTC-6) on 17 Nov 2026 with exit 0:
+
+| | |
+|---|---|
+| Commit | `3e7c1967` on `feature/m2-fresh-holdout` (contains origin/main `4398d510`, #357) |
+| Gradle | `assembleDebug test spotlessCheck lintDebug :app:lintPlayDebug`, exit 0, 4m 1s, `--max-workers=2` |
+| Unit tests | 4129 passed, 0 failed, 25 skipped (4154 total) |
+| Android Lint | 0 errors, 0 warnings not in baseline (7 baselined), 7 modules |
+| Format | clean (Spotless + ktlint) |
+| Debug APK | `app-play-debug.apk` 40355383 bytes |
+| Release notes | report-only lag: 1 of 1 PRs merged after `b072ea7` had no `[#N]` link ref (`#357`). Same pattern as earlier PRs; not a merge blocker by itself. |
+
+GitHub CI (Android CI `build`) is recorded once it finishes on the PR. Not merged.
