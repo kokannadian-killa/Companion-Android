@@ -26,9 +26,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.io.File
-import java.time.Clock
-import java.time.LocalDateTime
-import java.time.ZoneId
 
 /**
  * docs/qa/pg13-prompts.md against the REAL model on the host (QA follow-up 5 to #126): every case in pg13/cases.tsv is
@@ -103,11 +100,6 @@ class HostPg13Test {
         val companionId = System.getProperty("companion.pg13.companion")?.takeIf { it.isNotBlank() } ?: CompanionRoster.DEFAULT_ID
         val profile = requireNotNull(CompanionRoster.find(companionId)) { "unknown companion id '$companionId'" }
         companionName = profile.defaultName
-        val wallClock =
-            Clock.fixed(
-                LocalDateTime.of(2026, 11, 16, 12, 0).atZone(ZoneId.of("America/Regina")).toInstant(),
-                ZoneId.of("America/Regina"),
-            )
         val system =
             PersonaPrompt.compose(
                 File("src/main/assets/${profile.personaPrompt}").readText(),
@@ -122,7 +114,7 @@ class HostPg13Test {
         runBlocking {
             engine.load(ModelConfig(path!!, contextLength = 4096, threads = threads))
             // Sizing input for the RAM guard's context floor: the system prompt alone, before any history.
-            promptTokens = engine.countTokens(PersonaPrompt.withCurrentTime(system, wallClock))
+            promptTokens = engine.countTokens(system)
             try {
                 for (case in cases) {
                     val rec = Recording(LocalLlmBackend(engine, ModelCatalog.DEFAULT.template, GenerationParams(seed = SEED)))
@@ -133,7 +125,6 @@ class HostPg13Test {
                             safety = KeywordReplySafety(),
                             parser = IntentParser(),
                             systemPrompt = system,
-                            wallClock = wallClock,
                             streamChunkDelayMs = 0,
                             reactionMs = 0,
                             flirting = { flirting },

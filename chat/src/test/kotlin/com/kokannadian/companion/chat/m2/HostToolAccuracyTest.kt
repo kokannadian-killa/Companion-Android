@@ -77,7 +77,6 @@ class HostToolAccuracyTest {
                 profile.defaultStyle,
                 flirting = false,
             )
-        val clock = ToolAccuracyCases.CLOCK
         val cases = ToolAccuracyCases.all.filter { only == null || it.id in only }
         val rows = mutableListOf<String>()
         val details = StringBuilder()
@@ -85,7 +84,7 @@ class HostToolAccuracyTest {
         var promptTokens: Int? = null
         runBlocking {
             engine.load(ModelConfig(path, contextLength = 4096, threads = threads))
-            promptTokens = engine.countTokens(PersonaPrompt.withCurrentTime(system, clock))
+            promptTokens = engine.countTokens(system)
             try {
                 for (case in cases) {
                     val rec = Recording(LocalLlmBackend(engine, ModelCatalog.DEFAULT.template, GenerationParams(seed = SEED)))
@@ -96,7 +95,6 @@ class HostToolAccuracyTest {
                             safety = KeywordReplySafety(),
                             parser = IntentParser(now = { ToolAccuracyCases.NOW }),
                             systemPrompt = system,
-                            wallClock = clock,
                             streamChunkDelayMs = 0,
                             reactionMs = 0,
                             flirting = { false },
