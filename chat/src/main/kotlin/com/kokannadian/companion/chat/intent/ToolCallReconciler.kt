@@ -16,7 +16,9 @@ import com.kokannadian.companion.core.tools.ToolNames
  *   strings non-blank). The tool name is confident whenever the proposal exists.
  * - Confident values are applied only for the cases Lead scoped: filling missing `repeat` / `at`
  *   (including calendar `start`) / time (`hour`, `minute`, `in_minutes`), and replacing a
- *   disagreement on **tool**, **date**, or **duration unit**.
+ *   disagreement on **tool**, **date**, or **duration unit**. A model `in_minutes` of zero or an
+ *   empty duration is treated as missing, so it does not block filling `at` from the parser
+ *   (Rowan R13). A nonzero `in_minutes` still counts as a time source and is left alone.
  * - Free-text (`text`, `title`) may be replaced (or filled if the model omitted it) only when the
  *   parser value is an **explicit title** in the same utterance: quoted text, a `to <verb> ...`
  *   phrase, or an `about` / `regarding` phrase (the last is how the parser extracts R07,
@@ -68,10 +70,16 @@ object ToolCallReconciler {
         fillMissing(out, modelArgs, parserArgs, "repeat", Kind.FILL_REPEAT, overrides)
         when (model.name) {
             ToolNames.SET_REMINDER -> {
-                // One time source only: don't add `at` or `in_minutes` if the model already has either.
-                if (!present(modelArgs, "at") && !present(modelArgs, "in_minutes")) {
+                // One time source only. A zero or empty in_minutes is missing, so it must not block `at`.
+                if (!present(modelArgs, "at") && !presentDuration(modelArgs, "in_minutes")) {
                     fillMissing(out, modelArgs, parserArgs, "at", Kind.FILL_AT, overrides)
-                    fillMissing(out, modelArgs, parserArgs, "in_minutes", Kind.FILL_TIME, overrides)
+                    if (!present(out, "at")) {
+                        fillDuration(out, modelArgs, parserArgs, overrides)
+                    }
+                    // Don't leave a zero in_minutes beside a filled at.
+                    if (present(out, "at") && isZeroDuration(out["in_minutes"])) {
+                        out.remove("in_minutes")
+                    }
                 }
             }
             ToolNames.ADD_CALENDAR_EVENT -> fillMissing(out, modelArgs, parserArgs, "start", Kind.FILL_AT, overrides)
@@ -255,6 +263,35 @@ object ToolCallReconciler {
         val modelSecs = number(modelArgs["seconds"]) ?: return false
         val parserSecs = number(parserArgs["seconds"]) ?: return false
         return modelSecs != parserSecs
+    }
+
+    private fun fillDuration(
+        out: MutableMap<String, Any?>,
+        modelArgs: Map<String, Any?>,
+        parserArgs: Map<String, Any?>,
+        overrides: MutableList<Override>,
+    ) {
+        if (!presentDuration(parserArgs, "in_minutes")) return
+        if (presentDuration(modelArgs, "in_minutes")) return
+        val fromModel = if (present(modelArgs, "in_minutes")) render(modelArgs["in_minutes"]) else null
+        out["in_minutes"] = parserArgs["in_minutes"]
+        overrides += Override(Kind.FILL_TIME, "in_minutes", fromModel, render(parserArgs["in_minutes"]))
+    }
+
+    /**
+     * True when [field] holds a usable duration. Zero or a blank value is missing (Rowan R13).
+     * [hour]/[minute] 0 stays present: midnight is a real time, not an empty duration.
+     */
+    internal fun presentDuration(
+        args: Map<String, Any?>,
+        field: String,
+    ): Boolean = present(args, field) && !isZeroDuration(args[field])
+
+    internal fun isZeroDuration(value: Any?): Boolean {
+        if (value == null) return false
+        if (value is String && value.isBlank()) return true
+        val n = number(value) ?: return false
+        return n == 0L
     }
 
     internal fun present(

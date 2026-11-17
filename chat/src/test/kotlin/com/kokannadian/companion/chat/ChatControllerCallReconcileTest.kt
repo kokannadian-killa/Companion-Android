@@ -174,6 +174,43 @@ class ChatControllerCallReconcileTest {
         }
 
     @Test
+    fun `zero in_minutes is filled from parser at and still waits for Allow`() =
+        runTest {
+            backend.reply =
+                LlmReply("", listOf(ToolCall(ToolNames.SET_REMINDER, """{"text":"water the plants","in_minutes":0}""")))
+            val c = controller()
+            val shown = c.send("every day at 9, tell me to water the plants")
+            val card = c.confirm()
+            assertTrue("approval card must be shown", card is PendingAction.Confirm)
+            assertEquals(ToolNames.SET_REMINDER, card!!.toolName)
+            assertTrue(card.argsJson, card.argsJson.contains("2026-11-17T09:00"))
+            assertTrue(card.argsJson, card.argsJson.contains("\"freq\":\"daily\""))
+            assertTrue(card.argsJson, !card.argsJson.contains("in_minutes"))
+            assertTrue(c.lastReconcileOverrides.any { it.kind == ToolCallReconciler.Kind.FILL_AT })
+            assertTrue(c.lastReconcileOverrides.any { it.kind == ToolCallReconciler.Kind.FILL_REPEAT })
+            assertEquals(CallOrigin.MODEL, card.origin)
+            allToolsEmpty()
+            assertFalse(ActionClaims.claimsDone(shown))
+        }
+
+    @Test
+    fun `zero in_minutes does not invent at when the parser has nothing`() =
+        runTest {
+            backend.reply =
+                LlmReply("", listOf(ToolCall(ToolNames.SET_REMINDER, """{"text":"water the plants","in_minutes":0}""")))
+            val c = controller()
+            val shown = c.send("how was your day?")
+            val card = c.confirm()
+            assertTrue("approval card must be shown", card is PendingAction.Confirm)
+            assertEquals(ToolNames.SET_REMINDER, card!!.toolName)
+            assertTrue(card.argsJson, card.argsJson.contains("\"in_minutes\":0"))
+            assertTrue(card.argsJson, !card.argsJson.contains("\"at\""))
+            assertTrue(c.lastReconcileOverrides.isEmpty())
+            allToolsEmpty()
+            assertFalse(ActionClaims.claimsDone(shown))
+        }
+
+    @Test
     fun `no override when the parser has nothing and the approval card still shows the model call`() =
         runTest {
             // Everyday chat: FallbackIntentParser returns null, IntentParser is Unrecognised.
