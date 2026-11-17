@@ -363,9 +363,13 @@ private fun MicButton(
 ) {
     val controller = voice.controller
     val mic by controller.micState.collectAsState()
+    val activity = LocalContext.current.findActivity()
     val permission =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            controller.onMicPermissionResult(granted) // granting starts listening right away
+            // Granting starts listening right away. Refusing shows Maya's line; after "Don't ask again" Android
+            // answers at once with no prompt, so the line points to App info instead of a Mic tap that looks dead.
+            val canAskAgain = activity?.shouldShowRequestPermissionRationale(VoiceFactory.MIC_PERMISSION) ?: true
+            controller.onMicPermissionResult(granted, canAskAgain)
         }
     val label = micButtonLabel(mic)
     OutlinedButton(
