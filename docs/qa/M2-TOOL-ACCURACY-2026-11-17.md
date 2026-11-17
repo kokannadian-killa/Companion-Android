@@ -67,7 +67,7 @@ Partial results below; filled in as each companion finishes.
 | Companion | Pass | Total | Score | vs #350 | vs 25/180 |
 |---|---:|---:|---:|---|---|
 | Maya | 45 | 45 | 100.0% | was 44/45 |  |
-| Juno (`adult_woman`) |  | 45 |  | was 44/45 |  |
+| Juno (`adult_woman`) | 45 | 45 | 100.0% | was 44/45 |  |
 | Kai (`young_man`) |  | 45 |  | was 45/45 |  |
 | Rowan (`adult_man`) |  | 45 |  | was 43/45 |  |
 | **All** |  | **180** |  | vs 176/180 | vs 25/180 |
@@ -81,6 +81,16 @@ Vias: fallback 29, reconcile 9, model 7. R07 now PASSes via reconcile: the model
 `{"text":"call mom","at":"2026-10-27T17:00"}`; the reconciler used the parser's `the dentist` and
 Friday 2026-11-20 14:00. The approval card showed "Want me to remind you to the dentist at 2:00 PM
 on Fri, Nov 20? Tap Allow."
+
+
+### Juno (45/45)
+
+Official report: `/workspace/companion/tmp/m2-title-confidence/reports/m2-tool-accuracy-adult_woman.md`.
+Finished 00:06 America/Regina (UTC-6) on 17 Nov 2026.
+
+Vias: fallback 26, reconcile 11, model 8. R07 PASSes via reconcile: the model emitted
+`{"text":"call mom","at":"2023-11-17T17:00"}`; the reconciler used the parser's `the dentist` and
+Friday 2026-11-20 14:00. The approval card still gated the action.
 
 ## C1–C11
 
