@@ -62,15 +62,15 @@ Coverage added here:
 
 ## M2 host run
 
-Partial results below; filled in as each companion finishes.
+Full 4-companion run. Above the 90% accept line (162/180).
 
 | Companion | Pass | Total | Score | vs #350 | vs 25/180 |
 |---|---:|---:|---:|---|---|
 | Maya | 45 | 45 | 100.0% | was 44/45 |  |
 | Juno (`adult_woman`) | 45 | 45 | 100.0% | was 44/45 |  |
 | Kai (`young_man`) | 45 | 45 | 100.0% | was 45/45 |  |
-| Rowan (`adult_man`) |  | 45 |  | was 43/45 |  |
-| **All** |  | **180** |  | vs 176/180 | vs 25/180 |
+| Rowan (`adult_man`) | 44 | 45 | 97.8% | was 43/45 |  |
+| **All** | **179** | **180** | **99.4%** | **+3 vs 176/180 (97.8%)** | **+154 vs 25/180 (13.9%)** |
 
 ### Maya (45/45)
 
@@ -101,6 +101,29 @@ Finished 00:10 America/Regina (UTC-6) on 17 Nov 2026.
 Vias: fallback 28, reconcile 10, model 7. R07 still PASSes via reconcile: the model emitted
 `set_alarm` with label "Dentist Appointment"; the tool-disagreement path used the parser's whole
 `set_reminder` call (`the dentist` at Friday 2026-11-20 14:00). The approval card still gated the action.
+
+
+### Rowan (44/45)
+
+Official report: `/workspace/companion/tmp/m2-title-confidence/reports/m2-tool-accuracy-adult_man.md`.
+Finished 00:15 America/Regina (UTC-6) on 17 Nov 2026.
+
+Vias: fallback 27, reconcile 9, model 9. R07 PASSes via reconcile: the model emitted
+`{"text":"call mom","at":"2023-11-08T02:00"}`; the reconciler used the parser's `the dentist` and
+Friday 2026-11-20 14:00.
+
+The remaining miss is the same R13 as on #350, out of scope for this title-confidence change:
+the model emitted `{"text":"water the plants","in_minutes":0}` for "every day at 9, tell me to
+water the plants". Reconcile filled `repeat: daily` but did not add `at`, because `in_minutes: 0`
+is treated as an already-set time. A possible follow-up is still to treat `in_minutes: 0` as missing.
+
+## M2 totals
+
+All companions: **179/180 (99.4%)**. +154 vs the official 25/180 baseline, +3 vs #350's 176/180
+(the three R07 text misses). Vias overall: fallback 110, reconcile 39, model 31, intent-parser 0.
+Every proposed action showed an approval card.
+
+Remaining miss (1): Rowan R13 (`in_minutes: 0` blocks filling `at`), unchanged from #350.
 
 ## C1–C11
 
