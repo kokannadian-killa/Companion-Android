@@ -63,7 +63,7 @@ In progress. Official host reports: `/workspace/companion/tmp/m2-fallback-wiring
 | Companion | Pass | Total | Score | vs 25/180 baseline |
 |---|---:|---:|---:|---|
 | Maya | 0 | 0 | 0.0% |  |
-| Juno (`adult_woman`) |  | 45 |  |  |
+| Juno (`adult_woman`) | 0 | 0 | 0.0% |  |
 | Rowan (`young_man`) |  | 45 |  |  |
 | Kai (`adult_man`) |  | 45 |  |  |
 | **All** |  | **180** |  |  |
