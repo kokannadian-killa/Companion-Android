@@ -1,0 +1,185 @@
+# FallbackIntentParser robustness dev set (feature/fallback-robustness). Written from scratch for this PR, not
+# derived from any M2 fixture or frozen set. PG-13. Eval clock: Monday 2026-11-16 12:00 America/Regina.
+# Columns (tab-separated): expected tool (or "-" = must return null) | expected args "key=value|key=value"
+# (strings compared case-insensitively, other values exactly; keys not listed are not checked) | utterance.
+#apps: Libby, Strava, Komoot, Slack, Duolingo
+# ---- delete_note
+delete_note	text=groceries	delete the note about groceries
+delete_note	text=wifi password	delete my note about the wifi password
+delete_note	text=parking	nuke the parking note
+delete_note	text=gym	scrub the gym note
+delete_note	text=gym	scub the gym note
+delete_note	text=book club	wipe my note on the book club
+delete_note	text=call the plumber	remove the note that says call the plumber
+delete_note	text=packing list	trash the note called packing list
+delete_note	text=birthday ideas	get rid of my birthday ideas note
+delete_note	text=locker combo	delete note: locker combo
+delete_note	text=recipe ideas	delete note recipe ideas
+delete_note	text=dentist	axe the note about the dentist
+delete_note	text=shopping	zap that shopping note
+delete_note	text=holiday plans	can you bin the note on holiday plans
+delete_note	text=packing	I'm done with the packing note, delete it
+delete_note	text=wifi	my old wifi note, nuke it
+delete_note	text=gift ideas	the gift ideas note has to go
+delete_note	text=garage sale	please delete the notes about the garage sale
+delete_note	text=laundry	dleete my laundry note
+delete_note	text=car insurance	remove my memo about car insurance
+delete_note	text=gate code	erase the note with the gate code
+delete_note	text=bike lock	kill the bike lock note
+delete_note	text=school run	ditch my note re the school run
+delete_note	text=movie list	clear out the movie list note pls
+# ---- one-off set_reminder
+set_reminder	text=call mom|at=2026-11-16T17:00	remind me at 5 to call mom
+set_reminder	text=call mom|at=2026-11-16T17:30	remind me to call mom at 5:30
+set_reminder	text=email Sara|at=2026-11-17T09:00	remind me tomorrow at 9 to email Sara
+set_reminder	text=pay the water bill|at=2026-11-17T09:00	remind me tmrw at 9am to pay the water bill
+set_reminder	text=bring the cake|at=2026-11-17T08:00	remind me tomorow at 8am to bring the cake
+set_reminder	text=take my pills|at=2026-11-16T20:00	can u remind me to take my pills at 8pm
+set_reminder	text=water the plants|at=2026-11-16T18:00	remind me 2 water the plants at 6pm
+set_reminder	text=move the car|at=2026-11-16T16:00	remind me @ 4pm to move the car
+set_reminder	text=call the vet|at=2026-11-16T15:00	shoot me a reminder at 3pm to call the vet
+set_reminder	text=the laundry|at=2026-11-16T19:00	hit me up at 7pm about the laundry
+set_reminder	text=pick up the dry cleaning|at=2026-11-16T17:00	set a reminder for 5pm to pick up the dry cleaning
+set_reminder	text=check the oven|at=2026-11-16T18:00	set a reminder for me to check the oven at 6pm
+set_reminder	text=start dinner|at=2026-11-16T16:30	give me a shout at half past 4 to start dinner
+set_reminder	text=call grandpa|at=2026-11-16T17:30	remind me at five thirty to call grandpa
+set_reminder	text=feed the cat|at=2026-11-16T18:30	remind me at 6.30pm to feed the cat
+set_reminder	text=lock the shed|at=2026-11-16T19:00	remind me at 7 o'clock tonight to lock the shed
+set_reminder	text=stretch|at=2026-11-16T15:00	remind me around 3pm to stretch
+set_reminder	text=take out the trash|at=2026-11-16T21:00	text me at 9pm to take out the trash
+set_reminder	text=flip the laundry|in_minutes=20	ping me in 20 mins to flip the laundry
+set_reminder	text=check the bread|in_minutes=60	remind me in an hour to check the bread
+set_reminder	text=call the bank|at=2026-11-16T14:00	I need to call the bank at 2pm, remind me
+set_reminder	text=call the plumber|at=2026-11-16T16:00	make sure I call the plumber at 4pm
+set_reminder	text=the permission slip|at=2026-11-16T20:00	jog my memory at 8pm about the permission slip
+set_reminder	text=buy stamps|at=2026-11-16T13:00	remid me to buy stamps at 1pm
+set_reminder	text=call dad|at=2026-11-16T15:00	rmeind me at 3pm to call dad
+set_reminder	text=call the dentist|at=2026-11-16T18:00	reminder at 6pm: call the dentist
+set_reminder	text=charge the phone|at=2026-11-16T21:00	remind me tonite at 9 to charge the phone
+set_reminder	text=set out my clothes|at=2026-11-16T22:00	yo remind me at 10pm to set out my clothes
+set_reminder	text=return the library books|at=2026-11-17T10:00	remind me 2morrow at 10am to return the library books
+set_reminder	text=grab the mail|at=2026-11-16T16:45	remind me at quarter to 5 to grab the mail
+set_reminder	text=call Aunt Bea|at=2026-11-16T19:30	drop me a reminder at 7:30pm to call Aunt Bea
+set_reminder	text=switch the laundry|in_minutes=45	nudge me in 45 minutes to switch the laundry
+# ---- open_app
+open_app	app_name=Slack	bounce me over to Slack
+open_app	app_name=Slack	open slack
+open_app	app_name=Spotify	open spotfy
+open_app	app_name=WhatsApp	open whatsap
+open_app	app_name=Netflix	fire up netflix
+open_app	app_name=Maps	pull up google maps
+open_app	app_name=Instagram	zip over to instagram
+open_app	app_name=Gmail	head over to gmail
+open_app	app_name=Discord	crack open discord
+open_app	app_name=Calculator	boot up the calculator
+open_app	app_name=Reddit	lemme check reddit
+open_app	app_name=Zoom	jump on zoom
+open_app	app_name=Outlook	swing over to outlook
+open_app	app_name=WhatsApp	get me into whatsapp
+open_app	app_name=Libby	open Libby
+open_app	app_name=Komoot	open komot
+open_app	app_name=Strava	launch strava
+open_app	app_name=Duolingo	can you flip over to duolingo
+open_app	app_name=YouTube	throw on youtube
+open_app	app_name=Spotify	kick open spotify for me
+# ---- set_alarm
+set_alarm	hour=6|minute=0	set an alarm for 6am
+set_alarm	hour=7|minute=15	alarm 7:15am
+set_alarm	hour=6|minute=30	wake me up at 6:30 tomorrow
+set_alarm	hour=6|minute=0	6am alarm please
+set_alarm	hour=5|minute=45	get me up at 5:45
+set_alarm	hour=6|minute=0	I gotta be up at 6
+set_alarm	hour=7|minute=0	set my alarm to 7am
+set_alarm	hour=6|minute=30	wake me at half six
+set_alarm	hour=6|minute=45	set an alarm for 6.45am
+set_alarm	hour=7|minute=0	wake-up call at 7am please
+set_alarm	hour=6|minute=0	buzz me awake at 6am
+set_alarm	hour=6|minute=30	set alarm for six thirty am
+set_alarm	hour=19|minute=30	alarm at 1930
+set_alarm	hour=5|minute=30	need an alarm at 5:30 in the morning
+set_alarm	hour=7|minute=0	make sure I'm awake by 7
+# ---- calendar slang
+add_calendar_event	title=lunch with Jo|start=2026-11-17T12:00	pencil in lunch with Jo tomorrow at noon
+add_calendar_event	title=haircut|start=2026-11-20T15:00	pencil me in for a haircut on Friday at 3
+add_calendar_event	title=dinner with the Lees|start=2026-11-21T19:00	throw dinner with the Lees on my calendar for Saturday at 7pm
+# ---- negatives: must stay null
+-		delete the photo of the dog
+-		I deleted the note yesterday
+-		should I delete my notes
+-		wipe the counter down
+-		nuke some popcorn
+-		scrub the bathtub
+-		remove the reminder about the dentist
+-		I wrote a note about groceries
+-		don't delete the groceries note
+-		kill some time before dinner
+-		hit me with a joke
+-		text me back later
+-		shoot me a message if you want
+-		make sure you get some rest
+-		I need to call the bank at 2pm
+-		she reminded me at 5 to call mom
+-		bounce me some ideas
+-		open the window
+-		start the car
+-		run a bath
+-		take me to the beach
+-		open up about my feelings
+-		switch over to decaf
+-		head over to mom's place
+-		pull up a chair
+-		launch the boat
+-		jump on the bed
+-		throw on a sweater
+-		set an alarm for 7
+-		my alarm didn't go off
+-		turn off my alarm
+-		the fire alarm is beeping
+-		I hate waking up at 6am
+-		I gotta be honest with you
+-		pencil in your thoughts
+-		I'll pencil it in later
+-		zap the bugs
+-		axe the plan
+-		remind me what we talked about
+-		ugh I always forget to call mom
+-		that note was so funny
+-		I timed my run at 6am
+-		times like these are hard
+-		the remains of the day is a good book
+-		delete that last message
+# ---- more negatives: typo fixes and slang cues must not fire on ordinary chat
+-		I need to remain calm at 3pm
+-		rewind the tape to 5
+-		the timer on the oven is broken
+-		my alarm clock is ugly
+-		kill the lights at 9pm
+-		lose the attitude
+-		zap the leftovers for two minutes
+-		dump the pasta water
+-		wipe the counter
+-		send me a picture of your dog
+-		text me when you land
+-		make sure you lock the door at 9pm
+-		go to bed at 10pm
+-		head over to the park
+-		get me to the airport
+-		throw on some music
+-		let me check the weather tomorrow
+-		let me use the bathroom
+-		bounce the ball to me
+-		crack open a window
+-		boot up the laptop
+-		pencil sharpener is broken
+-		I set it at half six yesterday
+-		at around 5 we left
+-		the 1930s were a wild time
+-		six thirty is too early
+-		the slacker in me says no
+-		strav is not a word
+-		jog my memory about what we talked about
+-		the deleted scenes were great
+-		timers are useful
+-		I wonder what the schedule looks like
+-		my note app is slow today
+-		hit me up with some ideas
