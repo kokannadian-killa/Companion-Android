@@ -49,6 +49,7 @@ import com.kokannadian.companion.chat.safety.LlmYesNoCrisisCheck
 import com.kokannadian.companion.core.avatar.restingState
 import com.kokannadian.companion.core.companion.CompanionRoster
 import com.kokannadian.companion.core.overlay.OverlayHooks
+import com.kokannadian.companion.core.permissions.CompanionPermission
 import com.kokannadian.companion.core.tools.ToolRegistry
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -269,6 +270,13 @@ class ChatSession private constructor(
             crisisSecondCheck = LlmYesNoCrisisCheck.onDevice(engine = { localEngine }),
             toolResultDisplay = { r -> ToolCopy.result(app.resources, r) },
             approvalSummaryDisplay = { req -> ToolCopy.summary(app.resources, req) },
+            permissionPromptDisplay = { permission, stillOff ->
+                if (permission == CompanionPermission.CHANNEL_NOTIFICATION_SETTINGS) {
+                    ToolCopy.remindersChannelPrompt(app.resources, stillOff)
+                } else {
+                    null
+                }
+            },
         )
 
     /**

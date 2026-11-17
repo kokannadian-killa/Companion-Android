@@ -142,6 +142,8 @@ sealed interface PendingAction {
         val request: ApprovalRequest? = null,
         /** Permissions already requested for this same call (bounds the re-dispatch chain). */
         val asked: Set<String> = emptySet(),
+        /** Card/speech text; may be a ToolCopy line in the phone's language. [prompt] stays English for the model. */
+        override val displayPrompt: String = prompt,
     ) : PendingAction
 }
 
@@ -272,6 +274,12 @@ class ChatController(
      * passes `ToolCopy.render(res, req.display) ?: req.summary`.
      */
     private val approvalSummaryDisplay: (ApprovalRequest) -> String = { it.summary },
+    /**
+     * On-screen (and spoken) text of a permission card. Default is the English [PersonaLines] prompt the model
+     * also sees. The app passes a hook that returns ToolCopy for the Reminders channel-off / still-off cards
+     * so a French phone shows the localized string. History and [PendingAction.prompt] stay English.
+     */
+    private val permissionPromptDisplay: (permission: String, stillOff: Boolean) -> String? = { _, _ -> null },
 ) : ChatEngine {
     private val _state = MutableStateFlow(ChatUiState())
     val state: StateFlow<ChatUiState> = _state.asStateFlow()
@@ -681,14 +689,15 @@ class ChatController(
                 // drop the re-armed request (request = null -> the next dispatch gets a new card from the registry).
                 p.request?.let { tools.deny(it.id) }
                 // Half fixed (app notifications now on, Reminders channel still off): say so, not the first-time card.
-                val prompt =
-                    if (halfFixedCheck && next == CompanionPermission.CHANNEL_NOTIFICATION_SETTINGS) {
-                        PersonaLines.REMINDERS_CHANNEL_STILL_OFF
-                    } else {
-                        lines.permissionPrompt(next)
-                    }
-                setPending(PendingAction.Permission(p.toolName, p.argsJson, next, prompt, p.origin, null, asked))
-                Draft(prompt, onCard = true)
+                permissionCard(
+                    p.toolName,
+                    p.argsJson,
+                    next,
+                    p.origin,
+                    request = null,
+                    asked = asked,
+                    stillOff = halfFixedCheck && next == CompanionPermission.CHANNEL_NOTIFICATION_SETTINGS,
+                )
             }
             else -> {
                 p.request?.let { tools.deny(it.id) } // never leave it re-armable after the chain ends
@@ -1024,11 +1033,7 @@ class ChatController(
             r.ok -> okDraft(name, argsJson, r)
             // ok=false only because the registry's Reject says so: see [isAnswer]
             isAnswer(name, r) -> Draft(r.message, displayText = toolResultDisplay(r))
-            r.needsPermission != null -> {
-                val prompt = lines.permissionPrompt(r.needsPermission!!)
-                setPending(PendingAction.Permission(name, argsJson, r.needsPermission!!, prompt, origin, request))
-                Draft(prompt, onCard = true)
-            }
+            r.needsPermission != null -> permissionCard(name, argsJson, r.needsPermission!!, origin, request)
             else -> offerGetApp(name, r, origin) ?: failureDraft(name, r)
         }
 
@@ -1079,6 +1084,27 @@ class ChatController(
             }
             true
         }
+    }
+
+    /** Permission card: English [prompt] for the model, optional localized [PendingAction.displayPrompt] for the card. */
+    private fun permissionCard(
+        name: String,
+        argsJson: String,
+        permission: String,
+        origin: CallOrigin,
+        request: ApprovalRequest?,
+        asked: Set<String> = emptySet(),
+        stillOff: Boolean = false,
+    ): Draft {
+        val prompt =
+            if (stillOff) {
+                PersonaLines.REMINDERS_CHANNEL_STILL_OFF
+            } else {
+                lines.permissionPrompt(permission)
+            }
+        val displayPrompt = permissionPromptDisplay(permission, stillOff) ?: prompt
+        setPending(PendingAction.Permission(name, argsJson, permission, prompt, origin, request, asked, displayPrompt))
+        return Draft(prompt, onCard = true, displayText = displayPrompt)
     }
 
     /**

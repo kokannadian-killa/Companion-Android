@@ -82,8 +82,11 @@ class ActionFailurePathsTest {
 
     private companion object {
         const val CHANNEL_OFF_FR =
-            "Les notifications de rappel sont désactivées. Touche Ouvrir les paramètres et active Rappels. " +
-                "Si tu reviens d'ici deux minutes, je le crée. Sinon, redemande-moi."
+            "Les rappels sont désactivés. Touche Ouvrir les paramètres et active Rappels. " +
+                "Si tu reviens d'ici deux minutes après l'avoir touché, je le crée. Sinon, redemande-moi."
+        const val CHANNEL_STILL_OFF_FR =
+            "Les notifications sont activées maintenant, mais Rappels est toujours désactivé, donc je ne l'ai pas créé. " +
+                "Touche Ouvrir les paramètres et active Rappels."
     }
 
     // 1. Calendar permission denied (incl. "don't ask again"): add_calendar_event uses no calendar permission at all.
@@ -136,10 +139,14 @@ class ActionFailurePathsTest {
     /** The settings prompt is 264 dp wide: keep the French short (Persona review on #385: 253 chars ran 7–8 lines). */
     @Test fun remindersChannelOffFrenchFitsThePrompt() {
         for (f in fr) {
-            val s = f.getString(R.string.actions_tool_reminders_channel_off)
-            assertTrue("${s.length} chars: $s", s.length <= 170)
-            assertFalse("names the card's real button, not Allow: $s", s.contains("Autoriser"))
-            assertTrue(s, s.contains("Ouvrir les paramètres"))
+            for (id in listOf(R.string.actions_tool_reminders_channel_off, R.string.actions_tool_reminders_channel_still_off)) {
+                val s = f.getString(id)
+                assertTrue("${s.length} chars: $s", s.length <= 170)
+                assertFalse("names the card's real button, not Allow: $s", s.contains("Autoriser"))
+                assertTrue(s, s.contains("Ouvrir les paramètres"))
+            }
+            assertEquals(CHANNEL_OFF_FR, f.getString(R.string.actions_tool_reminders_channel_off))
+            assertEquals(CHANNEL_STILL_OFF_FR, f.getString(R.string.actions_tool_reminders_channel_still_off))
         }
     }
 
