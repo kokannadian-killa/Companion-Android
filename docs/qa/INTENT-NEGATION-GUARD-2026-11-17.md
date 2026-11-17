@@ -25,11 +25,11 @@ filter order is unchanged.
 
 Official #338 M2 baseline is still **25/180 (13.9%)**. #356 is **180/180 (100.0%)** on the
 tuned 45-utterance set. The 90% accept line is 162/180. The 40-utterance fresh holdout
-from #359 is a **frozen** test set: it is scored once, at the end. After #361 the score
-on current main is **97/160**, with false actions still **4/32**, all H36 ("don't remind
-me"). The original official result was **78/160**. This PR will report the new run
-against both figures, and false actions against 4/32. No further code or fixture changes
-after seeing that score. Nobody tunes against it or copies its phrases into tests.
+from #359 is a **frozen** test set: it was scored once, at the end. After #361 the score
+on current main was **97/160**, with false actions still **4/32**, all H36 ("don't remind
+me"). The original official result was **78/160**. This branch scored **101/160 (63.1%)**,
++4 vs 97/160 and +23 vs 78/160. False actions are **0/32**. No further code or fixture
+changes after seeing that score. Nobody tunes against it or copies its phrases into tests.
 
 ## Guard
 
@@ -165,10 +165,39 @@ on the current non-action fixture (PG-13 eval turns except C5, plus
 
 ## Frozen fresh holdout
 
-Not yet scored. Will be run **once**, last, after C1–C11, across all four companions.
-Reported against current main **97/160** and the original **78/160**, with false actions
-against **4/32** (all H36 on main). No code or fixture changes after seeing that score.
-Results will be added here.
+**101/160 (63.1%)**. Official one-time run on this branch after C1–C11
+(`HOST_TEST=m2-fresh`, all four companions). Finished 07:32 America/Regina (UTC-6)
+on 17 Nov 2026. Reports:
+`/workspace/companion/build-intent-negation-guard/chat/m2-fresh-holdout-*.md`.
+
+Compared with current main after #361 (**97/160**) this is **+4**. Compared with the
+original official result (**78/160**) this is **+23**. The +4 vs 97/160 is exactly
+H36, which now passes on all four companions.
+
+False actions: **0/32**, down from **4/32** (all H36 on main). The `no_tool` category
+is **32/32**. No code or fixture changes were made after seeing this score.
+
+| Companion | Score |
+|---|---|
+| Maya | 25/40 (07:21) |
+| Juno | 25/40 (07:25) |
+| Kai | 25/40 (07:29) |
+| Rowan | 26/40 (07:32) |
+
+| Category | Score |
+|---|---|
+| no_tool | 32/32 |
+| two_step | 12/16 |
+| calendar | 12/16 |
+| reminder_repeat | 10/16 |
+| reminder_once | 12/24 |
+| timer | 8/12 |
+| note_add | 6/12 |
+| open_app | 6/12 |
+| alarm | 3/12 |
+| note_delete | 0/8 |
+
+Pass vias: intent 16, fallback 19, reconcile 20, model 14, none 32.
 
 ## Verify and CI
 
