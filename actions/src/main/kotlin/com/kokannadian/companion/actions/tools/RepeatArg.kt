@@ -19,7 +19,9 @@ import java.time.format.DateTimeParseException
  * The typed `repeat` argument of set_reminder and edit_reminder. The model fills it from the chat, or the offline
  * IntentParser does from English phrases like "every day"; nothing here parses natural language. Shape ([SCHEMA]):
  *
- * `{"freq":"daily"|"weekdays"|"weekly"|"monthly", "days":["MON",...] (weekly only), "until":"YYYY-MM-DD", "count":N}`
+ * `{"freq":"daily"|"weekdays"|"weekly"|"monthly", "interval":N, "days":["MON",...] (weekly only), "until":"YYYY-MM-DD",
+ * "count":N}`. `interval` is optional (missing = 1): every Nth day / week / month, up to [Repeat.maxInterval]
+ * (365 / 52 / 12); weekdays only take 1.
  *
  * For back-compat the bare strings "none" / "daily" / "weekly" (and "weekdays" / "monthly") are still accepted.
  * Every bad value is an [InvalidArgsException] with a short, friendly message.
@@ -35,6 +37,9 @@ internal object RepeatArg {
             """"properties":{""" +
             """"freq":{"type":"string","enum":["daily","weekdays","weekly","monthly"],""" +
             """"description":"weekdays = Monday to Friday; monthly = same day each month (31st -> last day of shorter months)"},""" +
+            """"interval":{"type":"integer","minimum":1,"maximum":365,""" +
+            """"description":"Optional, default 1: every N days/weeks/months, e.g. 2 = every other day; """ +
+            """max 365 daily, 52 weekly, 12 monthly; weekdays only 1"},""" +
             """"days":{"type":"array","items":{"type":"string","enum":["MON","TUE","WED","THU","FRI","SAT","SUN"]},""" +
             """"minItems":1,"uniqueItems":true,"description":"weekly only; default: the weekday of the first reminder"},""" +
             """"until":{"type":"string","format":"date","description":"Optional last date (inclusive), YYYY-MM-DD"},""" +
@@ -111,8 +116,35 @@ internal object RepeatArg {
                     d.toInt()
                 }
             }
-        return Repeat(freq, days, until, count)
+        val interval = parseInterval(o.opt("interval"), freq)
+        return Repeat(freq, days, until, count, interval)
     }
+
+    private fun parseInterval(
+        v: Any?,
+        freq: Freq,
+    ): Int {
+        if (v == null || v == JSONObject.NULL) return 1
+        val d =
+            when (v) {
+                is Number -> v.toDouble()
+                is String -> v.trim().toDoubleOrNull()
+                else -> null
+            }
+        val max = Repeat.maxInterval(freq)
+        if (d == null || d.isNaN() || d != Math.floor(d) || d < 1 || d > max) {
+            val msg =
+                if (freq == Freq.WEEKDAYS) {
+                    "Weekday reminders can't skip weeks. Use a weekly repeat on chosen days with an interval instead."
+                } else {
+                    "How often should it repeat? Use a whole number from 1 to $max ${INTERVAL_UNITS.getValue(freq)}."
+                }
+            throw InvalidArgsException(msg, "repeat.interval must be an integer 1..$max for freq=${freq.wire}, got $v")
+        }
+        return d.toInt()
+    }
+
+    private val INTERVAL_UNITS = mapOf(Freq.DAILY to "days", Freq.WEEKLY to "weeks", Freq.MONTHLY to "months")
 
     private fun parseDays(
         v: Any?,
@@ -160,8 +192,9 @@ internal object RepeatArg {
     ): Plan {
         if (!rule.isRepeating) return Plan(at, null)
         val local = at.atZone(zone).toLocalDateTime()
+        // The first matching day ignores the interval: that day becomes the anchor, so its week / month is period 0.
         val first =
-            Recurrence.firstOnOrAfter(local.toLocalDate(), rule, local.toLocalDate())
+            Recurrence.firstOnOrAfter(local.toLocalDate(), rule.copy(interval = 1), local.toLocalDate())
                 ?: throw InvalidArgsException(FREQ_HELP, "no occurrence for $rule")
         val trigger = if (first == local.toLocalDate()) at else Recurrence.instantOf(first, local.toLocalTime(), zone)
         if (rule.until != null) {

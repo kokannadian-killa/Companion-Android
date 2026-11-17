@@ -1,0 +1,59 @@
+# Held-out paraphrases for FallbackIntentParserAccuracyTest (NOT the M2 fixture): written after the parser, scored
+# with ToolAccuracyScorer against the same eval clock. TAB-separated: utterance, expected tool, expected args JSON.
+could you nudge me in 15 minutes to check the laundry	set_reminder	{"text":"check the laundry","in_minutes":15}
+remind me at 7pm to feed the cat	set_reminder	{"text":"feed the cat","at_time":"19:00","at_day":"today"}
+tomorrow at 9am give me a heads up about the vet	set_reminder	{"text":"vet","at_time":"09:00","at_day":"tomorrow"}
+every tuesday at 5pm remind me to take out the recycling	set_reminder	{"text":"take out the recycling","at_time":"17:00","repeat":{"freq":"weekly","days":["TUE"]}}
+on weekdays at 7:15 ping me to pack lunch	set_reminder	{"text":"pack lunch","at_time":"07:15","repeat":{"freq":"weekdays"}}
+every night at 10 tell me to put my phone down	set_reminder	{"text":"put my phone down","at_time":"22:00","repeat":{"freq":"daily"}}
+in an hour remind me to move the car	set_reminder	{"text":"move the car","in_minutes":60}
+don't let me forget to text Alex at 8 tonight	set_reminder	{"text":"text Alex","at_time":"20:00","at_day":"today"}
+wednesday at 4 nudge me about the parent meeting	set_reminder	{"text":"parent meeting","at_time":"16:00","at_day":"wednesday"}
+wake me up at 6:45 am	set_alarm	{"hour":6,"minute":45}
+set an alarm for 5:30 in the morning	set_alarm	{"hour":5,"minute":30}
+I need to be up at half past 7 tomorrow	set_alarm	{"hour":7,"minute":30}
+alarm at 9pm please	set_alarm	{"hour":21,"minute":0}
+set a timer for 45 seconds	start_timer	{"seconds":45}
+start a 3 minute timer for the eggs	start_timer	{"seconds":180}
+countdown for an hour and a half	start_timer	{"seconds":5400}
+put 1 hour 15 minutes on the clock	start_timer	{"seconds":4500}
+add a calendar event saturday at 11am called brunch with Lee	add_calendar_event	{"title":"brunch with Lee","at_time":"11:00","at_day":"saturday"}
+block off friday from 1 to 3 for the team offsite	add_calendar_event	{"title":"team offsite","at_time":"13:00","end_time":"15:00","at_day":"friday"}
+I've got a haircut tomorrow at 3, can you put that in my calendar	add_calendar_event	{"title":"haircut","at_time":"15:00","at_day":"tomorrow"}
+put band practice on my calendar for thursday at 6pm	add_calendar_event	{"title":"band practice","at_time":"18:00","at_day":"thursday"}
+jot this down: the wifi password is on the router	create_note	{"body":"the wifi password is on the router"}
+make a note about calling the landlord	create_note	{"body":"calling the landlord"}
+save this for me, the spare key is with Dana	create_note	{"body":"the spare key is with Dana"}
+remove the wifi note	delete_note	{"text":"wifi"}
+the recipe memo can go	delete_note	{"text":"recipe"}
+get rid of my gift ideas note	delete_note	{"text":"gift ideas"}
+hop into whatsapp for me	open_app	{"app_name":"WhatsApp"}
+switch me to netflix	open_app	{"app_name":"Netflix"}
+could you bring Instagram up	open_app	{"app_name":"Instagram"}
+launch the camera app	open_app	{"app_name":"camera"}
+I want to check youtube	open_app	{"app_name":"YouTube"}
+# feature/m2-parser-dates: in N days/weeks, next/this <weekday>, weekends, monthly on a day number (written before the run).
+remind me in 3 days at 9am to renew my library card	set_reminder	{"text":"renew my library card","at_time":"09:00","at_day":"thursday"}
+in two weeks at 6pm, nudge me to book the vet	set_reminder	{"text":"book the vet","at_time":"18:00","at_day":"monday"}
+in a week at 10am give me a heads up about the car service	set_reminder	{"text":"car service","at_time":"10:00","at_day":"monday"}
+next friday at 2, remind me to pick up the cake	set_reminder	{"text":"pick up the cake","at_time":"14:00","at_day":"friday"}
+next tuesday at 4pm ping me about the parent call	set_reminder	{"text":"parent call","at_time":"16:00","at_day":"tuesday"}
+this thursday at 7pm remind me to bring snacks	set_reminder	{"text":"bring snacks","at_time":"19:00","at_day":"thursday"}
+this monday at 5pm remind me to call grandma	set_reminder	{"text":"call grandma","at_time":"17:00","at_day":"monday"}
+every weekend at 10am remind me to call my sister	set_reminder	{"text":"call my sister","at_time":"10:00","repeat":{"freq":"weekly","days":["SAT","SUN"]}}
+on weekends at 9 tell me to go for a run	set_reminder	{"text":"go for a run","at_time":"09:00","repeat":{"freq":"weekly","days":["SAT","SUN"]}}
+on the 1st of every month at 9am remind me to pay rent	set_reminder	{"text":"pay rent","at_time":"09:00","repeat":{"freq":"monthly"}}
+every month on the 15th at 8pm ping me to check the budget	set_reminder	{"text":"check the budget","at_time":"20:00","repeat":{"freq":"monthly"}}
+monthly on the 20th at 10, remind me to water the cactus	set_reminder	{"text":"water the cactus","at_time":"10:00","repeat":{"freq":"monthly"}}
+add a calendar event next wednesday at 3pm called dentist checkup	add_calendar_event	{"title":"dentist checkup","at_time":"15:00","at_day":"wednesday"}
+I've got a job interview in 2 weeks at 11am, can you add that	add_calendar_event	{"title":"job interview","at_time":"11:00","at_day":"monday"}
+put the school concert on my calendar for this friday at 6pm	add_calendar_event	{"title":"school concert","at_time":"18:00","at_day":"friday"}
+block off next thursday from 1 to 3 for the workshop	add_calendar_event	{"title":"workshop","at_time":"13:00","end_time":"15:00","at_day":"thursday"}
+could you remind me every other day at 10am to refill the bird feeder	set_reminder	{"text":"refill the bird feeder","at_time":"10:00","repeat":{"freq":"daily","interval":2}}
+every 4 days at 7pm ping me to charge the bike	set_reminder	{"text":"charge the bike","at_time":"19:00","repeat":{"freq":"daily","interval":4}}
+nudge me every second day at 6am to do my stretches	set_reminder	{"text":"do my stretches","at_time":"06:00","repeat":{"freq":"daily","interval":2}}
+remind me every three weeks on saturday at 10am to mow the lawn	set_reminder	{"text":"mow the lawn","at_time":"10:00","repeat":{"freq":"weekly","days":["SAT"],"interval":3}}
+every other week on wednesday at 4pm remind me about piano lessons	set_reminder	{"text":"piano lessons","at_time":"16:00","repeat":{"freq":"weekly","days":["WED"],"interval":2}}
+remind me every other sunday at 11am to call my aunt	set_reminder	{"text":"call my aunt","at_time":"11:00","repeat":{"freq":"weekly","days":["SUN"],"interval":2}}
+on tuesdays every other week at 5pm remind me to pick up the dry cleaning	set_reminder	{"text":"pick up the dry cleaning","at_time":"17:00","repeat":{"freq":"weekly","days":["TUE"],"interval":2}}
+fortnightly on fridays at 3pm remind me to send the report	set_reminder	{"text":"send the report","at_time":"15:00","repeat":{"freq":"weekly","days":["FRI"],"interval":2}}

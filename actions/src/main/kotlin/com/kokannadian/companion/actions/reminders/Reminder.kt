@@ -89,7 +89,10 @@ data class Reminder(
             }
 
     internal companion object {
-        /** Reads schema v1 (`"repeat":"none"|"daily"|"weekly"` or absent) and v2 (`"repeat":{...}` or absent). */
+        /**
+         * Reads schema v1 (`"repeat":"none"|"daily"|"weekly"` or absent) and v2 (`"repeat":{...}` or absent). A v2 rule
+         * without `interval` (every file written before it existed) is interval 1; an out-of-range value also reads as 1.
+         */
         fun fromStorageJson(o: JSONObject) =
             Reminder(
                 id = o.getString("id"),
@@ -120,6 +123,7 @@ data class Reminder(
                                 .toSet(),
                         until = v.optString("until", "").ifBlank { null }?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
                         count = if (v.has("count")) v.optInt("count").takeIf { it > 0 } else null,
+                        interval = v.optInt("interval", 1).takeIf { it in 1..Repeat.maxInterval(freq) } ?: 1,
                     )
                 }
                 else -> Repeat.NONE

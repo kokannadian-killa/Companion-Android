@@ -133,7 +133,8 @@ class SetReminderTool(
     override val description =
         "Remind the user about something with a phone notification, " +
             "either at a date/time (`at`, ISO-8601 local) or in N minutes (`in_minutes`). " +
-            "Optional `repeat` makes it recurring (daily, weekdays, weekly on chosen days, monthly; optional until / count)."
+            "Optional `repeat` makes it recurring (daily, weekdays, weekly on chosen days, monthly; optional interval " +
+            "(2 = every other day/week/month), until / count)."
     override val allowsAutoApprove = true
 
     override fun approvalSummary(argsJson: String): String =
