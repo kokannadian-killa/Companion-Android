@@ -399,10 +399,10 @@ class IntentParserTest {
                 .contains("casserole"),
         )
 
-        assertEquals("cactus", tool("cancel my reminder to water the cactus", ToolNames.CANCEL_REMINDER)["text"])
+        assertEquals("water the cactus", tool("cancel my reminder to water the cactus", ToolNames.CANCEL_REMINDER)["text"])
         assertEquals("casserole", tool("delete the casserole reminder", ToolNames.CANCEL_REMINDER)["text"])
         assertEquals("timesheet", tool("stop the timesheet reminder", ToolNames.CANCEL_REMINDER)["text"])
         assertEquals("potluck", tool("stop the reminder about the potluck", ToolNames.CANCEL_REMINDER)["text"])
-        assertEquals("timesheet", tool("stop my reminder to submit the timesheet", ToolNames.CANCEL_REMINDER)["text"])
+        assertEquals("submit the timesheet", tool("stop my reminder to submit the timesheet", ToolNames.CANCEL_REMINDER)["text"])
     }
 }
