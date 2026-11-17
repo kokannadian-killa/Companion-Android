@@ -127,7 +127,8 @@ class StopReadingButtonUiTest {
     }
 
     @Config(qualifiers = "fr")
-    @Test fun frenchTalkBackLabel() {
+    @Test
+    fun frenchTalkBackLabel() {
         show { StopReadingButton(speaking = true, onStop = {}) }
         stop().assertContentDescriptionEquals("Arrêter la lecture à voix haute")
         assertEquals(app.getString(R.string.chat_stop_reading_label), "Arrêter la lecture à voix haute")
