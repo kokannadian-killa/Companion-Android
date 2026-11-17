@@ -307,7 +307,8 @@ class IntentParserTest {
         assertEquals("dentist", tool("cancel the dentist reminder", ToolNames.CANCEL_REMINDER)["text"])
         assertEquals("call mom", tool("delete my reminder to call mom", ToolNames.CANCEL_REMINDER)["text"])
         assertEquals("dentist", tool("please remove the reminder about the dentist", ToolNames.CANCEL_REMINDER)["text"])
-        assertEquals("gym", tool("don't remind me about the gym", ToolNames.CANCEL_REMINDER)["text"])
+        // "don't remind me about …" is a declined request, not cancel_reminder.
+        assertEquals(Intent.Unrecognised, parser.parse("don't remind me about the gym"))
         val bare = parser.parse("cancel my reminder")
         assertTrue("$bare", bare is Intent.NeedsDetail && bare.toolName == ToolNames.CANCEL_REMINDER)
         // Setting a reminder still parses as set_reminder, and chat about notes/reminders falls through.
@@ -371,5 +372,37 @@ class IntentParserTest {
             val i = parser.parse(it)
             assertTrue("\"$it\" must not delete a note: $i", !(i is Intent.Tool && i.toolName == ToolNames.DELETE_NOTE))
         }
+    }
+
+    @Test
+    fun `negation guard declines a request but keeps real reminders and cancels`() {
+        listOf(
+            "don't remind me to water the cactus tonight",
+            "do not remind me about the oil change",
+            "dont remind me to email the landlord",
+            "never remind me to check the attic",
+            "no need to remind me about the potluck",
+            "stop reminding me about the library fine",
+            "quit reminding me to stretch at lunch",
+            "never mind",
+            "never mind, I don't need a reminder for the dry cleaning",
+            "please don't set a reminder for the meeting",
+            "do not set an alarm for 5 am",
+        ).forEach { assertEquals("\"$it\" should fall through", Intent.Unrecognised, parser.parse(it)) }
+
+        val still = reminder("remind me not to forget the casserole at 6pm")
+        assertTrue(
+            "expected casserole in ${still.args}",
+            still.args["text"]
+                .toString()
+                .lowercase()
+                .contains("casserole"),
+        )
+
+        assertEquals("water the cactus", tool("cancel my reminder to water the cactus", ToolNames.CANCEL_REMINDER)["text"])
+        assertEquals("casserole", tool("delete the casserole reminder", ToolNames.CANCEL_REMINDER)["text"])
+        assertEquals("timesheet", tool("stop the timesheet reminder", ToolNames.CANCEL_REMINDER)["text"])
+        assertEquals("potluck", tool("stop the reminder about the potluck", ToolNames.CANCEL_REMINDER)["text"])
+        assertEquals("submit the timesheet", tool("stop my reminder to submit the timesheet", ToolNames.CANCEL_REMINDER)["text"])
     }
 }

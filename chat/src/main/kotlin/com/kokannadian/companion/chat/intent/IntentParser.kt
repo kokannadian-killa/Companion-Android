@@ -1,6 +1,7 @@
 package com.kokannadian.companion.chat.intent
 
 import com.kokannadian.companion.chat.json.MiniJson
+import com.kokannadian.companion.core.intent.CommandNegation
 import com.kokannadian.companion.core.tools.ToolNames
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -33,6 +34,10 @@ sealed interface Intent {
  * open app) -> extract times with [TimeExpressions] against an injected clock. Patterns are
  * anchored at the start of the (stripped) request so narrative text ("I set an alarm yesterday
  * and slept through it") is NOT treated as a command; anything unmatched falls through.
+ *
+ * [CommandNegation] runs after list/cancel matches: "don't remind me", "stop reminding me",
+ * and "never mind" fall through. "don't forget to remind me" and "remind me not to forget"
+ * stay reminder requests. "stop the X reminder" is still cancel_reminder.
  */
 class IntentParser(
     private val now: () -> LocalDateTime = { LocalDateTime.now() },
@@ -41,9 +46,10 @@ class IntentParser(
         val text = normalise(input)
         if (text.isEmpty()) return Intent.Unrecognised
         // Read/cancel requests are often phrased as questions ("what are my reminders?"), so check them first.
-        listOrCancel(stripPolite(text.trimEnd('?', '!', '.', ' ')))?.let { return it }
-        if (text.endsWith("?") && isQuestionAbout(text)) return Intent.Unrecognised
         val req = stripPolite(text.trimEnd('?', '!', '.', ' '))
+        listOrCancel(req)?.let { return it }
+        if (CommandNegation.isDeclined(req) || CommandNegation.isDeclined(text)) return Intent.Unrecognised
+        if (text.endsWith("?") && isQuestionAbout(text)) return Intent.Unrecognised
         return timer(req) ?: alarm(req) ?: reminder(req) ?: calendar(req) ?: note(req) ?: openApp(req) ?: Intent.Unrecognised
     }
 
@@ -144,8 +150,9 @@ class IntentParser(
             Regex("^$cancelVerb\\s+(?:the|my|that)\\s+reminder\\s+(?:to|about|for|of)\\s+(.+)$", RegexOption.IGNORE_CASE),
             // "cancel my reminder", "delete a reminder"
             Regex("^$cancelVerb\\s+(?:the|my|that|a|one|one\\s+of\\s+my)\\s+reminders?()$", RegexOption.IGNORE_CASE),
-            // "never mind the dentist reminder", "don't remind me about the dentist"
-            Regex("^(?:don't|dont|do\\s+not)\\s+remind\\s+me\\s+(?:to|about|of)\\s+(.+)$", RegexOption.IGNORE_CASE),
+            // "stop the timesheet reminder", "stop my reminder to submit the timesheet"
+            Regex("^stop\\s+(?:the|my|that)\\s+(.+?)\\s+reminder$", RegexOption.IGNORE_CASE),
+            Regex("^stop\\s+(?:the|my|that)\\s+reminder\\s+(?:to|about|for|of)\\s+(.+)$", RegexOption.IGNORE_CASE),
         )
 
     // K6: delete one note by typing. Never "all": the plural forms only ask which one, and the tool binds the card to
