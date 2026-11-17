@@ -1,35 +1,43 @@
 package com.kokannadian.companion.actions.internal
 
+import com.kokannadian.companion.core.tools.DisplayText
 import com.kokannadian.companion.core.tools.ToolResult
 import org.json.JSONException
 import org.json.JSONObject
 
-/** Thrown while parsing tool args; becomes an `invalid_args` [ToolResult]. [userMessage] is short and user-facing. */
+/**
+ * Thrown while parsing tool args; becomes an `invalid_args` [ToolResult]. [userMessage] is short and user-facing (and
+ * what the model gets); [display] is its optional localisable form for screens ([ToolResult.display]).
+ */
 internal class InvalidArgsException(
     val userMessage: String,
     val detail: String = userMessage,
+    val display: DisplayText? = null,
 ) : Exception(detail)
 
 /** Result builders. Every `data` payload is a JSON object; errors carry `{"error": code, "detail": ...}`. */
 internal object Results {
+    /** [display]: the screen form of [message] ([ToolResult.display]); never sent to the model. */
     fun success(
         message: String,
         data: JSONObject,
-    ) = ToolResult.success(message, data.toString())
+        display: DisplayText? = null,
+    ) = ToolResult(ok = true, message = message, data = data.toString(), display = display)
 
     fun error(
         code: String,
         message: String,
         detail: String? = null,
+        display: DisplayText? = null,
         extra: JSONObject.() -> Unit = {},
     ): ToolResult {
         val data = JSONObject().put("error", code)
         if (detail != null) data.put("detail", detail)
         data.extra()
-        return ToolResult(ok = false, message = message, data = data.toString())
+        return ToolResult(ok = false, message = message, data = data.toString(), display = display)
     }
 
-    fun invalidArgs(e: InvalidArgsException) = error("invalid_args", e.userMessage, e.detail)
+    fun invalidArgs(e: InvalidArgsException) = error("invalid_args", e.userMessage, e.detail, e.display)
 
     /** ok=false + [ToolResult.needsPermission]; nothing was changed on the device. [error] goes in `data.error`. */
     fun needsPermission(
@@ -48,9 +56,15 @@ internal object Results {
 internal fun quoteForCard(
     s: String,
     max: Int = 60,
+): String = "\"" + cardText(s, max) + "\""
+
+/** [quoteForCard] without the quotes: one line, shortened to [max] with "…" (screens add their own quote marks). */
+internal fun cardText(
+    s: String,
+    max: Int = 60,
 ): String {
     val one = s.replace(Regex("\\s+"), " ").trim()
-    return "\"" + (if (one.length > max) one.take(max - 1).trimEnd() + "…" else one) + "\""
+    return if (one.length > max) one.take(max - 1).trimEnd() + "…" else one
 }
 
 /** approvalSummary helper: [build] with parsed args, or [fallback] if the args don't parse. Never throws. */
