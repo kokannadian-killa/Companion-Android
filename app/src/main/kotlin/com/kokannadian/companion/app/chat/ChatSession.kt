@@ -14,6 +14,7 @@ import com.kokannadian.companion.R
 import com.kokannadian.companion.actions.ActionTools
 import com.kokannadian.companion.actions.ResumeOffer
 import com.kokannadian.companion.actions.reminders.CompanionNameMirror
+import com.kokannadian.companion.actions.reminders.ToolCopy
 import com.kokannadian.companion.app.licensing.Licensing
 import com.kokannadian.companion.app.licensing.SendGate
 import com.kokannadian.companion.app.onboarding.OnboardingPrefs
@@ -266,6 +267,8 @@ class ChatSession private constructor(
             onCrisisCard = { safety.increment() }, // R13: a count only
             // R9b: the on-device model answers yes/no on borderline hits; with no model loaded it escalates (fails closed).
             crisisSecondCheck = LlmYesNoCrisisCheck.onDevice(engine = { localEngine }),
+            toolResultDisplay = { r -> ToolCopy.result(app.resources, r) },
+            approvalSummaryDisplay = { req -> ToolCopy.summary(app.resources, req) },
         )
 
     /**
@@ -309,7 +312,15 @@ class ChatSession private constructor(
             var lastId: String? = null
             settings.active.collect { a ->
                 flirtingOn = a.flirting
-                val prompt = PersonaPrompt.load(app, a.profile, a.name, a.style, a.flirting)
+                val prompt =
+                    PersonaPrompt.load(
+                        app,
+                        a.profile,
+                        a.name,
+                        a.style,
+                        a.flirting,
+                        deviceLanguage = Locale.getDefault().language,
+                    )
                 // History is kept across a switch; only a real change of companion (not the first load) adds a note.
                 val note = if (lastId != null && lastId != a.profile.id) app.getString(R.string.companion_switched_note, a.name) else null
                 withContext(Dispatchers.Main.immediate) {

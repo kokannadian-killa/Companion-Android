@@ -30,8 +30,8 @@ import java.time.format.DateTimeFormatter
  * - the text is a question ("what…", "do you…"), a narrative ("I set an alarm yesterday"), or a negated request
  *   ([CommandNegation]: "don't remind me", "stop reminding me", "never mind", and similar; "don't forget to
  *   remind me" and "remind me not to forget" still count as reminders);
- * - a required detail is missing or ambiguous (an alarm "at 7" with no am/pm or wake-up cue, a one-off reminder on
- *   today's bare weekday name, a day but no clock time, "this weekend", "next week", a bare "on the 15th");
+ * - a required detail is missing or ambiguous (a one-off reminder on today's bare weekday name, a day but no clock
+ *   time, "this weekend", "next week", a bare "on the 15th");
  * - the repeat can't be written in the set_reminder `repeat` schema or would be a guess: "every other week" with no
  *   day (which weekday?), "every second monday" (every other Monday, or the 2nd Monday of the month?), "biweekly"
  *   (twice a week or every two weeks?), "every couple of days", "every other month", "every month" with no day
@@ -46,6 +46,17 @@ import java.time.format.DateTimeFormatter
  * the X note", "delete the note about X"), reminders ("shoot me a reminder", "hit me up", "text me", "jog my memory",
  * "make sure I …", "…, remind me"), alarms ("6am alarm", "I gotta be up at 6", "wake-up call") and open_app
  * ("bounce me over to X", "crack open X", "lemme check X"), plus "pencil in" for calendar events.
+ *
+ * A bare alarm hour with no am/pm, part-of-day or wake-up cue ("alarm for 7", "set an alarm at 6:30") is the next of
+ * h:mm am / h:mm pm strictly after now (tomorrow's am if both have passed); set_alarm's card names the day. With a day
+ * word, "alarm for 7 tomorrow" is 7 am and "alarm for 7 today" the am / pm still ahead today, kept only when the clock
+ * app's next ring (hour + minute only) falls on that day; otherwise null.
+ * Alarms and note deletes (feature/fallback-alarm-notes): clocks like "ten to 7", "twenty-five past six", "10 past 6",
+ * "quarter to 5 am", "7 sharp" and "0600"; relative alarms ("wake me up in 8 hours", "an alarm 20 minutes from now"
+ * = now + the duration); "set me an alarm", "alarm me", "get me up", "I need to be awake by", "morning / nap alarm".
+ * delete_note also takes "toss out / junk / shred", "the note that starts with X", quoted titles, list notes
+ * ("delete my shopping list"), "remove X from my notes", "the X note can go" and "I don't need the X note anymore,
+ * delete it". A range such as "nine to five" or "from ten to six" is never read as a clock.
  *
  * open_app names: the built-in [APPS] list, plus [appLabels] (the phone's launcher app labels, e.g. from the Actions
  * AppCatalog; nothing new is queried here), matched exactly or within one typo when that picks a single app.
@@ -70,7 +81,7 @@ class FallbackIntentParser(
                 timer(t),
                 alarm(t, now),
                 reminder(t, now),
-                calendar(t, now),
+                calendar(t, now, asked = text.trimEnd().endsWith('?')),
                 openApp(t),
             )
         return candidates.distinctBy { it.name }.singleOrNull()
@@ -186,19 +197,38 @@ class FallbackIntentParser(
                 .trim()
                 .replace(Regex("^(?:(?:the|my|a|an|that|this|old|saved)\\s+)+", RegexOption.IGNORE_CASE), "")
                 .trim()
+                .let {
+                    QUOTED
+                        .matchEntire(it)
+                        ?.groupValues
+                        ?.get(1)
+                        ?.trim() ?: it
+                }
         if (s.isEmpty() || words(s) > 4 || s.length > 200 || !s.any { it.isLetter() }) return null
         if (NOT_NOTE_SUBJECT.containsMatchIn(s)) return null
+        // "delete the last note": a position, not words in the note; delete_note can only match text or an id.
+        if (NOTE_POSITION_ONLY.matches(s)) return null
         return call(ToolNames.DELETE_NOTE, "text" to s)
     }
 
     // ---- start_timer ------------------------------------------------------------------------------------------------
 
     private fun timer(t: String): ToolCall? {
-        val req = stripPolite(t)
+        val req = stripPolite(t).replace(TRAILING_FILLER, "").trim()
         if (narrative(req)) return null
-        val explicit = TIMER_CUE.containsMatchIn(req) && TIMER_REQUEST_START.containsMatchIn(req)
+        if (ALARM_AND_ANOTHER_TOOL.containsMatchIn(req)) return null // "a 10 minute timer and remind me …": two requests
+        // "egg timer for 6 minutes", "set an oven timer for 40 minutes": the word before "timer" is its label.
+        val leadLabel =
+            TIMER_LEAD_LABEL
+                .find(req)
+                ?.groupValues
+                ?.get(1)
+                ?.lowercase()
+                ?.takeIf { it !in TIMER_LABEL_STOP }
+        val explicit = TIMER_CUE.containsMatchIn(req) && (TIMER_REQUEST_START.containsMatchIn(req) || leadLabel != null)
         val thenTell = TIMER_THEN_TELL.matchEntire(req)
-        if (!explicit && thenTell == null) return null
+        val timeVerb = TIMER_TIME_VERB.matchEntire(req) // "time 8 minutes"
+        if (!explicit && thenTell == null && timeVerb == null) return null
         if (TIMER_NOT_START.containsMatchIn(req)) return null
         val durations = DURATION.findAll(req).toList()
         if (durations.size != 1) return null
@@ -211,6 +241,7 @@ class FallbackIntentParser(
                 ?.get(1)
                 ?.trim()
                 ?.takeIf { it.isNotEmpty() && words(it) <= 3 && it.length <= 100 }
+                ?: leadLabel
         return call(ToolNames.START_TIMER, "seconds" to seconds, "label" to label)
     }
 
@@ -225,14 +256,40 @@ class FallbackIntentParser(
         val cue = ALARM_WORD.containsMatchIn(req) || ALARM_GO_OFF.containsMatchIn(req) || WAKE_CUE.containsMatchIn(req)
         if (!cue || !ALARM_REQUEST_START.containsMatchIn(req)) return null
         if (ALARM_EDIT.containsMatchIn(req)) return null
-        if (DURATION_IN.containsMatchIn(req) || WEEKDAY.containsMatchIn(req) || findRepeat(req) != null) return null
+        if (ALARM_AND_ANOTHER_TOOL.containsMatchIn(req)) return null // "alarm for 7 and remind me to pack": two requests
+        if (WEEKDAY.containsMatchIn(req) || findRepeat(req) != null) return null
         if (IN_DAYS.containsMatchIn(req) || UNSUPPORTED_RELATIVE.containsMatchIn(req) || DATE_LEFTOVER.containsMatchIn(req)) return null
         val clocks = findClocks(req)
+        // "wake me up in 8 hours", "an alarm 20 minutes from now": now + the duration, when no clock time is named.
+        val relative = DURATION_IN.findAll(req).toList() + DURATION_FROM_NOW.findAll(req).toList()
+        if (relative.isNotEmpty()) {
+            if (clocks.isNotEmpty() || relative.size != 1 || RELATIVE_DAY.containsMatchIn(req)) return null
+            val seconds = durationSeconds(relative[0].groupValues[1]) ?: return null
+            if (seconds !in 60..86_400) return null
+            val at = now.plusSeconds(seconds)
+            return call(ToolNames.SET_ALARM, "hour" to at.hour, "minute" to at.minute)
+        }
         if (clocks.size != 1) return null
         val c = clocks[0]
         val part =
             partOfDayIn(req) ?: if (WAKE_CUE.containsMatchIn(req) || MORNING_HINT.containsMatchIn(req)) PartOfDay.MORNING else null
-        val time = resolve(c, part, Mode.ALARM, now) ?: return null
+        // A day word (feature/alarm-day-words). set_alarm is ACTION_SET_ALARM, hour + minute only: the clock app rings at
+        // the NEXT h:mm. So "today" / "tonight" / "tomorrow" is kept only when that next ring falls on the day named;
+        // otherwise null (e.g. at 6 am, "alarm for 7 tomorrow" would ring at 7 today). The card names the ring day.
+        val days = RELATIVE_DAY.findAll(req).map { it.groupValues[1].lowercase() }.toSet()
+        if (days.size > 1) return null
+        val dayOffset = days.singleOrNull()?.let { if (it in TOMORROW_WORDS) 1 else 0 }
+        val bare = c.fixed == null && c.meridiem == null && !c.twentyFour
+        val nowT = now.toLocalTime()
+        val time =
+            when {
+                // "alarm for 7 tomorrow": 7 am tomorrow; a bare 12 tomorrow (noon or midnight?) is left alone.
+                bare && part == null && dayOffset == 1 -> if (c.hour == 12) return null else LocalTime.of(c.hour, c.minute)
+                // "alarm for 7 today": whichever of 7 am / 7 pm today is still ahead (else null, below).
+                else -> resolve(c, part, Mode.ALARM, now) ?: return null
+            }
+        val ringsTomorrow = !time.isAfter(nowT)
+        if (dayOffset != null && ringsTomorrow != (dayOffset == 1)) return null
         return call(ToolNames.SET_ALARM, "hour" to time.hour, "minute" to time.minute)
     }
 
@@ -244,7 +301,10 @@ class FallbackIntentParser(
     ): ToolCall? {
         if (narrative(t)) return null
         if (WAKE_CUE.containsMatchIn(t)) return null // "buzz me awake at 6", "make sure I'm up at 7": an alarm
-        var rest = t
+        if (REMINDER_AND_ANOTHER_TOOL.containsMatchIn(t)) return null // "… and set an alarm for 6": two requests
+        AND_OPEN_APP.find(t)?.let { m -> if (knownApp(m.groupValues[1]) != null) return null } // "… and open spotify"
+        if (CLOCK_ALTERNATIVE.containsMatchIn(t)) return null // "at 5 or 6", "at 5 and 6": which one?
+        var rest = expandDayAbbrevs(t).replace(WEEKLY_REMINDER_ON, "reminder weekly on ") // "a weekly reminder on tuesdays"
         // 1) "in 10 minutes", "in half an hour"
         val inMatches = DURATION_IN.findAll(rest).toList()
         if (inMatches.size > 1) return null
@@ -260,6 +320,26 @@ class FallbackIntentParser(
         val repeat = findRepeat(rest)
         if (repeat === RepeatHit.UNSUPPORTED) return null
         repeat?.let { rest = cut(rest, it.range) }
+        // 2b) series limits: "for 5 days" (daily) / "for 3 weeks" (weekly on one day) -> count; "until friday" -> until
+        var count: Int? = null
+        var until: LocalDate? = null
+        if (repeat != null) {
+            REPEAT_COUNT.find(rest)?.let { m ->
+                val n = (m.groupValues[1].toLongOrNull() ?: NUMBER_WORDS[m.groupValues[1].lowercase()])?.toInt() ?: return null
+                val unitDays = m.groupValues[2].lowercase().startsWith("day")
+                val fits =
+                    repeat.interval == 1 &&
+                        ((repeat.freq == "daily" && unitDays) || (repeat.freq == "weekly" && repeat.days.size == 1 && !unitDays))
+                if (!fits || n !in 2..MAX_REPEAT_COUNT) return null
+                count = n
+                rest = cut(rest, m.range)
+            }
+            REPEAT_UNTIL.find(rest)?.let { m ->
+                until = untilDate(m.groupValues[1], now.toLocalDate()) ?: return null
+                rest = cut(rest, m.range)
+            }
+            if (REPEAT_LIMIT_LEFTOVER.containsMatchIn(rest)) return null // "until the end of the month", "for a while"
+        }
         // 3) day ("tomorrow morning", "this friday", "tonight")
         val days = findDays(rest, now.toLocalDate())
         if (days.size > 1) return null
@@ -277,6 +357,7 @@ class FallbackIntentParser(
 
         // What and when
         val text = reminderText(rest) ?: return null
+        if (REPEAT_LEFTOVER.containsMatchIn(text)) return null // a repeat we couldn't read ("every weeknight") is not a one-off
         if (inMinutes != null) {
             if (repeat != null || day != null || clockHit != null) return null
             if (inMinutes!! > 525_600) return null
@@ -290,6 +371,11 @@ class FallbackIntentParser(
             val rep = linkedMapOf<String, Any?>("freq" to repeat.freq)
             if (repeat.interval > 1) rep["interval"] = repeat.interval
             if (repeat.days.isNotEmpty()) rep["days"] = repeat.days.map { it.name.take(3) }
+            until?.let { u ->
+                if (u.isBefore(first.toLocalDate())) return null
+                rep["until"] = u.toString()
+            }
+            count?.let { rep["count"] = it }
             return call(ToolNames.SET_REMINDER, "text" to text, "at" to iso(first), "repeat" to rep)
         }
         val at = oneOff(day, clockHit, part, now) ?: return null
@@ -330,6 +416,27 @@ class FallbackIntentParser(
         if (meaningful.isEmpty()) return null
         if (CONTENT_REJECT.containsMatchIn(content)) return null
         return content
+    }
+
+    /** "every mon and wed" / "on sat" → full day names, so the repeat and day finders see them. */
+    private fun expandDayAbbrevs(s: String): String =
+        DAY_ABBREV_RUN.replace(s) { m ->
+            DAY_ABBREV.replace(m.value) { a -> DAY_ABBREV_FULL.getValue(a.value.lowercase()) }
+        }
+
+    /** "until friday" → the next Friday after [today]; "until tomorrow" → tomorrow. Today's own weekday is ambiguous: null. */
+    private fun untilDate(
+        raw: String,
+        today: LocalDate,
+    ): LocalDate? {
+        val w = raw.lowercase()
+        if (w == "tomorrow") return today.plusDays(1)
+        val dow = DayOfWeek.entries.firstOrNull { it.name.lowercase() == w } ?: return null
+        if (dow == today.dayOfWeek) return null
+        return today.with(
+            java.time.temporal.TemporalAdjusters
+                .next(dow),
+        )
     }
 
     private fun oneOff(
@@ -391,17 +498,41 @@ class FallbackIntentParser(
     private fun calendar(
         t: String,
         now: LocalDateTime,
+        asked: Boolean = false,
     ): ToolCall? {
         if (narrative(t)) return null
+        if (ALARM_AND_ANOTHER_TOOL.containsMatchIn(t)) return null // "… and remind me to call Kim": two requests
         var rest = t
         if (findRepeat(rest) != null || DURATION_IN.containsMatchIn(rest)) return null
         val range = TIME_RANGE.find(rest)
         range?.let { rest = cut(rest, it.range) }
+        var durationSecs: Long? = null
+        // "for an hour", "for 2 hours", "for half an hour": the event's length (end = start + it).
+        EVENT_FOR_DURATION.find(rest)?.let { m ->
+            if (range != null) return null
+            durationSecs = durationSeconds(m.groupValues[1]) ?: return null
+            rest = cut(rest, m.range)
+        }
         val today = now.toLocalDate()
+        // "on the 21st": this month if that day is still to come (or today), else next month; a day the month
+        // doesn't have ("the 31st" in November) is left alone.
+        val dayOfMonth = DAY_OF_MONTH.findAll(rest).toList()
+        if (dayOfMonth.size > 1) return null
+        val domDate =
+            dayOfMonth.singleOrNull()?.let { m ->
+                rest = cut(rest, m.range)
+                dayOfMonthDate(m.groupValues[1].toInt(), today) ?: return null
+            }
         val days = findDays(rest, today)
-        if (days.size != 1) return null
-        val day = days[0]
-        rest = cut(rest, day.range)
+        val day: DayHit
+        if (domDate != null) {
+            if (days.isNotEmpty()) return null
+            day = DayHit(IntRange.EMPTY, domDate, null)
+        } else {
+            if (days.size != 1) return null
+            day = days[0]
+            rest = cut(rest, day.range)
+        }
         val date = day.date ?: return null
         if (DATE_LEFTOVER.containsMatchIn(rest)) return null
         val part = day.part ?: partOfDayIn(rest)
@@ -430,7 +561,6 @@ class FallbackIntentParser(
                 .replace(Regex("\\s+(?:for|at|on)$", RegexOption.IGNORE_CASE), "")
                 .trim()
         var titleRaw: String? = null
-        var durationSecs: Long? = null
         for (re in CALENDAR_PATTERNS) {
             val m = re.matchEntire(req) ?: continue
             titleRaw = m.groupValues[1]
@@ -438,10 +568,14 @@ class FallbackIntentParser(
         }
         if (titleRaw == null) {
             CALENDAR_NEED_TIME.matchEntire(req)?.let { m ->
+                if (durationSecs != null) return null
                 durationSecs = durationSeconds(m.groupValues[1]) ?: return null
                 titleRaw = m.groupValues[2]
             }
         }
+        // No verb at all: "dentist thursday at 3", "meeting with Sam tomorrow 2pm". Only a short noun phrase that ends
+        // in an event word, never a question or a sentence ("I'm free thursday at 3", "lunch tomorrow sounds good").
+        if (titleRaw == null && !asked && isEventFragment(req)) titleRaw = req
         var title =
             (titleRaw ?: return null)
                 .trim()
@@ -473,6 +607,28 @@ class FallbackIntentParser(
         )
     }
 
+    /** "dentist", "yoga class", "meeting with Sam": at most 3 words before an optional "with …", ending in an event word. */
+    private fun isEventFragment(req: String): Boolean {
+        val m = EVENT_FRAGMENT.matchEntire(req) ?: return false
+        val ws = req.lowercase().split(Regex("[\\s,]+")).filter { it.isNotEmpty() }
+        if (ws.any { it in FRAGMENT_STOP }) return false
+        val head =
+            m.groupValues[1]
+                .lowercase()
+                .replace(Regex("^(?:the|a|an|my|our)\\s+"), "")
+                .split(Regex("\\s+"))
+        return head.size in 1..3 && head.last() in EVENT_NOUNS
+    }
+
+    private fun dayOfMonthDate(
+        n: Int,
+        today: LocalDate,
+    ): LocalDate? {
+        if (n !in 1..31) return null
+        val month = if (n >= today.dayOfMonth) today.withDayOfMonth(1) else today.withDayOfMonth(1).plusMonths(1)
+        return if (n <= month.lengthOfMonth()) month.withDayOfMonth(n) else null
+    }
+
     // ---- open_app ---------------------------------------------------------------------------------------------------
 
     private fun openApp(t: String): ToolCall? {
@@ -482,6 +638,8 @@ class FallbackIntentParser(
             val raw = m.groupValues[1].trim()
             val saidApp = m.groupValues[2].isNotEmpty()
             knownApp(raw)?.let { return call(ToolNames.OPEN_APP, "app_name" to it) }
+            // "open whats app": the trailing "app" is part of the name.
+            if (saidApp) knownApp(raw.replace(" ", "") + "app")?.let { return call(ToolNames.OPEN_APP, "app_name" to it) }
             if (saidApp && raw.isNotEmpty() && words(raw) <= 3 && raw.length <= 100 && !NOT_APP.containsMatchIn(raw)) {
                 return call(ToolNames.OPEN_APP, "app_name" to raw)
             }
@@ -591,13 +749,31 @@ class FallbackIntentParser(
             "noon", "midday" -> return ClockHit(12, 0, 'p', true, LocalTime.NOON)
             "midnight" -> return ClockHit(0, 0, 'a', true, LocalTime.MIDNIGHT)
         }
-        Regex("^(quarter|half)\\s+(past|after|to)\\s+(\\S+)$").matchEntire(t)?.let { m ->
+        Regex("^($MINUTE_WORDS_RE|\\d{1,2})(?:\\s+minutes?)?\\s+(past|after|to|til|till|before)\\s+(\\S+?)\\s*(am|pm|a m|p m)?$")
+            .matchEntire(t)
+            ?.let { m ->
+                val raw = m.groupValues[1].replace('-', ' ')
+                if (raw == "quarter" || raw == "half") return@let
+                val mins = raw.toIntOrNull() ?: PAST_TO_MINUTES[raw] ?: return null
+                if (mins !in 1..59) return null
+                val h = hourOf(m.groupValues[3]) ?: return null
+                if (h !in 1..12) return null
+                val mer = m.groupValues[4].firstOrNull()
+                val to = m.groupValues[2] in setOf("to", "til", "till", "before")
+                // "ten to 7" yes; "nine to five" / "2 to 3" are ranges, not 4:51 / 2:58.
+                if (to && (mins > 30 || (mins % 5 != 0 && !t.contains("minute")))) return null
+                if (!to) return ClockHit(h, mins, mer, false)
+                // "ten to 12 pm" is 11:50 am: the meridiem names the hour after, so only keep it below 12.
+                return ClockHit(if (h == 1) 12 else h - 1, 60 - mins, if (h == 12) null else mer, false)
+            }
+        Regex("^(quarter|half)\\s+(past|after|to)\\s+(\\S+?)\\s*(am|pm|a m|p m)?$").matchEntire(t)?.let { m ->
+            val mer = m.groupValues[4].firstOrNull()
             val h = hourOf(m.groupValues[3]) ?: return null
             if (h !in 1..12) return null
             return when {
-                m.groupValues[1] == "half" && m.groupValues[2] != "to" -> ClockHit(h, 30, null, false)
-                m.groupValues[1] == "quarter" && m.groupValues[2] != "to" -> ClockHit(h, 15, null, false)
-                m.groupValues[1] == "quarter" -> ClockHit(if (h == 1) 12 else h - 1, 45, null, false)
+                m.groupValues[1] == "half" && m.groupValues[2] != "to" -> ClockHit(h, 30, mer, false)
+                m.groupValues[1] == "quarter" && m.groupValues[2] != "to" -> ClockHit(h, 15, mer, false)
+                m.groupValues[1] == "quarter" -> ClockHit(if (h == 1) 12 else h - 1, 45, if (h == 12) null else mer, false)
                 else -> null
             }
         }
@@ -634,7 +810,14 @@ class FallbackIntentParser(
             null -> Unit
         }
         return when (mode) {
-            Mode.ALARM -> null // "alarm at 7" with no am/pm or wake-up cue: leave it to the keyword parser / the model
+            Mode.ALARM -> {
+                // "alarm for 7" with no am/pm, part-of-day or wake-up cue (feature/alarm-no-ampm): the next h:mm am or
+                // h:mm pm strictly after now; if both have passed today, tomorrow's am. The card shows "today"/"tomorrow".
+                val am = LocalTime.of(if (h == 12) 0 else h, m)
+                val pm = LocalTime.of(if (h == 12) 12 else h + 12, m)
+                val nowT = now.toLocalTime()
+                listOf(am, pm).filter { it.isAfter(nowT) }.minOrNull() ?: am
+            }
             Mode.DAY ->
                 if (h == 12) {
                     LocalTime.of(12, m)
@@ -965,6 +1148,9 @@ class FallbackIntentParser(
 
         private const val DAY_NAMES = "monday|tuesday|wednesday|thursday|friday|saturday|sunday"
         private const val DAY_NAMES_PLURAL = "mondays|tuesdays|wednesdays|thursdays|fridays|saturdays|sundays"
+
+        /** Between listed days: "monday, wednesday and friday", "mon & wed", "monday wednesday friday". */
+        private const val DAY_SEP = "(?:\\s*,\\s*(?:and\\s+)?|\\s+(?:and|&)\\s+|\\s*&\\s*|\\s+)"
         private const val PART = "morning|afternoon|evening|night"
         private val WEEKDAY = Regex("\\b(?:$DAY_NAMES|$DAY_NAMES_PLURAL)\\b", IC)
         private val RELATIVE_DAY = Regex("\\b(today|tonight|tomorrow|tmrw|tmr)\\b(?:\\s+($PART))?", IC)
@@ -977,8 +1163,45 @@ class FallbackIntentParser(
 
         private const val CLOCK_CORE =
             "(?:\\d{1,2}(?::\\d{2})?\\s*(?:a\\.?m\\.?|p\\.?m\\.?)?|(?:$HOUR_WORDS)(?:\\s*(?:a\\.?m\\.?|p\\.?m\\.?))?|noon|midday|midnight)"
+
+        /** "ten to 7", "twenty-five past six", "10 past 6", "quarter to 5 am" (minutes past or before an hour). */
+        private const val MINUTE_WORDS_RE =
+            "quarter|half|five|ten|twenty[- ]five|twenty|twenty[- ]one|twenty[- ]two|twenty[- ]three|twenty[- ]four|" +
+                "twenty[- ]six|twenty[- ]seven|twenty[- ]eight|twenty[- ]nine|eleven|twelve|thirteen|fourteen|fifteen|sixteen|" +
+                "seventeen|eighteen|nineteen|one|two|three|four|six|seven|eight|nine"
+        private val PAST_TO_MINUTES: Map<String, Int> =
+            listOf(
+                "one",
+                "two",
+                "three",
+                "four",
+                "five",
+                "six",
+                "seven",
+                "eight",
+                "nine",
+                "ten",
+                "eleven",
+                "twelve",
+                "thirteen",
+                "fourteen",
+                "fifteen",
+                "sixteen",
+                "seventeen",
+                "eighteen",
+                "nineteen",
+                "twenty",
+            ).mapIndexed { i, w -> w to i + 1 }.toMap() +
+                listOf("one", "two", "three", "four", "five", "six", "seven", "eight", "nine")
+                    .mapIndexed { i, w -> "twenty $w" to 21 + i }
+                    .toMap()
         private val CLOCK_QUARTER =
-            Regex("(?:\\b(?:at|by|for)\\s+)?\\b((?:quarter|half)\\s+(?:past|after|to)\\s+(?:\\d{1,2}|$HOUR_WORDS))\\b", IC)
+            Regex(
+                "(?<!\\b(?:from|between)\\s)(?:\\b(?:at|by|for)\\s+)?\\b(?<!\\b(?:from|between)\\s)" +
+                    "((?:$MINUTE_WORDS_RE|[1-5]?\\d)(?:\\s+minutes?)?\\s+(?:past|after|to|til|till|before)\\s+" +
+                    "(?:\\d{1,2}|$HOUR_WORDS)(?:\\s*(?:a\\.?m\\.?|p\\.?m\\.?)(?!\\w))?)(?![\\w:])",
+                IC,
+            )
         private val CLOCK_AT =
             Regex(
                 "(?:\\b(?:at|by|for)|@)\\s*($CLOCK_CORE)(?![\\w:])" +
@@ -1001,7 +1224,7 @@ class FallbackIntentParser(
         private const val MAX_DAY_INTERVAL = 365
         private const val MAX_WEEK_INTERVAL = 52
         private const val INTERVAL_WORD = "other|second|2nd|third|3rd|\\d{1,4}|$HOUR_WORDS|fifteen|twenty|thirty"
-        private const val DAY_LIST = "(?:$DAY_NAMES|$DAY_NAMES_PLURAL)(?:\\s*(?:,|and|&)\\s*(?:$DAY_NAMES|$DAY_NAMES_PLURAL))*"
+        private const val DAY_LIST = "(?:$DAY_NAMES_PLURAL|$DAY_NAMES)(?:$DAY_SEP(?:$DAY_NAMES_PLURAL|$DAY_NAMES))*"
         private val REPEAT_EVERY_N_DAYS =
             Regex("\\b(?:every|each)\\s+($INTERVAL_WORD)\\s+(days?)\\b(?:\\s+($PART))?", IC)
         private val REPEAT_EVERY_N_WEEKS_ON =
@@ -1016,12 +1239,14 @@ class FallbackIntentParser(
         private val REPEAT_UNSUPPORTED =
             Regex(
                 "\\b(?:every\\s+(?:other|second|\\d+|two|three|hour|year|few|couple)|yearly|annually|" +
-                    "fortnightly|bi-?weekly|hourly|every\\s+\\w+\\s+(?:days|weeks))\\b",
+                    "fortnightly|bi-?weekly|hourly|every\\s+\\w+\\s+(?:days|weeks)|weeknights?|twice|times\\s+a|except|excluding|" +
+                    "apart\\s+from|other\\s+than)\\b",
                 IC,
             )
         private val REPEAT_WEEKDAYS =
             Regex(
-                "\\b(?:(?:every|each|on)\\s+weekdays?|weekdays|(?:every\\s+day\\s+)?monday\\s+(?:to|through|thru|-)\\s+friday)\\b" +
+                "\\b(?:(?:every|each|on)\\s+(?:weekdays?|work\\s*days?)|weekdays|workdays|" +
+                    "(?:every\\s+day\\s+)?monday\\s+(?:to|through|thru|-)\\s+friday)\\b" +
                     "(?:\\s+($PART))?",
                 IC,
             )
@@ -1029,18 +1254,19 @@ class FallbackIntentParser(
             Regex("\\b(?:every|each)\\s+(?:single\\s+)?(day|$PART)\\b|\\bdaily\\b|\\bnightly\\b", IC)
         private val REPEAT_WEEKLY_ON =
             Regex(
-                "\\b(?:once\\s+a\\s+week|weekly|every\\s+week)\\s+on\\s+((?:$DAY_NAMES)(?:\\s*(?:,|and|&)\\s*(?:$DAY_NAMES))*)\\b" +
+                "\\b(?:once\\s+a\\s+week|weekly|(?:every|each)\\s+week)\\s+on\\s+" +
+                    "((?:$DAY_NAMES_PLURAL|$DAY_NAMES)(?:$DAY_SEP(?:$DAY_NAMES_PLURAL|$DAY_NAMES))*)\\b" +
                     "(?:\\s+($PART))?",
                 IC,
             )
         private val REPEAT_EVERY_DAY_NAME =
-            Regex("\\b(?:every|each)\\s+((?:$DAY_NAMES)(?:\\s*(?:,|and|&)\\s*(?:$DAY_NAMES))*)\\b(?:\\s+($PART))?", IC)
+            Regex("\\b(?:every|each)\\s+((?:$DAY_NAMES)(?:$DAY_SEP(?:$DAY_NAMES))*)\\b(?:\\s+($PART))?", IC)
         private val REPEAT_PLURAL_DAYS =
             Regex(
-                "\\b(?:on\\s+)?((?:$DAY_NAMES_PLURAL)(?:\\s*(?:,|and|&)\\s*(?:$DAY_NAMES_PLURAL))*)\\b(?:\\s+($PART))?",
+                "\\b(?:on\\s+)?((?:$DAY_NAMES_PLURAL)(?:$DAY_SEP(?:$DAY_NAMES_PLURAL))*)\\b(?:\\s+($PART))?",
                 IC,
             )
-        private val REPEAT_WEEKLY_BARE = Regex("\\b(?:once\\s+a\\s+week|weekly|every\\s+week)\\b", IC)
+        private val REPEAT_WEEKLY_BARE = Regex("\\b(?:once\\s+a\\s+week|weekly|(?:every|each)\\s+week)\\b", IC)
         private val REPEAT_WEEKENDS =
             Regex("\\b(?:(?:every|each|on)\\s+weekends?|weekends)\\b(?:\\s+($PART))?", IC)
         private val WEEKEND_ONE_OFF = Regex("\\bweekend\\b", IC)
@@ -1091,11 +1317,20 @@ class FallbackIntentParser(
                 "remmeber|remeber|rember|rememebr|remembr" to "remember",
                 "alaram|alrm|alarn|alarem|allarm" to "alarm",
                 "timmer|timr|tmer|timre" to "timer",
+                "minuts|mintues|minits|minuets|minnutes|minuites" to "minutes",
+                "secnds|seconsd|secodns" to "seconds",
                 "calender|calandar|calander|calendr" to "calendar",
                 "ntoes|noets|notse" to "notes",
                 "ntoe|noet" to "note",
                 "deelte|delte|delet|deleet|dlete" to "delete",
                 "scub|scrb|srcub" to "scrub",
+                "remvoe|remoev|rmeove|reomve|remvove" to "remove",
+                "wkae|waek|wkea" to "wake",
+                "sett" to "set",
+                "evry|evrey|evey|everey|evrry" to "every",
+                "remider|reminer|remnder|reminderr" to "reminder",
+                "remind\\s+me\\s+too" to "remind me to",
+                "dont\\s+let\\s+me\\s+forget" to "don't let me forget",
             ).map { (wrong, right) -> Regex("\\b(?:$wrong)\\b", IC) to right }
 
         /** Chat spellings → the forms the patterns below expect. Order matters (clock fixes after the day words). */
@@ -1111,6 +1346,14 @@ class FallbackIntentParser(
                 "\\blemme\\b" to "let me",
                 "\\b(?:i\\s+gotta|i've\\s+got\\s+to|i\\s+got\\s+to)\\b" to "i have to",
                 "\\bwake-up\\b|\\bwakeup\\b" to "wake up",
+                "^(?:gotta|got\\s+to|have\\s+to|need\\s+to)\\s+(?=(?:get|be|wake)\\s+up\\b)" to "i have to ",
+                // "7 sharp" → "7"
+                "\\b(\\d{1,2}(?::\\d{2})?\\s*(?:am|pm)?|$HOUR_WORDS)\\s+sharp\\b" to "$1",
+                // military "for 0600" / "by 0545" at the end of a request
+                (
+                    "\\b(for|by)\\s+([01]\\d|2[0-3])([0-5]\\d)(?:\\s+hours)?" +
+                        "(?=\\s*(?:$|tomorrow\\b|tonight\\b|today\\b|please\\b|[,.!?]))"
+                ) to "$1 $2:$3",
                 // "7 o'clock" → "7"; "at around 5" / "around 3pm" → "at 5" / "at 3pm"; "5ish" → "5"
                 "\\b(\\d{1,2}|$HOUR_WORDS)\\s*o'?\\s?clock\\b" to "$1",
                 "\\b(at|for|by|@)\\s+(?:around|about|like|roughly|approximately|approx)\\s+(?=\\d|$HOUR_WORDS|noon)" to "$1 ",
@@ -1125,7 +1368,22 @@ class FallbackIntentParser(
                 "\\b(\\d{1,2}(?::\\d{2})?\\s*(?:am|pm))\\s*:\\s+" to "$1, ",
                 // 24-hour "at 1930" / "alarm 0630" (never a bare number elsewhere)
                 "\\b(at|@|alarm)\\s+([01]\\d|2[0-3])([0-5]\\d)\\b(?!\\s*(?:am|pm|a\\.m|p\\.m|people|persons?|times?)\\b)" to "$1 $2:$3",
-            ).map { (re, fix) -> Regex(re, IC) to fix }
+                // "1.5 hours" / "two and a half minutes" → "1 hours and a half" / "two minutes and a half" (DURATION's form)
+                "\\b(\\d{1,2})\\.5\\s*(hours?|hrs?|minutes?|mins?)\\b" to "$1 $2 and a half",
+                "\\b(\\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)\\s+and\\s+a\\s+half\\s+(hours?|hrs?|minutes?|mins?)\\b" to
+                    "$1 $2 and a half",
+            ).map { (re, fix) -> Regex(re, IC) to fix } + compoundDurationNumbers()
+
+        /** "forty five minutes" / "twenty-two secs" → "45 minutes" / "22 secs" (only before a unit, so clock words are untouched). */
+        private fun compoundDurationNumbers(): List<Pair<Regex, String>> {
+            val tens = listOf("twenty" to 20, "thirty" to 30, "forty" to 40, "fifty" to 50)
+            val ones = listOf("one", "two", "three", "four", "five", "six", "seven", "eight", "nine")
+            return tens.flatMap { (tw, tv) ->
+                ones.mapIndexed { i, ow ->
+                    Regex("\\b$tw[\\s-]+$ow(?=\\s*-?\\s*(?:$UNIT)\\b)", IC) to "${tv + i + 1}"
+                }
+            }
+        }
 
         private val MINUTE_WORDS =
             mapOf("fifteen" to 15, "thirty" to 30, "forty five" to 45, "twenty" to 20, "forty" to 40, "fifty" to 50, "ten" to 10)
@@ -1221,9 +1479,12 @@ class FallbackIntentParser(
 
         // ---- delete_note
         private const val DELETE_VERB =
-            "(?:delete|remove|drop|bin|trash|toss|ditch|scrap|erase|nuke|scrub|wipe|axe|zap|kill|purge|dump|chuck|lose|" +
-                "get\\s+rid\\s+of|clear\\s+out|clear|throw\\s+(?:out|away)|chuck\\s+(?:out|away))"
+            "(?:delete|remove|drop|bin|trash|toss\\s+(?:out|away)|toss|ditch|scrap|erase|nuke|scrub|wipe|axe|zap|kill|purge|dump|" +
+                "junk|shred|chuck|lose|get\\s+rid\\s+of|clear\\s+out|clear|throw\\s+(?:out|away)|chuck\\s+(?:out|away))"
         private const val NOTE_NOUN = "(?:note|memo|scribble|jotting)"
+        private const val LIST_KIND =
+            "shopping|grocery|groceries|to-?do|todo|packing|wish|reading|bucket|gift|christmas|guest|chores?|errands?"
+        private val QUOTED = Regex("^[\"'“‘«]\\s*(.+?)\\s*[\"'”’»]$")
         private const val DELETE_TAIL =
             "(?:\\s+(?:from\\s+my\\s+notes|for\\s+me|now|please|pls|thanks|when\\s+you\\s+can|when\\s+you\\s+get\\s+a\\s+chance))*"
         private val DELETE_NOTE_PATTERNS =
@@ -1231,10 +1492,30 @@ class FallbackIntentParser(
                 // "delete the note about groceries", "wipe my note on the book club", "trash the note called packing list"
                 Regex(
                     "^$DELETE_VERB\\s+(?:(?:the|my|that|this|a)\\s+)?${NOTE_NOUN}s?\\s+" +
-                        "(?:about|on|re|regarding|for|called|named|titled|labell?ed|that\\s+says|saying|with)\\s+(.+?)$DELETE_TAIL$",
+                        "(?:about|on|re|regarding|for|called|named|titled|labell?ed|that\\s+says|saying|" +
+                        "(?:that\\s+)?(?:starts|begins)\\s+with|starting\\s+with|beginning\\s+with|with)\\s+(.+?)$DELETE_TAIL$",
                     IC,
                 ),
                 Regex("^$DELETE_VERB\\s+(?:the|my|that|this)\\s+(.+?)\\s+(?:$NOTE_NOUN|one)s?$DELETE_TAIL$", IC),
+                // "delete my shopping list", "scrap the to-do list": a list kind people keep as a note
+                Regex("^$DELETE_VERB\\s+(?:the|my|that|this)\\s+((?:$LIST_KIND)\\s+list)$DELETE_TAIL$", IC),
+                // "remove holiday cards from my notes"
+                Regex("^$DELETE_VERB\\s+(?:the\\s+|my\\s+)?(.+?)\\s+(?:from|out\\s+of)\\s+(?:my|the)\\s+notes?$", IC),
+                // "the pizza order note can go", "the house rules note can be deleted"
+                Regex(
+                    "^(?:the|my|that|this)\\s+(.+?)\\s+$NOTE_NOUN\\s+can\\s+" +
+                        "(?:go|be\\s+(?:deleted|removed|binned|trashed|scrapped|tossed))" +
+                        "(?:\\s+now)?$",
+                    IC,
+                ),
+                // "I don't need the study plan note anymore, delete it"
+                Regex(
+                    "^i\\s+(?:don't|do\\s+not|no\\s+longer)\\s+need\\s+(?:the|my|that|this)\\s+(.+?)\\s+$NOTE_NOUN" +
+                        "(?:\\s+any\\s*more)?\\s*[,;.]?\\s*" +
+                        "(?:so\\s+)?(?:(?:can|could|would)\\s+you\\s+|you\\s+can\\s+)?(?:please\\s+)?(?:just\\s+)?" +
+                        "$DELETE_VERB\\s+(?:it|that)$DELETE_TAIL$",
+                    IC,
+                ),
                 // "delete note: locker combo", "delete note recipe ideas"
                 Regex("^$DELETE_VERB\\s+(?:(?:the|my)\\s+)?$NOTE_NOUN\\s*(?::|-|\\s)\\s*(.+?)$DELETE_TAIL$", IC),
                 // "my old wifi note, nuke it"
@@ -1263,6 +1544,11 @@ class FallbackIntentParser(
                 ),
             )
         private val NOTE_THAT_SAYS = Regex("\\b$NOTE_NOUN\\s+(?:that\\s+says|saying)\\b", IC)
+        private val TOMORROW_WORDS = setOf("tomorrow", "tmrw", "tmr")
+        private val ALARM_AND_ANOTHER_TOOL =
+            Regex("\\b(?:and|then)\\s+(?:also\\s+)?(?:remind|start|add|open|delete|make\\s+a\\s+note|note\\s+down)\\b", IC)
+        private val NOTE_POSITION_ONLY =
+            Regex("(?:(?:very|most)\\s+)?(?:last|latest|newest|recent|previous|first|oldest|next)(?:\\s+(?:one|notes?))?", IC)
         private val NOT_NOTE_SUBJECT =
             Regex("\\b(?:reminder|alarm|timer|event|app|photo|picture|email|message|text|chat|song|file|account|appointment)s?\\b", IC)
 
@@ -1270,8 +1556,8 @@ class FallbackIntentParser(
         private val TIMER_CUE = Regex("\\b(?:timer|countdown|count\\s*down|counting\\s+down|on\\s+the\\s+clock)\\b", IC)
         private val TIMER_REQUEST_START =
             Regex(
-                "^(?:set|start|make|create|put|add|get|give|run|begin|need|i\\s+need|i\\s+want|i'd\\s+like|timer|countdown|" +
-                    "count\\s*down|a|an|\\d|$HOUR_WORDS|fifteen|twenty|thirty|forty|fifty|sixty|ninety)\\b",
+                "^(?:set|start|make|create|put|add|get|give|gimme|throw|pop|toss|run|begin|need|i\\s+need|i\\s+want|i'd\\s+like|" +
+                    "timer|countdown|count\\s*down|a|an|half|\\d+|$HOUR_WORDS|fifteen|twenty|thirty|forty|fifty|sixty|ninety)\\b",
                 IC,
             )
         private val TIMER_THEN_TELL =
@@ -1280,22 +1566,61 @@ class FallbackIntentParser(
                 IC,
             )
         private val TIMER_NOT_START = Regex("\\b(?:cancel|stop|pause|reset|left|remaining|how\\s+long)\\b", IC)
+        private val TIMER_LEAD_LABEL =
+            Regex(
+                "^(?:(?:set|start|make|get|put|run|throw|pop|gimme|give\\s+me)\\s+(?:on\\s+)?(?:a|an|the|my)\\s+)?" +
+                    "(?:${DURATION.pattern.removePrefix("\\b")}\\s*-?\\s*)?([a-z]+)\\s+(?:timer|countdown)\\b",
+                IC,
+            )
+        private val TIMER_LABEL_STOP =
+            setOf(
+                "timer",
+                "countdown",
+                "quick",
+                "new",
+                "short",
+                "little",
+                "another",
+                "a",
+                "an",
+                "the",
+                "my",
+                "half",
+                "minute",
+                "minutes",
+                "min",
+                "mins",
+                "second",
+                "seconds",
+                "sec",
+                "secs",
+                "hour",
+                "hours",
+                "hr",
+                "hrs",
+                "set",
+                "start",
+            )
+        private val TIMER_TIME_VERB = Regex("^time\\s+(${DURATION.pattern.removePrefix("\\b")})$", IC)
         private val TIMER_LABEL = Regex("\\bfor\\s+(?:the|my|our)\\s+([a-z][a-z' ]{0,40}?)\\s*$", IC)
 
         // ---- alarm
         private val ALARM_WORD = Regex("\\balarm\\b", IC)
+        private val DURATION_FROM_NOW = Regex("\\b(?:for\\s+)?(${DURATION.pattern.removePrefix("\\b")})\\s+from\\s+now\\b", IC)
         private val ALARM_GO_OFF = Regex("\\b(?:clock|phone|alarm)\\s+(?:to\\s+)?(?:go\\s+off|ring|buzz)\\b", IC)
         private val WAKE_CUE =
             Regex(
                 "\\bwake\\s+me(?:\\s+up)?\\b|\\bget\\s+me\\s+up\\b|\\bmake\\s+sure\\s+(?:i'm|i\\s+am)\\s+(?:up|awake)\\b|" +
                     "\\bi\\s+(?:need|have|want)\\s+to\\s+(?:be\\s+up|get\\s+up|wake\\s+up)\\b|" +
-                    "\\bbuzz\\s+me\\s+awake\\b|\\brouse\\s+me\\b|\\bwake\\s+up\\s+call\\b",
+                    "\\bbuzz\\s+me\\s+awake\\b|\\brouse\\s+me\\b|\\bwake\\s+up\\s+call\\b|" +
+                    "\\bi\\s+(?:need|have|want)\\s+to\\s+be\\s+awake\\b|\\balarm\\s+me\\b",
                 IC,
             )
         private val ALARM_REQUEST_START =
             Regex(
                 "^(?:set|make|create|put|add|get|give|have|wake|alarm|an\\s+alarm|need|i\\s+need|i\\s+want|i'd\\s+like|" +
-                    "i\\s+would\\s+like|i\\s+have\\s+to|make\\s+sure|buzz|rouse|" +
+                    "i\\s+would\\s+like|i\\s+have\\s+to|make\\s+sure|buzz|rouse|stick|pop|throw|slap|ring|" +
+                    "(?:a\\s+|my\\s+)?(?:morning|new|early|nap|wake\\s+up|quick)\\s+alarm|" +
                     "(?:\\d{1,2}(?::\\d{2})?\\s*(?:am|pm)?|$HOUR_WORDS(?:\\s+(?:am|pm))?)(?=\\s+alarm\\b))\\b",
                 IC,
             )
@@ -1320,7 +1645,68 @@ class FallbackIntentParser(
         private val CONTENT_LEAD = Regex("^(?:[,;:\\-]\\s*)*(?:to|about|that|of|re|regarding|on|for\\s+me|for)\\b\\s*", IC)
         private val LET_ME_KNOW_CHAT =
             Regex("^(?:what|if|how|when|whether|why|who|which|your|you|anything|something|more)\\b", IC)
-        private val CONTENT_REJECT = Regex("\\b(?:you\\s+think|your\\s+day|a\\s+story|a\\s+joke)\\b", IC)
+        private val CONTENT_REJECT =
+            Regex(
+                "\\b(?:you\\s+think|your\\s+day|a\\s+story|a\\s+joke)\\b|^(?:is|was|were|if|would|could)\\b|" +
+                    "\\bif\\s+i\\s+(?:asked|ask|wanted|want|said)\\b",
+                IC,
+            )
+
+        /** Two requests in one ("… and set an alarm for 6", "… then start a timer"): the fallback picks neither. */
+        private val REMINDER_AND_ANOTHER_TOOL =
+            Regex(
+                "\\b(?:and|then)\\s+(?:also\\s+)?(?:set|start|add|create|make|put|delete|cancel)\\s+" +
+                    "(?:me\\s+)?(?:an?\\s+|the\\s+|my\\s+)?" +
+                    "(?:\\w+\\s+)?(?:alarm|timer|countdown|note|event|calendar)s?\\b",
+                IC,
+            )
+        private val AND_OPEN_APP = Regex("\\b(?:and|then)\\s+(?:also\\s+)?(?:open|launch)\\s+(?:the\\s+|my\\s+)?([a-z][\\w ]{1,30})$", IC)
+        private val CLOCK_ALTERNATIVE =
+            Regex(
+                "\\b(?:at|@)\\s*\\d{1,2}(?::\\d{2})?\\s*(?:am|pm)?\\s*(?:or|and|&|/)\\s*" +
+                    "(?:at\\s+)?\\d{1,2}(?::\\d{2})?(?!\\s*(?:$UNIT)\\b)\\b",
+                IC,
+            )
+        private const val MAX_REPEAT_COUNT = 1000
+        private val WEEKLY_REMINDER_ON = Regex("\\bweekly\\s+reminder\\s+on\\s+", IC)
+        private val REPEAT_COUNT =
+            Regex("\\bfor\\s+(?:the\\s+next\\s+)?(\\d{1,4}|$NUMBER)\\s+(days|weeks)\\b", IC)
+        private val REPEAT_UNTIL = Regex("\\b(?:until|till|til)\\s+(tomorrow|$DAY_NAMES)\\b", IC)
+        private val REPEAT_LIMIT_LEFTOVER =
+            Regex(
+                "\\b(?:until|till|til|for\\s+(?:the\\s+next\\s+)?(?:\\d+|$NUMBER|a\\s+few|a\\s+couple(?:\\s+of)?)\\s+" +
+                    "(?:days?|weeks?|months?|years?|times)|for\\s+a\\s+while)\\b",
+                IC,
+            )
+        private const val DAY_ABBR = "mon|tue|tues|wed|weds|thu|thur|thurs|fri|sat|sun"
+        private val DAY_ABBREV = Regex("\\b(?:$DAY_ABBR)\\b", IC)
+        private val DAY_ABBREV_RUN =
+            Regex(
+                "\\b(?:every|each|on)\\s+(?:$DAY_ABBR|$DAY_NAMES)(?:$DAY_SEP(?:$DAY_ABBR|$DAY_NAMES))*\\b(?=\\s|$|,)",
+                IC,
+            )
+        private val DAY_ABBREV_FULL =
+            mapOf(
+                "mon" to "monday",
+                "tue" to "tuesday",
+                "tues" to "tuesday",
+                "wed" to "wednesday",
+                "weds" to "wednesday",
+                "thu" to "thursday",
+                "thur" to "thursday",
+                "thurs" to "thursday",
+                "fri" to "friday",
+                "sat" to "saturday",
+                "sun" to "sunday",
+            )
+
+        /** Repeat words left in the reminder text: a repeat we couldn't read, so not a one-off either. */
+        private val REPEAT_LEFTOVER =
+            Regex(
+                "\\b(?:every|each)\\s+(?:\\w+\\s+)?(?:days?|weeks?|nights?|mornings?|evenings?|afternoons?|weeknights?|months?|" +
+                    "work\\s*days?|$DAY_NAMES|$DAY_NAMES_PLURAL|$DAY_ABBR)\\b|\\b(?:daily|weekly|nightly|weeknights?|monthly)\\b",
+                IC,
+            )
         private val PRONOUNS = setOf("me", "you", "it", "that", "this", "him", "her", "them", "us", "something", "stuff")
 
         // ---- calendar
@@ -1330,7 +1716,12 @@ class FallbackIntentParser(
                 Regex(
                     "^(?:add|put|pop|stick|create|make|schedule|set\\s+up|book)\\s+(?:me\\s+)?(?:a\\s+|an\\s+)?(?:new\\s+)?" +
                         "(?:calendar\\s+)?" +
-                        "(?:event|appointment|entry)\\s+(?:called|named|titled|for|:)?\\s*(.+)$",
+                        "(?:event|appointment|entry)(?:\\s*:\\s*|\\s+(?:called|named|titled|for|:)?\\s*)(.+)$",
+                    IC,
+                ),
+                // "new event study group", "new appointment: dentist"
+                Regex(
+                    "^(?:new|another)\\s+(?:calendar\\s+)?(?:event|appointment|entry)(?:\\s*:\\s*|\\s+(?:called|named|titled|for)?\\s*)(.+)$",
                     IC,
                 ),
                 Regex("^(?:add|create|make)\\s+(?:a\\s+|an\\s+)?calendar\\s+(?:event\\s+)?(?:called|named|titled|for)\\s+(.+)$", IC),
@@ -1351,6 +1742,107 @@ class FallbackIntentParser(
                 ),
                 // "schedule a dentist visit"
                 Regex("^schedule\\s+(?!a\\s+reminder|me\\b)(.+)$", IC),
+                // "book a massage", "book the car service" (not travel or tables: those aren't calendar entries)
+                Regex(
+                    "^book\\s+(?:me\\s+)?(?:in\\s+)?(?:for\\s+)?" +
+                        "(?!(?:(?:a|an|the|my)\\s+)?(?:flights?|tables?|rides?|uber|lyft|taxi|cab|hotel|rooms?|tickets?|trip)\\b)(.+)$",
+                    IC,
+                ),
+                // "add dinner with Priya" (with a day and a time already found; never a list, cart, note or reminder)
+                Regex("^add\\s+(?!.*\\b(?:list|cart|notes?|playlist|reminders?|alarms?|timers?|contacts?)\\b)(.+)$", IC),
+            )
+        private val EVENT_FOR_DURATION = Regex("\\bfor\\s+(${DURATION.pattern.removePrefix("\\b")})", IC)
+        private val DAY_OF_MONTH = Regex("\\b(?:on\\s+)?the\\s+(\\d{1,2})(?:st|nd|rd|th)\\b(?!\\s+of\\b)", IC)
+        private val EVENT_FRAGMENT = Regex("^([a-z][a-z'-]*(?:\\s+[a-z][a-z'-]*){0,3}?)(?:\\s+with\\s+[a-z][a-z' ]{0,40})?$", IC)
+        private val FRAGMENT_STOP =
+            setOf(
+                "i",
+                "i'm",
+                "im",
+                "we",
+                "we're",
+                "you",
+                "you're",
+                "he",
+                "she",
+                "they",
+                "it",
+                "it's",
+                "is",
+                "are",
+                "am",
+                "was",
+                "be",
+                "got",
+                "sounds",
+                "works",
+                "ok",
+                "okay",
+                "good",
+                "fine",
+                "great",
+                "maybe",
+                "free",
+                "busy",
+                "can't",
+                "cant",
+                "see",
+                "no",
+                "not",
+                "any",
+                "anything",
+                "probably",
+                "might",
+                "should",
+            )
+        private val EVENT_NOUNS =
+            setOf(
+                "appointment",
+                "appt",
+                "meeting",
+                "lunch",
+                "dinner",
+                "breakfast",
+                "brunch",
+                "coffee",
+                "call",
+                "interview",
+                "class",
+                "lesson",
+                "practice",
+                "game",
+                "party",
+                "haircut",
+                "dentist",
+                "doctor",
+                "checkup",
+                "session",
+                "standup",
+                "sync",
+                "review",
+                "workout",
+                "gym",
+                "yoga",
+                "therapy",
+                "rehearsal",
+                "recital",
+                "concert",
+                "shift",
+                "conference",
+                "presentation",
+                "demo",
+                "drinks",
+                "playdate",
+                "massage",
+                "vet",
+                "physio",
+                "training",
+                "meetup",
+                "exam",
+                "tutoring",
+                "orientation",
+                "webinar",
+                "date",
             )
         private val CALENDAR_NEED_TIME =
             Regex(
@@ -1387,6 +1879,7 @@ class FallbackIntentParser(
                 ),
                 Regex("^(?:throw|put|stick)\\s+on\\s+(?:the\\s+|my\\s+)?(.+)$", IC),
                 Regex("^let\\s+me\\s+(?:check|open|use|hop\\s+on|get\\s+on)\\s+(?:the\\s+|my\\s+)?(.+)$", IC),
+                Regex("^show\\s+me\\s+(?:the\\s+|my\\s+)?(.+)$", IC),
             )
         private val NOT_APP = Regex("^(?:a|an|day|timer|alarm|reminder|countdown|note|it|that|this|over|again)\\b", IC)
 
@@ -1419,7 +1912,7 @@ class FallbackIntentParser(
                 app("Play Store", "google play", "play store")
                 app("TikTok", "tik tok")
                 app("Facebook")
-                app("Snapchat")
+                app("Snapchat", "snap")
                 app("Reddit")
                 app("Uber")
                 app("Duolingo")

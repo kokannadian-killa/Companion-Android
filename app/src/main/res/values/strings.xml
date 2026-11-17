@@ -1,6 +1,8 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- Only the crisis card (strings_crisis.xml) has a French translation so far; the rest of the app is English. -->
     <!-- Working name; final store name TBD by Ko -->
+    <!-- Ko's launch decision #3, the app name (docs/store/KO-DECISION-SHEET.md, docs/store/KO-DECISION-HOOKS.md).
+         The launcher label; every other screen, the paywall and the reminder notifications read it, never a literal. -->
     <string name="app_name">Companion</string>
     <!-- Approval card buttons (lead decision): "Not now" is the deny path. Also used on permission cards. -->
     <string name="approval_allow">Allow</string>
@@ -116,4 +118,9 @@
          crisis check matches (isCrisis: suicide or self-harm) skips the hold, so the hint promises no more than that
          (Store review on #198). Send stays enabled. -->
     <string name="chat_held_while_replying">Sends when %1$s is done. A message about suicide or self-harm still sends right away, with crisis lines.</string>
+    <!-- Chat: shown above the input only while a reply is read aloud (StopReadingButton). Stops the reading and drops the
+         rest of that reply, the same as sending or tapping Mic (ChatVoiceBridge.stopSpeaking). The visible word matches
+         the chat's other English buttons (Mic, Done); the TalkBack label is also in values-fr. -->
+    <string name="chat_stop_reading">Stop</string>
+    <string name="chat_stop_reading_label">Stop reading the reply aloud</string>
 </resources>

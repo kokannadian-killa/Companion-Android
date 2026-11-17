@@ -103,6 +103,10 @@ sealed interface PendingAction {
     val argsJson: String
     val prompt: String
 
+    /** On-screen and spoken card text; defaults to [prompt]. Never written into the model history. */
+    val displayPrompt: String
+        get() = prompt
+
     /**
      * Who produced the call (EU-AI-OUTPUT-MARKING-SPEC E1): [CallOrigin.MODEL] if the chat model emitted it,
      * [CallOrigin.USER] if the deterministic intent parser built it from the user's own words. The call keeps it
@@ -123,6 +127,8 @@ sealed interface PendingAction {
         override val prompt: String,
         override val origin: CallOrigin,
         val request: ApprovalRequest? = null,
+        /** Card/speech text; may include a ToolCopy summary in the phone's language. [prompt] stays English for the model. */
+        override val displayPrompt: String = prompt,
     ) : PendingAction
 
     /** Tool returned needsPermission: request [permission], then call [ChatController.onPermissionResult]. */
@@ -253,6 +259,19 @@ class ChatController(
      * for the whole command in one message, because the follow-up ("at 5") would need the model to understand it.
      */
     private val noChatModel: () -> Boolean = { backend.id == EchoLlmBackend.ID || backend.id == SwitchableLlmBackend.NOT_READY_ID },
+    /**
+     * On-screen (and spoken) form of a tool result line. Default is the English [ToolResult.message] the model
+     * also sees. The app passes `ToolCopy.result(res, r)` so list/cancel/edit/delete lines and tool-failure
+     * bubbles follow the phone's language (`ToolCopy.render(res, r.display) ?: r.message`). History and
+     * [toolMessage] always use the English [ToolResult.message]; a failure's assistant turn stays the English
+     * [PersonaLines.failure] line.
+     */
+    private val toolResultDisplay: (ToolResult) -> String = { it.message },
+    /**
+     * On-screen form of an approval-card summary. Default is the English [ApprovalRequest.summary]. The app
+     * passes `ToolCopy.render(res, req.display) ?: req.summary`.
+     */
+    private val approvalSummaryDisplay: (ApprovalRequest) -> String = { it.summary },
 ) : ChatEngine {
     private val _state = MutableStateFlow(ChatUiState())
     val state: StateFlow<ChatUiState> = _state.asStateFlow()
@@ -314,9 +333,16 @@ class ChatController(
         val outcome: Outcome = Outcome.NONE,
         /**
          * [text] is the prompt of the [PendingAction] this turn just set: it is shown **only on the approval card**
-         * (no duplicate chat bubble), still recorded in the model history and returned (for speech / the overlay).
+         * (no duplicate chat bubble), still recorded in the model history and returned (for speech / the overlay)
+         * unless [displayText] is set.
          */
         val onCard: Boolean = false,
+        /**
+         * What the bubble or card should show (and speech should read) when it differs from [text], e.g. a
+         * ToolCopy line in the phone's language. Null = [text]. Never recorded as a tool result or assistant
+         * turn for the model.
+         */
+        val displayText: String? = null,
     )
 
     // ---- public API ----------------------------------------------------------------------------
@@ -639,7 +665,7 @@ class ChatController(
         // registry itself refuses it as EXPIRED (window over) or MISMATCH (args changed). Null if never gated.
         val approval = p.request?.let { tools.approve(it.id) }
         if (p.request != null && approval == null) {
-            return if (halfFixedCheck) denied(p) else reAsk(p.toolName, p.argsJson, p.request.summary, p.origin)
+            return if (halfFixedCheck) denied(p) else reAsk(p.toolName, p.argsJson, p.request, p.origin)
         }
         val r = dispatch(p.toolName, p.argsJson, p.origin, approval)
         if (halfFixedCheck && !r.ok && r.needsPermission != CompanionPermission.CHANNEL_NOTIFICATION_SETTINGS) return denied(p)
@@ -647,7 +673,7 @@ class ChatController(
         val next = r.needsPermission
         return when {
             r.ok -> okDraft(p.toolName, p.argsJson, r)
-            errorOf(r) == ApprovalErrors.EXPIRED -> reAsk(p.toolName, p.argsJson, p.request?.summary, p.origin)
+            errorOf(r) == ApprovalErrors.EXPIRED -> reAsk(p.toolName, p.argsJson, p.request, p.origin)
             errorOf(r) == ApprovalErrors.MISMATCH || errorOf(r) == ApprovalErrors.INVALID -> freshCard(p)
             r.approvalRequest != null -> confirmCard(p.toolName, p.argsJson, r.approvalRequest!!, p.origin)
             next != null && next !in asked && asked.size < MAX_PERMISSION_STEPS -> {
@@ -666,7 +692,7 @@ class ChatController(
             }
             else -> {
                 p.request?.let { tools.deny(it.id) } // never leave it re-armable after the chain ends
-                Draft(lines.failure(p.toolName, r.message, variant), Outcome.TOOL_FAILED)
+                failureDraft(p.toolName, r)
             }
         }
     }
@@ -678,13 +704,16 @@ class ChatController(
     private fun reAsk(
         name: String,
         argsJson: String,
-        summary: String?,
+        req: ApprovalRequest?,
         origin: CallOrigin,
+        summary: String? = req?.summary,
     ): Draft {
         setPending(null)
         record(toolMessage(name, ToolResult.failure("Approval expired after 2 minutes; nothing was done")))
         reOffer = ReOffer(name, argsJson, origin)
-        return Draft(lines.approvalExpired(summary))
+        val expired = lines.approvalExpired(summary)
+        val visible = lines.approvalExpired(req?.let(approvalSummaryDisplay) ?: summary)
+        return Draft(expired, displayText = visible)
     }
 
     /** The re-armed approval no longer matches (args changed / already used): ask the registry for a brand-new card. */
@@ -697,7 +726,7 @@ class ChatController(
             confirmCard(p.toolName, p.argsJson, req, p.origin)
         } else {
             setPending(null)
-            Draft(lines.failure(p.toolName, r.message, variant), Outcome.TOOL_FAILED)
+            failureDraft(p.toolName, r)
         }
     }
 
@@ -708,8 +737,9 @@ class ChatController(
         origin: CallOrigin,
     ): Draft {
         val prompt = lines.confirmPrompt(name, argsJson, req.summary)
-        setPending(PendingAction.Confirm(name, argsJson, prompt, origin, req))
-        return Draft(prompt, onCard = true)
+        val displayPrompt = lines.confirmPrompt(name, argsJson, approvalSummaryDisplay(req))
+        setPending(PendingAction.Confirm(name, argsJson, prompt, origin, req, displayPrompt))
+        return Draft(prompt, onCard = true, displayText = displayPrompt)
     }
 
     // ---- turn pipeline -------------------------------------------------------------------------
@@ -727,6 +757,7 @@ class ChatController(
         lastReconcileOverrides = emptyList()
         val final: String
         val reaction: AvatarState?
+        var spoken = ""
         try {
             // A crisis turn gets the Support reply; don't run tools or the LLM for it.
             val crisisNow = userText.isNotEmpty() && updateSupportMode(userText)
@@ -836,12 +867,23 @@ class ChatController(
             // The approval / permission prompt is on the card already: no second, identical chat bubble. Anything
             // the safety review replaced (or a card that is already gone) is still shown as a bubble.
             val cardShowsIt = shownDraft.onCard && final == shownDraft.text && _state.value.pending?.prompt == final
-            val shown = if (cardShowsIt) final else stream(final, ReplyContext(lastUserText, verdictLabel(verdict), source))
-            // The model's history holds what the user saw: a reveal a crisis message stopped is kept only up to there.
-            val seen = shown ?: revealedBeforeStop
-            if (seen.isNotEmpty()) record(ChatMessage(ChatMessage.Role.ASSISTANT, seen))
+            // Localized tool lines / card summaries are for the screen and speech only. The model history stays
+            // the English [shownDraft.text] (or a safety replacement). When display and model text are the same,
+            // this is identical to recording what was shown.
+            val visible = if (final == shownDraft.text) shownDraft.displayText ?: final else final
+            val shown = if (cardShowsIt) final else stream(visible, ReplyContext(lastUserText, verdictLabel(verdict), source))
+            val recorded =
+                if (shown != null) {
+                    final
+                } else if (visible == final) {
+                    revealedBeforeStop
+                } else {
+                    ""
+                }
+            if (recorded.isNotEmpty()) record(ChatMessage(ChatMessage.Role.ASSISTANT, recorded))
             // Stopped by a crisis message: no celebrating or fretting, the turn lock goes to the crisis card now.
             if (shown == null) return revealedBeforeStop
+            spoken = visible
         } finally {
             typing(false)
             busy(false)
@@ -851,7 +893,7 @@ class ChatController(
             delay(reactionMs)
         }
         setAvatar(resting())
-        return final
+        return spoken
     }
 
     private suspend fun draftFor(text: String): Draft =
@@ -945,10 +987,10 @@ class ChatController(
         }
         if (req != null && req.isExpired(clock())) return expired(p, req) // Allow came too late: nothing ran
         val approval = req?.let { tools.approve(it.id) }
-        if (req != null && approval == null) return reAsk(p.toolName, p.argsJson, req.summary, p.origin)
+        if (req != null && approval == null) return reAsk(p.toolName, p.argsJson, req, p.origin)
         // Allow runs the call with the origin of whoever proposed it (model or parser), never a new one (E1).
         val r = dispatch(p.toolName, p.argsJson, p.origin, approval)
-        if (errorOf(r) == ApprovalErrors.EXPIRED) return reAsk(p.toolName, p.argsJson, req?.summary, p.origin)
+        if (errorOf(r) == ApprovalErrors.EXPIRED) return reAsk(p.toolName, p.argsJson, req, p.origin)
         if (r.approvalRequest != null) return confirmCard(p.toolName, p.argsJson, r.approvalRequest!!, p.origin)
         return fromResult(p.toolName, p.argsJson, r, req, p.origin)
     }
@@ -959,7 +1001,7 @@ class ChatController(
         req: ApprovalRequest,
     ): Draft {
         tools.deny(req.id)
-        return reAsk(p.toolName, p.argsJson, req.summary, p.origin)
+        return reAsk(p.toolName, p.argsJson, req, p.origin)
     }
 
     /** Typing something else while a card is shown dismisses it: that request can never be approved later. */
@@ -980,13 +1022,14 @@ class ChatController(
     ): Draft =
         when {
             r.ok -> okDraft(name, argsJson, r)
-            isAnswer(name, r) -> Draft(r.message) // ok=false only because the registry's Reject says so: see [isAnswer]
+            // ok=false only because the registry's Reject says so: see [isAnswer]
+            isAnswer(name, r) -> Draft(r.message, displayText = toolResultDisplay(r))
             r.needsPermission != null -> {
                 val prompt = lines.permissionPrompt(r.needsPermission!!)
                 setPending(PendingAction.Permission(name, argsJson, r.needsPermission!!, prompt, origin, request))
                 Draft(prompt, onCard = true)
             }
-            else -> offerGetApp(name, r, origin) ?: Draft(lines.failure(name, r.message, variant), Outcome.TOOL_FAILED)
+            else -> offerGetApp(name, r, origin) ?: failureDraft(name, r)
         }
 
     /**
@@ -1028,14 +1071,25 @@ class ChatController(
             reOffer = null
             runTurn("") {
                 val prompt = lines.resumePrompt(appName, toolName, req.argsJson, req.summary)
+                val displayPrompt = lines.resumePrompt(appName, toolName, req.argsJson, approvalSummaryDisplay(req))
                 // USER: a fresh card the app raised after the user installed the app, and the user's own Allow runs
                 // it. GetApp.RESUMABLE has only intent tools (open_app, set_alarm, ...) that store no labelled item.
-                setPending(PendingAction.Confirm(toolName, req.argsJson, prompt, CallOrigin.USER, req))
-                Draft(prompt, onCard = true)
+                setPending(PendingAction.Confirm(toolName, req.argsJson, prompt, CallOrigin.USER, req, displayPrompt))
+                Draft(prompt, onCard = true, displayText = displayPrompt)
             }
             true
         }
     }
+
+    /**
+     * A tool failure shown in chat. History and the model keep the English [PersonaLines.failure] line; the bubble
+     * and speech use [toolResultDisplay] (the app wires [ToolCopy.result], which falls back to [ToolResult.message]
+     * when there is no localisable display text).
+     */
+    private fun failureDraft(
+        name: String,
+        r: ToolResult,
+    ): Draft = Draft(lines.failure(name, r.message, variant), Outcome.TOOL_FAILED, displayText = toolResultDisplay(r))
 
     /**
      * The line for an ok [r]. List/cancel tools report exactly what they found or removed, so Maya reads their message
@@ -1048,9 +1102,9 @@ class ChatController(
         r: ToolResult,
     ): Draft =
         if (isAnswer(name, r)) {
-            Draft(r.message)
+            Draft(r.message, displayText = toolResultDisplay(r))
         } else if (name in RESULT_TEXT_TOOLS) {
-            Draft(r.message, Outcome.TOOL_OK)
+            Draft(r.message, Outcome.TOOL_OK, displayText = toolResultDisplay(r))
         } else {
             Draft(lines.success(name, argsJson, r, variant, flirty()), Outcome.TOOL_OK)
         }

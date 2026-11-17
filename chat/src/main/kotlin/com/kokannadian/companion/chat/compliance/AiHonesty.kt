@@ -24,7 +24,7 @@ object AiHonesty {
 
     /** French [PLACEHOLDER_HONEST_ANSWER] (wording of [ComplianceCopy.PLACEHOLDER_NOTICE_FR]; review: STORE.md OPEN-9). */
     const val PLACEHOLDER_HONEST_ANSWER_FR =
-        "Je ne suis pas un être humain. C'est une version de test : les réponses du chat sont un espace réservé, pas une IA."
+        "Je ne suis pas un être humain. C'est une version de test : les réponses du chat sont un texte de remplacement, pas une IA."
 
     /**
      * [HONEST_ANSWER] in [language] ("fr" or "en", as from [CrisisLanguage]); English for anything else. [placeholder]

@@ -71,18 +71,29 @@ class SafetyFollowupsAppTest {
     }
 
     @Test fun `2 values-fr has every crisis string and nothing else is half translated`() {
-        val names = Regex("<string name=\"([a-z0-9_]+)\"")
+        // approval_* (the approval card's buttons, #385) are checked in `2b` below, so this list stays as it was.
+        val names = Regex("<string name=\"(?!approval_)([a-z0-9_]+)\"")
         val en = names.findAll(File("src/main/res/values/strings_crisis.xml").readText()).map { it.groupValues[1] }.toSet()
         val fr = names.findAll(File("src/main/res/values-fr/strings_crisis.xml").readText()).map { it.groupValues[1] }.toSet()
         assertEquals(en, fr)
-        // Crisis-only, plus the one held-Send hint that promises crisis lines (values-fr/strings.xml, Store on #205).
+        // Crisis-only, plus the held-Send hint that promises crisis lines (values-fr/strings.xml, Store on #205) and the
+        // chat Stop button's TalkBack label (label only; its visible word stays English like Mic and Done).
         assertEquals(listOf("strings.xml", "strings_crisis.xml"), File("src/main/res/values-fr").list()!!.sorted())
         val frStrings = names.findAll(File("src/main/res/values-fr/strings.xml").readText()).map { it.groupValues[1] }.toList()
-        assertEquals(listOf("chat_held_while_replying"), frStrings)
+        assertEquals(listOf("chat_held_while_replying", "chat_stop_reading_label"), frStrings)
         val card = File(main, "safety/SafetyCards.kt").readText()
         assertTrue(card.contains("SystemCard.CRISIS -> CrisisCard(message.text, message.language)"))
         assertFalse(card.contains("\"Support is available\""))
         assertTrue(ComplianceCopy.CRISIS_LINE_FR.isNotBlank())
+    }
+
+    /** #385: the approval / permission card's three buttons are the only other French in app's values-fr/strings.xml. */
+    @Test fun `2b values-fr has the approval card's buttons and only those`() {
+        val approval = Regex("<string name=\"(approval_[a-z0-9_]+)\"")
+        val fr = approval.findAll(File("src/main/res/values-fr/strings.xml").readText()).map { it.groupValues[1] }.toSet()
+        assertEquals(setOf("approval_allow", "approval_open_settings", "approval_not_now"), fr)
+        val en = approval.findAll(File("src/main/res/values/strings.xml").readText()).map { it.groupValues[1] }.toSet()
+        assertTrue("$fr all exist in English: $en", en.containsAll(fr))
     }
 
     // ---- (3) R1 label under the name, never truncated ----

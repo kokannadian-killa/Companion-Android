@@ -84,13 +84,20 @@ class PersonaLines(
                 "Tap Open settings and turn on Reminders."
 
         /**
+         * The on-phone product name. Must stay identical to `R.string.app_name`
+         * (`app/src/main/res/values/strings.xml`). Changing the store name is this one line
+         * plus that resource.
+         */
+        const val APP_NAME = "Companion"
+
+        /**
          * No Settings screen opened at all (error `settings_unavailable`): nothing was set and nothing will retry. Persona's
          * wording. Since #230 only `SettingsRoute.CHANNEL_NOTIFICATION_SETTINGS` (the Reminders channel) gets it
          * (`ChatController.settingsUnavailableLine`), so it never names Reminders for another setting.
          */
         const val SETTINGS_COULDNT_OPEN =
             "I couldn't open Settings on this phone, so I haven't set it. " +
-                "You can turn on Reminders for Companion in your phone's Settings, then ask me again."
+                "You can turn on Reminders for $APP_NAME in your phone's Settings, then ask me again."
 
         /**
          * Like [SETTINGS_COULDNT_OPEN], for when it's the app's notifications that are off: no Settings screen opened, nothing
@@ -101,7 +108,7 @@ class PersonaLines(
          */
         const val SETTINGS_COULDNT_OPEN_NOTIFICATIONS =
             "I couldn't open Settings on this phone, so I haven't set it. " +
-                "You can turn on notifications for Companion in your phone's Settings, then ask me again."
+                "You can turn on notifications for $APP_NAME in your phone's Settings, then ask me again."
 
         /**
          * Neutral fallback for a `settings_unavailable` route that is neither the app's notifications nor the Reminders
@@ -124,7 +131,7 @@ class PersonaLines(
          */
         const val INEXACT_REMINDER_CAVEAT =
             "Heads up: without the Alarms & reminders permission it " + InexactReminderCopy.DELAY + ". " +
-                "You can turn it on for Companion in your phone's Settings anytime."
+                "You can turn it on for $APP_NAME in your phone's Settings anytime."
 
         /**
          * The persona [line] claims more than the tool's own [resultMessage] does (QA follow-up 6 to #126). Only a
