@@ -241,11 +241,12 @@ class ChatControllerCallReconcileTest {
                 val intentHadCall = intentParser.parse(line) !is Intent.Unrecognised
                 val c = controller()
                 val shown = c.send(line)
-                val card = c.state.value.pending != null ||
-                    reminder.calls.isNotEmpty() ||
-                    alarm.calls.isNotEmpty() ||
-                    timer.calls.isNotEmpty() ||
-                    calendar.calls.isNotEmpty()
+                val card =
+                    c.state.value.pending != null ||
+                        reminder.calls.isNotEmpty() ||
+                        alarm.calls.isNotEmpty() ||
+                        timer.calls.isNotEmpty() ||
+                        calendar.calls.isNotEmpty()
                 // Reconciliation itself must never add a call. A card is only ok if an existing
                 // parser (IntentParser or FallbackIntentParser) already proposed one (#346).
                 if (c.lastReconcileOverrides.isNotEmpty()) {
