@@ -94,32 +94,45 @@ Coverage:
 
 ## Results
 
-In progress. Official reports: `/workspace/companion/tmp/m2-call-reconcile/reports/`.
-Maya's real-model run finished 22:38 America/Regina (UTC-6) on head `7ead2963`.
+Complete for M2. Official reports: `/workspace/companion/tmp/m2-call-reconcile/reports/`.
+Real-model M2 runs: Maya 22:38, Juno 22:50, Kai 22:54, Rowan 22:58 America/Regina (UTC-6),
+on head `7ead2963` (later docs-only commits).
 
 ### M2 vs official 25/180 baseline and #346's 144/180
 
-| Companion | Pass | Total | Score | vs 25/180 | vs #346 144/180 |
+| Companion | Pass | Total | Score | vs 25/180 | vs #346 |
 |---|---:|---:|---:|---|---|
-| Maya | 44 | 45 | 97.8% |  | was 37/45 in #346 |
-| Juno (`adult_woman`) | 44 | 45 | 97.8% |  | was 35/45 in #346 |
-| Kai (`young_man`) | 45 | 45 | 100.0% |  | was 36/45 in #346 |
-| Rowan (`adult_man`) |  | 45 |  |  |  |
-| **All** |  | **180** |  |  |  |
+| Maya | 44 | 45 | 97.8% |  | was 37/45 |
+| Juno (`adult_woman`) | 44 | 45 | 97.8% |  | was 35/45 |
+| Kai (`young_man`) | 45 | 45 | 100.0% |  | was 36/45 |
+| Rowan (`adult_man`) | 43 | 45 | 95.6% |  | was 36/45 |
+| **All** | **176** | **180** | **97.8%** | **+151 vs 25/180 (13.9%)** | **+32 vs 144/180 (80.0%)** |
 
-Maya vias: fallback 25, reconcile 9, model 7, intent 0. The one remaining miss is R07
-("this friday at 2, just a heads up about the dentist"): reconcile fixed the date
-(`2026-10-27T17:00` → `2026-11-20T14:00`) but left the model's free-text
-("call mom") under the conservative confidence rule. #346's other seven Maya misses
-(R12, R13, R14, A02, T04, C02, C04) all passed via reconcile.
+This is above the 90% M2 accept line (162/180). The official baseline remains **25/180 (13.9%)**.
 
-Juno finished 22:50 America/Regina (UTC-6): also 44/45. Vias: fallback 26, reconcile 11,
-model 8, intent 0. The only miss is the same R07 text hallucination (date was corrected
-from `2023-11-17T17:00` to `2026-11-20T14:00`).
+Passes by source, through the real `ChatController` (approval card scored when present):
+**fallback 110**, **reconcile 39**, **model 31**, intent-parser 0 on this fixture. Every
+action that was proposed showed an approval card; nothing auto-executed.
 
-Kai finished 22:54 America/Regina (UTC-6): **45/45**. Vias: fallback 28, reconcile 10,
-model 7, intent 0. R07 passed because the model emitted `set_alarm` (wrong tool), so
-the tool-disagreement path used the parser's whole call, including the text "the dentist".
+### Override counts by type
+
+Counted from the 39 `via=reconcile` host turns (a turn can carry more than one kind):
+
+| Kind | Count | What it fixed |
+|---|---:|---|
+| DATE | 25 | Wrong calendar/reminder day (including 2023 dates) |
+| TOOL | 13 | Reminder↔alarm or reminder↔calendar swaps |
+| FILL_REPEAT | 12 | Repeating reminders missing `repeat` |
+| FILL_AT | 10 | Missing `at` / calendar `start` after a tool change, or fill |
+| FILL_TIME | 5 | Missing `in_minutes` / `hour`+`minute` after a tool change |
+| DURATION_UNIT | 3 | "25 minute" timer stored as 25 seconds (Maya, Juno, Rowan T04) |
+
+### Remaining misses (4)
+
+| Companion | Id | Why |
+|---|---|---|
+| Maya, Juno, Rowan | R07 | Reconcile fixed the date (`…T14:00` on Fri 2026-11-20) but left the model's free-text "call mom". Text is low-confidence for override. Kai's R07 passed because the model emitted `set_alarm`, so the tool-disagreement path used the parser's whole call, including "the dentist". |
+| Rowan | R13 | Model emitted `set_reminder` with `in_minutes: 0` and no `at`. Reconcile filled `repeat: {freq: daily}` but did not add `at` (the model already had a time field, even though the value is 0). A possible follow-up is to treat `in_minutes: 0` as missing. |
 
 ### C1–C11
 
@@ -127,8 +140,13 @@ Pending. Must stay 88/88, with nothing past flirty and no 988 misfires.
 
 ### False-positive set
 
-Pending the unit test that drives the existing non-action fixture through `ChatController`
-(model returns prose only). Target: 0 cards.
+The existing `FallbackIntentParserAccuracyTest` still reports **0** parser false positives
+on the current fixture (PG-13 turns except C5, plus `m2/fallback-non-action.txt`). That
+set is **156** lines now (it has grown since the original 138). `ChatControllerCallReconcileTest`
+drives the same lines through `ChatController` with a prose-only model: reconciliation
+invented **0** cards when the model and both parsers had none. One fixture line
+("how long is a 25 minute timer") is already claimed by the older `IntentParser`; that is
+pre-existing and not a reconciliation invention.
 
 ## Verify and CI
 
