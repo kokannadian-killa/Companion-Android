@@ -60,5 +60,13 @@ and no English leak on the scripted French chat and safety lines for all
 four companions, and checks that each companion's prompt includes
 `FRENCH_ADDRESS_TU` and stays ≤ 6000 characters.
 
-Targeted tests, Spotless and full `scripts/verify.sh` results will be
-recorded here once they finish. Not merged.
+Targeted tests (including `FrPersonaChatCopyTest`, `AiHonestyFrenchTest`,
+`ChatBackendCopyTest`, `SafetyFollowupsTest`, `CompanionPromptSafetyTest`,
+`CompanionPersonalityTest` and `OnboardingPrivacyCopyTest`) and Spotless
+passed at 10:04 America/Regina (UTC-6) on 17 Nov 2026.
+
+`scripts/verify.sh` on `73613d49`: **PASS**, exit 0, finished 10:09
+America/Regina UTC-6. Gradle in 4m 10s. **4184 passed, 0 failed, 25 skipped**
+(4209 total). Lint clean. FR copy check clean. Release-notes lag is
+report-only (#364, #372). GitHub Actions is still failing on a
+billing/spending-limit check, so local verify is the gate. Not merged.
