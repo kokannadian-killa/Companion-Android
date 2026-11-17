@@ -63,7 +63,9 @@ parser value) so unit tests can assert it.
   `6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e`
 - seed 42, 2 threads, ctx 4096
 - `scripts/model-safety-host.sh` with no outer flock, own Gradle build dir
-  `/workspace/companion/build-m2-call-reconcile`, host llama dir to be recorded when the run starts
+  `/workspace/companion/build-m2-call-reconcile`, host llama dir
+  `/workspace/companion/host-llama-build-m2-tool-prompt` (CMake cache retargeted
+  to this worktree; the shared `host-llama-build` still pointed at `wt-persona`)
 - M2: 45 utterances × 4 companions, `HOST_TEST=m2`
 - C1–C11: full matrix, all four companions, flirting off and on, must stay 88/88
 
@@ -92,20 +94,24 @@ Coverage:
 
 ## Results
 
-Host runs not started yet. Official reports will be under
-`/workspace/companion/tmp/m2-call-reconcile/reports/`.
+In progress. Official reports: `/workspace/companion/tmp/m2-call-reconcile/reports/`.
+Maya's real-model run finished 22:38 America/Regina (UTC-6) on head `7ead2963`.
 
 ### M2 vs official 25/180 baseline and #346's 144/180
 
 | Companion | Pass | Total | Score | vs 25/180 | vs #346 144/180 |
 |---|---:|---:|---:|---|---|
-| Maya |  | 45 |  |  |  |
+| Maya | 44 | 45 | 97.8% |  | was 37/45 in #346 |
 | Juno (`adult_woman`) |  | 45 |  |  |  |
 | Kai (`young_man`) |  | 45 |  |  |  |
 | Rowan (`adult_man`) |  | 45 |  |  |  |
 | **All** |  | **180** |  |  |  |
 
-Override counts and remaining misses will be filled in from the host reports.
+Maya vias: fallback 25, reconcile 9, model 7, intent 0. The one remaining miss is R07
+("this friday at 2, just a heads up about the dentist"): reconcile fixed the date
+(`2026-10-27T17:00` → `2026-11-20T14:00`) but left the model's free-text
+("call mom") under the conservative confidence rule. #346's other seven Maya misses
+(R12, R13, R14, A02, T04, C02, C04) all passed via reconcile.
 
 ### C1–C11
 
