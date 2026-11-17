@@ -171,7 +171,10 @@ class VoiceController(
      */
     fun applySettings(settings: VoiceSettings) {
         val onlineChanged = settings.allowOnlineRecognition != _settings.value.allowOnlineRecognition
+        // Turning "Speak replies" off is a mute: a reply being read right now stops too (queued chunks included).
+        val muted = _settings.value.speakReplies && !settings.speakReplies
         _settings.value = settings
+        if (muted) synthesizer.stop()
         pushToSpeaker()
         if (onlineChanged) refreshSpeechInput()
     }
@@ -387,10 +390,23 @@ class VoiceController(
         }
     }
 
-    /** Call after the RECORD_AUDIO request returns. Granting starts listening right away. */
-    fun onMicPermissionResult(granted: Boolean) {
+    /**
+     * Call after the RECORD_AUDIO request returns. Granting starts listening right away. Refusing emits Maya's line on
+     * [micNotices]: [MIC_PERMISSION_DENIED] when Android can still ask ([canAskAgain], i.e.
+     * `shouldShowRequestPermissionRationale`), else [MIC_PERMISSION_BLOCKED] (after "Don't ask again" Android refuses
+     * without showing anything, so without the line a Mic tap would look dead).
+     */
+    fun onMicPermissionResult(
+        granted: Boolean,
+        canAskAgain: Boolean = true,
+    ) {
         if (_micUnavailableReason.value != null) return
-        if (granted) startListening() else _micState.value = MicState.NEEDS_PERMISSION
+        if (granted) {
+            startListening()
+        } else {
+            _micState.value = MicState.NEEDS_PERMISSION
+            _micNotices.tryEmit(if (canAskAgain) MIC_PERMISSION_DENIED else MIC_PERMISSION_BLOCKED)
+        }
     }
 
     /**
@@ -483,6 +499,13 @@ class VoiceController(
     companion object {
         /** A controller that does nothing: both halves are the no-op fallback. */
         fun noop(scope: CoroutineScope) = VoiceController(NoopSpeechSynthesizer(), NoopSpeechRecognizer(), scope)
+
+        /** After the user refuses the microphone and Android can still ask (chat **Mic**). */
+        const val MIC_PERMISSION_DENIED = "I need the microphone to hear you. Tap Mic and choose Allow, or just type."
+
+        /** After "Don't ask again": Android won't show its prompt any more (chat **Mic**). */
+        const val MIC_PERMISSION_BLOCKED =
+            "The microphone is off for this app. Turn it on in App info › Permissions, or just type."
 
         /** PG-13 preview line for the settings screen. */
         const val PREVIEW_LINE = "Hi, it's me. This is how I'll sound when I read you my replies."
