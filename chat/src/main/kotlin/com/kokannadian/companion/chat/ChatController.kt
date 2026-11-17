@@ -261,8 +261,10 @@ class ChatController(
     private val noChatModel: () -> Boolean = { backend.id == EchoLlmBackend.ID || backend.id == SwitchableLlmBackend.NOT_READY_ID },
     /**
      * On-screen (and spoken) form of a tool result line. Default is the English [ToolResult.message] the model
-     * also sees. The app passes `ToolCopy.render(res, r.display) ?: r.message` so list/cancel/edit/delete lines
-     * follow the phone's language. History and [toolMessage] always use [ToolResult.message].
+     * also sees. The app passes `ToolCopy.result(res, r)` so list/cancel/edit/delete lines and tool-failure
+     * bubbles follow the phone's language (`ToolCopy.render(res, r.display) ?: r.message`). History and
+     * [toolMessage] always use the English [ToolResult.message]; a failure's assistant turn stays the English
+     * [PersonaLines.failure] line.
      */
     private val toolResultDisplay: (ToolResult) -> String = { it.message },
     /**
@@ -690,7 +692,7 @@ class ChatController(
             }
             else -> {
                 p.request?.let { tools.deny(it.id) } // never leave it re-armable after the chain ends
-                Draft(lines.failure(p.toolName, r.message, variant), Outcome.TOOL_FAILED)
+                failureDraft(p.toolName, r)
             }
         }
     }
@@ -724,7 +726,7 @@ class ChatController(
             confirmCard(p.toolName, p.argsJson, req, p.origin)
         } else {
             setPending(null)
-            Draft(lines.failure(p.toolName, r.message, variant), Outcome.TOOL_FAILED)
+            failureDraft(p.toolName, r)
         }
     }
 
@@ -1027,7 +1029,7 @@ class ChatController(
                 setPending(PendingAction.Permission(name, argsJson, r.needsPermission!!, prompt, origin, request))
                 Draft(prompt, onCard = true)
             }
-            else -> offerGetApp(name, r, origin) ?: Draft(lines.failure(name, r.message, variant), Outcome.TOOL_FAILED)
+            else -> offerGetApp(name, r, origin) ?: failureDraft(name, r)
         }
 
     /**
@@ -1078,6 +1080,16 @@ class ChatController(
             true
         }
     }
+
+    /**
+     * A tool failure shown in chat. History and the model keep the English [PersonaLines.failure] line; the bubble
+     * and speech use [toolResultDisplay] (the app wires [ToolCopy.result], which falls back to [ToolResult.message]
+     * when there is no localisable display text).
+     */
+    private fun failureDraft(
+        name: String,
+        r: ToolResult,
+    ): Draft = Draft(lines.failure(name, r.message, variant), Outcome.TOOL_FAILED, displayText = toolResultDisplay(r))
 
     /**
      * The line for an ok [r]. List/cancel tools report exactly what they found or removed, so Maya reads their message
