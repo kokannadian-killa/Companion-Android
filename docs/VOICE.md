@@ -175,6 +175,10 @@ Call it from the main thread. Speaking replies still goes through `VoiceControll
   "Speak replies". Bubbles already on screen when the chat opens are not read. Opening the mic, sending a new
   message (typed or spoken) or switching companions (`VoiceController.bindCompanion`) stops speech and drops the rest
   of the reply. See "What is read aloud" below.
+- **Stop** (`StopReadingButton`, above the input): shown only while a reply is read aloud (`VoiceController.isSpeaking`).
+  A tap uses the same stop as sending or tapping Mic (`ChatVoiceBridge.stopSpeaking`): the reading stops, the rest of
+  that reply is dropped, and the bubble stays. TalkBack reads "Stop reading the reply aloud" (FR: "Arrêter la lecture
+  à voix haute"); the visible word is English, like Mic and Done.
 - **Avatar:** LISTENING while the mic is open, TALKING while a reply is spoken, otherwise the chat's own pose.
 - Settings already embeds `VoiceSettingsSection` (Persona & Chat's `SettingsScreen.VoiceSection`); unchanged here.
 

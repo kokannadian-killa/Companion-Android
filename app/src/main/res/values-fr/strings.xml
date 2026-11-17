@@ -6,4 +6,9 @@
          the name. Informal "tu" register like the crisis card. Draft by Persona & Chat: PENDING NATIVE-SPEAKER REVIEW
          (STORE.md OPEN-9; docs/COMPLIANCE.md, "Safety follow-ups"). -->
     <string name="chat_held_while_replying">S\'envoie quand %1$s aura terminé. Un message sur le suicide ou l\'automutilation part quand même tout de suite, avec les lignes d\'écoute.</string>
+    <!-- Second exception: the TalkBack label of the chat's Stop button (values/strings.xml chat_stop_reading_label,
+         StopReadingButton), so a French TalkBack user hears what it does. Only the label: the visible word stays
+         English like the chat's other buttons (Mic, Done) until a full French pass. No tu/vous needed. Draft by Voice:
+         PENDING NATIVE-SPEAKER REVIEW. -->
+    <string name="chat_stop_reading_label">Arrêter la lecture à voix haute</string>
 </resources>
