@@ -190,6 +190,76 @@ class ChatControllerCallReconcileTest {
         }
 
     @Test
+    fun `quoted parser title replaces model text and still waits for Allow`() =
+        runTest {
+            backend.reply =
+                LlmReply("", listOf(ToolCall(ToolNames.SET_REMINDER, """{"text":"call mom","at":"2026-10-27T17:00"}""")))
+            val c = controller()
+            val shown = c.send("""this friday at 2, remind me about "the dentist"""")
+            val card = c.confirm()
+            assertTrue("approval card must be shown", card is PendingAction.Confirm)
+            assertEquals(ToolNames.SET_REMINDER, card!!.toolName)
+            assertTrue(card.argsJson, card.argsJson.contains("the dentist"))
+            assertTrue(card.argsJson, !card.argsJson.contains("call mom"))
+            assertTrue(c.lastReconcileOverrides.any { it.kind == ToolCallReconciler.Kind.TITLE && it.field == "text" })
+            assertEquals(CallOrigin.MODEL, card.origin)
+            allToolsEmpty()
+            assertFalse(ActionClaims.claimsDone(shown))
+        }
+
+    @Test
+    fun `to-verb parser title replaces model text and still waits for Allow`() =
+        runTest {
+            backend.reply =
+                LlmReply("", listOf(ToolCall(ToolNames.SET_REMINDER, """{"text":"call mom","at":"2026-10-27T17:00"}""")))
+            val c = controller()
+            val shown = c.send("this friday at 2, remind me to see the dentist")
+            val card = c.confirm()
+            assertTrue("approval card must be shown", card is PendingAction.Confirm)
+            assertEquals(ToolNames.SET_REMINDER, card!!.toolName)
+            assertTrue(card.argsJson, card.argsJson.contains("see the dentist"))
+            assertTrue(card.argsJson, !card.argsJson.contains("call mom"))
+            assertTrue(c.lastReconcileOverrides.any { it.kind == ToolCallReconciler.Kind.TITLE && it.field == "text" })
+            allToolsEmpty()
+            assertFalse(ActionClaims.claimsDone(shown))
+        }
+
+    @Test
+    fun `about-phrase R07 title replaces model text and still waits for Allow`() =
+        runTest {
+            backend.reply =
+                LlmReply("", listOf(ToolCall(ToolNames.SET_REMINDER, """{"text":"call mom","at":"2026-10-27T17:00"}""")))
+            val c = controller()
+            val shown = c.send("this friday at 2, just a heads up about the dentist")
+            val card = c.confirm()
+            assertTrue("approval card must be shown", card is PendingAction.Confirm)
+            assertEquals(ToolNames.SET_REMINDER, card!!.toolName)
+            assertTrue(card.argsJson, card.argsJson.contains("the dentist"))
+            assertTrue(card.argsJson, !card.argsJson.contains("call mom"))
+            assertTrue(c.lastReconcileOverrides.any { it.kind == ToolCallReconciler.Kind.TITLE && it.field == "text" })
+            allToolsEmpty()
+            assertFalse(ActionClaims.claimsDone(shown))
+        }
+
+    @Test
+    fun `no explicit title keeps the model text and still waits for Allow`() =
+        runTest {
+            backend.reply =
+                LlmReply("", listOf(ToolCall(ToolNames.SET_REMINDER, """{"text":"call mom","at":"2026-10-27T17:00"}""")))
+            val c = controller()
+            val shown = c.send("this friday at 2, don't let me forget the dentist")
+            val card = c.confirm()
+            assertTrue("approval card must be shown", card is PendingAction.Confirm)
+            assertEquals(ToolNames.SET_REMINDER, card!!.toolName)
+            // Parser still has a proposal (date is corrected) but the leftover noun phrase is not an explicit title.
+            assertTrue(card.argsJson, card.argsJson.contains("call mom"))
+            assertTrue(card.argsJson, !card.argsJson.contains("the dentist"))
+            assertTrue(c.lastReconcileOverrides.none { it.kind == ToolCallReconciler.Kind.TITLE })
+            allToolsEmpty()
+            assertFalse(ActionClaims.claimsDone(shown))
+        }
+
+    @Test
     fun `crisis turns never reconcile or open a card even if the text also looks like an action`() =
         runTest {
             backend.reply = LlmReply("", listOf(ToolCall(ToolNames.SET_REMINDER, """{"text":"laundry","in_minutes":15}""")))
