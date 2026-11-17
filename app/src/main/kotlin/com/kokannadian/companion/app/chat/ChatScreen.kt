@@ -212,6 +212,8 @@ fun ChatScreen(vm: ChatViewModel) {
         )
         chatVoice?.let { MicNotice(it) }
         chatVoice?.let { SpeechNotice(it) }
+        // Shown only while a reply is read aloud; same stop as Send and Mic (ChatVoiceBridge.stopSpeaking).
+        chatVoice?.let { StopReading(it) }
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(input, { input = it }, Modifier.weight(1f), placeholder = { Text("Say something") })
             // No microphone on this device (K26): no Mic button and no permission prompt; typing is the whole chat.
