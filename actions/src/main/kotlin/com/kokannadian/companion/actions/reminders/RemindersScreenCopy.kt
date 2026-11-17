@@ -68,8 +68,10 @@ object RemindersScreenCopy {
             val args: List<Any> = emptyList(),
         ) : Message
 
+        /** A tool's line: [display] in the device language ([ToolCopy]) when the tool sent one, else its English [text]. */
         data class Tool(
             val text: String,
+            val display: com.kokannadian.companion.core.tools.DisplayText? = null,
         ) : Message
     }
 
@@ -89,7 +91,7 @@ object RemindersScreenCopy {
         m: Message,
     ): String =
         when (m) {
-            is Message.Tool -> m.text
+            is Message.Tool -> m.display?.let { ToolCopy.render(res, it) } ?: m.text
             is Message.Copy ->
                 when {
                     m.msg.plural -> res.getQuantityString(m.msg.id, m.args.first() as Int, *m.args.toTypedArray())

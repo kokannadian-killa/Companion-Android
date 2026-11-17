@@ -180,4 +180,91 @@
         <item quantity="many">Affichage des %1$s notes les plus récentes. %2$d notes plus anciennes ne sont pas affichées.</item>
         <item quantity="other">Affichage des %1$s notes les plus récentes. %2$d notes plus anciennes ne sont pas affichées.</item>
     </plurals>
+    <!--
+        Tool result lines and approval-card summaries (ToolCopy). FR draft by Actions, informal "tu":
+        PENDING NATIVE-SPEAKER REVIEW. French spacing: U+00A0 before ":" and "%", U+202F before "?", "!", ";" and
+        inside « ». Display only: the model still gets each tool's English text, unchanged.
+    -->
+    <string name="actions_tool_time_pattern">HH:mm</string>
+    <string name="actions_tool_date_pattern">EEE d MMM</string>
+    <string name="actions_tool_date_year_pattern">EEE d MMM yyyy</string>
+    <string name="actions_tool_until_pattern">d MMM yyyy</string>
+    <string name="actions_tool_when_today">aujourd\'hui à %1$s</string>
+    <string name="actions_tool_when_tomorrow">demain à %1$s</string>
+    <string name="actions_tool_when_date">le %2$s à %1$s</string>
+    <string name="actions_tool_quote">«\u202F%1$s\u202F»</string>
+    <string name="actions_tool_reminder_one">«\u202F%1$s\u202F» %2$s</string>
+    <string name="actions_tool_reminder_repeating">«\u202F%1$s\u202F» %2$s, prochain rappel %3$s</string>
+    <string name="actions_tool_reminder_snoozed">%1$s, reporté (%2$s)</string>
+    <string name="actions_tool_item_separator">"\u202F; "</string>
+    <string name="actions_tool_day_separator">", "</string>
+    <string name="actions_tool_rule_day">chaque jour</string>
+    <plurals name="actions_tool_rule_days">
+        <item quantity="one">tous les %1$d jours</item>
+        <item quantity="many">tous les %1$d jours</item>
+        <item quantity="other">tous les %1$d jours</item>
+    </plurals>
+    <string name="actions_tool_rule_weekdays">chaque jour de semaine</string>
+    <string name="actions_tool_rule_week">chaque semaine</string>
+    <plurals name="actions_tool_rule_weeks">
+        <item quantity="one">toutes les %1$d semaines</item>
+        <item quantity="many">toutes les %1$d semaines</item>
+        <item quantity="other">toutes les %1$d semaines</item>
+    </plurals>
+    <string name="actions_tool_rule_month">chaque mois</string>
+    <plurals name="actions_tool_rule_months">
+        <item quantity="one">tous les %1$d mois</item>
+        <item quantity="many">tous les %1$d mois</item>
+        <item quantity="other">tous les %1$d mois</item>
+    </plurals>
+    <string name="actions_tool_rule_on_days">%1$s (%2$s)</string>
+    <string name="actions_tool_rule_on_day">%1$s, le %2$s</string>
+    <string name="actions_tool_rule_on_day_or_last">%1$s, le %2$s (ou le dernier jour du mois)</string>
+    <string name="actions_tool_ordinal_first">%1$der</string>
+    <string name="actions_tool_ordinal_st">%1$d</string>
+    <string name="actions_tool_ordinal_nd">%1$d</string>
+    <string name="actions_tool_ordinal_rd">%1$d</string>
+    <string name="actions_tool_ordinal_th">%1$d</string>
+    <string name="actions_tool_rule_until">%1$s jusqu\'au %2$s</string>
+    <plurals name="actions_tool_rule_count">
+        <item quantity="one">%1$s, une seule fois</item>
+        <item quantity="many">%1$s, %2$d fois en tout</item>
+        <item quantity="other">%1$s, %2$d fois en tout</item>
+    </plurals>
+    <string name="actions_tool_cancelled">Rappel annulé\u00A0: %1$s.</string>
+    <string name="actions_tool_skipped_last">Rappel sauté\u00A0: %1$s. C\'était le dernier, donc le rappel est maintenant annulé.</string>
+    <string name="actions_tool_skipped_next">Prochain rappel sauté. Ton rappel est maintenant %1$s.</string>
+    <string name="actions_tool_changed">Rappel modifié\u00A0: %1$s.</string>
+    <string name="actions_tool_already_is">Ton rappel est déjà %1$s, donc rien n\'a changé.</string>
+    <string name="actions_tool_reminders_match">Plusieurs rappels correspondent\u00A0: %1$s. Lequel\u202F?</string>
+    <string name="actions_tool_reminder_not_found">Je n\'ai pas trouvé ce rappel. Il est peut-être déjà passé.</string>
+    <string name="actions_tool_reminder_not_found_edit">Je n\'ai pas trouvé ce rappel. Il est peut-être déjà passé ou a été annulé.</string>
+    <string name="actions_tool_read_reminders_failed">Je n\'ai pas pu lire tes rappels.</string>
+    <string name="actions_tool_cancel_failed">Un problème est survenu pendant l\'annulation de ce rappel.</string>
+    <string name="actions_tool_skip_failed">Un problème est survenu en sautant ce rappel, donc rien n\'a changé.</string>
+    <string name="actions_tool_change_failed">Je n\'ai pas pu modifier ce rappel, il n\'a donc pas changé. Réessaie.</string>
+    <string name="actions_tool_generic_failed">Un problème est survenu. Réessaie.</string>
+    <string name="actions_tool_which_reminder_cancel">Quel rappel dois-je annuler\u202F?</string>
+    <string name="actions_tool_skip_or_all">Je saute seulement le prochain ou je les annule tous\u202F?</string>
+    <string name="actions_tool_bad_time">Je n\'ai pas compris cette heure.</string>
+    <string name="actions_tool_which_reminder_change">Quel rappel dois-je modifier\u202F? J\'ai besoin de son identifiant dans ta liste de rappels.</string>
+    <string name="actions_tool_what_to_change">Qu\'est-ce que je dois changer\u00A0: le texte, l\'heure ou la répétition\u202F?</string>
+    <string name="actions_tool_time_or_minutes">Donne-moi une heure ou un nombre de minutes, pas les deux.</string>
+    <string name="actions_tool_minutes_range">Je peux créer des rappels de 1 minute à 1 an à l\'avance.</string>
+    <string name="actions_tool_max_year">Je peux créer des rappels jusqu\'à 1 an à l\'avance.</string>
+    <string name="actions_tool_time_passed">Cette heure est déjà passée.</string>
+    <string name="actions_tool_note_deleted">Note supprimée\u00A0: %1$s.</string>
+    <string name="actions_tool_notes_match">Plusieurs notes correspondent\u00A0: %1$s. Laquelle\u202F?</string>
+    <string name="actions_tool_note_not_found">Je n\'ai pas trouvé cette note. Elle est peut-être déjà supprimée.</string>
+    <string name="actions_tool_delete_note_failed">Un problème est survenu pendant la suppression de cette note.</string>
+    <string name="actions_tool_which_note">Quelle note dois-je supprimer\u202F?</string>
+    <string name="actions_tool_read_notes_failed">Je n\'ai pas pu lire tes notes.</string>
+    <string name="actions_tool_summary_skip_next">sauter le prochain de ton rappel %1$s (il continue de se répéter)</string>
+    <string name="actions_tool_summary_cancel_repeating">annuler ton rappel répété %1$s, tous les prochains</string>
+    <string name="actions_tool_summary_cancel">annuler ton rappel %1$s</string>
+    <string name="actions_tool_summary_cancel_generic">annuler un rappel</string>
+    <string name="actions_tool_summary_change">modifier ton rappel %1$s → %2$s</string>
+    <string name="actions_tool_summary_change_generic">modifier un rappel</string>
+    <string name="actions_tool_summary_delete_note">supprimer ta note %1$s</string>
+    <string name="actions_tool_summary_delete_note_generic">supprimer une note</string>
 </resources>

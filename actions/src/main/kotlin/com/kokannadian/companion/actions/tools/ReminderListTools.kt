@@ -2,6 +2,7 @@ package com.kokannadian.companion.actions.tools
 
 import com.kokannadian.companion.actions.internal.InvalidArgsException
 import com.kokannadian.companion.actions.internal.Results
+import com.kokannadian.companion.actions.internal.cardText
 import com.kokannadian.companion.actions.internal.optStringStrict
 import com.kokannadian.companion.actions.internal.optText
 import com.kokannadian.companion.actions.internal.parseArgs
@@ -10,6 +11,8 @@ import com.kokannadian.companion.actions.internal.summaryOr
 import com.kokannadian.companion.actions.reminders.Reminder
 import com.kokannadian.companion.actions.reminders.ReminderEngine
 import com.kokannadian.companion.actions.reminders.ReminderTime
+import com.kokannadian.companion.actions.reminders.ToolText
+import com.kokannadian.companion.actions.reminders.ToolText.Fixed
 import com.kokannadian.companion.core.tools.ApprovalBinding
 import com.kokannadian.companion.core.tools.CompanionTool
 import com.kokannadian.companion.core.tools.ToolNames
@@ -35,6 +38,19 @@ internal fun ReminderEngine.describe(r: Reminder): String {
     return "\"${r.text}\" ${ReminderTime.repeatLabel(r.repeat, r.anchorIn(r.zone(clock.zone)))}, next at $at$snooze"
 }
 
+/** [describe]'s typed screen form ([ToolText.Reminder]): same reminder, same moment, written by ToolCopy. */
+internal fun ReminderEngine.displayOf(r: Reminder): ToolText.Reminder =
+    ToolText.Reminder(
+        text = r.text,
+        atMillis = r.triggerAtMillis,
+        rule = if (r.repeat.isRepeating) ToolText.Rule(r.repeat, r.anchorIn(r.zone(clock.zone))) else null,
+        snoozeAtMillis = r.snoozeAtMillis,
+        nowMillis = clock.instant().toEpochMilli(),
+        zoneId = clock.zone.id,
+    )
+
+internal fun toolLine(f: Fixed) = ToolText.Line(f)
+
 /** list_reminders: read-only list of the pending reminders, soonest first. No approval needed. */
 class ListRemindersTool(
     private val engine: ReminderEngine,
@@ -57,7 +73,7 @@ class ListRemindersTool(
                 withContext(io) { engine.store.all() }.sortedBy { it.triggerAtMillis }
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                return Results.error("internal", "I couldn't read your reminders.", e.message)
+                return Results.error("internal", "I couldn't read your reminders.", e.message, toolLine(Fixed.READ_REMINDERS_FAILED))
             }
         val msg =
             if (all.isEmpty()) {
@@ -66,7 +82,14 @@ class ListRemindersTool(
                 "You have ${all.size} reminder" + (if (all.size == 1) "" else "s") + ": " + all.joinToString("; ") { engine.describe(it) } +
                     "."
             }
-        return Results.success(msg, JSONObject().put("reminders", JSONArray(all.map { it.toJson(engine.clock.zone) })))
+        // The screen's repeat rule per reminder id, in the device language (the model reads repeat_label in data).
+        val rules =
+            all
+                .filter { it.repeat.isRepeating }
+                .associate { it.id to ToolText.Rule(it.repeat, it.anchorIn(it.zone(engine.clock.zone))) }
+        return Results
+            .success(msg, JSONObject().put("reminders", JSONArray(all.map { it.toJson(engine.clock.zone) })))
+            .copy(itemDisplay = rules)
     }
 }
 
@@ -110,6 +133,7 @@ class CancelReminderTool(
             ?: throw InvalidArgsException(
                 "Should I skip just the next one or cancel them all?",
                 "scope must be next|all, got $raw",
+                toolLine(Fixed.SKIP_OR_ALL),
             )
     }
 
@@ -132,12 +156,16 @@ class CancelReminderTool(
         val text = o.optText(500, "text", "message")
         val atRaw = o.optStringStrict("at", "time")?.takeIf { it.isNotBlank() }
         if (id == null && text == null && atRaw == null) {
-            throw InvalidArgsException("Which reminder should I cancel?", "id, text or at is required")
+            throw InvalidArgsException(
+                "Which reminder should I cancel?",
+                "id, text or at is required",
+                toolLine(Fixed.WHICH_REMINDER_CANCEL),
+            )
         }
         val at =
             atRaw?.let {
                 ReminderTime.parseIso(it, engine.clock.zone)
-                    ?: throw InvalidArgsException("I couldn't understand that time.", "at is not ISO-8601: $it")
+                    ?: throw InvalidArgsException("I couldn't understand that time.", "at is not ISO-8601: $it", toolLine(Fixed.BAD_TIME))
             }
         if (id != null) return engine.store.get(id)?.let { Match.One(it) } ?: Match.None
         val atMinute = at?.truncatedTo(ChronoUnit.MINUTES)?.toEpochMilli()
@@ -176,8 +204,14 @@ class CancelReminderTool(
                 Results.error(
                     "ambiguous",
                     "A few reminders match: ${m.candidates.joinToString("; ") { engine.describe(it) }}. Which one?",
+                    display = ToolText.RemindersMatch(m.candidates.map { engine.displayOf(it) }),
                 ) { put("candidates", JSONArray(m.candidates.map { it.toJson(engine.clock.zone) })) }
-            else -> Results.error("not_found", "I couldn't find that reminder. It may have already gone off.")
+            else ->
+                Results.error(
+                    "not_found",
+                    "I couldn't find that reminder. It may have already gone off.",
+                    display = toolLine(Fixed.REMINDER_NOT_FOUND),
+                )
         }
 
     override fun approvalSummary(argsJson: String): String =
@@ -198,6 +232,29 @@ class CancelReminderTool(
             }
         }
 
+    /** [approvalSummary]'s screen form, built from the same match. */
+    override fun approvalDisplay(argsJson: String): ToolText =
+        try {
+            when (val m = resolve(argsJson)) {
+                is Match.One ->
+                    if (scopeOf(argsJson) == Scope.NEXT && m.reminder.repeat.isRepeating) {
+                        ToolText.SkipNextSummary(engine.displayOf(m.reminder))
+                    } else if (m.reminder.repeat.isRepeating) {
+                        ToolText.CancelRepeatingSummary(engine.displayOf(m.reminder))
+                    } else {
+                        ToolText.CancelSummary(engine.displayOf(m.reminder))
+                    }
+                else -> {
+                    val text = parseArgs(argsJson).optText(500, "text", "message")
+                    if (text != null) ToolText.CancelTextSummary(cardText(text)) else toolLine(Fixed.CANCEL_GENERIC_SUMMARY)
+                }
+            }
+        } catch (e: InvalidArgsException) {
+            toolLine(Fixed.CANCEL_GENERIC_SUMMARY)
+        } catch (e: RuntimeException) {
+            toolLine(Fixed.CANCEL_GENERIC_SUMMARY)
+        }
+
     override suspend fun invoke(argsJson: String): ToolResult {
         val scope =
             try {
@@ -212,7 +269,7 @@ class CancelReminderTool(
                 return Results.invalidArgs(e)
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                return Results.error("internal", "I couldn't read your reminders.", e.message)
+                return Results.error("internal", "I couldn't read your reminders.", e.message, toolLine(Fixed.READ_REMINDERS_FAILED))
             }
         return when (match) {
             Match.None, is Match.Many -> noUniqueMatch(match)
@@ -224,11 +281,17 @@ class CancelReminderTool(
                     withContext(io) { engine.cancel(r.id) }
                 } catch (e: Exception) {
                     if (e is CancellationException) throw e
-                    return Results.error("internal", "Something went wrong cancelling that reminder.", e.message)
+                    return Results.error(
+                        "internal",
+                        "Something went wrong cancelling that reminder.",
+                        e.message,
+                        toolLine(Fixed.CANCEL_FAILED),
+                    )
                 }
                 Results.success(
                     "Cancelled your reminder $described.",
                     r.toJson(engine.clock.zone).put("cancelled", true).put("scope", Scope.ALL.wire),
+                    ToolText.Cancelled(engine.displayOf(r)),
                 )
             }
         }
@@ -245,7 +308,12 @@ class CancelReminderTool(
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 // skipNext is atomic: the reminder and its alarm are as they were.
-                return Results.error("internal", "Something went wrong skipping that reminder, so nothing changed.", e.message)
+                return Results.error(
+                    "internal",
+                    "Something went wrong skipping that reminder, so nothing changed.",
+                    e.message,
+                    toolLine(Fixed.SKIP_FAILED),
+                )
             }
         return when (res) {
             ReminderEngine.SkipResult.NotFound -> noUniqueMatch(Match.None)
@@ -253,6 +321,7 @@ class CancelReminderTool(
                 Results.success(
                     "Skipped $described. That was the last one, so the reminder is now cancelled.",
                     r.toJson(zone).put("cancelled", true).put("scope", Scope.NEXT.wire),
+                    ToolText.SkippedLast(engine.displayOf(r)),
                 )
             is ReminderEngine.SkipResult.Skipped ->
                 Results.success(
@@ -261,6 +330,7 @@ class CancelReminderTool(
                         .toJson(zone)
                         .put("skipped_at_epoch_ms", r.triggerAtMillis)
                         .put("scope", Scope.NEXT.wire),
+                    ToolText.SkippedNext(engine.displayOf(res.next)),
                 )
         }
     }

@@ -10,6 +10,8 @@ import com.kokannadian.companion.actions.internal.summaryOr
 import com.kokannadian.companion.actions.reminders.Reminder
 import com.kokannadian.companion.actions.reminders.ReminderEngine
 import com.kokannadian.companion.actions.reminders.ReminderTime
+import com.kokannadian.companion.actions.reminders.ToolText
+import com.kokannadian.companion.actions.reminders.ToolText.Fixed
 import com.kokannadian.companion.core.tools.ApprovalBinding
 import com.kokannadian.companion.core.tools.CallOrigin
 import com.kokannadian.companion.core.tools.CompanionTool
@@ -71,18 +73,27 @@ class EditReminderTool(
         val o = parseArgs(argsJson)
         val id =
             o.optStringStrict("id")?.trim()?.takeIf { it.isNotEmpty() }
-                ?: throw InvalidArgsException("Which reminder should I change? I need its id from your reminder list.", "id is required")
+                ?: throw InvalidArgsException(
+                    "Which reminder should I change? I need its id from your reminder list.",
+                    "id is required",
+                    toolLine(Fixed.WHICH_REMINDER_CHANGE),
+                )
         val text = o.optText(SetReminderArgs.MAX_TEXT, "text", "message")
         val atRaw = o.optStringStrict("at", "time")?.takeIf { it.isNotBlank() }
         val inMinutes = o.optLongStrict("in_minutes")
         val repeatGiven = o.has("repeat")
         if (text == null && atRaw == null && inMinutes == null && !repeatGiven) {
-            throw InvalidArgsException("What should I change: the text, the time or how it repeats?", "nothing to change")
+            throw InvalidArgsException(
+                "What should I change: the text, the time or how it repeats?",
+                "nothing to change",
+                toolLine(Fixed.WHAT_TO_CHANGE),
+            )
         }
         if (atRaw != null && inMinutes != null) {
             throw InvalidArgsException(
                 "Give me either a time or a number of minutes, not both.",
                 "at and in_minutes are mutually exclusive",
+                toolLine(Fixed.TIME_OR_MINUTES),
             )
         }
         val clock = engine.clock
@@ -95,6 +106,7 @@ class EditReminderTool(
                         throw InvalidArgsException(
                             "I can set reminders from 1 minute to 1 year ahead.",
                             "in_minutes out of range: $inMinutes",
+                            toolLine(Fixed.MINUTES_RANGE),
                         )
                     }
                     ReminderTime.inMinutes(now, inMinutes)
@@ -102,13 +114,25 @@ class EditReminderTool(
                 atRaw != null -> {
                     val t =
                         ReminderTime.parseIso(atRaw, zone)
-                            ?: throw InvalidArgsException("I couldn't understand that time.", "at is not ISO-8601: $atRaw")
+                            ?: throw InvalidArgsException(
+                                "I couldn't understand that time.",
+                                "at is not ISO-8601: $atRaw",
+                                toolLine(Fixed.BAD_TIME),
+                            )
                     when {
                         t.isAfter(ReminderTime.inMinutes(now, ReminderTime.MAX_IN_MINUTES.toLong())) ->
-                            throw InvalidArgsException("I can set reminders up to 1 year ahead.", "at more than a year ahead: $atRaw")
+                            throw InvalidArgsException(
+                                "I can set reminders up to 1 year ahead.",
+                                "at more than a year ahead: $atRaw",
+                                toolLine(Fixed.MAX_YEAR),
+                            )
                         t.isAfter(now) -> t
                         now.toEpochMilli() - t.toEpochMilli() <= SetReminderArgs.PAST_GRACE_MS -> now.plusMillis(SetReminderArgs.SOON_MS)
-                        else -> throw InvalidArgsException("That time has already passed.", "at is in the past: $atRaw")
+                        else -> throw InvalidArgsException(
+                            "That time has already passed.",
+                            "at is in the past: $atRaw",
+                            toolLine(Fixed.TIME_PASSED),
+                        )
                     }
                 }
                 else -> null
@@ -172,16 +196,38 @@ class EditReminderTool(
             }
         }
 
-    private fun notFound() = Results.error("not_found", "I couldn't find that reminder. It may have already gone off or been cancelled.")
+    /** [approvalSummary]'s screen form, built from the same plan. */
+    override fun approvalDisplay(argsJson: String): ToolText =
+        try {
+            when (val p = resolve(argsJson)) {
+                Plan.NotFound -> toolLine(Fixed.CHANGE_GENERIC_SUMMARY)
+                is Plan.Change -> ToolText.ChangeSummary(engine.displayOf(p.old), engine.displayOf(p.new))
+            }
+        } catch (e: InvalidArgsException) {
+            toolLine(Fixed.CHANGE_GENERIC_SUMMARY)
+        } catch (e: RuntimeException) {
+            toolLine(Fixed.CHANGE_GENERIC_SUMMARY)
+        }
+
+    private fun notFound() =
+        Results.error(
+            "not_found",
+            "I couldn't find that reminder. It may have already gone off or been cancelled.",
+            display = toolLine(Fixed.REMINDER_NOT_FOUND_EDIT),
+        )
 
     private fun noChange(r: Reminder) =
-        Results.error("no_change", "Your reminder is already ${engine.describe(r)}, so nothing changed.") {
+        Results.error(
+            "no_change",
+            "Your reminder is already ${engine.describe(r)}, so nothing changed.",
+            display = ToolText.AlreadyIs(engine.displayOf(r)),
+        ) {
             put("reminder", r.toJson(engine.clock.zone))
         }
 
     /** Writes user-visible text, so who asked matters: only [invoke] with a [CallOrigin] runs (ToolRegistry passes it). */
     override suspend fun invoke(argsJson: String): ToolResult =
-        Results.error("internal", "Something went wrong. Please try again.", "call origin missing")
+        Results.error("internal", "Something went wrong. Please try again.", "call origin missing", toolLine(Fixed.GENERIC_FAILED))
 
     /** A user edit in the app ([CallOrigin.USER]) clears [Reminder.aiWritten]; the model's edit sets it. */
     override suspend fun invoke(
@@ -195,7 +241,7 @@ class EditReminderTool(
                 return Results.invalidArgs(e)
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                return Results.error("internal", "I couldn't read your reminders.", e.message)
+                return Results.error("internal", "I couldn't read your reminders.", e.message, toolLine(Fixed.READ_REMINDERS_FAILED))
             }
         if (planned !is Plan.Change) return notFound()
         if (unchanged(planned)) return noChange(planned.old)
@@ -206,7 +252,12 @@ class EditReminderTool(
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 // replace() restored the old reminder and its alarm.
-                return Results.error("internal", "I couldn't change that reminder, so it's unchanged. Please try again.", e.message)
+                return Results.error(
+                    "internal",
+                    "I couldn't change that reminder, so it's unchanged. Please try again.",
+                    e.message,
+                    toolLine(Fixed.CHANGE_FAILED),
+                )
             }
         val zone = engine.clock.zone
         return Results.success(
@@ -215,6 +266,7 @@ class EditReminderTool(
                 .toJson(zone)
                 .put("exact", exact)
                 .put("previous", plan.old.toJson(zone)),
+            ToolText.Changed(engine.displayOf(plan.new)),
         )
     }
 }

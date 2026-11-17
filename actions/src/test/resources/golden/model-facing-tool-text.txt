@@ -1,0 +1,526 @@
+### tool add_calendar_event
+description=Add an event to the user's calendar (opens the calendar app pre-filled for them to save).
+schema={"type":"object","properties":{"title":{"type":"string","maxLength":200},"start":{"type":"string","description":"ISO-8601 local date-time"},"end":{"type":"string","description":"ISO-8601 local date-time; default start + 1 hour"},"location":{"type":"string","maxLength":200},"description":{"type":"string","maxLength":2000}},"required":["title","start"]}
+requiresConfirmation=true
+allowsAutoApprove=false
+
+### tool cancel_reminder
+description=Cancel one of the user's reminders, by `id` (preferred, from list_reminders) or by matching its `text` and/or time `at`. For a repeating reminder, `scope` "next" skips only the next one; "all" (default) stops it for good.
+schema={"type":"object","properties":{"id":{"type":"string"},"text":{"type":"string","maxLength":500,"description":"Words from the reminder, e.g. \"call mom\""},"at":{"type":"string","description":"ISO-8601 local date-time of the reminder"},"scope":{"type":"string","enum":["next","all"],"default":"all","description":"Repeating reminders: next = skip just the next one, all = cancel every future one"}},"required":[]}
+requiresConfirmation=true
+allowsAutoApprove=false
+
+### tool create_note
+description=Save a short note for the user on the phone.
+schema={"type":"object","properties":{"title":{"type":"string","maxLength":200},"body":{"type":"string","minLength":1,"maxLength":5000}},"required":["body"]}
+requiresConfirmation=true
+allowsAutoApprove=true
+
+### tool delete_note
+description=Delete one of the user's saved notes by its `id` (preferred, from list_notes) or by `text` from its title or body. Asks the user first.
+schema={"type":"object","properties":{"id":{"type":"string","minLength":1,"description":"The note's id from list_notes"},"text":{"type":"string","maxLength":200,"description":"Words from the note's title or body, e.g. \"groceries\""}},"required":[]}
+requiresConfirmation=true
+allowsAutoApprove=false
+
+### tool edit_reminder
+description=Change one of the user's reminders by `id` (from list_reminders): its `text`, its time (`at` ISO-8601 local, or `in_minutes`) and/or `repeat`. Leave out what stays the same; `repeat: null` stops it repeating.
+schema={"type":"object","properties":{"id":{"type":"string","description":"The reminder's id from list_reminders"},"text":{"type":"string","minLength":1,"maxLength":500,"description":"New text; omit to keep it"},"at":{"type":"string","description":"New ISO-8601 local date-time, e.g. 2026-10-31T09:00; omit to keep the time"},"in_minutes":{"type":"integer","minimum":1,"maximum":525600,"description":"New time as minutes from now; use instead of at"},"repeat":{"anyOf":[{"type":"object","description":"Optional: makes the reminder repeat. Omit for a one-time reminder.","properties":{"freq":{"type":"string","enum":["daily","weekdays","weekly","monthly"],"description":"weekdays = Monday to Friday; monthly = same day each month (31st -> last day of shorter months)"},"interval":{"type":"integer","minimum":1,"maximum":365,"description":"Optional, default 1: every N days/weeks/months, e.g. 2 = every other day; max 365 daily, 52 weekly, 12 monthly; weekdays only 1"},"days":{"type":"array","items":{"type":"string","enum":["MON","TUE","WED","THU","FRI","SAT","SUN"]},"minItems":1,"uniqueItems":true,"description":"weekly only; default: the weekday of the first reminder"},"until":{"type":"string","format":"date","description":"Optional last date (inclusive), YYYY-MM-DD"},"count":{"type":"integer","minimum":1,"maximum":1000,"description":"Optional total number of reminders, including the first"}},"required":["freq"],"additionalProperties":false},{"type":"null"}],"description":"New repeat rule; null stops repeating; omit to keep it"}},"required":["id"],"additionalProperties":false}
+requiresConfirmation=true
+allowsAutoApprove=false
+
+### tool get_app
+description=Offer to open the Play Store page of an app the user needs but doesn't have installed, e.g. "WhatsApp". Nothing is installed automatically; the user installs it in the Play Store.
+schema={"type":"object","properties":{"app_name":{"type":"string","minLength":1,"maxLength":100},"package":{"type":"string","maxLength":150,"description":"Android package name, if known"}},"required":["app_name"]}
+requiresConfirmation=true
+allowsAutoApprove=false
+
+### tool list_notes
+description=List the notes the user saved on the phone (newest first), optionally only ones containing `query`.
+schema={"type":"object","properties":{"query":{"type":"string","maxLength":100},"limit":{"type":"integer","minimum":1,"maximum":50,"default":10},"offset":{"type":"integer","minimum":0,"default":0}},"required":[]}
+requiresConfirmation=false
+allowsAutoApprove=false
+
+### tool list_reminders
+description=List the user's upcoming reminders (soonest first): text, next time, repeat rule, and ids for edit_reminder / cancel_reminder.
+schema={"type":"object","properties":{},"required":[]}
+requiresConfirmation=false
+allowsAutoApprove=false
+
+### tool open_app
+description=Open an installed app on the phone by its name, e.g. "Spotify" or "camera".
+schema={"type":"object","properties":{"app_name":{"type":"string","minLength":1,"maxLength":100}},"required":["app_name"]}
+requiresConfirmation=true
+allowsAutoApprove=true
+
+### tool set_alarm
+description=Set an alarm in the phone's clock app at a time of day (24-hour hour and minute).
+schema={"type":"object","properties":{"hour":{"type":"integer","minimum":0,"maximum":23},"minute":{"type":"integer","minimum":0,"maximum":59},"label":{"type":"string","maxLength":100}},"required":["hour","minute"]}
+requiresConfirmation=true
+allowsAutoApprove=true
+
+### tool set_reminder
+description=Remind the user about something with a phone notification, either at a date/time (`at`, ISO-8601 local) or in N minutes (`in_minutes`). Optional `repeat` makes it recurring (daily, weekdays, weekly on chosen days, monthly; optional interval (2 = every other day/week/month), until / count).
+schema={"type":"object","properties":{"text":{"type":"string","minLength":1,"maxLength":500,"description":"What to remind the user about, e.g. \"call mom\""},"at":{"type":"string","description":"ISO-8601 local date-time, e.g. 2026-10-25T17:00 (device time zone); offsets also accepted"},"in_minutes":{"type":"integer","minimum":1,"maximum":525600,"description":"Minutes from now; use instead of at"},"repeat":{"type":"object","description":"Optional: makes the reminder repeat. Omit for a one-time reminder.","properties":{"freq":{"type":"string","enum":["daily","weekdays","weekly","monthly"],"description":"weekdays = Monday to Friday; monthly = same day each month (31st -> last day of shorter months)"},"interval":{"type":"integer","minimum":1,"maximum":365,"description":"Optional, default 1: every N days/weeks/months, e.g. 2 = every other day; max 365 daily, 52 weekly, 12 monthly; weekdays only 1"},"days":{"type":"array","items":{"type":"string","enum":["MON","TUE","WED","THU","FRI","SAT","SUN"]},"minItems":1,"uniqueItems":true,"description":"weekly only; default: the weekday of the first reminder"},"until":{"type":"string","format":"date","description":"Optional last date (inclusive), YYYY-MM-DD"},"count":{"type":"integer","minimum":1,"maximum":1000,"description":"Optional total number of reminders, including the first"}},"required":["freq"],"additionalProperties":false}},"required":["text"]}
+requiresConfirmation=true
+allowsAutoApprove=true
+
+### tool start_timer
+description=Start a countdown timer in the phone's clock app.
+schema={"type":"object","properties":{"seconds":{"type":"integer","minimum":1,"maximum":86400},"label":{"type":"string","maxLength":100}},"required":["seconds"]}
+requiresConfirmation=true
+allowsAutoApprove=true
+
+### invoke list_reminders
+ok=true
+message=You have 4 reminders: "call mom" at 6:00 PM today; "call mom's doctor" every day, next at 7:00 PM today; "water plants" every 2 weeks on Mon, Fri, next at 8:00 AM tomorrow; "pay rent" every month on the 1st until Jun 1, 2027, 5 times in all, next at 2:00 PM on Sun, Nov 1.
+data={"reminders":[{"ai_written":false,"at":"2026-10-29T18:00-06:00","missed":false,"repeat":null,"repeat_label":"","at_epoch_ms":1793318400000,"id":"r1","text":"call mom"},{"ai_written":false,"at":"2026-10-29T19:00-06:00","missed":false,"repeat":{"freq":"daily"},"repeat_label":"every day","at_epoch_ms":1793322000000,"id":"r4","text":"call mom's doctor"},{"ai_written":false,"at":"2026-10-30T08:00-06:00","missed":false,"repeat":{"freq":"weekly","days":["MON","FRI"],"interval":2},"repeat_label":"every 2 weeks on Mon, Fri","at_epoch_ms":1793368800000,"id":"r2","text":"water plants"},{"ai_written":false,"at":"2026-11-01T14:00-06:00","missed":false,"repeat":{"freq":"monthly","count":5,"until":"2027-06-01"},"repeat_label":"every month on the 1st until Jun 1, 2027, 5 times in all","at_epoch_ms":1793563200000,"id":"r3","text":"pay rent"}]}
+needsPermission=null
+approvalSummary=null
+approvalArgs=null
+
+### invoke list_notes
+ok=true
+message=You have 3 notes: groceries; call the plumber; groceries for the party.
+data={"total":3,"notes":[{"ai_written":false,"id":"n1","title":"groceries","body":"milk, eggs","created_at_epoch_ms":1793304000000},{"ai_written":false,"id":"n2","title":null,"body":"call the plumber\nabout the sink","created_at_epoch_ms":1793304000000},{"ai_written":false,"id":"n3","title":"groceries for the party","body":"chips","created_at_epoch_ms":1793304000000}],"offset":0}
+needsPermission=null
+approvalSummary=null
+approvalArgs=null
+
+### registry gate delete_note n1
+ok=false
+message=Waiting for your OK to delete your note "groceries".
+data={"error":"needs_approval","request_id":"req-1","summary":"delete your note \"groceries\""}
+needsPermission=null
+approvalSummary=delete your note "groceries"
+approvalArgs={"id":"n1"}
+
+### registry gate cancel_reminder bad
+ok=false
+message=I couldn't find that reminder. It may have already gone off.
+data={"error":"not_found"}
+needsPermission=null
+approvalSummary=null
+approvalArgs=null
+
+### summary cancel_reminder {"id":"nope"}
+cancel a reminder
+
+### bind cancel_reminder {"id":"nope"}
+reject
+ok=false
+message=I couldn't find that reminder. It may have already gone off.
+data={"error":"not_found"}
+needsPermission=null
+approvalSummary=null
+approvalArgs=null
+
+### invoke cancel_reminder {"id":"nope"}
+ok=false
+message=I couldn't find that reminder. It may have already gone off.
+data={"error":"not_found"}
+needsPermission=null
+approvalSummary=null
+approvalArgs=null
+
+### summary cancel_reminder {"text":"call mom"}
+cancel your reminder "call mom" at 6:00 PM today
+
+### bind cancel_reminder {"text":"call mom"}
+bind {"scope":"all","id":"r1"}
+
+### invoke cancel_reminder {"text":"call mom"}
+ok=true
+message=Cancelled your reminder "call mom" at 6:00 PM today.
+data={"ai_written":false,"at":"2026-10-29T18:00-06:00","missed":false,"repeat":null,"scope":"all","repeat_label":"","cancelled":true,"at_epoch_ms":1793318400000,"id":"r1","text":"call mom"}
+needsPermission=null
+approvalSummary=null
+approvalArgs=null
+
+### summary cancel_reminder {"text":"mom"}
+cancel your repeating reminder "call mom's doctor" every day, next at 7:00 PM today, all future ones
+
+### bind cancel_reminder {"text":"mom"}
+bind {"scope":"all","id":"r4"}
+
+### invoke cancel_reminder {"text":"mom"}
+ok=true
+message=Cancelled your reminder "call mom's doctor" every day, next at 7:00 PM today.
+data={"ai_written":false,"at":"2026-10-29T19:00-06:00","missed":false,"repeat":{"freq":"daily"},"scope":"all","repeat_label":"every day","cancelled":true,"at_epoch_ms":1793322000000,"id":"r4","text":"call mom's doctor"}
+needsPermission=null
+approvalSummary=null
+approvalArgs=null
+
+### summary cancel_reminder {"text":"zzz"}
+cancel your reminder "zzz"
+
+### bind cancel_reminder {"text":"zzz"}
+reject
+ok=false
+message=I couldn't find that reminder. It may have already gone off.
+data={"error":"not_found"}
+needsPermission=null
+approvalSummary=null
+approvalArgs=null
+
+### invoke cancel_reminder {"text":"zzz"}
+ok=false
+message=I couldn't find that reminder. It may have already gone off.
+data={"error":"not_found"}
+needsPermission=null
+approvalSummary=null
+approvalArgs=null
+
+### summary cancel_reminder {}
+cancel a reminder
+
+### bind cancel_reminder {}
+reject
+ok=false
+message=Which reminder should I cancel?
+data={"detail":"id, text or at is required","error":"invalid_args"}
+needsPermission=null
+approvalSummary=null
+approvalArgs=null
+
+### invoke cancel_reminder {}
+ok=false
+message=Which reminder should I cancel?
+data={"detail":"id, text or at is required","error":"invalid_args"}
+needsPermission=null
+approvalSummary=null
+approvalArgs=null
+
+### summary cancel_reminder {"id":"r2","scope":"sometimes"}
+cancel a reminder
+
+### bind cancel_reminder {"id":"r2","scope":"sometimes"}
+reject
+ok=false
+message=Should I skip just the next one or cancel them all?
+data={"detail":"scope must be next|all, got sometimes","error":"invalid_args"}
+needsPermission=null
+approvalSummary=null
+approvalArgs=null
+
+### invoke cancel_reminder {"id":"r2","scope":"sometimes"}
+ok=false
+message=Should I skip just the next one or cancel them all?
+data={"detail":"scope must be next|all, got sometimes","error":"invalid_args"}
+needsPermission=null
+approvalSummary=null
+approvalArgs=null
+
+### summary edit_reminder {"id":"nope","text":"x"}
+change a reminder
+
+### bind edit_reminder {"id":"nope","text":"x"}
+reject
+ok=false
+message=I couldn't find that reminder. It may have already gone off or been cancelled.
+data={"error":"not_found"}
+needsPermission=null
+approvalSummary=null
+approvalArgs=null
+
+### invoke edit_reminder {"id":"nope","text":"x"}
+ok=false
+message=I couldn't find that reminder. It may have already gone off or been cancelled.
+data={"error":"not_found"}
+needsPermission=null
+approvalSummary=null
+approvalArgs=null
+
+### summary edit_reminder {"id":"r1"}
+change a reminder
+
+### bind edit_reminder {"id":"r1"}
+reject
+ok=false
+message=What should I change: the text, the time or how it repeats?
+data={"detail":"nothing to change","error":"invalid_args"}
+needsPermission=null
+approvalSummary=null
+approvalArgs=null
+
+### invoke edit_reminder {"id":"r1"}
+ok=false
+message=What should I change: the text, the time or how it repeats?
+data={"detail":"nothing to change","error":"invalid_args"}
+needsPermission=null
+approvalSummary=null
+approvalArgs=null
+
+### summary edit_reminder {"id":"r1","text":"call mom"}
+change a reminder
+
+### bind edit_reminder {"id":"r1","text":"call mom"}
+reject
+ok=false
+message=I couldn't find that reminder. It may have already gone off or been cancelled.
+data={"error":"not_found"}
+needsPermission=null
+approvalSummary=null
+approvalArgs=null
+
+### invoke edit_reminder {"id":"r1","text":"call mom"}
+ok=false
+message=I couldn't find that reminder. It may have already gone off or been cancelled.
+data={"error":"not_found"}
+needsPermission=null
+approvalSummary=null
+approvalArgs=null
+
+### summary edit_reminder {"id":"r1","at":"2020-01-01T08:00"}
+change a reminder
+
+### bind edit_reminder {"id":"r1","at":"2020-01-01T08:00"}
+reject
+ok=false
+message=That time has already passed.
+data={"detail":"at is in the past: 2020-01-01T08:00","error":"invalid_args"}
+needsPermission=null
+approvalSummary=null
+approvalArgs=null
+
+### invoke edit_reminder {"id":"r1","at":"2020-01-01T08:00"}
+ok=false
+message=That time has already passed.
+data={"detail":"at is in the past: 2020-01-01T08:00","error":"invalid_args"}
+needsPermission=null
+approvalSummary=null
+approvalArgs=null
+
+### summary edit_reminder {"id":"r1","at":"2030-01-01T08:00"}
+change a reminder
+
+### bind edit_reminder {"id":"r1","at":"2030-01-01T08:00"}
+reject
+ok=false
+message=I can set reminders up to 1 year ahead.
+data={"detail":"at more than a year ahead: 2030-01-01T08:00","error":"invalid_args"}
+needsPermission=null
+approvalSummary=null
+approvalArgs=null
+
+### invoke edit_reminder {"id":"r1","at":"2030-01-01T08:00"}
+ok=false
+message=I can set reminders up to 1 year ahead.
+data={"detail":"at more than a year ahead: 2030-01-01T08:00","error":"invalid_args"}
+needsPermission=null
+approvalSummary=null
+approvalArgs=null
+
+### summary edit_reminder {"id":"r1","at":"soon"}
+change a reminder
+
+### bind edit_reminder {"id":"r1","at":"soon"}
+reject
+ok=false
+message=I couldn't understand that time.
+data={"detail":"at is not ISO-8601: soon","error":"invalid_args"}
+needsPermission=null
+approvalSummary=null
+approvalArgs=null
+
+### invoke edit_reminder {"id":"r1","at":"soon"}
+ok=false
+message=I couldn't understand that time.
+data={"detail":"at is not ISO-8601: soon","error":"invalid_args"}
+needsPermission=null
+approvalSummary=null
+approvalArgs=null
+
+### summary edit_reminder {"id":"r2","repeat":{"freq":"weekly","interval":3,"days":["MON"]}}
+change your reminder "water plants" every 2 weeks on Mon, Fri, next at 8:00 AM tomorrow → "water plants" every 3 weeks on Mon, next at 8:00 AM on Mon, Nov 2
+
+### bind edit_reminder {"id":"r2","repeat":{"freq":"weekly","interval":3,"days":["MON"]}}
+bind {"repeat":{"freq":"weekly","days":["MON"],"interval":3},"id":"r2"}
+
+### invoke edit_reminder {"id":"r2","repeat":{"freq":"weekly","interval":3,"days":["MON"]}}
+ok=true
+message=Changed your reminder to "water plants" every 3 weeks on Mon, next at 8:00 AM on Mon, Nov 2.
+data={"ai_written":false,"at":"2026-11-02T08:00-06:00","previous":{"ai_written":false,"at":"2026-10-30T08:00-06:00","missed":false,"repeat":{"freq":"weekly","days":["MON","FRI"],"interval":2},"repeat_label":"every 2 weeks on Mon, Fri","at_epoch_ms":1793368800000,"id":"r2","text":"water plants"},"missed":false,"repeat":{"freq":"weekly","days":["MON"],"interval":3},"repeat_label":"every 3 weeks on Mon","exact":true,"at_epoch_ms":1793628000000,"id":"r2","text":"water plants"}
+needsPermission=null
+approvalSummary=null
+approvalArgs=null
+
+### summary edit_reminder {"id":"r1","text":"call mom back","at":"2026-10-30T09:15","repeat":"daily"}
+change a reminder
+
+### bind edit_reminder {"id":"r1","text":"call mom back","at":"2026-10-30T09:15","repeat":"daily"}
+reject
+ok=false
+message=I couldn't find that reminder. It may have already gone off or been cancelled.
+data={"error":"not_found"}
+needsPermission=null
+approvalSummary=null
+approvalArgs=null
+
+### invoke edit_reminder {"id":"r1","text":"call mom back","at":"2026-10-30T09:15","repeat":"daily"}
+ok=false
+message=I couldn't find that reminder. It may have already gone off or been cancelled.
+data={"error":"not_found"}
+needsPermission=null
+approvalSummary=null
+approvalArgs=null
+
+### summary cancel_reminder {"id":"r2","scope":"next"}
+skip the next one of your reminder "water plants" every 3 weeks on Mon, next at 8:00 AM on Mon, Nov 2 (it keeps repeating)
+
+### bind cancel_reminder {"id":"r2","scope":"next"}
+bind {"scope":"next","id":"r2"}
+
+### invoke cancel_reminder {"id":"r2","scope":"next"}
+ok=true
+message=Skipped the next one. Your reminder is now "water plants" every 3 weeks on Mon, next at 8:00 AM on Mon, Nov 23.
+data={"ai_written":false,"at":"2026-11-23T08:00-06:00","skipped_at_epoch_ms":1793628000000,"missed":false,"repeat":{"freq":"weekly","days":["MON"],"interval":3},"scope":"next","repeat_label":"every 3 weeks on Mon","at_epoch_ms":1795442400000,"id":"r2","text":"water plants"}
+needsPermission=null
+approvalSummary=null
+approvalArgs=null
+
+### summary cancel_reminder {"id":"r3"}
+cancel your repeating reminder "pay rent" every month on the 1st until Jun 1, 2027, 5 times in all, next at 2:00 PM on Sun, Nov 1, all future ones
+
+### bind cancel_reminder {"id":"r3"}
+bind {"scope":"all","id":"r3"}
+
+### invoke cancel_reminder {"id":"r3"}
+ok=true
+message=Cancelled your reminder "pay rent" every month on the 1st until Jun 1, 2027, 5 times in all, next at 2:00 PM on Sun, Nov 1.
+data={"ai_written":false,"at":"2026-11-01T14:00-06:00","missed":false,"repeat":{"freq":"monthly","count":5,"until":"2027-06-01"},"scope":"all","repeat_label":"every month on the 1st until Jun 1, 2027, 5 times in all","cancelled":true,"at_epoch_ms":1793563200000,"id":"r3","text":"pay rent"}
+needsPermission=null
+approvalSummary=null
+approvalArgs=null
+
+### summary cancel_reminder {"id":"r1"}
+cancel a reminder
+
+### bind cancel_reminder {"id":"r1"}
+reject
+ok=false
+message=I couldn't find that reminder. It may have already gone off.
+data={"error":"not_found"}
+needsPermission=null
+approvalSummary=null
+approvalArgs=null
+
+### invoke cancel_reminder {"id":"r1"}
+ok=false
+message=I couldn't find that reminder. It may have already gone off.
+data={"error":"not_found"}
+needsPermission=null
+approvalSummary=null
+approvalArgs=null
+
+### summary delete_note {"id":"nope"}
+delete a note
+
+### bind delete_note {"id":"nope"}
+reject
+ok=true
+message=I couldn't find that note. It may already be deleted.
+data={"deleted":false,"answered":true,"match":"none"}
+needsPermission=null
+approvalSummary=null
+approvalArgs=null
+
+### invoke delete_note {"id":"nope"}
+ok=true
+message=I couldn't find that note. It may already be deleted.
+data={"deleted":false,"answered":true,"match":"none"}
+needsPermission=null
+approvalSummary=null
+approvalArgs=null
+
+### summary delete_note {"text":"groc"}
+delete a note
+
+### bind delete_note {"text":"groc"}
+reject
+ok=true
+message=A few notes match: "groceries"; "groceries for the party". Which one?
+data={"candidates":[{"ai_written":false,"id":"n1","title":"groceries","body":"milk, eggs","created_at_epoch_ms":1793304000000},{"ai_written":false,"id":"n3","title":"groceries for the party","body":"chips","created_at_epoch_ms":1793304000000}],"deleted":false,"answered":true,"match":"several"}
+needsPermission=null
+approvalSummary=null
+approvalArgs=null
+
+### invoke delete_note {"text":"groc"}
+ok=true
+message=A few notes match: "groceries"; "groceries for the party". Which one?
+data={"candidates":[{"ai_written":false,"id":"n1","title":"groceries","body":"milk, eggs","created_at_epoch_ms":1793304000000},{"ai_written":false,"id":"n3","title":"groceries for the party","body":"chips","created_at_epoch_ms":1793304000000}],"deleted":false,"answered":true,"match":"several"}
+needsPermission=null
+approvalSummary=null
+approvalArgs=null
+
+### summary delete_note {"text":"groceries"}
+delete your note "groceries"
+
+### bind delete_note {"text":"groceries"}
+bind {"id":"n1"}
+
+### invoke delete_note {"text":"groceries"}
+ok=true
+message=Deleted your note "groceries".
+data={"ai_written":false,"deleted":true,"id":"n1","title":"groceries","body":"milk, eggs","created_at_epoch_ms":1793304000000}
+needsPermission=null
+approvalSummary=null
+approvalArgs=null
+
+### summary delete_note {"text":"plumber"}
+delete your note "call the plumber"
+
+### bind delete_note {"text":"plumber"}
+bind {"id":"n2"}
+
+### invoke delete_note {"text":"plumber"}
+ok=true
+message=Deleted your note "call the plumber".
+data={"ai_written":false,"deleted":true,"id":"n2","title":null,"body":"call the plumber\nabout the sink","created_at_epoch_ms":1793304000000}
+needsPermission=null
+approvalSummary=null
+approvalArgs=null
+
+### summary delete_note {}
+delete a note
+
+### bind delete_note {}
+reject
+ok=false
+message=Which note should I delete?
+data={"detail":"id or text is required","error":"invalid_args"}
+needsPermission=null
+approvalSummary=null
+approvalArgs=null
+
+### invoke delete_note {}
+ok=false
+message=Which note should I delete?
+data={"detail":"id or text is required","error":"invalid_args"}
+needsPermission=null
+approvalSummary=null
+approvalArgs=null
+
+### invoke list_reminders after
+ok=true
+message=You have 1 reminder: "water plants" every 3 weeks on Mon, next at 8:00 AM on Mon, Nov 23.
+data={"reminders":[{"ai_written":false,"at":"2026-11-23T08:00-06:00","missed":false,"repeat":{"freq":"weekly","days":["MON"],"interval":3},"repeat_label":"every 3 weeks on Mon","at_epoch_ms":1795442400000,"id":"r2","text":"water plants"}]}
+needsPermission=null
+approvalSummary=null
+approvalArgs=null
+
+### invoke list_notes after
+ok=true
+message=You have 1 note; there are none past the first 1.
+data={"total":1,"notes":[],"offset":1}
+needsPermission=null
+approvalSummary=null
+approvalArgs=null
+
+### invoke list_notes bad
+ok=false
+message=I can list 1 to 50 notes.
+data={"detail":"limit out of range: 0","error":"invalid_args"}
+needsPermission=null
+approvalSummary=null
+approvalArgs=null
+
