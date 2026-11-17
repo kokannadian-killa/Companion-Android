@@ -174,6 +174,73 @@ class ToolCallReconcilerTest {
     }
 
     @Test
+    fun `quoted parser title replaces the model text`() {
+        val model = ToolCall(ToolNames.SET_REMINDER, """{"text":"call mom","at":"2026-11-20T14:00"}""")
+        val parser = ToolCall(ToolNames.SET_REMINDER, """{"text":"the dentist","at":"2026-11-20T14:00"}""")
+        val utterance = """this friday at 2, remind me about "the dentist""""
+        val result = ToolCallReconciler.reconcile(model, parser, utterance)
+        assertEquals("the dentist", textOf(result.call))
+        assertEquals(listOf(Kind.TITLE), result.overrides.map { it.kind })
+        assertEquals("text", result.overrides.single().field)
+        assertEquals("\"call mom\"", result.overrides.single().fromModel)
+        assertEquals("\"the dentist\"", result.overrides.single().fromParser)
+        assertTrue(ToolCallReconciler.isExplicitTitle(utterance, "the dentist"))
+    }
+
+    @Test
+    fun `to-verb parser title replaces the model text`() {
+        val model = ToolCall(ToolNames.SET_REMINDER, """{"text":"call mom","at":"2026-11-20T14:00"}""")
+        val parser = ToolCall(ToolNames.SET_REMINDER, """{"text":"see the dentist","at":"2026-11-20T14:00"}""")
+        val utterance = "this friday at 2, remind me to see the dentist"
+        val result = ToolCallReconciler.reconcile(model, parser, utterance)
+        assertEquals("see the dentist", textOf(result.call))
+        assertEquals(listOf(Kind.TITLE), result.overrides.map { it.kind })
+        assertTrue(ToolCallReconciler.isExplicitTitle(utterance, "see the dentist"))
+    }
+
+    @Test
+    fun `about-phrase parser title replaces the model text on R07`() {
+        val model = ToolCall(ToolNames.SET_REMINDER, """{"text":"call mom","at":"2026-10-27T17:00"}""")
+        val parser = ToolCall(ToolNames.SET_REMINDER, """{"text":"the dentist","at":"2026-11-20T14:00"}""")
+        val utterance = "this friday at 2, just a heads up about the dentist"
+        val result = ToolCallReconciler.reconcile(model, parser, utterance)
+        assertEquals("the dentist", textOf(result.call))
+        assertEquals("2026-11-20", ToolCallReconciler.dateOf(atOf(result.call)))
+        assertTrue(result.overrides.any { it.kind == Kind.TITLE && it.field == "text" })
+        assertTrue(result.overrides.any { it.kind == Kind.DATE })
+        assertTrue(ToolCallReconciler.isExplicitTitle(utterance, "the dentist"))
+    }
+
+    @Test
+    fun `no explicit title keeps the model text`() {
+        val model = ToolCall(ToolNames.SET_REMINDER, """{"text":"call mom","at":"2026-11-20T14:00"}""")
+        val parser = ToolCall(ToolNames.SET_REMINDER, """{"text":"the dentist","at":"2026-11-20T14:00"}""")
+        val utterance = "this friday at 2, don't let me forget the dentist"
+        val result = ToolCallReconciler.reconcile(model, parser, utterance)
+        assertEquals("call mom", textOf(result.call))
+        assertTrue(result.overrides.none { it.kind == Kind.TITLE })
+        assertTrue(result.overrides.isEmpty())
+        assertTrue(!ToolCallReconciler.isExplicitTitle(utterance, "the dentist"))
+    }
+
+    @Test
+    fun `to the dentist is not a to-verb title`() {
+        val utterance = "give a heads up to the dentist this friday at 2"
+        assertTrue(!ToolCallReconciler.isExplicitTitle(utterance, "the dentist"))
+    }
+
+    @Test
+    fun `quoted calendar title replaces the model title`() {
+        val model = ToolCall(ToolNames.ADD_CALENDAR_EVENT, """{"title":"call mom","start":"2026-11-17T14:30"}""")
+        val parser = ToolCall(ToolNames.ADD_CALENDAR_EVENT, """{"title":"dentist visit","start":"2026-11-17T14:30"}""")
+        val utterance = """add a calendar event Tuesday at 2:30 called "dentist visit""""
+        val result = ToolCallReconciler.reconcile(model, parser, utterance)
+        assertEquals("dentist visit", titleOf(result.call))
+        assertEquals(listOf(Kind.TITLE), result.overrides.map { it.kind })
+        assertEquals("title", result.overrides.single().field)
+    }
+
+    @Test
     fun `never invents a field neither source has`() {
         val model = ToolCall(ToolNames.SET_REMINDER, """{"text":"call mom"}""")
         val parser = ToolCall(ToolNames.SET_REMINDER, """{"text":"call mom"}""")
