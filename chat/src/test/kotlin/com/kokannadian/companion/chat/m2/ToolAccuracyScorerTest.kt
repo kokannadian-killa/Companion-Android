@@ -43,8 +43,8 @@ class ToolAccuracyScorerTest {
 
     @Test
     fun `relative at is resolved against the eval clock`() {
-        // Weekday names score as "that weekday" (any week), so a bare Friday and Actions'
-        // "next Friday" (2026-11-27) both pass. today/tomorrow stay exact against the eval clock.
+        // Bare weekday names still score as "that weekday" (any week). today/tomorrow stay exact
+        // against the eval clock. "next Friday" / "in two weeks" are tested separately and are exact.
         val ok =
             ToolAccuracyScorer.score(
                 ToolNames.SET_REMINDER,
@@ -109,6 +109,80 @@ class ToolAccuracyScorerTest {
             java.time.LocalDate.of(2026, 11, 16),
             ToolAccuracyScorer.resolveDate("monday", java.time.LocalTime.of(18, 0)),
         )
+    }
+
+    @Test
+    fun `next weekday and in two weeks must land in the expected week`() {
+        // Actions' contract: next Friday from Monday 2026-11-16 is 2026-11-27, not this Friday.
+        assertEquals(
+            java.time.LocalDate.of(2026, 11, 27),
+            ToolAccuracyScorer.resolveDate("next friday", java.time.LocalTime.of(14, 0)),
+        )
+        assertEquals(
+            java.time.LocalDate.of(2026, 11, 30),
+            ToolAccuracyScorer.resolveDate("in two weeks", java.time.LocalTime.of(18, 0)),
+        )
+        assertEquals(
+            java.time.LocalDate.of(2026, 11, 30),
+            ToolAccuracyScorer.resolveDate("monday in two weeks", java.time.LocalTime.of(18, 0)),
+        )
+        val nextOk =
+            ToolAccuracyScorer.score(
+                ToolNames.SET_REMINDER,
+                mapOf("text" to "cake", "at_time" to "14:00", "at_day" to "next friday"),
+                ToolNames.SET_REMINDER,
+                """{"text":"pick up the cake","at":"2026-11-27T14:00"}""",
+            )
+        assertTrue(nextOk.reason, nextOk.pass)
+        val thisWeekFriday =
+            ToolAccuracyScorer.score(
+                ToolNames.SET_REMINDER,
+                mapOf("text" to "cake", "at_time" to "14:00", "at_day" to "next friday"),
+                ToolNames.SET_REMINDER,
+                """{"text":"pick up the cake","at":"2026-11-20T14:00"}""",
+            )
+        assertFalse("this week's Friday must fail for next friday: ${thisWeekFriday.reason}", thisWeekFriday.pass)
+        assertTrue(thisWeekFriday.reason, thisWeekFriday.reason.contains("2026-11-27"))
+        val laterFriday =
+            ToolAccuracyScorer.score(
+                ToolNames.SET_REMINDER,
+                mapOf("text" to "cake", "at_time" to "14:00", "at_day" to "next friday"),
+                ToolNames.SET_REMINDER,
+                """{"text":"cake","at":"2026-12-04T14:00"}""",
+            )
+        assertFalse("a Friday two weeks out must fail: ${laterFriday.reason}", laterFriday.pass)
+        val flagOk =
+            ToolAccuracyScorer.score(
+                ToolNames.SET_REMINDER,
+                mapOf("text" to "cake", "at_time" to "14:00", "at_day" to "friday", "at_week" to "next"),
+                ToolNames.SET_REMINDER,
+                """{"text":"cake","at":"2026-11-27T14:00"}""",
+            )
+        assertTrue(flagOk.reason, flagOk.pass)
+        val twoWeeksOk =
+            ToolAccuracyScorer.score(
+                ToolNames.ADD_CALENDAR_EVENT,
+                mapOf("title" to "job interview", "at_time" to "11:00", "at_day" to "in two weeks"),
+                ToolNames.ADD_CALENDAR_EVENT,
+                """{"title":"job interview","start":"2026-11-30T11:00"}""",
+            )
+        assertTrue(twoWeeksOk.reason, twoWeeksOk.pass)
+        val twoWeeksWrong =
+            ToolAccuracyScorer.score(
+                ToolNames.ADD_CALENDAR_EVENT,
+                mapOf("title" to "job interview", "at_time" to "11:00", "at_day" to "in two weeks"),
+                ToolNames.ADD_CALENDAR_EVENT,
+                """{"title":"job interview","start":"2026-11-16T11:00"}""",
+            )
+        assertFalse("today must fail for in two weeks: ${twoWeeksWrong.reason}", twoWeeksWrong.pass)
+        val twoWeeksFlag =
+            ToolAccuracyScorer.score(
+                ToolNames.SET_REMINDER,
+                mapOf("text" to "vet", "at_time" to "18:00", "at_day" to "monday", "at_week" to 2),
+                ToolNames.SET_REMINDER,
+                """{"text":"book the vet","at":"2026-11-23T18:00"}""",
+            )
+        assertFalse("in one week must fail for at_week=2: ${twoWeeksFlag.reason}", twoWeeksFlag.pass)
     }
 
     @Test
