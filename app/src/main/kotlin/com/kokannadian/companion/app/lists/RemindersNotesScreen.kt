@@ -56,6 +56,7 @@ import com.kokannadian.companion.actions.reminders.Freq
 import com.kokannadian.companion.actions.reminders.ReminderEditCopy
 import com.kokannadian.companion.actions.reminders.RemindersScreenCopy
 import com.kokannadian.companion.actions.reminders.RepeatIntervalCopy
+import com.kokannadian.companion.actions.reminders.ToolCopy
 
 /** Touch target for the interval − / + buttons (M3's IconButton is 40 dp) and the frequency rows. */
 private val MIN_TOUCH = 48.dp
@@ -131,8 +132,10 @@ private fun AiWrittenLabel(companionName: String) {
  * repeat), Skip next (repeating), Delete and note Delete only *ask*: the Allow / Not now card at the top comes from
  * the shared ToolRegistry, the same approval flow as the chat (edit_reminder's card shows old → new).
  *
- * Copy comes from :actions ([RemindersScreenCopy]; EN + FR, FR pending native review). The tools' own text (result
- * lines, the card's request summary, `repeat_label`) is shown as the tools wrote it. TalkBack: the title and the two
+ * Copy comes from :actions ([RemindersScreenCopy]; EN + FR, FR pending native review). The tools' result lines, the
+ * card's request summary and the repeat rule come from the tools' typed display text, written by [ToolCopy] in the
+ * device language; anything without one (older data, a line ToolCopy doesn't cover) falls back to the tools' English.
+ * The model-facing tool text is not touched. TalkBack: the title and the two
  * section titles are headings; every button is at least 48 dp tall and names its item ("Edit reminder call mom");
  * the exact / inexact / missed badges are plain text, not buttons; the card and the message line are polite live
  * regions, so they are read out when they appear or change.
@@ -262,13 +265,16 @@ private fun ApprovalCardView(
     ) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (expired) {
-                Text(RemindersScreenCopy.expired(res, card.request.summary), modifier = Modifier.testTag(ListsTags.CARD_TEXT))
+                Text(
+                    RemindersScreenCopy.expired(res, ToolCopy.summary(res, card.request)),
+                    modifier = Modifier.testTag(ListsTags.CARD_TEXT),
+                )
                 TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = MIN_TOUCH).testTag(ListsTags.CARD_DISMISS)) {
                     Text(RemindersScreenCopy.dismiss(res))
                 }
             } else {
                 Text(
-                    RemindersScreenCopy.quickCheck(res, card.request.summary),
+                    RemindersScreenCopy.quickCheck(res, ToolCopy.summary(res, card.request)),
                     modifier = Modifier.testTag(ListsTags.CARD_TEXT),
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                 )
@@ -301,7 +307,10 @@ private fun ReminderItem(
     onCancel: () -> Unit,
 ) {
     val res = LocalResources.current
-    val phrase = RemindersScreenCopy.repeatPhrase(res, r.repeatLabel, r.freq)
+    // The tool's typed rule in the device language; older data without it: the label as the tool wrote it.
+    val phrase =
+        r.repeatDisplay?.let { ToolCopy.render(res, it) }?.takeIf { it.isNotEmpty() }
+            ?: RemindersScreenCopy.repeatPhrase(res, r.repeatLabel, r.freq)
     Column(Modifier.fillMaxWidth().testTag(ListsTags.REMINDER_PREFIX + r.id)) {
         Text(r.text, style = MaterialTheme.typography.bodyLarge)
         if (r.aiWritten) AiWrittenLabel(companionName)
