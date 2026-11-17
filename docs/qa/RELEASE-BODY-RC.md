@@ -5,8 +5,8 @@ pre-release for the final RC. This file is a draft in the repo. Fill the placeho
 when the RC APK is built. Do not publish from this page; Companion Lead publishes, and
 only after Ko says yes in Lead's chat.
 
-Written against `main` @ **`f44ecccc`** (merge of
-[#363](https://github.com/kokannadian-killa/Companion-Android/pull/363)).
+Written against `main` @ **`9b0a3747`** (merge of
+[#368](https://github.com/kokannadian-killa/Companion-Android/pull/368)).
 
 ## Fill at RC time
 
@@ -17,7 +17,7 @@ into the GitHub pre-release (you can leave this checklist out of the pasted text
 - [ ] `{{SHA}}` — full `main` commit the APK was built from
 - [ ] `{{APK_SHA256}}` — sha256 of the APK file
 - [ ] `{{APK_SIZE}}` — size in bytes (and a short MiB figure if you like)
-- [ ] `{{FROZEN_SCORE}}` — latest fresh-holdout host score out of 160 (how often Maya picks the right action on phrases nobody tuned for; see Known limits; last measured 78/160 at #359)
+- [ ] `{{FROZEN_SCORE}}` — latest fresh-holdout host score out of 160 (how often Maya picks the right action on phrases nobody tuned for; see Known limits; last measured 97/160 = 60.6% after #361, host not phone)
 - [ ] `{{M2_SCORE}}` — latest tuned-set host score out of 180 (secondary only; see Known limits; this set was overfit)
 - [ ] Kind of build: placeholder (stand-in chat replies) or on-device model
 - [ ] APK file name (usually `companion-{{VERSION}}-debug.apk`)
@@ -117,7 +117,7 @@ wrong.
 
 - **Action accuracy (computer, not phone).** This is how often Maya picks the right
   action on phrases nobody tuned for. On the frozen, untuned set (the fresh holdout)
-  the score is **{{FROZEN_SCORE}}/160** (78/160 = 48.8% at #359). That run is on a
+  the score is **{{FROZEN_SCORE}}/160** (97/160 = 60.6% after #361). That run is on a
   computer, not on a phone. A second, tuned set scores **{{M2_SCORE}}/180** (last
   measured 180/180 on #356, host not phone). That tuned set was overfit, so it
   overstates real accuracy.
@@ -160,8 +160,8 @@ wrong.
   notification; you can stop her from the app or by dragging her to ✕.
 - **Your phone's own Clock or Calendar app** may treat a filled-in alarm, timer or
   event a little differently. Please tell us your phone model and Android version.
-- **A typo or slang request may not be understood yet.** A line like "don't remind
-  me…" may still offer to cancel a reminder. Nothing should run until you tap Allow.
+- **A line like "don't remind me…" may still offer to cancel a reminder.** Nothing
+  should run until you tap Allow.
 
 More detail, including known issues marked **[KNOWN]** on the long checklist, is in
 [KNOWN-ISSUES.md](KNOWN-ISSUES.md). Please don't treat those as fails unless a step
