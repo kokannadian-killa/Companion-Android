@@ -199,6 +199,21 @@ Done in the 07 retake PR, together with a clean-up of 02 (no AI-banner sliver) a
   the capture. 05 is the same exchange, re-rendered. All three were captured at `4fb441e` and read
   `Maya 0.0.1+4fb441e · built 2026-10-30 23:02 UTC`.
 
+## 2026-11-17 re-render (release-art audit)
+
+A re-render at `main` `017fa118` failed `chatReminderLight` (`checkNoClippedTopItem`: an item cut off at the top) and drew a
+"Voice isn't available on this phone yet. Replies will show as text." line with **Set up voice** under the 05 card.
+Since K26 (#273 mic-optional) and the no-speech-engine path, the chat reads the phone's voice setup, and Robolectric has
+neither a text-to-speech engine nor `FEATURE_MICROPHONE`. That line and the missing Mic button are artefacts of the test
+device, not what a phone shows. `StoreScreenCaptureTest.setUp` now:
+- reports `FEATURE_MICROPHONE` (almost every phone has a mic), so the Mic button shows as in the 2026-10-30 frames;
+- turns **Speak replies** off (an ordinary user setting), so no reply tries to speak and no notice is added. The screen is
+  the same one a phone that reads replies aloud draws, minus the talking pose.
+
+Nothing in the app changed. Re-rendered from a clean tree at `a069eda`: 02, 05 and 07 changed (reply-bubble ⋮ menu, Mic
+button, footer `Maya 0.0.1+a069eda · built 2026-11-17 10:23 UTC`); 01, 03, 04 and 08 were byte-identical. To make the
+footer match the release candidate, run the same commands from the RC commit with a clean tree.
+
 ## Chat-frame footer (02, 05, 07): kept, on purpose
 
 The chat screen always draws `BuildInfo.aboutLine(BuildConfig.VERSION_NAME, BuildConfig.BUILD_TIME)` under the input row
