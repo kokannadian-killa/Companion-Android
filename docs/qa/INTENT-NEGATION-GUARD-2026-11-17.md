@@ -201,5 +201,17 @@ Pass vias: intent 16, fallback 19, reconcile 20, model 14, none 32.
 
 ## Verify and CI
 
-Full `scripts/verify.sh` into `/workspace/companion/build-intent-negation-guard` and
-GitHub CI will be recorded after C1–C11 and the frozen-set score. Not merged.
+Local `scripts/verify.sh` into `/workspace/companion/build-intent-negation-guard` on
+`59f735de`: **PASS**, exit 0, finished 07:42 America/Regina (UTC-6) on 17 Nov 2026.
+Gradle `assembleDebug test spotlessCheck lintDebug :app:lintPlayDebug` exit 0 in 6m 1s.
+**4182 passed, 0 failed, 25 skipped** (4207 total). Android Lint: 0 errors, 0 warnings
+not in baseline. Format clean. Release-notes lag is report-only: #364 and #372 have no
+`[#N]` link ref yet (those PRs landed on main after this branch's notes range).
+
+GitHub Actions on this PR has not started a real build. Runs
+[44090827309](https://github.com/kokannadian-killa/Companion-Android/actions/runs/44090827309)
+and
+[44094022287](https://github.com/kokannadian-killa/Companion-Android/actions/runs/44094022287)
+each failed in a few seconds because recent account payments have failed or the spending
+limit needs to be increased. That is not a code failure. Local verify is the gate until
+billing is clear. Not merged.
