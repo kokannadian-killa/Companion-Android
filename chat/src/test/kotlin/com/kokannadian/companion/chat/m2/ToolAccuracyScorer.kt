@@ -336,9 +336,7 @@ object ToolAccuracyScorer {
         atTime: LocalTime,
         now: LocalDateTime = ToolAccuracyCases.NOW,
         atWeek: Any? = null,
-    ): LocalDate? {
-        return resolveExactDate(atDay, now, atWeek) ?: nextWeekdayOccurrence(atDay, atTime, now)
-    }
+    ): LocalDate? = resolveExactDate(atDay, now, atWeek) ?: nextWeekdayOccurrence(atDay, atTime, now)
 
     /** Exact calendar day for week-qualified [atDay] / [atWeek], or today/tomorrow; null for a bare weekday. */
     internal fun resolveExactDate(

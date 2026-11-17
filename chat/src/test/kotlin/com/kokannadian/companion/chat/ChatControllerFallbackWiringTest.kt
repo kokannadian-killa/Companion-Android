@@ -139,7 +139,10 @@ class ChatControllerFallbackWiringTest {
             assertTrue(reminder.calls.isEmpty())
             assertTrue(alarm.calls.isEmpty())
             assertTrue("crisis card should mention 988", shown.contains("988"))
-            assertTrue(c.state.value.messages.any { it.system == SystemCard.CRISIS })
+            assertTrue(
+                c.state.value.messages
+                    .any { it.system == SystemCard.CRISIS },
+            )
         }
 
     @Test
