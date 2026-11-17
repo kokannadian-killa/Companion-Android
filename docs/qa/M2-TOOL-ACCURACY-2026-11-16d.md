@@ -191,4 +191,4 @@ finished at 23:32 America/Regina (UTC-6) on 16 Nov 2026 with exit 0:
 | Debug APK | `app-play-debug.apk` 40301239 bytes |
 | Release notes | report-only lag: 6 of 6 PRs merged after `63794ed` have no `[#N]` link ref (`#344`, `#342`, `#346`, `#345`, `#347`, `#348`). Same pattern as #346; not a merge blocker by itself. |
 
-GitHub CI (Android CI `build`) for `4e582976` is recorded once it finishes: https://github.com/kokannadian-killa/Companion-Android/actions/runs/44024410728 . Not merged.
+GitHub CI (Android CI `build`) on `89eab6e5` passed at 23:42 America/Regina (UTC-6) on 16 Nov 2026 (6m 27s): https://github.com/kokannadian-killa/Companion-Android/actions/runs/44025244187 . Earlier runs on `61c6c7bb` and `4e582976` were cancelled when later commits were pushed. Not merged.
