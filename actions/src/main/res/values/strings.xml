@@ -195,17 +195,20 @@
     <string name="actions_tool_reminder_snoozed">%1$s, snoozed until %2$s</string>
     <string name="actions_tool_item_separator">"; "</string>
     <string name="actions_tool_day_separator">", "</string>
+    <string name="actions_tool_rule_day">every day</string>
     <plurals name="actions_tool_rule_days">
-        <item quantity="one">every day</item>
+        <item quantity="one">every %1$d day</item>
         <item quantity="other">every %1$d days</item>
     </plurals>
     <string name="actions_tool_rule_weekdays">every weekday</string>
+    <string name="actions_tool_rule_week">every week</string>
     <plurals name="actions_tool_rule_weeks">
-        <item quantity="one">every week</item>
+        <item quantity="one">every %1$d week</item>
         <item quantity="other">every %1$d weeks</item>
     </plurals>
+    <string name="actions_tool_rule_month">every month</string>
     <plurals name="actions_tool_rule_months">
-        <item quantity="one">every month</item>
+        <item quantity="one">every %1$d month</item>
         <item quantity="other">every %1$d months</item>
     </plurals>
     <string name="actions_tool_rule_on_days">%1$s on %2$s</string>

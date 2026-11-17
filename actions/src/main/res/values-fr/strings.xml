@@ -198,19 +198,22 @@
     <string name="actions_tool_reminder_snoozed">%1$s, reporté (%2$s)</string>
     <string name="actions_tool_item_separator">"\u202F; "</string>
     <string name="actions_tool_day_separator">", "</string>
+    <string name="actions_tool_rule_day">chaque jour</string>
     <plurals name="actions_tool_rule_days">
-        <item quantity="one">chaque jour</item>
+        <item quantity="one">tous les %1$d jours</item>
         <item quantity="many">tous les %1$d jours</item>
         <item quantity="other">tous les %1$d jours</item>
     </plurals>
     <string name="actions_tool_rule_weekdays">chaque jour de semaine</string>
+    <string name="actions_tool_rule_week">chaque semaine</string>
     <plurals name="actions_tool_rule_weeks">
-        <item quantity="one">chaque semaine</item>
+        <item quantity="one">toutes les %1$d semaines</item>
         <item quantity="many">toutes les %1$d semaines</item>
         <item quantity="other">toutes les %1$d semaines</item>
     </plurals>
+    <string name="actions_tool_rule_month">chaque mois</string>
     <plurals name="actions_tool_rule_months">
-        <item quantity="one">chaque mois</item>
+        <item quantity="one">tous les %1$d mois</item>
         <item quantity="many">tous les %1$d mois</item>
         <item quantity="other">tous les %1$d mois</item>
     </plurals>

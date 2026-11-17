@@ -273,10 +273,10 @@ object ToolCopy {
         val n = repeat.interval
         val base =
             when (f) {
-                Freq.DAILY -> res.getQuantityString(R.plurals.actions_tool_rule_days, n, n)
+                Freq.DAILY -> every(res, n, R.string.actions_tool_rule_day, R.plurals.actions_tool_rule_days)
                 Freq.WEEKDAYS -> res.getString(R.string.actions_tool_rule_weekdays)
                 Freq.WEEKLY -> {
-                    val every = res.getQuantityString(R.plurals.actions_tool_rule_weeks, n, n)
+                    val every = every(res, n, R.string.actions_tool_rule_week, R.plurals.actions_tool_rule_weeks)
                     val days = repeat.days.ifEmpty { anchor?.let { setOf(it.dayOfWeek) } ?: emptySet() }
                     if (days.isEmpty()) {
                         every
@@ -289,7 +289,7 @@ object ToolCopy {
                     }
                 }
                 Freq.MONTHLY -> {
-                    val every = res.getQuantityString(R.plurals.actions_tool_rule_months, n, n)
+                    val every = every(res, n, R.string.actions_tool_rule_month, R.plurals.actions_tool_rule_months)
                     val d = anchor?.dayOfMonth
                     when {
                         d == null -> every
@@ -305,6 +305,14 @@ object ToolCopy {
             } ?: base
         return repeat.count?.let { res.getQuantityString(R.plurals.actions_tool_rule_count, it, withUntil, it) } ?: withUntil
     }
+
+    /** Interval 1 keeps the plain word ("every day"); N > 1 is always numeric ("every 2 days"), as ReminderTime does. */
+    private fun every(
+        res: Resources,
+        n: Int,
+        single: Int,
+        plural: Int,
+    ): String = if (n > 1) res.getQuantityString(plural, n, n) else res.getString(single)
 
     private fun ordinal(
         res: Resources,
