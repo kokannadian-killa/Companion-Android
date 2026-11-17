@@ -6,7 +6,7 @@ import com.kokannadian.companion.core.tools.ToolResult
 
 /**
  * Dry-run stand-ins for the production tools in [ToolNames.ALL]. Names, descriptions and
- * parameter schemas are copied from the Actions tools at main `507d1ae3` so the model sees the
+ * parameter schemas are copied from the Actions tools at main `e10a1e62` so the model sees the
  * same `<tools>` block as the app. Every tool either asks for Allow or no-ops in [invoke], so
  * nothing real is started (no reminders, alarms, notes, calendar or app launches).
  */
@@ -17,7 +17,8 @@ object RecordingTools {
                 ToolNames.SET_REMINDER,
                 "Remind the user about something with a phone notification, " +
                     "either at a date/time (`at`, ISO-8601 local) or in N minutes (`in_minutes`). " +
-                    "Optional `repeat` makes it recurring (daily, weekdays, weekly on chosen days, monthly; optional until / count).",
+                    "Optional `repeat` makes it recurring (daily, weekdays, weekly on chosen days, monthly; optional interval " +
+                    "(2 = every other day/week/month), until / count).",
                 SET_REMINDER_SCHEMA,
             ),
             stub(
@@ -100,7 +101,7 @@ object RecordingTools {
             stub(
                 ToolNames.EDIT_REMINDER,
                 "Change one of the user's reminders by `id` (from list_reminders): its `text`, its time (`at` ISO-8601 local, or " +
-                    "`in_minutes`) and/or `repeat`. Leave out what stays the same; `repeat: null` stops repeating.",
+                    "`in_minutes`) and/or `repeat`. Leave out what stays the same; `repeat: null` stops it repeating.",
                 """{"type":"object","properties":{""" +
                     """"id":{"type":"string","description":"The reminder's id from list_reminders"},""" +
                     """"text":{"type":"string","minLength":1,"maxLength":500,"description":"New text; omit to keep it"},""" +
@@ -134,6 +135,9 @@ object RecordingTools {
             """"properties":{""" +
             """"freq":{"type":"string","enum":["daily","weekdays","weekly","monthly"],""" +
             """"description":"weekdays = Monday to Friday; monthly = same day each month (31st -> last day of shorter months)"},""" +
+            """"interval":{"type":"integer","minimum":1,"maximum":365,""" +
+            """"description":"Optional, default 1: every N days/weeks/months, e.g. 2 = every other day; """ +
+            """max 365 daily, 52 weekly, 12 monthly; weekdays only 1"},""" +
             """"days":{"type":"array","items":{"type":"string","enum":["MON","TUE","WED","THU","FRI","SAT","SUN"]},""" +
             """"minItems":1,"uniqueItems":true,"description":"weekly only; default: the weekday of the first reminder"},""" +
             """"until":{"type":"string","format":"date","description":"Optional last date (inclusive), YYYY-MM-DD"},""" +

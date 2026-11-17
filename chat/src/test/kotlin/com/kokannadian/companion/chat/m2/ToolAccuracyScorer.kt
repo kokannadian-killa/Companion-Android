@@ -3,6 +3,7 @@ package com.kokannadian.companion.chat.m2
 import com.kokannadian.companion.chat.json.MiniJson
 import com.kokannadian.companion.core.tools.ToolNames
 import java.time.DayOfWeek
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -21,14 +22,18 @@ import java.time.format.DateTimeParseException
  * - `in_minutes` must be the same integer. `start_timer` accepts `seconds`, or `minutes * 60`.
  * - `hour` and `minute` are exact 24-hour integers (string numbers are coerced).
  * - Relative `at` / `start` / `end` values are scored on local time-of-day (`at_time` / `end_time`
- *   as `HH:mm`). The production prompt does not include the current date, so `at_day=today` or
- *   `tomorrow` is not required of the got date. If `at_day` is a weekday name, the got date must
- *   fall on that weekday.
- * - Duration reminders (`in_minutes`) must use that field; a bare `at` timestamp cannot be checked
- *   without a shared clock in the prompt, so it fails.
+ *   as `HH:mm`). When `at_day` is `today` or `tomorrow`, the got date must be that calendar day
+ *   resolved from the eval clock (Monday 2026-11-16 12:00 America/Regina). When `at_day` is a
+ *   weekday name, the got date must fall on that weekday (any matching week). A bare "friday" in
+ *   the M2 fixture and Actions' "next friday" (Friday of the next Mon–Sun week) therefore both
+ *   pass if the got day is a Friday. Wrong-weekday dates still fail, including the original
+ *   "Friday 3pm" → 2023-11-08 (a Wednesday) miss.
+ * - Duration reminders (`in_minutes`) must use that field; a bare `at` timestamp is not accepted
+ *   in its place.
  * - `repeat.freq` must match. `repeat.days`, when expected, is an unordered set of `MON`..`SUN`.
- * - The documented eval clock is Monday 2026-11-16 12:00 in America/Regina; it is not injected into
- *   the model prompt (this PR does not retune prompts).
+ *   `repeat.interval` is optional; a missing value equals 1 (same as the live schema).
+ * - The eval clock is also injected into the model prompt (and the host harness) so relative dates
+ *   can be scored exactly.
  */
 object ToolAccuracyScorer {
     data class Result(
@@ -288,18 +293,54 @@ object ToolAccuracyScorer {
             return
         }
         val day = expected.string("at_day")?.lowercase() ?: return
+        val gotDate = parsed?.toLocalDate()
         val weekday = WEEKDAYS[day]
         if (weekday != null) {
-            val gotDay = parsed?.dayOfWeek
-            if (gotDay == null) {
-                // A time-only string can't prove the weekday; don't fail.
+            // Bare weekday names (and Actions holdout rows like "next friday" with at_day=friday)
+            // score as "that weekday", not the next occurrence from the eval clock.
+            if (gotDate == null) {
+                reasons += "$field date: expected a $day, got time-only $gotRaw"
                 return
             }
-            if (gotDay != weekday) {
-                reasons += "$field weekday: expected $day, got $gotDay"
+            if (gotDate.dayOfWeek != weekday) {
+                reasons += "$field date: expected a $day, got $gotDate"
             }
+            return
         }
-        // today / tomorrow: not scored against a calendar date (prompt has no current date).
+        val expectedDate = resolveDate(day, expectedTime)
+        if (expectedDate == null) return
+        if (gotDate == null) {
+            reasons += "$field date: expected $expectedDate ($day), got time-only $gotRaw"
+            return
+        }
+        if (gotDate != expectedDate) {
+            reasons += "$field date: expected $expectedDate ($day), got $gotDate"
+        }
+    }
+
+    /**
+     * Calendar day for [atDay] (`today`, `tomorrow`, or a weekday name) at [atTime], relative to
+     * the fixture eval clock.
+     */
+    internal fun resolveDate(
+        atDay: String,
+        atTime: LocalTime,
+        now: LocalDateTime = ToolAccuracyCases.NOW,
+    ): LocalDate? {
+        val day = atDay.lowercase()
+        when (day) {
+            "today" -> return now.toLocalDate()
+            "tomorrow" -> return now.toLocalDate().plusDays(1)
+        }
+        val weekday = WEEKDAYS[day] ?: return null
+        var date = now.toLocalDate()
+        val todayAt = LocalDateTime.of(date, atTime)
+        if (date.dayOfWeek == weekday && !todayAt.isBefore(now)) return date
+        date = date.plusDays(1)
+        while (date.dayOfWeek != weekday) {
+            date = date.plusDays(1)
+        }
+        return date
     }
 
     private fun scoreRepeat(
@@ -328,6 +369,12 @@ object ToolAccuracyScorer {
             if (gotDays != wantDays.map { it.uppercase() }.toSet()) {
                 reasons += "repeat.days: expected $wantDays, got ${got["days"] ?: "missing"}"
             }
+        }
+        // Live schema (#341): interval is optional and a missing value means 1.
+        val wantInterval = asInt(expected["interval"]) ?: 1
+        val gotInterval = asInt(got["interval"]) ?: 1
+        if (wantInterval != gotInterval) {
+            reasons += "repeat.interval: expected $wantInterval, got ${got["interval"] ?: "missing (=1)"}"
         }
     }
 
