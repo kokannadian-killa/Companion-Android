@@ -282,93 +282,93 @@ internal fun EditReminderDialog(
     val intervalOk = ReminderIntervalInput.maxFor(freq) == null || ReminderIntervalInput.parse(interval, freq) != null
     val title: @Composable () -> Unit = { Text("Edit reminder") }
     val fields: @Composable () -> Unit = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(value = text, onValueChange = { text = it }, label = { Text("Remind me to") }, singleLine = false)
-                OutlinedTextField(
-                    value = time,
-                    onValueChange = { time = it },
-                    label = { Text("Next time (YYYY-MM-DD HH:MM)") },
-                    singleLine = true,
-                )
-                Text("Repeat", style = MaterialTheme.typography.labelLarge)
-                for ((wire, label) in RemindersNotesViewModel.FREQS) {
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .selectable(
-                                selected = freq == wire,
-                                onClick = {
-                                    freq = wire
-                                    if (wire != "weekly") days = emptySet()
-                                    interval = ReminderIntervalInput.onFrequencyChange(interval, wire)
-                                },
-                                role = Role.RadioButton,
-                            ),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(selected = freq == wire, onClick = null)
-                        Text(label, Modifier.padding(start = 8.dp))
-                    }
-                }
-                IntervalStepper(freq, interval) { interval = it }
-                if (freq == "weekly") {
-                    Text("On these days", style = MaterialTheme.typography.labelLarge)
-                    // Plain Rows, not FlowRow: :app compiles against foundation-layout 1.7.6 (BOM) but the APK ships
-                    // 1.9.0, which dropped the FlowRow overload 1.7.6 call sites bind to (NoSuchMethodError on open).
-                    for (week in RemindersNotesViewModel.WEEK_DAYS.chunked(DAY_CHIPS_PER_ROW)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            for ((wire, label) in week) {
-                                val on = wire in days
-                                FilterChip(
-                                    selected = on,
-                                    onClick = { days = if (on) days - wire else days + wire },
-                                    label = { Text(label) },
-                                    modifier = Modifier.testTag(ListsTags.EDIT_DAY_PREFIX + wire),
-                                )
-                            }
-                        }
-                    }
-                    Text(
-                        "Leave days empty to use the weekday of the next time.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                if (freq != "none") {
-                    OutlinedTextField(
-                        value = until,
-                        onValueChange = { until = it },
-                        label = { Text("Ends on (YYYY-MM-DD, optional)") },
-                        singleLine = true,
-                        modifier = Modifier.testTag(ListsTags.EDIT_UNTIL),
-                    )
-                    OutlinedTextField(
-                        value = count,
-                        onValueChange = { count = it.filter { ch -> ch.isDigit() }.take(4) },
-                        label = { Text("Number of times (optional)") },
-                        singleLine = true,
-                        modifier = Modifier.testTag(ListsTags.EDIT_COUNT),
-                    )
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(value = text, onValueChange = { text = it }, label = { Text("Remind me to") }, singleLine = false)
+            OutlinedTextField(
+                value = time,
+                onValueChange = { time = it },
+                label = { Text("Next time (YYYY-MM-DD HH:MM)") },
+                singleLine = true,
+            )
+            Text("Repeat", style = MaterialTheme.typography.labelLarge)
+            for ((wire, label) in RemindersNotesViewModel.FREQS) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .selectable(
+                            selected = freq == wire,
+                            onClick = {
+                                freq = wire
+                                if (wire != "weekly") days = emptySet()
+                                interval = ReminderIntervalInput.onFrequencyChange(interval, wire)
+                            },
+                            role = Role.RadioButton,
+                        ),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(selected = freq == wire, onClick = null)
+                    Text(label, Modifier.padding(start = 8.dp))
                 }
             }
+            IntervalStepper(freq, interval) { interval = it }
+            if (freq == "weekly") {
+                Text("On these days", style = MaterialTheme.typography.labelLarge)
+                // Plain Rows, not FlowRow: :app compiles against foundation-layout 1.7.6 (BOM) but the APK ships
+                // 1.9.0, which dropped the FlowRow overload 1.7.6 call sites bind to (NoSuchMethodError on open).
+                for (week in RemindersNotesViewModel.WEEK_DAYS.chunked(DAY_CHIPS_PER_ROW)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        for ((wire, label) in week) {
+                            val on = wire in days
+                            FilterChip(
+                                selected = on,
+                                onClick = { days = if (on) days - wire else days + wire },
+                                label = { Text(label) },
+                                modifier = Modifier.testTag(ListsTags.EDIT_DAY_PREFIX + wire),
+                            )
+                        }
+                    }
+                }
+                Text(
+                    "Leave days empty to use the weekday of the next time.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (freq != "none") {
+                OutlinedTextField(
+                    value = until,
+                    onValueChange = { until = it },
+                    label = { Text("Ends on (YYYY-MM-DD, optional)") },
+                    singleLine = true,
+                    modifier = Modifier.testTag(ListsTags.EDIT_UNTIL),
+                )
+                OutlinedTextField(
+                    value = count,
+                    onValueChange = { count = it.filter { ch -> ch.isDigit() }.take(4) },
+                    label = { Text("Number of times (optional)") },
+                    singleLine = true,
+                    modifier = Modifier.testTag(ListsTags.EDIT_COUNT),
+                )
+            }
+        }
     }
     val confirm: @Composable () -> Unit = {
-            Button(
-                onClick = {
-                    onSave(
-                        ReminderEditValues(
-                            text = text,
-                            atLocal = time,
-                            freq = freq,
-                            days = if (freq == "weekly") days else emptySet(),
-                            until = if (freq == "none") "" else until,
-                            count = if (freq == "none") "" else count,
-                            interval = if (ReminderIntervalInput.maxFor(freq) == null) "" else interval,
-                        ),
-                    )
-                },
-                enabled = text.isNotBlank() && intervalOk,
-            ) { Text("Save") }
+        Button(
+            onClick = {
+                onSave(
+                    ReminderEditValues(
+                        text = text,
+                        atLocal = time,
+                        freq = freq,
+                        days = if (freq == "weekly") days else emptySet(),
+                        until = if (freq == "none") "" else until,
+                        count = if (freq == "none") "" else count,
+                        interval = if (ReminderIntervalInput.maxFor(freq) == null) "" else interval,
+                    ),
+                )
+            },
+            enabled = text.isNotBlank() && intervalOk,
+        ) { Text("Save") }
     }
     val dismiss: @Composable () -> Unit = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     if (asDialog) {

@@ -7,6 +7,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -24,6 +25,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
@@ -89,6 +91,12 @@ class ReminderIntervalStepperUiTest {
     private fun plus() = compose.onNodeWithTag(ListsTags.INTERVAL_PLUS)
 
     private fun save() = compose.onNodeWithText("Save")
+
+    /** Choose a frequency row through its selectable OnClick (what TalkBack's double-tap does), not a positioned tap. */
+    private fun pick(label: String) {
+        compose.onNodeWithText(label).performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+    }
 
     /** What the dialog's Save handed over (the real Save button, so its enabled state is the dialog's). */
     private val saved = mutableListOf<ReminderEditValues>()
@@ -170,21 +178,21 @@ class ReminderIntervalStepperUiTest {
 
     @Test fun changingFrequencyClampsAndWeekdaysHidesIt() {
         showStatic(row("weekly", 30))
-        compose.onNodeWithText("Every month").performClick()
+        pick("Every month")
         field().assert(valueIs("12")).assert(stateIs("Repeat every 12 months"))
         plus().assertIsNotEnabled()
-        compose.onNodeWithText("Every day").performClick()
+        pick("Every day")
         field().assert(valueIs("12")).assert(stateIs("Repeat every 12 days"))
-        compose.onNodeWithText("Every weekday").performClick()
+        pick("Every weekday")
         field().assertDoesNotExist()
         minus().assertDoesNotExist()
         plus().assertDoesNotExist()
         save().assertIsEnabled()
-        compose.onNodeWithText("Doesn't repeat").performClick()
+        pick("Doesn't repeat")
         field().assertDoesNotExist()
-        compose.onNodeWithText("Every week").performClick()
+        pick("Every week")
         field().assert(valueIs("12")).assert(stateIs("Repeat every 12 weeks"))
-        compose.onNodeWithText("Every weekday").performClick()
+        pick("Every weekday")
         save().performClick()
         assertEquals("weekdays send no interval", "", saved.single().interval)
     }
@@ -266,24 +274,30 @@ class ReminderIntervalStepperUiTest {
             val ui by vm.ui.collectAsState()
             CompanionTheme {
                 Surface {
-                  Column {
-                    // The list's edit dialog, in place (see EditReminderDialog asDialog), wired like the screen wires it.
-                    ui.reminders.firstOrNull()?.let { row ->
-                        EditReminderDialog(row, vm.editTimeText(row), onSave = { vm.editReminder(row, it) }, onDismiss = {}, asDialog = false)
+                    Column {
+                        // The list's edit dialog, in place (see EditReminderDialog asDialog), wired like the screen wires it.
+                        ui.reminders.firstOrNull()?.let { row ->
+                            EditReminderDialog(
+                                row,
+                                vm.editTimeText(row),
+                                onSave = { vm.editReminder(row, it) },
+                                onDismiss = {},
+                                asDialog = false,
+                            )
+                        }
+                        RemindersNotesScreen(
+                            ui = ui,
+                            onRefresh = vm::refresh,
+                            onCancelReminder = vm::cancelReminder,
+                            onDeleteNote = vm::deleteNote,
+                            onEditReminder = vm::editReminder,
+                            editTimeText = vm::editTimeText,
+                            onAllow = vm::allow,
+                            onNotNow = vm::notNow,
+                            onDismissCard = vm::dismissCard,
+                            onClose = {},
+                        )
                     }
-                    RemindersNotesScreen(
-                        ui = ui,
-                        onRefresh = vm::refresh,
-                        onCancelReminder = vm::cancelReminder,
-                        onDeleteNote = vm::deleteNote,
-                        onEditReminder = vm::editReminder,
-                        editTimeText = vm::editTimeText,
-                        onAllow = vm::allow,
-                        onNotNow = vm::notNow,
-                        onDismissCard = vm::dismissCard,
-                        onClose = {},
-                    )
-                  }
                 }
             }
         }
