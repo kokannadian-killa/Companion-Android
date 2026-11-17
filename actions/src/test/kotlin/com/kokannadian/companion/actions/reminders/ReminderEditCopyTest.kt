@@ -70,7 +70,7 @@ class ReminderEditCopyTest {
             assertEquals("Prochaine fois (AAAA-MM-JJ HH:MM)", ReminderEditCopy.timeLabel(r))
             assertEquals("Répétition", ReminderEditCopy.repeatHeading(r))
             assertEquals(
-                listOf("Ne se répète pas", "Chaque jour", "Chaque jour de semaine", "Chaque semaine", "Chaque mois"),
+                listOf("Ne se répète pas", "Chaque jour", "En semaine", "Chaque semaine", "Chaque mois"),
                 ReminderEditCopy.freqWires.map { ReminderEditCopy.freqLabel(r, it) },
             )
             assertEquals("Ces jours-là", ReminderEditCopy.daysHeading(r))
