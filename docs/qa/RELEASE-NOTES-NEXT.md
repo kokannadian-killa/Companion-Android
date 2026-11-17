@@ -31,9 +31,9 @@ is superseded. What's new from **v0.0.1-73691c9** up to this published APK is ar
 [Archive: what's new from v0.0.1-73691c9 to v0.0.1-2e5fd46](#archive-whats-new-from-v001-73691c9-to-v001-2e5fd46).
 Every item links the merged PR it comes from. Where the code on `main` says something different from a PR
 description, the code wins, and the note says so. How to test all of it: [TEST_APK.md](../TEST_APK.md)
-(smoke test plus the full run).
+(smoke test plus the full run), or the condensed RC run in [RC-PHONE-TEST.md](RC-PHONE-TEST.md).
 
-Range: `git log v0.0.1-2e5fd46..origin/main` (main at `2a6bdb57`). That's PRs [#330], [#331], [#332], [#333], [#334], [#335], [#336], [#337], [#338], [#339], [#340], [#341], [#342], [#343], [#344], [#345], [#346], [#347], [#348], [#349], [#350], [#351], [#352], [#353], [#355], [#356], [#357] and [#358].
+Range: `git log v0.0.1-2e5fd46..origin/main` (main at `232b031e`). That's PRs [#330], [#331], [#332], [#333], [#334], [#335], [#336], [#337], [#338], [#339], [#340], [#341], [#342], [#343], [#344], [#345], [#346], [#347], [#348], [#349], [#350], [#351], [#352], [#353], [#354], [#355], [#356], [#357], [#358], [#359] and [#360].
 Docs-only, test-only and build-only PRs are listed at the end of this section.
 
 ## What's new since v0.0.1-2e5fd46
@@ -64,6 +64,8 @@ These next items are in every build (the placeholder and the model build). They 
 
 - **The Reminders & Notes screen is now in English and French, with TalkBack labels** ([#349], `11cc173f`): the rest of the screen (title, Refresh / Done, section headings, empty states, badges, the Allow / Not now card, the when line, Edit / Skip next / Cancel / Delete, and the view model's validation messages) is in `:actions` string resources (`RemindersScreenCopy`), next to the edit-dialog copy from [#348]. French is in the tu register and still needs native review, like the dialog strings. TalkBack: the title and both section titles are headings; every button is at least 48 dp and is named after its item; the Exact / Inexact / Missed badges are plain text; the card and the message line are polite live regions. The tools' own English (result lines, the card's request summary, list_reminders' repeat label) is not translated in this PR; on a French phone those parts stay English inside the French copy. The safety filter, permissions and chat path are unchanged. Also updates [actions-spec.md](../actions-spec.md) and [IN-APP-COPY-AUDIT.md](../IN-APP-COPY-AUDIT.md). Unit-tested only (`RemindersScreenCopyTest`, `RemindersNotesScreenA11yUiTest`, in EN, fr-CA and fr-FR); not yet seen on a phone.
 
+- **Tool result lines, card summaries and repeat rules are now in English and French on Reminders & Notes** ([#354], `3c3eaae4`): `ToolCopy` in `:actions` (`actions_tool_*`) renders cancel / skip / edit reminder, delete note, `list_reminders` repeat rules, list load errors, and the approval-card request summaries that fill "Quick check: %1$s?". French is in the tu register and still needs native review, like the rest of this screen; the strings are listed in [FR-NATIVE-REVIEW-PACK.md](FR-NATIVE-REVIEW-PACK.md) §4. Display only: the model still gets each tool's English `message` / `data` / `summary`, unchanged (`ModelFacingTextGoldenTest`). The chat still shows that English (`PersonaLines` / `ChatController` render `message` and `summary`); a chat-side hook is not in this PR. Also deferred (still English): set_reminder, create_note, the clock / calendar / open-app tools, list success sentences, registry refusal lines, `RepeatArg` errors, and `list_notes` limit/offset errors. Anything without a display falls back to the tools' English, never blank. Interval 1 uses "every day" / "chaque jour" (and the week / month equivalents), not "every 1 day". The safety filter, permissions and chat path are unchanged. Unit-tested only (`ToolCopyTest`, `RemindersNotesScreenA11yUiTest`, in EN, fr-CA and fr-FR); not yet seen on a phone. A short phone pass is [RC-PHONE-TEST.md](RC-PHONE-TEST.md) RC25.
+
 ## Docs-only and build-only PRs since v0.0.1-2e5fd46 (no change a tester can see)
 
 - **Docs and plans:** [#330] (notes for [#317] and recorded the `2e5fd46` candidate as not published). [#331] (marks
@@ -86,9 +88,13 @@ These next items are in every build (the placeholder and the model build). They 
   set in [#310]). [#357] (notes for [#353] and [#356]; Range line to `b072ea76`; recorded the unpublished
   `v0.0.1-e592af5` candidate (does not include [#356]) and that `v0.0.1-6bd7ef0` is superseded). [#358]
   ([TEST_APK.md](../TEST_APK.md) phone steps 48o–48t for chat-call reconciliation in [#350], [#355] and
-  [#356]; notes for [#357]; Range line to `4398d510`). This draft: [FR-NATIVE-REVIEW-PACK.md](FR-NATIVE-REVIEW-PACK.md)
+  [#356]; notes for [#357]; Range line to `4398d510`). [#360] ([FR-NATIVE-REVIEW-PACK.md](FR-NATIVE-REVIEW-PACK.md)
   listing every French string pending native review from [#343], [#348] and [#349], with a placeholder
-  for [#354] (still open); notes for [#358]; Range line to `2a6bdb57`.
+  for [#354] (still open at the time); notes for [#358]; Range line to `2a6bdb57`). This draft:
+  [RC-PHONE-TEST.md](RC-PHONE-TEST.md), a condensed ~30–45 min phone checklist for an RC build of the
+  whole app; fills the [#354] section of [FR-NATIVE-REVIEW-PACK.md](FR-NATIVE-REVIEW-PACK.md) (66
+  strings: tool result lines, card summaries and repeat rules) and updates the pack header to
+  `232b031e`; notes for [#359], [#354] and [#360]; Range line to `232b031e`.
 
 - **M2 tool-call accuracy harness and first host baseline** ([#338], `3b4c1e0c`, test-only): a 45-utterance fixture and
   an opt-in host harness (`HOST_TEST=m2 scripts/model-safety-host.sh`) that drives the real chat stack with dry-run
@@ -121,6 +127,17 @@ These next items are in every build (the placeholder and the model build). They 
   so runtime, UI, foundation, animation and material all resolve to 1.9.0. That was the root cause of the [#343]
   "Every week" crash (foundation-layout 1.7.6 next to UI 1.9.0). The weekly day chips still used the ordinary rows
   from [#343] until [#348] restored `FlowRow`. Permissions are unchanged.
+
+- **Fresh M2 holdout** ([#359], `a84cb5ad`, test-only): a new 40-utterance fixture (`fresh-holdout.json`) scored on
+  the host across all four companions, written before looking at how the current reconciler or parsers would behave
+  on those rows, and checked not to reuse the tuned 45-row M2 set or the 56-row fallback holdout. **No production
+  code changes.** The official host run (2026-11-17, America/Regina, Qwen2.5 1.5B Instruct Q4_K_M, seed 42, 2
+  threads; all four companions, flirting off, 160 inferences) scored **78/160 (48.8%)**, versus **180/180 (100%)**
+  on the tuned 45-utterance set after [#356] and the official [#338] baseline of **25/180 (13.9%)**. Of 32 no-tool
+  cells, 28 stayed silent; the 4 false actions were all on H36 ("don't remind me to call my brother, I already
+  did"), dispatched as `cancel_reminder` via the keyword `IntentParser` for every companion. The safety filter,
+  `KeywordReplySafety` and the PG-13 rules were not changed. These are host runs, not phone runs. Full tables:
+  [M2-FRESH-HOLDOUT-2026-11-17.md](M2-FRESH-HOLDOUT-2026-11-17.md).
 
 ## Known gaps
 
@@ -1070,3 +1087,6 @@ These are in the range but change nothing in the app a tester can see:
 [#356]: https://github.com/kokannadian-killa/Companion-Android/pull/356
 [#357]: https://github.com/kokannadian-killa/Companion-Android/pull/357
 [#358]: https://github.com/kokannadian-killa/Companion-Android/pull/358
+[#354]: https://github.com/kokannadian-killa/Companion-Android/pull/354
+[#359]: https://github.com/kokannadian-killa/Companion-Android/pull/359
+[#360]: https://github.com/kokannadian-killa/Companion-Android/pull/360

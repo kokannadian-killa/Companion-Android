@@ -251,7 +251,13 @@ class ToolRegistry(
             } catch (e: Exception) {
                 "use ${tool.name}"
             }
-        val request = ApprovalRequest(newId(), tool.name, argsJson, summary, now, now + ApprovalRequest.TTL_MILLIS)
+        val display =
+            try {
+                tool.approvalDisplay(argsJson)
+            } catch (e: Exception) {
+                null
+            }
+        val request = ApprovalRequest(newId(), tool.name, argsJson, summary, now, now + ApprovalRequest.TTL_MILLIS, display)
         pending[request.id] = Pending(request, callerArgs)
         changed()
         startTimer(request)

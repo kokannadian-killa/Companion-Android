@@ -2,6 +2,7 @@ package com.kokannadian.companion.actions.tools
 
 import com.kokannadian.companion.actions.internal.InvalidArgsException
 import com.kokannadian.companion.actions.internal.Results
+import com.kokannadian.companion.actions.internal.cardText
 import com.kokannadian.companion.actions.internal.optStringStrict
 import com.kokannadian.companion.actions.internal.optText
 import com.kokannadian.companion.actions.internal.parseArgs
@@ -9,6 +10,8 @@ import com.kokannadian.companion.actions.internal.quoteForCard
 import com.kokannadian.companion.actions.internal.summaryOr
 import com.kokannadian.companion.actions.notes.Note
 import com.kokannadian.companion.actions.notes.NoteStore
+import com.kokannadian.companion.actions.reminders.ToolText
+import com.kokannadian.companion.actions.reminders.ToolText.Fixed
 import com.kokannadian.companion.core.tools.ApprovalBinding
 import com.kokannadian.companion.core.tools.CompanionTool
 import com.kokannadian.companion.core.tools.ToolNames
@@ -68,7 +71,7 @@ class DeleteNoteTool(
         if (id != null) return store.get(id)?.let { Match.One(it) } ?: Match.None
         val text =
             o.optText(MAX_TEXT, "text")?.trim('"', '\'', ' ')?.takeIf { it.isNotEmpty() }
-                ?: throw InvalidArgsException("Which note should I delete?", "id or text is required")
+                ?: throw InvalidArgsException("Which note should I delete?", "id or text is required", toolLine(Fixed.WHICH_NOTE))
         val hits =
             store.all().filter { n ->
                 n.title?.contains(text, ignoreCase = true) == true || n.body.contains(text, ignoreCase = true)
@@ -98,6 +101,17 @@ class DeleteNoteTool(
             (resolve(argsJson) as? Match.One)?.let { "delete your note ${quoteForCard(label(it.note))}" } ?: "delete a note"
         }
 
+    /** [approvalSummary]'s screen form, built from the same match. */
+    override fun approvalDisplay(argsJson: String): ToolText =
+        try {
+            (resolve(argsJson) as? Match.One)?.let { ToolText.DeleteNoteSummary(cardText(label(it.note))) }
+                ?: toolLine(Fixed.DELETE_NOTE_GENERIC_SUMMARY)
+        } catch (e: InvalidArgsException) {
+            toolLine(Fixed.DELETE_NOTE_GENERIC_SUMMARY)
+        } catch (e: RuntimeException) {
+            toolLine(Fixed.DELETE_NOTE_GENERIC_SUMMARY)
+        }
+
     override suspend fun invoke(argsJson: String): ToolResult {
         val match =
             try {
@@ -106,7 +120,7 @@ class DeleteNoteTool(
                 return Results.invalidArgs(e)
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                return Results.error("internal", "Something went wrong deleting that note.", e.message)
+                return Results.error("internal", "Something went wrong deleting that note.", e.message, toolLine(Fixed.DELETE_NOTE_FAILED))
             }
         val id = (match as? Match.One)?.note?.id ?: return noUniqueMatch(match)
         val removed =
@@ -114,9 +128,13 @@ class DeleteNoteTool(
                 withContext(io) { store.remove(id) }
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                return Results.error("internal", "Something went wrong deleting that note.", e.message)
+                return Results.error("internal", "Something went wrong deleting that note.", e.message, toolLine(Fixed.DELETE_NOTE_FAILED))
             } ?: return notFound()
-        return Results.success("Deleted your note ${quoteForCard(label(removed))}.", removed.toJson().put("deleted", true))
+        return Results.success(
+            "Deleted your note ${quoteForCard(label(removed))}.",
+            removed.toJson().put("deleted", true),
+            ToolText.NoteDeleted(cardText(label(removed))),
+        )
     }
 
     /**
@@ -128,17 +146,22 @@ class DeleteNoteTool(
     private fun noUniqueMatch(m: Match): ToolResult =
         when (m) {
             is Match.Many ->
-                answer("several", "A few notes match: ${m.candidates.joinToString("; ") { quoteForCard(label(it)) }}. Which one?") {
+                answer(
+                    "several",
+                    "A few notes match: ${m.candidates.joinToString("; ") { quoteForCard(label(it)) }}. Which one?",
+                    ToolText.NotesMatch(m.candidates.map { cardText(label(it)) }),
+                ) {
                     put("candidates", JSONArray(m.candidates.map { it.toJson() }))
                 }
             else -> notFound()
         }
 
-    private fun notFound() = answer("none", "I couldn't find that note. It may already be deleted.")
+    private fun notFound() = answer("none", "I couldn't find that note. It may already be deleted.", toolLine(Fixed.NOTE_NOT_FOUND))
 
     private fun answer(
         match: String,
         message: String,
+        display: ToolText,
         extra: JSONObject.() -> Unit = {},
     ): ToolResult =
         Results.success(
@@ -148,6 +171,7 @@ class DeleteNoteTool(
                 .put("deleted", false)
                 .put("match", match)
                 .apply(extra),
+            display,
         )
 
     internal companion object {
