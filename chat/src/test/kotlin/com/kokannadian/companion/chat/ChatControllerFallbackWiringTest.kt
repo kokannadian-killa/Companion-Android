@@ -116,16 +116,19 @@ class ChatControllerFallbackWiringTest {
         }
 
     @Test
-    fun `fallback does not fire when the model already produced a tool call`() =
+    fun `a model tool call on a fallback utterance is reconciled rather than left as-is`() =
         runTest {
+            // The model emitted set_alarm; FallbackIntentParser parses this as set_reminder in 15 minutes.
+            // Reconciliation prefers the parser's tool. The standalone fallback path does not also fire.
             backend.reply = LlmReply("", listOf(ToolCall(ToolNames.SET_ALARM, """{"hour":6,"minute":30}""")))
             val c = controller()
             c.send(fallbackUtterance)
             assertEquals(1, backend.calls)
             val card = c.confirm()
             assertTrue(card is PendingAction.Confirm)
-            assertEquals("the model's call wins", ToolNames.SET_ALARM, card!!.toolName)
-            assertEquals("""{"hour":6,"minute":30}""", card.argsJson)
+            assertEquals(ToolNames.SET_REMINDER, card!!.toolName)
+            assertTrue(card.argsJson, card.argsJson.contains("\"in_minutes\":15"))
+            assertTrue(card.argsJson, card.argsJson.contains("laundry"))
             assertTrue(reminder.calls.isEmpty())
             assertTrue(alarm.calls.isEmpty())
         }
