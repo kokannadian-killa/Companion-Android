@@ -81,6 +81,15 @@ F27). That is reported as-is.
 
 ## Verify and CI
 
-Pending local `scripts/verify.sh`. GitHub Actions is currently failing on a
-billing/spending-limit check, so local verify is the gate; CI status will be
-recorded as it is. Not merged.
+Local `scripts/verify.sh` into `/workspace/companion/build-m2-fresh-holdout-2` on
+`39281491`: **PASS**, exit 0, finished 08:21 America/Regina (UTC-6) on 17 Nov 2026.
+Gradle `assembleDebug test spotlessCheck lintDebug :app:lintPlayDebug` exit 0 in
+3m 58s. **4186 passed, 0 failed, 25 skipped** (4211 total). Android Lint: 0 errors,
+0 warnings not in baseline. Format clean. Release-notes lag is report-only: #364
+and #372 have no `[#N]` link ref yet.
+
+GitHub Actions has not started a real build. Run
+[44100408412](https://github.com/kokannadian-killa/Companion-Android/actions/runs/44100408412)
+failed in 3s because recent account payments have failed or the spending limit
+needs to be increased. That is not a code failure. Local verify is the gate until
+billing is clear. Not merged.
