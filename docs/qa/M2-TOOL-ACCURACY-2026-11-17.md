@@ -1,10 +1,11 @@
 # M2 tool-call accuracy — 2026-11-17 (explicit title confidence)
 
 Follow-up to [docs/qa/M2-TOOL-ACCURACY-2026-11-16d.md](M2-TOOL-ACCURACY-2026-11-16d.md) / PR #350.
-#350 was not yet on main, so this branch (`feature/m2-title-confidence`) starts from the green
-#350 head `ed9dd0ce` (merge of origin/main `169e7f83` into `feature/m2-call-reconcile`).
-GitHub CI (Android CI `build`) on that sha passed at 00:00 America/Regina (UTC-6) on 17 Nov 2026
-(8m 58s): https://github.com/kokannadian-killa/Companion-Android/actions/runs/44026942167
+This branch (`feature/m2-title-confidence`) starts from the green #350 head `ed9dd0ce` (merge of
+origin/main `169e7f83` into `feature/m2-call-reconcile`; #350 was not yet on main when the branch
+was cut). GitHub CI (Android CI `build`) on `ed9dd0ce` passed at 00:00 America/Regina (UTC-6) on
+17 Nov 2026 (8m 58s): https://github.com/kokannadian-killa/Companion-Android/actions/runs/44026942167
+#350 has since merged to main as `f5c3e711`.
 
 Owner: Persona & Chat. Goal: fix the remaining R07 misses (Maya, Juno, Rowan on #350) by letting
 `ToolCallReconciler` replace the model's free-text `text` / `title` only when
@@ -149,5 +150,21 @@ claimed by the older `IntentParser`; that is pre-existing and not a reconciliati
 
 ## Verify and CI
 
-Pending a full local `VERIFY_BUILD_ROOT=/workspace/companion/build-m2-title-confidence scripts/verify.sh`
-and GitHub CI on the PR. Not merged.
+`VERIFY_BUILD_ROOT=/workspace/companion/build-m2-title-confidence scripts/verify.sh` on `b219394d`
+finished at 00:43 America/Regina (UTC-6) on 17 Nov 2026 with exit 0:
+
+| | |
+|---|---|
+| Commit | `b219394d` on `feature/m2-title-confidence` |
+| Gradle | `assembleDebug test spotlessCheck lintDebug :app:lintPlayDebug`, exit 0, 3m 43s, `--max-workers=2` |
+| Unit tests | 4081 passed, 0 failed, 25 skipped (4106 total) |
+| Android Lint | 0 errors, 0 warnings not in baseline (7 baselined), 7 modules |
+| Format | clean (Spotless + ktlint) |
+| Debug APK | `app-play-debug.apk` 40331431 bytes |
+| Release notes | report-only lag: 1 of 1 PRs merged after `94e2f48` has no `[#N]` link ref (`#352`). Same pattern as earlier PRs; not a merge blocker by itself. |
+
+The full unit-test run includes `FallbackIntentParserAccuracyTest` (5/5, 0 parser false positives
+on the 156-line set) and `ChatControllerCallReconcileTest` (12/12, including 0 invented cards when
+the model and both parsers had none).
+
+GitHub CI (Android CI `build`) is recorded once it finishes on the PR. Not merged.
