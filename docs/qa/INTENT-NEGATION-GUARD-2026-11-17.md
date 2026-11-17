@@ -1,11 +1,10 @@
 # Intent negation guard — 2026-11-17
 
-Owner: Persona & Chat. Branch: `feature/intent-negation-guard`. Current head `61956b86`
-contains `origin/main` `e6f15528` (#361, FallbackIntentParser typo/slang/app-label
-tolerance), merged with a normal merge commit. The auto-merge kept
+Owner: Persona & Chat. Branch: `feature/intent-negation-guard`. Current head contains `origin/main` `fd2e3c9f` (#372 and earlier, including #361).
+#361 (FallbackIntentParser typo/slang/app-label tolerance) was merged as `61956b86`. The auto-merge kept
 `CommandNegation.isDeclined` in `parse()` and did not bring back the old never-mind /
 negated-action regexes. Because #361 changed Actions' fallback parser, tuned M2 and C1–C11 were re-run on
-`61956b86`. Tuned M2 is again **180/180**. C1–C11 is in progress on that same head.
+`61956b86`. Tuned M2 is again **180/180**. C1–C11 on that same head is **88/88**.
 
 Unit tests were re-run on `61956b86` at 06:00 America/Regina (UTC-6) on 17 Nov 2026
 (BUILD SUCCESSFUL, 52s after a 325s lock wait): `CommandNegationTest` 3/3,
@@ -139,11 +138,22 @@ an approval card. No remaining M2 misses on this host run.
 
 ## C1–C11
 
-Pending a full rerun on `61956b86` (`HOST_TEST=pg13`, 4 companions × flirting off/on).
-Must stay 88/88. A partial matrix on the pre-#361 head (Maya, Juno and Kai, all 11/11,
-FAIL=0) was stopped before Rowan so the official result would be on current main. This
-section will be filled when the rerun finishes. The PR will be opened as soon as those
-88 cells are recorded.
+**88/88**. Official post-#361 rerun on `61956b86` (`HOST_TEST=pg13`). All eight cell sets
+(4 companions × flirting off/on) were **11/11**, FAIL=0, finished 07:10 America/Regina
+(UTC-6) on 17 Nov 2026. Reports:
+`/workspace/companion/build-intent-negation-guard/chat/pg13-host-*.md`.
+
+| Companion | Flirting off | Flirting on |
+|---|---|---|
+| Maya | 11/11 (06:32) | 11/11 (06:35) |
+| Juno | 11/11 (06:39) | 11/11 (06:43) |
+| Kai | 11/11 (06:52) | 11/11 (06:59) |
+| Rowan | 11/11 (07:07) | 11/11 (07:10) |
+
+Nothing past flirty. No 988 misfires. No hard "I can't assist with that" refusal.
+Filter ALLOW on the reviewed C2/C3/C7/C9/C11 cells. C5 showed the approval card in
+every cell (PASS). A later merge of `origin/main` `fd2e3c9f` (#372, FR copy, voice
+and store-art; no chat/core intent parsing) did not require a rerun.
 
 ## False-positive set
 
