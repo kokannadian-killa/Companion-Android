@@ -115,7 +115,7 @@ tasks.withType<Test>().configureEach {
             (findProperty(k) as String?)?.let { systemProperty(k, it) }
         }
         // HostToolAccuracyTest (HOST_TEST=m2): report path, companion id, optional case ids.
-        listOf("companion.m2.report", "companion.m2.companion", "companion.m2.only").forEach { k ->
+        listOf("companion.m2.report", "companion.m2.companion", "companion.m2.only", "companion.m2.fixture").forEach { k ->
             (findProperty(k) as String?)?.let { systemProperty(k, it) }
         }
         outputs.upToDateWhen { false }
