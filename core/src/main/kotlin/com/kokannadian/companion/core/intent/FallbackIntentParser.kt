@@ -984,6 +984,7 @@ class FallbackIntentParser(
                     "have\\s+you|has\\s+it|had|should|shall|am\\s+i|isn't|aren't|wasn't|if|what\\s+if|imagine|pretend|let's)\\b",
                 IC,
             )
+
         // Negated requests and 'never mind' are handled by CommandNegation.isDeclined in parse().
         private val NARRATIVE =
             Regex(

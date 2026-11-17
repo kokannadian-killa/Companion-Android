@@ -403,7 +403,10 @@ class FallbackIntentParserTest {
             "do not set an alarm for 5 am",
         ).forEach(::assertNone)
 
-        fun assertReminderMentions(text: String, token: String) {
+        fun assertReminderMentions(
+            text: String,
+            token: String,
+        ) {
             val call = parser.parse(text)
             assertEquals(text, ToolNames.SET_REMINDER, call?.name)
             assertTrue(text + " " + call?.argsJson, call?.argsJson?.contains(token, ignoreCase = true) == true)
