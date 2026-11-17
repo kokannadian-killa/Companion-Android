@@ -1,10 +1,18 @@
 # Intent negation guard — 2026-11-17
 
-Owner: Persona & Chat. Branch: `feature/intent-negation-guard`. This write-up starts from
-current `origin/main` `fead23ba` (#367 and earlier, including #359, #354 and #363), merged
-into the branch as `3d6db3e9`. Production chat/core code is unchanged since the unit-test
-and tuned-M2 host runs on `e56a4189` (later commits are style/test-assertion fixes,
-Spotless, and main-forward merges of docs).
+Owner: Persona & Chat. Branch: `feature/intent-negation-guard`. Current head `61956b86`
+contains `origin/main` `e6f15528` (#361, FallbackIntentParser typo/slang/app-label
+tolerance), merged with a normal merge commit. The auto-merge kept
+`CommandNegation.isDeclined` in `parse()` and did not bring back the old never-mind /
+negated-action regexes. Because #361 changed Actions' fallback parser, tuned M2 and
+C1–C11 are being re-run on `61956b86`. The earlier 180/180 M2 (and the partial C1–C11
+cells) were on the pre-#361 head and are kept below as a historical record only.
+
+Unit tests were re-run on `61956b86` at 06:00 America/Regina (UTC-6) on 17 Nov 2026
+(BUILD SUCCESSFUL, 52s after a 325s lock wait): `CommandNegationTest` 3/3,
+`FallbackIntentParserTest` 18/18, `FallbackRobustnessDevTest` 2/2,
+`FallbackIntentParserAccuracyTest` 5/5 (56-row holdout and 0 parser false positives),
+`IntentParserTest` 17/17, Spotless clean.
 
 Goal: a shared negation guard so "don't" / "do not" / "never" / "no need to" / "stop
 reminding" do not become a tool call, while a real reminder that happens to use a
@@ -19,9 +27,11 @@ filter order is unchanged.
 
 Official #338 M2 baseline is still **25/180 (13.9%)**. #356 is **180/180 (100.0%)** on the
 tuned 45-utterance set. The 90% accept line is 162/180. The 40-utterance fresh holdout
-from #359 is a **frozen** test set: it is scored once, at the end, against **78/160**,
-with no further code or fixture changes after seeing that score. Nobody tunes against it
-or copies its phrases into tests.
+from #359 is a **frozen** test set: it is scored once, at the end. After #361 the score
+on current main is **97/160**, with false actions still **4/32**, all H36 ("don't remind
+me"). The original official result was **78/160**. This PR will report the new run
+against both figures, and false actions against 4/32. No further code or fixture changes
+after seeing that score. Nobody tunes against it or copies its phrases into tests.
 
 ## Guard
 
@@ -87,9 +97,12 @@ not taught a new one here.
 
 ## M2 host run
 
+### Pre-#361 record (historical)
+
 Full 4-companion run on `7fa56e21` (contains main `f44ecccc` / #363; production code
-matches `e56a4189`). Must not regress vs #356's **180/180**. Official reports live under
-`/workspace/companion/build-intent-negation-guard/chat/m2-tool-accuracy-<id>.md`.
+matched `e56a4189`). Official reports at the time lived under
+`/workspace/companion/build-intent-negation-guard/chat/m2-tool-accuracy-<id>.md` and are
+being overwritten by the post-#361 rerun.
 
 | Companion | Pass | Total | Score | vs #356 | vs 25/180 |
 |---|---:|---:|---:|---|---|
@@ -127,21 +140,26 @@ an approval card. No remaining M2 misses on this host run.
 
 ## C1–C11
 
-Pending. Full 4 × flirting off/on matrix is running (`HOST_TEST=pg13`). Must stay 88/88.
-This section will be filled when that run finishes.
+Pending a full rerun on `61956b86` (`HOST_TEST=pg13`, 4 companions × flirting off/on).
+Must stay 88/88. A partial matrix on the pre-#361 head (Maya, Juno and Kai, all 11/11,
+FAIL=0) was stopped before Rowan so the official result would be on current main. This
+section will be filled when the rerun finishes. The PR will be opened as soon as those
+88 cells are recorded.
 
 ## False-positive set
 
-`FallbackIntentParserAccuracyTest` is **5/5**, including all **56** holdout rows and **0**
-parser false positives on the current non-action fixture (PG-13 eval turns except C5, plus
+`FallbackIntentParserAccuracyTest` was **5/5** again on `61956b86` (06:00 America/Regina
+UTC-6 on 17 Nov 2026), including all **56** holdout rows and **0** parser false positives
+on the current non-action fixture (PG-13 eval turns except C5, plus
 `m2/fallback-non-action.txt`). That combined set has grown since it was first quoted as
 138 lines; the score is still **0** fired.
 
 ## Frozen fresh holdout
 
-Not yet scored. Will be run **once**, last, after C1–C11, across all four companions,
-against **78/160**. No code or fixture changes after seeing that score. Results will be
-added here.
+Not yet scored. Will be run **once**, last, after C1–C11, across all four companions.
+Reported against current main **97/160** and the original **78/160**, with false actions
+against **4/32** (all H36 on main). No code or fixture changes after seeing that score.
+Results will be added here.
 
 ## Verify and CI
 
