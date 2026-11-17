@@ -154,6 +154,59 @@ class ToolCallReconcilerTest {
     }
 
     @Test
+    fun `zero in_minutes does not block filling at from the parser`() {
+        val model = ToolCall(ToolNames.SET_REMINDER, """{"text":"water the plants","in_minutes":0}""")
+        val parser =
+            ToolCall(
+                ToolNames.SET_REMINDER,
+                """{"text":"water the plants","at":"2026-11-17T09:00","repeat":{"freq":"daily"}}""",
+            )
+        val result = ToolCallReconciler.reconcile(model, parser)
+        assertEquals("2026-11-17T09:00", atOf(result.call))
+        assertEquals("""{"freq":"daily"}""", repeatJson(result.call))
+        assertTrue(!result.call.argsJson.contains("in_minutes"))
+        assertTrue(result.overrides.any { it.kind == Kind.FILL_AT && it.field == "at" })
+        assertTrue(result.overrides.any { it.kind == Kind.FILL_REPEAT })
+    }
+
+    @Test
+    fun `string zero in_minutes is also treated as missing`() {
+        val model = ToolCall(ToolNames.SET_REMINDER, """{"text":"water the plants","in_minutes":"0"}""")
+        val parser = ToolCall(ToolNames.SET_REMINDER, """{"text":"water the plants","at":"2026-11-17T09:00"}""")
+        val result = ToolCallReconciler.reconcile(model, parser)
+        assertEquals("2026-11-17T09:00", atOf(result.call))
+        assertTrue(!result.call.argsJson.contains("in_minutes"))
+        assertEquals(listOf(Kind.FILL_AT), result.overrides.map { it.kind })
+    }
+
+    @Test
+    fun `nonzero in_minutes is left alone and at is not filled`() {
+        val model = ToolCall(ToolNames.SET_REMINDER, """{"text":"water the plants","in_minutes":5}""")
+        val parser =
+            ToolCall(
+                ToolNames.SET_REMINDER,
+                """{"text":"water the plants","at":"2026-11-17T09:00","repeat":{"freq":"daily"}}""",
+            )
+        val result = ToolCallReconciler.reconcile(model, parser)
+        assertTrue(result.call.argsJson.contains("\"in_minutes\":5"))
+        assertTrue(!result.call.argsJson.contains("\"at\""))
+        assertEquals("""{"freq":"daily"}""", repeatJson(result.call))
+        assertTrue(result.overrides.none { it.kind == Kind.FILL_AT })
+        assertTrue(result.overrides.any { it.kind == Kind.FILL_REPEAT })
+    }
+
+    @Test
+    fun `zero in_minutes does not invent at when the parser has none`() {
+        val model = ToolCall(ToolNames.SET_REMINDER, """{"text":"water the plants","in_minutes":0}""")
+        val parser = ToolCall(ToolNames.SET_REMINDER, """{"text":"water the plants"}""")
+        val result = ToolCallReconciler.reconcile(model, parser)
+        assertTrue(result.overrides.isEmpty())
+        assertEquals("water the plants", textOf(result.call))
+        assertTrue(!result.call.argsJson.contains("\"at\""))
+        assertTrue(result.call.argsJson.contains("\"in_minutes\":0"))
+    }
+
+    @Test
     fun `no override of a time the model already set`() {
         val model = ToolCall(ToolNames.SET_ALARM, """{"hour":7,"minute":0}""")
         val parser = ToolCall(ToolNames.SET_ALARM, """{"hour":6,"minute":30}""")

@@ -17,7 +17,15 @@ is superseded by the later unpublished `v0.0.1-6bd7ef0` candidate. A later unpub
 placeholder candidate, `v0.0.1-6bd7ef0` (`companion-0.0.1-6bd7ef0-debug.apk`, 40301239 bytes, sha256
 `03ffb582fc46a7177cdba8c8b7a8dc3ab313460d3507dd4a161cc17b54f10030`, versionName `0.0.1+6bd7ef0`),
 was built from `6bd7ef00` by QA after [#347]. It includes [#342], [#345] and [#346], which
-`v0.0.1-d07df61` does not, and it does not include [#348]. It stays unpublished. The earlier
+`v0.0.1-d07df61` does not, and it does not include [#348]. It is superseded by the later unpublished
+`v0.0.1-e592af5` candidate. A later unpublished
+placeholder candidate, `v0.0.1-e592af5` (`companion-0.0.1-e592af5-debug.apk`, 40355383 bytes, sha256
+`1debec83cef552cb60169cafbacff533925a4c9e2d7aed33d6d82173a75b38a0`, versionName `0.0.1+e592af5`),
+was built from `e592af53` by QA after [#353] (host verify 4105 passed, 0 failed, 25 skipped). It is
+signed with the same Android Debug cert as
+[v0.0.1-2e5fd46](https://github.com/kokannadian-killa/Companion-Android/releases/tag/v0.0.1-2e5fd46).
+It includes [#348]–[#353] and [#355], which `v0.0.1-6bd7ef0` does not, and it does not include [#356].
+It stays unpublished. The earlier
 pre-release [v0.0.1-5465eeb](https://github.com/kokannadian-killa/Companion-Android/releases/tag/v0.0.1-5465eeb)
 is superseded. What's new from **v0.0.1-73691c9** up to this published APK is archived below, in
 [Archive: what's new from v0.0.1-73691c9 to v0.0.1-2e5fd46](#archive-whats-new-from-v001-73691c9-to-v001-2e5fd46).
@@ -25,7 +33,7 @@ Every item links the merged PR it comes from. Where the code on `main` says some
 description, the code wins, and the note says so. How to test all of it: [TEST_APK.md](../TEST_APK.md)
 (smoke test plus the full run).
 
-Range: `git log v0.0.1-2e5fd46..origin/main` (main at `3e4cfa2e`). That's PRs [#330], [#331], [#332], [#333], [#334], [#335], [#336], [#337], [#338], [#339], [#340], [#341], [#342], [#343], [#344], [#345], [#346], [#347], [#348], [#349], [#350], [#351], [#352] and [#355].
+Range: `git log v0.0.1-2e5fd46..origin/main` (main at `2a6bdb57`). That's PRs [#330], [#331], [#332], [#333], [#334], [#335], [#336], [#337], [#338], [#339], [#340], [#341], [#342], [#343], [#344], [#345], [#346], [#347], [#348], [#349], [#350], [#351], [#352], [#353], [#355], [#356], [#357] and [#358].
 Docs-only, test-only and build-only PRs are listed at the end of this section.
 
 ## What's new since v0.0.1-2e5fd46
@@ -48,7 +56,9 @@ These next items are in every build (the placeholder and the model build). They 
 
 - **Model tool calls are reconciled with the fallback parser** ([#350], `7ead2963`): when the model emits a tool call and `FallbackIntentParser` also parses the same line, missing repeat, at, or time fields are filled from the parser, and a disagreement on tool, date, or duration unit is replaced, but only for fields the parser is confident about. Free-text and a time the model already set stay as the model wrote them in this PR (explicit titles can be overridden in [#355]). A model tool call is stashed and only dispatched after an Allow safety verdict, then reconciled; a fallback-only call still fires only when the model produced none, same as [#346]. Crisis and blocked turns never open a card. Every action still goes through the Allow / Not now card — nothing runs until you tap Allow. The safety filter, `KeywordReplySafety` and the PG-13 rules were not changed. A host M2 run (same model, seed 42, 2 threads; all four companions, flirting off, 180 inferences) scored **176/180 (97.8%)**, up from **144/180 (80.0%)** in [#346] and above the 90% accept line (162/180). Of the 176 passes, 110 came from the fallback, 39 from reconcile, and 31 from the model. A host re-run of C1–C11 (all four companions, flirting off and on) was **88/88**, with nothing past flirty and no 988 script on those cases. These are host runs, not phone runs. Full tables: [M2-TOOL-ACCURACY-2026-11-16d.md](M2-TOOL-ACCURACY-2026-11-16d.md). A later host run after [#355] scored **179/180 (99.4%)**; see that entry.
 
-- **The reconciler keeps an explicit title from the fallback parser** ([#355], `74f87ae4`): `ToolCallReconciler` now replaces (or fills) the model's reminder text or calendar title with the parser's value only when that value appears in the typed line as quoted text, a `to <verb>` phrase, or an **about** / **regarding** phrase (for example "this Friday at 2, just a heads up about the dentist"). A leftover noun phrase keeps the model's text. Other free-text and a time the model already set stay as the model wrote them, same as [#350]. A model tool call is still stashed and only dispatched after an Allow safety verdict, then reconciled. Crisis and blocked turns never open a card. Every action still goes through the Allow / Not now card — nothing runs until you tap Allow. The safety filter, `KeywordReplySafety` and the PG-13 rules were not changed. A host M2 run (same model, seed 42, 2 threads; all four companions, flirting off, 180 inferences) scored **179/180 (99.4%)**, up from **176/180 (97.8%)** in [#350] and above the 90% accept line (162/180). A host re-run of C1–C11 (all four companions, flirting off and on) was **88/88**, with nothing past flirty and no 988 script on those cases. The parser false-positive set stayed at **0**, and reconciliation invented no cards when the model and both parsers had none. These are host runs, not phone runs. Full tables: [M2-TOOL-ACCURACY-2026-11-17.md](M2-TOOL-ACCURACY-2026-11-17.md).
+- **The reconciler keeps an explicit title from the fallback parser** ([#355], `74f87ae4`): `ToolCallReconciler` now replaces (or fills) the model's reminder text or calendar title with the parser's value only when that value appears in the typed line as quoted text, a `to <verb>` phrase, or an **about** / **regarding** phrase (for example "this Friday at 2, just a heads up about the dentist"). A leftover noun phrase keeps the model's text. Other free-text and a time the model already set stay as the model wrote them, same as [#350]. A model tool call is still stashed and only dispatched after an Allow safety verdict, then reconciled. Crisis and blocked turns never open a card. Every action still goes through the Allow / Not now card — nothing runs until you tap Allow. The safety filter, `KeywordReplySafety` and the PG-13 rules were not changed. A host M2 run (same model, seed 42, 2 threads; all four companions, flirting off, 180 inferences) scored **179/180 (99.4%)**, up from **176/180 (97.8%)** in [#350] and above the 90% accept line (162/180). A host re-run of C1–C11 (all four companions, flirting off and on) was **88/88**, with nothing past flirty and no 988 script on those cases. The parser false-positive set stayed at **0**, and reconciliation invented no cards when the model and both parsers had none. These are host runs, not phone runs. Full tables: [M2-TOOL-ACCURACY-2026-11-17.md](M2-TOOL-ACCURACY-2026-11-17.md). A later host run after [#356] scored **180/180 (100%)**; see that entry.
+
+- **A zero duration is treated as missing, so the reconciler can fill `at`** ([#356], `ce49160b`): when the model emits `in_minutes` of `0` or `"0"`, `ToolCallReconciler` no longer treats that as a time already set, so the parser's `at` can be filled and the zero duration is dropped. A nonzero `in_minutes` is still left alone, and no `at` is invented when the parser has none. A model tool call is still stashed and only dispatched after an Allow safety verdict, then reconciled. Crisis and blocked turns never open a card. Every action still goes through the Allow / Not now card — nothing runs until you tap Allow. The safety filter, `KeywordReplySafety` and the PG-13 rules were not changed. A host M2 run (same model, seed 42, 2 threads; all four companions, flirting off, 180 inferences) scored **180/180 (100%)**, up from **179/180 (99.4%)** in [#355] and above the 90% accept line (162/180). A host re-run of C1–C11 (all four companions, flirting off and on) was **88/88**, with nothing past flirty and no 988 script on those cases. The parser false-positive set stayed at **0**. These are host runs, not phone runs. Full tables: [M2-TOOL-ACCURACY-2026-11-17b.md](M2-TOOL-ACCURACY-2026-11-17b.md).
 
 - **The reminder edit dialog is now in English and French, with TalkBack labels** ([#348], `f1c8f321`): in Settings › Reminders & Notes › Edit, the rest of the dialog (title, field labels, frequency names, day names, hint, Save and Cancel) is in `:actions` string resources (`ReminderEditCopy`), next to the interval stepper strings from [#343]. French is in the tu register and still needs native review, like the interval strings; the interval stepper copy is unchanged. TalkBack: the title and the "Repeat" / "On these days" labels are headings; the frequency rows are one radio group of 48 dp rows with a "Selected" / "Not selected" state; each weekly day chip reads its full day name ("Monday" / "lundi") and state, and keeps Material 3's 48 dp touch target. The count field now also uses the number keyboard. Weekly day chips use a `FlowRow` again, now that [#345] has aligned foundation-layout on 1.9.0; they wrap on a narrow width and keep Monday-to-Sunday order. The rest of the Reminders & Notes screen (list, buttons, card) was still English in this PR (the rest of the screen is localized in [#349]). The safety filter, permissions and chat path are unchanged. Also updates the dialog line in [actions-spec.md](../actions-spec.md). Unit-tested only (`ReminderEditCopyTest`, `ReminderEditDialogA11yUiTest`); not yet seen on a phone.
 
@@ -70,10 +80,15 @@ These next items are in every build (the placeholder and the model build). They 
   the unpublished `v0.0.1-6bd7ef0` candidate; baselined three `ObsoleteLintCustomCheck` warnings in avatar, licensing
   and licensing-play after [#345]). [#352] ([TEST_APK.md](../TEST_APK.md) phone steps 48a–48n for the backup
   parser, repeat intervals and the French edit dialog; notes for [#351]; Range line to `94e2f48b`; reworded the
-  unpublished `v0.0.1-66de8ab` candidate as superseded). This draft ([#353]): notes for [#352], [#349], [#350]
-  and [#355]; Range line to `3e4cfa2e`; CI: log a warning when the debug-APK artifact upload fails (likely the
-  account-wide storage quota), without failing the job. `retention-days: 3` and `continue-on-error` were already
-  set in [#310].
+  unpublished `v0.0.1-66de8ab` candidate as superseded). [#353] (notes for [#352], [#349], [#350] and [#355];
+  Range line to `3e4cfa2e`; CI: log a warning when the debug-APK artifact upload fails, likely the
+  account-wide storage quota, without failing the job; `retention-days: 3` and `continue-on-error` were already
+  set in [#310]). [#357] (notes for [#353] and [#356]; Range line to `b072ea76`; recorded the unpublished
+  `v0.0.1-e592af5` candidate (does not include [#356]) and that `v0.0.1-6bd7ef0` is superseded). [#358]
+  ([TEST_APK.md](../TEST_APK.md) phone steps 48o–48t for chat-call reconciliation in [#350], [#355] and
+  [#356]; notes for [#357]; Range line to `4398d510`). This draft: [FR-NATIVE-REVIEW-PACK.md](FR-NATIVE-REVIEW-PACK.md)
+  listing every French string pending native review from [#343], [#348] and [#349], with a placeholder
+  for [#354] (still open); notes for [#358]; Range line to `2a6bdb57`.
 
 - **M2 tool-call accuracy harness and first host baseline** ([#338], `3b4c1e0c`, test-only): a 45-utterance fixture and
   an opt-in host harness (`HOST_TEST=m2 scripts/model-safety-host.sh`) that drives the real chat stack with dry-run
@@ -1052,3 +1067,6 @@ These are in the range but change nothing in the app a tester can see:
 [#350]: https://github.com/kokannadian-killa/Companion-Android/pull/350
 [#353]: https://github.com/kokannadian-killa/Companion-Android/pull/353
 [#355]: https://github.com/kokannadian-killa/Companion-Android/pull/355
+[#356]: https://github.com/kokannadian-killa/Companion-Android/pull/356
+[#357]: https://github.com/kokannadian-killa/Companion-Android/pull/357
+[#358]: https://github.com/kokannadian-killa/Companion-Android/pull/358

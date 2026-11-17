@@ -178,7 +178,8 @@ data class ChatUiState(
  * as a model call). When the model *did* emit a valid call and the fallback parser also parses the
  * same utterance, [ToolCallReconciler] fills missing fields or replaces a date / tool / duration-unit
  * disagreement, or an explicit free-text title (quoted, `to <verb>`, or `about` / `regarding`),
- * using only fields the parser is confident about (see that class). Both the fallback
+ * using only fields the parser is confident about (see that class). A model `in_minutes` of
+ * zero is treated as missing so it does not block filling `at`. Both the fallback
  * and the (possibly reconciled) model call are applied in [runTurn] only after the existing safety
  * order has cleared the turn: crisis detection in [send] and [updateSupportMode] (self-harm / 988)
  * runs before any draft; then [TemplateLabelStrip], [ActionClaims], [SelfHarmOutputFilter], and
