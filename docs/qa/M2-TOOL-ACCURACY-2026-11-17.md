@@ -68,7 +68,7 @@ Partial results below; filled in as each companion finishes.
 |---|---:|---:|---:|---|---|
 | Maya | 45 | 45 | 100.0% | was 44/45 |  |
 | Juno (`adult_woman`) | 45 | 45 | 100.0% | was 44/45 |  |
-| Kai (`young_man`) |  | 45 |  | was 45/45 |  |
+| Kai (`young_man`) | 45 | 45 | 100.0% | was 45/45 |  |
 | Rowan (`adult_man`) |  | 45 |  | was 43/45 |  |
 | **All** |  | **180** |  | vs 176/180 | vs 25/180 |
 
@@ -91,6 +91,16 @@ Finished 00:06 America/Regina (UTC-6) on 17 Nov 2026.
 Vias: fallback 26, reconcile 11, model 8. R07 PASSes via reconcile: the model emitted
 `{"text":"call mom","at":"2023-11-17T17:00"}`; the reconciler used the parser's `the dentist` and
 Friday 2026-11-20 14:00. The approval card still gated the action.
+
+
+### Kai (45/45)
+
+Official report: `/workspace/companion/tmp/m2-title-confidence/reports/m2-tool-accuracy-young_man.md`.
+Finished 00:10 America/Regina (UTC-6) on 17 Nov 2026.
+
+Vias: fallback 28, reconcile 10, model 7. R07 still PASSes via reconcile: the model emitted
+`set_alarm` with label "Dentist Appointment"; the tool-disagreement path used the parser's whole
+`set_reminder` call (`the dentist` at Friday 2026-11-20 14:00). The approval card still gated the action.
 
 ## C1–C11
 
