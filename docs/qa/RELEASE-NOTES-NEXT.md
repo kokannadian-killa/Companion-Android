@@ -33,7 +33,7 @@ Every item links the merged PR it comes from. Where the code on `main` says some
 description, the code wins, and the note says so. How to test all of it: [TEST_APK.md](../TEST_APK.md)
 (smoke test plus the full run), or the condensed RC run in [RC-PHONE-TEST.md](RC-PHONE-TEST.md). Draft GitHub release body: [RELEASE-BODY-RC.md](RELEASE-BODY-RC.md).
 
-Range: `git log v0.0.1-2e5fd46..origin/main` (main at `f44ecccc`). That's PRs [#330], [#331], [#332], [#333], [#334], [#335], [#336], [#337], [#338], [#339], [#340], [#341], [#342], [#343], [#344], [#345], [#346], [#347], [#348], [#349], [#350], [#351], [#352], [#353], [#354], [#355], [#356], [#357], [#358], [#359], [#360] and [#363].
+Range: `git log v0.0.1-2e5fd46..origin/main` (main at `6fc43104`). That's PRs [#330], [#331], [#332], [#333], [#334], [#335], [#336], [#337], [#338], [#339], [#340], [#341], [#342], [#343], [#344], [#345], [#346], [#347], [#348], [#349], [#350], [#351], [#352], [#353], [#354], [#355], [#356], [#357], [#358], [#359], [#360], [#362] and [#363].
 Docs-only, test-only and build-only PRs are listed at the end of this section.
 
 ## What's new since v0.0.1-2e5fd46
@@ -94,10 +94,13 @@ These next items are in every build (the placeholder and the model build). They 
   ([RC-PHONE-TEST.md](RC-PHONE-TEST.md), a condensed ~30–45 min phone checklist for an RC build of the
   whole app; fills the [#354] section of [FR-NATIVE-REVIEW-PACK.md](FR-NATIVE-REVIEW-PACK.md) (66
   strings: tool result lines, card summaries and repeat rules) and updates the pack header to
-  `232b031e`; notes for [#359], [#354] and [#360]; Range line to `232b031e`). This draft:
+  `232b031e`; notes for [#359], [#354] and [#360]; Range line to `232b031e`). [#362]
+  ([LAUNCH-READINESS.md](../store/LAUNCH-READINESS.md), a one-page Play submission checklist
+  (Done / Missing / Pending Ko) and Ko-decision list, plus a README link; follow-up stale-doc
+  fixes in KO-OPEN-DECISIONS, DATA_SAFETY and PLAY_SUBMISSION at `232b031e`). This draft:
   [RELEASE-BODY-RC.md](RELEASE-BODY-RC.md), a plain-language GitHub pre-release body for the final RC
-  (what works, how to install, how to report a problem, and known limits); notes for [#363]; Range
-  line to `f44ecccc`.
+  (what works, how to install, how to report a problem, and known limits); notes for [#363] and
+  [#362]; Range line to `6fc43104`.
 
 - **M2 tool-call accuracy harness and first host baseline** ([#338], `3b4c1e0c`, test-only): a 45-utterance fixture and
   an opt-in host harness (`HOST_TEST=m2 scripts/model-safety-host.sh`) that drives the real chat stack with dry-run
@@ -1094,3 +1097,4 @@ These are in the range but change nothing in the app a tester can see:
 [#359]: https://github.com/kokannadian-killa/Companion-Android/pull/359
 [#360]: https://github.com/kokannadian-killa/Companion-Android/pull/360
 [#363]: https://github.com/kokannadian-killa/Companion-Android/pull/363
+[#362]: https://github.com/kokannadian-killa/Companion-Android/pull/362
