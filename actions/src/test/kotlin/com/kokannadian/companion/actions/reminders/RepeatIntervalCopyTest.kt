@@ -35,6 +35,8 @@ class RepeatIntervalCopyTest {
     @Test fun english() {
         val w = RepeatIntervalCopy.Unit.WEEKS
         assertEquals("Every", RepeatIntervalCopy.label(en, w))
+        assertEquals("Every", RepeatIntervalCopy.label(en, w, 1))
+        assertEquals("Every", RepeatIntervalCopy.label(en, w, 2))
         assertEquals("week", RepeatIntervalCopy.unitWord(en, w, 1))
         assertEquals("weeks", RepeatIntervalCopy.unitWord(en, w, 2))
         assertEquals("Repeat every week", RepeatIntervalCopy.state(en, w, 1))
@@ -52,6 +54,11 @@ class RepeatIntervalCopyTest {
         val m = RepeatIntervalCopy.Unit.MONTHS
         assertEquals("Toutes les", RepeatIntervalCopy.label(fr, w))
         assertEquals("Tous les", RepeatIntervalCopy.label(fr, d))
+        assertEquals("Tous les", RepeatIntervalCopy.label(fr, d, 2))
+        assertEquals("Toutes les", RepeatIntervalCopy.label(fr, w, 3))
+        // Interval 1: "Intervalle [1] jour", never "Tous les 1 jour".
+        assertEquals("Intervalle", RepeatIntervalCopy.label(fr, d, 1))
+        assertEquals("Intervalle", RepeatIntervalCopy.label(fr, w, 1))
         assertEquals("semaine", RepeatIntervalCopy.unitWord(fr, w, 1))
         assertEquals("semaines", RepeatIntervalCopy.unitWord(fr, w, 2))
         assertEquals("mois", RepeatIntervalCopy.unitWord(fr, m, 3))

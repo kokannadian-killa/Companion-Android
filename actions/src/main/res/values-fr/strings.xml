@@ -24,6 +24,8 @@
         "semaine" is feminine ("toutes les"), "jour" and "mois" masculine ("tous les"). %1$d >= 1, never 0, so the
         "one" items need no number (ImpliedQuantity). "many" is the same as "other".
     -->
+    <!-- Value 1: "Intervalle [1] jour / semaine / mois", not "Tous les 1 jour". -->
+    <string name="actions_interval_label_single">Intervalle</string>
     <string name="actions_interval_label_days">Tous les</string>
     <string name="actions_interval_label_weeks">Toutes les</string>
     <string name="actions_interval_label_months">Tous les</string>
@@ -76,11 +78,11 @@
     <string name="actions_edit_repeat_heading">Répétition</string>
     <string name="actions_edit_freq_none">Ne se répète pas</string>
     <string name="actions_edit_freq_daily">Chaque jour</string>
-    <string name="actions_edit_freq_weekdays">Chaque jour de semaine</string>
+    <string name="actions_edit_freq_weekdays">En semaine</string>
     <string name="actions_edit_freq_weekly">Chaque semaine</string>
     <string name="actions_edit_freq_monthly">Chaque mois</string>
     <string name="actions_edit_days_heading">Ces jours-là</string>
-    <string name="actions_edit_days_hint">Laisse les jours vides pour garder le jour de semaine de la prochaine fois.</string>
+    <string name="actions_edit_days_hint">Laisse les jours vides pour garder le jour de la semaine de la prochaine fois.</string>
     <string name="actions_edit_day_mon">lun.</string>
     <string name="actions_edit_day_tue">mar.</string>
     <string name="actions_edit_day_wed">mer.</string>
@@ -128,7 +130,7 @@
     <string name="actions_screen_badge_missed">Manqué\u00A0: les notifications étaient désactivées</string>
     <string name="actions_screen_repeats">Se répète\u00A0: %1$s</string>
     <string name="actions_screen_repeat_daily">chaque jour</string>
-    <string name="actions_screen_repeat_weekdays">chaque jour de semaine</string>
+    <string name="actions_screen_repeat_weekdays">en semaine</string>
     <string name="actions_screen_repeat_weekly">chaque semaine</string>
     <string name="actions_screen_repeat_monthly">chaque mois</string>
     <string name="actions_screen_when_today">Aujourd\'hui, %1$s</string>
@@ -204,7 +206,7 @@
         <item quantity="many">tous les %1$d jours</item>
         <item quantity="other">tous les %1$d jours</item>
     </plurals>
-    <string name="actions_tool_rule_weekdays">chaque jour de semaine</string>
+    <string name="actions_tool_rule_weekdays">en semaine</string>
     <string name="actions_tool_rule_week">chaque semaine</string>
     <plurals name="actions_tool_rule_weeks">
         <item quantity="one">toutes les %1$d semaines</item>
@@ -220,6 +222,7 @@
     <string name="actions_tool_rule_on_days">%1$s (%2$s)</string>
     <string name="actions_tool_rule_on_day">%1$s, le %2$s</string>
     <string name="actions_tool_rule_on_day_or_last">%1$s, le %2$s (ou le dernier jour du mois)</string>
+    <!-- Dates: only the 1st is an ordinal ("le 1er"); every other day is a bare number ("le 2", "le 21"). -->
     <string name="actions_tool_ordinal_first">%1$der</string>
     <string name="actions_tool_ordinal_st">%1$d</string>
     <string name="actions_tool_ordinal_nd">%1$d</string>
@@ -263,7 +266,8 @@
     <string name="actions_tool_summary_cancel_repeating">annuler ton rappel répété %1$s, tous les prochains</string>
     <string name="actions_tool_summary_cancel">annuler ton rappel %1$s</string>
     <string name="actions_tool_summary_cancel_generic">annuler un rappel</string>
-    <string name="actions_tool_summary_change">modifier ton rappel %1$s → %2$s</string>
+    <!-- Line break before the arrow so old and new each start a line on a 320 dp approval card. -->
+    <string name="actions_tool_summary_change">modifier ton rappel %1$s\n→ %2$s</string>
     <string name="actions_tool_summary_change_generic">modifier un rappel</string>
     <string name="actions_tool_summary_delete_note">supprimer ta note %1$s</string>
     <string name="actions_tool_summary_delete_note_generic">supprimer une note</string>

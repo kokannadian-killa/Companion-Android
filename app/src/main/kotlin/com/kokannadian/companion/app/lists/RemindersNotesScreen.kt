@@ -90,6 +90,7 @@ object ListsTags {
     const val REMINDERS_HEADING = "reminders_heading"
     const val NOTES_HEADING = "notes_heading"
     const val CARD_TEXT = "lists_card_text"
+    const val CARD_BUTTONS = "lists_card_buttons"
     const val CARD_ALLOW = "lists_card_allow"
     const val CARD_NOT_NOW = "lists_card_not_now"
     const val CARD_DISMISS = "lists_card_dismiss"
@@ -278,7 +279,13 @@ private fun ApprovalCardView(
                     modifier = Modifier.testTag(ListsTags.CARD_TEXT),
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // FlowRow: at 320 dp French "Autoriser" + "Pas maintenant" may not fit on one line, so the second
+                // button wraps under the first instead of being squeezed or clipped.
+                FlowRow(
+                    modifier = Modifier.testTag(ListsTags.CARD_BUTTONS),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     val running = card.status == ListApprovalCard.Status.RUNNING
                     Button(
                         onClick = onAllow,
@@ -599,7 +606,7 @@ private fun IntervalStepper(
         OutlinedTextField(
             value = text,
             onValueChange = { onText(ReminderIntervalInput.sanitize(it)) },
-            label = { Text(RepeatIntervalCopy.label(res, unit)) },
+            label = { Text(RepeatIntervalCopy.label(res, unit, shown)) },
             suffix = { Text(RepeatIntervalCopy.unitWord(res, unit, shown)) },
             singleLine = true,
             isError = value == null,
