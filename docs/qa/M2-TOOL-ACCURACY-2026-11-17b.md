@@ -1,10 +1,12 @@
 # M2 tool-call accuracy — 2026-11-17b (zero duration does not block `at`)
 
 Follow-up to [docs/qa/M2-TOOL-ACCURACY-2026-11-17.md](M2-TOOL-ACCURACY-2026-11-17.md) / PR #355.
-#355 was not yet on main, so this branch (`feature/m2-zero-duration`) starts from the green
-#355 head `873a86f3` (merge of origin/main `8cc64d59` / #349 into `feature/m2-title-confidence`).
-GitHub CI (Android CI `build`) on that sha passed at 01:07 America/Regina (UTC-6) on 17 Nov 2026
-(6m 31s): https://github.com/kokannadian-killa/Companion-Android/actions/runs/44035380325
+This branch (`feature/m2-zero-duration`) starts from the green #355 head `873a86f3` (merge of
+origin/main `8cc64d59` / #349 into `feature/m2-title-confidence`; #355 was not yet on main when
+the branch was cut). GitHub CI (Android CI `build`) on `873a86f3` passed at 01:07 America/Regina
+(UTC-6) on 17 Nov 2026 (6m 31s):
+https://github.com/kokannadian-killa/Companion-Android/actions/runs/44035380325
+#355 has since merged to main as `3e4cfa2e`.
 
 Owner: Persona & Chat. Goal: fix the remaining Rowan R13 miss, where a model-emitted
 `in_minutes: 0` counted as a time source and blocked filling `at` from the parser.
@@ -130,5 +132,23 @@ emitted `in_minutes: 0` and the parser had nothing.
 
 ## Verify and CI
 
-Pending a full local `VERIFY_BUILD_ROOT=/workspace/companion/build-m2-zero-duration scripts/verify.sh`
-and GitHub CI on the PR. Not merged.
+`VERIFY_BUILD_ROOT=/workspace/companion/build-m2-zero-duration scripts/verify.sh` on `be66b9c8`
+finished at 01:42 America/Regina (UTC-6) on 17 Nov 2026 with exit 0 (waited 286s for another
+worktree's verify to release the lock):
+
+| | |
+|---|---|
+| Commit | `be66b9c8` on `feature/m2-zero-duration` |
+| Gradle | `assembleDebug test spotlessCheck lintDebug :app:lintPlayDebug`, exit 0, 4m 9s, `--max-workers=2` |
+| Unit tests | 4117 passed, 0 failed, 25 skipped (4142 total) |
+| Android Lint | 0 errors, 0 warnings not in baseline (7 baselined), 7 modules |
+| Format | clean (Spotless + ktlint) |
+| Debug APK | `app-play-debug.apk` 40355379 bytes |
+| Release notes | report-only lag at the time of the run: 5 of 5 PRs merged after `94e2f48` had no `[#N]` link ref (`#352`, `#350`, `#349`, `#355`, `#353`). Same pattern as earlier PRs; not a merge blocker by itself. |
+
+The full unit-test run includes `FallbackIntentParserAccuracyTest` (5/5, 0 parser false positives
+on the 156-line set) and `ChatControllerCallReconcileTest` (14/14, including 0 invented cards when
+the model and both parsers had none, and no invented `at` when `in_minutes` was 0 and the parser
+had nothing).
+
+GitHub CI (Android CI `build`) is recorded once it finishes on the PR. Not merged.
