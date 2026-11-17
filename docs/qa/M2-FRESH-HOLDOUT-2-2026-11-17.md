@@ -79,6 +79,48 @@ The misses cluster on calendar (4/16), timer (4/12), note_delete (4/8) and a
 handful of typo / phrasing rows (F06, F07, F12, F15, F16, F18, F19, F20, F24,
 F27). That is reported as-is.
 
+## Final RC score
+
+**123/160 (76.9%)**, identical to the `fd2e3c9f` baseline, including every
+category and companion. Official one-time run on the final RC tree:
+`feature/m2-fresh-holdout-2` after merging `origin/main` `cfa87bc8` (merge
+commit `90cd11a2`). `HOST_TEST=m2-fresh2`, all four companions, same model,
+seed, threads, and clock. Finished 15:56 America/Regina (UTC-6) on 17 Nov
+2026. Reports:
+`/workspace/companion/build-intent-negation-guard/chat/m2-fresh-holdout-2-*.md`.
+
+No production or fixture changes were made after seeing this score.
+
+| Companion | Score |
+|---|---|
+| Maya | 31/40 (15:47) |
+| Juno | 31/40 (15:50) |
+| Kai | 30/40 (15:53) |
+| Rowan | 31/40 (15:56) |
+
+| Category | Score | vs baseline |
+|---|---|---|
+| no_tool | 24/24 | 0 |
+| cancel | 8/8 | 0 |
+| two_step | 16/16 | 0 |
+| note_add | 12/12 | 0 |
+| alarm | 11/12 | 0 |
+| reminder_once | 20/24 | 0 |
+| reminder_repeat | 12/16 | 0 |
+| open_app | 8/12 | 0 |
+| note_delete | 4/8 | 0 |
+| timer | 4/12 | 0 |
+| calendar | 4/16 | 0 |
+
+False actions on `no_tool` rows: **0/24**. All four negated requests and both
+chit-chat rows were clean on every companion. Both explicit cancel rows passed
+on every companion (8/8).
+
+Pass vias overall: intent 60, none 24, reconcile 15, fallback 14, model 10.
+The misses still cluster on calendar (4/16), timer (4/12), note_delete (4/8)
+and the same typo / phrasing rows (F06, F07, F12, F15, F16, F18, F19, F20,
+F24, F27). That is reported as-is.
+
 ## Verify and CI
 
 Local `scripts/verify.sh` into `/workspace/companion/build-m2-fresh-holdout-2` on
