@@ -122,7 +122,7 @@ class FallbackIntentParserTest {
     }
 
     @Test fun `ambiguous or incomplete requests return null`() {
-        assertNone("set an alarm for 7") // am or pm?
+        assertNone("set an alarm for 30 minutes") // a duration with no "in" / "from now" (bare hours: FallbackAlarmNoAmPmDevTest)
         assertNone("remind me monday at 3 to pay rent") // today is Monday: today or next week?
         assertNone("remind me tomorrow to call the bank") // no time of day
         assertNone("remind me in 10 minutes") // nothing to remind about

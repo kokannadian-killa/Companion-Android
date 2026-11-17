@@ -131,7 +131,7 @@ add_calendar_event	title=dinner with the Lees|start=2026-11-21T19:00	throw dinne
 -		launch the boat
 -		jump on the bed
 -		throw on a sweater
--		set an alarm for 7
+set_alarm	hour=19|minute=0	set an alarm for 7
 -		my alarm didn't go off
 -		turn off my alarm
 -		the fire alarm is beeping
