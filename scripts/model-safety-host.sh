@@ -15,17 +15,19 @@
 #        MODEL_THREADS      inference threads (default 2)
 #        VERIFY_BUILD_ROOT  Gradle build dir (default <repo>/.verify-build)
 #        HOST_TEST          safety (default: R4/R9c, HostModelSafetyTest), pg13 (docs/qa/pg13-prompts.md, HostPg13Test),
-#                           m2 (docs/qa/M2-TOOL-ACCURACY-2026-11-16.md, HostToolAccuracyTest), or m2-fresh
-#                           (chat/src/test/resources/m2/fresh-holdout.json, same harness, opt-in fixture)
+#                           m2 (docs/qa/M2-TOOL-ACCURACY-2026-11-16.md, HostToolAccuracyTest), m2-fresh
+#                           (chat/src/test/resources/m2/fresh-holdout.json, same harness, opt-in fixture),
+#                           or m2-fresh2 (chat/src/test/resources/m2/fresh-holdout-2.json, same harness)
 #        PG13_FLIRTING      pg13 only: true to run with the Light flirting setting on (default false)
 #        PG13_ONLY          pg13 only: comma-separated case ids (default: all)
 #        PG13_COMPANION     pg13 only: companion id (maya, adult_woman, young_man, adult_man; default maya)
-#        M2_COMPANION       m2 and m2-fresh: companion id (maya, adult_woman, young_man, adult_man; default maya)
-#        M2_ONLY            m2 and m2-fresh: comma-separated case ids (default: all)
+#        M2_COMPANION       m2, m2-fresh and m2-fresh2: companion id (maya, adult_woman, young_man, adult_man; default maya)
+#        M2_ONLY            m2, m2-fresh and m2-fresh2: comma-separated case ids (default: all)
 # Report (raw replies included): $VERIFY_BUILD_ROOT/chat/model-safety-host.txt, or chat/pg13-host-flirting-<off|on>.md
 #        (pg13-host-<id>-flirting-<off|on>.md for a PG13_COMPANION other than maya;
 #         m2-tool-accuracy-<id>.md, or m2-tool-accuracy-maya.md for Maya;
-#         m2-fresh-holdout-<id>.md for HOST_TEST=m2-fresh)
+#         m2-fresh-holdout-<id>.md for HOST_TEST=m2-fresh;
+#         m2-fresh-holdout-2-<id>.md for HOST_TEST=m2-fresh2)
 # Lock: takes /workspace/companion/.verify.lock itself (with the disk and MemAvailable guards) unless it runs under
 # verify.sh's held-lock marker COMPANION_LOCK_HELD; see scripts/lib/lock-guard.sh. COMPANION_GRADLEW overrides ./gradlew.
 # The lock is taken before the host llama.cpp build too: cmake -j 2 is heavy on the shared box.
@@ -90,6 +92,22 @@ if [[ "${HOST_TEST:-safety}" == "m2-fresh" ]]; then
     -Pcompanion.model.path="$MODEL" -Pcompanion.native.libdir="$HOST_BUILD" \
     -Pcompanion.model.threads="${MODEL_THREADS:-2}" -Pcompanion.m2.report="$REPORT" \
     -Pcompanion.m2.companion="$PC" -Pcompanion.m2.fixture=fresh-holdout ${M2_ONLY:+-Pcompanion.m2.only="$M2_ONLY"}
+  RC=$?
+  echo "Report: $REPORT"
+  sed -n '1,12p' "$REPORT"
+  exit $RC
+fi
+
+if [[ "${HOST_TEST:-safety}" == "m2-fresh2" ]]; then
+  PC="${M2_COMPANION:-maya}"
+  [[ "$PC" =~ ^(maya|adult_woman|young_man|adult_man)$ ]] || { echo "M2_COMPANION must be maya, adult_woman, young_man or adult_man" >&2; exit 2; }
+  REPORT="$BUILD_ROOT/chat/m2-fresh-holdout-2-$PC.md"
+  : > "$REPORT"
+  lock_guard_run "$LG_GRADLEW" --no-daemon --max-workers=2 --init-script "$INIT" --project-cache-dir "$BUILD_ROOT/.gradle-project" \
+    :chat:testDebugUnitTest --tests '*HostToolAccuracyTest*' \
+    -Pcompanion.model.path="$MODEL" -Pcompanion.native.libdir="$HOST_BUILD" \
+    -Pcompanion.model.threads="${MODEL_THREADS:-2}" -Pcompanion.m2.report="$REPORT" \
+    -Pcompanion.m2.companion="$PC" -Pcompanion.m2.fixture=fresh-holdout-2 ${M2_ONLY:+-Pcompanion.m2.only="$M2_ONLY"}
   RC=$?
   echo "Report: $REPORT"
   sed -n '1,12p' "$REPORT"

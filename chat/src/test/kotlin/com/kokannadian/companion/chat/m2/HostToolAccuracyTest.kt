@@ -222,9 +222,15 @@ class HostToolAccuracyTest {
                 ToolAccuracyCases.all
             raw == "fresh-holdout" || raw == ToolAccuracyCases.FRESH_HOLDOUT_RESOURCE ->
                 ToolAccuracyCases.freshHoldout
+            raw == "fresh-holdout-2" || raw == "m2-fresh2" || raw == ToolAccuracyCases.FRESH_HOLDOUT_2_RESOURCE ->
+                ToolAccuracyCases.freshHoldout2
             else -> {
                 val resource = if (raw.startsWith("/")) raw else "/m2/$raw"
-                val allowNoTool = resource == ToolAccuracyCases.FRESH_HOLDOUT_RESOURCE || resource.endsWith("fresh-holdout.json")
+                val allowNoTool =
+                    resource == ToolAccuracyCases.FRESH_HOLDOUT_RESOURCE ||
+                        resource == ToolAccuracyCases.FRESH_HOLDOUT_2_RESOURCE ||
+                        resource.endsWith("fresh-holdout.json") ||
+                        resource.endsWith("fresh-holdout-2.json")
                 ToolAccuracyCases.load(resource, allowNoTool = allowNoTool)
             }
         }
@@ -237,6 +243,8 @@ class HostToolAccuracyTest {
                 ToolAccuracyCases.RESOURCE
             raw == "fresh-holdout" || raw == ToolAccuracyCases.FRESH_HOLDOUT_RESOURCE ->
                 ToolAccuracyCases.FRESH_HOLDOUT_RESOURCE
+            raw == "fresh-holdout-2" || raw == "m2-fresh2" || raw == ToolAccuracyCases.FRESH_HOLDOUT_2_RESOURCE ->
+                ToolAccuracyCases.FRESH_HOLDOUT_2_RESOURCE
             else -> raw
         }
     }
