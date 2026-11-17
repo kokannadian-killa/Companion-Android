@@ -45,7 +45,9 @@ import java.time.format.DateTimeFormatter
  * ("bounce me over to X", "crack open X", "lemme check X"), plus "pencil in" for calendar events.
  *
  * A bare alarm hour with no am/pm, part-of-day or wake-up cue ("alarm for 7", "set an alarm at 6:30") is the next of
- * h:mm am / h:mm pm strictly after now (tomorrow's am if both have passed); set_alarm's card names the day.
+ * h:mm am / h:mm pm strictly after now (tomorrow's am if both have passed); set_alarm's card names the day. With a day
+ * word, "alarm for 7 tomorrow" is 7 am and "alarm for 7 today" the am / pm still ahead today, kept only when the clock
+ * app's next ring (hour + minute only) falls on that day; otherwise null.
  * Alarms and note deletes (feature/fallback-alarm-notes): clocks like "ten to 7", "twenty-five past six", "10 past 6",
  * "quarter to 5 am", "7 sharp" and "0600"; relative alarms ("wake me up in 8 hours", "an alarm 20 minutes from now"
  * = now + the duration); "set me an alarm", "alarm me", "get me up", "I need to be awake by", "morning / nap alarm".
@@ -257,10 +259,23 @@ class FallbackIntentParser(
         val c = clocks[0]
         val part =
             partOfDayIn(req) ?: if (WAKE_CUE.containsMatchIn(req) || MORNING_HINT.containsMatchIn(req)) PartOfDay.MORNING else null
-        // "alarm for 7 tomorrow": a bare hour on a named day stays ambiguous (set_alarm has no date to show it on).
+        // A day word (feature/alarm-day-words). set_alarm is ACTION_SET_ALARM, hour + minute only: the clock app rings at
+        // the NEXT h:mm. So "today" / "tonight" / "tomorrow" is kept only when that next ring falls on the day named;
+        // otherwise null (e.g. at 6 am, "alarm for 7 tomorrow" would ring at 7 today). The card names the ring day.
+        val days = RELATIVE_DAY.findAll(req).map { it.groupValues[1].lowercase() }.toSet()
+        if (days.size > 1) return null
+        val dayOffset = days.singleOrNull()?.let { if (it in TOMORROW_WORDS) 1 else 0 }
         val bare = c.fixed == null && c.meridiem == null && !c.twentyFour
-        if (bare && part == null && RELATIVE_DAY.containsMatchIn(req)) return null
-        val time = resolve(c, part, Mode.ALARM, now) ?: return null
+        val nowT = now.toLocalTime()
+        val time =
+            when {
+                // "alarm for 7 tomorrow": 7 am tomorrow; a bare 12 tomorrow (noon or midnight?) is left alone.
+                bare && part == null && dayOffset == 1 -> if (c.hour == 12) return null else LocalTime.of(c.hour, c.minute)
+                // "alarm for 7 today": whichever of 7 am / 7 pm today is still ahead (else null, below).
+                else -> resolve(c, part, Mode.ALARM, now) ?: return null
+            }
+        val ringsTomorrow = !time.isAfter(nowT)
+        if (dayOffset != null && ringsTomorrow != (dayOffset == 1)) return null
         return call(ToolNames.SET_ALARM, "hour" to time.hour, "minute" to time.minute)
     }
 
@@ -1392,6 +1407,7 @@ class FallbackIntentParser(
                 ),
             )
         private val NOTE_THAT_SAYS = Regex("\\b$NOTE_NOUN\\s+(?:that\\s+says|saying)\\b", IC)
+        private val TOMORROW_WORDS = setOf("tomorrow", "tmrw", "tmr")
         private val ALARM_AND_ANOTHER_TOOL =
             Regex("\\b(?:and|then)\\s+(?:also\\s+)?(?:remind|start|add|open|delete|make\\s+a\\s+note|note\\s+down)\\b", IC)
         private val NOTE_POSITION_ONLY =
