@@ -338,7 +338,7 @@ Each page was fetched with `curl` or WebFetch on 2026-11-15. The quotes used in 
 |---|---|
 | Billing is opt-in at build time. `-PplayBilling=true` adds `:licensing-play` to `playReleaseImplementation` only. Without the flag, `BillingGateways.create` returns `UnavailableBillingGateway`, and debug and test builds never contain the library | `app/build.gradle.kts:62`, `:515-519`; `app/src/billingPlay/kotlin/com/kokannadian/companion/app/licensing/BillingGateways.kt:11`; `app/src/billingOff/kotlin/com/kokannadian/companion/app/licensing/BillingGateways.kt:13`; `licensing-play/build.gradle.kts:2` |
 | The product ID comes from `-PunlockProductId`. The placeholder is `TODO_KO_full_unlock`, and a billing build refuses to run with it. It's passed to the app as `BuildConfig.UNLOCK_PRODUCT_ID` | `app/build.gradle.kts:63-75`, `:232` |
-| The library is `com.android.billingclient:billing` 9.1.0 | `gradle/libs.versions.toml:23`, `:58`; `licensing-play/build.gradle.kts:22` |
+| The library is `com.android.billingclient:billing` 9.1.0 | `gradle/libs.versions.toml:25`, `:60`; `licensing-play/build.gradle.kts:22` |
 | One-time product (`INAPP`) only | `licensing-play/src/main/kotlin/com/kokannadian/companion/licensing/play/PlayStoreBillingClient.kt:72`, `:109` |
 | The payment sheet is Google's (`launchBillingFlow`). The app never sees card or payment details | `PlayStoreBillingClient.kt:87-105` |
 | What the app reads from Play, in memory only: the product's formatted price, and for each purchase its products, purchase token, state and whether it's acknowledged. It acknowledges with the token | `PlayStoreBillingClient.kt:66-85`, `:107-119`, `:129-140` |
@@ -385,7 +385,7 @@ Each page was fetched with `curl` or WebFetch on 2026-11-15. The quotes used in 
 
 ### 9.4 No analytics, crash-reporting or ad SDK
 
-- **Dependencies:** `gradle/libs.versions.toml:28-58` declares AndroidX, Compose, coroutines, DataStore, sherpa-onnx, test libraries and `play-billing`, and nothing else. The module dependency blocks (`app/build.gradle.kts:505-532`, `chat/build.gradle.kts:124-126`, `voice/build.gradle.kts:83-100`, `licensing/build.gradle.kts:20-30`, `licensing-play/build.gradle.kts:20-23`, and those of `actions`, `avatar` and `core`) use only these.
+- **Dependencies:** `gradle/libs.versions.toml:30-60` declares AndroidX, Compose, coroutines, DataStore, sherpa-onnx, test libraries and `play-billing`, and nothing else. The module dependency blocks (`app/build.gradle.kts:505-532`, `chat/build.gradle.kts:128-130`, `voice/build.gradle.kts:83-100`, `licensing/build.gradle.kts:20-30`, `licensing-play/build.gradle.kts:20-23`, and those of `actions`, `avatar` and `core`) use only these.
 - **Grep:** `git grep -i -E 'firebase|crashlytics|sentry|analytics|bugsnag|acra|appcenter|amplitude|mixpanel|segment\.io|play-services-ads|gms:|com\.google\.android\.gms|adjust|appsflyer|datadog|posthog'` over `*.kts`, `*.toml`, `*.xml`, `*.properties` and `*.pro` outside `docs/` finds only `android:windowSoftInputMode="adjustResize"` (`app/src/main/AndroidManifest.xml:29`, `:64`), which isn't an SDK.
 - **Manifests:** the source manifests declare no `AD_ID`, location or other data permission (permission list in 9.5).
 - **Billing build only:** Google Data Transport and `firebase-encoders` come in through the Billing Library (9.1). They're a Google logging transport, not Firebase Analytics or Crashlytics. What they send is part of the 9.1 question.
@@ -414,12 +414,15 @@ Each page was fetched with `curl` or WebFetch on 2026-11-15. The quotes used in 
 | Encrypted in transit | **No** recommended, unless Ko confirms the mailbox provider uses TLS | §2 |
 | Deletion | **Yes**, by email; no account | §2, §8 |
 
-### 9.7 PRIVACY.md lines that no longer match the code (not edited here)
+### 9.7 PRIVACY.md lines that no longer matched the code (all fixed; re-checked 2026-11-17 at `232b031e`)
 
-1. **PRIVACY.md:69** says there are *"no analytics, crash-reporting, ads, attribution, Firebase or Play Services SDKs."* That's true of the default build. The production build must be the `-PplayBilling=true` build (PLAY_SUBMISSION §7 item 0), and it contains `play-services-base`, `-basement`, `-tasks`, `-location` and `-places-placereport`, Google Data Transport and `firebase-encoders` (NOTICES-REVIEW.md:136). There's still no analytics, crash or ads SDK (9.4).
-2. **PRIVACY.md:233** says the billing build *"gains … `ACCESS_NETWORK_STATE`"*. Every build has it now (`app/src/main/AndroidManifest.xml:13`, since #126).
-3. **PRIVACY.md:234** and **:289** say the app keeps *"only"* the "unlocked" flag. Since #315 it also stores when the store last confirmed the unlock (`full_unlock_verified_at_consumed_ms`, `TrialEntitlementRepository.kt:83`). The unlock lapses after 14 days without the store (`OfflineGrace.kt:26`, PENDING Ko), and Part B §1 doesn't say so. Nothing is sent, so no Data safety answer changes.
-4. **PRIVACY.md:289** and **:333** label Google Play billing *"[FUTURE – not in current build]"*. The code has been on `main` since #69 and #315, and production must use the billing build. The label should come off before the production release.
+At `fda17657` these PRIVACY.md lines didn't match the billing build. Each one has since been fixed, so nothing is open here:
+
+1. **Dependency list** (PRIVACY.md:69) said there were no Play services SDKs. **Fixed by #324 and #326:** it now lists the Play Billing Library, the Play services libraries, Google Data Transport and `firebase-encoders`, and points to the full table in A.9.
+2. **`ACCESS_NETWORK_STATE`** (PRIVACY.md:233) was listed as something the billing build gains. **Fixed by #324:** the line now says it's in every build.
+3. **What the app keeps** (PRIVACY.md:234 in Part A; Part B's "Buying the unlock", now :323) said "only" the unlocked flag. **Fixed by #324:** both name the flag and the last-confirmed time (`full_unlock_verified_at_consumed_ms`), plus the 14-day lapse marked proposed / pending Ko.
+4. **`[FUTURE – not in current build]` on Google Play billing** (Part B "Buying the unlock", now :323, and the permissions-table row, now :368). **Fixed by #324:** the labels are gone.
+5. Also **Part B §4** (now :352-353) said "No third-party SDKs that collect data". **Fixed by #329:** it now names Google Data Transport, with an `[UNVERIFIED]` marker until the billing traffic capture ([KO-OPEN-DECISIONS](KO-OPEN-DECISIONS.md), Financial info row).
 
 ### 9.8 Questions for Ko
 
