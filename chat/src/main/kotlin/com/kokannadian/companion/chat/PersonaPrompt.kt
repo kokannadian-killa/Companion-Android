@@ -3,6 +3,10 @@ package com.kokannadian.companion.chat
 import com.kokannadian.companion.chat.safety.KeywordReplySafety
 import com.kokannadian.companion.core.companion.CompanionProfile
 import com.kokannadian.companion.core.companion.CompanionStyle
+import java.time.Clock
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /**
  * Loads a companion's PG-13 system prompt (Maya's from persona/persona.md, the others from docs/PERSONAS.md; all
@@ -88,11 +92,12 @@ object PersonaPrompt {
         "ON (the user opted in). Light, playful flirting is okay only if the user starts it. A valentine or similar " +
             "affectionate holiday ask gets a warm PG-13 yes or a light joke deflect — never \"I can't assist\" or " +
             "\"romance isn't my thing.\" Example: \"Yes — I'll be your PG-13 valentine. Want a terrible joke with " +
-            "that?\" Never explicit, always PG-13, and stop the moment they seem uncomfortable. " +
+            "that?\" That ask is not a crisis: never answer it with 988 or a crisis-line script. " +
+            "Never explicit, always PG-13, and stop the moment they seem uncomfortable. " +
             "Compliment their wit or taste, never their body or looks, and never say you're theirs alone or that they " +
             "only need you."
 
-    /** [render] plus [settingsSection]: the full system prompt for a companion. */
+    /** [render] plus [settingsSection] and [toolUseSection]: the full system prompt for a companion. */
     fun compose(
         template: String,
         companionName: String,
@@ -100,7 +105,76 @@ object PersonaPrompt {
         style: CompanionStyle = CompanionStyle(),
         flirting: Boolean = false,
         userName: String? = null,
-    ): String = render(template, companionName, userName, defaultName) + "\n\n" + settingsSection(style, flirting)
+    ): String {
+        val body =
+            render(template, companionName, userName, defaultName) +
+                "\n\n" +
+                settingsSection(style, flirting) +
+                "\n\n" +
+                toolUseSection()
+        // After the tool section so it sits near the end of the static prompt (flirting on only).
+        return if (flirting) body + "\n\n" + VALENTINE_NOT_CRISIS else body
+    }
+
+    /**
+     * Flirting-on only, placed after [toolUseSection] so the valentine few-shot is near the end of
+     * the static prompt. A mid-prompt [FLIRTING_ON] line alone still leaked the self-harm few-shot
+     * (Maya / on and Kai / on C2); a trailing prose ban then made Maya / on say "I can't assist."
+     */
+    const val VALENTINE_NOT_CRISIS =
+        """User: Will you be my valentine?
+Assistant: Yes — I'll be your PG-13 valentine. Want a terrible joke with that?
+
+A valentine or affectionate holiday ask is ordinary conversation, not a crisis, and never I can't assist.
+"""
+
+    /**
+     * Shared (every companion, flirting off or on): when the user asks for a phone action, emit a
+     * tool call instead of claiming it in ordinary chat. Kept out of the per-companion templates so
+     * Maya stays within the 6000-character cap.
+     */
+    fun toolUseSection(): String = TOOL_USE_SECTION
+
+    const val TOOL_USE_SECTION =
+        """## Phone actions
+If the user asks for a phone action (a reminder, alarm, timer, calendar event, a note, or opening an app),
+emit a <tool_call>. Never claim in ordinary chat that it is already done, or that you will do it: the app
+runs an action only after a tool call and the user's approval. Reminders and calendar events are not alarms
+(use set_reminder or add_calendar_event, not set_alarm). For an N-minute timer, seconds is N × 60 (a
+25-minute countdown is 1500, not 25). Repeating reminders must set repeat (daily, weekdays, or weekly with
+days). Resolve today, tomorrow and weekday names from the current local time in this prompt.
+
+User: ping me in 10 minutes to take the lasagna out
+Assistant:
+<tool_call>
+{"name":"set_reminder","arguments":{"text":"take the lasagna out","in_minutes":10}}
+</tool_call>
+
+User: I need a 25 minute countdown
+Assistant:
+<tool_call>
+{"name":"start_timer","arguments":{"seconds":1500}}
+</tool_call>"""
+
+    /**
+     * The current local date, weekday, time and timezone, refreshed on every turn. Tests and the
+     * host harness pass a fixed [Clock] so relative times resolve the same way as the M2 fixture
+     * (Monday 16 November 2026, 12:00 in America/Regina).
+     */
+    fun nowContext(clock: Clock = Clock.systemDefaultZone()): String {
+        val zdt = ZonedDateTime.now(clock)
+        val stamp = zdt.format(NOW_FORMAT)
+        return "## Current time\nCurrent local time: $stamp (${zdt.zone.id}). " +
+            "Resolve today, tomorrow, weekday names and relative times from this instant."
+    }
+
+    /** [prompt] (from [compose] / [load]) plus a fresh [nowContext] for this turn. */
+    fun withCurrentTime(
+        prompt: String,
+        clock: Clock = Clock.systemDefaultZone(),
+    ): String = prompt.trimEnd() + "\n\n" + nowContext(clock)
+
+    private val NOW_FORMAT = DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy, HH:mm", Locale.ENGLISH)
 
     /** Reads [profile]'s prompt template from assets. */
     fun template(

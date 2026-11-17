@@ -1,6 +1,7 @@
 package com.kokannadian.companion.chat.m2
 
 import com.kokannadian.companion.chat.json.MiniJson
+import java.time.Clock
 import java.time.LocalDateTime
 import java.time.ZoneId
 
@@ -17,9 +18,13 @@ import java.time.ZoneId
 object ToolAccuracyCases {
     const val RESOURCE = "/m2/tool-accuracy.json"
 
-    /** Eval clock used to explain resolved times and to pin [com.kokannadian.companion.chat.intent.IntentParser]. */
+    /**
+     * Eval clock used to resolve relative times, pin [com.kokannadian.companion.chat.intent.IntentParser],
+     * and stamp the host harness / [com.kokannadian.companion.chat.PersonaPrompt] current-time line.
+     */
     val ZONE: ZoneId = ZoneId.of("America/Regina")
     val NOW: LocalDateTime = LocalDateTime.of(2026, 11, 16, 12, 0)
+    val CLOCK: Clock = Clock.fixed(NOW.atZone(ZONE).toInstant(), ZONE)
 
     data class Case(
         val id: String,

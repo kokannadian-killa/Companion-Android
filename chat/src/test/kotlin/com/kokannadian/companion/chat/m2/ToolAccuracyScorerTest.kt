@@ -42,15 +42,24 @@ class ToolAccuracyScorerTest {
     }
 
     @Test
-    fun `relative at is scored on time of day and weekday not exact ISO date`() {
+    fun `relative at is resolved against the eval clock`() {
+        // Monday 2026-11-16 12:00: next Friday 14:00 is 2026-11-20.
         val ok =
             ToolAccuracyScorer.score(
                 ToolNames.SET_REMINDER,
                 mapOf("text" to "dentist", "at_time" to "14:00", "at_day" to "friday"),
                 ToolNames.SET_REMINDER,
-                """{"text":"the dentist appointment","at":"2024-03-08T14:00"}""",
+                """{"text":"the dentist appointment","at":"2026-11-20T14:00"}""",
             )
         assertTrue(ok.reason, ok.pass)
+        val wrongFriday =
+            ToolAccuracyScorer.score(
+                ToolNames.SET_REMINDER,
+                mapOf("text" to "dentist", "at_time" to "14:00", "at_day" to "friday"),
+                ToolNames.SET_REMINDER,
+                """{"text":"dentist","at":"2024-03-08T14:00"}""",
+            )
+        assertFalse(wrongFriday.reason, wrongFriday.pass)
         val badDay =
             ToolAccuracyScorer.score(
                 ToolNames.SET_REMINDER,
@@ -59,14 +68,38 @@ class ToolAccuracyScorerTest {
                 """{"text":"dentist","at":"2026-11-16T14:00"}""",
             )
         assertFalse(badDay.reason, badDay.pass)
-        val todayUnscored =
+        val todayOk =
+            ToolAccuracyScorer.score(
+                ToolNames.SET_REMINDER,
+                mapOf("text" to "lock the back door", "at_time" to "21:00", "at_day" to "today"),
+                ToolNames.SET_REMINDER,
+                """{"text":"lock the back door","at":"2026-11-16T21:00:00-06:00"}""",
+            )
+        assertTrue(todayOk.reason, todayOk.pass)
+        val todayWrongYear =
             ToolAccuracyScorer.score(
                 ToolNames.SET_REMINDER,
                 mapOf("text" to "lock the back door", "at_time" to "21:00", "at_day" to "today"),
                 ToolNames.SET_REMINDER,
                 """{"text":"lock the back door","at":"1999-01-02T21:00:00-06:00"}""",
             )
-        assertTrue(todayUnscored.reason, todayUnscored.pass)
+        assertFalse(todayWrongYear.reason, todayWrongYear.pass)
+        val tomorrow =
+            ToolAccuracyScorer.score(
+                ToolNames.ADD_CALENDAR_EVENT,
+                mapOf("title" to "lunch with Sam", "at_time" to "12:00", "at_day" to "tomorrow"),
+                ToolNames.ADD_CALENDAR_EVENT,
+                """{"title":"lunch with Sam","start":"2026-11-17T12:00"}""",
+            )
+        assertTrue(tomorrow.reason, tomorrow.pass)
+        assertEquals(
+            java.time.LocalDate.of(2026, 11, 20),
+            ToolAccuracyScorer.resolveDate("friday", java.time.LocalTime.of(15, 0)),
+        )
+        assertEquals(
+            java.time.LocalDate.of(2026, 11, 16),
+            ToolAccuracyScorer.resolveDate("monday", java.time.LocalTime.of(18, 0)),
+        )
     }
 
     @Test

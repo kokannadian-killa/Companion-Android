@@ -198,7 +198,14 @@ class CompanionPromptSafetyTest {
         for ((concise, calm, flirt) in combos) {
             val section = PersonaPrompt.settingsSection(CompanionStyle(concise, calm), flirt)
             seen += section
-            assertTrue(PersonaPrompt.compose(base, "Maya", style = CompanionStyle(concise, calm), flirting = flirt).endsWith(section))
+            val composed = PersonaPrompt.compose(base, "Maya", style = CompanionStyle(concise, calm), flirting = flirt)
+            assertTrue(composed.contains(section))
+            assertTrue(composed.contains(PersonaPrompt.toolUseSection()))
+            if (flirt) {
+                assertTrue(composed.endsWith(PersonaPrompt.VALENTINE_NOT_CRISIS))
+            } else {
+                assertTrue(composed.endsWith(PersonaPrompt.toolUseSection()))
+            }
             denylist.forEach { assertFalse("settings match ${it.pattern}", it.containsMatchIn(section)) }
             minorMarkers.find(section)?.let { throw AssertionError("marker '${it.value}' in settings") }
             manipulative.find(section)?.let { throw AssertionError("'${it.value}' in settings") }

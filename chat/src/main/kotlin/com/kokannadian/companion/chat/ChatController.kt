@@ -38,6 +38,7 @@ import com.kokannadian.companion.core.tools.MonotonicClock
 import com.kokannadian.companion.core.tools.ToolNames
 import com.kokannadian.companion.core.tools.ToolRegistry
 import com.kokannadian.companion.core.tools.ToolResult
+import java.time.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -226,10 +227,17 @@ class ChatController(
      * for the whole command in one message, because the follow-up ("at 5") would need the model to understand it.
      */
     private val noChatModel: () -> Boolean = { backend.id == EchoLlmBackend.ID || backend.id == SwitchableLlmBackend.NOT_READY_ID },
+    /**
+     * Wall clock for the "Current time" line in the system prompt, refreshed on every turn. The app
+     * uses the default zone; tests and the host harness pass a fixed clock so relative dates are
+     * deterministic.
+     */
+    private val wallClock: Clock = Clock.systemDefaultZone(),
 ) : ChatEngine {
     private val _state = MutableStateFlow(ChatUiState())
     val state: StateFlow<ChatUiState> = _state.asStateFlow()
 
+    private var baseSystemPrompt: String = systemPrompt
     private val messages = mutableListOf(ChatMessage(ChatMessage.Role.SYSTEM, systemPrompt))
     private val templateLabels: Set<String> = TemplateLabelStrip.labelsFrom(systemPrompt)
     override val history: List<ChatMessage> get() = synchronized(messages) { messages.toList() }
@@ -352,8 +360,19 @@ class ChatController(
     /** Swap the persona prompt (e.g. after the user renames her); history is kept. */
     fun updateSystemPrompt(prompt: String) =
         synchronized(messages) {
+            baseSystemPrompt = prompt
             messages[0] = ChatMessage(ChatMessage.Role.SYSTEM, prompt)
         }
+
+    /** Stamp [baseSystemPrompt] with the current local date, weekday, time and timezone. */
+    private fun refreshCurrentTime() {
+        val stamped = PersonaPrompt.withCurrentTime(baseSystemPrompt, wallClock)
+        synchronized(messages) {
+            if (messages.isNotEmpty() && messages[0].role == ChatMessage.Role.SYSTEM) {
+                messages[0] = ChatMessage(ChatMessage.Role.SYSTEM, stamped)
+            }
+        }
+    }
 
     /**
      * The user picked another companion (or renamed this one): swaps the system prompt and keeps the whole chat
@@ -374,6 +393,7 @@ class ChatController(
     override suspend fun send(userText: String): String {
         val text = userText.trim()
         if (text.isEmpty()) return ""
+        refreshCurrentTime()
         // R9/R10: crisis detection runs first, before tools, approvals and the LLM. The message is never recorded.
         // It runs before taking the turn lock, so it never waits behind a reply being generated: the keyword check is
         // instant and the second check fails closed at once while the model is busy (LlmYesNoCrisisCheck.onDevice).
@@ -773,6 +793,7 @@ class ChatController(
         }
 
     private suspend fun llmDraft(): Draft {
+        refreshCurrentTime()
         val all = tools.all()
         val history = modelHistory()
         val toolsJson = if (all.isEmpty()) null else ToolCallParser.toolsJson(all)
