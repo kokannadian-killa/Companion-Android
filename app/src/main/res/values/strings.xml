@@ -116,4 +116,9 @@
          crisis check matches (isCrisis: suicide or self-harm) skips the hold, so the hint promises no more than that
          (Store review on #198). Send stays enabled. -->
     <string name="chat_held_while_replying">Sends when %1$s is done. A message about suicide or self-harm still sends right away, with crisis lines.</string>
+    <!-- Chat: shown above the input only while a reply is read aloud (StopReadingButton). Stops the reading and drops the
+         rest of that reply, the same as sending or tapping Mic (ChatVoiceBridge.stopSpeaking). The visible word matches
+         the chat's other English buttons (Mic, Done); the TalkBack label is also in values-fr. -->
+    <string name="chat_stop_reading">Stop</string>
+    <string name="chat_stop_reading_label">Stop reading the reply aloud</string>
 </resources>
