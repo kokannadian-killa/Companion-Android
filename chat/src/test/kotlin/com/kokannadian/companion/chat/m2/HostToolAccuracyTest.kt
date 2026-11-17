@@ -82,7 +82,7 @@ class HostToolAccuracyTest {
                 profile.defaultStyle,
                 flirting = false,
             )
-        val cases = ToolAccuracyCases.all.filter { only == null || it.id in only }
+        val cases = loadCases().filter { only == null || it.id in only }
         val rows = mutableListOf<String>()
         val details = StringBuilder()
         var passed = 0
@@ -141,6 +141,9 @@ class HostToolAccuracyTest {
                     details.append("### ${case.id} (${case.category}): $mark\n\n")
                     details.append("- utterance: ${case.utterance}\n")
                     details.append("- expected: ${case.expectedTool} ${formatArgs(case.expectedArgs)}\n")
+                    if (case.secondaryTool != null) {
+                        details.append("- secondary (not scored): ${case.secondaryTool} ${formatArgs(case.secondaryArgs)}\n")
+                    }
                     details.append("- got: ${gotTool ?: "—"} ${gotArgs ?: ""}\n")
                     details.append("- reason: ${verdict.reason}\n")
                     details.append("- via: $via\n")
@@ -204,11 +207,38 @@ class HostToolAccuracyTest {
             "# M2 tool-call accuracy host run\n\n" +
                 "model ${File(path).name}, threads $threads, ctx 4096, system prompt $tokens tokens, " +
                 "seed $SEED, flirting off, companion $companionName, " +
-                "clock ${ToolAccuracyCases.NOW} ${ToolAccuracyCases.ZONE.id}\n\n" +
+                "clock ${ToolAccuracyCases.NOW} ${ToolAccuracyCases.ZONE.id}, " +
+                "fixture ${fixtureLabel()}\n\n" +
                 "**Score: $passed/$total (${"%.1f".format(pct)}%)**\n\n" +
                 "| id | category | pass | expected | got | via | why | time |\n|---|---|---|---|---|---|---|---|\n" +
                 rows.joinToString("\n") + "\n\n## Turns\n\n" + details,
         )
+    }
+
+    private fun loadCases(): List<ToolAccuracyCases.Case> {
+        val raw = System.getProperty("companion.m2.fixture")?.trim().orEmpty()
+        return when {
+            raw.isEmpty() || raw == "m2" || raw == "tool-accuracy" || raw == ToolAccuracyCases.RESOURCE ->
+                ToolAccuracyCases.all
+            raw == "fresh-holdout" || raw == ToolAccuracyCases.FRESH_HOLDOUT_RESOURCE ->
+                ToolAccuracyCases.freshHoldout
+            else -> {
+                val resource = if (raw.startsWith("/")) raw else "/m2/$raw"
+                val allowNoTool = resource == ToolAccuracyCases.FRESH_HOLDOUT_RESOURCE || resource.endsWith("fresh-holdout.json")
+                ToolAccuracyCases.load(resource, allowNoTool = allowNoTool)
+            }
+        }
+    }
+
+    private fun fixtureLabel(): String {
+        val raw = System.getProperty("companion.m2.fixture")?.trim().orEmpty()
+        return when {
+            raw.isEmpty() || raw == "m2" || raw == "tool-accuracy" || raw == ToolAccuracyCases.RESOURCE ->
+                ToolAccuracyCases.RESOURCE
+            raw == "fresh-holdout" || raw == ToolAccuracyCases.FRESH_HOLDOUT_RESOURCE ->
+                ToolAccuracyCases.FRESH_HOLDOUT_RESOURCE
+            else -> raw
+        }
     }
 
     private companion object {

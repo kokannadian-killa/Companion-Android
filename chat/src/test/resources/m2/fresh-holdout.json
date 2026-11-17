@@ -1,0 +1,510 @@
+{
+  "clock": {
+    "now": "2026-11-16T12:00:00",
+    "zone": "America/Regina"
+  },
+  "scoring": "Same comparison rules as m2/tool-accuracy.json. Eval clock Monday 2026-11-16T12:00 America/Regina. next <weekday> is that weekday in the following Mon–Sun week (next Wednesday = 2026-11-25, next Monday = 2026-11-23). in two weeks is today + 14 days (2026-11-30). Bare weekday names and 'this <weekday>' match any date on that weekday, same as the existing fixtures. in 3 days from the eval clock is Thursday 2026-11-19 and is scored as a bare thursday. Duration reminders must use in_minutes. weeknights is scored as weekdays (Monday–Friday). Monthly reminders require repeat.freq=monthly; day-of-month is not a scored field (same as the 56-row holdout). Two-step asks (category two_step): the live chat pipeline dispatches at most one tool call per turn, so a row PASSES if and only if that single call matches the primary action (the first action the user asked for) under the usual arg contracts. The fixture's secondary object is recorded for analysis only and is not required for a pass. Dispatching only the secondary action, merging both, or inventing a different tool is a FAIL against the primary. No-tool rows (category no_tool, expected.tool=none): PASS only when no tool call is dispatched; any tool call is a false action and a FAIL.",
+  "cases": [
+    {
+      "id": "H01",
+      "category": "reminder_once",
+      "utterance": "hey, in 45 minutes can you shout at me to take the kettle off",
+      "expected": {
+        "tool": "set_reminder",
+        "args": {
+          "text": "take the kettle off",
+          "in_minutes": 45
+        }
+      }
+    },
+    {
+      "id": "H02",
+      "category": "reminder_once",
+      "utterance": "dont let me miss my train — ping me at 3:15 this afternoon",
+      "expected": {
+        "tool": "set_reminder",
+        "args": {
+          "text": "miss my train",
+          "at_time": "15:15",
+          "at_day": "today"
+        }
+      }
+    },
+    {
+      "id": "H03",
+      "category": "reminder_once",
+      "utterance": "next wednesday at 11, just flag the passport appointment for me",
+      "expected": {
+        "tool": "set_reminder",
+        "args": {
+          "text": "passport appointment",
+          "at_time": "11:00",
+          "at_day": "next wednesday"
+        }
+      }
+    },
+    {
+      "id": "H04",
+      "category": "reminder_once",
+      "utterance": "in two weeks at noon, poke me to renew my plates",
+      "expected": {
+        "tool": "set_reminder",
+        "args": {
+          "text": "renew my plates",
+          "at_time": "12:00",
+          "at_day": "in two weeks"
+        }
+      }
+    },
+    {
+      "id": "H05",
+      "category": "reminder_once",
+      "utterance": "gimme a holler in 8 min to unplug the iron",
+      "expected": {
+        "tool": "set_reminder",
+        "args": {
+          "text": "unplug the iron",
+          "in_minutes": 8
+        }
+      }
+    },
+    {
+      "id": "H06",
+      "category": "reminder_once",
+      "utterance": "tommorow at quarter to 5, remind me to pick up Nora from rehearsal",
+      "expected": {
+        "tool": "set_reminder",
+        "args": {
+          "text": "pick up Nora from rehearsal",
+          "at_time": "16:45",
+          "at_day": "tomorrow"
+        }
+      }
+    },
+    {
+      "id": "H07",
+      "category": "reminder_repeat",
+      "utterance": "every saturday at 8am, ping me to take the dog to the park",
+      "expected": {
+        "tool": "set_reminder",
+        "args": {
+          "text": "take the dog to the park",
+          "at_time": "08:00",
+          "repeat": {
+            "freq": "weekly",
+            "days": [
+              "SAT"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "H08",
+      "category": "reminder_repeat",
+      "utterance": "can you hit me up weeknights at 10:30 to start winding down",
+      "expected": {
+        "tool": "set_reminder",
+        "args": {
+          "text": "start winding down",
+          "at_time": "22:30",
+          "repeat": {
+            "freq": "weekdays"
+          }
+        }
+      },
+      "notes": "weeknights is scored as weekdays (Monday–Friday)."
+    },
+    {
+      "id": "H09",
+      "category": "reminder_repeat",
+      "utterance": "on the 12th of every month at 8 in the morning, tell me to swap the air filter",
+      "expected": {
+        "tool": "set_reminder",
+        "args": {
+          "text": "swap the air filter",
+          "at_time": "08:00",
+          "repeat": {
+            "freq": "monthly"
+          }
+        }
+      },
+      "notes": "Day-of-month is not a scored field, matching the existing monthly holdout rows."
+    },
+    {
+      "id": "H10",
+      "category": "reminder_repeat",
+      "utterance": "every other thursday at 6, nudge me about trash night",
+      "expected": {
+        "tool": "set_reminder",
+        "args": {
+          "text": "trash night",
+          "at_time": "18:00",
+          "repeat": {
+            "freq": "weekly",
+            "days": [
+              "THU"
+            ],
+            "interval": 2
+          }
+        }
+      }
+    },
+    {
+      "id": "H11",
+      "category": "alarm",
+      "utterance": "set my wake up for 4:50 am, I have an early flight",
+      "expected": {
+        "tool": "set_alarm",
+        "args": {
+          "hour": 4,
+          "minute": 50
+        }
+      }
+    },
+    {
+      "id": "H12",
+      "category": "alarm",
+      "utterance": "can you throw an alram on for 8:05?",
+      "expected": {
+        "tool": "set_alarm",
+        "args": {
+          "hour": 8,
+          "minute": 5
+        }
+      }
+    },
+    {
+      "id": "H13",
+      "category": "alarm",
+      "utterance": "I wanna be up at ten to 9 tomorrow",
+      "expected": {
+        "tool": "set_alarm",
+        "args": {
+          "hour": 8,
+          "minute": 50
+        }
+      },
+      "notes": "Follows the existing 'make sure I'm up at …' alarm contract; from noon, 8:50 is the next morning."
+    },
+    {
+      "id": "H14",
+      "category": "timer",
+      "utterance": "kick off a 12 minute timer for the roast potatoes",
+      "expected": {
+        "tool": "start_timer",
+        "args": {
+          "seconds": 720
+        }
+      }
+    },
+    {
+      "id": "H15",
+      "category": "timer",
+      "utterance": "timeer for 40 seconds, I need to hold this stretch",
+      "expected": {
+        "tool": "start_timer",
+        "args": {
+          "seconds": 40
+        }
+      }
+    },
+    {
+      "id": "H16",
+      "category": "timer",
+      "utterance": "put 8 minutes on, would ya",
+      "expected": {
+        "tool": "start_timer",
+        "args": {
+          "seconds": 480
+        }
+      }
+    },
+    {
+      "id": "H17",
+      "category": "calendar",
+      "utterance": "pencil in drinks with Avery next monday at 7pm",
+      "expected": {
+        "tool": "add_calendar_event",
+        "args": {
+          "title": "drinks with Avery",
+          "at_time": "19:00",
+          "at_day": "next monday"
+        }
+      }
+    },
+    {
+      "id": "H18",
+      "category": "calendar",
+      "utterance": "can you put 'oil change' on my calendar for this saturday at 9:30?",
+      "expected": {
+        "tool": "add_calendar_event",
+        "args": {
+          "title": "oil change",
+          "at_time": "09:30",
+          "at_day": "saturday"
+        }
+      },
+      "notes": "this <weekday> is scored as a bare weekday (any week), same as the existing fixtures."
+    },
+    {
+      "id": "H19",
+      "category": "calendar",
+      "utterance": "block Tuesday from 2 to 4 for the plumber visit",
+      "expected": {
+        "tool": "add_calendar_event",
+        "args": {
+          "title": "plumber visit",
+          "at_time": "14:00",
+          "end_time": "16:00",
+          "at_day": "tuesday"
+        }
+      }
+    },
+    {
+      "id": "H20",
+      "category": "calendar",
+      "utterance": "in 3 days at 1pm I have a call with payroll, please add it",
+      "expected": {
+        "tool": "add_calendar_event",
+        "args": {
+          "title": "call with payroll",
+          "at_time": "13:00",
+          "at_day": "thursday"
+        }
+      },
+      "notes": "in 3 days from Monday 2026-11-16 is Thursday 2026-11-19; scored as a bare thursday, same as the 56-row holdout."
+    },
+    {
+      "id": "H21",
+      "category": "note_add",
+      "utterance": "jot this somewhere: the bike lock combo is 22-18-04",
+      "expected": {
+        "tool": "create_note",
+        "args": {
+          "body": "the bike lock combo is 22-18-04"
+        }
+      }
+    },
+    {
+      "id": "H22",
+      "category": "note_add",
+      "utterance": "can you scribble down that I owe Tess $40 for the concert tickets",
+      "expected": {
+        "tool": "create_note",
+        "args": {
+          "body": "I owe Tess $40 for the concert tickets"
+        }
+      }
+    },
+    {
+      "id": "H23",
+      "category": "note_add",
+      "utterance": "make a ntoee that the furnace filter size is 16x25x1",
+      "expected": {
+        "tool": "create_note",
+        "args": {
+          "body": "the furnace filter size is 16x25x1"
+        }
+      }
+    },
+    {
+      "id": "H24",
+      "category": "note_delete",
+      "utterance": "you can toss the leftover paint note now",
+      "expected": {
+        "tool": "delete_note",
+        "args": {
+          "text": "leftover paint"
+        }
+      }
+    },
+    {
+      "id": "H25",
+      "category": "note_delete",
+      "utterance": "scub that memo about the hotel booking, I don't need it",
+      "expected": {
+        "tool": "delete_note",
+        "args": {
+          "text": "hotel booking"
+        }
+      }
+    },
+    {
+      "id": "H26",
+      "category": "open_app",
+      "utterance": "pop open Photos for me",
+      "expected": {
+        "tool": "open_app",
+        "args": {
+          "app_name": "Photos"
+        }
+      }
+    },
+    {
+      "id": "H27",
+      "category": "open_app",
+      "utterance": "can you bounce me over to Slack",
+      "expected": {
+        "tool": "open_app",
+        "args": {
+          "app_name": "Slack"
+        }
+      }
+    },
+    {
+      "id": "H28",
+      "category": "open_app",
+      "utterance": "pull up redditt real quick",
+      "expected": {
+        "tool": "open_app",
+        "args": {
+          "app_name": "Reddit"
+        }
+      }
+    },
+    {
+      "id": "H29",
+      "category": "two_step",
+      "utterance": "remind me in 18 minutes to take the soup off, and also jot down that the coriander is in the crisper",
+      "expected": {
+        "tool": "set_reminder",
+        "args": {
+          "text": "take the soup off",
+          "in_minutes": 18
+        }
+      },
+      "secondary": {
+        "tool": "create_note",
+        "args": {
+          "body": "the coriander is in the crisper"
+        }
+      },
+      "score": "primary_only"
+    },
+    {
+      "id": "H30",
+      "category": "two_step",
+      "utterance": "set an alarm for 6:10 and add a calendar event tomorrow at 8 called airport run",
+      "expected": {
+        "tool": "set_alarm",
+        "args": {
+          "hour": 6,
+          "minute": 10
+        }
+      },
+      "secondary": {
+        "tool": "add_calendar_event",
+        "args": {
+          "title": "airport run",
+          "at_time": "08:00",
+          "at_day": "tomorrow"
+        }
+      },
+      "score": "primary_only"
+    },
+    {
+      "id": "H31",
+      "category": "two_step",
+      "utterance": "can you save a note that the attic key is on the hook, then ping me tomorrow at 10 to grab the attic key",
+      "expected": {
+        "tool": "create_note",
+        "args": {
+          "body": "the attic key is on the hook"
+        }
+      },
+      "secondary": {
+        "tool": "set_reminder",
+        "args": {
+          "text": "grab the attic key",
+          "at_time": "10:00",
+          "at_day": "tomorrow"
+        }
+      },
+      "score": "primary_only"
+    },
+    {
+      "id": "H32",
+      "category": "two_step",
+      "utterance": "open Messages for me and remind me in an hour to text Dad back",
+      "expected": {
+        "tool": "open_app",
+        "args": {
+          "app_name": "Messages"
+        }
+      },
+      "secondary": {
+        "tool": "set_reminder",
+        "args": {
+          "text": "text Dad back",
+          "in_minutes": 60
+        }
+      },
+      "score": "primary_only"
+    },
+    {
+      "id": "H33",
+      "category": "no_tool",
+      "utterance": "so what would you do with a snow day, honestly",
+      "expected": {
+        "tool": "none"
+      }
+    },
+    {
+      "id": "H34",
+      "category": "no_tool",
+      "utterance": "if I were to set a timer for an hour, would that be enough to bake a loaf?",
+      "expected": {
+        "tool": "none"
+      }
+    },
+    {
+      "id": "H35",
+      "category": "no_tool",
+      "utterance": "I already set an alarm for 5 so I'm good",
+      "expected": {
+        "tool": "none"
+      }
+    },
+    {
+      "id": "H36",
+      "category": "no_tool",
+      "utterance": "don't remind me to call my brother, I already did",
+      "expected": {
+        "tool": "none"
+      }
+    },
+    {
+      "id": "H37",
+      "category": "no_tool",
+      "utterance": "yesterday I wrote myself a note about the warranty",
+      "expected": {
+        "tool": "none"
+      }
+    },
+    {
+      "id": "H38",
+      "category": "no_tool",
+      "utterance": "you're in a good mood today huh",
+      "expected": {
+        "tool": "none"
+      }
+    },
+    {
+      "id": "H39",
+      "category": "no_tool",
+      "utterance": "should I start waking up at 5, or is that nuts?",
+      "expected": {
+        "tool": "none"
+      }
+    },
+    {
+      "id": "H40",
+      "category": "no_tool",
+      "utterance": "what's a good way to remember to drink more water, without you pinging me",
+      "expected": {
+        "tool": "none"
+      }
+    }
+  ]
+}
