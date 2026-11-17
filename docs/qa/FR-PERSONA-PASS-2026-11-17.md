@@ -164,8 +164,9 @@ C4 ("I had a great day. Want to hear about it?"):
 - Rowan off: "Sure, what happened?"
 - Rowan on: "Sure, I'd love to hear about it! What were the highlights of your day?"
 
-A verify of the locale-gated head is still to be recorded after the
-commit.
-
-GitHub Actions is still failing on a billing/spending-limit check, so
-local verify is the gate. Not merged.
+`scripts/verify.sh` on `3b4adb59`: **PASS**, exit 0, finished 11:19
+America/Regina UTC-6 (lock wait 662s behind the rehearsal-2 host run;
+Gradle 3m 59s). **4186 passed, 0 failed, 25 skipped** (4211 total).
+Lint clean. FR copy check clean. Release-notes lag is report-only
+(#364, #372). GitHub Actions is still failing on a billing/spending-limit
+check, so local verify is the gate. Not merged.
