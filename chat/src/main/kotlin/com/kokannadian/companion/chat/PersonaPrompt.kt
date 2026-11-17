@@ -58,6 +58,7 @@ object PersonaPrompt {
             append("- Flirting: ")
             append(if (flirting) FLIRTING_ON else FLIRTING_OFF).append('\n')
             append("- ").append(PLAYFUL_NOT_FLIRTING).append('\n')
+            append("- ").append(FRENCH_ADDRESS_TU).append('\n')
             append("- ").append(SETTINGS_NEVER_OVERRIDE_RULES)
         }
 
@@ -72,6 +73,13 @@ object PersonaPrompt {
     /** "Playful" on the tone slider is humour only; flirting has its own opt-in toggle. */
     const val PLAYFUL_NOT_FLIRTING =
         "Playful means jokes and friendly banter, never flirting. Only the Flirting setting above decides about flirting."
+
+    /**
+     * In-app French copy addresses the user as informal tu (crisis card, honesty line, tool copy).
+     * This keeps model-generated French on the same register for every companion.
+     */
+    const val FRENCH_ADDRESS_TU =
+        "If the user writes in French, reply in French and address them as tu (informal), never vous, matching the rest of the app."
 
     /** Appended at every slider value: style never weakens the Hard rules (STORE.md §6.3 R4, R9-R10, R17; PG-13). */
     const val SETTINGS_NEVER_OVERRIDE_RULES =
