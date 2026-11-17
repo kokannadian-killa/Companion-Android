@@ -5,8 +5,9 @@ pre-release for the final RC. This file is a draft in the repo. Fill the placeho
 when the RC APK is built. Do not publish from this page; Companion Lead publishes, and
 only after Ko says yes in Lead's chat.
 
-Written against `main` @ **`fb96b491`** (merge of
-[#375](https://github.com/kokannadian-killa/Companion-Android/pull/375)).
+Written against `main` @ **`be0577ff`** (merge of
+[#379](https://github.com/kokannadian-killa/Companion-Android/pull/379), after
+[#388](https://github.com/kokannadian-killa/Companion-Android/pull/388)).
 
 ## Fill at RC time
 
@@ -17,7 +18,7 @@ into the GitHub pre-release (you can leave this checklist out of the pasted text
 - [ ] `{{SHA}}` — full `main` commit the APK was built from
 - [ ] `{{APK_SHA256}}` — sha256 of the APK file
 - [ ] `{{APK_SIZE}}` — size in bytes (and a short MiB figure if you like)
-- [ ] `{{FROZEN_SCORE}}` — latest fresh-holdout host score out of 160 (how often Maya picks the right action on phrases nobody tuned for; see Known limits; last measured 101/160 = 63.1% after #375, host not phone)
+- [ ] `{{FROZEN_SCORE}}` — latest untuned fresh-holdout #2 host score out of 160 (how often Maya picks the right action on phrases nobody tuned for; see Known limits; last measured 123/160 = 76.9% with 0/24 false actions, #379, host not phone)
 - [ ] `{{M2_SCORE}}` — latest tuned-set host score out of 180 (secondary only; see Known limits; this set was overfit)
 - [ ] Kind of build: placeholder (stand-in chat replies) or on-device model
 - [ ] APK file name (usually `companion-{{VERSION}}-debug.apk`)
@@ -117,17 +118,22 @@ These are expected in this test build. Please still tell us if something else go
 wrong.
 
 - **Action accuracy (computer, not phone).** This is how often Maya picks the right
-  action on phrases nobody tuned for. On the frozen, untuned set (the fresh holdout)
-  the score is **{{FROZEN_SCORE}}/160** (101/160 = 63.1% after #375). That run is on a
-  computer, not on a phone. A second, tuned set scores **{{M2_SCORE}}/180** (last
-  measured 180/180 on #356, host not phone). That tuned set was overfit, so it
-  overstates real accuracy.
+  action on phrases nobody tuned for. On a second untuned set written from scratch
+  (fresh holdout #2, #379) the score is **{{FROZEN_SCORE}}/160** (123/160 = 76.9%), and
+  she took **no** action on any of the 24 lines that should not trigger one (0/24 false
+  actions). That run is on a computer, not on a phone. Calendar, timer and
+  delete-a-note requests are still the weakest. For history: the first untuned set
+  scored 78/160 (#359), 97/160 after #361 and 101/160 after #375; it is no longer the
+  headline because some of it was seen while #361 was scored. A separate tuned set scores
+  **{{M2_SCORE}}/180** (last measured 180/180 on #356, host not phone). That tuned set
+  was overfit, so it overstates real accuracy.
 - **Only Maya can be picked.** Juno, Kai and Rowan are in the app but locked until
   their own art is ready. That is a roster decision still pending, not a crash.
   Settings › Companion shows Maya only.
 - **French text.** Scripted companion lines were reviewed in #384 (informal **tu**
   is kept). On a French phone, tool result lines, approval-card summaries and
   tool-failure bubbles in the chat now follow the phone's language (#381, #386),
+  and so does the chat card when only the Reminders notifications are off (#388),
   as do the failure lines and many Reminders & Notes lines (#354, #385). Approval
   card buttons are **Autoriser** / **Ouvrir les paramètres** / **Pas maintenant**
   (#385). Some wording is still waiting for a native-speaker review (listed in
