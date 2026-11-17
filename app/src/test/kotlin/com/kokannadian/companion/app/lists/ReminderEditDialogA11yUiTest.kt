@@ -153,7 +153,7 @@ class ReminderEditDialogA11yUiTest {
                 mapOf(
                     "none" to "Ne se répète pas",
                     "daily" to "Chaque jour",
-                    "weekdays" to "Chaque jour de semaine",
+                    "weekdays" to "En semaine",
                     "weekly" to "Chaque semaine",
                     "monthly" to "Chaque mois",
                 ),
@@ -168,7 +168,7 @@ class ReminderEditDialogA11yUiTest {
                     "SAT" to ("sam." to "samedi"),
                     "SUN" to ("dim." to "dimanche"),
                 ),
-            hint = "Laisse les jours vides pour garder le jour de semaine de la prochaine fois.",
+            hint = "Laisse les jours vides pour garder le jour de la semaine de la prochaine fois.",
             until = "Se termine le (AAAA-MM-JJ, facultatif)",
             count = "Nombre de fois (facultatif)",
             save = "Enregistrer",

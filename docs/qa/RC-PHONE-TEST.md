@@ -116,7 +116,7 @@ A short phone pass (about 5 minutes), enough to see the #354 copy in place:
    320 dp.
 3. After Allow, the result line on this screen (for example **Note supprimée :
    …**) should be French. A repeating reminder's **Se répète :** line should use
-   a French rule (for example "chaque jour", "chaque jour de semaine"), not
+   a French rule (for example "chaque jour", "en semaine"), not
    "every day" / "every 2 days".
 4. The **chat** may still show the tools' English message and card summary.
    That is expected on this `main` (#354 did not add a chat-side hook). Don't
