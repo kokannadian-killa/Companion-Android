@@ -414,12 +414,15 @@ Each page was fetched with `curl` or WebFetch on 2026-11-15. The quotes used in 
 | Encrypted in transit | **No** recommended, unless Ko confirms the mailbox provider uses TLS | §2 |
 | Deletion | **Yes**, by email; no account | §2, §8 |
 
-### 9.7 PRIVACY.md lines that no longer match the code (not edited here)
+### 9.7 PRIVACY.md lines that no longer matched the code (all fixed; re-checked 2026-11-17 at `232b031e`)
 
-1. **PRIVACY.md:69** says there are *"no analytics, crash-reporting, ads, attribution, Firebase or Play Services SDKs."* That's true of the default build. The production build must be the `-PplayBilling=true` build (PLAY_SUBMISSION §7 item 0), and it contains `play-services-base`, `-basement`, `-tasks`, `-location` and `-places-placereport`, Google Data Transport and `firebase-encoders` (NOTICES-REVIEW.md:136). There's still no analytics, crash or ads SDK (9.4).
-2. **PRIVACY.md:233** says the billing build *"gains … `ACCESS_NETWORK_STATE`"*. Every build has it now (`app/src/main/AndroidManifest.xml:13`, since #126).
-3. **PRIVACY.md:234** and **:289** say the app keeps *"only"* the "unlocked" flag. Since #315 it also stores when the store last confirmed the unlock (`full_unlock_verified_at_consumed_ms`, `TrialEntitlementRepository.kt:83`). The unlock lapses after 14 days without the store (`OfflineGrace.kt:26`, PENDING Ko), and Part B §1 doesn't say so. Nothing is sent, so no Data safety answer changes.
-4. **PRIVACY.md:289** and **:333** label Google Play billing *"[FUTURE – not in current build]"*. The code has been on `main` since #69 and #315, and production must use the billing build. The label should come off before the production release.
+At `fda17657` these PRIVACY.md lines didn't match the billing build. Each one has since been fixed, so nothing is open here:
+
+1. **Dependency list** (PRIVACY.md:69) said there were no Play services SDKs. **Fixed by #324 and #326:** it now lists the Play Billing Library, the Play services libraries, Google Data Transport and `firebase-encoders`, and points to the full table in A.9.
+2. **`ACCESS_NETWORK_STATE`** (PRIVACY.md:233) was listed as something the billing build gains. **Fixed by #324:** the line now says it's in every build.
+3. **What the app keeps** (PRIVACY.md:234 in Part A; Part B's "Buying the unlock", now :323) said "only" the unlocked flag. **Fixed by #324:** both name the flag and the last-confirmed time (`full_unlock_verified_at_consumed_ms`), plus the 14-day lapse marked proposed / pending Ko.
+4. **`[FUTURE – not in current build]` on Google Play billing** (Part B "Buying the unlock", now :323, and the permissions-table row, now :368). **Fixed by #324:** the labels are gone.
+5. Also **Part B §4** (now :352-353) said "No third-party SDKs that collect data". **Fixed by #329:** it now names Google Data Transport, with an `[UNVERIFIED]` marker until the billing traffic capture ([KO-OPEN-DECISIONS](KO-OPEN-DECISIONS.md), Financial info row).
 
 ### 9.8 Questions for Ko
 
