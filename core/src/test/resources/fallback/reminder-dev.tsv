@@ -1,0 +1,243 @@
+# FallbackIntentParser set_reminder dev set (feature/reminder-fallback). Written from scratch for this PR; not taken
+# from, or modelled on, any M2 fixture, holdout or frozen set. PG-13. Eval clock: Monday 2026-11-16 12:00 America/Regina.
+# Columns (tab-separated): expected tool (or "-" = must return null) | expected args "key=value|key=value" (strings
+# compared case-insensitively; repeat compared as compact JSON; a row without repeat= must not repeat) | utterance.
+# Each "# ---- <category>:" header starts a per-category bucket.
+# ---- one-off: in / at / day words, cues, typos, slang
+set_reminder	text=call the plumber|at=2026-11-16T15:00	remind me to call the plumber at 3pm
+set_reminder	text=move the laundry|at=2026-11-16T16:15	remind me at 4:15 to move the laundry
+set_reminder	text=check the oven|in_minutes=20	remind me in 20 minutes to check the oven
+set_reminder	text=stretch|in_minutes=60	remind me in an hour to stretch
+set_reminder	text=call dad|in_minutes=120	remind me in 2 hours to call dad
+set_reminder	text=take the bread out|in_minutes=90	remind me in 90 mins to take the bread out
+set_reminder	text=renew my passport|at=2026-11-17T10:00	remind me tomorrow at 10am to renew my passport
+set_reminder	text=lock the shed|at=2026-11-16T21:00	remind me tonight at 9 to lock the shed
+set_reminder	text=pay rent|at=2026-11-20T17:00	remind me on friday at 5pm to pay rent
+set_reminder	text=order the cake|at=2026-11-20T12:00	remind me friday at noon to order the cake
+set_reminder	text=text Jo|at=2026-11-16T19:00	remind me this evening at 7 to text Jo
+set_reminder	text=pack lunch|at=2026-11-17T07:30	remind me tomorrow morning at 7:30 to pack lunch
+set_reminder	text=put the bins out|at=2026-11-18T18:00	remind me wednesday at 6pm to put the bins out
+set_reminder	text=grab milk|at=2026-11-16T17:00	don't let me forget to grab milk at 5
+set_reminder	text=call Nan|at=2026-11-17T11:00	dont let me forget to call Nan tomorrow at 11am
+set_reminder	text=the invoice|at=2026-11-16T17:00	ping me about the invoice at 5
+set_reminder	text=the vet|at=2026-11-16T14:00	ping me at 2 about the vet
+set_reminder	text=drink water|in_minutes=15	nudge me in 15 min to drink water
+set_reminder	text=take my meds|at=2026-11-16T20:00	nudge me at 8pm to take my meds
+set_reminder	text=dentist forms|at=2026-11-16T15:00	reminder: dentist forms 3pm
+set_reminder	text=call the bank|at=2026-11-17T09:00	reminder - call the bank tomorrow at 9am
+set_reminder	text=start dinner|at=2026-11-16T18:00	set a reminder for 6pm to start dinner
+set_reminder	text=email Lee|at=2026-11-16T16:00	set a reminder to email Lee at 4pm
+set_reminder	text=feed the cat|at=2026-11-16T19:00	can you remind me to feed the cat at 7pm
+set_reminder	text=flip the laundry|in_minutes=30	could you remind me in 30 minutes to flip the laundry
+set_reminder	text=call the garage|at=2026-11-17T10:00	pls remind me 2 call the garage at 10am
+set_reminder	text=pick up the kids|at=2026-11-16T15:30	remind me too pick up the kids at 3:30
+set_reminder	text=water the plants|at=2026-11-16T18:00	remmind me to water the plants at 6pm
+set_reminder	text=take out the trash|at=2026-11-16T20:00	remind me to take out the trash at 8 tonight
+set_reminder	text=charge my phone|in_minutes=45	yo remind me to charge my phone in 45 min
+set_reminder	text=call grandma|at=2026-11-16T16:00	make sure I call grandma at 4pm
+set_reminder	text=leave for the train|at=2026-11-16T17:45	give me a heads up at 5:45 to leave for the train
+set_reminder	text=book the hotel|at=2026-11-16T13:00	shoot me a reminder at 1pm to book the hotel
+set_reminder	text=check the kettle|in_minutes=30	remind me in half an hour to check the kettle
+set_reminder	text=call Sam|at=2026-11-16T15:15	remind me at quarter past 3 to call Sam
+set_reminder	text=switch the washer|in_minutes=10	remind me in 10 mins to switch the washer
+set_reminder	text=submit the form|at=2026-11-17T12:00	remind me at noon tomorrow to submit the form
+set_reminder	text=call the school|at=2026-11-19T08:00	remind me on thursday at 8am to call the school
+set_reminder	text=call mum|at=2026-11-22T10:00	remind me sunday at 10 to call mum
+set_reminder	text=start the barbecue|at=2026-11-16T18:00	heads up at 6 to start the barbecue
+set_reminder	text=grab milk|at=2026-11-16T17:00	dont let me forget to grab milk at 5
+set_reminder	text=call Kim|at=2026-11-16T17:00	remind me at 5 pm to call Kim
+set_reminder	text=call Kim|at=2026-11-16T17:00	remind me at 5 p.m. to call Kim
+set_reminder	text=call Kim|at=2026-11-17T09:00	remind me tmr at 9 to call Kim
+set_reminder	text=call Kim|at=2026-11-17T09:00	remind me 2morrow at 9am to call Kim
+set_reminder	text=call Kim|at=2026-11-17T09:00	remind me at 9 tomorrow morning to call Kim
+set_reminder	text=call Kim|at=2026-11-16T23:00	remind me at 11pm tonight to call Kim
+set_reminder	text=call Kim|at=2026-11-16T15:00	remind me this afternoon at 3 to call Kim
+set_reminder	text=call Kim|in_minutes=90	remind me in 1 hour and 30 minutes to call Kim
+set_reminder	text=call Kim|in_minutes=90	remind me in an hour and a half to call Kim
+set_reminder	text=call Kim|in_minutes=5	remind me to call Kim in 5 minutes
+set_reminder	text=call Kim|at=2026-11-16T18:00	reminder to call Kim at 6pm
+set_reminder	text=call Kim|at=2026-11-16T18:00	reminder at 6pm: call Kim
+set_reminder	text=call Kim|at=2026-11-16T19:00	add a reminder: call Kim at 7pm
+set_reminder	text=call Kim|at=2026-11-17T08:00	create a reminder for tomorrow at 8am: call Kim
+set_reminder	text=the invoice|at=2026-11-16T15:00	can u ping me at 3 re the invoice
+set_reminder	text=call Kim|at=2026-11-16T17:00	remind me @ 5 to call Kim
+set_reminder	text=call Kim|at=2026-11-20T17:30	remind me to call Kim at 5:30pm on friday
+set_reminder	text=call Kim|at=2026-11-16T17:30	remind me to call Kim at five thirty
+set_reminder	text=call Kim|at=2026-11-16T18:30	remind me at half past six to call Kim
+set_reminder	text=call Kim|at=2026-11-16T17:00	rmind me to call Kim at 5
+set_reminder	text=the meeting|at=2026-11-16T14:00	pls remind me abt the meeting at 2
+set_reminder	text=call Kim|at=2026-11-17T17:00	remind me to call Kim at 5 tmrw
+set_reminder	text=call Kim|in_minutes=120	remind me in 2 hrs to call Kim
+set_reminder	text=call Kim|in_minutes=45	remind me in 45 minutes to call Kim
+set_reminder	text=call Kim|at=2026-11-17T09:00	remind me to call Kim tomorrow at 9
+set_reminder	text=call Kim|at=2026-11-16T16:00	yo remind me at 4 to call Kim
+set_reminder	text=call Kim|at=2026-11-16T16:00	remind me at 4 o'clock to call Kim
+set_reminder	text=call Kim|at=2026-11-16T16:00	remind me to call Kim at 4 oclock
+set_reminder	text=defrost the chicken|at=2026-11-17T07:45	remind me at 7:45 tomorrow to defrost the chicken
+set_reminder	text=move the car|in_minutes=25	hey remind me in 25 minutes to move the car
+set_reminder	text=call the dentist|at=2026-11-19T09:00	remind me thursday 9am to call the dentist
+set_reminder	text=renew the car insurance|at=2026-11-20T10:00	remind me to renew the car insurance on friday at 10
+set_reminder	text=pick up the dry cleaning|at=2026-11-16T18:00	remind me at 6pm to pick up the dry cleaning please
+set_reminder	text=mow the lawn|at=2026-11-21T11:00	remind me this saturday at 11 to mow the lawn
+set_reminder	text=the oven|in_minutes=60	ping me in an hour about the oven
+set_reminder	text=bring my laptop|at=2026-11-17T08:00	nudge me tomorrow at 8 to bring my laptop
+set_reminder	text=pick up Ava|at=2026-11-16T16:00	reminder for 4pm: pick up Ava
+set_reminder	text=go running|at=2026-11-17T07:00	set a reminder for tomorrow at 7am to go running
+set_reminder	text=take out the recycling|at=2026-11-16T21:00	can you set a reminder at 9pm to take out the recycling
+set_reminder	text=set the dishwasher|at=2026-11-16T22:00	remind me tonite at 10 to set the dishwasher
+set_reminder	text=check the bread dough|in_minutes=180	remind me in 3 hours to check the bread dough
+set_reminder	text=call the insurance company|at=2026-11-16T14:00	quick reminder at 2 to call the insurance company
+# ---- repeating: daily, weekdays, weekly days, weekends, intervals, monthly, count, until
+set_reminder	text=take my vitamins|at=2026-11-17T08:00|repeat={"freq":"daily"}	remind me every day at 8am to take my vitamins
+set_reminder	text=stretch|at=2026-11-17T07:00|repeat={"freq":"daily"}	remind me every morning at 7 to stretch
+set_reminder	text=journal|at=2026-11-16T21:00|repeat={"freq":"daily"}	remind me daily at 9pm to journal
+set_reminder	text=check email|at=2026-11-17T08:30|repeat={"freq":"weekdays"}	remind me every weekday at 8:30am to check email
+set_reminder	text=walk the dog|at=2026-11-17T07:00|repeat={"freq":"weekdays"}	remind me on weekdays at 7am to walk the dog
+set_reminder	text=plan the week|at=2026-11-23T09:00|repeat={"freq":"weekly","days":["MON"]}	remind me every monday at 9am to plan the week
+set_reminder	text=send the report|at=2026-11-20T16:00|repeat={"freq":"weekly","days":["FRI"]}	remind me each week on friday at 4pm to send the report
+set_reminder	text=meal prep|at=2026-11-22T18:00|repeat={"freq":"weekly","days":["SUN"]}	remind me every week on sunday at 6pm to meal prep
+set_reminder	text=water the garden|at=2026-11-21T10:00|repeat={"freq":"weekly","days":["SAT","SUN"]}	remind me on weekends at 10am to water the garden
+set_reminder	text=go for a run|at=2026-11-21T09:00|repeat={"freq":"weekly","days":["SAT","SUN"]}	remind me every saturday and sunday at 9 to go for a run
+set_reminder	text=water the ferns|at=2026-11-16T20:00|repeat={"freq":"daily","interval":2}	remind me every other day at 8pm to water the ferns
+set_reminder	text=clean the litter box|at=2026-11-17T09:00|repeat={"freq":"daily","interval":2}	remind me every 2 days at 9am to clean the litter box
+set_reminder	text=go to the gym|at=2026-11-17T18:00|repeat={"freq":"weekly","days":["TUE","THU"]}	remind me every tuesday and thursday at 6pm to go to the gym
+set_reminder	text=call the office|at=2026-11-23T10:00|repeat={"freq":"weekly","days":["MON"]}	remind me mondays at 10am to call the office
+set_reminder	text=brush the dog|at=2026-11-16T22:00|repeat={"freq":"daily"}	remind me every night at 10pm to brush the dog
+set_reminder	text=take my pills|at=2026-11-17T07:00|repeat={"freq":"daily"}	every day at 7am remind me to take my pills
+set_reminder	text=drink water|at=2026-11-17T08:00|repeat={"freq":"daily"}	daily reminder at 8am to drink water
+set_reminder	text=feed the fish|at=2026-11-16T18:00|repeat={"freq":"daily"}	set a daily reminder at 6pm to feed the fish
+set_reminder	text=walk the dog|at=2026-11-16T18:00|repeat={"freq":"daily"}	remind me every evening at 6 to walk the dog
+set_reminder	text=pay rent|at=2026-12-01T09:00|repeat={"freq":"monthly"}	remind me every month on the 1st at 9am to pay rent
+set_reminder	text=put the recycling out|at=2026-11-23T09:00|repeat={"freq":"weekly","interval":2,"days":["MON"]}	remind me every other week on monday at 9 to put the recycling out
+set_reminder	text=take my vitamins|at=2026-11-17T08:00|repeat={"freq":"daily"}	remind me evry day at 8am to take my vitamins
+set_reminder	text=pack lunch|at=2026-11-17T07:00|repeat={"freq":"weekdays"}	remind me every weekday morning at 7 to pack lunch
+set_reminder	text=eat lunch|at=2026-11-17T12:00|repeat={"freq":"daily"}	remind me each day at noon to eat lunch
+set_reminder	text=log my hours|at=2026-11-20T15:00|repeat={"freq":"weekly","days":["FRI"]}	nudge me every friday at 3pm to log my hours
+set_reminder	text=feed the dog|at=2026-11-16T17:00|repeat={"freq":"daily"}	remind me at 5 every day to feed the dog
+set_reminder	text=pack lunch|at=2026-11-17T07:00|repeat={"freq":"weekdays"}	every weekday remind me at 7 to pack lunch
+set_reminder	text=check the mail|at=2026-11-17T09:00|repeat={"freq":"daily"}	set a reminder every day at 9 to check the mail
+set_reminder	text=meditate|at=2026-11-17T06:45|repeat={"freq":"daily"}	can you remind me each morning at 6:45 to meditate
+set_reminder	text=take my pills|at=2026-11-17T08:00|repeat={"freq":"daily"}	remind me to take my pills every day at 8am
+set_reminder	text=call mom|at=2026-11-22T19:00|repeat={"freq":"weekly","days":["SUN"]}	remind me to call mom every sunday at 7pm
+set_reminder	text=pay rent|at=2026-12-01T09:00|repeat={"freq":"monthly"}	remind me to pay rent on the 1st of every month at 9am
+set_reminder	text=back up the laptop|at=2026-11-23T09:00|repeat={"freq":"weekly","days":["MON"]}	remind me weekly on mondays at 9 to back up the laptop
+set_reminder	text=drink water|at=2026-11-17T08:00|repeat={"freq":"daily"}	remind me at 8am daily to drink water
+set_reminder	text=stretch|at=2026-11-16T15:00|repeat={"freq":"daily"}	remind me to stretch at 3pm every day
+set_reminder	text=take vitamins|at=2026-11-17T08:00|repeat={"freq":"daily"}	remind me every day at 8 in the morning to take vitamins
+set_reminder	text=run|at=2026-11-18T07:00|repeat={"freq":"weekly","days":["MON","WED","FRI"]}	remind me every monday wednesday and friday at 7am to run
+set_reminder	text=swim|at=2026-11-16T18:00|repeat={"freq":"weekly","days":["MON","WED"]}	remind me every mon and wed at 6pm to swim
+set_reminder	text=check the budget|at=2026-12-01T09:00|repeat={"freq":"monthly"}	remind me on the first of every month at 9 to check the budget
+set_reminder	text=get a haircut|at=2026-11-20T17:00|repeat={"freq":"weekly","interval":3,"days":["FRI"]}	remind me every 3 weeks on friday at 5pm to get a haircut
+set_reminder	text=plan meals|at=2026-11-22T20:00|repeat={"freq":"weekly","days":["SUN"]}	remind me each sunday night at 8 to plan meals
+set_reminder	text=take the antibiotics|at=2026-11-16T21:00|repeat={"freq":"daily","until":"2026-11-20"}	remind me every day at 9pm until friday to take the antibiotics
+set_reminder	text=take the drops|at=2026-11-17T08:00|repeat={"freq":"daily","count":5}	remind me every day at 8am for 5 days to take the drops
+set_reminder	text=make pancakes|at=2026-11-21T09:00|repeat={"freq":"weekly","days":["SAT","SUN"]}	remind me every weekend morning at 9 to make pancakes
+set_reminder	text=check slack|at=2026-11-17T08:00|repeat={"freq":"weekdays"}	remind me every work day at 8 to check slack
+set_reminder	text=feed the chickens|at=2026-11-17T06:30|repeat={"freq":"daily"}	remind me every day at 6:30am to feed the chickens
+set_reminder	text=iron my shirts|at=2026-11-22T20:00|repeat={"freq":"weekly","days":["SUN"]}	remind me every sunday at 8pm to iron my shirts
+set_reminder	text=stand up|at=2026-11-17T09:00|repeat={"freq":"weekdays"}	remind me each weekday at 9 to stand up
+set_reminder	text=practice guitar|at=2026-11-16T19:00|repeat={"freq":"daily"}	remind me every evening at 7 to practice guitar
+set_reminder	text=take out the bins|at=2026-11-19T19:00|repeat={"freq":"weekly","days":["THU"]}	remind me every thursday at 7pm to take out the bins
+set_reminder	text=clean the bathroom|at=2026-11-21T10:00|repeat={"freq":"weekly","days":["SAT"]}	remind me on saturdays at 10am to clean the bathroom
+set_reminder	text=call grandpa|at=2026-11-18T17:00|repeat={"freq":"weekly","days":["WED"]}	remind me every wed at 5pm to call grandpa
+set_reminder	text=take my meds|at=2026-11-17T12:00|repeat={"freq":"daily","count":7}	remind me every day at noon to take my meds for 7 days
+set_reminder	text=file the expenses|at=2026-11-23T08:00|repeat={"freq":"weekly","interval":2,"days":["MON"]}	remind me every other monday at 8am to file the expenses
+set_reminder	text=water the cactus|at=2026-11-16T19:00|repeat={"freq":"daily","interval":3}	remind me every 3 days at 7pm to water the cactus
+set_reminder	text=call my sister|at=2026-11-20T18:00|repeat={"freq":"weekly","days":["FRI"]}	remind me to call my sister every friday at 6
+set_reminder	text=plug in my phone|at=2026-11-16T22:00|repeat={"freq":"daily"}	remind me daily at 10pm to plug in my phone
+set_reminder	text=check the pool|at=2026-11-17T16:00|repeat={"freq":"weekly","days":["TUE"]}	set a weekly reminder on tuesdays at 4 to check the pool
+set_reminder	text=take the tablets|at=2026-11-17T08:00|repeat={"freq":"daily","until":"2026-11-19"}	remind me every morning at 8 until thursday to take the tablets
+set_reminder	text=walk the dog|at=2026-11-21T09:00|repeat={"freq":"weekly","days":["SAT","SUN"]}	remind me every weekend at 9am to walk the dog
+set_reminder	text=floss|at=2026-11-16T22:00|repeat={"freq":"daily"}	remind me to floss every night at 10
+# ---- unsupported or ambiguous (null): hourly, N times a day, no time, unclear day, alternatives
+-		remind me every 2 hours to drink water
+-		remind me twice a day to stretch
+-		remind me every hour to stand up
+-		remind me every few days to call mom
+-		remind me every year on my birthday
+-		remind me every day to take my vitamins
+-		remind me every monday to plan the week
+-		remind me later to call mom
+-		remind me tomorrow to call mom
+-		remind me to call mom
+-		remind me every weeknight at 9pm to set out clothes
+-		remind me every morning at 7 except weekends to run
+-		remind me in a bit to call Kim
+-		remind me in 5 to call Kim
+-		remind me in a few minutes to call Kim
+-		remind me on monday at 9 to call Kim
+-		remind me tonight to call Kim
+-		remind me to call mom at 5 or 6
+-		remind me every day at 8am and every night at 9pm to take pills
+-		remind me at 5 and 6 to call Kim
+-		remind me hourly to drink water
+-		remind me every 30 minutes to stretch
+-		remind me three times a day to take pills
+-		remind me every so often to stretch
+-		remind me sometime tomorrow to call mom
+-		remind me soon to call mom
+# ---- negatives (null): declines, recall, chat, past tense, questions, hypotheticals, compound requests
+-		don't remind me to call mom
+-		dont remind me about the meeting at 5
+-		never mind the reminder
+-		never mind, don't remind me at 5
+-		remind me what I said
+-		remind me what time the game is
+-		remind me who called earlier
+-		that reminds me, I need to call mom
+-		that reminds me of my trip at 5
+-		you remind me of my sister
+-		I reminded him to call at 5
+-		she reminded me to pay rent yesterday
+-		I set a reminder for 5 yesterday
+-		what reminders do I have
+-		do I have any reminders tomorrow
+-		what's my reminder at 5
+-		can you set reminders every day
+-		if I forget to call mom at 5 remind me
+-		I wish someone would remind me to drink water every day
+-		reminders are annoying
+-		my phone reminds me every day at 8
+-		remind me to call mom at 5 and set an alarm for 6
+-		remind me at 5 to call mom and add a note
+-		how do reminders work
+-		I always forget to call mom at 5
+-		cancel my reminder at 5
+-		delete the reminder for tomorrow
+-		change my reminder to 6pm
+-		remind me to never do that again
+-		don't forget to call mom at 5
+-		remind me later
+-		can you remind me
+-		remember when we went to the beach at 5
+-		remind me how to make pancakes
+-		remind me why I came in here
+-		reminds me of summer
+-		I'll remind you at 5
+-		remind her to call me at 5
+-		every day at 5 I walk the dog
+-		I need a reminder app
+-		the reminder went off at 5
+-		I missed my reminder this morning
+-		should I set a reminder for 5
+-		remind me at 5 to call mom and add a note
+-		remind me to call mom at 5 and start a timer for 10 minutes
+-		remind me at 5 to call mom and open spotify
+-		remind me at 5 to call mom then set an alarm for 6
+-		I used to remind myself every day at 8
+-		remind me every day at 8 is what I'd say
+-		would you remind me at 5 if I asked
+-		remind me of this later
+-		don't bother reminding me at 5
+-		no need to remind me tomorrow at 9
+-		please don't remind me to call mom at 5
+-		I forgot to remind you at 5
+-		remind me what we talked about yesterday
+-		remind me what my reminders are
+-		did you remind me at 5
+-		how many reminders do I have tomorrow
+-		would it help if you reminded me every day at 8
+-		that reminder at 5 was useful
+-		my mom reminds me every sunday at 7 to call
+-		remind me at 5 to call mom and set a timer for 10 minutes
+-		remind me every day at 8 and add an event for friday
