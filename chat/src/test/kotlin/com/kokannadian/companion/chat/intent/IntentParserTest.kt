@@ -391,7 +391,13 @@ class IntentParserTest {
         ).forEach { assertEquals("\"$it\" should fall through", Intent.Unrecognised, parser.parse(it)) }
 
         val still = reminder("remind me not to forget the casserole at 6pm")
-        assertTrue("expected casserole in ${still.args}", still.args["text"].toString().lowercase().contains("casserole"))
+        assertTrue(
+            "expected casserole in ${still.args}",
+            still.args["text"]
+                .toString()
+                .lowercase()
+                .contains("casserole"),
+        )
 
         assertEquals("cactus", tool("cancel my reminder to water the cactus", ToolNames.CANCEL_REMINDER)["text"])
         assertEquals("casserole", tool("delete the casserole reminder", ToolNames.CANCEL_REMINDER)["text"])
