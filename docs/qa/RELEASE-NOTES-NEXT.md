@@ -68,6 +68,8 @@ These next items are in every build (the placeholder and the model build). They 
 
 - **Chat Mic explains a refused microphone, and turning Speak replies off stops her at once** ([#365]): if you refuse the microphone after tapping **Mic** in the chat, Maya now says so ("I need the microphone to hear you. Tap Mic and choose Allow, or just type."). After **Don't ask again**, Android no longer shows its prompt and **Mic** used to do nothing; she now says "The microphone is off for this app. Turn it on in App info › Permissions, or just type." Turning **Speak replies** off in **Settings › Voice** now also stops a reply she is reading right now, including the sentences not read yet; changing the voice, speed or pitch doesn't interrupt her. The **Talk to Maya** screen is unchanged. No new permissions. Unit-tested (`VoiceControllerTest`, `ChatVoiceBridgeTest`); not yet seen on a phone. Phone steps: [RC-PHONE-TEST.md](RC-PHONE-TEST.md) RC28 (refused microphone) and RC29 (Speak replies off mid-reply).
 
+- **A Stop button in the chat for read-aloud** ([#371]): while she is reading a reply aloud, **Stop** shows above the message box. Tapping it stops the reading at once, including the sentences not read yet, the same as sending a message or tapping **Mic**; the reply stays on screen as text. **Stop** is hidden whenever she isn't speaking. TalkBack reads "Stop reading the reply aloud", and on a French phone "Arrêter la lecture à voix haute" (French pending native review); the visible word stays English like **Mic**. The **Talk to Maya** screen is unchanged. No new permissions. Unit-tested (`StopReadingButtonUiTest`); not yet seen on a phone. Phone step: [RC-PHONE-TEST.md](RC-PHONE-TEST.md) RC30.
+
 ## Docs-only and build-only PRs since v0.0.1-2e5fd46 (no change a tester can see)
 
 - **Docs and plans:** [#330] (notes for [#317] and recorded the `2e5fd46` candidate as not published). [#331] (marks
@@ -1101,3 +1103,4 @@ These are in the range but change nothing in the app a tester can see:
 [#362]: https://github.com/kokannadian-killa/Companion-Android/pull/362
 [#366]: https://github.com/kokannadian-killa/Companion-Android/pull/366
 [#367]: https://github.com/kokannadian-killa/Companion-Android/pull/367
+[#371]: https://github.com/kokannadian-killa/Companion-Android/pull/371
