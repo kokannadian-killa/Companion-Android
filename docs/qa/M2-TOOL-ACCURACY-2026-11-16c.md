@@ -148,7 +148,17 @@ explicit reminder request, showed the approval card in every cell (PASS).
 
 ## Verify and CI
 
-Local unit tests and `spotlessCheck` are green, as above. A full
-`VERIFY_BUILD_ROOT=/workspace/companion/build-m2-fallback-wiring scripts/verify.sh`
-is the next step (needs about 9 GB free; not started if the box is under that).
-GitHub CI will be confirmed on the PR.
+Local unit tests and `spotlessCheck` are green, as above (100/100 in
+`/workspace/companion/build-m2-fallback-wiring` at 20:56 America/Regina, UTC-6).
+
+GitHub CI on [#346](https://github.com/kokannadian-killa/Companion-Android/pull/346)
+is green: Android CI run
+[44011546354](https://github.com/kokannadian-killa/Companion-Android/actions/runs/44011546354)
+(`build` job, 7m42s) completed successfully at 21:45 America/Regina (UTC-6) on
+head `30733366`. That job built the debug APK and ran unit tests.
+
+A full local `VERIFY_BUILD_ROOT=/workspace/companion/build-m2-fallback-wiring scripts/verify.sh`
+has not been started. At 21:46 America/Regina the box had 8576 MiB free, under
+the 9 GB preference for a cold build dir (this branch's build dir is only 15 M,
+and a full verify typically grows it by about 600 M, which would drop under the
+8192 MiB guard). Will retry if free disk reaches 9 GB.
