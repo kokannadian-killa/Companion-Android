@@ -191,7 +191,13 @@ class FallbackIntentParser(
                 .trim()
                 .replace(Regex("^(?:(?:the|my|a|an|that|this|old|saved)\\s+)+", RegexOption.IGNORE_CASE), "")
                 .trim()
-                .let { QUOTED.matchEntire(it)?.groupValues?.get(1)?.trim() ?: it }
+                .let {
+                    QUOTED
+                        .matchEntire(it)
+                        ?.groupValues
+                        ?.get(1)
+                        ?.trim() ?: it
+                }
         if (s.isEmpty() || words(s) > 4 || s.length > 200 || !s.any { it.isLetter() }) return null
         if (NOT_NOTE_SUBJECT.containsMatchIn(s)) return null
         return call(ToolNames.DELETE_NOTE, "text" to s)
@@ -619,7 +625,9 @@ class FallbackIntentParser(
                 val to = m.groupValues[2] in setOf("to", "til", "till", "before")
                 // "ten to 7" yes; "nine to five" / "2 to 3" are ranges, not 4:51 / 2:58.
                 if (to && (mins > 30 || (mins % 5 != 0 && !t.contains("minute")))) return null
-                return if (to) ClockHit(if (h == 1) 12 else h - 1, 60 - mins, if (h == 12 && mer != null) null else mer, false) else ClockHit(h, mins, mer, false)
+                if (!to) return ClockHit(h, mins, mer, false)
+                // "ten to 12 pm" is 11:50 am: the meridiem names the hour after, so only keep it below 12.
+                return ClockHit(if (h == 1) 12 else h - 1, 60 - mins, if (h == 12) null else mer, false)
             }
         Regex("^(quarter|half)\\s+(past|after|to)\\s+(\\S+?)\\s*(am|pm|a m|p m)?$").matchEntire(t)?.let { m ->
             val mer = m.groupValues[4].firstOrNull()
@@ -1008,6 +1016,7 @@ class FallbackIntentParser(
 
         private const val CLOCK_CORE =
             "(?:\\d{1,2}(?::\\d{2})?\\s*(?:a\\.?m\\.?|p\\.?m\\.?)?|(?:$HOUR_WORDS)(?:\\s*(?:a\\.?m\\.?|p\\.?m\\.?))?|noon|midday|midnight)"
+
         /** "ten to 7", "twenty-five past six", "10 past 6", "quarter to 5 am" (minutes past or before an hour). */
         private const val MINUTE_WORDS_RE =
             "quarter|half|five|ten|twenty[- ]five|twenty|twenty[- ]one|twenty[- ]two|twenty[- ]three|twenty[- ]four|" +
@@ -1015,13 +1024,34 @@ class FallbackIntentParser(
                 "seventeen|eighteen|nineteen|one|two|three|four|six|seven|eight|nine"
         private val PAST_TO_MINUTES: Map<String, Int> =
             listOf(
-                "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen",
-                "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty",
+                "one",
+                "two",
+                "three",
+                "four",
+                "five",
+                "six",
+                "seven",
+                "eight",
+                "nine",
+                "ten",
+                "eleven",
+                "twelve",
+                "thirteen",
+                "fourteen",
+                "fifteen",
+                "sixteen",
+                "seventeen",
+                "eighteen",
+                "nineteen",
+                "twenty",
             ).mapIndexed { i, w -> w to i + 1 }.toMap() +
-                (1..9).associate { "twenty ${listOf("one", "two", "three", "four", "five", "six", "seven", "eight", "nine")[it - 1]}" to 20 + it }
+                listOf("one", "two", "three", "four", "five", "six", "seven", "eight", "nine")
+                    .mapIndexed { i, w -> "twenty $w" to 21 + i }
+                    .toMap()
         private val CLOCK_QUARTER =
             Regex(
-                "(?<!\\b(?:from|between)\\s)(?:\\b(?:at|by|for)\\s+)?\\b(?<!\\b(?:from|between)\\s)((?:$MINUTE_WORDS_RE|[1-5]?\\d)(?:\\s+minutes?)?\\s+(?:past|after|to|til|till|before)\\s+" +
+                "(?<!\\b(?:from|between)\\s)(?:\\b(?:at|by|for)\\s+)?\\b(?<!\\b(?:from|between)\\s)" +
+                    "((?:$MINUTE_WORDS_RE|[1-5]?\\d)(?:\\s+minutes?)?\\s+(?:past|after|to|til|till|before)\\s+" +
                     "(?:\\d{1,2}|$HOUR_WORDS)(?:\\s*(?:a\\.?m\\.?|p\\.?m\\.?)(?!\\w))?)(?![\\w:])",
                 IC,
             )
@@ -1169,7 +1199,10 @@ class FallbackIntentParser(
                 // "7 sharp" → "7"
                 "\\b(\\d{1,2}(?::\\d{2})?\\s*(?:am|pm)?|$HOUR_WORDS)\\s+sharp\\b" to "$1",
                 // military "for 0600" / "by 0545" at the end of a request
-                "\\b(for|by)\\s+([01]\\d|2[0-3])([0-5]\\d)(?:\\s+hours)?(?=\\s*(?:$|tomorrow\\b|tonight\\b|today\\b|please\\b|[,.!?]))" to "$1 $2:$3",
+                (
+                    "\\b(for|by)\\s+([01]\\d|2[0-3])([0-5]\\d)(?:\\s+hours)?" +
+                        "(?=\\s*(?:$|tomorrow\\b|tonight\\b|today\\b|please\\b|[,.!?]))"
+                ) to "$1 $2:$3",
                 // "7 o'clock" → "7"; "at around 5" / "around 3pm" → "at 5" / "at 3pm"; "5ish" → "5"
                 "\\b(\\d{1,2}|$HOUR_WORDS)\\s*o'?\\s?clock\\b" to "$1",
                 "\\b(at|for|by|@)\\s+(?:around|about|like|roughly|approximately|approx)\\s+(?=\\d|$HOUR_WORDS|noon)" to "$1 ",
@@ -1304,13 +1337,15 @@ class FallbackIntentParser(
                 Regex("^$DELETE_VERB\\s+(?:the\\s+|my\\s+)?(.+?)\\s+(?:from|out\\s+of)\\s+(?:my|the)\\s+notes?$", IC),
                 // "the pizza order note can go", "the house rules note can be deleted"
                 Regex(
-                    "^(?:the|my|that|this)\\s+(.+?)\\s+$NOTE_NOUN\\s+can\\s+(?:go|be\\s+(?:deleted|removed|binned|trashed|scrapped|tossed))" +
+                    "^(?:the|my|that|this)\\s+(.+?)\\s+$NOTE_NOUN\\s+can\\s+" +
+                        "(?:go|be\\s+(?:deleted|removed|binned|trashed|scrapped|tossed))" +
                         "(?:\\s+now)?$",
                     IC,
                 ),
                 // "I don't need the study plan note anymore, delete it"
                 Regex(
-                    "^i\\s+(?:don't|do\\s+not|no\\s+longer)\\s+need\\s+(?:the|my|that|this)\\s+(.+?)\\s+$NOTE_NOUN(?:\\s+any\\s*more)?\\s*[,;.]?\\s*" +
+                    "^i\\s+(?:don't|do\\s+not|no\\s+longer)\\s+need\\s+(?:the|my|that|this)\\s+(.+?)\\s+$NOTE_NOUN" +
+                        "(?:\\s+any\\s*more)?\\s*[,;.]?\\s*" +
                         "(?:so\\s+)?(?:(?:can|could|would)\\s+you\\s+|you\\s+can\\s+)?(?:please\\s+)?(?:just\\s+)?" +
                         "$DELETE_VERB\\s+(?:it|that)$DELETE_TAIL$",
                     IC,
