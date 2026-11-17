@@ -56,7 +56,7 @@ Partial results below; filled in as each companion finishes.
 | Companion | Pass | Total | Score | vs #355 | vs 25/180 |
 |---|---:|---:|---:|---|---|
 | Maya | 45 | 45 | 100.0% | was 45/45 |  |
-| Juno (`adult_woman`) |  | 45 |  | was 45/45 |  |
+| Juno (`adult_woman`) | 45 | 45 | 100.0% | was 45/45 |  |
 | Kai (`young_man`) |  | 45 |  | was 45/45 |  |
 | Rowan (`adult_man`) |  | 45 |  | was 44/45 |  |
 | **All** |  | **180** |  | vs 179/180 | vs 25/180 |
@@ -68,6 +68,15 @@ Finished 01:08 America/Regina (UTC-6) on 17 Nov 2026.
 
 Vias: fallback 29, reconcile 9, model 7. R13 PASSes via reconcile (the model emitted a wrong-year
 `at`, not `in_minutes: 0`; the date was corrected to 2026-11-17T09:00 with daily repeat).
+
+
+### Juno (45/45)
+
+Official report: `/workspace/companion/tmp/m2-zero-duration/reports/m2-tool-accuracy-adult_woman.md`.
+Finished 01:13 America/Regina (UTC-6) on 17 Nov 2026.
+
+Vias: fallback 26, reconcile 11, model 8. R13 PASSes via reconcile (wrong-year `at` corrected to
+2026-11-17T09:00 with daily repeat). The approval card still gated the action.
 
 ## C1–C11
 
