@@ -28,8 +28,7 @@ import java.time.format.DateTimeFormatter
  * Covers set_reminder (incl. typed `repeat`), set_alarm, start_timer, add_calendar_event, create_note,
  * delete_note and open_app. It is deliberately conservative and returns null when:
  * - the text is a question ("what…", "do you…"), a narrative ("I set an alarm yesterday"), or a negated request;
- * - a required detail is missing or ambiguous (an alarm "at 7" with no am/pm or wake-up cue, a one-off reminder on
- *   today's bare weekday name, a day but no clock time, "this weekend", "next week", a bare "on the 15th");
+ * - a required detail is missing or ambiguous (a one-off reminder on today's bare weekday name, a day but no clock time, "this weekend", "next week", a bare "on the 15th");
  * - the repeat can't be written in the set_reminder `repeat` schema or would be a guess: "every other week" with no
  *   day (which weekday?), "every second monday" (every other Monday, or the 2nd Monday of the month?), "biweekly"
  *   (twice a week or every two weeks?), "every couple of days", "every other month", "every month" with no day
@@ -45,6 +44,8 @@ import java.time.format.DateTimeFormatter
  * "make sure I …", "…, remind me"), alarms ("6am alarm", "I gotta be up at 6", "wake-up call") and open_app
  * ("bounce me over to X", "crack open X", "lemme check X"), plus "pencil in" for calendar events.
  *
+ * A bare alarm hour with no am/pm, part-of-day or wake-up cue ("alarm for 7", "set an alarm at 6:30") is the next of
+ * h:mm am / h:mm pm strictly after now (tomorrow's am if both have passed); set_alarm's card names the day.
  * Alarms and note deletes (feature/fallback-alarm-notes): clocks like "ten to 7", "twenty-five past six", "10 past 6",
  * "quarter to 5 am", "7 sharp" and "0600"; relative alarms ("wake me up in 8 hours", "an alarm 20 minutes from now"
  * = now + the duration); "set me an alarm", "alarm me", "get me up", "I need to be awake by", "morning / nap alarm".
@@ -200,6 +201,8 @@ class FallbackIntentParser(
                 }
         if (s.isEmpty() || words(s) > 4 || s.length > 200 || !s.any { it.isLetter() }) return null
         if (NOT_NOTE_SUBJECT.containsMatchIn(s)) return null
+        // "delete the last note": a position, not words in the note; delete_note can only match text or an id.
+        if (NOTE_POSITION_ONLY.matches(s)) return null
         return call(ToolNames.DELETE_NOTE, "text" to s)
     }
 
@@ -237,6 +240,7 @@ class FallbackIntentParser(
         val cue = ALARM_WORD.containsMatchIn(req) || ALARM_GO_OFF.containsMatchIn(req) || WAKE_CUE.containsMatchIn(req)
         if (!cue || !ALARM_REQUEST_START.containsMatchIn(req)) return null
         if (ALARM_EDIT.containsMatchIn(req)) return null
+        if (ALARM_AND_ANOTHER_TOOL.containsMatchIn(req)) return null // "alarm for 7 and remind me to pack": two requests
         if (WEEKDAY.containsMatchIn(req) || findRepeat(req) != null) return null
         if (IN_DAYS.containsMatchIn(req) || UNSUPPORTED_RELATIVE.containsMatchIn(req) || DATE_LEFTOVER.containsMatchIn(req)) return null
         val clocks = findClocks(req)
@@ -253,6 +257,9 @@ class FallbackIntentParser(
         val c = clocks[0]
         val part =
             partOfDayIn(req) ?: if (WAKE_CUE.containsMatchIn(req) || MORNING_HINT.containsMatchIn(req)) PartOfDay.MORNING else null
+        // "alarm for 7 tomorrow": a bare hour on a named day stays ambiguous (set_alarm has no date to show it on).
+        val bare = c.fixed == null && c.meridiem == null && !c.twentyFour
+        if (bare && part == null && RELATIVE_DAY.containsMatchIn(req)) return null
         val time = resolve(c, part, Mode.ALARM, now) ?: return null
         return call(ToolNames.SET_ALARM, "hour" to time.hour, "minute" to time.minute)
     }
@@ -673,7 +680,14 @@ class FallbackIntentParser(
             null -> Unit
         }
         return when (mode) {
-            Mode.ALARM -> null // "alarm at 7" with no am/pm or wake-up cue: leave it to the keyword parser / the model
+            Mode.ALARM -> {
+                // "alarm for 7" with no am/pm, part-of-day or wake-up cue (feature/alarm-no-ampm): the next h:mm am or
+                // h:mm pm strictly after now; if both have passed today, tomorrow's am. The card shows "today"/"tomorrow".
+                val am = LocalTime.of(if (h == 12) 0 else h, m)
+                val pm = LocalTime.of(if (h == 12) 12 else h + 12, m)
+                val nowT = now.toLocalTime()
+                listOf(am, pm).filter { it.isAfter(nowT) }.minOrNull() ?: am
+            }
             Mode.DAY ->
                 if (h == 12) {
                     LocalTime.of(12, m)
@@ -1378,6 +1392,10 @@ class FallbackIntentParser(
                 ),
             )
         private val NOTE_THAT_SAYS = Regex("\\b$NOTE_NOUN\\s+(?:that\\s+says|saying)\\b", IC)
+        private val ALARM_AND_ANOTHER_TOOL =
+            Regex("\\b(?:and|then)\\s+(?:also\\s+)?(?:remind|start|add|open|delete|make\\s+a\\s+note|note\\s+down)\\b", IC)
+        private val NOTE_POSITION_ONLY =
+            Regex("(?:(?:very|most)\\s+)?(?:last|latest|newest|recent|previous|first|oldest|next)(?:\\s+(?:one|notes?))?", IC)
         private val NOT_NOTE_SUBJECT =
             Regex("\\b(?:reminder|alarm|timer|event|app|photo|picture|email|message|text|chat|song|file|account|appointment)s?\\b", IC)
 

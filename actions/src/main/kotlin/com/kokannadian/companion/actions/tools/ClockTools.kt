@@ -1,8 +1,10 @@
 package com.kokannadian.companion.actions.tools
 
+import com.kokannadian.companion.actions.DeviceClock
 import com.kokannadian.companion.actions.apps.KnownApps
 import com.kokannadian.companion.actions.internal.InvalidArgsException
 import com.kokannadian.companion.actions.internal.Results
+import com.kokannadian.companion.actions.internal.cardText
 import com.kokannadian.companion.actions.internal.optIntStrict
 import com.kokannadian.companion.actions.internal.optLongStrict
 import com.kokannadian.companion.actions.internal.optText
@@ -12,11 +14,13 @@ import com.kokannadian.companion.actions.internal.summaryOr
 import com.kokannadian.companion.actions.platform.IntentLauncher
 import com.kokannadian.companion.actions.platform.IntentSpec
 import com.kokannadian.companion.actions.platform.LaunchOutcome
+import com.kokannadian.companion.actions.reminders.ToolText
 import com.kokannadian.companion.core.text.TimerText
 import com.kokannadian.companion.core.tools.CompanionTool
 import com.kokannadian.companion.core.tools.ToolNames
 import com.kokannadian.companion.core.tools.ToolResult
 import org.json.JSONObject
+import java.time.Clock
 
 /** android.provider.AlarmClock constants (compile-time strings, listed here so tests don't need android.jar). */
 internal object AlarmClockApi {
@@ -50,6 +54,8 @@ data class SetAlarmArgs(
 /** set_alarm: AlarmClock.ACTION_SET_ALARM with EXTRA_SKIP_UI, handled by the phone's clock app. */
 class SetAlarmTool(
     private val launcher: IntentLauncher,
+    /** "Now" for the card's day word ([approvalDisplay]); never part of what the model sees. */
+    private val clock: Clock = DeviceClock,
 ) : CompanionTool {
     override val name = ToolNames.SET_ALARM
     override val description = "Set an alarm in the phone's clock app at a time of day (24-hour hour and minute)."
@@ -61,6 +67,15 @@ class SetAlarmTool(
             val h12 = if (a.hour % 12 == 0) 12 else a.hour % 12
             "set an alarm for %d:%02d %s".format(h12, a.minute, if (a.hour < 12) "AM" else "PM") +
                 (a.label?.let { " (${quoteForCard(it, 40)})" } ?: "")
+        }
+
+    /** The card names the day too ("set an alarm for 7:00 AM tomorrow"); [approvalSummary] stays the model's text. */
+    override fun approvalDisplay(argsJson: String): ToolText? =
+        try {
+            val a = SetAlarmArgs.parse(argsJson)
+            ToolText.AlarmSummary(a.hour, a.minute, a.label?.let { cardText(it, 40) }, clock.millis(), clock.zone.id)
+        } catch (e: InvalidArgsException) {
+            null
         }
 
     override val parametersJsonSchema =
