@@ -10,6 +10,7 @@
 # Newer Android often stops the app reading /data/local/tmp (SELinux). Then copy it into the debuggable app's own
 # files dir and pass files:<name> instead of a path:
 #   adb shell "cat /data/local/tmp/companion-model.gguf | run-as com.kokannadian.companion sh -c 'cat > files/companion-model.gguf'"
+#   (com.kokannadian.companion = launchApplicationId in app/build.gradle.kts; scripts/install-on-phone.sh --print-package-id)
 #   scripts/model-safety-device.sh files:companion-model.gguf
 # A model argument that can't be read makes the test FAIL (never a silent skip); see chat/.../safety/ModelPathArgument.kt.
 #
