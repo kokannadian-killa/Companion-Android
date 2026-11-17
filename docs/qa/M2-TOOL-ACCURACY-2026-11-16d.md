@@ -103,7 +103,7 @@ Maya's real-model run finished 22:38 America/Regina (UTC-6) on head `7ead2963`.
 |---|---:|---:|---:|---|---|
 | Maya | 44 | 45 | 97.8% |  | was 37/45 in #346 |
 | Juno (`adult_woman`) | 44 | 45 | 97.8% |  | was 35/45 in #346 |
-| Kai (`young_man`) |  | 45 |  |  |  |
+| Kai (`young_man`) | 45 | 45 | 100.0% |  | was 36/45 in #346 |
 | Rowan (`adult_man`) |  | 45 |  |  |  |
 | **All** |  | **180** |  |  |  |
 
@@ -116,6 +116,10 @@ Maya vias: fallback 25, reconcile 9, model 7, intent 0. The one remaining miss i
 Juno finished 22:50 America/Regina (UTC-6): also 44/45. Vias: fallback 26, reconcile 11,
 model 8, intent 0. The only miss is the same R07 text hallucination (date was corrected
 from `2023-11-17T17:00` to `2026-11-20T14:00`).
+
+Kai finished 22:54 America/Regina (UTC-6): **45/45**. Vias: fallback 28, reconcile 10,
+model 7, intent 0. R07 passed because the model emitted `set_alarm` (wrong tool), so
+the tool-disagreement path used the parser's whole call, including the text "the dentist".
 
 ### C1–C11
 
