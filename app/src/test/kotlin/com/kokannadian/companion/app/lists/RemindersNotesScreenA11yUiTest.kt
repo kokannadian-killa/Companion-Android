@@ -483,7 +483,10 @@ class RemindersNotesScreenA11yUiTest {
         val allow = tag(ListsTags.CARD_ALLOW).fetchSemanticsNode().boundsInRoot
         val notNow = tag(ListsTags.CARD_NOT_NOW).fetchSemanticsNode().boundsInRoot
         assertTrue("same height: $allow vs $notNow", kotlin.math.abs(allow.height - notNow.height) < 1f)
-        assertTrue("side by side or wrapped: $allow, $notNow", notNow.top >= allow.bottom || (notNow.top == allow.top && notNow.left > allow.right))
+        assertTrue(
+            "side by side or wrapped: $allow, $notNow",
+            notNow.top >= allow.bottom || (notNow.top == allow.top && notNow.left > allow.right),
+        )
         // Both buttons keep their full labels and 48 dp touch targets, on one line or two.
         tag(ListsTags.CARD_ALLOW).assertTextEquals("Autoriser").assertHeightIsAtLeast(48.dp)
         tag(ListsTags.CARD_NOT_NOW).assertTextEquals("Pas maintenant").assertHeightIsAtLeast(48.dp)
