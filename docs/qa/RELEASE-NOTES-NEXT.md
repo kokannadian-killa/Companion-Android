@@ -66,6 +66,10 @@ These next items are in every build (the placeholder and the model build). They 
 
 - **Tool result lines, card summaries and repeat rules are now in English and French on Reminders & Notes** ([#354], `3c3eaae4`): `ToolCopy` in `:actions` (`actions_tool_*`) renders cancel / skip / edit reminder, delete note, `list_reminders` repeat rules, list load errors, and the approval-card request summaries that fill "Quick check: %1$s?". French is in the tu register and still needs native review, like the rest of this screen; the strings are listed in [FR-NATIVE-REVIEW-PACK.md](FR-NATIVE-REVIEW-PACK.md) §4. Display only: the model still gets each tool's English `message` / `data` / `summary`, unchanged (`ModelFacingTextGoldenTest`). The chat still shows that English (`PersonaLines` / `ChatController` render `message` and `summary`); a chat-side hook is not in this PR. Also deferred (still English): set_reminder, create_note, the clock / calendar / open-app tools, list success sentences, registry refusal lines, `RepeatArg` errors, and `list_notes` limit/offset errors. Anything without a display falls back to the tools' English, never blank. Interval 1 uses "every day" / "chaque jour" (and the week / month equivalents), not "every 1 day". The safety filter, permissions and chat path are unchanged. Unit-tested only (`ToolCopyTest`, `RemindersNotesScreenA11yUiTest`, in EN, fr-CA and fr-FR); not yet seen on a phone. A short phone pass is [RC-PHONE-TEST.md](RC-PHONE-TEST.md) RC25.
 
+- **The backup parser understands typos, slang and chat spellings** ([#361], `a3cd7c67`): the offline `FallbackIntentParser` (wired into chat since [#346]) now handles one-letter typos in tool words ("remid me"), chat spellings and times ("tmrw", "6.30pm", "five thirty", "half six", "1930"), and slang for deleting a note ("my wifi note, nuke it"), one-off reminders ("send me a ping at 2pm to…"), alarms ("6am alarm") and opening an app ("hop me over to Spotify"). It still needs a known app name, a bare hour with no am/pm still isn't an alarm, and every action still waits for the approval card. The model's prompt, the reconciler, the safety filter and permissions are unchanged. The launcher-label matching it adds is not wired into chat yet. Unit-tested only (`FallbackRobustnessDevTest`: 173/173 on its new dev set; the M2 sets are unchanged); not yet seen on a phone. Phone step: [RC-PHONE-TEST.md](RC-PHONE-TEST.md) RC26.
+
+- **Chat Mic explains a refused microphone, and turning Speak replies off stops her at once** ([#365]): if you refuse the microphone after tapping **Mic** in the chat, Maya now says so ("I need the microphone to hear you. Tap Mic and choose Allow, or just type."). After **Don't ask again**, Android no longer shows its prompt and **Mic** used to do nothing; she now says "The microphone is off for this app. Turn it on in App info › Permissions, or just type." Turning **Speak replies** off in **Settings › Voice** now also stops a reply she is reading right now, including the sentences not read yet; changing the voice, speed or pitch doesn't interrupt her. The **Talk to Maya** screen is unchanged. No new permissions. Unit-tested (`VoiceControllerTest`, `ChatVoiceBridgeTest`); not yet seen on a phone. Phone steps: [RC-PHONE-TEST.md](RC-PHONE-TEST.md) RC28 (refused microphone) and RC29 (Speak replies off mid-reply).
+
 ## Docs-only and build-only PRs since v0.0.1-2e5fd46 (no change a tester can see)
 
 - **Docs and plans:** [#330] (notes for [#317] and recorded the `2e5fd46` candidate as not published). [#331] (marks
@@ -90,7 +94,9 @@ These next items are in every build (the placeholder and the model build). They 
   ([TEST_APK.md](../TEST_APK.md) phone steps 48o–48t for chat-call reconciliation in [#350], [#355] and
   [#356]; notes for [#357]; Range line to `4398d510`). [#360] ([FR-NATIVE-REVIEW-PACK.md](FR-NATIVE-REVIEW-PACK.md)
   listing every French string pending native review from [#343], [#348] and [#349], with a placeholder
-  for [#354] (still open at the time); notes for [#358]; Range line to `2a6bdb57`). This draft:
+  for [#354] (still open at the time); notes for [#358]; Range line to `2a6bdb57`). [#363]
+  ([RC-PHONE-TEST.md](RC-PHONE-TEST.md); filled the [#354] FR review section; notes for [#359], [#354] and [#360]).
+  [#362] (launch-readiness checklist and refreshed launch/submission docs). [#366] (refreshed Store source citations). [#367] (Ko decision sheet for launch). This draft:
   [RC-PHONE-TEST.md](RC-PHONE-TEST.md), a condensed ~30–45 min phone checklist for an RC build of the
   whole app; fills the [#354] section of [FR-NATIVE-REVIEW-PACK.md](FR-NATIVE-REVIEW-PACK.md) (66
   strings: tool result lines, card summaries and repeat rules) and updates the pack header to
@@ -1090,3 +1096,11 @@ These are in the range but change nothing in the app a tester can see:
 [#354]: https://github.com/kokannadian-killa/Companion-Android/pull/354
 [#359]: https://github.com/kokannadian-killa/Companion-Android/pull/359
 [#360]: https://github.com/kokannadian-killa/Companion-Android/pull/360
+[#365]: https://github.com/kokannadian-killa/Companion-Android/pull/365
+
+[#363]: https://github.com/kokannadian-killa/Companion-Android/pull/363
+
+[#362]: https://github.com/kokannadian-killa/Companion-Android/pull/362
+[#366]: https://github.com/kokannadian-killa/Companion-Android/pull/366
+[#367]: https://github.com/kokannadian-killa/Companion-Android/pull/367
+[#361]: https://github.com/kokannadian-killa/Companion-Android/pull/361
