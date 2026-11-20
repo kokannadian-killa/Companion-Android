@@ -2,6 +2,7 @@ package com.kokannadian.companion.app.chat
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.kokannadian.companion.chat.llm.StorageCheck
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -46,6 +47,16 @@ class ModelStorageRobolectricTest {
         val dir = tmp.newFolder("models")
         ShadowStatFs.registerStats(dir, 32_000_000, 1_000_000, 1_000_000) // 4 KiB blocks
         assertEquals(32_000_000L * 4096, ModelStorage.volumeBytes(dir))
+    }
+
+    @Test fun theMarginForARealVolumeIsCappedAt2Gb() {
+        val gb = 1_000_000_000L
+        val cases = listOf(4 * gb to 500_000_000L, 8 * gb to 800_000_000L, 32 * gb to 2 * gb, 128 * gb to 2 * gb, 512 * gb to 2 * gb)
+        for ((volume, margin) in cases) {
+            val dir = tmp.newFolder("v$volume")
+            ShadowStatFs.registerStats(dir, (volume / 4096).toInt(), 0, 0)
+            assertEquals("volume $volume", margin, StorageCheck.marginBytes(ModelStorage.volumeBytes(dir)))
+        }
     }
 
     @Test fun thePlatformCallsNeverThrow() {

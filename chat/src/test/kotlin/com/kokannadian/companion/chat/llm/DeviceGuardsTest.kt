@@ -28,17 +28,23 @@ class DeviceGuardsTest {
         assertEquals(spec.sizeBytes + 500_000_000L, StorageCheck.shortBytes(spec, 0, availableBytes = 0))
     }
 
-    @Test fun `the margin is 500 MB on a small volume and 10 percent of a large one`() {
+    @Test fun `the margin is 10 percent of the volume, at least 500 MB and at most 2 GB`() {
         assertEquals(500_000_000L, StorageCheck.marginBytes(0L)) // unknown volume
         assertEquals(500_000_000L, StorageCheck.marginBytes(-1L))
         assertEquals(500_000_000L, StorageCheck.marginBytes(4_000_000_000L)) // 10% = 400 MB, below the minimum
         assertEquals(500_000_000L, StorageCheck.marginBytes(5_000_000_000L)) // 10% = exactly 500 MB
-        assertEquals(3_200_000_000L, StorageCheck.marginBytes(32_000_000_000L))
-        assertEquals(12_800_000_000L, StorageCheck.marginBytes(128_000_000_000L))
-        val big = 64_000_000_000L
-        assertEquals(spec.sizeBytes + 6_400_000_000L, StorageCheck.neededBytes(spec, partBytes = 0, volumeBytes = big))
-        assertEquals(0L, StorageCheck.shortBytes(spec, 0, availableBytes = spec.sizeBytes + 6_400_000_000L, volumeBytes = big))
-        assertEquals(1L, StorageCheck.shortBytes(spec, 0, availableBytes = spec.sizeBytes + 6_399_999_999L, volumeBytes = big))
+        assertEquals(800_000_000L, StorageCheck.marginBytes(8_000_000_000L)) // mid: 10%
+        assertEquals(2_000_000_000L, StorageCheck.marginBytes(20_000_000_000L)) // 10% = exactly 2 GB
+        assertEquals(2_000_000_000L, StorageCheck.marginBytes(32_000_000_000L)) // 10% = 3.2 GB, capped
+        assertEquals(2_000_000_000L, StorageCheck.marginBytes(128_000_000_000L)) // 12.8 GB, capped
+        assertEquals(2_000_000_000L, StorageCheck.marginBytes(512_000_000_000L)) // 51.2 GB, capped
+        assertEquals(2_000_000_000L, StorageCheck.marginBytes(Long.MAX_VALUE))
+        val mid = 8_000_000_000L
+        assertEquals(spec.sizeBytes + 800_000_000L, StorageCheck.neededBytes(spec, partBytes = 0, volumeBytes = mid))
+        assertEquals(0L, StorageCheck.shortBytes(spec, 0, availableBytes = spec.sizeBytes + 800_000_000L, volumeBytes = mid))
+        assertEquals(1L, StorageCheck.shortBytes(spec, 0, availableBytes = spec.sizeBytes + 799_999_999L, volumeBytes = mid))
+        val big = 128_000_000_000L
+        assertEquals(spec.sizeBytes + StorageCheck.MARGIN_MAX_BYTES, StorageCheck.neededBytes(spec, partBytes = 0, volumeBytes = big))
     }
 
     @Test fun `the free-up figure rounds up to a tenth of a GB in the phone's locale`() {
