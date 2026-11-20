@@ -115,6 +115,12 @@ class ModelSetup(
     /** The fetch part of [download] (attempts, backoff and resume), while it runs: what [cancelDownload] stops. */
     @Volatile private var fetchJob: Job? = null
 
+    /**
+     * True only after [onReady] succeeded, until the next load, failure or [unload]. [start] and [retryLoad] trust this,
+     * not [LlmEngine.isLoaded]: an [LlmEngine.unload] that threw can leave the engine loaded while the chat is on Echo.
+     */
+    @Volatile private var handedToChat = false
+
     /** Set by [cancelDownload] for the download in progress; reset when the next [download] starts. */
     private val cancelRequested = AtomicBoolean(false)
 
@@ -130,7 +136,7 @@ class ModelSetup(
         lock.withLock {
             when {
                 !engineAvailable() -> _state.value = ModelState.Unavailable
-                engine.isLoaded -> _state.value = ModelState.Ready
+                handedToChat && engine.isLoaded -> _state.value = ModelState.Ready
                 cantRun() -> Unit
                 isInstalled && marker.unfinished > 0 ->
                     _state.value =
@@ -145,7 +151,7 @@ class ModelSetup(
         lock.withLock {
             when {
                 !engineAvailable() -> _state.value = ModelState.Unavailable
-                engine.isLoaded -> _state.value = ModelState.Ready
+                handedToChat && engine.isLoaded -> _state.value = ModelState.Ready
                 cantRun() -> Unit
                 isInstalled -> loadLocked()
                 else -> _state.value = ModelState.NeedsDownload
@@ -281,6 +287,7 @@ class ModelSetup(
     /** Releases the model; the chat goes back to Echo. */
     suspend fun unload() =
         lock.withLock {
+            handedToChat = false
             onUnavailable()
             engine.unload()
             _state.value = if (engineAvailable()) ModelState.NeedsDownload else ModelState.Unavailable
@@ -294,11 +301,13 @@ class ModelSetup(
         }
         val ctx = (ram as RamPolicy.Verdict.CanRun).contextLength
         _state.value = ModelState.Loading
+        handedToChat = false
         marker.begin()
         try {
             engine.load(config(file).let { if (it.contextLength > ctx) it.copy(contextLength = ctx) else it })
             marker.finished()
             onReady(engine, spec)
+            handedToChat = true
             _state.value = ModelState.Ready
         } catch (e: CancellationException) {
             marker.finished()
@@ -307,7 +316,7 @@ class ModelSetup(
             // Any failure that comes back (an exception, or an Error such as OutOfMemoryError or UnsatisfiedLinkError from
             // the native load) is a normal failure, not a crash: clear the marker and show Try again. Only a load that
             // never returns (the process was killed) leaves the marker set. If the load worked but onReady threw, the model
-            // is still loaded: release it, or Try again would see isLoaded and report Ready while the chat stays on Echo.
+            // is still loaded: release it. handedToChat stays false, so Try again reloads even if the release threw.
             marker.finished()
             onUnavailable()
             _state.value = ModelState.Failed(ModelState.Reason.LOAD, t.message ?: t.javaClass.simpleName)
@@ -315,14 +324,17 @@ class ModelSetup(
         }
     }
 
-    /** [LlmEngine.unload] after a failed load: a throw from it is dropped (the state is already Failed); cancellation isn't. */
+    /**
+     * [LlmEngine.unload] after a failed load: a throw from it is dropped (the state is already Failed; [handedToChat] is
+     * false, so Try again loads again instead of trusting [LlmEngine.isLoaded]); cancellation isn't.
+     */
     private suspend fun unloadQuietly() {
         try {
             engine.unload()
         } catch (e: CancellationException) {
             throw e
         } catch (_: Throwable) {
-            // Nothing else to do: the next Try again loads again, or reports Ready if the engine is somehow still loaded.
+            // Nothing else to do: the next Try again loads again (LlamaCppEngine.load frees a handle it still holds).
         }
     }
 

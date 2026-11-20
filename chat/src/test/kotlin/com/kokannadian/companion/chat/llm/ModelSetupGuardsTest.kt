@@ -340,6 +340,94 @@ class ModelSetupGuardsTest {
             assertEquals(0, LoadMarker(dir).unfinished)
         }
 
+    /** [h]'s engine whose [LlmEngine.unload] throws and leaves the model loaded (isLoaded stays true). */
+    private fun stuckUnload(h: H) =
+        object : LlmEngine by h.engine {
+            var unloads = 0
+
+            override suspend fun unload() {
+                unloads++
+                throw IllegalStateException("free failed")
+            }
+        }
+
+    @Test fun `onReady throws, then unload throws - Try again really reloads and hands the chat a loaded backend`() =
+        runTest {
+            val dir = tmp.newFolder()
+            val h = H(dir = dir).also { it.install() }
+            val engine = stuckUnload(h)
+            var readyThrows = true
+            var unavailable = 0
+            val handedOver = mutableListOf<LlmEngine>()
+            val s =
+                ModelSetup(
+                    dir,
+                    engine,
+                    { true },
+                    ModelDownloader { _, _ -> throw IOException() },
+                    { e, _ ->
+                        if (readyThrows) throw IllegalStateException("switch failed")
+                        handedOver += e
+                    },
+                    { unavailable++ },
+                    spec = spec,
+                )
+            s.start()
+            assertEquals("switch failed", (s.state.value as ModelState.Failed).detail)
+            assertEquals(1, engine.unloads)
+            assertTrue(engine.isLoaded) // the release threw: the engine still says loaded, but the chat is on Echo
+            assertEquals(1, unavailable)
+            assertTrue(handedOver.isEmpty())
+            readyThrows = false
+            s.retryLoad()
+            assertEquals(ModelState.Ready, s.state.value)
+            assertEquals(2, h.engine.loads) // a real reload, not "already loaded"
+            assertEquals(1, handedOver.size) // and the chat got the model this time
+            assertTrue(handedOver.single().isLoaded)
+            assertEquals(0, LoadMarker(dir).unfinished)
+        }
+
+    @Test fun `an engine still reporting loaded after a throwing unload never short-circuits Try again or start to Ready`() =
+        runTest {
+            val dir = tmp.newFolder()
+            val h = H(dir = dir).also { it.install() }
+            val engine = stuckUnload(h)
+            val s =
+                ModelSetup(
+                    dir,
+                    engine,
+                    { true },
+                    ModelDownloader { _, _ -> throw IOException() },
+                    { _, _ -> throw IllegalStateException("switch failed") },
+                    {},
+                    spec = spec,
+                )
+            s.start()
+            assertTrue(engine.isLoaded)
+            s.retryLoad() // onReady still fails: an honest Failed again, after a real load
+            assertEquals(ModelState.Reason.LOAD, (s.state.value as ModelState.Failed).reason)
+            assertEquals(2, h.engine.loads)
+            s.start() // the start path doesn't trust isLoaded either
+            assertTrue(s.state.value is ModelState.Failed)
+            assertEquals(3, h.engine.loads)
+            // and if the reload itself fails, it's Failed with that reason, never Ready
+            h.engine.failWith = OutOfMemoryError("Failed to allocate")
+            s.retryLoad()
+            assertEquals("Failed to allocate", (s.state.value as ModelState.Failed).detail)
+            assertEquals(0, LoadMarker(dir).unfinished)
+        }
+
+    @Test fun `after a successful load Try again and start still report Ready without reloading`() =
+        runTest {
+            val h = H().also { it.install() }
+            h.setup.start()
+            assertEquals(ModelState.Ready, h.setup.state.value)
+            h.setup.retryLoad()
+            h.setup.start()
+            assertEquals(ModelState.Ready, h.setup.state.value)
+            assertEquals(1, h.engine.loads)
+        }
+
     /**
      * The "process" dies mid-load: [block] runs until the fake load suspends forever and is then abandoned (never resumed,
      * never cancelled), so nothing after the load runs, the same as a kill. The next [H] on the same dir is the next launch.
