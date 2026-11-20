@@ -9,6 +9,7 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /**
  * Deterministic, offline fallback intent parser for natural-language action requests (M2, after
@@ -867,7 +868,7 @@ class FallbackIntentParser(
         }
         for (m in WEEKDAY_PHRASE.findAll(s)) {
             val prefix = m.groupValues[1].lowercase().replace(Regex("\\s+"), " ")
-            val dow = DayOfWeek.valueOf(m.groupValues[2].uppercase())
+            val dow = dayOf(m.groupValues[2]) ?: continue
             hits += DayHit(m.range, weekdayDate(prefix, dow, today), partOf(m.groupValues[3]))
         }
         for (m in IN_DAYS.findAll(s)) {
@@ -1007,14 +1008,8 @@ class FallbackIntentParser(
         val days =
             Regex(DAY_NAMES, RegexOption.IGNORE_CASE)
                 .findAll(dayList)
-                .map {
-                    DayOfWeek.valueOf(
-                        it.value
-                            .lowercase()
-                            .removeSuffix("s")
-                            .uppercase(),
-                    )
-                }.distinct()
+                .mapNotNull { dayOf(it.value) }
+                .distinct()
                 .sorted()
                 .toList()
         return if (days.isEmpty()) RepeatHit.UNSUPPORTED else RepeatHit(range, "weekly", days, partOf(part))
@@ -1078,6 +1073,16 @@ class FallbackIntentParser(
     companion object {
         private const val MAX_INPUT = 240
         private val IC = setOf(RegexOption.IGNORE_CASE)
+
+        private val DAY_BY_NAME: Map<String, DayOfWeek> = DayOfWeek.entries.associateBy { it.name }
+
+        /**
+         * A matched day name ("Friday", "FRIDAYS") → its day, or null for text that isn't one. A table, not
+         * DayOfWeek.valueOf: IGNORE_CASE is Unicode-aware, so a Turkish dotted capital I ("FR\u0130DAY") matches the
+         * regex but stays "FR\u0130DAY" in upper case, which valueOf threw on; it is now no day. Upper-cased with
+         * Locale.ROOT as before, so the phone's language never changes the result (a dotless "fr\u0131day" is still FRIDAY).
+         */
+        internal fun dayOf(text: String): DayOfWeek? = DAY_BY_NAME[text.uppercase(Locale.ROOT).removeSuffix("S")]
         private val ISO_MINUTES: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")
 
         private val NUMBER_WORDS =

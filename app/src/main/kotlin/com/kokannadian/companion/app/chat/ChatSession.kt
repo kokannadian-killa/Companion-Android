@@ -51,12 +51,14 @@ import com.kokannadian.companion.core.companion.CompanionRoster
 import com.kokannadian.companion.core.overlay.OverlayHooks
 import com.kokannadian.companion.core.permissions.CompanionPermission
 import com.kokannadian.companion.core.tools.ToolRegistry
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -97,7 +99,12 @@ class ChatSession private constructor(
     // get_app's remembered request (no Context field: this is a process singleton).
     private val readyResumeOffer = { ActionTools.readyResumeOffer(app) }
     private val clearResumeOffer = { offer: ResumeOffer -> ActionTools.clearResumeOffer(app, offer) }
-    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    /**
+     * The session's main-thread scope. [startupScope]'s handler, like diskScope: an uncaught throw in one of its jobs
+     * (the resting timer, a submit, a voice hop) ends only that job, silently (R14), instead of killing the process.
+     * Cancellation is not a failure, so it still propagates.
+     */
+    val scope = startupScope(Dispatchers.Main.immediate)
     val settings = CompanionSettings(app)
 
     /** Trial / unlock state and the store; [submit] checks it before every user message. */
@@ -327,17 +334,20 @@ class ChatSession private constructor(
         }
         diskScope.launch {
             var lastId: String? = null
-            settings.active.collect { a ->
+            collectActive(settings.active) { a ->
                 flirtingOn = a.flirting
+                // A failing load (missing or unreadable persona asset) gets the in-code prompt with the same safety rules.
                 val prompt =
-                    PersonaPrompt.load(
-                        app,
-                        a.profile,
-                        a.name,
-                        a.style,
-                        a.flirting,
-                        deviceLanguage = Locale.getDefault().language,
-                    )
+                    PersonaPrompt.orFallback(a.profile) {
+                        PersonaPrompt.load(
+                            app,
+                            a.profile,
+                            a.name,
+                            a.style,
+                            a.flirting,
+                            deviceLanguage = Locale.getDefault().language,
+                        )
+                    }
                 // History is kept across a switch; only a real change of companion (not the first load) adds a note.
                 val note = if (lastId != null && lastId != a.profile.id) app.getString(R.string.companion_switched_note, a.name) else null
                 withContext(Dispatchers.Main.immediate) {
@@ -481,6 +491,27 @@ class ChatSession private constructor(
             dispatcher: CoroutineDispatcher,
             onFailure: (Throwable) -> Unit = {},
         ): CoroutineScope = CoroutineScope(SupervisorJob() + dispatcher + CoroutineExceptionHandler { _, t -> onFailure(t) })
+
+        /**
+         * Collects [active] and applies each emission; a throw while applying one (outside the prompt fallback, e.g. the
+         * switch note or the controller) skips only that emission, silently (R14), so the next selection still applies.
+         * Without this, one throw ended the collector for the rest of the process. Cancellation is rethrown.
+         */
+        @VisibleForTesting
+        internal suspend fun <T> collectActive(
+            active: Flow<T>,
+            apply: suspend (T) -> Unit,
+        ) {
+            active.collect { a ->
+                try {
+                    apply(a)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // dropped: the session keeps the companion and prompt it already has
+                }
+            }
+        }
 
         @Volatile private var instance: ChatSession? = null
 
