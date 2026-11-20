@@ -1271,7 +1271,7 @@ class ChatController(
         setAvatar(AvatarState.TALKING)
         val id = addBubble(fromUser = false, text = "", streaming = true)
         synchronized(replyContexts) { replyContexts[id] = context }
-        val words = Regex("\\S+\\s*").findAll(text).map { it.value }.toList()
+        val words = revealSteps(Regex("\\S+\\s*").findAll(text).map { it.value }.toList())
         val sb = StringBuilder()
         // A child job, so a crisis message can stop just the reveal at once, even mid-delay ([preemptGeneration]).
         val stopped =
@@ -1384,6 +1384,20 @@ class ChatController(
 
         /** At most this many permission prompts for one call (set_reminder needs two at most). */
         const val MAX_PERMISSION_STEPS = 3
+
+        /**
+         * Most updates one reply's reveal makes. A model reply (320 tokens at most) has fewer words, so it still shows
+         * word by word; a far longer line (a long note read back, say) is shown a few words at a time, so its reveal
+         * stays seconds long instead of minutes, with no word-per-update rebuild of a huge bubble.
+         */
+        const val MAX_REVEAL_STEPS = 400
+
+        /** [words] grouped into at most [MAX_REVEAL_STEPS] steps, in order, with nothing added or lost. */
+        internal fun revealSteps(words: List<String>): List<String> {
+            if (words.size <= MAX_REVEAL_STEPS) return words
+            val per = (words.size + MAX_REVEAL_STEPS - 1) / MAX_REVEAL_STEPS
+            return words.chunked(per) { it.joinToString("") }
+        }
 
         /**
          * Permissions a tool can do without: denying one re-dispatches the call instead of "Permission denied".

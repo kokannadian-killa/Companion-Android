@@ -72,7 +72,7 @@ import com.kokannadian.companion.licensing.R as LicensingR
 fun ChatScreen(vm: ChatViewModel) {
     val state by vm.state.collectAsState()
     val name by vm.companionName.collectAsState()
-    var input by remember { mutableStateOf("") }
+    var input by vm.draft // in the ViewModel, so a rotation keeps the draft
     var showSettings by remember { mutableStateOf(false) }
     var reporting by remember { mutableStateOf<ReportTarget?>(null) }
     val entitlement by vm.entitlement.collectAsState()

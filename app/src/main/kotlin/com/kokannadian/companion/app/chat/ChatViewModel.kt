@@ -2,6 +2,8 @@ package com.kokannadian.companion.app.chat
 
 import android.app.Application
 import android.net.ConnectivityManager
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.kokannadian.companion.app.licensing.PaywallMessages
@@ -55,6 +57,12 @@ class ChatViewModel(
 
     /** For Settings' companion section (picker, sliders, flirting). */
     val companionSettings: CompanionSettings get() = session.settings
+
+    /**
+     * What is typed in the chat box. Kept here, not in the screen, so a rotation (the activity is recreated) keeps an
+     * unsent draft, and a Send held during a reply clears the box the user sees when it goes, not a discarded one.
+     */
+    val draft: MutableState<String> = mutableStateOf("")
 
     private val _voice = MutableStateFlow<ChatVoice?>(null)
 
