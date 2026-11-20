@@ -1239,7 +1239,10 @@ These are in the range but change nothing in the app a tester can see:
 [#398]: https://github.com/kokannadian-killa/Companion-Android/pull/398
 [#399]: https://github.com/kokannadian-killa/Companion-Android/pull/399
 [#400]: https://github.com/kokannadian-killa/Companion-Android/pull/400
+[#401]: https://github.com/kokannadian-killa/Companion-Android/pull/401
 [#402]: https://github.com/kokannadian-killa/Companion-Android/pull/402
+[#404]: https://github.com/kokannadian-killa/Companion-Android/pull/404
 [#405]: https://github.com/kokannadian-killa/Companion-Android/pull/405
+[#406]: https://github.com/kokannadian-killa/Companion-Android/pull/406
 
 [#391]: https://github.com/kokannadian-killa/Companion-Android/pull/391
