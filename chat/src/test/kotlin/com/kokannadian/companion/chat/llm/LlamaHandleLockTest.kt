@@ -206,7 +206,9 @@ class LlamaHandleLockTest {
             collector.cancel(CancellationException("user left"))
             collector.join()
             assertTrue(collector.isCancelled)
-            withContext(Dispatchers.IO) { assertTrue(native.cancelSeen.await(5, TimeUnit.SECONDS)) }
+            // The join returned, so the native call has returned too (the flow waits for it): stopped by the native cancel
+            // flag or by the token callback, whichever came first. Nothing holds the read lock now.
+            assertFalse(engine.isBusy)
             engine.unload()
             assertFalse(engine.isLoaded)
             assertEquals(emptyList<String>(), native.misuse)
