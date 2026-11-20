@@ -169,15 +169,25 @@ class LaunchSmokeTest {
          */
         fun seed2e5fd46ReturningUser(context: Context) {
             val now = System.currentTimeMillis()
-            context.getSharedPreferences("safety", Context.MODE_PRIVATE).edit()
+            context
+                .getSharedPreferences("safety", Context.MODE_PRIVATE)
+                .edit()
                 .putBoolean("age_confirmed_adult", true)
                 .putString("age_confirmed_on", "2026-11-16")
                 .putBoolean("onboarding_notice_acknowledged", true)
                 .putLong("last_activity_at", now - 60_000)
                 .putLong("ai_notice_last_shown_at", now - 120_000)
                 .commit()
-            context.getSharedPreferences("onboarding", Context.MODE_PRIVATE).edit().putBoolean("done_v1", true).commit()
-            context.getSharedPreferences("overlay", Context.MODE_PRIVATE).edit().putBoolean("enabled_v1", false).commit()
+            context
+                .getSharedPreferences("onboarding", Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean("done_v1", true)
+                .commit()
+            context
+                .getSharedPreferences("overlay", Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean("enabled_v1", false)
+                .commit()
             val day = 86_400_000L
             File(context.filesDir, "companion_reminders.json").writeText(
                 """
