@@ -25,7 +25,6 @@ import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
 import android.text.TextUtils
-import android.util.Log
 import android.util.TypedValue
 import android.view.ContextThemeWrapper
 import android.view.Gravity
@@ -972,12 +971,9 @@ class OverlayService :
                 startService(Intent(context, OverlayService::class.java))
                 true
             } catch (e: IllegalStateException) {
-                Log.w(LOG_TAG, "Overlay not started this time: ${e.javaClass.simpleName}")
-                false
+                false // refused this time; nothing logged (R14: the app logs nothing)
             }
         }
-
-        private const val LOG_TAG = "CompanionOverlay"
 
         /** Persists the overlay switch as off (and drops a half-finished turn-on), as the toggle's Off does. */
         internal fun switchOff(context: Context) {
