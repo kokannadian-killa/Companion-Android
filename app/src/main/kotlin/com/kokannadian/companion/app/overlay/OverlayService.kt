@@ -25,6 +25,7 @@ import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
 import android.text.TextUtils
+import android.util.Log
 import android.util.TypedValue
 import android.view.ContextThemeWrapper
 import android.view.Gravity
@@ -952,10 +953,31 @@ class OverlayService :
         private const val DISMISS_HOT = 0xEED32F2F.toInt()
         private const val BUBBLE_STROKE = 0x33000000
 
-        fun start(context: Context) {
-            if (!Settings.canDrawOverlays(context)) return
-            ContextCompat.startForegroundService(context, Intent(context, OverlayService::class.java))
+        /**
+         * Starts Maya if "Display over other apps" is granted. Returns false (overlay stays off for this open, nothing
+         * crashes) when Android refuses the foreground-service start: ForegroundServiceStartNotAllowedException (an
+         * IllegalStateException, API 31+) when the app is already in the background, e.g. the user left during the splash
+         * on Android 15+, where holding SYSTEM_ALERT_WINDOW alone no longer exempts it. The switch keeps its value, so
+         * the next app open tries again.
+         */
+        fun start(context: Context): Boolean = start(context) { ContextCompat.startForegroundService(context, it) }
+
+        @VisibleForTesting
+        internal fun start(
+            context: Context,
+            startService: (Intent) -> Unit,
+        ): Boolean {
+            if (!Settings.canDrawOverlays(context)) return false
+            return try {
+                startService(Intent(context, OverlayService::class.java))
+                true
+            } catch (e: IllegalStateException) {
+                Log.w(LOG_TAG, "Overlay not started this time: ${e.javaClass.simpleName}")
+                false
+            }
         }
+
+        private const val LOG_TAG = "CompanionOverlay"
 
         /** Persists the overlay switch as off (and drops a half-finished turn-on), as the toggle's Off does. */
         internal fun switchOff(context: Context) {

@@ -214,7 +214,7 @@ class ReminderEngine(
         val nowMs = now.toEpochMilli()
         // Early delivery, or the other alarm already handled this occurrence and moved it later: re-arm, don't notify.
         if (r.nextFireMillis > nowMs + EARLY_TOLERANCE_MS) {
-            scheduler.schedule(r)
+            armSafely(r)
             return
         }
         val occurrenceDue = r.triggerAtMillis <= nowMs + EARLY_TOLERANCE_MS
@@ -224,7 +224,7 @@ class ReminderEngine(
             if (!shown) log("reminder ${r.id}: snoozed notification couldn't be shown")
             val updated = r.copy(snoozeAtMillis = null)
             store.upsert(updated)
-            scheduler.schedule(updated)
+            armSafely(updated)
             return
         }
         val late = r.missed || nowMs - r.triggerAtMillis > MISSED_AFTER_MS
@@ -235,7 +235,7 @@ class ReminderEngine(
             next != null -> {
                 val updated = next.copy(missed = !shown, snoozeAtMillis = null)
                 store.upsert(updated)
-                scheduler.schedule(updated) // replaces both alarms
+                armSafely(updated) // replaces both alarms
             }
             shown -> {
                 store.remove(id)
@@ -245,6 +245,19 @@ class ReminderEngine(
                 store.upsert(r.copy(missed = true, snoozeAtMillis = null))
                 scheduler.cancel(id) // no retry loop; the next rescheduleAll() tries again
             }
+        }
+    }
+
+    /**
+     * [onFired] runs in a BroadcastReceiver, where a throw kills the process: if AlarmManager refuses the re-arm
+     * (SecurityException, the per-app alarm limit's IllegalStateException), log it and go on. The store already holds
+     * the reminder's next state, so the next [rescheduleAll] (process start, boot, update, time change) arms it.
+     */
+    private fun armSafely(r: Reminder) {
+        try {
+            scheduler.schedule(r)
+        } catch (e: RuntimeException) {
+            log("reminder ${r.id}: couldn't re-arm after it fired (${e.javaClass.simpleName}); retried on the next reschedule")
         }
     }
 
