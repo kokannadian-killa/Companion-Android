@@ -10,6 +10,21 @@ There are three short runs: a fresh install, an update over **v0.0.1-2e5fd46**, 
   will be named `companion-0.0.1-ddd667d-debug.apk`, and the pre-release also has a `.sha256` file. Wherever these steps
   say **RC2**, use the final RC APK: the screens and steps are the same. One difference: on a French phone the start-up error screen
   and the **closed unexpectedly** screen are now in French (#404).
+- **Two final RC APKs, and which one tests what** (both `main` at `ddd667d2`, versionName `0.0.1+ddd667d`, versionCode 1,
+  signed with the same Android Debug key, so either installs as an update over the older builds):
+  - **Placeholder (Echo) APK**: `companion-0.0.1-ddd667d-debug.apk`, 40,522,359 bytes, sha256
+    `ff9f2ce10890fe28cfd95d78b0ea871ed2120b881ad9d8b77edc7d253bdeb63d` (QA's copy:
+    `/workspace/qa-artifacts/candidate-ddd667d2/companion-0.0.1-ddd667d-debug.apk`). It has no on-device chat model
+    and no model download. Use it for the runs below: first run, the updates over 2e5fd46 and be0577f, and Piper voice
+    downloads (#413, #417).
+  - **On-device model (native) APK**: `companion-0.0.1-ddd667d-native-debug.apk`, 96,965,465 bytes, sha256
+    `639b2b1ac54c48db84028c884f34f3d74af6f8e6ef3a9cd4e24e68762e5f78f0` (QA's copy:
+    `/workspace/qa-artifacts/candidate-ddd667d2/companion-0.0.1-ddd667d-native-debug.apk`). Only this one covers the
+    chat model download and the storage and memory fixes (#414, #415, #416, #418). The model itself is not in the APK;
+    it downloads on first use. The steps below are written for the placeholder APK; with the native APK the chat
+    also offers the model download.
+  - Both include the **closed unexpectedly** screen that records the last crash (it shows in test builds only), which
+    be0577f didn't have.
 - Older builds (both kept as pre-releases):
   [v0.0.1-2e5fd46](https://github.com/kokannadian-killa/Companion-Android/releases/tag/v0.0.1-2e5fd46) and
   [v0.0.1-be0577f](https://github.com/kokannadian-killa/Companion-Android/releases/tag/v0.0.1-be0577f)
