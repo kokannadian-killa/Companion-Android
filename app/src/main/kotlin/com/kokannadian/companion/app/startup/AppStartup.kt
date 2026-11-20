@@ -5,6 +5,7 @@ import android.os.Looper
 import androidx.annotation.VisibleForTesting
 import com.kokannadian.companion.app.chat.ChatSession
 import com.kokannadian.companion.app.overlay.OverlayController
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -36,5 +37,48 @@ object AppStartup {
             session
         }
 
+    /**
+     * [prepare], but a failure comes back as [StartupOutcome.Failed] instead of killing the process (v0.0.1-be0577f
+     * closed on launch with no way to see why). The cause is kept whole and shown on [StartupErrorScreen]; nothing
+     * is swallowed silently. Coroutine cancellation (the activity going away) still propagates.
+     */
+    suspend fun prepareGuarded(
+        app: Context,
+        io: CoroutineDispatcher = Dispatchers.IO,
+    ): StartupOutcome = guard("prepare") { prepare(app, io) }.let { it.fold({ s -> StartupOutcome.Ready(s) }, { e -> StartupOutcome.Failed(e) }) }
+
+    /**
+     * Runs one startup [stage] and returns its result, or the failure wrapped in [StartupException] (which names the
+     * stage and keeps the original as its cause). [CancellationException] is rethrown, never turned into a failure.
+     */
+    inline fun <T> guard(
+        stage: String,
+        block: () -> T,
+    ): Result<T> =
+        try {
+            Result.success(block())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (t: Throwable) {
+            Result.failure(if (t is StartupException) t else StartupException(stage, t))
+        }
+
     fun isMainThread(): Boolean = Looper.getMainLooper().thread == Thread.currentThread()
 }
+
+/** What [AppStartup.prepareGuarded] produced: the ready session, or the error to show on [StartupErrorScreen]. */
+sealed interface StartupOutcome {
+    data class Ready(
+        val session: ChatSession,
+    ) : StartupOutcome
+
+    data class Failed(
+        val error: Throwable,
+    ) : StartupOutcome
+}
+
+/** A startup stage failed; [cause] is the original throwable, unchanged. */
+class StartupException(
+    val stage: String,
+    cause: Throwable,
+) : RuntimeException("Startup failed in $stage: ${cause.javaClass.name}: ${cause.message}", cause)
