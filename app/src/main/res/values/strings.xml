@@ -131,4 +131,8 @@
     <string name="startup_error_copy">Copy details</string>
     <string name="startup_error_copied">Details copied</string>
     <string name="startup_error_app_info">App info</string>
+    <!-- Test (debug) builds only: the crash recorded on the previous run (LastCrash), shown once on the next launch. -->
+    <string name="last_crash_title">%1$s closed unexpectedly last time</string>
+    <string name="last_crash_body">This test build saved what went wrong. Copy the details below and send them to us, then tap Continue.</string>
+    <string name="last_crash_continue">Continue</string>
 </resources>

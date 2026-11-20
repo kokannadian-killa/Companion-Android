@@ -53,8 +53,21 @@ fun StartupErrorScreen(
     error: Throwable,
     onRetry: () -> Unit,
 ) {
-    val context = LocalContext.current
     val details = remember(error) { startupErrorDetails(error) }
+    StartupErrorScreen(details, onRetry, lastCrash = false)
+}
+
+/**
+ * The same screen for a text report: [lastCrash] = the crash [LastCrash] recorded on the previous run (the button then
+ * says Continue and starts the app normally), else a startup failure in this run (Try again).
+ */
+@Composable
+fun StartupErrorScreen(
+    details: String,
+    onRetry: () -> Unit,
+    lastCrash: Boolean,
+) {
+    val context = LocalContext.current
     var copied by remember { mutableStateOf(false) }
     CompanionTheme {
         Surface(Modifier.fillMaxSize().testTag(StartupErrorTags.SCREEN)) {
@@ -62,14 +75,15 @@ fun StartupErrorScreen(
                 Modifier.safeDrawingPadding().padding(20.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                val appName = stringResource(R.string.app_name)
                 Text(
-                    stringResource(R.string.startup_error_title, stringResource(R.string.app_name)),
+                    stringResource(if (lastCrash) R.string.last_crash_title else R.string.startup_error_title, appName),
                     style = MaterialTheme.typography.headlineSmall,
                 )
-                Text(stringResource(R.string.startup_error_body))
+                Text(stringResource(if (lastCrash) R.string.last_crash_body else R.string.startup_error_body))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = onRetry, modifier = Modifier.testTag(StartupErrorTags.RETRY)) {
-                        Text(stringResource(R.string.startup_error_retry))
+                        Text(stringResource(if (lastCrash) R.string.last_crash_continue else R.string.startup_error_retry))
                     }
                     OutlinedButton(onClick = {
                         context

@@ -35,11 +35,14 @@ import com.kokannadian.companion.app.safety.SafetyStep
 import com.kokannadian.companion.app.safety.UnderAgeScreen
 import com.kokannadian.companion.app.startup.AppStartup
 import com.kokannadian.companion.app.startup.DebugThreadStrictMode
+import com.kokannadian.companion.app.startup.LastCrash
 import com.kokannadian.companion.app.startup.StartupErrorScreen
 import com.kokannadian.companion.app.startup.StartupOutcome
 import com.kokannadian.companion.app.ui.theme.CompanionTheme
 import com.kokannadian.companion.core.permissions.PermissionRequester
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicBoolean
 
 class MainActivity : ComponentActivity() {
@@ -62,6 +65,18 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             // Guarded: a startup failure shows StartupErrorScreen with the real cause instead of killing the process
             // on every launch (v0.0.1-be0577f). Cancellation still propagates.
+            // Test builds: the previous run crashed. Show its recorded stack once (Copy details), then start normally.
+            val lastCrash =
+                if (LastCrash.isDebuggable(applicationContext)) {
+                    withContext(Dispatchers.IO) { LastCrash.take(LastCrash.file(applicationContext)) }
+                } else {
+                    null
+                }
+            if (lastCrash != null) {
+                sessionReady.set(true)
+                setContent { StartupErrorScreen(lastCrash, onRetry = ::recreate, lastCrash = true) }
+                return@launch
+            }
             val started =
                 when (val outcome = AppStartup.prepareGuarded(applicationContext)) {
                     is StartupOutcome.Failed -> Result.failure(outcome.error)
