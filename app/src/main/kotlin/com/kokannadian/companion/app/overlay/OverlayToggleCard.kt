@@ -1,6 +1,7 @@
 package com.kokannadian.companion.app.overlay
 
-import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -77,11 +78,7 @@ fun OverlayToggleCard(
                             }
                             is OverlayController.Result.NeedsPermission -> {
                                 waiting = true
-                                try {
-                                    context.startActivity(r.intent)
-                                } catch (_: ActivityNotFoundException) {
-                                    waiting = false // no such settings page on this device
-                                }
+                                if (!openOverlaySettings(context, r.intent)) waiting = false
                             }
                         }
                     },
@@ -100,3 +97,19 @@ fun OverlayToggleCard(
         }
     }
 }
+
+/**
+ * Opens the "Display over other apps" page; false if it couldn't: no such page on this device (ActivityNotFoundException,
+ * e.g. Android Go) or a page we may not start (SecurityException, device policy or work profile), so the switch stops
+ * waiting instead of crashing.
+ */
+internal fun openOverlaySettings(
+    context: Context,
+    intent: Intent,
+): Boolean =
+    try {
+        context.startActivity(intent)
+        true
+    } catch (_: RuntimeException) {
+        false
+    }
