@@ -2,6 +2,7 @@ package com.kokannadian.companion.chat.llm
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -11,6 +12,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -99,6 +101,14 @@ class ModelSetup(
     initialState: ModelState = ModelState.NeedsDownload,
     /** Bytes the app can use in [dir] (the app asks StorageManager, which counts clearable cache); default = no guard. */
     private val freeBytes: (File) -> Long = { Long.MAX_VALUE },
+    /** Total size of [dir]'s volume, for [StorageCheck.marginBytes]; 0 = unknown (the 500 MB minimum margin). */
+    private val volumeBytes: (File) -> Long = { 0L },
+    /**
+     * Makes the bytes free in [dir] before an attempt (the app calls StorageManager.allocateBytes, which clears other
+     * apps' cache as needed): 0 when they are, else how many bytes are still short. Called on Dispatchers.IO. Default =
+     * nothing to reserve.
+     */
+    private val reserveBytes: (dir: File, needed: Long) -> Long = { _, _ -> 0L },
     /** ActivityManager's view of RAM; null = unknown (no guard). Read on every start / download / load. */
     private val memory: () -> DeviceMemory? = { null },
     /** BuildConfig.VERSION_CODE: an app update clears the loading marker's crash count ([LoadMarker]). */
@@ -172,7 +182,21 @@ class ModelSetup(
 
     /** Bytes to free first for the rest of the download, or 0. */
     private fun storageShort(): Long =
-        StorageCheck.shortBytes(spec, partBytes(), runCatching { freeBytes(dir) }.getOrDefault(Long.MAX_VALUE))
+        StorageCheck.shortBytes(spec, partBytes(), runCatching { freeBytes(dir) }.getOrDefault(Long.MAX_VALUE), volume())
+
+    private fun volume(): Long = runCatching { volumeBytes(dir) }.getOrDefault(0L)
+
+    /**
+     * After [storageShort] passed: asks the system to actually make that room ([reserveBytes]), so the download can't fill the
+     * phone with space that was only "clearable" on paper. Bytes still short, or 0. A throw counts as short, by what
+     * [storageShort] says or at least 1 byte, so the free-space card shows instead of a download that would fill the disk.
+     */
+    private suspend fun reserveShort(): Long =
+        withContext(Dispatchers.IO) {
+            runCatching { reserveBytes(dir, StorageCheck.neededBytes(spec, partBytes(), volume())) }
+                .getOrElse { storageShort().coerceAtLeast(1L) }
+                .coerceAtLeast(0L)
+        }
 
     /**
      * The prompt to show, or null if there is nothing to ask (no native engine, already here, or busy). Reads only [state]
@@ -249,7 +273,7 @@ class ModelSetup(
         var attempt = 1
         while (true) {
             // Checked before every attempt and after every failure: a full disk is never retried on its own.
-            val short = storageShort()
+            val short = storageShort().takeIf { it > 0 } ?: reserveShort()
             if (short > 0) {
                 _state.value = ModelState.Failed(ModelState.Reason.STORAGE, "need $short more bytes free", short)
                 return false

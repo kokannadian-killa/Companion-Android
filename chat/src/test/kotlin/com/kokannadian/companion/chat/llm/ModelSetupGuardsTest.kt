@@ -62,6 +62,8 @@ class ModelSetupGuardsTest {
     private inner class H(
         var free: Long = Long.MAX_VALUE,
         var mem: DeviceMemory? = null,
+        var volume: Long = 0L,
+        var reserve: (File, Long) -> Long = { _, _ -> 0L },
         val dir: File = tmp.newFolder(),
         val engine: FakeEngine = FakeEngine(),
         version: Long = 0L,
@@ -83,6 +85,8 @@ class ModelSetupGuardsTest {
                 spec = spec,
                 backoffMs = { 0L },
                 freeBytes = { free },
+                volumeBytes = { volume },
+                reserveBytes = { d, n -> reserve(d, n) },
                 memory = { mem },
                 appVersionCode = version,
             )
@@ -103,6 +107,56 @@ class ModelSetupGuardsTest {
             h.free = Long.MAX_VALUE
             h.setup.download(h.setup.prompt(false)!!.approve())
             assertEquals(ModelState.Ready, h.setup.state.value)
+        }
+
+    @Test fun `the system refusing to make the room shows the free-space card and fetches nothing`() =
+        runTest {
+            val asked = mutableListOf<Long>()
+            val h = H()
+            h.reserve = { _, needed ->
+                asked += needed
+                700_000_000L
+            }
+            h.setup.download(h.setup.prompt(false)!!.approve())
+            val s = h.setup.state.value as ModelState.Failed
+            assertEquals(ModelState.Reason.STORAGE, s.reason)
+            assertEquals(700_000_000L, s.shortBytes)
+            assertEquals(0, h.opens)
+            assertEquals(listOf(StorageCheck.neededBytes(spec, 0)), asked) // what's left + the margin, once
+            assertNotNull(h.setup.prompt(false)) // Download again once space is freed
+        }
+
+    @Test fun `a reserve that throws counts as short instead of downloading into a full disk`() =
+        runTest {
+            val h = H(reserve = { _, _ -> throw SecurityException("no") })
+            h.setup.download(h.setup.prompt(false)!!.approve())
+            val s = h.setup.state.value as ModelState.Failed
+            assertEquals(ModelState.Reason.STORAGE, s.reason)
+            assertEquals(1L, s.shortBytes) // storageShort said 0, so at least 1 byte: the card shows "about 0.1 GB"
+            assertEquals(0, h.opens)
+        }
+
+    @Test fun `a granted reserve goes on to the download with the volume's margin`() =
+        runTest {
+            val asked = mutableListOf<Long>()
+            val h = H(volume = 64_000_000_000L)
+            h.reserve = { d, needed ->
+                assertEquals(h.dir, d)
+                asked += needed
+                0L
+            }
+            h.setup.download(h.setup.prompt(false)!!.approve())
+            assertEquals(ModelState.Ready, h.setup.state.value)
+            assertEquals(1, h.opens)
+            assertEquals(listOf(bytes.size + 6_400_000_000L), asked)
+        }
+
+    @Test fun `the volume margin applies to the free-space check too`() =
+        runTest {
+            val h = H(free = 6_400_000_000L + bytes.size - 1, volume = 64_000_000_000L)
+            h.setup.download(h.setup.prompt(false)!!.approve())
+            assertEquals(1L, (h.setup.state.value as ModelState.Failed).shortBytes)
+            assertEquals(0, h.opens)
         }
 
     @Test fun `a disk that fills up during the download stops with STORAGE instead of retrying`() =

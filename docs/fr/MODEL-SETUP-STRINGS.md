@@ -94,7 +94,7 @@ Ces quatre textes sont sur `main` depuis la fusion de la PR #143 (`f7933b7`; `ap
 <!-- Sources (`main` @ 2506457; #143 merged as f7933b7):
      model_failed_storage: the number is decimal GB rounded up to one decimal, at least 0.1
      (chat/.../llm/DeviceGuards.kt:28-29), formatted in the phone's locale (DeviceGuards.kt:31-35), so a French phone
-     shows "1,4" and the unit is "Go". Margin about 200 MB (DeviceGuards.kt:13-14).
+     shows "1,4" and the unit is "Go". Margin max(500 MB, 10% of the volume) (DeviceGuards.kt:16-22).
      "Reminders, alarms, timers and notes still work": relies on #139 (tools without the model, K19), merged as c4b829e:
      ChatReadiness.kt:23-30 admits(crisis, toolIntent), app/.../chat/ChatSubmitPolicy.kt:11-14, :19-25.
      Changes from #143's own French drafts (docs/STORE.md:470 on that branch): "modèle de chat" → "modèle de
