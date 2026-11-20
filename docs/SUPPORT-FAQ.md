@@ -50,7 +50,7 @@ If your copy shows a "Test build" notice, it has no AI model: its replies are a 
 
 The chat model is about 1.1 GB, and it's saved in the app's own storage on your phone, so you need at least that much free space. If your phone runs out of space during the download, the download stops: free up some space, then tap **Try again**.
 
-Before each download try, the app checks for room for what's still left to download plus about 200 MB, so your phone isn't left completely full. If there isn't enough, the card says "Free up about … GB to download the chat model." and nothing downloads until you free up space and tap **Try again**.
+Before each download try, the app checks for room for what's still left to download plus some headroom (500 MB, or a tenth of your phone's storage if that's more), and has Android clear other apps' temporary files to make that room, so your phone isn't left nearly full. If there isn't enough, the card says "Free up about … GB to download the chat model." and nothing downloads until you free up space and tap **Try again**.
 
 ### Do I need Wi-Fi?
 

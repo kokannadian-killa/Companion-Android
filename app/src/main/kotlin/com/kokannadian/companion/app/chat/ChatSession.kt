@@ -2,9 +2,7 @@ package com.kokannadian.companion.app.chat
 
 import android.app.ActivityManager
 import android.content.Context
-import android.os.StatFs
 import android.os.SystemClock
-import android.os.storage.StorageManager
 import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -201,8 +199,11 @@ class ChatSession private constructor(
                     localEngine = null
                 },
                 initialState = ModelState.Checking,
-                // StorageCheck: what's left to download + about 200 MB must be free in the model folder.
-                freeBytes = { dir -> allocatableBytes(app, dir) },
+                // StorageCheck: what's left to download + max(500 MB, 10% of the volume) must be free in the model folder,
+                // and StorageManager.allocateBytes must make it so before each attempt (ModelStorage).
+                freeBytes = { dir -> ModelStorage.allocatableBytes(app, dir) },
+                volumeBytes = ModelStorage::volumeBytes,
+                reserveBytes = { dir, needed -> ModelStorage.reserve(app, dir, needed) },
                 // RamPolicy: can't-run before any download prompt, and the context length at load.
                 memory = { deviceMemory(app) },
                 // LoadMarker: an update gets a fresh crash count (the new version may not crash while loading). Keyed on
@@ -236,19 +237,6 @@ class ChatSession private constructor(
 
     /** "Try again" after a load failure (the file is already here). */
     fun retryModelLoad() = scope.launch(Dispatchers.IO) { model.retryLoad() }
-
-    /**
-     * Bytes the app can get in [dir], counting cache the system would clear for us (StorageManager), so "Free up about X GB"
-     * doesn't ask for more than needed. Falls back to plain free space if the volume can't be asked.
-     */
-    private fun allocatableBytes(
-        context: Context,
-        dir: File,
-    ): Long =
-        runCatching {
-            val storage = context.getSystemService(StorageManager::class.java)
-            storage.getAllocatableBytes(storage.getUuidForPath(dir))
-        }.getOrElse { StatFs(dir.path).availableBytes }
 
     private fun deviceMemory(app: Context): DeviceMemory? {
         val am = app.getSystemService(ActivityManager::class.java) ?: return null
