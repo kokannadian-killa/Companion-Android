@@ -13,8 +13,9 @@ class ReminderReceiver : BroadcastReceiver() {
     ) {
         if (intent.action != AlarmReminderScheduler.ACTION_FIRE) return
         val id = intent.getStringExtra(AlarmReminderScheduler.EXTRA_ID) ?: return
-        // Primary or safety-net alarm: the engine shows each occurrence once and cancels the other alarm.
-        ActionsGraph.get(context).reminderEngine.onFired(id)
+        // Primary or safety-net alarm: the engine shows each occurrence once and cancels the other alarm. Runs with the
+        // app closed, where any throw kills the process: a failure leaves the stored reminder for the next reschedule.
+        runCatching { ActionsGraph.get(context).reminderEngine.onFired(id) }
     }
 }
 
@@ -30,7 +31,7 @@ class ReminderActionReceiver : BroadcastReceiver() {
         intent: Intent,
     ) {
         val id = intent.getStringExtra(AlarmReminderScheduler.EXTRA_ID) ?: return
-        val engine = ActionsGraph.get(context).reminderEngine
+        val engine = runCatching { ActionsGraph.get(context).reminderEngine }.getOrNull() ?: return
         ReminderActions.handle(
             intent.action,
             id,
@@ -67,8 +68,12 @@ class RescheduleReceiver : BroadcastReceiver() {
         context: Context,
         intent: Intent,
     ) {
-        val g = ActionsGraph.get(context)
-        RescheduleBroadcast.handle(intent.action, g.reminderEngine, g.exactAccess, g::ensureStarted)
+        // Boot, update, clock and access changes reach us with the app closed: a throw here would crash in the
+        // background. Nothing is lost on a failure; ActionsStartup re-arms everything on the next process start.
+        runCatching {
+            val g = ActionsGraph.get(context)
+            RescheduleBroadcast.handle(intent.action, g.reminderEngine, g.exactAccess, g::ensureStarted)
+        }
     }
 }
 

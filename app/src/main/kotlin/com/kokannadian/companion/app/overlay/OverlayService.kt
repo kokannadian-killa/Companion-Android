@@ -204,10 +204,20 @@ class OverlayService :
 
     override fun onCreate() {
         super.onCreate()
-        wm = getSystemService(WindowManager::class.java)
-        session = ChatSession.get(this)
+        // Foreground first: startForegroundService() promised Android a startForeground(), and missing it crashes the
+        // app even if the setup below fails.
         createChannel(this)
         startInForeground()
+        wm = getSystemService(WindowManager::class.java)
+        val chat = runCatching { sessionFor(this) }.getOrNull()
+        if (chat == null) {
+            // The chat session couldn't be built: no Maya this time, stop cleanly (nothing else is set up, so the
+            // later callbacks see an uninitialized service and do nothing).
+            ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+            stopSelf()
+            return
+        }
+        session = chat
         if (!Settings.canDrawOverlays(this)) {
             stopSelf()
             return
@@ -303,7 +313,7 @@ class OverlayService :
     private fun startInForeground() {
         val type =
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
-        val name = ChatSession.get(this).companionName.value
+        val name = if (::session.isInitialized) session.companionName.value else "" // only shown when hidden
         ServiceCompat.startForeground(this, NOTIFICATION_ID, buildNotification(this, name, hidden = conditions.hiddenByUser), type)
     }
 
@@ -459,7 +469,12 @@ class OverlayService :
 
     private fun addMaya() {
         if (mayaAdded) return
-        wm.addView(mayaRoot, mayaParams)
+        // "Display over other apps" can be turned off while she runs (Android only hides her windows): the next addView,
+        // e.g. on screen-on with the app closed, would throw BadTokenException. Stop quietly instead.
+        if (!Settings.canDrawOverlays(this) || runCatching { wm.addView(mayaRoot, mayaParams) }.isFailure) {
+            stopSelf()
+            return
+        }
         mayaAdded = true
         addProbe()
     }
@@ -756,7 +771,11 @@ class OverlayService :
             bubbleView = v
             bubbleParams = p
             placeBubble(p)
-            wm.addView(v, p)
+            if (runCatching { wm.addView(v, p) }.isFailure) { // overlay access revoked while she was up (see addMaya)
+                bubbleView = null
+                stopSelf()
+                return@post
+            }
             main.removeCallbacks(hideBubbleRunnable)
             main.postDelayed(hideBubbleRunnable, durationMs.coerceAtLeast(0))
         }
@@ -1010,6 +1029,9 @@ class OverlayService :
             start(intent)
             return true
         }
+
+        /** How the service gets the process's chat session; tests swap it for one that throws. */
+        @VisibleForTesting internal var sessionFor: (Context) -> ChatSession = { ChatSession.get(it) }
 
         internal fun createChannel(context: Context) {
             val nm = context.getSystemService(NotificationManager::class.java)
