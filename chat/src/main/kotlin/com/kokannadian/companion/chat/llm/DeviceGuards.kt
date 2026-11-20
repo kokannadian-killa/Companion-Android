@@ -6,24 +6,43 @@ import kotlin.math.ceil
 
 /**
  * Free space before the model download (QA follow-up to #126). The download needs what's left to fetch (size minus a
- * resumable `.part`) plus [MARGIN_BYTES] so the phone isn't left completely full. Pure; the app passes StatFs's
- * available bytes for the model folder.
+ * resumable `.part`) plus a margin so the phone isn't left nearly full: [MARGIN_PERCENT] of the volume, at least
+ * [MARGIN_BYTES] (500 MB) and at most [MARGIN_MAX_BYTES] (2 GB). That stays above Android's own low-storage threshold
+ * (min(10%, 500 MB)), so the download never takes the phone down to its "storage space running out" warning,
+ * without asking for 10+ GB on a big phone. [marginBytes] is public for other on-device downloads (e.g. Voice).
+ * Pure; the app passes StorageManager's allocatable bytes and StatFs's total for the model folder, then asks
+ * StorageManager.allocateBytes for [neededBytes] before each download attempt.
  */
 object StorageCheck {
-    /** Headroom on top of the bytes still to download (about 200 MB, decimal, like the phone's own storage screen). */
-    const val MARGIN_BYTES = 200_000_000L
+    /** Smallest headroom on top of the bytes still to download (500 MB, decimal, like the phone's own storage screen). */
+    const val MARGIN_BYTES = 500_000_000L
+
+    /** Largest headroom (2 GB, decimal): 10% of a 128 GB phone would be 12.8 GB, far more than a download needs. */
+    const val MARGIN_MAX_BYTES = 2_000_000_000L
+
+    /** Headroom as a share of the model folder's volume, between [MARGIN_BYTES] and [MARGIN_MAX_BYTES]. */
+    const val MARGIN_PERCENT = 10
+
+    /**
+     * [MARGIN_PERCENT] of [volumeBytes], clamped to [MARGIN_BYTES]..[MARGIN_MAX_BYTES]; an unknown volume (0 or less)
+     * gets [MARGIN_BYTES].
+     */
+    fun marginBytes(volumeBytes: Long): Long =
+        (volumeBytes.coerceAtLeast(0L) / 100 * MARGIN_PERCENT).coerceIn(MARGIN_BYTES, MARGIN_MAX_BYTES)
 
     fun neededBytes(
         spec: ModelSpec,
         partBytes: Long,
-    ): Long = (spec.sizeBytes - partBytes.coerceIn(0L, spec.sizeBytes)) + MARGIN_BYTES
+        volumeBytes: Long = 0L,
+    ): Long = (spec.sizeBytes - partBytes.coerceIn(0L, spec.sizeBytes)) + marginBytes(volumeBytes)
 
     /** Bytes the user must free first, or 0 when there is room. */
     fun shortBytes(
         spec: ModelSpec,
         partBytes: Long,
         availableBytes: Long,
-    ): Long = (neededBytes(spec, partBytes) - availableBytes).coerceAtLeast(0L)
+        volumeBytes: Long = 0L,
+    ): Long = (neededBytes(spec, partBytes, volumeBytes) - availableBytes).coerceAtLeast(0L)
 
     /** The "Free up about X GB" figure: decimal GB, rounded up to one decimal, never below 0.1. */
     fun freeUpGb(shortBytes: Long): Double = (ceil(shortBytes / 100_000_000.0) / 10.0).coerceAtLeast(0.1)
