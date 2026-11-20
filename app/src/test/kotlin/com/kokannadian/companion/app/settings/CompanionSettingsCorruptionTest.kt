@@ -44,13 +44,19 @@ class CompanionSettingsCorruptionTest {
             }
         }
 
+    // Reads the raw store: CompanionSettings itself now also masks read IOExceptions, which would hide this control.
     @Test fun `garbage bytes are really unreadable without the handler`() {
-        withStore(garbageFile(), handler = false, logs = mutableListOf<CorruptionException>()) { s ->
+        val file = garbageFile()
+        runBlocking {
+            val job = SupervisorJob()
+            val store = PreferenceDataStoreFactory.create(scope = CoroutineScope(Dispatchers.IO + job)) { file }
             try {
-                s.active.first()
+                store.data.first()
                 fail("expected CorruptionException")
             } catch (e: CorruptionException) {
                 // the failure the handler is for
+            } finally {
+                job.cancelAndJoin()
             }
         }
     }
