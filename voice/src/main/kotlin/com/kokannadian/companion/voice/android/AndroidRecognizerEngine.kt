@@ -20,7 +20,8 @@ import com.kokannadian.companion.voice.RecognizerEngine
  * The default system recognizer, which may send audio to its provider (e.g. Google), is used only while
  * [allowOnline] returns true, i.e. the user turned on "Allow online speech recognition". Our own code never
  * sends audio anywhere; any network use is the system recognizer service's own (see docs/VOICE.md).
- * All SpeechRecognizer calls are posted to the main thread, as Android requires.
+ * All SpeechRecognizer calls are posted to the main thread, as Android requires, and guarded ([RecognizerCalls]): a
+ * framework exception ends the session with [RecognitionFailure.ENGINE_ERROR] instead of crashing the app.
  */
 class AndroidRecognizerEngine(
     context: Context,
@@ -31,6 +32,7 @@ class AndroidRecognizerEngine(
     private var recognizer: SpeechRecognizer? = null
     private var usingOnDevice = false
     private var session = 0
+    private var active: OnceCallback? = null // the current session's callback, main thread only
 
     /** True when the current recognizer is the on-device one. */
     val isOnDevice: Boolean get() = usingOnDevice
@@ -38,30 +40,60 @@ class AndroidRecognizerEngine(
     override fun start(callback: RecognizerEngine.Callback) =
         onMain {
             val id = ++session
+            val once = OnceCallback(callback).also { active = it }
             // The user may have turned online recognition off since this recognizer was created.
-            if (recognizer != null && !usingOnDevice && !allowOnline()) {
-                recognizer?.destroy()
-                recognizer = null
-            }
-            val r = recognizer ?: createRecognizer() ?: return@onMain callback.onFailure(RecognitionFailure.ENGINE_ERROR)
-            r.setRecognitionListener(Listener(id, callback))
-            r.startListening(intent())
+            if (recognizer != null && !usingOnDevice && !allowOnline()) dropRecognizer()
+            // Every framework call is guarded: one that throws ends the session with the normal failure.
+            val started =
+                RecognizerCalls.guard({ false }) {
+                    val r = recognizer ?: createRecognizer() ?: return@guard false
+                    r.setRecognitionListener(Listener(id, once))
+                    r.startListening(intent())
+                    true
+                }
+            if (!started) failSession(id, once)
         }
 
-    override fun stopListening() = onMain { recognizer?.stopListening() }
+    override fun stopListening() =
+        onMain {
+            RecognizerCalls.guard({
+                dropRecognizer()
+                active?.let { failSession(session, it) }
+            }) { recognizer?.stopListening() }
+        }
 
     override fun cancel() =
         onMain {
             session++ // drop late callbacks from the cancelled session
-            recognizer?.cancel()
+            active = null
+            RecognizerCalls.guard({ dropRecognizer() }) { recognizer?.cancel() }
         }
 
     override fun destroy() =
         onMain {
             session++
-            recognizer?.destroy()
-            recognizer = null
+            active = null
+            dropRecognizer()
         }
+
+    /** Ends session [id] with the normal engine-error failure and drops the recognizer, so the next try starts fresh. */
+    private fun failSession(
+        id: Int,
+        callback: OnceCallback,
+    ) {
+        dropRecognizer()
+        if (id != session) return
+        session++ // late callbacks from the broken recognizer are ignored
+        active = null
+        callback.onFailure(RecognitionFailure.ENGINE_ERROR)
+    }
+
+    /** Destroys and forgets the recognizer; a destroy that throws is ignored (it's being thrown away). */
+    private fun dropRecognizer() {
+        val r = recognizer
+        recognizer = null
+        RecognizerCalls.guard({}) { r?.destroy() }
+    }
 
     private fun createRecognizer(preferOnDevice: Boolean = true): SpeechRecognizer? {
         val r =
@@ -93,7 +125,7 @@ class AndroidRecognizerEngine(
 
     private inner class Listener(
         private val id: Int,
-        private val callback: RecognizerEngine.Callback,
+        private val callback: OnceCallback,
     ) : RecognitionListener {
         private val live get() = id == session
 
@@ -119,7 +151,9 @@ class AndroidRecognizerEngine(
         }
 
         override fun onResults(results: Bundle?) {
-            if (live) callback.onResult(best(results))
+            if (!live) return
+            active = null
+            callback.onResult(best(results))
         }
 
         override fun onError(error: Int) {
@@ -127,15 +161,18 @@ class AndroidRecognizerEngine(
             // The on-device recognizer may lack this language pack: retry once on the system recognizer,
             // but only if the user allowed online recognition.
             if (usingOnDevice && allowOnline() && error in LANGUAGE_ERRORS) {
-                recognizer?.destroy()
-                recognizer = null
-                val fallback = createRecognizer(preferOnDevice = false)
-                if (fallback != null) {
-                    fallback.setRecognitionListener(Listener(id, callback))
-                    fallback.startListening(intent())
-                    return
-                }
+                dropRecognizer()
+                val retried =
+                    RecognizerCalls.guard({ false }) {
+                        val fallback = createRecognizer(preferOnDevice = false) ?: return@guard false
+                        fallback.setRecognitionListener(Listener(id, callback))
+                        fallback.startListening(intent())
+                        true
+                    }
+                if (retried) return
+                dropRecognizer() // a retry that threw leaves nothing half-started
             }
+            active = null
             callback.onFailure(failureFor(error))
         }
 

@@ -313,14 +313,29 @@ class PiperVoiceManager(
         dict.delete() // only the converted lexicon is needed
     }
 
+    /**
+     * What's on disk for [voice]. Never throws: an unreadable marker or folder (an I/O error, a storage permission
+     * refused) counts as not installed, so the voice list still shows and speech falls back to the system voice.
+     */
     private fun diskState(voice: PiperVoice): PiperInstallState {
-        val dir = File(root, voice.id)
         val ok =
-            File(dir, MARKER).isFile &&
-                File(dir, MARKER).readText() == voice.model?.sha256 &&
-                voice.files.all { File(dir, it.name).length() == it.sizeBytes } &&
-                lexicon.isFile
-        return if (ok) PiperInstallState.Installed else PiperInstallState.NotInstalled(partialBytes(voice))
+            try {
+                val dir = File(root, voice.id)
+                File(dir, MARKER).isFile &&
+                    File(dir, MARKER).readText() == voice.model?.sha256 &&
+                    voice.files.all { File(dir, it.name).length() == it.sizeBytes } &&
+                    lexicon.isFile
+            } catch (e: Exception) {
+                false
+            }
+        if (ok) return PiperInstallState.Installed
+        val partial =
+            try {
+                partialBytes(voice)
+            } catch (e: Exception) {
+                0L
+            }
+        return PiperInstallState.NotInstalled(partial)
     }
 
     /**

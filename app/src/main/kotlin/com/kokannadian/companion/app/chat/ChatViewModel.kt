@@ -20,6 +20,7 @@ import com.kokannadian.companion.licensing.billing.PriceResult
 import com.kokannadian.companion.voice.VoiceController
 import com.kokannadian.companion.voice.android.VoiceFactory
 import com.kokannadian.companion.voice.android.voiceSettingsRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -63,11 +64,17 @@ class ChatViewModel(
     init {
         session.greet() // WAVE on open, then resting
         viewModelScope.launch {
-            val controller = VoiceFactory.create(app, viewModelScope)
-            controller.bindSettings(app.voiceSettingsRepository().settings) // speak replies, rate, voice, online opt-in
-            controller.bindVoiceHint(session.active.map { it.profile.voiceHint }) // companion's pitch/rate/voice style
-            controller.bindCompanion(session.active.map { it.profile.id }) // switching companions stops speech
-            _voice.value = ChatVoice(controller, ChatVoiceBridge(controller, state, ::submitSpoken, viewModelScope))
+            // Any voice start-up failure leaves voice off (null): chat stays text-only and the app never crashes.
+            _voice.value =
+                startChatVoice(
+                    create = { VoiceFactory.create(app, viewModelScope) },
+                    setUp = { controller ->
+                        controller.bindSettings(app.voiceSettingsRepository().settings) // speak replies, rate, voice, online opt-in
+                        controller.bindVoiceHint(session.active.map { it.profile.voiceHint }) // companion's pitch/rate/voice style
+                        controller.bindCompanion(session.active.map { it.profile.id }) // switching companions stops speech
+                        ChatVoice(controller, ChatVoiceBridge(controller, state, ::submitSpoken, viewModelScope))
+                    },
+                )
         }
     }
 
@@ -241,6 +248,50 @@ class ChatViewModel(
         viewModelScope.launch { session.settings.resetCompanionName() }
     }
 }
+
+/**
+ * Starts a screen's voice (chat, and the push-to-talk screen): [create] builds the controller, [setUp] binds it and
+ * returns the screen's pieces.
+ * Any throw (a TTS service that won't bind, unreadable downloaded voice files, ...) is passed to [onFailure] and gives
+ * null, so the screen runs text-only: no Mic, no Stop reading, no voice notices. A controller that was built is closed.
+ * Cancellation (the screen closing) is rethrown, never swallowed. So is a [VirtualMachineError] (out of memory, stack
+ * overflow): the app is not healthy then, so it still crashes and test builds' crash recorder (LastCrash, #393) sees it.
+ */
+internal suspend fun <T : Any> startChatVoice(
+    create: suspend () -> VoiceController,
+    setUp: (VoiceController) -> T,
+    // Nothing is logged: the app writes no logs of its own (STORE.md §6.3 R14, AppComplianceTest), as in #390 / #394.
+    // The hook is for tests. A fatal VirtualMachineError still crashes, so test builds' LastCrash (#393) records it.
+    onFailure: (Throwable) -> Unit = {},
+): T? {
+    var controller: VoiceController? = null
+    return runCatching { setUp(create().also { controller = it }) }
+        .onFailure { t ->
+            if (t is CancellationException || t is VirtualMachineError) {
+                runCatching { controller?.close() }
+                throw t
+            }
+            runCatching { controller?.close() }
+            onFailure(t)
+        }.getOrNull()
+}
+
+/**
+ * Runs one start-up step outside voice (the push-to-talk screen's [ChatSession.get]) under the same rules as
+ * [startChatVoice]: any throw goes to [onFailure] and gives null, so the caller can fall back (open the text chat or
+ * onboarding) instead of the app closing. Cancellation and [VirtualMachineError] are rethrown. Nothing is logged (R14).
+ */
+internal inline fun <T : Any> startGuarded(
+    onFailure: (Throwable) -> Unit = {},
+    start: () -> T,
+): T? =
+    try {
+        start()
+    } catch (t: Throwable) {
+        if (t is CancellationException || t is VirtualMachineError) throw t
+        onFailure(t)
+        null
+    }
 
 /** The screen's voice pieces: [controller] for the mic button, [bridge] for speech, avatar and notices. */
 class ChatVoice(
