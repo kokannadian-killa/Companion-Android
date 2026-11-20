@@ -117,7 +117,15 @@ class ChatSessionStartupScopeTest {
                 .readText()
         assertTrue(src.contains("private val diskScope = startupScope(Dispatchers.IO)"))
         assertFalse(src.contains("CoroutineScope(SupervisorJob() + Dispatchers.IO)"))
-        val jobs = listOf("CompanionNameMirror.write(app, it)", "model.start()", "settings.migrateLegacyName()", "settings.active.collect")
+        // The main-thread session scope has the same silent handler.
+        assertTrue(src.contains("val scope = startupScope(Dispatchers.Main.immediate)"))
+        val jobs =
+            listOf(
+                "CompanionNameMirror.write(app, it)",
+                "model.start()",
+                "settings.migrateLegacyName()",
+                "settings.active.collectEach",
+            )
         for (job in jobs) {
             val at = src.indexOf(job)
             assertTrue(job, at > 0)

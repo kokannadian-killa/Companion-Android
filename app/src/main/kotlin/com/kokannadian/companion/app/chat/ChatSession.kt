@@ -29,6 +29,7 @@ import com.kokannadian.companion.app.settings.CompanionSettings
 import com.kokannadian.companion.chat.ChatController
 import com.kokannadian.companion.chat.EchoLlmBackend
 import com.kokannadian.companion.chat.PersonaPrompt
+import com.kokannadian.companion.chat.collectEach
 import com.kokannadian.companion.chat.compliance.AiNoticeSchedule
 import com.kokannadian.companion.chat.compliance.ChatBackendKind
 import com.kokannadian.companion.chat.compliance.ComplianceCopy
@@ -97,7 +98,13 @@ class ChatSession private constructor(
     // get_app's remembered request (no Context field: this is a process singleton).
     private val readyResumeOffer = { ActionTools.readyResumeOffer(app) }
     private val clearResumeOffer = { offer: ResumeOffer -> ActionTools.clearResumeOffer(app, offer) }
-    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    /**
+     * The session's main-thread scope. [startupScope]'s handler, like diskScope: an uncaught throw in one of its jobs
+     * (the resting timer, a submit, a voice hop) ends only that job, silently (R14), instead of killing the process.
+     * Cancellation is not a failure, so it still propagates.
+     */
+    val scope = startupScope(Dispatchers.Main.immediate)
     val settings = CompanionSettings(app)
 
     /** Trial / unlock state and the store; [submit] checks it before every user message. */
@@ -319,7 +326,8 @@ class ChatSession private constructor(
         // name from CompanionNameMirror itself (reminders fire in fresh processes), so keep that copy in step with the
         // saved selection. This is the settings flow, not the stateIn above, so the placeholder default is never written.
         // Write is SharedPreferences I/O: keep it off the main thread.
-        diskScope.launch { settings.companionName.collect { CompanionNameMirror.write(app, it) } }
+        // collectEach: a failing write (e.g. SharedPreferences not available yet) skips that name, not the mirror.
+        diskScope.launch { settings.companionName.collectEach { CompanionNameMirror.write(app, it) } }
         diskScope.launch { model.start() } // loads an already-downloaded model; never downloads by itself
         diskScope.launch {
             settings.migrateLegacyName()
@@ -327,17 +335,20 @@ class ChatSession private constructor(
         }
         diskScope.launch {
             var lastId: String? = null
-            settings.active.collect { a ->
+            settings.active.collectEach { a ->
                 flirtingOn = a.flirting
+                // A failing load (missing or unreadable persona asset) gets the in-code prompt with the same safety rules.
                 val prompt =
-                    PersonaPrompt.load(
-                        app,
-                        a.profile,
-                        a.name,
-                        a.style,
-                        a.flirting,
-                        deviceLanguage = Locale.getDefault().language,
-                    )
+                    PersonaPrompt.orFallback(a.profile) {
+                        PersonaPrompt.load(
+                            app,
+                            a.profile,
+                            a.name,
+                            a.style,
+                            a.flirting,
+                            deviceLanguage = Locale.getDefault().language,
+                        )
+                    }
                 // History is kept across a switch; only a real change of companion (not the first load) adds a note.
                 val note = if (lastId != null && lastId != a.profile.id) app.getString(R.string.companion_switched_note, a.name) else null
                 withContext(Dispatchers.Main.immediate) {

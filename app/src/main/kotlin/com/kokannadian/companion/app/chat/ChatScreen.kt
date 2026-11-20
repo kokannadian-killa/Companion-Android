@@ -147,7 +147,7 @@ fun ChatScreen(vm: ChatViewModel) {
         // R1: the AI label sits under the name; the name ellipsizes before the label is ever cut off.
         ChatHeader(name) {
             if (vm.licensingEnforced) TrialChip(current, onClick = vm::openPaywall)
-            TextButton(onClick = { showSettings = true }) { Text("Settings") }
+            TextButton(onClick = { showSettings = true }) { Text(stringResource(R.string.chat_settings)) }
         }
         // LISTENING while the mic is open, TALKING while she reads a reply aloud, otherwise the chat's pose.
         val avatar =
@@ -216,7 +216,7 @@ fun ChatScreen(vm: ChatViewModel) {
         // Shown only while a reply is read aloud; same stop as Send and Mic (ChatVoiceBridge.stopSpeaking).
         chatVoice?.let { StopReading(it) }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(input, { input = it }, Modifier.weight(1f), placeholder = { Text("Say something") })
+            OutlinedTextField(input, { input = it }, Modifier.weight(1f), placeholder = { Text(stringResource(R.string.chat_input_hint)) })
             // No microphone on this device (K26): no Mic button and no permission prompt; typing is the whole chat.
             chatVoice?.takeIf { showsMicButton(it.controller) }?.let { MicButton(it, Modifier.padding(start = 8.dp)) }
             Button(
@@ -229,7 +229,7 @@ fun ChatScreen(vm: ChatViewModel) {
                 },
                 // Enabled during a reply too, so a crisis message can interrupt it; other text is held (ChatSession.submit).
                 modifier = Modifier.padding(start = 8.dp),
-            ) { Text("Send") }
+            ) { Text(stringResource(R.string.chat_send)) }
         }
         // A reply is in progress: other text is held and sends when the companion is done, so say so (Send stays enabled for a crisis).
         if (ChatInputHint.showHeld(state.busy, input)) {
@@ -444,11 +444,11 @@ private fun MicNotice(voice: ChatVoice) {
     val partial by voice.controller.partialTranscript.collectAsState()
     val text =
         when {
-            mic == MicState.LISTENING -> partial.ifBlank { "Listening…" }
+            mic == MicState.LISTENING -> if (partial.isBlank()) stringResource(R.string.chat_listening) else partial
             else -> notice
         } ?: return
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (mic != MicState.LISTENING) TextButton(onClick = voice.bridge::dismissNotice) { Text("OK") }
+        if (mic != MicState.LISTENING) TextButton(onClick = voice.bridge::dismissNotice) { Text(stringResource(R.string.chat_notice_ok)) }
     }
 }
