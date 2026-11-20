@@ -19,6 +19,9 @@ class LlamaCppEngine : LlmEngine {
 
     @Volatile private var handle = 0L
 
+    /** The context length [handle] was loaded with; 0 while nothing is loaded. */
+    @Volatile private var loadedContext = 0
+
     val isAvailable: Boolean get() = LlamaNative.isAvailable
     override val isLoaded: Boolean get() = handle != 0L
     override val isBusy: Boolean get() = busy.get()
@@ -31,10 +34,12 @@ class LlamaCppEngine : LlmEngine {
                 if (handle != 0L) {
                     LlamaNative.nativeUnload(handle)
                     handle = 0L
+                    loadedContext = 0
                 }
                 val h = LlamaNative.nativeLoad(config.path, config.contextLength, config.threads, config.batchSize, config.useMmap)
                 if (h == 0L) throw LlmException("llama.cpp failed to load ${config.path}")
                 handle = h
+                loadedContext = config.contextLength
             }
         }
 
@@ -88,9 +93,12 @@ class LlamaCppEngine : LlmEngine {
                 if (handle != 0L) {
                     LlamaNative.nativeUnload(handle)
                     handle = 0L
+                    loadedContext = 0
                 }
             }
         }
+
+    override val contextLength: Int? get() = loadedContext.takeIf { it > 0 && handle != 0L }
 
     override fun countTokens(text: String): Int? =
         handle.takeIf { it != 0L }?.let { LlamaNative.nativeCountTokens(it, text.toByteArray(Charsets.UTF_8)) }?.takeIf { it >= 0 }
