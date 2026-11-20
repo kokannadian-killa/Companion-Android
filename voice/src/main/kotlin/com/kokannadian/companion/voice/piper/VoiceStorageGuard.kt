@@ -51,7 +51,8 @@ interface VoiceStorage {
 /**
  * Free-space guard before a Piper voice download, so a download never fills the phone (which brings up Android's
  * "free up space" prompt). Needed = the voice download size + a margin of [MARGIN_PERCENT]% of the volume, at
- * least [MARGIN_BYTES] (500 MB) and at most [MARGIN_MAX_BYTES] (2 GB), the same rule as Actions' DeviceGuards. Pure apart from [VoiceStorage]; call it off the main thread.
+ * least [MARGIN_BYTES] (500 MB) and at most [MARGIN_MAX_BYTES] (2 GB), the same rule as Actions' StorageCheck.
+ * Pure apart from [VoiceStorage]; call it off the main thread.
  */
 object VoiceStorageGuard {
     const val MARGIN_BYTES = 500_000_000L
