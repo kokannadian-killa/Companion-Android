@@ -13,6 +13,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -293,6 +294,26 @@ class PiperVoiceManagerTest {
             m.download(m.requestDownload(v.id)!!.approve())!!.join()
             val again = PiperVoiceManager(File(tmp.root, "piper"), backgroundScope, VoiceDataDownloader(server.open), listOf(v))
             assertEquals(PiperInstallState.Installed, again.states.value[v.id])
+        }
+
+    @Test fun anUnreadableInstallMarkerMeansNotInstalledNeverAThrow() =
+        runTest {
+            val v = fakeVoice(server)
+            val m = managerWithInstalledLexicon(v)
+            m.download(m.requestDownload(v.id)!!.approve())!!.join()
+            val marker = File(tmp.root, "piper/${v.id}/.installed")
+            assertTrue(marker.isFile)
+            marker.setReadable(false, false)
+            try {
+                assumeFalse("the test user can still read the file (root?)", marker.canRead())
+                // readText() throws an IOException: the voice degrades to not installed, so speech uses the system voice.
+                assertNull(m.installedFiles(v.id))
+                val again = PiperVoiceManager(File(tmp.root, "piper"), backgroundScope, VoiceDataDownloader(server.open), listOf(v))
+                assertTrue(again.states.value[v.id] is PiperInstallState.NotInstalled)
+            } finally {
+                marker.setReadable(true, false)
+            }
+            assertNotNull("readable again: installed again", m.installedFiles(v.id))
         }
 
     // --- shared dictionary partial (shared/cmudict.dict.part) -------------------------------------------------------

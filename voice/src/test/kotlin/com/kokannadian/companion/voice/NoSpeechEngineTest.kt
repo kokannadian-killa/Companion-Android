@@ -1,6 +1,7 @@
 package com.kokannadian.companion.voice
 
 import android.speech.tts.TextToSpeech
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -11,6 +12,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 
 /** A phone with no working speech engine: detection, nothing spoken, and recovery on re-check. */
@@ -170,5 +172,36 @@ class NoSpeechEngineTest {
             val ready = SystemSpeechOutput(TtsInitResult.Ready(FakeTtsEngine()), RecoverableTtsEngine()) { error("not called") }
             assertNull(ready.unavailable.value)
             assertNull(ready.recheck())
+        }
+
+    @Test fun aRebindThatThrowsOnResumeKeepsVoiceOffInsteadOfCrashing() =
+        runTest(UnconfinedTestDispatcher()) {
+            var refuses = true
+            val engine = RecoverableTtsEngine()
+            val monitor =
+                SystemSpeechOutput(TtsInitResult.Unavailable(SpeechOutputUnavailable.NO_ENGINE), engine) {
+                    if (refuses) throw SecurityException("engine service refused the bind")
+                    TtsInitResult.Ready(tts)
+                }
+            assertEquals(SpeechOutputUnavailable.NO_ENGINE, monitor.recheck())
+            assertEquals(SpeechOutputUnavailable.NO_ENGINE, monitor.unavailable.value)
+            assertFalse(engine.attached)
+            refuses = false // the engine is fixed; the next resume picks it up
+            assertNull(monitor.recheck())
+            assertTrue(engine.attached)
+        }
+
+    @Test fun aRebindCancelledOnResumeIsNotSwallowed() =
+        runTest(UnconfinedTestDispatcher()) {
+            val monitor =
+                SystemSpeechOutput(TtsInitResult.Unavailable(SpeechOutputUnavailable.INIT_FAILED), RecoverableTtsEngine()) {
+                    throw CancellationException("screen closed")
+                }
+            try {
+                monitor.recheck()
+                fail("cancellation must propagate")
+            } catch (_: CancellationException) {
+                // expected
+            }
         }
 }

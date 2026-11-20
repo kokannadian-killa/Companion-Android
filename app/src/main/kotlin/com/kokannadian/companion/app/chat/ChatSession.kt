@@ -52,6 +52,7 @@ import com.kokannadian.companion.core.overlay.OverlayHooks
 import com.kokannadian.companion.core.permissions.CompanionPermission
 import com.kokannadian.companion.core.tools.ToolRegistry
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -285,8 +286,13 @@ class ChatSession private constructor(
      * Settings DataStore, CompanionNameMirror and [PersonaPrompt.load] run here, not on [scope] (Main).
      * Eager [stateIn] of those flows on Main.immediate was part of the DP-03 main-thread stall
      * (DataStore init contended with reminder-store startup).
+     *
+     * [startupScope]: a throw in one of these startup jobs (settings flow, migrations, PersonaPrompt.load,
+     * CompanionNameMirror.write, model.start) ends that job and is dropped (no logging, STORE.md §6.3 R14); the app
+     * keeps running on what it already has (the default companion and prompt, the stateIn defaults, the model left in
+     * its not-ready state).
      */
-    private val diskScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val diskScope = startupScope(Dispatchers.IO)
 
     /**
      * The selected companion with its name, style and flirting setting. [ActiveCompanion.profile]'s voiceHint is
@@ -461,6 +467,19 @@ class ChatSession private constructor(
 
     companion object {
         private const val RESTING_CHECK_MS = 30_000L
+
+        /**
+         * The startup scope: [SupervisorJob] (one failed job never cancels the others) on [dispatcher], plus a
+         * [CoroutineExceptionHandler] so an uncaught throw ends only that job instead of reaching the thread's
+         * uncaught-exception handler and killing the process. The failure is not logged (the app logs nothing, STORE.md
+         * §6.3 R14); [onFailure] is for tests. Cancellation is not a failure in coroutines, so it never reaches the
+         * handler and still propagates as before.
+         */
+        @VisibleForTesting
+        internal fun startupScope(
+            dispatcher: CoroutineDispatcher,
+            onFailure: (Throwable) -> Unit = {},
+        ): CoroutineScope = CoroutineScope(SupervisorJob() + dispatcher + CoroutineExceptionHandler { _, t -> onFailure(t) })
 
         @Volatile private var instance: ChatSession? = null
 

@@ -1,10 +1,13 @@
 package com.kokannadian.companion.app.settings
 
 import android.content.Context
+import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -16,7 +19,15 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
-private val Context.companionSettingsStore: DataStore<Preferences> by preferencesDataStore(name = "companion_settings")
+/**
+ * File `companion_settings.preferences_pb`. An unreadable file (damaged, truncated) is replaced by an empty one
+ * ([CompanionSettings.corruptionHandler]): every setting reads as its default (Maya, her default name and style,
+ * flirting off) instead of the read throwing at every launch.
+ */
+private val Context.companionSettingsStore: DataStore<Preferences> by preferencesDataStore(
+    name = "companion_settings",
+    corruptionHandler = CompanionSettings.corruptionHandler(),
+)
 
 /** Everything the chat needs to build the active companion's system prompt. */
 data class ActiveCompanion(
@@ -223,6 +234,17 @@ class CompanionSettings(
     }
 
     internal companion object {
+        /**
+         * For the settings DataStore: a [CorruptionException] replaces the file with empty preferences, so every value
+         * reads as its default (Maya, her default name and style, flirting off). Nothing is logged (the app logs nothing,
+         * STORE.md §6.3 R14); [onCorruption] is for tests and never sees the file's contents.
+         */
+        fun corruptionHandler(onCorruption: (CorruptionException) -> Unit = {}): ReplaceFileCorruptionHandler<Preferences> =
+            ReplaceFileCorruptionHandler { e ->
+                onCorruption(e)
+                emptyPreferences()
+            }
+
         /** Pre-roster key for Maya's rename; read as a fallback and migrated. */
         val LEGACY_NAME = stringPreferencesKey("companion_name")
         val SELECTED = stringPreferencesKey("selected_companion")

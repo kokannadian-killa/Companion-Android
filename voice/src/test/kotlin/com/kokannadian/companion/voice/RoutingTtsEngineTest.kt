@@ -135,4 +135,15 @@ class RoutingTtsEngineTest {
             assertTrue(chunks.all { it.length <= RoutingTtsEngine.PIPER_MAX_CHUNK && it.endsWith(".") })
             assertEquals(sentence.repeat(20).trim(), chunks.joinToString(" "))
         }
+
+    @Test fun aPiperLookupThatThrowsFallsBackToTheSystemVoice() =
+        runTest(UnconfinedTestDispatcher()) {
+            val throwing = RoutingTtsEngine(system) { throw java.io.IOException("voice marker unreadable") }
+            val s = EventedSpeechSynthesizer(throwing)
+            s.applySettings(piperSettings)
+            system.autoComplete = true
+            s.speak("Hi") // no throw
+            assertEquals(listOf("Hi"), system.spoken.map { it.first })
+            assertEquals(system.maxInputLength, throwing.maxInputLength)
+        }
 }

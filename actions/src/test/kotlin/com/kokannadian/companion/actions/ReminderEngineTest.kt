@@ -51,6 +51,33 @@ class ReminderEngineTest {
         assertEquals(reminder("e", 30).triggerAtMillis, g.scheduler.scheduled["e"])
     }
 
+    // RC crash audit: onFired runs in a BroadcastReceiver, so AlarmManager refusing the re-arm must not throw.
+    @Test fun firedDailyWithRefusedReArmStillNotifiesAndIsArmedOnNextReschedule() {
+        val g = TestGraph()
+        g.engine.add(reminder("d", 2, Repeat.DAILY))
+        g.scheduler.failSchedule = { SecurityException("exact alarm access revoked") }
+        g.clock.now = TEST_NOW.plusSeconds(120)
+        g.engine.onFired("d") // no throw
+        assertEquals(listOf("d"), g.notifier.delivered.map { it.id })
+        val next = TEST_NOW.plusSeconds(120).plus(Duration.ofDays(1)).toEpochMilli()
+        assertEquals("the store holds the next occurrence", next, g.store.get("d")!!.triggerAtMillis)
+        g.scheduler.failSchedule = null
+        g.engine.rescheduleAll()
+        assertEquals(next, g.scheduler.scheduled["d"])
+    }
+
+    @Test fun earlyDeliveryWithRefusedReArmDoesNotThrowOrNotify() {
+        val g = TestGraph()
+        g.engine.add(reminder("e", 30))
+        g.scheduler.failSchedule = { IllegalStateException("Maximum limit of concurrent alarms 500 reached") }
+        g.engine.onFired("e") // no throw
+        assertTrue(g.notifier.shown.isEmpty())
+        assertEquals(reminder("e", 30), g.store.get("e"))
+        g.scheduler.failSchedule = null
+        g.engine.rescheduleAll()
+        assertEquals(reminder("e", 30).triggerAtMillis, g.scheduler.scheduled["e"])
+    }
+
     @Test fun cancelledReminderFiringIsIgnored() {
         val g = TestGraph()
         g.engine.onFired("missing")
