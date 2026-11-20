@@ -129,7 +129,10 @@ class UpgradeDataRobolectricTest {
             .all()
             .associateBy { it.id }
 
-    /** Every reminder is armed once: a future one at its next fire time, a past-due one [ReminderEngine.OVERDUE_DELAY_MS] after the reschedule. */
+    /**
+     * Every reminder is armed once: a future one at its next fire time, a past-due one [ReminderEngine.OVERDUE_DELAY_MS]
+     * after the reschedule.
+     */
     private fun assertArmed(
         old: List<Reminder>,
         from: Long,
