@@ -1,0 +1,200 @@
+package com.kokannadian.companion.app.launch
+
+import android.app.Application
+import android.content.Context
+import android.os.Looper
+import android.view.ViewGroup
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.lifecycle.Lifecycle
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import com.kokannadian.companion.app.CompanionApplication
+import com.kokannadian.companion.app.MainActivity
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import java.io.File
+import java.io.PrintWriter
+import java.io.StringWriter
+import java.time.Duration
+import java.util.concurrent.CopyOnWriteArrayList
+
+/**
+ * Launch smoke gate, JVM half (docs/qa/LAUNCH-SMOKE-GATE.md). Starts the real launcher [MainActivity] under the real
+ * [CompanionApplication] taken from the merged manifest (no `@Config(application = ...)` override), so the real
+ * process graph runs: ActionsStartup (manifest ContentProvider), AppStartup.prepare -> ChatSession (CompanionSettings
+ * DataStore, Licensing, ToolRegistry/ActionsGraph, PersonaPrompt, voice), OverlayController, then setContent.
+ * Nothing is faked or stubbed.
+ *
+ * What this does NOT cover (the device half, tools/launch-smoke.sh, does): native libraries (libsherpa-onnx-jni.so is
+ * arm64-v8a only in the candidate APK and Robolectric runs on the host JVM, so any JNI load either no-ops or fails
+ * differently here), real ART/dex verification, the real package manager's install/upgrade path, OEM ROM behaviour.
+ *
+ * Case 2 pre-seeds the app-private state an install of v0.0.1-2e5fd46 leaves behind after a user got past the age
+ * screen, the AI notice and onboarding, in the exact on-disk shapes 2e5fd462's code writes (SafetyPrefs, OnboardingPrefs,
+ * OverlayPrefs, JsonFileReminderStore schema v2 incl. a legacy v1 string repeat, JsonFileNoteStore v1). The storage
+ * code for these files is byte-identical between 2e5fd462 and be0577ff, so writing the same keys/JSON here equals what
+ * the phone has. A returning user skips AgeScreen/onboarding and lands straight on ChatScreen, which a fresh-install
+ * launch never reaches; that is the point of this case.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [26, 34, 35]) // minSdk, then the two newest Robolectric 4.14.1 can run (no 36 yet: the device half covers Android 16)
+class LaunchSmokeTest {
+    /** Finds the Compose hierarchy of whatever activity is resumed (MainActivity, launched by the test itself). */
+    @get:Rule val compose = createEmptyComposeRule()
+
+    private val app: Application = ApplicationProvider.getApplicationContext()
+    private val uncaught = CopyOnWriteArrayList<Throwable>()
+    private var previousHandler: Thread.UncaughtExceptionHandler? = null
+
+    @Before fun setUp() {
+        previousHandler = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { _, e -> uncaught += e }
+        waitForActionsStartup()
+        resetProcessSingletons()
+    }
+
+    @After fun tearDown() {
+        Thread.setDefaultUncaughtExceptionHandler(previousHandler)
+        waitForActionsStartup()
+        resetProcessSingletons()
+    }
+
+    @Test fun usesTheRealApplicationClassFromTheMergedManifest() {
+        assertTrue("Robolectric must run the manifest's CompanionApplication, got ${app.javaClass.name}", app is CompanionApplication)
+    }
+
+    @Test fun freshInstall_launcherReachesResumedAndComposes() {
+        // A fresh install must land on the age screen (STORE.md §6.3 R6), proving first composition really ran.
+        launchAndAssertHealthy("fresh install", expectText = "What year were you born?")
+    }
+
+    @Test fun upgradeFrom2e5fd46State_launcherReachesResumedAndComposes() {
+        seed2e5fd46ReturningUser(app)
+        // ActionsStartup already ran for this Application with empty files; forget it so the seeded files are read.
+        resetProcessSingletons()
+        // A returning user skips the age screen, the notice and onboarding and lands on ChatScreen (input placeholder).
+        launchAndAssertHealthy("upgrade from 2e5fd46 state", expectText = "Say something", rejectText = "What year were you born?")
+    }
+
+    private fun launchAndAssertHealthy(
+        case: String,
+        expectText: String,
+        rejectText: String? = null,
+    ) {
+        val main = shadowOf(Looper.getMainLooper())
+        var composed = false
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                val deadline = System.currentTimeMillis() + 60_000
+                while (!composed && System.currentTimeMillis() < deadline && uncaught.isEmpty()) {
+                    main.idle()
+                    scenario.onActivity { a -> composed = a.findViewById<ViewGroup>(android.R.id.content).childCount > 0 }
+                    if (!composed) Thread.sleep(50)
+                }
+                // Let first composition, LaunchedEffects and the first frames run (virtual time, main looper only).
+                repeat(30) { main.idleFor(Duration.ofMillis(100)) }
+                assertNoCrash(case)
+                assertTrue("$case: setContent never ran within 60 s (AppStartup.prepare did not finish)", composed)
+                assertEquals("$case: lifecycle", Lifecycle.State.RESUMED, scenario.state)
+                scenario.onActivity { a -> assertFalse("$case: activity is finishing", a.isFinishing) }
+                val shown = compose.onAllNodesWithText(expectText, substring = true, useUnmergedTree = true).fetchSemanticsNodes()
+                assertTrue("$case: expected \"$expectText\" on screen after launch", shown.isNotEmpty())
+                rejectText?.let { r ->
+                    val wrong = compose.onAllNodesWithText(r, substring = true, useUnmergedTree = true).fetchSemanticsNodes()
+                    assertTrue("$case: \"$r\" is on screen; the seeded state was not read", wrong.isEmpty())
+                }
+                assertNoCrash(case)
+            }
+        } catch (t: Throwable) {
+            if (t is AssertionError && uncaught.isEmpty()) throw t
+            uncaught += t
+            assertNoCrash(case)
+        }
+    }
+
+    private fun assertNoCrash(case: String) {
+        if (uncaught.isEmpty()) return
+        val sw = StringWriter()
+        PrintWriter(sw).use { pw -> uncaught.forEach { it.printStackTrace(pw) } }
+        fail("$case: launch threw ${uncaught.size} exception(s):\n$sw")
+    }
+
+    /** Waits for the reminders start-up thread of the current Application (ActionsStartup) so it can't race a reset. */
+    private fun waitForActionsStartup() {
+        runCatching {
+            val f = Class.forName("com.kokannadian.companion.actions.ActionsStartup").getDeclaredField("startupThread")
+            f.isAccessible = true
+            (f.get(null) as Thread?)?.join(10_000)
+        }
+    }
+
+    /**
+     * The app's process singletons outlive one Robolectric test (same sandbox, new Application each test). Clearing
+     * them is what a new process does; it is not a fake: the next launch builds the real graph from scratch.
+     */
+    private fun resetProcessSingletons() {
+        listOf(
+            "com.kokannadian.companion.app.chat.ChatSession",
+            "com.kokannadian.companion.app.licensing.Licensing",
+            "com.kokannadian.companion.app.safety.SafetyPrefs",
+            "com.kokannadian.companion.actions.ActionsGraph",
+        ).forEach { name ->
+            runCatching {
+                val f = Class.forName(name).getDeclaredField("instance")
+                f.isAccessible = true
+                f.set(null, null)
+            }
+        }
+    }
+
+    companion object {
+        /**
+         * What v0.0.1-2e5fd46 leaves in app-private storage for a user who passed the age screen, the AI notice and
+         * onboarding, set one reminder of each storage shape and saved one note. Keys and JSON shapes copied from
+         * 2e5fd462: SafetyPrefs.kt, OnboardingPrefs.kt, OverlayPrefs.kt, Reminder.toStorageJson / JsonFileReminderStore
+         * (schema v2; v1 string repeat still on disk for very old entries), JsonFileNoteStore (version 1).
+         * Preferences DataStore files (companion_settings, voice_settings, licensing) are not seeded: their code is
+         * unchanged between the two commits and a fresh store is what a user who never touched Settings has.
+         */
+        fun seed2e5fd46ReturningUser(context: Context) {
+            val now = System.currentTimeMillis()
+            context.getSharedPreferences("safety", Context.MODE_PRIVATE).edit()
+                .putBoolean("age_confirmed_adult", true)
+                .putString("age_confirmed_on", "2026-11-16")
+                .putBoolean("onboarding_notice_acknowledged", true)
+                .putLong("last_activity_at", now - 60_000)
+                .putLong("ai_notice_last_shown_at", now - 120_000)
+                .commit()
+            context.getSharedPreferences("onboarding", Context.MODE_PRIVATE).edit().putBoolean("done_v1", true).commit()
+            context.getSharedPreferences("overlay", Context.MODE_PRIVATE).edit().putBoolean("enabled_v1", false).commit()
+            val day = 86_400_000L
+            File(context.filesDir, "companion_reminders.json").writeText(
+                """
+                {"version":2,"reminders":[
+                 {"id":"r-once","text":"call mom","at_epoch_ms":${now + day},"created_at_epoch_ms":${now - day},"zone":"America/Edmonton"},
+                 {"id":"r-weekly","text":"gym","at_epoch_ms":${now + 2 * day},"created_at_epoch_ms":${now - day},
+                  "repeat":{"freq":"weekly","days":["MON","WED"]},"zone":"America/Edmonton","anchor":"2026-11-16T07:30","occurrence":3},
+                 {"id":"r-monthly","text":"rent","at_epoch_ms":${now + 3 * day},"created_at_epoch_ms":${now - day},
+                  "repeat":{"freq":"monthly","count":12},"zone":"America/Edmonton","anchor":"2026-11-01T09:00"},
+                 {"id":"r-missed","text":"water plants","at_epoch_ms":${now - day},"created_at_epoch_ms":${now - 2 * day},
+                  "repeat":"daily","missed":true,"ai_written":true}
+                ]}
+                """.trimIndent(),
+            )
+            File(context.filesDir, "companion_notes.json").writeText(
+                """{"version":1,"notes":[{"id":"n1","title":null,"body":"buy milk","created_at_epoch_ms":${now - day},"ai_written":true}]}""",
+            )
+        }
+    }
+}
