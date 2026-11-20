@@ -22,8 +22,7 @@ import java.io.File
 class CompanionSettingsCorruptionTest {
     @get:Rule val tmp = TemporaryFolder()
 
-    private fun garbageFile(): File =
-        tmp.newFile("companion_settings.preferences_pb").apply { writeBytes(GARBAGE) }
+    private fun garbageFile(): File = tmp.newFile("companion_settings.preferences_pb").apply { writeBytes(GARBAGE) }
 
     private fun <T> withStore(
         file: File,

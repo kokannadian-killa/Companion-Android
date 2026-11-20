@@ -45,12 +45,16 @@ class VoiceSettingsCorruptionTest {
 
     @Test fun `garbage bytes are really unreadable without the handler`() {
         val file = tmp.newFile("voice_settings.preferences_pb").apply { writeBytes(garbage) }
-        withRepo(file, handler = false, logs = mutableListOf<CorruptionException>()) { repo ->
+        runBlocking {
+            val job = SupervisorJob()
+            val store = PreferenceDataStoreFactory.create(scope = CoroutineScope(Dispatchers.IO + job)) { file }
             try {
-                repo.settings.first()
+                store.data.first()
                 fail("expected CorruptionException")
             } catch (e: CorruptionException) {
                 // the failure the handler is for
+            } finally {
+                job.cancelAndJoin()
             }
         }
     }

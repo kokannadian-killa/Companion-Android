@@ -40,15 +40,19 @@ class ChatSessionStartupScopeTest {
         Thread.setDefaultUncaughtExceptionHandler(previous)
     }
 
-    private fun waitFor(condition: () -> Boolean) =
-        runBlocking { withTimeout(5_000) { while (!condition()) kotlinx.coroutines.delay(10) } }
+    private fun waitFor(condition: () -> Boolean) = runBlocking { withTimeout(5_000) { while (!condition()) kotlinx.coroutines.delay(10) } }
 
     @Test fun `a throwing persona load is handled, not crashed on, and the other startup jobs keep running`() {
         val scope = ChatSession.startupScope(Dispatchers.IO) { failures += it }
         val siblingDone = CompletableDeferred<Unit>()
         val failed = scope.launch { throw IllegalStateException("persona asset missing") }
         scope.launch { siblingDone.complete(Unit) }
-        runBlocking { withTimeout(5_000) { failed.join(); siblingDone.await() } }
+        runBlocking {
+            withTimeout(5_000) {
+                failed.join()
+                siblingDone.await()
+            }
+        }
         waitFor { failures.isNotEmpty() }
         assertTrue("SupervisorJob kept: the scope survives a failed child", scope.isActive)
         assertTrue(uncaught.isEmpty())
