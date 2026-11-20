@@ -1,6 +1,7 @@
 package com.kokannadian.companion.chat.llm
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -45,11 +46,46 @@ class DeviceGuardsTest {
             RamPolicy.Verdict.CantRun(CantRunReason.TOO_LITTLE_RAM),
             RamPolicy.assess(DeviceMemory(totalBytes = 2_900_000_000L, availBytes = 1_500_000_000L, isLowRamDevice = false)),
         )
-        // a "4 GB" phone reports about 3.6 GiB and passes
+        // a "4 GB" phone reports about 3.6 GiB and passes the total, with 2 GiB free (the small-phone floor)
         assertEquals(
-            RamPolicy.Verdict.CanRun(3072),
+            RamPolicy.Verdict.CanRun(4096),
+            RamPolicy.assess(DeviceMemory(totalBytes = 3_870_000_000L, availBytes = 2 * gib, isLowRamDevice = false)),
+        )
+        assertEquals(
+            RamPolicy.Verdict.CantRun(CantRunReason.LOW_MEMORY_NOW),
             RamPolicy.assess(DeviceMemory(totalBytes = 3_870_000_000L, availBytes = 1_300_000_000L, isLowRamDevice = false)),
         )
+    }
+
+    @Test fun `RAM guard - phones under 6 GiB need the larger of 2 GiB and 0_6 x model plus 0_5 GiB free, at 3, 4 and 6 GiB`() {
+        val model = ModelCatalog.DEFAULT.sizeBytes
+        val lowNow = RamPolicy.Verdict.CantRun(CantRunReason.LOW_MEMORY_NOW)
+        // the shipped model's own floor is under 2 GiB, so 2 GiB is the floor for it
+        assertTrue(RamPolicy.modelFloorBytes(model) < 2 * gib)
+        for (total in listOf(3 * gib, 4 * gib, 6 * gib - 1)) {
+            for (avail in listOf(gib, 3 * gib / 2, 2 * gib - 1)) {
+                assertEquals("total $total avail $avail", lowNow, RamPolicy.assess(DeviceMemory(total, avail, false), model))
+            }
+            assertEquals(RamPolicy.Verdict.CanRun(4096), RamPolicy.assess(DeviceMemory(total, 2 * gib, false), model))
+            assertEquals(RamPolicy.Verdict.CanRun(4096), RamPolicy.assess(DeviceMemory(total, 5 * gib / 2, false), model))
+        }
+        // 6 GiB and up: the 1 GiB floor as before, with the 3072 context below 2 GiB free
+        for (total in listOf(6 * gib, 8 * gib)) {
+            assertEquals(lowNow, RamPolicy.assess(DeviceMemory(total, gib - 1, false), model))
+            assertEquals(RamPolicy.Verdict.CanRun(3072), RamPolicy.assess(DeviceMemory(total, gib, false), model))
+            assertEquals(RamPolicy.Verdict.CanRun(3072), RamPolicy.assess(DeviceMemory(total, 3 * gib / 2, false), model))
+            assertEquals(RamPolicy.Verdict.CanRun(4096), RamPolicy.assess(DeviceMemory(total, 2 * gib, false), model))
+        }
+        // a bigger model raises the small-phone floor: 3 GiB of weights need 0.6 x 3 + 0.5 = 2.3 GiB free
+        val big = 3 * gib
+        val floor = RamPolicy.modelFloorBytes(big)
+        assertEquals((3 * gib * 0.6).toLong() + gib / 2, floor)
+        assertEquals(lowNow, RamPolicy.assess(DeviceMemory(4 * gib, floor - 1, false), big))
+        assertEquals(RamPolicy.Verdict.CanRun(4096), RamPolicy.assess(DeviceMemory(4 * gib, floor, false), big))
+        assertEquals(RamPolicy.Verdict.CanRun(4096), RamPolicy.assess(DeviceMemory(8 * gib, floor - 1, false), big))
+        // unknown total (0) or unknown memory: no small-phone floor
+        assertEquals(RamPolicy.Verdict.CanRun(3072), RamPolicy.assess(DeviceMemory(0, 3 * gib / 2, false), model))
+        assertEquals(RamPolicy.Verdict.CanRun(4096), RamPolicy.assess(null, model))
     }
 
     @Test fun `RAM guard - too little free right now is transient`() {

@@ -6,13 +6,16 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 
 /** Where the on-device model is: drives the chat's download prompt and progress card. */
 sealed interface ModelState {
@@ -121,6 +124,14 @@ class ModelSetup(
      */
     @Volatile private var handedToChat = false
 
+    /**
+     * The load whose first reply hasn't completed yet (0 = none). Until it does, [marker] stays set, so a kill during the
+     * first reply counts like a kill during the load. Each load gets a new number, so a reply from an older load can't
+     * clear a newer load's marker.
+     */
+    private val awaitingFirstReply = AtomicLong(0L)
+    private val loads = AtomicLong(0L)
+
     /** Set by [cancelDownload] for the download in progress; reset when the next [download] starts. */
     private val cancelRequested = AtomicBoolean(false)
 
@@ -164,7 +175,7 @@ class ModelSetup(
             if (marker.unfinished >= LoadMarker.MAX_CRASHES) {
                 CantRunReason.CRASHED_WHILE_LOADING
             } else {
-                (RamPolicy.assess(memory()) as? RamPolicy.Verdict.CantRun)?.reason
+                (RamPolicy.assess(memory(), spec.sizeBytes) as? RamPolicy.Verdict.CantRun)?.reason
             }
         if (reason != null) _state.value = ModelState.CantRun(reason)
         return reason != null
@@ -289,12 +300,59 @@ class ModelSetup(
         lock.withLock {
             handedToChat = false
             onUnavailable()
+            endAttempt()
             engine.unload()
             _state.value = if (engineAvailable()) ModelState.NeedsDownload else ModelState.Unavailable
         }
 
+    /**
+     * The app's `ComponentCallbacks2.onTrimMemory`: at [TRIM_MEMORY_RUNNING_CRITICAL] and [TRIM_MEMORY_COMPLETE] the
+     * model is released (the engine cancels a reply in progress and frees the handle once it has stopped), the chat is
+     * told it is unavailable, and the card shows low memory with Try again ([CantRunReason.LOW_MEMORY_NOW]). Other levels
+     * do nothing. Returns true when it released a model the chat had.
+     */
+    suspend fun onTrimMemory(level: Int): Boolean {
+        if (!unloadsOnTrim(level)) return false
+        return lock.withLock {
+            if (!handedToChat) return@withLock false
+            handedToChat = false
+            onUnavailable()
+            endAttempt()
+            try {
+                engine.unload()
+            } finally {
+                _state.value = ModelState.CantRun(CantRunReason.LOW_MEMORY_NOW)
+            }
+            true
+        }
+    }
+
+    /** No load is waiting for its first reply any more: the marker goes back to 0 (released on purpose, not a crash). */
+    private fun endAttempt() {
+        if (awaitingFirstReply.getAndSet(0L) != 0L) marker.finished()
+    }
+
+    /** The first reply of load [id] completed: that attempt is over. */
+    private fun firstReplyDone(id: Long) {
+        if (awaitingFirstReply.compareAndSet(id, 0L)) marker.finished()
+    }
+
+    /**
+     * What [onReady] hands to the chat: [engine] itself, except that a generation that completes (not one that throws or
+     * is cancelled) ends load [id]'s attempt ([firstReplyDone]).
+     */
+    private inner class FirstReplyWatch(
+        private val inner: LlmEngine,
+        private val id: Long,
+    ) : LlmEngine by inner {
+        override fun generate(
+            prompt: String,
+            params: GenerationParams,
+        ): Flow<String> = inner.generate(prompt, params).onCompletion { cause -> if (cause == null) firstReplyDone(id) }
+    }
+
     private suspend fun loadLocked() {
-        val ram = RamPolicy.assess(memory())
+        val ram = RamPolicy.assess(memory(), spec.sizeBytes)
         if (ram is RamPolicy.Verdict.CantRun) {
             _state.value = ModelState.CantRun(ram.reason)
             return
@@ -302,14 +360,18 @@ class ModelSetup(
         val ctx = (ram as RamPolicy.Verdict.CanRun).contextLength
         _state.value = ModelState.Loading
         handedToChat = false
+        awaitingFirstReply.set(0L)
         marker.begin()
+        val id = loads.incrementAndGet()
         try {
             engine.load(config(file).let { if (it.contextLength > ctx) it.copy(contextLength = ctx) else it })
-            marker.finished()
-            onReady(engine, spec)
+            // The marker stays set until the first reply completes ([FirstReplyWatch]); every failure below clears it.
+            awaitingFirstReply.set(id)
+            onReady(FirstReplyWatch(engine, id), spec)
             handedToChat = true
             _state.value = ModelState.Ready
         } catch (e: CancellationException) {
+            awaitingFirstReply.set(0L)
             marker.finished()
             throw e
         } catch (t: Throwable) {
@@ -317,6 +379,7 @@ class ModelSetup(
             // the native load) is a normal failure, not a crash: clear the marker and show Try again. Only a load that
             // never returns (the process was killed) leaves the marker set. If the load worked but onReady threw, the model
             // is still loaded: release it. handedToChat stays false, so Try again reloads even if the release threw.
+            awaitingFirstReply.set(0L)
             marker.finished()
             onUnavailable()
             _state.value = ModelState.Failed(ModelState.Reason.LOAD, t.message ?: t.javaClass.simpleName)
@@ -342,4 +405,15 @@ class ModelSetup(
     private fun partFile(): File = File(dir, spec.fileName + ".part")
 
     private fun partBytes(): Long = partFile().let { if (it.isFile) it.length() else 0L }
+
+    companion object {
+        /** `ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL`: in the foreground, and the system is about to kill. */
+        const val TRIM_MEMORY_RUNNING_CRITICAL = 15
+
+        /** `ComponentCallbacks2.TRIM_MEMORY_COMPLETE`: in the background and next in line to be killed. */
+        const val TRIM_MEMORY_COMPLETE = 80
+
+        /** True for the trim levels that release the model ([onTrimMemory]); the moderate and low levels keep it. */
+        fun unloadsOnTrim(level: Int): Boolean = level == TRIM_MEMORY_RUNNING_CRITICAL || level >= TRIM_MEMORY_COMPLETE
+    }
 }

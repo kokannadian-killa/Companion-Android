@@ -25,7 +25,8 @@ import java.util.concurrent.TimeUnit
  */
 class LlamaHandleLockTest {
     /** Records any use of a freed or unknown handle; generate and countTokens can be held at a gate. */
-    private class FakeNative : NativeLlama {
+    /** Also used by ModelSetupGuardsTest (trim memory through the real engine). */
+    internal class FakeNative : NativeLlama {
         override val isAvailable = true
         private var next = 1L
         val alive: MutableSet<Long> = ConcurrentHashMap.newKeySet()
