@@ -12,11 +12,13 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ApplicationProvider
 import com.kokannadian.companion.app.MainActivity
+import com.kokannadian.companion.app.chat.ChatSession
 import com.kokannadian.companion.app.onboarding.OnboardingPrefs
 import com.kokannadian.companion.app.overlay.OverlayService
 import com.kokannadian.companion.app.safety.SafetyPrefs
 import com.kokannadian.companion.voice.VoiceController
 import com.kokannadian.companion.voice.android.VoiceFactory
+import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -59,12 +61,17 @@ class PushToTalkColdLaunchTest {
     private val uncaught = CopyOnWriteArrayList<Throwable>()
     private var previousHandler: Thread.UncaughtExceptionHandler? = null
     private var controller: ActivityController<PushToTalkActivity>? = null
+    private var earlierSession: Any? = null
 
     @Before fun freshInstall() {
         previousHandler = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { _, e -> uncaught += e }
         // A new process on a fresh install: no cached safety answers, nothing in the app's preferences.
         forgetSafetyPrefsInstance()
+        // Same pattern as LaunchSmokeTest (#391): a ChatSession left by an earlier test in this sandbox would make the
+        // launch skip the real ChatSession.get, so forget it here and put it back after.
+        earlierSession = chatSessionField().get(null)
+        chatSessionField().set(null, null)
         listOf(SafetyPrefs.FILE, "onboarding", "overlay").forEach {
             app
                 .getSharedPreferences(it, Context.MODE_PRIVATE)
@@ -82,6 +89,10 @@ class PushToTalkColdLaunchTest {
         Thread.setDefaultUncaughtExceptionHandler(previousHandler)
         ShadowTextToSpeech.reset()
         forgetSafetyPrefsInstance()
+        // The session built here registered a process-lifecycle observer that is never removed; stop it so it can't
+        // act in a later test, then restore the earlier one.
+        (chatSessionField().get(null) as? ChatSession)?.takeIf { it !== earlierSession }?.scope?.cancel()
+        chatSessionField().set(null, earlierSession)
     }
 
     @Test fun freshInstallSendsTheUserToTheMainAppAndFinishes() {
@@ -221,6 +232,8 @@ class PushToTalkColdLaunchTest {
         f.isAccessible = true
         return f.get(activity) as VoiceController?
     }
+
+    private fun chatSessionField() = ChatSession::class.java.getDeclaredField("instance").apply { isAccessible = true }
 
     /** SafetyPrefs caches one instance per process; a fresh install is a new process, so the test forgets it. */
     private fun forgetSafetyPrefsInstance() {
