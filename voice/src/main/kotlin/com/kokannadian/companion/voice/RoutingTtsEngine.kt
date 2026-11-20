@@ -97,7 +97,13 @@ class RoutingTtsEngine(
     private fun currentPiper(): TtsEngine? {
         if (choice != TtsEngineChoice.PIPER) return null
         val id = piperVoiceId ?: return null
-        val engine = piper.engineFor(id) ?: return null
+        // A Piper lookup that throws (unreadable voice files, say) means the system voice speaks instead.
+        val engine =
+            try {
+                piper.engineFor(id)
+            } catch (e: Exception) {
+                null
+            } ?: return null
         if (wiredPiper.add(engine)) {
             engine.setListener(PiperListener())
             engine.setSpeechRate(rate)

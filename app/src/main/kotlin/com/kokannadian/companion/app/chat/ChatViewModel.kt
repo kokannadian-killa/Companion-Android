@@ -276,6 +276,23 @@ internal suspend fun <T : Any> startChatVoice(
         }.getOrNull()
 }
 
+/**
+ * Runs one start-up step outside voice (the push-to-talk screen's [ChatSession.get]) under the same rules as
+ * [startChatVoice]: any throw goes to [onFailure] and gives null, so the caller can fall back (open the text chat or
+ * onboarding) instead of the app closing. Cancellation and [VirtualMachineError] are rethrown. Nothing is logged (R14).
+ */
+internal inline fun <T : Any> startGuarded(
+    onFailure: (Throwable) -> Unit = {},
+    start: () -> T,
+): T? =
+    try {
+        start()
+    } catch (t: Throwable) {
+        if (t is CancellationException || t is VirtualMachineError) throw t
+        onFailure(t)
+        null
+    }
+
 /** The screen's voice pieces: [controller] for the mic button, [bridge] for speech, avatar and notices. */
 class ChatVoice(
     val controller: VoiceController,
