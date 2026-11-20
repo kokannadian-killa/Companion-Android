@@ -80,7 +80,11 @@ class SafetyFollowupsAppTest {
         // chat Stop button's TalkBack label (label only; its visible word stays English like Mic and Done).
         assertEquals(listOf("strings.xml", "strings_crisis.xml"), File("src/main/res/values-fr").list()!!.sorted())
         val frStrings = names.findAll(File("src/main/res/values-fr/strings.xml").readText()).map { it.groupValues[1] }.toList()
-        assertEquals(listOf("chat_held_while_replying", "chat_stop_reading_label"), frStrings)
+        // Plus the startup error and last-crash screens (RC2), so a French phone that can't start explains it in French.
+        val startupError =
+            listOf("title", "body", "retry", "copy", "copied", "app_info").map { "startup_error_$it" } +
+                listOf("title", "body", "continue").map { "last_crash_$it" }
+        assertEquals(listOf("chat_held_while_replying", "chat_stop_reading_label") + startupError, frStrings)
         val card = File(main, "safety/SafetyCards.kt").readText()
         assertTrue(card.contains("SystemCard.CRISIS -> CrisisCard(message.text, message.language)"))
         assertFalse(card.contains("\"Support is available\""))
