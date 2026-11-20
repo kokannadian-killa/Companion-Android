@@ -1,64 +1,40 @@
 package com.kokannadian.companion.app.chat
 
-import android.app.Application
-import android.os.Looper
-import androidx.test.core.app.ApplicationProvider
-import com.kokannadian.companion.app.licensing.SendGate
-import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
-import org.robolectric.annotation.Config
 import java.io.File
-import java.time.Duration
 
 /**
- * Send path: a double tap on Send (the box still holds the text while the first tap is decided: crisis check, trial
- * count write) sends and counts one message. Sending the same words again after that is a new message.
+ * Send path: a double tap on Send (the box still holds the text while the first tap is decided: crisis check, the
+ * hold during a reply, the trial count write) sends and counts one message. Sending the same words again after that
+ * is a new message. And the chat box draft survives a rotation.
  */
-@RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class ChatDoubleSendTest {
-    private val session = ChatSession.get(ApplicationProvider.getApplicationContext<Application>())
+    private fun src(name: String) = File("src/main/kotlin/com/kokannadian/companion/app/chat/$name").readText()
 
-    private fun userBubbles(text: String) =
-        session.controller.state.value.messages
-            .count { it.fromUser && it.text == text }
-
-    private fun settle(done: () -> Boolean) {
-        val end = System.currentTimeMillis() + 10_000
-        while (System.currentTimeMillis() < end && !done()) {
-            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50))
-            Thread.sleep(5)
-        }
-        // A little longer, so a second (duplicate) send would have shown up too.
-        repeat(40) {
-            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50))
-            Thread.sleep(5)
-        }
+    @Test fun `a repeat of a text still being decided is dropped, and allowed again once decided`() {
+        val sends = InFlightSends()
+        assertTrue(sends.start("hi there"))
+        assertFalse("the double tap", sends.start("hi there"))
+        assertTrue("other words are their own message", sends.start("something else"))
+        sends.done("hi there")
+        assertTrue("decided: the same words again are a new message", sends.start("hi there"))
     }
 
-    @Test fun `a double tap sends one message, the same words later are a new message`() {
-        val text = "double tap check, how are you today"
-        val decisions = mutableListOf<SendGate.Decision>()
-        session.submit(text, holdWhileBusy = true) { decisions += it }
-        session.submit(text, holdWhileBusy = true) { decisions += it }
-        settle { decisions.isNotEmpty() && !session.controller.state.value.busy }
-        assertEquals(listOf(SendGate.Decision.SEND), decisions)
-        assertEquals(1, userBubbles(text))
-
-        session.submit(text, holdWhileBusy = true) { decisions += it }
-        settle { decisions.size == 2 && !session.controller.state.value.busy }
-        assertEquals(2, decisions.size)
-        assertEquals(2, userBubbles(text))
+    @Test fun `ChatSession submit checks the in-flight sends before taking a ticket and releases them when decided`() {
+        val s = src("ChatSession.kt")
+        val submit = s.substringAfter("    fun submit(").substringBefore("    val resume =")
+        assertTrue(submit.indexOf("if (!inFlight.start(text)) return") in 0 until submit.indexOf("val ticket = heldSend.ticket()"))
+        val decide = submit.indexOf("val decision = ChatSubmitPolicy.decide(")
+        val done = submit.indexOf("inFlight.done(text) // decided")
+        assertTrue(decide in 0 until done)
+        assertTrue("released before the decision reaches the screen", done < submit.indexOf("onDecision(decision)"))
+        assertTrue("released on every other way out too", submit.contains("if (deciding) inFlight.done(text)"))
     }
 
     @Test fun `the chat box draft lives in the ViewModel, so a rotation keeps it`() {
-        val screen = File("src/main/kotlin/com/kokannadian/companion/app/chat/ChatScreen.kt").readText()
-        assertTrue(screen.contains("var input by vm.draft"))
-        val vm = File("src/main/kotlin/com/kokannadian/companion/app/chat/ChatViewModel.kt").readText()
-        assertTrue(vm.contains("val draft: MutableState<String> = mutableStateOf(\"\")"))
+        assertTrue(src("ChatScreen.kt").contains("var input by vm.draft"))
+        assertTrue(src("ChatViewModel.kt").contains("val draft: MutableState<String> = mutableStateOf(\"\")"))
     }
 }

@@ -83,7 +83,8 @@ class SendPathStressTest {
             "Turkish dotted I" to "remind me on FR\u0130DAY to call İstanbul",
         )
 
-    @Test fun `hostile messages finish a whole turn quickly and never throw`() =
+    @Test(timeout = 120_000)
+    fun `hostile messages finish a whole turn quickly and never throw`() =
         runTest {
             val c = controller()
             for ((label, text) in inputs) {
@@ -105,22 +106,47 @@ class SendPathStressTest {
             )
         }
 
-    @Test fun `the parsers alone survive 50k-character input`() {
+    @Test(timeout = 120_000)
+    fun `the parsers alone survive 50k-character input`() {
         val parser = IntentParser()
         val fallback = FallbackIntentParser(Clock.systemDefaultZone())
         val c = controller()
         (inputs.values + inputs.values.map { it.repeat(5) }).forEach { text ->
             val label = text.take(30)
             try {
-                parser.parse(text)
-                fallback.parse(text)
+                // As the controller sees it: send, isCrisis and handlesWithoutModel tame it first.
+                val t = InputText.tame(text)
+                parser.parse(t)
+                fallback.parse(t)
                 c.handlesWithoutModel(text)
-                ActionClaims.claimsDone(text)
+                ActionClaims.claimsDone(t)
             } catch (t: Throwable) {
                 fail("$label: ${t::class.java.name}: ${t.message}")
             }
         }
     }
+
+    @Test(timeout = 60_000)
+    fun `zalgo text is checked in linear time, and real text keeps every mark`() =
+        runTest {
+            val zalgo = "h" + "\u0300\u0301\u0302\u0303".repeat(5_000) + "i"
+            val tamed = InputText.tame(zalgo)
+            assertEquals("h" + "\u0300\u0301\u0302\u0303" + "i", tamed)
+            listOf(
+                "😀👍🏽🇨🇦❤\uFE0F👨\u200D👩\u200D👧",
+                "क्षत्रिय हिन्दी",
+                "Vie\u0323\u0302t Nam, tiếng Việt",
+                "ภาษาไทย ที่นี่",
+                "שָׁלוֹם",
+                "مَرْحَبًا",
+                "café e\u0301",
+            ).forEach { assertEquals(it, InputText.tame(it)) }
+            val c = controller()
+            val start = System.nanoTime()
+            c.isCrisis(zalgo)
+            c.send(zalgo)
+            assertTrue((System.nanoTime() - start) / 1_000_000 < 5_000)
+        }
 
     @Test fun `empty and whitespace-only sends do nothing`() =
         runTest {
