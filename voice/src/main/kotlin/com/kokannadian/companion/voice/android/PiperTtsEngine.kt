@@ -4,7 +4,6 @@ import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
 import android.os.Build
-import android.util.Log
 import com.k2fsa.sherpa.onnx.OfflineTts
 import com.k2fsa.sherpa.onnx.OfflineTtsConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig
@@ -99,7 +98,6 @@ class PiperTtsEngine(
             ).also { tts = it }
         } catch (t: Throwable) {
             // UnsatisfiedLinkError, bad model (IllegalArgumentException), OOM
-            Log.w(TAG, "Piper voice failed to load", t)
             broken = true
             null
         }
@@ -139,7 +137,6 @@ class PiperTtsEngine(
             }
             if (gen == generation.get()) l.onDone(id) else l.onStopped(id)
         } catch (t: Throwable) {
-            Log.w(TAG, "Piper synthesis failed", t)
             l.onError(id)
         } finally {
             track = null
@@ -189,8 +186,6 @@ class PiperTtsEngine(
     }
 
     companion object {
-        private const val TAG = "PiperTtsEngine"
-
         /** ABIs whose sherpa-onnx library is in the APK: arm64-v8a by default, more with -PallAbis (docs/BUILD-ABIS.md). */
         val SUPPORTED_ABIS: Set<String> =
             BuildConfig.SHERPA_ABIS
