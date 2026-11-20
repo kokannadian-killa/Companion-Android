@@ -24,8 +24,10 @@ import java.util.concurrent.TimeUnit
  * progress, after asking a generation to stop, and later calls see "not loaded". Gates and latches, no sleeps.
  */
 class LlamaHandleLockTest {
-    /** Records any use of a freed or unknown handle; generate and countTokens can be held at a gate. */
-    /** Also used by ModelSetupGuardsTest (trim memory through the real engine). */
+    /**
+     * Records any use of a freed or unknown handle; generate and countTokens can be held at a gate. Also used by
+     * ModelSetupGuardsTest (trim memory through the real engine).
+     */
     internal class FakeNative : NativeLlama {
         override val isAvailable = true
         private var next = 1L
