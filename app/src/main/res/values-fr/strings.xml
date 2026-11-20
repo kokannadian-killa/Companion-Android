@@ -17,4 +17,18 @@
          English like the chat's other buttons (Mic, Done) until a full French pass. No tu/vous needed. Draft by Voice:
          PENDING NATIVE-SPEAKER REVIEW. -->
     <string name="chat_stop_reading_label">Arrêter la lecture à voix haute</string>
+    <!-- Third exception (RC2 QA): the startup error screen and the test build's last-crash screen (StartupErrorScreen,
+         LastCrash, #393), so a French phone that can't start, or that crashed last time, explains it in French.
+         %1$s is app_name, kept as is; the last-crash title is worded so it needs no gender agreement with the name.
+         Informal "tu" like the crisis card; "Touche" for tap as in actions values-fr. "Infos sur l'appli" is
+         Android's own French label for the App info screen it opens. PENDING NATIVE-SPEAKER REVIEW. -->
+    <string name="startup_error_title">%1$s n\'a pas pu démarrer</string>
+    <string name="startup_error_body">Un problème est survenu à l\'ouverture de l\'appli. Réessaie. Si ça se reproduit, copie les détails ci-dessous et envoie-les-nous.</string>
+    <string name="startup_error_retry">Réessayer</string>
+    <string name="startup_error_copy">Copier les détails</string>
+    <string name="startup_error_copied">Détails copiés</string>
+    <string name="startup_error_app_info">Infos sur l\'appli</string>
+    <string name="last_crash_title">Fermeture inattendue de %1$s la dernière fois</string>
+    <string name="last_crash_body">Cette version de test a enregistré ce qui s\'est mal passé. Copie les détails ci-dessous et envoie-les-nous, puis touche Continuer.</string>
+    <string name="last_crash_continue">Continuer</string>
 </resources>
