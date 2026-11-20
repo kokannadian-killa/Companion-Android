@@ -15,8 +15,10 @@ import androidx.test.core.app.ApplicationProvider
 import com.kokannadian.companion.R
 import com.kokannadian.companion.app.CompanionApplication
 import com.kokannadian.companion.app.MainActivity
+import com.kokannadian.companion.app.chat.ChatSession
 import com.kokannadian.companion.app.startup.LastCrash
 import com.kokannadian.companion.app.startup.StartupErrorTags
+import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -72,13 +74,19 @@ class LaunchSmokeTest {
             runCatching { chained?.uncaughtException(t, e) }
         }
         waitForActionsStartup()
+        originals = SINGLETONS.associateWith { singleton(it) }
         resetProcessSingletons()
     }
 
     @After fun tearDown() {
         Thread.setDefaultUncaughtExceptionHandler(previousHandler)
         waitForActionsStartup()
-        resetProcessSingletons()
+        // The ChatSession this test built registered a ProcessLifecycleOwner ON_START observer (offerPendingResume) that
+        // is never removed. Cancel its scope so it can't take another test's pending get_app resume (it did:
+        // ResumeOverlayTest.processStartWithTheChatInFrontOffersOneCard[26]), then put the earlier instances back so
+        // later tests in this sandbox see the process state they would have seen without this class.
+        (singleton(CHAT_SESSION) as? ChatSession)?.takeIf { it !== originals[CHAT_SESSION] }?.scope?.cancel()
+        originals.forEach { (name, value) -> setSingleton(name, value) }
     }
 
     @Test fun usesTheRealApplicationClassFromTheMergedManifest() {
@@ -176,21 +184,34 @@ class LaunchSmokeTest {
      * them is what a new process does; it is not a fake: the next launch builds the real graph from scratch.
      */
     private fun resetProcessSingletons() {
-        listOf(
-            "com.kokannadian.companion.app.chat.ChatSession",
-            "com.kokannadian.companion.app.licensing.Licensing",
-            "com.kokannadian.companion.app.safety.SafetyPrefs",
-            "com.kokannadian.companion.actions.ActionsGraph",
-        ).forEach { name ->
-            runCatching {
-                val f = Class.forName(name).getDeclaredField("instance")
-                f.isAccessible = true
-                f.set(null, null)
-            }
-        }
+        // A session built earlier in this test (none today, but the upgrade case resets twice) must not keep observing.
+        (singleton(CHAT_SESSION) as? ChatSession)?.takeIf { it !== originals[CHAT_SESSION] }?.scope?.cancel()
+        SINGLETONS.forEach { setSingleton(it, null) }
+    }
+
+    private var originals: Map<String, Any?> = emptyMap()
+
+    private fun field(name: String) = Class.forName(name).getDeclaredField("instance").apply { isAccessible = true }
+
+    private fun singleton(name: String): Any? = runCatching { field(name).get(null) }.getOrNull()
+
+    private fun setSingleton(
+        name: String,
+        value: Any?,
+    ) {
+        runCatching { field(name).set(null, value) }
     }
 
     companion object {
+        private const val CHAT_SESSION = "com.kokannadian.companion.app.chat.ChatSession"
+        private val SINGLETONS =
+            listOf(
+                CHAT_SESSION,
+                "com.kokannadian.companion.app.licensing.Licensing",
+                "com.kokannadian.companion.app.safety.SafetyPrefs",
+                "com.kokannadian.companion.actions.ActionsGraph",
+            )
+
         /**
          * What v0.0.1-2e5fd46 leaves in app-private storage for a user who passed the age screen, the AI notice and
          * onboarding, set one reminder of each storage shape and saved one note. Keys and JSON shapes copied from
