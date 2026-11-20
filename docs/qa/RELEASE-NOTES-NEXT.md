@@ -78,6 +78,14 @@ These next items are in every build (the placeholder and the model build). They 
 
 - **A Stop button in the chat for read-aloud** ([#371]): while she is reading a reply aloud, **Stop** shows above the message box. Tapping it stops the reading at once, including the sentences not read yet, the same as sending a message or tapping **Mic**; the reply stays on screen as text. **Stop** is hidden whenever she isn't speaking. TalkBack reads "Stop reading the reply aloud", and on a French phone "Arrêter la lecture à voix haute" (French pending native review); the visible word stays English like **Mic**. The **Talk to Maya** screen is unchanged. No new permissions. Unit-tested (`StopReadingButtonUiTest`); not yet seen on a phone. Phone step: [RC-PHONE-TEST.md](RC-PHONE-TEST.md) RC30.
 
+- **Damaged licensing data no longer stops the app from opening** ([#390]): licensing start-up errors are contained instead of closing the app.
+
+- **The app shows why it can't start instead of closing** ([#393]): if start-up fails, the app now opens an error screen with the cause and **Retry** instead of closing on every launch. On test builds the app also keeps the last crash's details in an app-private file and shows them once on the next launch, so a tester can copy them without adb; nothing is sent anywhere.
+
+- **Damaged settings files no longer stop the app from opening** ([#394]): if the companion or voice settings file can't be read, it is replaced by defaults (as on a fresh install) instead of failing at every launch, and a failed background start-up job in the chat is dropped so the app keeps running with its defaults. Nothing is logged.
+
+- **A voice start-up failure leaves the chat text-only** ([#395]): if the phone's speech engine or a downloaded voice fails while the chat screen starts (for example a text-to-speech service that refuses to connect, or voice files that can't be read), the chat now opens text-only instead of closing (out-of-memory errors still close the app, so test builds record them): you can type and read replies as usual, **Mic** and **Stop** are hidden, and no voice message is shown. Voice comes back the next time the chat opens if the problem is gone. Nothing is logged (the app writes no logs of its own). No new permissions. Unit-tested (`ChatVoiceStartTest`); not yet seen on a phone. This guards one possible launch-crash path; the crash on `v0.0.1-be0577f` still needs its crash log to confirm the cause.
+
 
 - **Negated reminder requests are declined** ([#375], `507bc95f`): a shared `CommandNegation` guard in both the keyword parser and the backup parser so "don't remind me…", "do not", "never", "no need to" and "stop reminding" stay chat, not a tool call. This also fixes the keyword-parser bug where "don't remind me to…" was treated as cancel. A real reminder that happens to use a negation word still works ("I don't want to forget…", "don't let me forget…"), and an explicit cancel still works ("cancel my reminder", "stop the X reminder"). Every action still waits for the Allow / Not now card. The safety filter is unchanged. Unit-tested (`CommandNegationTest`, `IntentParserTest`, `FallbackIntentParserTest`). On the frozen fresh holdout from [#359], the official host score moved from 97/160 (60.6%) after [#361] to **101/160 (63.1%)**; the +4 is H36 ("don't remind me to call my brother, I already did"), which now passes on all four companions, and false actions went from 4/32 to **0/32**. That run is on a computer, not a phone. The tuned 180/180 set is unchanged and remains overfit, so it is secondary only. Write-up: [INTENT-NEGATION-GUARD-2026-11-17.md](INTENT-NEGATION-GUARD-2026-11-17.md). Phone step: [RC-PHONE-TEST.md](RC-PHONE-TEST.md) RC27.
 
@@ -161,10 +169,13 @@ These next items are in every build (the placeholder and the model build). They 
   pending; RC31 and RC32 check French approval buttons and the Reminders channel-off
   prompt on a real phone at narrow width and 1.3× font; the release-body frozen holdout
   figure was 101/160 = 63.1% after [#375] (host, not phone); Range line to `fb96b491`).
-  This draft: notes for [#387], [#388] and [#379]; the release-body accuracy headline is
+  [#389] (notes for [#387], [#388] and [#379]; the release-body accuracy headline is
   fresh holdout #2, 123/160 = 76.9% with 0/24 false actions ([#379], host, not phone);
   RC32 notes that [#388] is checked statically for French (the phone step stays
-  pending); Range line to `be0577ff`.
+  pending); Range line to `be0577ff`).
+  [#392] (licensing launch smoke test in release mode and the Play pre-launch report checklist,
+  `docs/store/LICENSING-LAUNCH-SMOKE.md`).
+  This draft: notes for [#389], licensing start-up hardening ([#390]), and voice start-up fallback.
 
 - **M2 tool-call accuracy harness and first host baseline** ([#338], `3b4c1e0c`, test-only): a 45-utterance fixture and
   an opt-in host harness (`HOST_TEST=m2 scripts/model-safety-host.sh`) that drives the real chat stack with dry-run
@@ -1197,3 +1208,9 @@ These are in the range but change nothing in the app a tester can see:
 [#387]: https://github.com/kokannadian-killa/Companion-Android/pull/387
 [#388]: https://github.com/kokannadian-killa/Companion-Android/pull/388
 [#379]: https://github.com/kokannadian-killa/Companion-Android/pull/379
+[#389]: https://github.com/kokannadian-killa/Companion-Android/pull/389
+[#390]: https://github.com/kokannadian-killa/Companion-Android/pull/390
+[#392]: https://github.com/kokannadian-killa/Companion-Android/pull/392
+[#393]: https://github.com/kokannadian-killa/Companion-Android/pull/393
+[#394]: https://github.com/kokannadian-killa/Companion-Android/pull/394
+[#395]: https://github.com/kokannadian-killa/Companion-Android/pull/395
