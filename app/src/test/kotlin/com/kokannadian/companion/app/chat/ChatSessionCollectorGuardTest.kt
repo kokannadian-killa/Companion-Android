@@ -1,6 +1,7 @@
 package com.kokannadian.companion.app.chat
 
 import com.kokannadian.companion.chat.PersonaPrompt
+import com.kokannadian.companion.chat.collectEach
 import com.kokannadian.companion.core.companion.CompanionRoster
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.flowOf
@@ -11,14 +12,14 @@ import org.junit.Assert.fail
 import org.junit.Test
 
 /**
- * ChatSession's settings.active collector ([ChatSession.collectActive]): one throwing emission (a failing persona load,
+ * ChatSession's settings.active collector (settings.active.collectEach, the :chat helper): one throwing emission (a failing persona load,
  * the switch note, the controller) no longer ends the collector for the rest of the process; later selections apply.
  */
 class ChatSessionCollectorGuardTest {
     @Test fun `a throwing persona load falls back and later emissions still load normally`() {
         val applied = mutableListOf<String>()
         runBlocking {
-            ChatSession.collectActive(flowOf(1, 2, 3)) { n ->
+            flowOf(1, 2, 3).collectEach { n ->
                 applied +=
                     PersonaPrompt.orFallback(CompanionRoster.default) {
                         if (n == 2) throw IllegalStateException("persona asset missing") else "prompt $n"
@@ -34,7 +35,7 @@ class ChatSessionCollectorGuardTest {
     @Test fun `a throw while applying one emission skips only that emission`() {
         val applied = mutableListOf<Int>()
         runBlocking {
-            ChatSession.collectActive(flowOf(1, 2, 3, 4)) { n ->
+            flowOf(1, 2, 3, 4).collectEach { n ->
                 if (n == 2) throw IllegalArgumentException("switch note failed")
                 if (n == 3) throw java.io.IOException("disk")
                 applied += n
@@ -47,7 +48,7 @@ class ChatSessionCollectorGuardTest {
         val applied = mutableListOf<Int>()
         try {
             runBlocking {
-                ChatSession.collectActive(flowOf(1, 2, 3)) { n ->
+                flowOf(1, 2, 3).collectEach { n ->
                     if (n == 2) throw CancellationException("stopped")
                     applied += n
                 }

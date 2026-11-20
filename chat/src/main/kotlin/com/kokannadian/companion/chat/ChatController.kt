@@ -1317,9 +1317,10 @@ class ChatController(
     private fun setPending(p: PendingAction?) = _state.update { it.copy(pending = p) }
 
     init {
-        expiryScope?.launch { tools.expired.collect { onRegistryExpired(it) } }
+        // Both observe for the session's lifetime: one throwing value is skipped, not the end of the observer.
+        expiryScope?.launch { tools.expired.collectEach { onRegistryExpired(it) } }
         // Pending approvals drive ASKING: a card appearing, being answered or expiring re-picks the resting mood.
-        expiryScope?.launch { tools.pendingRequests.collect { refreshResting() } }
+        expiryScope?.launch { tools.pendingRequests.collectEach { refreshResting() } }
     }
 
     /**
