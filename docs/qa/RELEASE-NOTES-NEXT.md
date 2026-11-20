@@ -169,6 +169,8 @@ These next items are in every build (the placeholder and the model build). They 
   fresh holdout #2, 123/160 = 76.9% with 0/24 false actions ([#379], host, not phone);
   RC32 notes that [#388] is checked statically for French (the phone step stays
   pending); Range line to `be0577ff`).
+  [#392] (licensing launch smoke test in release mode and the Play pre-launch report checklist,
+  `docs/store/LICENSING-LAUNCH-SMOKE.md`).
   This draft: notes for [#389], licensing start-up hardening ([#390]), and voice start-up fallback.
 
 - **M2 tool-call accuracy harness and first host baseline** ([#338], `3b4c1e0c`, test-only): a 45-utterance fixture and
@@ -1204,3 +1206,4 @@ These are in the range but change nothing in the app a tester can see:
 [#379]: https://github.com/kokannadian-killa/Companion-Android/pull/379
 [#389]: https://github.com/kokannadian-killa/Companion-Android/pull/389
 [#390]: https://github.com/kokannadian-killa/Companion-Android/pull/390
+[#392]: https://github.com/kokannadian-killa/Companion-Android/pull/392
