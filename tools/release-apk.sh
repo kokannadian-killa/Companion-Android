@@ -87,9 +87,12 @@ check_libs() {
   bad="$(unzip -Z1 "$apk" | sed -nE 's#^lib/([^/]+)/.*#\1#p' | sort -u | grep -vx 'arm64-v8a' || true)"
   if [[ -n "$bad" ]]; then echo "FAIL: native libs for other ABIs: $(echo $bad)"; fail=1
   else echo "OK: native libs are arm64-v8a only"; fi
-  if unzip -Z1 "$apk" | grep -q '^lib/x86_64/'; then echo "FAIL: x86_64 libs in the APK (lib/x86_64/)"; fail=1; fi
+  # No grep -q in these two pipes: under pipefail, grep -q exits on the first match, unzip then dies of SIGPIPE (141)
+  # and the pipe reads as "no match" (a present .so reported missing, or x86_64 libs let through). grep >/dev/null
+  # reads the whole listing, so the result is grep's alone.
+  if unzip -Z1 "$apk" | grep '^lib/x86_64/' >/dev/null; then echo "FAIL: x86_64 libs in the APK (lib/x86_64/)"; fail=1; fi
   if [[ "$native" -eq 1 ]]; then
-    if unzip -Z1 "$apk" | grep -qx "$NATIVE_SO"; then echo "OK: $NATIVE_SO present (native build)"
+    if unzip -Z1 "$apk" | grep -x "$NATIVE_SO" >/dev/null; then echo "OK: $NATIVE_SO present (native build)"
     else echo "FAIL: $NATIVE_SO missing: not an on-device model build"; fail=1; fi
   fi
   return $fail
