@@ -97,6 +97,33 @@ class ChatVoiceBridgeTest {
             assertEquals(MicState.IDLE, voice.micState.value)
         }
 
+    // collectEach: a send that throws (e.g. the gate failing) skips that transcript; the next one still goes to chat.
+    @Test fun aThrowingSendSkipsOnlyThatTranscript() =
+        runTest(UnconfinedTestDispatcher()) {
+            val voice = VoiceController(speaker, mic, backgroundScope, speechInput = { RecognizerAvailability.ON_DEVICE_ONLY })
+            var failNext = true
+            ChatVoiceBridge(
+                voice,
+                chat,
+                { text ->
+                    if (failNext) {
+                        failNext = false
+                        throw IllegalStateException("send failed")
+                    }
+                    sent += text
+                },
+                backgroundScope,
+            )
+            voice.toggleMic()
+            mic.next.complete("first")
+            assertFalse(failNext)
+            assertEquals(MicState.IDLE, voice.micState.value)
+            mic.next = CompletableDeferred()
+            voice.toggleMic()
+            mic.next.complete("second")
+            assertEquals(listOf("second"), sent)
+        }
+
     @Test fun speaksNewFinishedRepliesOnlyOnce() =
         runTest(UnconfinedTestDispatcher()) {
             bridge()
