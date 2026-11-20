@@ -103,7 +103,7 @@ class ModelSetupTest {
             assertEquals(ModelState.Ready, h.setup.state.value)
             assertTrue(h.setup.file.isFile)
             assertEquals(h.setup.file.path, h.engine.loadedPath)
-            assertTrue(h.localEngine === h.engine)
+            assertTrue(h.localEngine!!.isLoaded) // the loaded engine (behind the first-reply watch, ModelSetupGuardsTest)
             assertEquals(spec.id, h.backend.id)
             val reply = h.backend.complete(listOf(ChatMessage(ChatMessage.Role.USER, "hey")), null)
             assertEquals("hi from the model", reply.text)
