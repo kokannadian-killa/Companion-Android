@@ -398,6 +398,9 @@ class ChatSession private constructor(
         }
     }
 
+    /** Sends [submit] is still deciding; a second Send of the same text then is the same tap ([InFlightSends]). */
+    private val inFlight = InFlightSends()
+
     /** The one Send held while a reply is in progress ([submit] with holdWhileBusy); see [HeldSend]. */
     private val heldSend = HeldSend(controller.state.map { it.busy })
 
@@ -413,21 +416,31 @@ class ChatSession private constructor(
         holdWhileBusy: Boolean = false,
         onDecision: (SendGate.Decision) -> Unit,
     ) {
+        // A double tap on Send: the box still holds the text until [onDecision] (the trial count is written first), so
+        // the same text came again before the first was decided. It is one message: sent and counted once.
+        if (!inFlight.start(text)) return
         val ticket = heldSend.ticket()
         scope.launch {
-            val crisis = controller.isCrisis(text)
-            // Send stays enabled during a reply so a crisis message can interrupt it (ChatController.send cancels the
-            // generation and the word reveal). Any other typed message stays in the input box and sends by itself once
-            // the reply is done (QA item 2, [HeldSend]), unless a newer Send replaced it ([onDecision] not called then).
-            if (holdWhileBusy && !crisis && controller.state.value.busy && !heldSend.awaitReplyDone(ticket)) return@launch
-            // K19: reminders, alarms, timers, notes and calendar typed in chat work without the model.
-            val toolIntent = controller.handlesWithoutModel(text)
-            val decision = ChatSubmitPolicy.decide(crisis, readinessNow(), toolIntent) { licensing.sendGate.admit(it) }
-            onDecision(decision)
-            if (decision == SendGate.Decision.SEND) {
-                lastInputAt = SystemClock.elapsedRealtime()
-                checkAiNotice()
-                controller.send(text)
+            var deciding = true
+            try {
+                val crisis = controller.isCrisis(text)
+                // Send stays enabled during a reply so a crisis message can interrupt it (ChatController.send cancels the
+                // generation and the word reveal). Any other typed message stays in the input box and sends by itself once
+                // the reply is done (QA item 2, [HeldSend]), unless a newer Send replaced it ([onDecision] not called then).
+                if (holdWhileBusy && !crisis && controller.state.value.busy && !heldSend.awaitReplyDone(ticket)) return@launch
+                // K19: reminders, alarms, timers, notes and calendar typed in chat work without the model.
+                val toolIntent = controller.handlesWithoutModel(text)
+                val decision = ChatSubmitPolicy.decide(crisis, readinessNow(), toolIntent) { licensing.sendGate.admit(it) }
+                inFlight.done(text) // decided: the same words sent again from now on are a new message
+                deciding = false
+                onDecision(decision)
+                if (decision == SendGate.Decision.SEND) {
+                    lastInputAt = SystemClock.elapsedRealtime()
+                    checkAiNotice()
+                    controller.send(text)
+                }
+            } finally {
+                if (deciding) inFlight.done(text) // held and replaced, or cancelled
             }
         }
     }

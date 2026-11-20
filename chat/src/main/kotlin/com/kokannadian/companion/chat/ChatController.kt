@@ -384,12 +384,14 @@ class ChatController(
      * R9 (a + b): whether [text] should get the crisis response. Runs on-device with no network; also used by the app
      * before the paywall so a crisis message is never blocked or counted (R10). Nothing is stored.
      */
-    suspend fun isCrisis(text: String): Boolean =
-        when (crisisDetector.detect(text)) {
+    suspend fun isCrisis(userText: String): Boolean {
+        val text = InputText.tame(userText) // no-op for anything but runaway combining marks
+        return when (crisisDetector.detect(text)) {
             CrisisLevel.CRISIS -> true
             CrisisLevel.BORDERLINE -> secondCheck(text.trim())
             CrisisLevel.NONE -> safety.review(text, "") is SafetyVerdict.Support
         }
+    }
 
     /**
      * R9b on a borderline hit. The app asks once before the paywall and [send] asks again for the same text, so the
@@ -452,7 +454,7 @@ class ChatController(
 
     /** Handle one typed message; returns the final (safety-reviewed) reply text. */
     override suspend fun send(userText: String): String {
-        val text = userText.trim()
+        val text = InputText.tame(userText.trim())
         if (text.isEmpty()) return ""
         // R9/R10: crisis detection runs first, before tools, approvals and the LLM. The message is never recorded.
         // It runs before taking the turn lock, so it never waits behind a reply being generated: the keyword check is
@@ -502,7 +504,7 @@ class ChatController(
      * approval card or the "want me to ask again?" offer. Pure read of the parser and the pending card; nothing runs.
      */
     fun handlesWithoutModel(userText: String): Boolean {
-        val text = userText.trim()
+        val text = InputText.tame(userText.trim())
         if (text.isEmpty()) return false
         if (parser.parse(text) !is Intent.Unrecognised) return true
         if (yesNo(text) == null) return false
@@ -1271,7 +1273,7 @@ class ChatController(
         setAvatar(AvatarState.TALKING)
         val id = addBubble(fromUser = false, text = "", streaming = true)
         synchronized(replyContexts) { replyContexts[id] = context }
-        val words = Regex("\\S+\\s*").findAll(text).map { it.value }.toList()
+        val words = revealSteps(Regex("\\S+\\s*").findAll(text).map { it.value }.toList())
         val sb = StringBuilder()
         // A child job, so a crisis message can stop just the reveal at once, even mid-delay ([preemptGeneration]).
         val stopped =
@@ -1384,6 +1386,20 @@ class ChatController(
 
         /** At most this many permission prompts for one call (set_reminder needs two at most). */
         const val MAX_PERMISSION_STEPS = 3
+
+        /**
+         * Most updates one reply's reveal makes. A model reply (320 tokens at most) has fewer words, so it still shows
+         * word by word; a far longer line (a long note read back, say) is shown a few words at a time, so its reveal
+         * stays seconds long instead of minutes, with no word-per-update rebuild of a huge bubble.
+         */
+        const val MAX_REVEAL_STEPS = 400
+
+        /** [words] grouped into at most [MAX_REVEAL_STEPS] steps, in order, with nothing added or lost. */
+        internal fun revealSteps(words: List<String>): List<String> {
+            if (words.size <= MAX_REVEAL_STEPS) return words
+            val per = (words.size + MAX_REVEAL_STEPS - 1) / MAX_REVEAL_STEPS
+            return words.chunked(per) { it.joinToString("") }
+        }
 
         /**
          * Permissions a tool can do without: denying one re-dispatches the call instead of "Permission denied".

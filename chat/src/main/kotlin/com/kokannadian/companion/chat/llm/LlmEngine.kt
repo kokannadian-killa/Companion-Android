@@ -36,6 +36,9 @@ interface LlmEngine {
 
     /** Exact token count if the engine can tokenize, else null (callers fall back to a heuristic). */
     fun countTokens(text: String): Int? = null
+
+    /** Context window of the loaded model in tokens, or null when unknown or nothing is loaded ([PromptFit] then does nothing). */
+    val contextLength: Int? get() = null
 }
 
 data class ModelConfig(
