@@ -153,4 +153,31 @@ class ChatVoiceStartTest {
         ).forEach { assertTrue(it, screen.contains(it)) }
         assertFalse("no non-null assertion on the screen's voice", screen.contains("chatVoice!!"))
     }
+
+    @Test fun theGuardReturnsWhateverTheScreenBuilds() =
+        runTest(UnconfinedTestDispatcher()) {
+            // The push-to-talk screen gets its controller and session back as a pair.
+            val started =
+                startChatVoice(
+                    create = { VoiceController(CountingSpeaker(), SilentMic(), backgroundScope) },
+                    setUp = { c -> c to "session" },
+                )
+            assertEquals("session", started?.second)
+            val failed: Pair<VoiceController, String>? =
+                startChatVoice(create = { throw SecurityException("bind refused") }, setUp = { c -> c to "session" })
+            assertNull(failed)
+        }
+
+    @Test fun `push-to-talk starts voice only through the guard and falls back to the text chat`() {
+        val activity = File("src/main/kotlin/com/kokannadian/companion/app/overlay/voice/PushToTalkActivity.kt").readText()
+        assertTrue(activity.contains("startChatVoice("))
+        assertTrue(activity.contains("create = { VoiceFactory.create(applicationContext, lifecycleScope) }"))
+        assertEquals("VoiceFactory.create is called only inside the guard", 1, Regex("VoiceFactory\\.create\\(").findAll(activity).count())
+        // The binds and the session are built inside the guard too, and a failure opens the chat (no blank screen).
+        assertTrue(activity.contains("setUp = { v -> v to pushToTalkSession(chat, v) }"))
+        val onFailure = activity.substringAfter("if (started == null) {").substringBefore("}")
+        assertTrue(onFailure.contains("openOnboarding()"))
+        assertTrue(activity.contains("startActivity(OverlayService.openChatIntent(this))"))
+        assertFalse(activity.contains("Log."))
+    }
 }

@@ -56,6 +56,7 @@ import com.kokannadian.companion.R
 import com.kokannadian.companion.app.chat.ChatSession
 import com.kokannadian.companion.app.chat.GettingReady
 import com.kokannadian.companion.app.chat.GettingReadyCopy
+import com.kokannadian.companion.app.chat.startChatVoice
 import com.kokannadian.companion.app.companion.AiLabel
 import com.kokannadian.companion.app.overlay.OverlayService
 import com.kokannadian.companion.app.safety.SystemCardItem
@@ -104,30 +105,19 @@ class PushToTalkActivity : ComponentActivity() {
         enableEdgeToEdge()
         lifecycleScope.launch {
             val chat = ChatSession.get(applicationContext)
-            val v = VoiceFactory.create(applicationContext, lifecycleScope).also { voice = it }
-            v.bindSettings(applicationContext.voiceSettingsRepository().settings)
-            v.bindVoiceHint(chat.active.map { it.profile.voiceHint }) // same companion voice style as chat
-            v.bindCompanion(chat.active.map { it.profile.id }) // switching companions stops speech
-            session =
-                PushToTalkSession(
-                    voice = v,
-                    chat = chat.controller.state,
-                    // Spoken turns aren't held while a reply streams (only typed text is: ChatViewModel).
-                    submit = { text, onDecision -> chat.submit(text, onDecision = onDecision) },
-                    hasMicPermission = { VoiceFactory.hasMicPermission(applicationContext) },
-                    requestMicPermission = { micPermission.launch(VoiceFactory.MIC_PERMISSION) },
-                    scope = lifecycleScope,
-                    gatePassed = { PushToTalkGate.passed(applicationContext) },
-                    onGateRequired = ::openOnboarding,
-                    // The chat card's step, so a held turn shows the same status text shows (#126 model setup).
-                    modelStatus =
-                        combine(chat.readiness, chat.model.state) { r, m -> GettingReady.of(r, m) }
-                            .stateIn(lifecycleScope, SharingStarted.Eagerly, GettingReady.of(chat.readiness.value, chat.model.state.value)),
-                    onHeld = { text ->
-                        chat.heldSpoken.value = text // into the chat's input box, like a spoken message held there
-                        chat.modelPromptDismissed.value = false // and the card's details come back, as in chat
-                    },
+            // Guarded like chat (#395): if voice can't start (a TTS service that won't bind, unreadable voice files),
+            // the app doesn't close: the user lands in the text chat instead of a blank push-to-talk screen.
+            val started =
+                startChatVoice(
+                    create = { VoiceFactory.create(applicationContext, lifecycleScope) },
+                    setUp = { v -> v to pushToTalkSession(chat, v) },
                 )
+            if (started == null) {
+                openOnboarding()
+                return@launch
+            }
+            voice = started.first
+            session = started.second
         }
         setContent {
             CompanionTheme {
@@ -165,6 +155,35 @@ class PushToTalkActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent) // singleTop: another long-press while open just keeps this screen
         if (!PushToTalkGate.passed(this)) openOnboarding()
+    }
+
+    /** Binds [v] like chat does and builds the screen's session. Runs inside the voice start-up guard. */
+    private fun pushToTalkSession(
+        chat: ChatSession,
+        v: VoiceController,
+    ): PushToTalkSession {
+        v.bindSettings(applicationContext.voiceSettingsRepository().settings)
+        v.bindVoiceHint(chat.active.map { it.profile.voiceHint }) // same companion voice style as chat
+        v.bindCompanion(chat.active.map { it.profile.id }) // switching companions stops speech
+        return PushToTalkSession(
+            voice = v,
+            chat = chat.controller.state,
+            // Spoken turns aren't held while a reply streams (only typed text is: ChatViewModel).
+            submit = { text, onDecision -> chat.submit(text, onDecision = onDecision) },
+            hasMicPermission = { VoiceFactory.hasMicPermission(applicationContext) },
+            requestMicPermission = { micPermission.launch(VoiceFactory.MIC_PERMISSION) },
+            scope = lifecycleScope,
+            gatePassed = { PushToTalkGate.passed(applicationContext) },
+            onGateRequired = ::openOnboarding,
+            // The chat card's step, so a held turn shows the same status text shows (#126 model setup).
+            modelStatus =
+                combine(chat.readiness, chat.model.state) { r, m -> GettingReady.of(r, m) }
+                    .stateIn(lifecycleScope, SharingStarted.Eagerly, GettingReady.of(chat.readiness.value, chat.model.state.value)),
+            onHeld = { text ->
+                chat.heldSpoken.value = text // into the chat's input box, like a spoken message held there
+                chat.modelPromptDismissed.value = false // and the card's details come back, as in chat
+            },
+        )
     }
 
     /** The main app, whose root shows the age screen, the AI notice and onboarding before any chat. */

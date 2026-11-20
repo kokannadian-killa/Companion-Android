@@ -1,5 +1,6 @@
 package com.kokannadian.companion.voice
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -172,7 +173,17 @@ class SystemSpeechOutput(
     override suspend fun recheck(): SpeechOutputUnavailable? =
         mutex.withLock {
             if (_unavailable.value == null) return@withLock null
-            when (val r = open()) {
+            // Runs on resume, outside the start-up guard (#395): a re-bind that throws (an engine service refusing
+            // the bind, say) keeps voice off with its current reason instead of crashing the app. Not logged (R14).
+            val r =
+                try {
+                    open()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    return@withLock _unavailable.value
+                }
+            when (r) {
                 is TtsInitResult.Ready -> {
                     engine.attach(r.engine)
                     _unavailable.value = null
