@@ -197,8 +197,10 @@ class ChatSession private constructor(
                 freeBytes = { dir -> allocatableBytes(app, dir) },
                 // RamPolicy: can't-run before any download prompt, and the context length at load.
                 memory = { deviceMemory(app) },
-                // LoadMarker: an update gets a fresh crash count (the new version may not crash while loading).
-                appVersionCode = BuildConfig.VERSION_CODE.toLong(),
+                // LoadMarker: an update gets a fresh crash count (the new version may not crash while loading). Keyed on
+                // versionCode AND versionName ("0.0.1+<sha>"): every test APK so far is versionCode 1, so the code alone
+                // never changed and a count from an older build carried over to the new one.
+                appVersionCode = loadMarkerBuildId(BuildConfig.VERSION_CODE, BuildConfig.VERSION_NAME),
             )
         }
 
@@ -474,3 +476,13 @@ class ChatSession private constructor(
             instance ?: synchronized(this) { instance ?: ChatSession(context.applicationContext).also { instance = it } }
     }
 }
+
+/**
+ * The build identity [com.kokannadian.companion.chat.llm.LoadMarker] compares: versionCode in the high 32 bits, a hash
+ * of versionName (which carries the git sha) in the low 32. Two builds with the same versionCode but different commits
+ * get different ids, so installing a new test APK resets the "crashed while loading" count as an update should.
+ */
+internal fun loadMarkerBuildId(
+    versionCode: Int,
+    versionName: String,
+): Long = (versionCode.toLong() shl 32) or (versionName.hashCode().toLong() and 0xFFFF_FFFFL)

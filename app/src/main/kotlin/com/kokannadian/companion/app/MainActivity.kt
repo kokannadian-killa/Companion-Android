@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -34,9 +35,14 @@ import com.kokannadian.companion.app.safety.SafetyStep
 import com.kokannadian.companion.app.safety.UnderAgeScreen
 import com.kokannadian.companion.app.startup.AppStartup
 import com.kokannadian.companion.app.startup.DebugThreadStrictMode
+import com.kokannadian.companion.app.startup.LastCrash
+import com.kokannadian.companion.app.startup.StartupErrorScreen
+import com.kokannadian.companion.app.startup.StartupOutcome
 import com.kokannadian.companion.app.ui.theme.CompanionTheme
 import com.kokannadian.companion.core.permissions.PermissionRequester
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicBoolean
 
 class MainActivity : ComponentActivity() {
@@ -57,15 +63,48 @@ class MainActivity : ComponentActivity() {
         // ChatSession construction (DataStore, tools, PersonaPrompt, prefs, overlay start) is off the main
         // thread; see AppStartup. The splash covers this wait so first composition is not blocked on disk.
         lifecycleScope.launch {
-            val session = AppStartup.prepare(applicationContext)
-            session.permissions.attach(permissionRequester) // ChatController's permissionRequester
-            lifecycle.addObserver(Licensing.get(this@MainActivity).resumeObserver) // ON_RESUME: trial checkpoint + purchase restore
-            sessionReady.set(true)
+            // Guarded: a startup failure shows StartupErrorScreen with the real cause instead of killing the process
+            // on every launch (v0.0.1-be0577f). Cancellation still propagates.
+            // Test builds: the previous run crashed. Show its recorded stack once (Copy details), then start normally.
+            val lastCrash =
+                if (LastCrash.isDebuggable(applicationContext)) {
+                    withContext(Dispatchers.IO) { LastCrash.take(LastCrash.file(applicationContext)) }
+                } else {
+                    null
+                }
+            if (lastCrash != null) {
+                sessionReady.set(true)
+                setContent { StartupErrorScreen(lastCrash, onRetry = ::recreate, lastCrash = true) }
+                return@launch
+            }
+            val started =
+                when (val outcome = AppStartup.prepareGuarded(applicationContext)) {
+                    is StartupOutcome.Failed -> Result.failure(outcome.error)
+                    is StartupOutcome.Ready ->
+                        AppStartup.guard("attach") {
+                            outcome.session.permissions.attach(permissionRequester) // ChatController's permissionRequester
+                            // ON_RESUME: trial checkpoint + purchase restore
+                            lifecycle.addObserver(Licensing.get(this@MainActivity).resumeObserver)
+                            outcome.session
+                        }
+                }
+            val session = started.getOrNull()
+            sessionUsable = session != null
+            sessionReady.set(true) // the splash goes away either way
+            if (session == null) {
+                setContent { StartupErrorScreen(started.exceptionOrNull()!!, onRetry = ::recreate) }
+                return@launch
+            }
             // First ON_RESUME can run before prepare finishes; offer now if a pending get_app resume arrived.
             session.offerPendingResume()
             setContent { CompanionRoot(permissionRequester) }
         }
     }
+
+    /** True once startup succeeded; false while starting and on [StartupErrorScreen] (no session to call into). */
+    @VisibleForTesting
+    @Volatile
+    internal var sessionUsable = false
 
     override fun onStart() {
         super.onStart()
@@ -76,7 +115,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         // Back from the Play Store with the app get_app offered installed: offer to finish the request (new card).
         // Deduped with the process ON_START and overlay triggers in ChatSession.resume.
-        if (sessionReady.get()) ChatSession.get(this).offerPendingResume()
+        if (sessionUsable) ChatSession.get(this).offerPendingResume()
     }
 
     override fun onStop() {
@@ -87,11 +126,11 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (sessionReady.get()) ChatSession.get(this).greet() // brought forward by tapping the overlay: wave hello
+        if (sessionUsable) ChatSession.get(this).greet() // brought forward by tapping the overlay: wave hello
     }
 
     override fun onDestroy() {
-        if (sessionReady.get()) ChatSession.get(this).permissions.detach(permissionRequester)
+        if (sessionUsable) ChatSession.get(this).permissions.detach(permissionRequester)
         super.onDestroy()
     }
 }
