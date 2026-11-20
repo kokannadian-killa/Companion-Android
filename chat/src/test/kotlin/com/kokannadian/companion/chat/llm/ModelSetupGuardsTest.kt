@@ -1,12 +1,12 @@
 package com.kokannadian.companion.chat.llm
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -57,7 +57,14 @@ class ModelSetupGuardsTest {
         override fun generate(
             prompt: String,
             params: GenerationParams,
-        ): Flow<String> = flowOf("hi")
+        ): Flow<String> =
+            flow {
+                emit("hi")
+                replyGate?.await()
+            }
+
+        /** Held replies wait here after their first token; never completed = a reply the process died in. */
+        var replyGate: CompletableDeferred<Unit>? = null
 
         override fun cancel() = Unit
 
@@ -109,6 +116,13 @@ class ModelSetupGuardsTest {
 
         /** One complete reply from the model the chat has. */
         suspend fun reply() = chatEngine!!.generate("hey", GenerationParams()).toList()
+
+        /** The "process" dies during a reply: it starts, then waits forever and is abandoned, like [dieMidLoad]. */
+        fun dieMidReply() {
+            engine.replyGate = CompletableDeferred()
+            val chat = chatEngine!!
+            CoroutineScope(Dispatchers.Unconfined).launch { chat.generate("hey", GenerationParams()).toList() }
+        }
     }
 
     @Test fun `not enough space fails before any network call, says how much, and is not retried`() =
@@ -262,7 +276,7 @@ class ModelSetupGuardsTest {
             assertEquals(ModelState.Reason.LOAD, (second.setup.state.value as ModelState.Failed).reason)
             second.setup.retryLoad() // this time it works
             assertEquals(ModelState.Ready, second.setup.state.value)
-            assertEquals(2, LoadMarker(dir, 7).unfinished) // still set until the first reply completes
+            assertEquals(1, LoadMarker(dir, 7).unfinished) // the earlier death still counts until a first reply completes
             second.reply()
             assertEquals(0, LoadMarker(dir, 7).unfinished)
 
@@ -288,7 +302,7 @@ class ModelSetupGuardsTest {
             updated.setup.start()
             assertEquals(ModelState.Ready, updated.setup.state.value)
             assertEquals(1, updated.engine.loads)
-            assertEquals(1, LoadMarker(dir, 8).unfinished)
+            assertEquals(0, LoadMarker(dir, 8).unfinished)
             updated.reply()
             assertEquals(0, LoadMarker(dir, 8).unfinished)
         }
@@ -459,7 +473,7 @@ class ModelSetupGuardsTest {
             assertEquals(2, h.engine.loads) // a real reload, not "already loaded"
             assertEquals(1, handedOver.size) // and the chat got the model this time
             assertTrue(handedOver.single().isLoaded)
-            assertEquals(1, LoadMarker(dir).unfinished)
+            assertEquals(0, LoadMarker(dir).unfinished)
             handedOver.single().generate("hey", GenerationParams()).toList()
             assertEquals(0, LoadMarker(dir).unfinished)
         }
@@ -505,57 +519,93 @@ class ModelSetupGuardsTest {
             assertEquals(1, h.engine.loads)
         }
 
-    @Test fun `the marker survives a successful load and clears only when the first reply completes`() =
+    @Test fun `the marker is set only while the first reply generates, clears when it completes, and later replies don't set it`() =
         runTest {
             val dir = tmp.newFolder()
             val h = H(dir = dir).also { it.install() }
             h.setup.start()
             assertEquals(ModelState.Ready, h.setup.state.value)
-            assertEquals(1, LoadMarker(dir).unfinished) // loaded, but no reply yet: a kill now still counts
-            assertTrue(h.chatEngine!!.isLoaded)
-            assertEquals(listOf("hi"), h.reply())
-            assertEquals(0, LoadMarker(dir).unfinished)
-            h.reply() // later replies don't touch it
-            assertEquals(0, LoadMarker(dir).unfinished)
-        }
+            assertEquals(0, LoadMarker(dir).unfinished) // loaded and idle: not set
 
-    @Test fun `a first reply that throws or is cancelled doesn't clear the marker`() =
-        runTest {
-            val dir = tmp.newFolder()
-            val h = H(dir = dir).also { it.install() }
-            var mode = "throw"
-            val engine =
-                object : LlmEngine by h.engine {
-                    override fun generate(
-                        prompt: String,
-                        params: GenerationParams,
-                    ): Flow<String> =
-                        flow {
-                            emit("hi")
-                            if (mode == "throw") throw LlmException("native error") else awaitCancellation()
-                        }
-                }
-            var chat: LlmEngine? = null
-            val s =
-                ModelSetup(dir, engine, { true }, ModelDownloader { _, _ -> throw IOException() }, { e, _ -> chat = e }, {}, spec = spec)
-            s.start()
-            assertTrue(runCatching { chat!!.generate("hey", GenerationParams()).toList() }.isFailure)
-            assertEquals(1, LoadMarker(dir).unfinished)
-            mode = "hang"
-            val job = launch { chat!!.generate("hey", GenerationParams()).toList() }
+            h.engine.replyGate = CompletableDeferred()
+            val first = launch { h.reply() }
             runCurrent()
-            job.cancel()
-            job.join()
-            assertEquals(1, LoadMarker(dir).unfinished)
+            assertEquals(1, LoadMarker(dir).unfinished) // the first reply is generating
+            h.engine.replyGate!!.complete(Unit)
+            first.join()
+            assertEquals(0, LoadMarker(dir).unfinished)
+
+            h.engine.replyGate = CompletableDeferred()
+            val second = launch { h.reply() }
+            runCurrent()
+            assertEquals(0, LoadMarker(dir).unfinished) // later replies don't set it
+            h.engine.replyGate!!.complete(Unit)
+            second.join()
+            assertEquals(0, LoadMarker(dir).unfinished)
         }
 
-    @Test fun `a kill during the first reply counts, and after MAX_CRASHES it can't run`() =
+    @Test fun `a background kill after the load, before the first message, doesn't count`() =
         runTest {
             val dir = tmp.newFolder()
             val first = H(dir = dir).also { it.install() }
             first.setup.start()
             assertEquals(ModelState.Ready, first.setup.state.value)
-            // killed during the first reply: it never completes, nothing else runs
+            // killed while idle in the background: nothing else runs
+            val next = H(dir = dir)
+            next.setup.start()
+            assertEquals(ModelState.Ready, next.setup.state.value) // loads on its own again
+            assertEquals(1, next.engine.loads)
+            assertEquals(0, LoadMarker(dir).unfinished)
+        }
+
+    @Test fun `a first reply that errors or is cancelled still clears the marker - the process survived it`() =
+        runTest {
+            for (mode in listOf("throw", "cancel")) {
+                val dir = tmp.newFolder()
+                val h = H(dir = dir).also { it.install() }
+                val engine =
+                    object : LlmEngine by h.engine {
+                        override fun generate(
+                            prompt: String,
+                            params: GenerationParams,
+                        ): Flow<String> =
+                            flow {
+                                emit("hi")
+                                if (mode == "throw") throw LlmException("native error") else awaitCancellation()
+                            }
+                    }
+                var chat: LlmEngine? = null
+                val s =
+                    ModelSetup(
+                        dir,
+                        engine,
+                        { true },
+                        ModelDownloader { _, _ -> throw IOException() },
+                        { e, _ -> chat = e },
+                        {},
+                        spec = spec,
+                    )
+                s.start()
+                if (mode == "throw") {
+                    assertTrue(runCatching { chat!!.generate("hey", GenerationParams()).toList() }.isFailure)
+                } else {
+                    val job = launch { chat!!.generate("hey", GenerationParams()).toList() }
+                    runCurrent()
+                    assertEquals(1, LoadMarker(dir).unfinished)
+                    job.cancel()
+                    job.join()
+                }
+                assertEquals(mode, 0, LoadMarker(dir).unfinished)
+            }
+        }
+
+    @Test fun `a kill during the first reply counts, and repeated ones reach can't run`() =
+        runTest {
+            val dir = tmp.newFolder()
+            val first = H(dir = dir).also { it.install() }
+            first.setup.start()
+            assertEquals(ModelState.Ready, first.setup.state.value)
+            first.dieMidReply()
             assertEquals(1, LoadMarker(dir).unfinished)
 
             val second = H(dir = dir)
@@ -564,7 +614,8 @@ class ModelSetupGuardsTest {
             assertEquals(0, second.engine.loads)
             second.setup.retryLoad()
             assertEquals(ModelState.Ready, second.setup.state.value)
-            // killed during the first reply again
+            assertEquals(1, LoadMarker(dir).unfinished) // the load worked; the earlier death still counts
+            second.dieMidReply()
             assertEquals(LoadMarker.MAX_CRASHES, LoadMarker(dir).unfinished)
 
             val third = H(dir = dir)
@@ -575,21 +626,19 @@ class ModelSetupGuardsTest {
             assertEquals(0, third.engine.loads)
         }
 
-    @Test fun `a reply from an older load doesn't clear a newer load's marker`() =
+    @Test fun `a reply on an older load doesn't take the newer load's first reply`() =
         runTest {
             val dir = tmp.newFolder()
             val h = H(dir = dir).also { it.install() }
             h.setup.start()
             val old = h.chatEngine!!
             assertTrue(h.setup.onTrimMemory(ModelSetup.TRIM_MEMORY_COMPLETE))
-            h.mem = null
             h.setup.retryLoad()
             assertEquals(ModelState.Ready, h.setup.state.value)
-            assertEquals(1, LoadMarker(dir).unfinished)
-            old.generate("hey", GenerationParams()).toList() // the fake answers even unloaded: only the id matters here
-            assertEquals(1, LoadMarker(dir).unfinished)
-            h.reply()
+            old.generate("hey", GenerationParams()).toList() // the fake answers even unloaded: only the load id matters here
             assertEquals(0, LoadMarker(dir).unfinished)
+            h.dieMidReply() // so the new load's first reply is still to come, and it counts
+            assertEquals(1, LoadMarker(dir).unfinished)
         }
 
     @Test fun `trim memory at running critical and complete unloads and the chat falls back, other levels don't`() =

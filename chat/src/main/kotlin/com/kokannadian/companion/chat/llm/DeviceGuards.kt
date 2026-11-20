@@ -154,13 +154,14 @@ object RamPolicy {
 }
 
 /**
- * Crash-safe loading marker. [begin] writes the attempt count before the native load; [finished] writes 0 once the
- * attempt is over: a normal failure, or (ModelSetup) the first reply after a successful load completing, so a kill during
- * that first reply counts too. If the process is killed mid-load or mid-first-reply (low-memory killer, native crash) the count
- * survives, so the next start doesn't load again on its own: after one such death it waits for the user's Try again,
+ * Crash-safe loading marker. [begin] writes the attempt count before the native load; once the load returns, a normal
+ * failure writes 0 and a success [restore]s the count from before it. ModelSetup also sets it again while the first reply
+ * after a load is generating (from its start to its completion), so a kill during that reply counts too, but a kill while
+ * the loaded model sits idle doesn't. If the process is killed mid-load or mid-first-reply (low-memory killer, native
+ * crash) the count survives, so the next start doesn't load again on its own: after one such death it waits for the user's Try again,
  * after [MAX_CRASHES] it is [CantRunReason.CRASHED_WHILE_LOADING] and the app stops trying (no crash loop).
  *
- * The count is cleared by a load that finishes (a Try again that works after one death), by Clear storage (the file is
+ * The count is cleared by a first reply that completes (a Try again that works after one death), by Clear storage (the file is
  * in app storage), and by an app update: the file records the [appVersionCode] that wrote it ("count@versionCode"),
  * and a count written by another version (or by a build before the version was recorded) reads as 0, so an update
  * that may fix the crash gets one more automatic try. The file is overwritten, never deleted; reading it never throws.
@@ -185,6 +186,9 @@ class LoadMarker(
     fun begin() = write(unfinished + 1)
 
     fun finished() = write(0)
+
+    /** Puts back [count] (what [unfinished] read before [begin]): the attempt returned, earlier deaths still count. */
+    fun restore(count: Int) = write(count.coerceAtLeast(0))
 
     private fun write(n: Int) {
         runCatching {

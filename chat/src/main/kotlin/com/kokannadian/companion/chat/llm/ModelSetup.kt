@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -135,9 +136,9 @@ class ModelSetup(
     @Volatile private var handedToChat = false
 
     /**
-     * The load whose first reply hasn't completed yet (0 = none). Until it does, [marker] stays set, so a kill during the
-     * first reply counts like a kill during the load. Each load gets a new number, so a reply from an older load can't
-     * clear a newer load's marker.
+     * The first reply after load `id`: `id` while it hasn't started, `-id` while it is generating ([marker] is set then, so
+     * a kill during it counts like a kill during the load), 0 once it is over or there is none. Each load gets a new id,
+     * so a reply on an older load can't take or clear a newer load's turn.
      */
     private val awaitingFirstReply = AtomicLong(0L)
     private val loads = AtomicLong(0L)
@@ -351,19 +352,15 @@ class ModelSetup(
         }
     }
 
-    /** No load is waiting for its first reply any more: the marker goes back to 0 (released on purpose, not a crash). */
+    /** No first reply to watch any more; one generating now is stopped on purpose, so its marker is cleared (not a crash). */
     private fun endAttempt() {
-        if (awaitingFirstReply.getAndSet(0L) != 0L) marker.finished()
-    }
-
-    /** The first reply of load [id] completed: that attempt is over. */
-    private fun firstReplyDone(id: Long) {
-        if (awaitingFirstReply.compareAndSet(id, 0L)) marker.finished()
+        if (awaitingFirstReply.getAndSet(0L) < 0L) marker.finished()
     }
 
     /**
-     * What [onReady] hands to the chat: [engine] itself, except that a generation that completes (not one that throws or
-     * is cancelled) ends load [id]'s attempt ([firstReplyDone]).
+     * What [onReady] hands to the chat: [engine] itself, except that the first generation after load [id] sets [marker] as
+     * it starts and clears it when it ends in any way the process survives (done, an error, or cancelled). Later ones
+     * don't touch it.
      */
     private inner class FirstReplyWatch(
         private val inner: LlmEngine,
@@ -372,7 +369,11 @@ class ModelSetup(
         override fun generate(
             prompt: String,
             params: GenerationParams,
-        ): Flow<String> = inner.generate(prompt, params).onCompletion { cause -> if (cause == null) firstReplyDone(id) }
+        ): Flow<String> =
+            inner
+                .generate(prompt, params)
+                .onStart { if (awaitingFirstReply.compareAndSet(id, -id)) marker.begin() }
+                .onCompletion { if (awaitingFirstReply.compareAndSet(-id, 0L)) marker.finished() }
     }
 
     private suspend fun loadLocked() {
@@ -385,11 +386,14 @@ class ModelSetup(
         _state.value = ModelState.Loading
         handedToChat = false
         awaitingFirstReply.set(0L)
+        val earlierDeaths = marker.unfinished
         marker.begin()
         val id = loads.incrementAndGet()
         try {
             engine.load(config(file).let { if (it.contextLength > ctx) it.copy(contextLength = ctx) else it })
-            // The marker stays set until the first reply completes ([FirstReplyWatch]); every failure below clears it.
+            // Loaded: back to the earlier count while the model sits idle (a background kill now isn't counted). The first
+            // reply sets it again while it generates ([FirstReplyWatch]); every failure below clears it.
+            marker.restore(earlierDeaths)
             awaitingFirstReply.set(id)
             onReady(FirstReplyWatch(engine, id), spec)
             handedToChat = true
