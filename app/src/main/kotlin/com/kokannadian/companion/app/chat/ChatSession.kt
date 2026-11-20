@@ -5,7 +5,6 @@ import android.content.Context
 import android.os.StatFs
 import android.os.SystemClock
 import android.os.storage.StorageManager
-import android.util.Log
 import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -287,8 +286,9 @@ class ChatSession private constructor(
      * (DataStore init contended with reminder-store startup).
      *
      * [startupScope]: a throw in one of these startup jobs (settings flow, migrations, PersonaPrompt.load,
-     * CompanionNameMirror.write, model.start) is logged and that job ends; the app keeps running on what it already
-     * has (the default companion and prompt, the stateIn defaults, the model left in its not-ready state).
+     * CompanionNameMirror.write, model.start) ends that job and is dropped (no logging, STORE.md §6.3 R14); the app
+     * keeps running on what it already has (the default companion and prompt, the stateIn defaults, the model left in
+     * its not-ready state).
      */
     private val diskScope = startupScope(Dispatchers.IO)
 
@@ -465,30 +465,19 @@ class ChatSession private constructor(
 
     companion object {
         private const val RESTING_CHECK_MS = 30_000L
-        private const val LOG_TAG = "CompanionChat"
 
         /**
-         * The startup scope: [SupervisorJob] (one failed job never cancels the others) on [dispatcher], plus
-         * [startupExceptionHandler] so an uncaught throw is logged instead of reaching the thread's uncaught-exception
-         * handler and killing the process. Cancellation is not a failure in coroutines, so it never reaches the handler
-         * and still propagates as before.
+         * The startup scope: [SupervisorJob] (one failed job never cancels the others) on [dispatcher], plus a
+         * [CoroutineExceptionHandler] so an uncaught throw ends only that job instead of reaching the thread's
+         * uncaught-exception handler and killing the process. The failure is not logged (the app logs nothing, STORE.md
+         * §6.3 R14); [onFailure] is for tests. Cancellation is not a failure in coroutines, so it never reaches the
+         * handler and still propagates as before.
          */
         @VisibleForTesting
         internal fun startupScope(
             dispatcher: CoroutineDispatcher,
-            log: (String) -> Unit = { Log.w(LOG_TAG, it) },
-        ): CoroutineScope = CoroutineScope(SupervisorJob() + dispatcher + startupExceptionHandler(log))
-
-        /** Logs the failure's type and where it was thrown (class, method, line), never its message or any user text. */
-        @VisibleForTesting
-        internal fun startupExceptionHandler(log: (String) -> Unit): CoroutineExceptionHandler =
-            CoroutineExceptionHandler { _, t -> log("Chat startup job failed; continuing with defaults: ${describe(t)}") }
-
-        private fun describe(t: Throwable): String {
-            val at = t.stackTrace.take(3).joinToString(" < ") { "${it.className}.${it.methodName}:${it.lineNumber}" }
-            val cause = t.cause?.let { " (cause ${it.javaClass.name})" } ?: ""
-            return "${t.javaClass.name}$cause at $at"
-        }
+            onFailure: (Throwable) -> Unit = {},
+        ): CoroutineScope = CoroutineScope(SupervisorJob() + dispatcher + CoroutineExceptionHandler { _, t -> onFailure(t) })
 
         @Volatile private var instance: ChatSession? = null
 

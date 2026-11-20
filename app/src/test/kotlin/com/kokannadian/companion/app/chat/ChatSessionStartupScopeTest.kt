@@ -24,10 +24,10 @@ import java.util.Collections
 
 /**
  * ChatSession's startup scope ([ChatSession.startupScope], used for its diskScope): a throw in a startup job (settings
- * flow, PersonaPrompt.load, CompanionNameMirror.write, model.start) is logged and degrades instead of killing the app.
+ * flow, PersonaPrompt.load, CompanionNameMirror.write, model.start) is handled and degrades instead of killing the app.
  */
 class ChatSessionStartupScopeTest {
-    private val logs: MutableList<String> = Collections.synchronizedList(mutableListOf())
+    private val failures: MutableList<Throwable> = Collections.synchronizedList(mutableListOf())
     private val uncaught: MutableList<Throwable> = Collections.synchronizedList(mutableListOf())
     private var previous: Thread.UncaughtExceptionHandler? = null
 
@@ -43,18 +43,17 @@ class ChatSessionStartupScopeTest {
     private fun waitFor(condition: () -> Boolean) =
         runBlocking { withTimeout(5_000) { while (!condition()) kotlinx.coroutines.delay(10) } }
 
-    @Test fun `a throwing persona load is logged, not crashed on, and the other startup jobs keep running`() {
-        val scope = ChatSession.startupScope(Dispatchers.IO) { logs += it }
+    @Test fun `a throwing persona load is handled, not crashed on, and the other startup jobs keep running`() {
+        val scope = ChatSession.startupScope(Dispatchers.IO) { failures += it }
         val siblingDone = CompletableDeferred<Unit>()
-        val failed = scope.launch { throw IllegalStateException("persona asset missing: Maya's secret note") }
+        val failed = scope.launch { throw IllegalStateException("persona asset missing") }
         scope.launch { siblingDone.complete(Unit) }
         runBlocking { withTimeout(5_000) { failed.join(); siblingDone.await() } }
-        waitFor { logs.isNotEmpty() }
+        waitFor { failures.isNotEmpty() }
         assertTrue("SupervisorJob kept: the scope survives a failed child", scope.isActive)
         assertTrue(uncaught.isEmpty())
-        assertEquals(1, logs.size)
-        assertTrue(logs.single(), logs.single().contains("IllegalStateException"))
-        assertFalse("never the message (it may carry user text)", logs.single().contains("secret"))
+        assertEquals(1, failures.size)
+        assertTrue(failures.single() is IllegalStateException)
         // Later startup work can still be launched.
         val later = scope.launch { }
         runBlocking { later.join() }
@@ -62,30 +61,30 @@ class ChatSessionStartupScopeTest {
         scope.cancel()
     }
 
-    @Test fun `a throwing fake model start (native Error) is logged, not crashed on`() {
-        val scope = ChatSession.startupScope(Dispatchers.IO) { logs += it }
+    @Test fun `a throwing fake model start (native Error) is handled, not crashed on`() {
+        val scope = ChatSession.startupScope(Dispatchers.IO) { failures += it }
         val fakeModelStart: suspend () -> Unit = { throw UnsatisfiedLinkError("dlopen failed") }
         runBlocking { scope.launch { fakeModelStart() }.join() }
-        waitFor { logs.isNotEmpty() }
+        waitFor { failures.isNotEmpty() }
         assertTrue(uncaught.isEmpty())
-        assertTrue(logs.single(), logs.single().contains("UnsatisfiedLinkError"))
+        assertTrue(failures.single() is UnsatisfiedLinkError)
         assertTrue(scope.isActive)
         scope.cancel()
     }
 
     @Test fun `a settings flow that throws leaves the stateIn default in place`() {
-        val scope = ChatSession.startupScope(Dispatchers.IO) { logs += it }
+        val scope = ChatSession.startupScope(Dispatchers.IO) { failures += it }
         val broken = flow<String> { throw java.io.IOException("datastore unreadable") }
         val name = broken.stateIn(scope, SharingStarted.Eagerly, "Maya")
-        waitFor { logs.isNotEmpty() }
+        waitFor { failures.isNotEmpty() }
         assertEquals("Maya", name.value)
         assertTrue(uncaught.isEmpty())
         assertTrue(scope.isActive)
         scope.cancel()
     }
 
-    @Test fun `cancellation still propagates and is never logged as a failure`() {
-        val scope = ChatSession.startupScope(Dispatchers.IO) { logs += it }
+    @Test fun `cancellation still propagates and never reaches the failure handler`() {
+        val scope = ChatSession.startupScope(Dispatchers.IO) { failures += it }
         val selfCancelled = scope.launch { throw CancellationException("stop") }
         val started = CompletableDeferred<Unit>()
         val waiting =
@@ -102,7 +101,7 @@ class ChatSessionStartupScopeTest {
         scope.cancel()
         runBlocking { withTimeout(5_000) { scope.coroutineContext.job.join() } }
         assertTrue(waiting.isCancelled)
-        assertTrue("cancellation is not a failure", logs.isEmpty())
+        assertTrue("cancellation is not a failure", failures.isEmpty())
         assertTrue(uncaught.isEmpty())
     }
 

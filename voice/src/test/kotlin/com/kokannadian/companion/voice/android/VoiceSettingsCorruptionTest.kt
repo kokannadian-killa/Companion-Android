@@ -11,7 +11,6 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Rule
 import org.junit.Test
@@ -27,7 +26,7 @@ class VoiceSettingsCorruptionTest {
     private fun <T> withRepo(
         file: File,
         handler: Boolean,
-        logs: MutableList<String>,
+        logs: MutableList<CorruptionException>,
         block: suspend (VoiceSettingsRepository) -> T,
     ): T =
         runBlocking {
@@ -46,7 +45,7 @@ class VoiceSettingsCorruptionTest {
 
     @Test fun `garbage bytes are really unreadable without the handler`() {
         val file = tmp.newFile("voice_settings.preferences_pb").apply { writeBytes(garbage) }
-        withRepo(file, handler = false, logs = mutableListOf()) { repo ->
+        withRepo(file, handler = false, logs = mutableListOf<CorruptionException>()) { repo ->
             try {
                 repo.settings.first()
                 fail("expected CorruptionException")
@@ -58,13 +57,12 @@ class VoiceSettingsCorruptionTest {
 
     @Test fun `a garbage file reads as the defaults with no throw, and writes work after`() {
         val file = tmp.newFile("voice_settings.preferences_pb").apply { writeBytes(garbage) }
-        val logs = mutableListOf<String>()
+        val logs = mutableListOf<CorruptionException>()
         withRepo(file, handler = true, logs = logs) { repo ->
             assertEquals(VoiceSettings(), repo.settings.first())
             repo.setSpeakReplies(false)
             assertEquals(VoiceSettings(speakReplies = false), repo.settings.first())
         }
-        assertEquals(1, logs.size)
-        assertTrue(logs.single(), logs.single().contains("CorruptionException"))
+        assertEquals("the handler ran once for the damaged file", 1, logs.size)
     }
 }

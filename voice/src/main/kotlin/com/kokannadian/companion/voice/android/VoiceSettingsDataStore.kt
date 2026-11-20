@@ -1,7 +1,6 @@
 package com.kokannadian.companion.voice.android
 
 import android.content.Context
-import android.util.Log
 import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
@@ -21,17 +20,14 @@ val Context.voiceSettingsDataStore: DataStore<Preferences> by preferencesDataSto
 
 /**
  * For [voiceSettingsDataStore]: a [CorruptionException] replaces the file with empty preferences (every voice setting
- * at its default, the same as a fresh install). [log] gets the exception's class only, never the file's contents.
+ * at its default, the same as a fresh install). Nothing is logged (STORE.md §6.3 R14: the app logs nothing);
+ * [onCorruption] is for tests and never sees the file's contents.
  */
-fun voiceSettingsCorruptionHandler(
-    log: (String) -> Unit = { Log.w(VOICE_SETTINGS_LOG_TAG, it) },
-): ReplaceFileCorruptionHandler<Preferences> =
-    ReplaceFileCorruptionHandler { e: CorruptionException ->
-        log("voice_settings unreadable (${e.javaClass.simpleName}); reset to defaults")
+fun voiceSettingsCorruptionHandler(onCorruption: (CorruptionException) -> Unit = {}): ReplaceFileCorruptionHandler<Preferences> =
+    ReplaceFileCorruptionHandler { e ->
+        onCorruption(e)
         emptyPreferences()
     }
-
-private const val VOICE_SETTINGS_LOG_TAG = "CompanionVoice"
 
 /** Repository over [voiceSettingsDataStore]. */
 fun Context.voiceSettingsRepository(): com.kokannadian.companion.voice.VoiceSettingsRepository =

@@ -28,7 +28,7 @@ class CompanionSettingsCorruptionTest {
     private fun <T> withStore(
         file: File,
         handler: Boolean,
-        logs: MutableList<String>,
+        logs: MutableList<CorruptionException>,
         block: suspend (CompanionSettings) -> T,
     ): T =
         runBlocking {
@@ -46,7 +46,7 @@ class CompanionSettingsCorruptionTest {
         }
 
     @Test fun `garbage bytes are really unreadable without the handler`() {
-        withStore(garbageFile(), handler = false, logs = mutableListOf()) { s ->
+        withStore(garbageFile(), handler = false, logs = mutableListOf<CorruptionException>()) { s ->
             try {
                 s.active.first()
                 fail("expected CorruptionException")
@@ -57,7 +57,7 @@ class CompanionSettingsCorruptionTest {
     }
 
     @Test fun `a garbage file reads as the defaults with no throw`() {
-        val logs = mutableListOf<String>()
+        val logs = mutableListOf<CorruptionException>()
         withStore(garbageFile(), handler = true, logs = logs) { s ->
             val maya = CompanionRoster.default
             assertEquals(ActiveCompanion(maya, maya.defaultName, maya.defaultStyle, flirting = false), s.active.first())
@@ -68,17 +68,16 @@ class CompanionSettingsCorruptionTest {
             s.migrateLegacyName()
             s.migrateLegacyStyle()
         }
-        assertEquals(1, logs.size)
-        assertTrue(logs.single(), logs.single().contains("CorruptionException"))
+        assertEquals("the handler ran once for the damaged file", 1, logs.size)
     }
 
     @Test fun `the store works normally after the reset`() {
         val file = garbageFile()
-        withStore(file, handler = true, logs = mutableListOf()) { s ->
+        withStore(file, handler = true, logs = mutableListOf<CorruptionException>()) { s ->
             s.setFlirting(true)
             assertEquals("Nova", s.setCompanionName("Nova"))
         }
-        val logs = mutableListOf<String>()
+        val logs = mutableListOf<CorruptionException>()
         withStore(file, handler = true, logs = logs) { s ->
             assertTrue(s.flirting.first())
             assertEquals("Nova", s.companionName.first())
@@ -86,12 +85,13 @@ class CompanionSettingsCorruptionTest {
         assertTrue("a healthy file is not reset again", logs.isEmpty())
     }
 
-    @Test fun `the log line names the failure, never the file contents`() {
-        val logs = mutableListOf<String>()
+    @Test fun `a garbage file never turns flirting on or selects a gated companion`() {
         val file =
-            tmp.newFile("companion_settings.preferences_pb").apply { writeBytes(GARBAGE + "secret-name-Zed".toByteArray()) }
-        withStore(file, handler = true, logs = logs) { it.active.first() }
-        assertFalse(logs.single().contains("secret-name-Zed"))
+            tmp.newFile("companion_settings.preferences_pb").apply { writeBytes(GARBAGE + "flirting_enabled juno".toByteArray()) }
+        withStore(file, handler = true, logs = mutableListOf<CorruptionException>()) { s ->
+            assertFalse(s.flirting.first())
+            assertEquals(CompanionRoster.default, s.selectedCompanion.first())
+        }
     }
 
     companion object {

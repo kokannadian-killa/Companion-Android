@@ -1,7 +1,6 @@
 package com.kokannadian.companion.app.settings
 
 import android.content.Context
-import android.util.Log
 import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
@@ -235,15 +234,14 @@ class CompanionSettings(
     }
 
     internal companion object {
-        private const val LOG_TAG = "CompanionSettings"
-
         /**
          * For the settings DataStore: a [CorruptionException] replaces the file with empty preferences, so every value
-         * reads as its default (flirting off). [log] gets the exception's class only, never the file's contents.
+         * reads as its default (Maya, her default name and style, flirting off). Nothing is logged (the app logs nothing,
+         * STORE.md §6.3 R14); [onCorruption] is for tests and never sees the file's contents.
          */
-        fun corruptionHandler(log: (String) -> Unit = { Log.w(LOG_TAG, it) }): ReplaceFileCorruptionHandler<Preferences> =
-            ReplaceFileCorruptionHandler { e: CorruptionException ->
-                log("companion_settings unreadable (${e.javaClass.simpleName}); reset to defaults")
+        fun corruptionHandler(onCorruption: (CorruptionException) -> Unit = {}): ReplaceFileCorruptionHandler<Preferences> =
+            ReplaceFileCorruptionHandler { e ->
+                onCorruption(e)
                 emptyPreferences()
             }
 

@@ -15,7 +15,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Rule
 import org.junit.Test
@@ -24,7 +23,8 @@ import java.io.File
 import java.time.Duration
 
 /**
- * A damaged `licensing` file falls back to the fresh-install state (see [licensingCorruptionHandler]): the normal limited
+ * A damaged `licensing` file falls back to the fresh-install state ([TrialEntitlementRepository.corruptionHandler], the
+ * handler licensingDataStore uses): the normal limited
  * trial, never an unlock and never unlimited; a store-confirmed purchase still unlocks.
  */
 class TrialStoreCorruptionTest {
@@ -36,14 +36,13 @@ class TrialStoreCorruptionTest {
     private fun <T> withRepo(
         file: File,
         handler: Boolean,
-        logs: MutableList<String> = mutableListOf(),
         block: suspend (TrialEntitlementRepository) -> T,
     ): T =
         runBlocking {
             val job = SupervisorJob()
             val store =
                 PreferenceDataStoreFactory.create(
-                    corruptionHandler = if (handler) licensingCorruptionHandler { logs += it } else null,
+                    corruptionHandler = if (handler) TrialEntitlementRepository.corruptionHandler() else null,
                     scope = CoroutineScope(Dispatchers.IO + job),
                 ) { file }
             try {
@@ -55,13 +54,18 @@ class TrialStoreCorruptionTest {
 
     private fun garbageFile() = tmp.newFile("licensing.preferences_pb").apply { writeBytes(garbage) }
 
-    @Test fun `without the handler the start-up checkpoint throws`() {
-        withRepo(garbageFile(), handler = false) { repo ->
+    @Test fun `garbage bytes are really unreadable without the handler`() {
+        val file = garbageFile()
+        runBlocking {
+            val job = SupervisorJob()
+            val store = PreferenceDataStoreFactory.create(scope = CoroutineScope(Dispatchers.IO + job)) { file }
             try {
-                repo.checkpoint()
+                store.data.first()
                 fail("expected CorruptionException")
             } catch (e: CorruptionException) {
                 // the failure the handler is for
+            } finally {
+                job.cancelAndJoin()
             }
         }
     }
@@ -72,17 +76,14 @@ class TrialStoreCorruptionTest {
                 repo.checkpoint()
                 repo.entitlement.first()
             }
-        val logs = mutableListOf<String>()
         val afterCorruption =
-            withRepo(garbageFile(), handler = true, logs = logs) { repo ->
+            withRepo(garbageFile(), handler = true) { repo ->
                 repo.checkpoint()
                 repo.entitlement.first()
             }
         assertEquals(fresh, afterCorruption)
         assertEquals(Entitlement.Trial(Duration.ofDays(3), 5), afterCorruption)
         assertNotEquals(Entitlement.Unlocked, afterCorruption)
-        assertEquals(1, logs.size)
-        assertTrue(logs.single(), logs.single().contains("CorruptionException"))
     }
 
     @Test fun `the reset trial is still limited, never unlimited`() {
