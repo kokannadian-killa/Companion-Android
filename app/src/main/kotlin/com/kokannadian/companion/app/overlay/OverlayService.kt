@@ -459,7 +459,12 @@ class OverlayService :
 
     private fun addMaya() {
         if (mayaAdded) return
-        wm.addView(mayaRoot, mayaParams)
+        // "Display over other apps" can be turned off while she runs (Android only hides her windows): the next addView,
+        // e.g. on screen-on with the app closed, would throw BadTokenException. Stop quietly instead.
+        if (!Settings.canDrawOverlays(this) || runCatching { wm.addView(mayaRoot, mayaParams) }.isFailure) {
+            stopSelf()
+            return
+        }
         mayaAdded = true
         addProbe()
     }
@@ -756,7 +761,11 @@ class OverlayService :
             bubbleView = v
             bubbleParams = p
             placeBubble(p)
-            wm.addView(v, p)
+            if (runCatching { wm.addView(v, p) }.isFailure) { // overlay access revoked while she was up (see addMaya)
+                bubbleView = null
+                stopSelf()
+                return@post
+            }
             main.removeCallbacks(hideBubbleRunnable)
             main.postDelayed(hideBubbleRunnable, durationMs.coerceAtLeast(0))
         }

@@ -207,7 +207,7 @@ class ReminderEngine(
     fun onFired(id: String) {
         val r = store.get(id)
         if (r == null) {
-            scheduler.cancel(id) // cancelled, or the other alarm already handled it: drop any leftover alarm
+            cancelSafely(id) // cancelled, or the other alarm already handled it: drop any leftover alarm
             return
         }
         val now = clock.instant()
@@ -223,7 +223,7 @@ class ReminderEngine(
             val shown = showSafely(r, missed = false)
             if (!shown) log("reminder ${r.id}: snoozed notification couldn't be shown")
             val updated = r.copy(snoozeAtMillis = null)
-            store.upsert(updated)
+            saveSafely(r.id) { store.upsert(updated) }
             armSafely(updated)
             return
         }
@@ -234,17 +234,41 @@ class ReminderEngine(
         when {
             next != null -> {
                 val updated = next.copy(missed = !shown, snoozeAtMillis = null)
-                store.upsert(updated)
-                armSafely(updated) // replaces both alarms
+                saveSafely(r.id) { store.upsert(updated) }
+                armSafely(updated) // replaces both alarms; armed even if the save failed, so the series goes on
             }
             shown -> {
-                store.remove(id)
-                scheduler.cancel(id) // the other alarm must not fire it again
+                saveSafely(r.id) { store.remove(id) }
+                cancelSafely(id) // the other alarm must not fire it again
             }
             else -> {
-                store.upsert(r.copy(missed = true, snoozeAtMillis = null))
-                scheduler.cancel(id) // no retry loop; the next rescheduleAll() tries again
+                saveSafely(r.id) { store.upsert(r.copy(missed = true, snoozeAtMillis = null)) }
+                cancelSafely(id) // no retry loop; the next rescheduleAll() tries again
             }
+        }
+    }
+
+    /**
+     * [onFired]'s store write, in a BroadcastReceiver where a throw kills the process: a full or failing disk (an
+     * IOException from the file write) must not crash it. The store keeps its previous state (the write is atomic), so
+     * at worst the next [rescheduleAll] shows this occurrence once more as missed.
+     */
+    private inline fun saveSafely(
+        id: String,
+        write: () -> Unit,
+    ) {
+        try {
+            write()
+        } catch (e: Exception) {
+            log("reminder $id: couldn't save after it fired (${e.javaClass.simpleName}); kept as before")
+        }
+    }
+
+    private fun cancelSafely(id: String) {
+        try {
+            scheduler.cancel(id)
+        } catch (e: RuntimeException) {
+            log("reminder $id: alarm cancel failed; the stray alarm is dropped when it fires")
         }
     }
 
@@ -288,7 +312,8 @@ class ReminderEngine(
                 val r = realignToZone(stored, now, zone)
                 if (r != stored) store.upsert(r)
                 scheduler.schedule(r, if (r.nextFireMillis <= now) now + OVERDUE_DELAY_MS else r.nextFireMillis)
-            } catch (e: RuntimeException) {
+            } catch (e: Exception) {
+                // incl. an IOException from the store write (full disk): it runs in receivers
                 log("reminder ${stored.id}: couldn't re-arm; retried on the next reschedule")
             }
         }
