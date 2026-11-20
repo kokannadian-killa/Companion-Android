@@ -2,7 +2,6 @@ package com.kokannadian.companion.app.licensing
 
 import android.app.Activity
 import android.content.Context
-import android.util.Log
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.kokannadian.companion.BuildConfig
@@ -30,9 +29,10 @@ import kotlinx.coroutines.launch
 class Licensing private constructor(
     app: Context,
 ) {
-    // Resume sync, purchase updates and acknowledgement retries run here. An unexpected error in one of them is logged
-    // and that job ends; it never takes the app down (the cached entitlement stays as it was, nothing is granted).
-    private val scope = licensingScope(Dispatchers.Main.immediate) { Log.w("CompanionLicensing", "Licensing job failed", it) }
+    // Resume sync, purchase updates and acknowledgement retries run here. An unexpected error in one of them ends that
+    // job and is dropped (no logging in app sources, STORE.md §6.3 R14); it never takes the app down. The cached
+    // entitlement stays as it was and nothing is granted.
+    private val scope = licensingScope(Dispatchers.Main.immediate) { }
 
     val enforced: Boolean = BuildConfig.LICENSING_ENFORCED
     val entitlements: EntitlementRepository = entitlementsFor(enforced) { app.trialEntitlementRepository() }

@@ -3,7 +3,6 @@ package com.kokannadian.companion.licensing.android
 import android.content.Context
 import android.os.SystemClock
 import android.provider.Settings
-import android.util.Log
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
@@ -19,15 +18,12 @@ val Context.licensingDataStore: DataStore<Preferences> by preferencesDataStore(
     corruptionHandler = TrialEntitlementRepository.corruptionHandler(),
 )
 
-/** Repository over [licensingDataStore] with the real clocks and the default limits; store errors are logged. */
+/**
+ * Repository over [licensingDataStore] with the real clocks and the default limits. A failed store write is skipped
+ * without logging (the app logs nothing, STORE.md §6.3 R14); the next checkpoint writes again.
+ */
 fun Context.trialEntitlementRepository(): TrialEntitlementRepository =
-    TrialEntitlementRepository(
-        applicationContext.licensingDataStore,
-        AndroidTrialClock(applicationContext),
-        onStoreError = { Log.w(LOG_TAG, "Licensing store write failed; keeping the stored state", it) },
-    )
-
-private const val LOG_TAG = "CompanionLicensing"
+    TrialEntitlementRepository(applicationContext.licensingDataStore, AndroidTrialClock(applicationContext))
 
 /** [TrialClock] on the device clocks. `Settings.Global.BOOT_COUNT` is API 24+, below this module's minSdk 26. */
 class AndroidTrialClock(

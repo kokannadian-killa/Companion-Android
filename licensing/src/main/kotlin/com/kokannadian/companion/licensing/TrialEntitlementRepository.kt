@@ -28,8 +28,9 @@ import kotlin.time.Duration.Companion.minutes
  *
  * @param refreshEvery how often [entitlement] re-checks the clock so a running app notices the trial ending.
  * @param offlineGrace how long a cached unlock stays valid without a new store confirmation ([OfflineGrace]).
- * @param onStoreError told about a failed store write (disk full, unreadable file). The write is skipped and the call
- *   returns normally: this runs on every ON_RESUME, so it must never crash the app. Nothing is granted on an error.
+ * @param onStoreError told about a failed store write (disk full, unreadable file); used by tests, the app passes nothing
+ *   (no logging, STORE.md §6.3 R14). The write is skipped and the call returns normally: this runs on every ON_RESUME,
+ *   so it must never crash the app. Nothing is granted on an error.
  */
 class TrialEntitlementRepository(
     private val store: DataStore<Preferences>,
