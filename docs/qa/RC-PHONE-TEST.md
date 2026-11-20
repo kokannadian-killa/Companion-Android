@@ -78,6 +78,8 @@ covers the French spot check.
 
 ## Steps
 
+For RC2, the short phone run for Ko (fresh install, update over 2e5fd46, update over be0577f, and what to send if an error screen appears) is [RC2-PHONE-STEPS.md](RC2-PHONE-STEPS.md).
+
 While the 2-minute reminder in RC16 is waiting, do RC17–RC21.
 
 | ID | Action | Expected | TEST_APK | Result |
