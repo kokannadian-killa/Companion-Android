@@ -42,6 +42,33 @@ class VoiceDataDownloaderTest {
             assertFalse(File(tmp.root, "model.onnx.part").exists())
         }
 
+    @Test fun badDataIsInvalidButAShortBodyIsAnInterruptionThatKeepsThePart() =
+        runTest {
+            val bad = server.file("bad.onnx", content).copy(sha256 = "0".repeat(64))
+            try {
+                VoiceDataDownloader(server.open).download(bad, tmp.root)
+                fail("expected a mismatch")
+            } catch (e: VoiceDownloadException) {
+                assertTrue("a mismatch is invalid data, never resumed", e is VoiceDataInvalidException)
+            }
+            val f = server.file("model.onnx", content)
+            val cut: (String, Long) -> OpenedDownload = { url, from ->
+                val o = server.open(url, from)
+                OpenedDownload(java.io.ByteArrayInputStream(o.stream.readNBytes(400)), o.offset)
+            }
+            try {
+                VoiceDataDownloader(cut).download(f, tmp.root)
+                fail("expected an interruption")
+            } catch (_: java.io.EOFException) {
+                // a cut-off body: an interruption (EOFException is not VoiceDataInvalidException)
+            }
+            assertEquals("the 400 bytes that arrived are kept", 400L, File(tmp.root, "model.onnx.part").length())
+            server.requests.clear()
+            val out = VoiceDataDownloader(server.open).download(f, tmp.root)
+            assertEquals(listOf(f.url to 400L), server.requests)
+            assertArrayEquals(content, out.readBytes())
+        }
+
     @Test fun resumesFromThePartialFile() =
         runTest {
             val f = server.file("model.onnx", content)
