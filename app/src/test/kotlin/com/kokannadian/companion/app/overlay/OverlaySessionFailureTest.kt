@@ -1,6 +1,8 @@
 package com.kokannadian.companion.app.overlay
 
 import android.app.Application
+import android.app.Notification
+import android.app.Service
 import android.content.Intent
 import android.content.res.Configuration
 import android.os.Looper
@@ -33,6 +35,9 @@ import org.robolectric.shadows.ShadowWindowManagerImpl
 class OverlaySessionFailureTest {
     private val app: Application = ApplicationProvider.getApplicationContext()
 
+    /** The foreground notification at the moment the service asked for the chat session (null = not yet foreground). */
+    private var foregroundWhenSessionAsked: Notification? = null
+
     private fun overlayViews() =
         Shadow.extract<ShadowWindowManagerImpl>(app.getSystemService(WindowManager::class.java)).views.filterNot { isImeProbe(it) }
 
@@ -40,7 +45,10 @@ class OverlaySessionFailureTest {
         allowNotExportedReceivers(app)
         pinAvatarClock(10)
         ShadowSettings.setCanDrawOverlays(true)
-        OverlayService.sessionFor = { throw IllegalStateException("chat session unavailable") }
+        OverlayService.sessionFor = {
+            foregroundWhenSessionAsked = shadowOf(it as Service).lastForegroundNotification
+            throw IllegalStateException("chat session unavailable")
+        }
     }
 
     @After fun tearDown() {
@@ -56,7 +64,7 @@ class OverlaySessionFailureTest {
         val s = c.get()
         val sh = shadowOf(s)
 
-        assertNotNull("startForeground() came first", sh.lastForegroundNotification)
+        assertNotNull("startForeground() came before the chat session", foregroundWhenSessionAsked)
         assertTrue(sh.isForegroundStopped)
         assertTrue("its notification is removed", sh.notificationShouldRemoved)
         assertTrue(sh.isStoppedBySelf)
