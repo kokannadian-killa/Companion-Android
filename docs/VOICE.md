@@ -420,7 +420,8 @@ It downloads to `.part`, resumes with `Range` only from a `.part` a killed app l
 into place. A mismatch deletes it. **Remove** asks first, then deletes only `noBackupFilesDir/piper/<voice>` (and the
 shared lexicon when no voice is left).
 **Free space.** Before a download, `VoiceStorageGuard` (on IO) asks StorageManager (`getUuidForPath`,
-`getAllocatableBytes`) for the voice's size plus a margin of 10% of the volume (at least 500 MB, at most 2 GB), then calls
+`getAllocatableBytes`) for the voice's size plus the model download's margin (`StorageCheck.marginBytes`, passed in by the app: 10% of the volume, at least
+500 MB, at most 2 GB), then calls
 `allocateBytes` for it, so the download never fills the phone. If StorageManager throws, it uses the folder's usable
 space with the same margin. If space is short, nothing is fetched and the card shows "Download failed: Not enough free
 space" with **Try again**. Speech keeps the system voice.

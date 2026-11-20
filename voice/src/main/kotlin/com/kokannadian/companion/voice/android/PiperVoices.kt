@@ -20,6 +20,16 @@ import java.io.File
 object PiperVoices {
     @Volatile private var manager: PiperVoiceManager? = null
 
+    /**
+     * The margin kept free on top of a voice download, from the volume's total bytes. The app sets it to chat's
+     * `StorageCheck::marginBytes` in `CompanionApplication.onCreate` (:voice doesn't depend on :chat). Read at each
+     * download, so a manager built earlier still uses it. Unset, every download is refused as short of space: never
+     * a download that could fill the phone.
+     */
+    @Volatile var marginBytes: ((Long) -> Long)? = null
+
+    private val UNSET_MARGIN: (Long) -> Long = { Long.MAX_VALUE }
+
     fun manager(context: Context): PiperVoiceManager =
         manager ?: synchronized(this) {
             manager ?: PiperVoiceManager(
@@ -27,6 +37,7 @@ object PiperVoices {
                 scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
                 downloader = VoiceDataDownloader(userAgent = DownloadUserAgent.of(versionName(context))),
                 storage = AndroidVoiceStorage(context),
+                marginBytes = { total -> (marginBytes ?: UNSET_MARGIN)(total) },
             ).also { manager = it }
         }
 

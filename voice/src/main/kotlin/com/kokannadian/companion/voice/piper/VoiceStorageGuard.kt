@@ -50,14 +50,13 @@ interface VoiceStorage {
 
 /**
  * Free-space guard before a Piper voice download, so a download never fills the phone (which brings up Android's
- * "free up space" prompt). Needed = the voice download size + a margin of [MARGIN_PERCENT]% of the volume, at
- * least [MARGIN_BYTES] (500 MB) and at most [MARGIN_MAX_BYTES] (2 GB), the same rule as Actions' StorageCheck.
- * Pure apart from [VoiceStorage]; call it off the main thread.
+ * "free up space" prompt). Needed = the voice download size + a margin. The margin rule isn't here: the caller passes
+ * it as a function of the volume's total bytes (the app passes chat's `StorageCheck.marginBytes`, the same rule as the
+ * model download; :voice doesn't depend on :chat). Pure apart from [VoiceStorage]; call it off the main thread.
  */
 object VoiceStorageGuard {
-    const val MARGIN_BYTES = 500_000_000L
-    const val MARGIN_MAX_BYTES = 2_000_000_000L
-    const val MARGIN_PERCENT = 10
+    /** No margin: only for [VoiceStorage.UNLIMITED] (JVM tests); the app always passes its margin rule. */
+    val NO_MARGIN: (Long) -> Long = { 0L }
 
     sealed interface Result {
         data object Enough : Result
@@ -67,37 +66,42 @@ object VoiceStorageGuard {
         ) : Result
     }
 
-    /** [MARGIN_PERCENT]% of [totalBytes], clamped to [MARGIN_BYTES]..[MARGIN_MAX_BYTES]; an unknown volume (0) gets [MARGIN_BYTES]. */
-    fun marginBytes(totalBytes: Long): Long = (totalBytes.coerceAtLeast(0L) / 100 * MARGIN_PERCENT).coerceIn(MARGIN_BYTES, MARGIN_MAX_BYTES)
-
+    /** [downloadBytes] + [marginBytes], never overflowing; negative figures count as 0. */
     fun neededBytes(
         downloadBytes: Long,
-        totalBytes: Long,
+        marginBytes: Long,
     ): Long {
-        val margin = marginBytes(totalBytes)
+        val margin = marginBytes.coerceAtLeast(0L)
         return downloadBytes.coerceAtLeast(0L).coerceAtMost(Long.MAX_VALUE - margin) + margin
     }
 
     /**
-     * [Result.Short] when [dir]'s volume can't take [downloadBytes] plus the margin. With [allocate], an [Result.Enough]
-     * from StorageManager also asks it to free cache for that many bytes (allocateBytes). If StorageManager throws
-     * (an IOException, a SecurityException, anything), falls back to [VoiceStorage.usableBytes] with the same margin;
-     * if that fails too, it refuses the download rather than risking a full disk.
+     * [Result.Short] when [dir]'s volume can't take [downloadBytes] plus [marginBytes] of its total (0 when the total
+     * can't be read). With [allocate], an [Result.Enough] from StorageManager also asks it to free cache for that many
+     * bytes (allocateBytes). If StorageManager throws (an IOException, a SecurityException, anything), falls back to
+     * [VoiceStorage.usableBytes] with the same margin; if that fails too, or the margin can't be worked out, it refuses
+     * the download rather than risking a full disk.
      * Never throws.
      */
     fun check(
         storage: VoiceStorage,
         dir: File,
         downloadBytes: Long,
+        marginBytes: (Long) -> Long,
         allocate: Boolean = true,
     ): Result {
         val total =
             try {
                 storage.totalBytes(dir)
             } catch (e: Exception) {
-                0L // unknown volume: the 500 MB floor still applies
+                0L // unknown volume: the margin rule's minimum applies
             }
-        val needed = neededBytes(downloadBytes, total)
+        val needed =
+            try {
+                neededBytes(downloadBytes, marginBytes(total))
+            } catch (e: Exception) {
+                return Result.Short(downloadBytes.coerceAtLeast(1L)) // no margin figure: don't risk filling the phone
+            }
         try {
             val have = storage.allocatableBytes(dir)
             if (have < needed) return Result.Short(needed - have)

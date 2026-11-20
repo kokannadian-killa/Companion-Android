@@ -137,6 +137,8 @@ class PiperVoiceManager(
     private val io: CoroutineDispatcher = Dispatchers.IO,
     /** Free space for the guard before each download ([VoiceStorageGuard]); the app passes StorageManager's. */
     private val storage: VoiceStorage = VoiceStorage.UNLIMITED,
+    /** Headroom on top of a download, from the volume's total bytes; the app passes chat's `StorageCheck::marginBytes`. */
+    private val marginBytes: (Long) -> Long = VoiceStorageGuard.NO_MARGIN,
 ) {
     private val jobs = mutableMapOf<String, Job>() // guarded by this
 
@@ -178,7 +180,7 @@ class PiperVoiceManager(
                 var installed = false
                 try {
                     // Free-space guard (StorageManager on IO): a download that would fill the phone never starts.
-                    val room = withContext(io) { VoiceStorageGuard.check(storage, root, total) }
+                    val room = withContext(io) { VoiceStorageGuard.check(storage, root, total, marginBytes) }
                     if (room is VoiceStorageGuard.Result.Short) throw VoiceDownloadException(VoiceStorageGuard.SHORT_MESSAGE)
                     install(voice, request.files, total)
                     installed = true

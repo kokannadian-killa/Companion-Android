@@ -228,9 +228,10 @@ class PiperVoiceManagerTest {
         storage: VoiceStorage,
         v: PiperVoice,
         downloader: VoiceDataDownloader = VoiceDataDownloader(server.open),
+        margin: (Long) -> Long = { 500_000_000L }, // a fake rule; the app passes chat's StorageCheck::marginBytes
     ): PiperVoiceManager {
         managerWithInstalledLexicon(v)
-        return PiperVoiceManager(File(tmp.root, "piper"), backgroundScope, downloader, listOf(v), storage = storage)
+        return PiperVoiceManager(File(tmp.root, "piper"), backgroundScope, downloader, listOf(v), storage = storage, marginBytes = margin)
     }
 
     @Test fun shortSpaceDownloadsNothingDeletesTheOldPartialAndShowsFailed() =
@@ -274,10 +275,16 @@ class PiperVoiceManagerTest {
     @Test fun enoughSpaceAllocatesDownloadPlusMarginAndInstalls() =
         runTest {
             val v = fakeVoice(server, model = ByteArray(5000) { 1 })
-            val storage = FakeVoiceStorage(allocatable = 10_000_000_000L, total = 64_000_000_000L)
-            val m = guarded(storage, v)
+            val storage = FakeVoiceStorage(allocatable = 10_000_000_000L, total = 128_000_000_000L)
+            val volumes = mutableListOf<Long>()
+            val m =
+                guarded(storage, v) { total ->
+                    volumes += total
+                    2_000_000_000L
+                }
             m.download(m.requestDownload(v.id)!!.approve())!!.join()
             assertEquals(PiperInstallState.Installed, m.states.value[v.id])
+            assertEquals(listOf(128_000_000_000L), volumes)
             assertEquals(listOf(v.sizeBytes + 2_000_000_000L), storage.allocations)
         }
 

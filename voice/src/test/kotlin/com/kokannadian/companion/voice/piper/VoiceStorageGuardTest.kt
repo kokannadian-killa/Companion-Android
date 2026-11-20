@@ -46,49 +46,47 @@ class VoiceStorageGuardTest {
     private val dir = File("unused")
     private val gb = 1_000_000_000L
 
-    @Test fun `margin is 10 percent of the volume, at least 500 MB and at most 2 GB`() {
-        assertEquals(500_000_000L, VoiceStorageGuard.marginBytes(0L))
-        assertEquals(500_000_000L, VoiceStorageGuard.marginBytes(4 * gb)) // 10% = 400 MB < floor
-        assertEquals(500_000_000L, VoiceStorageGuard.marginBytes(5 * gb)) // exactly the floor
-        assertEquals(1_200_000_000L, VoiceStorageGuard.marginBytes(12 * gb)) // 10% in the middle
-        assertEquals(2_000_000_000L, VoiceStorageGuard.marginBytes(20 * gb)) // exactly the cap
-        assertEquals(2_000_000_000L, VoiceStorageGuard.marginBytes(64 * gb)) // 10% = 6.4 GB, capped
-        assertEquals(2_000_000_000L, VoiceStorageGuard.marginBytes(128 * gb)) // 10% = 12.8 GB, capped
-        assertEquals(2_000_000_000L, VoiceStorageGuard.marginBytes(512 * gb))
-        assertEquals(2_000_000_000L, VoiceStorageGuard.marginBytes(Long.MAX_VALUE))
-        assertEquals(500_000_000L, VoiceStorageGuard.marginBytes(-1L)) // a broken figure never lowers the floor
-        assertEquals(64_000_000L + 2_000_000_000L, VoiceStorageGuard.neededBytes(64_000_000L, 64 * gb))
-        assertEquals(Long.MAX_VALUE, VoiceStorageGuard.neededBytes(Long.MAX_VALUE, 0L)) // no overflow
-    }
+    /** A fake margin rule (the real one is chat's StorageCheck.marginBytes, tested there). */
+    private val twoGb: (Long) -> Long = { 2 * gb }
+    private val halfGb: (Long) -> Long = { 500_000_000L }
 
-    @Test fun `enough space asks StorageManager to allocate download plus margin`() {
-        val s = FakeVoiceStorage(allocatable = 10 * gb, total = 64 * gb)
-        assertEquals(VoiceStorageGuard.Result.Enough, VoiceStorageGuard.check(s, dir, 64_000_000L))
+    @Test fun `the margin function gets the volume's total and its result is added to the download`() {
+        val seen = mutableListOf<Long>()
+        val s = FakeVoiceStorage(allocatable = 10 * gb, total = 128 * gb)
+        val result =
+            VoiceStorageGuard.check(s, dir, 64_000_000L) { total ->
+                seen += total
+                2 * gb
+            }
+        assertEquals(VoiceStorageGuard.Result.Enough, result)
+        assertEquals(listOf(128 * gb), seen)
         assertEquals(listOf(2_064_000_000L), s.allocations)
+        assertEquals(Long.MAX_VALUE, VoiceStorageGuard.neededBytes(Long.MAX_VALUE, 500_000_000L)) // no overflow
+        assertEquals(64_000_000L, VoiceStorageGuard.neededBytes(64_000_000L, -1L)) // a broken margin counts as 0
     }
 
     @Test fun `short space says how much and allocates nothing`() {
         val s = FakeVoiceStorage(allocatable = 1_900_000_000L, total = 64 * gb)
-        assertEquals(VoiceStorageGuard.Result.Short(164_000_000L), VoiceStorageGuard.check(s, dir, 64_000_000L))
+        assertEquals(VoiceStorageGuard.Result.Short(164_000_000L), VoiceStorageGuard.check(s, dir, 64_000_000L, twoGb))
         assertTrue(s.allocations.isEmpty())
     }
 
     @Test fun `no allocation when only checking`() {
         val s = FakeVoiceStorage(allocatable = 10 * gb)
-        assertEquals(VoiceStorageGuard.Result.Enough, VoiceStorageGuard.check(s, dir, 1L, allocate = false))
+        assertEquals(VoiceStorageGuard.Result.Enough, VoiceStorageGuard.check(s, dir, 1L, halfGb, allocate = false))
         assertTrue(s.allocations.isEmpty())
     }
 
     @Test fun `a throwing StorageManager falls back to usable space with the same margin, and the guard never throws`() {
         listOf(IOException("no volume"), SecurityException("denied"), IllegalArgumentException("bad uuid")).forEach { e ->
             val roomy = FakeVoiceStorage(askThrows = e, usable = 2 * gb)
-            assertEquals(e.toString(), VoiceStorageGuard.Result.Enough, VoiceStorageGuard.check(roomy, dir, 64_000_000L))
+            assertEquals(e.toString(), VoiceStorageGuard.Result.Enough, VoiceStorageGuard.check(roomy, dir, 64_000_000L, halfGb))
             val tight = FakeVoiceStorage(askThrows = e, usable = 400_000_000L)
-            assertEquals(VoiceStorageGuard.Result.Short(164_000_000L), VoiceStorageGuard.check(tight, dir, 64_000_000L))
+            assertEquals(VoiceStorageGuard.Result.Short(164_000_000L), VoiceStorageGuard.check(tight, dir, 64_000_000L, halfGb))
         }
         // allocateBytes refusing (IOException: can't free that much) also falls back
         val refused = FakeVoiceStorage(allocatable = 10 * gb, allocateThrows = IOException("ENOSPC"), usable = 100_000_000L)
-        assertTrue(VoiceStorageGuard.check(refused, dir, 64_000_000L) is VoiceStorageGuard.Result.Short)
+        assertTrue(VoiceStorageGuard.check(refused, dir, 64_000_000L, halfGb) is VoiceStorageGuard.Result.Short)
         // everything throws: can't tell, so it refuses rather than risk filling the phone (and doesn't throw)
         val broken =
             FakeVoiceStorage(
@@ -96,9 +94,23 @@ class VoiceStorageGuardTest {
                 usableThrows = SecurityException(),
                 totalThrows = SecurityException(),
             )
-        assertEquals(VoiceStorageGuard.Result.Short(564_000_000L), VoiceStorageGuard.check(broken, dir, 64_000_000L))
-        // total unknown: the 500 MB floor still applies
+        assertEquals(VoiceStorageGuard.Result.Short(564_000_000L), VoiceStorageGuard.check(broken, dir, 64_000_000L, halfGb))
+        // total unknown: the margin rule is asked for a 0-byte volume (its minimum)
+        val seen = mutableListOf<Long>()
         val noTotal = FakeVoiceStorage(allocatable = 500_000_000L, totalThrows = IOException())
-        assertEquals(VoiceStorageGuard.Result.Short(64_000_000L), VoiceStorageGuard.check(noTotal, dir, 64_000_000L))
+        val result =
+            VoiceStorageGuard.check(noTotal, dir, 64_000_000L) { total ->
+                seen += total
+                500_000_000L
+            }
+        assertEquals(VoiceStorageGuard.Result.Short(64_000_000L), result)
+        assertEquals(listOf(0L), seen)
+    }
+
+    @Test fun `a margin rule that throws refuses the download and allocates nothing`() {
+        val s = FakeVoiceStorage(allocatable = 10 * gb, total = 64 * gb)
+        val result = VoiceStorageGuard.check(s, dir, 64_000_000L) { throw IllegalStateException("no rule") }
+        assertEquals(VoiceStorageGuard.Result.Short(64_000_000L), result)
+        assertTrue(s.allocations.isEmpty())
     }
 }
