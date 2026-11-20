@@ -1,7 +1,9 @@
 package com.kokannadian.companion.app.chat
 
 import android.app.ActivityManager
+import android.content.ComponentCallbacks2
 import android.content.Context
+import android.content.res.Configuration
 import android.os.SystemClock
 import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.Lifecycle
@@ -212,6 +214,23 @@ class ChatSession private constructor(
                 appVersionCode = loadMarkerBuildId(BuildConfig.VERSION_CODE, BuildConfig.VERSION_NAME),
             )
         }
+
+    /**
+     * Trim memory ([ModelSetup.onTrimMemory]): at RUNNING_CRITICAL and COMPLETE the model is released before the system
+     * kills the app for it. The chat falls back (not ready) and the card offers Try again. Registered on the application
+     * context for the process's life, like the session itself.
+     */
+    private val trimMemory =
+        object : ComponentCallbacks2 {
+            override fun onTrimMemory(level: Int) {
+                if (ModelSetup.unloadsOnTrim(level)) scope.launch(Dispatchers.IO) { model.onTrimMemory(level) }
+            }
+
+            override fun onConfigurationChanged(newConfig: Configuration) = Unit
+
+            @Suppress("OVERRIDE_DEPRECATION")
+            override fun onLowMemory() = Unit
+        }.also { app.registerComponentCallbacks(it) }
 
     /**
      * [readinessNow] as state for the UI's "getting ready" card and send hint. [model]'s state changes after onReady /
