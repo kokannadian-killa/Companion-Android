@@ -97,7 +97,12 @@ class SendPathStressTest {
                 assertTrue("$label took $ms ms", ms < 5_000)
                 assertTrue(label, !c.state.value.busy)
             }
-            assertEquals("one user bubble per message", inputs.size, c.state.value.messages.count { it.fromUser })
+            assertEquals(
+                "one user bubble per message",
+                inputs.size,
+                c.state.value.messages
+                    .count { it.fromUser },
+            )
         }
 
     @Test fun `the parsers alone survive 50k-character input`() {
@@ -121,7 +126,10 @@ class SendPathStressTest {
         runTest {
             val c = controller()
             listOf("", " ", "   \n\t  ", "\u00A0\u2003").forEach { assertEquals("", c.send(it)) }
-            assertTrue(c.state.value.messages.isEmpty())
+            assertTrue(
+                c.state.value.messages
+                    .isEmpty(),
+            )
             assertEquals(1, c.history.size) // the system prompt only
             assertTrue(!c.state.value.busy)
         }

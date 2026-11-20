@@ -24,7 +24,7 @@ class ChatTemplateControlTokenTest {
         }
     }
 
-    @Test fun `tool results and replies are covered too; the system prompt is not touched`() {
+    @Test fun `tool results and replies are covered too, the system prompt is not touched`() {
         val p =
             ChatTemplate.CHATML.format(
                 listOf(

@@ -23,7 +23,9 @@ import java.time.Duration
 class ChatDoubleSendTest {
     private val session = ChatSession.get(ApplicationProvider.getApplicationContext<Application>())
 
-    private fun userBubbles(text: String) = session.controller.state.value.messages.count { it.fromUser && it.text == text }
+    private fun userBubbles(text: String) =
+        session.controller.state.value.messages
+            .count { it.fromUser && it.text == text }
 
     private fun settle(done: () -> Boolean) {
         val end = System.currentTimeMillis() + 10_000
@@ -38,7 +40,7 @@ class ChatDoubleSendTest {
         }
     }
 
-    @Test fun `a double tap sends one message; the same words later are a new message`() {
+    @Test fun `a double tap sends one message, the same words later are a new message`() {
         val text = "double tap check, how are you today"
         val decisions = mutableListOf<SendGate.Decision>()
         session.submit(text, holdWhileBusy = true) { decisions += it }
