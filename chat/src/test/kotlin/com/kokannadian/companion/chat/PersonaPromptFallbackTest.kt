@@ -119,7 +119,9 @@ class PersonaPromptFallbackTest {
             assertTrue(sys.startsWith("You are Maya, an AI companion"))
             assertTrue(sys.contains("## Hard rules"))
             assertTrue(sys.contains("call or text 988"))
-            val last = c.state.value.messages.last()
+            val last =
+                c.state.value.messages
+                    .last()
             assertFalse("the controller answered", last.fromUser)
         }
 
