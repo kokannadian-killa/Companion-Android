@@ -1,7 +1,12 @@
 package com.kokannadian.companion.chat.llm
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -16,6 +21,7 @@ import java.io.IOException
 import java.io.InputStream
 import java.net.URL
 import java.security.MessageDigest
+import kotlin.coroutines.suspendCoroutine
 
 /** [ModelSetup] with the free-space check, the RAM guard and the loading marker. No network, no native code. */
 class ModelSetupGuardsTest {
@@ -30,11 +36,14 @@ class ModelSetupGuardsTest {
         var config: ModelConfig? = null
         var loads = 0
         var crashOnLoad = false
+        var failWith: Throwable? = null
         override val isLoaded get() = config != null
 
         override suspend fun load(config: ModelConfig) {
             loads++
-            if (crashOnLoad) throw Error("simulated process death") // escapes like a kill: the marker isn't cleared
+            // A kill mid-load: the load never returns, so nothing after it runs and the marker stays set (see [dieMidLoad]).
+            if (crashOnLoad) suspendCoroutine<Unit> { }
+            failWith?.let { throw it }
             this.config = config
         }
 
@@ -151,7 +160,7 @@ class ModelSetupGuardsTest {
             val dir = tmp.newFolder()
             val first = H(dir = dir).also { it.install() }
             first.engine.crashOnLoad = true
-            runCatching { first.setup.start() } // the "process" dies mid-load
+            dieMidLoad { first.setup.start() } // the "process" dies mid-load
             assertEquals(1, LoadMarker(dir).unfinished)
 
             // next launch: no automatic load, a Try again instead
@@ -160,7 +169,7 @@ class ModelSetupGuardsTest {
             second.setup.start()
             assertEquals(ModelState.Reason.LOAD, (second.setup.state.value as ModelState.Failed).reason)
             assertEquals(0, second.engine.loads)
-            runCatching { second.setup.retryLoad() } // the user tries again and it dies again
+            dieMidLoad { second.setup.retryLoad() } // the user tries again and it dies again
 
             val third = H(dir = dir)
             third.setup.start()
@@ -175,7 +184,7 @@ class ModelSetupGuardsTest {
             val dir = tmp.newFolder()
             val first = H(dir = dir, version = 7).also { it.install() }
             first.engine.crashOnLoad = true
-            runCatching { first.setup.start() } // dies mid-load once
+            dieMidLoad { first.setup.start() } // dies mid-load once
 
             val second = H(dir = dir, version = 7)
             second.setup.start()
@@ -196,7 +205,7 @@ class ModelSetupGuardsTest {
             repeat(LoadMarker.MAX_CRASHES) {
                 val h = H(dir = dir, version = 7).also { it.install() }
                 h.engine.crashOnLoad = true
-                runCatching { h.setup.retryLoad() }
+                dieMidLoad { h.setup.retryLoad() }
             }
             val same = H(dir = dir, version = 7)
             same.setup.start()
@@ -223,6 +232,121 @@ class ModelSetupGuardsTest {
             assertEquals(ModelState.Reason.LOAD, (s.state.value as ModelState.Failed).reason)
             assertEquals(0, LoadMarker(dir).unfinished)
         }
+
+    @Test fun `an Error from the native load is a normal failure - Failed, marker cleared, Try again works`() =
+        runTest {
+            listOf(OutOfMemoryError("Failed to allocate"), UnsatisfiedLinkError("nativeLoad"), StackOverflowError()).forEach { err ->
+                val dir = tmp.newFolder()
+                var unavailable = 0
+                val h = H(dir = dir).also { it.install() }
+                val s =
+                    ModelSetup(
+                        dir,
+                        h.engine,
+                        { true },
+                        ModelDownloader { _, _ -> throw IOException() },
+                        { _, _ -> },
+                        { unavailable++ },
+                        spec = spec,
+                    )
+                h.engine.failWith = err
+                s.start()
+                val failed = s.state.value as ModelState.Failed
+                assertEquals(ModelState.Reason.LOAD, failed.reason)
+                assertEquals(err.message ?: err.javaClass.simpleName, failed.detail)
+                assertEquals(0, LoadMarker(dir).unfinished) // came back, so not counted as a crash
+                assertEquals(1, unavailable)
+                h.engine.failWith = null
+                s.retryLoad() // the lock was released and Try again loads
+                assertEquals(ModelState.Ready, s.state.value)
+            }
+        }
+
+    @Test fun `cancelling a load propagates and clears the marker, as before`() =
+        runTest {
+            val dir = tmp.newFolder()
+            val h = H(dir = dir).also { it.install() }
+            val hanging =
+                object : LlmEngine by h.engine {
+                    override suspend fun load(config: ModelConfig) = awaitCancellation()
+                }
+            val s = ModelSetup(dir, hanging, { true }, ModelDownloader { _, _ -> throw IOException() }, { _, _ -> }, {}, spec = spec)
+            val job = launch { s.start() }
+            runCurrent()
+            assertEquals(ModelState.Loading, s.state.value)
+            assertEquals(1, LoadMarker(dir).unfinished)
+            job.cancel()
+            job.join()
+            assertTrue(job.isCancelled)
+            assertEquals(0, LoadMarker(dir).unfinished)
+            assertTrue(s.state.value !is ModelState.Failed) // a cancel is not a failure
+        }
+
+    @Test fun `onReady throwing unloads the model, so Try again really reloads and hands the chat a loaded backend`() =
+        runTest {
+            val dir = tmp.newFolder()
+            val h = H(dir = dir).also { it.install() }
+            var readyThrows = true
+            var unavailable = 0
+            val handedOver = mutableListOf<LlmEngine>()
+            val s =
+                ModelSetup(
+                    dir,
+                    h.engine,
+                    { true },
+                    ModelDownloader { _, _ -> throw IOException() },
+                    { e, _ ->
+                        if (readyThrows) throw IllegalStateException("switch failed")
+                        handedOver += e
+                    },
+                    { unavailable++ },
+                    spec = spec,
+                )
+            s.start()
+            val failed = s.state.value as ModelState.Failed
+            assertEquals(ModelState.Reason.LOAD, failed.reason)
+            assertEquals("switch failed", failed.detail)
+            assertTrue(!h.engine.isLoaded) // released, not left loaded behind an Echo chat
+            assertEquals(0, LoadMarker(dir).unfinished)
+            assertEquals(1, unavailable)
+            readyThrows = false
+            s.retryLoad()
+            assertEquals(ModelState.Ready, s.state.value)
+            assertEquals(2, h.engine.loads) // a real second load, not the stale "already loaded" shortcut
+            assertEquals(1, handedOver.size)
+            assertTrue(handedOver.single().isLoaded)
+        }
+
+    @Test fun `a throwing unload after a failed load is dropped - still Failed, marker cleared`() =
+        runTest {
+            val dir = tmp.newFolder()
+            val h = H(dir = dir).also { it.install() }
+            val badUnload =
+                object : LlmEngine by h.engine {
+                    override suspend fun unload() = throw IllegalStateException("free failed")
+                }
+            val s =
+                ModelSetup(
+                    dir,
+                    badUnload,
+                    { true },
+                    ModelDownloader { _, _ -> throw IOException() },
+                    { _, _ -> throw IllegalStateException("switch failed") },
+                    {},
+                    spec = spec,
+                )
+            s.start()
+            assertEquals("switch failed", (s.state.value as ModelState.Failed).detail)
+            assertEquals(0, LoadMarker(dir).unfinished)
+        }
+
+    /**
+     * The "process" dies mid-load: [block] runs until the fake load suspends forever and is then abandoned (never resumed,
+     * never cancelled), so nothing after the load runs, the same as a kill. The next [H] on the same dir is the next launch.
+     */
+    private fun dieMidLoad(block: suspend () -> Unit) {
+        CoroutineScope(Dispatchers.Unconfined).launch { block() }
+    }
 
     private fun sha(b: ByteArray) = MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) }
 }

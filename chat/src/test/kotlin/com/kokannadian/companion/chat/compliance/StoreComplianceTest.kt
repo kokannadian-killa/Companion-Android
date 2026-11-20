@@ -419,6 +419,62 @@ class StoreComplianceTest {
         }
     }
 
+    @Test fun `R14 no logging in the native bridge or its build`() {
+        val main = File("src/main")
+        val native = main.walkTopDown().filter { it.isFile && it.extension in NativeLogScan.EXTENSIONS }.toList()
+        assertTrue("the native bridge sources are scanned", native.any { it.name == "llama_bridge.cpp" })
+        native.forEach { f -> assertEquals(f.path, emptyList<String>(), NativeLogScan.hits(f.readText())) }
+        val cmake = main.walkTopDown().filter { it.isFile && it.name == "CMakeLists.txt" }.toList()
+        assertTrue("the native build file is scanned", cmake.isNotEmpty())
+        cmake.forEach { f -> assertEquals(f.path, emptyList<String>(), NativeLogScan.cmakeLogLinks(f.readText())) }
+    }
+
+    @Test fun `R14 native scan catches the bridge's old logcat lines`() {
+        // Verbatim from chat/src/main/cpp/llama_bridge.cpp and CMakeLists.txt at 3f9692c7, before the R14 fix.
+        val old =
+            """
+            #include <android/log.h>
+            #define TAG "CompanionLlama"
+            #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, TAG, __VA_ARGS__)
+            #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, TAG, __VA_ARGS__)
+            void log_cb(ggml_log_level level, const char *text, void *) {
+                if (level >= GGML_LOG_LEVEL_WARN) __android_log_print(ANDROID_LOG_WARN, TAG, "%s", text);
+            }
+                if (!model) { LOGE("failed to load model"); return 0; }
+                if (!ctx) { LOGE("failed to create context"); llama_model_free(model); return 0; }
+                LOGI("loaded model, n_ctx=%u", llama_n_ctx(ctx));
+            """.trimIndent()
+        val hits = NativeLogScan.hits(old)
+        listOf(
+            "#include <android/log.h>",
+            "#define LOGI(...) __android_log_print(ANDROID_LOG_INFO, TAG, __VA_ARGS__)",
+            "#define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, TAG, __VA_ARGS__)",
+            "if (level >= GGML_LOG_LEVEL_WARN) __android_log_print(ANDROID_LOG_WARN, TAG, \"%s\", text);",
+            "if (!model) { LOGE(\"failed to load model\"); return 0; }",
+            "if (!ctx) { LOGE(\"failed to create context\"); llama_model_free(model); return 0; }",
+            "LOGI(\"loaded model, n_ctx=%u\", llama_n_ctx(ctx));",
+        ).forEach { assertTrue("must flag: $it", it in hits) }
+        assertEquals(
+            listOf("target_link_libraries(companion_llama PRIVATE llama ggml android log)"),
+            NativeLogScan.cmakeLogLinks("target_link_libraries(companion_llama PRIVATE llama ggml android log)"),
+        )
+        listOf("fprintf(stderr, \"x\");", "std::cerr << x;", "puts(s);", "printf(\"%d\", n);").forEach {
+            assertEquals(it, listOf(it), NativeLogScan.hits(it))
+        }
+        // The fixed shapes pass: no-op macros and their call sites, a discarding callback, no liblog.
+        val fixed =
+            """
+            #define LOGI(...) do { discard(__VA_ARGS__); } while (0)
+            #define LOGE(...) do { discard(__VA_ARGS__); } while (0)
+            void log_cb(ggml_log_level level, const char *text, void *user) { (void) level; (void) text; (void) user; }
+                llama_log_set(log_cb, nullptr);
+                if (!model) { LOGE("failed to load model"); return 0; }
+                snprintf(buf, sizeof(buf), "%d", n);
+            """.trimIndent()
+        assertEquals(emptyList<String>(), NativeLogScan.hits(fixed))
+        assertEquals(emptyList<String>(), NativeLogScan.cmakeLogLinks("target_link_libraries(companion_llama PRIVATE llama ggml android)"))
+    }
+
     // ---- R15-R18 ---------------------------------------------------------------------------------
 
     @Test fun `R15 ai replies stay reportable and system cards do not`() =
@@ -496,4 +552,40 @@ object ManipulativeCopy {
         text
             .split(Regex("(?<=[.!?\\n])\\s+"))
             .filter { pressure.containsMatchIn(it) && !forbidding.containsMatchIn(it) }
+}
+
+/**
+ * R14 scan for the native bridge (chat/src/main/cpp): liblog (`__android_log*`, `<android/log.h>`), stdio/iostream
+ * output, call sites of any macro whose body is one of those, and linking `log` in CMake. `snprintf` into a buffer passes.
+ */
+object NativeLogScan {
+    val EXTENSIONS = setOf("c", "cc", "cpp", "h", "hpp")
+    private val LOG =
+        Regex(
+            "__android_log|android/log\\.h|\\b(printf|puts|fputs|perror)\\s*\\(|" +
+                "\\bfprintf\\s*\\(\\s*std(err|out)|std::(cout|cerr|clog)\\b",
+        )
+    private val MACRO = Regex("#\\s*define\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*\\([^)]*\\)\\s*(.*)")
+    private val CMAKE_LINK = Regex("target_link_libraries\\s*\\([^)]*\\)")
+    private val CMAKE_LOG = Regex("(^|\\s)log(\\s|\\)|$)")
+
+    /** The (trimmed) lines of [text] that write logs. */
+    fun hits(text: String): List<String> {
+        val lines = text.lines().map { it.trim() }
+        val loggingMacros =
+            lines
+                .mapNotNull { MACRO.matchEntire(it) }
+                .filter { LOG.containsMatchIn(it.groupValues[2]) }
+                .map { it.groupValues[1] }
+        val macroCall = loggingMacros.takeIf { it.isNotEmpty() }?.let { Regex("\\b(${it.joinToString("|")})\\s*\\(") }
+        return lines.filter { l -> LOG.containsMatchIn(l) || (macroCall != null && !MACRO.matches(l) && macroCall.containsMatchIn(l)) }
+    }
+
+    /** The `target_link_libraries(...)` calls in a CMakeLists.txt that link Android's liblog. */
+    fun cmakeLogLinks(text: String): List<String> =
+        CMAKE_LINK
+            .findAll(text)
+            .map { it.value.trim() }
+            .filter { CMAKE_LOG.containsMatchIn(it.substringAfter('(')) }
+            .toList()
 }
