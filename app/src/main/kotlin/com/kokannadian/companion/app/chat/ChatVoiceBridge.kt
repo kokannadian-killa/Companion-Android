@@ -2,6 +2,7 @@ package com.kokannadian.companion.app.chat
 
 import com.kokannadian.companion.chat.ChatUiState
 import com.kokannadian.companion.chat.PendingAction
+import com.kokannadian.companion.chat.collectEach
 import com.kokannadian.companion.chat.llm.ChatReadiness
 import com.kokannadian.companion.core.avatar.AvatarState
 import com.kokannadian.companion.voice.AvatarVoiceState
@@ -68,19 +69,21 @@ class ChatVoiceBridge(
     private var lastPending: PendingAction? = chat.value.pending
 
     init {
-        scope.launch { voice.transcripts.collect { send(it) } }
+        // collectEach where handling a value calls out (send, the voice engine, onChat): one throw skips that value
+        // instead of ending the bridge for the rest of the screen. The three plain state copies below can't throw.
+        scope.launch { voice.transcripts.collectEach { send(it) } }
         scope.launch { voice.micNotices.collect { _notice.value = it } }
         scope.launch { voice.speechNotices.collect { _speechNotice.value = it } }
         scope.launch { voice.speechUnavailable.collect { if (it == null) _speechNotice.value = null } }
         scope.launch {
-            voice.micState.collect { mic ->
+            voice.micState.collectEach { mic ->
                 if (mic == MicState.LISTENING) {
                     _notice.value = null
                     stopSpeaking()
                 }
             }
         }
-        scope.launch { chat.collect(::onChat) }
+        scope.launch { chat.collectEach(::onChat) }
     }
 
     fun dismissNotice() {
