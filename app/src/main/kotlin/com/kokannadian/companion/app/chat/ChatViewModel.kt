@@ -259,8 +259,9 @@ class ChatViewModel(
 internal suspend fun startChatVoice(
     create: suspend () -> VoiceController,
     setUp: (VoiceController) -> ChatVoice,
-    // :app never logs (R14, AppComplianceTest); :voice's helper logs the exception and its stack only, no chat text.
-    onFailure: (Throwable) -> Unit = VoiceFactory::reportStartFailure,
+    // Nothing is logged: the app writes no logs of its own (STORE.md §6.3 R14, AppComplianceTest), as in #390 / #394.
+    // The hook is for tests. A fatal VirtualMachineError still crashes, so test builds' LastCrash (#393) records it.
+    onFailure: (Throwable) -> Unit = {},
 ): ChatVoice? {
     var controller: VoiceController? = null
     return runCatching { setUp(create().also { controller = it }) }

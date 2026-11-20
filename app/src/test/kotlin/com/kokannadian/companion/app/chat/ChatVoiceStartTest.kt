@@ -137,8 +137,10 @@ class ChatVoiceStartTest {
         val init = vm.substringAfter("init {").substringBefore("override fun onCleared")
         assertTrue(init.contains("startChatVoice("))
         assertTrue(init.contains("create = { VoiceFactory.create(app, viewModelScope) }"))
-        // The cause is logged by :voice (no logging in :app, R14), exception and stack only.
-        assertTrue(vm.contains("onFailure: (Throwable) -> Unit = VoiceFactory::reportStartFailure"))
+        // R14: nothing is logged by default (no Log call anywhere on this path).
+        assertTrue(vm.contains("onFailure: (Throwable) -> Unit = {},"))
+        val factory = File("../voice/src/main/kotlin/com/kokannadian/companion/voice/android/VoiceFactory.kt").readText()
+        assertFalse(factory.contains("Log."))
         assertEquals("VoiceFactory.create is called only inside the guard", 1, Regex("VoiceFactory\\.create\\(").findAll(vm).count())
         // With voice null: no Mic, no voice notices, no Stop reading; the avatar falls back to the chat's pose.
         val screen = File(main, "ChatScreen.kt").readText()

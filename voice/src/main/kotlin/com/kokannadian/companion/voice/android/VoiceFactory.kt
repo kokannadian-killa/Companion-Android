@@ -3,7 +3,6 @@ package com.kokannadian.companion.voice.android
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
-import android.util.Log
 import androidx.core.content.ContextCompat
 import com.kokannadian.companion.core.voice.SpeechRecognizer
 import com.kokannadian.companion.core.voice.SpeechSynthesizer
@@ -65,16 +64,6 @@ object VoiceFactory {
             it.bindInstalledPiperVoices(manager.states.map { it.installedIds() })
         }
     }
-
-    /**
-     * Logs why voice didn't start (the app then runs the chat text-only). Only the exception and its stack: no chat
-     * text, no transcript, no settings values. Kept in :voice because :app has no logging calls (R14).
-     */
-    fun reportStartFailure(cause: Throwable) {
-        runCatching { Log.w(TAG, "Voice failed to start (${cause.javaClass.name}); chat is text-only", cause) }
-    }
-
-    private const val TAG = "VoiceFactory"
 
     fun hasMicPermission(context: Context): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
