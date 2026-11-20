@@ -16,7 +16,7 @@ import com.kokannadian.companion.app.MainActivity
 import com.kokannadian.companion.app.onboarding.OnboardingPrefs
 import com.kokannadian.companion.app.overlay.OverlayService
 import com.kokannadian.companion.app.safety.SafetyPrefs
-import com.kokannadian.companion.voice.SpeechOutputCopy
+import com.kokannadian.companion.voice.VoiceController
 import com.kokannadian.companion.voice.android.VoiceFactory
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -43,8 +43,8 @@ import java.util.concurrent.CopyOnWriteArrayList
  * fresh install with no voice: no saved settings, no text-to-speech engine (Robolectric's package manager lists none,
  * and the engine's init is answered with ERROR), no RECORD_AUDIO grant and, by default, no microphone feature.
  * PushToTalkActivity must go through onCreate, onStart and onResume, its voice and chat start-up coroutines included,
- * without a crash, and end up either on the text-chat path (the screen with the "voice isn't available" notice and
- * Open chat) or sending the user to the main app's age screen/onboarding and finishing.
+ * without a crash, and end up either on the text-chat path (the screen up with voice reported unavailable, so replies
+ * are shown as text, and Open chat when there's no mic) or sending the user to the main app's age screen/onboarding and finishing.
  *
  * The real ChatSession, VoiceFactory and AndroidTtsEngine run; only the platform is shaped (shadows). The guards'
  * failure paths (VoiceFactory.create or ChatSession.get throwing) have no seam to force a throw on a real launch, so
@@ -101,6 +101,7 @@ class PushToTalkColdLaunchTest {
         assertHealthyTextOnly("no TTS, no mic", activity)
         // No microphone (K26): no hold-to-talk, Open chat leads to typing.
         assertTrue("Open chat is offered", shown(PushToTalkSession.OPEN_CHAT))
+        assertFalse("voice knows there's no microphone (nothing listens)", voiceOf(activity)!!.hasMicrophone)
         assertFalse("RECORD_AUDIO is never granted by the launch", VoiceFactory.hasMicPermission(app))
     }
 
@@ -181,7 +182,10 @@ class PushToTalkColdLaunchTest {
         assertFalse("$case: the screen stays up", activity.isFinishing)
         assertTrue("$case: the push-to-talk screen composed", composed(activity))
         assertTrue("$case: the title is on screen", shown("Talk to "))
-        assertTrue("$case: the no-voice notice is shown", shown(SpeechOutputCopy.MESSAGE))
+        // Voice started (no crash, not the null fallback) and knows it can't speak: replies will be shown as text.
+        val voice = voiceOf(activity)
+        assertNotNull("$case: the screen's voice started", voice)
+        assertNotNull("$case: speech output is reported unavailable", voice!!.speechUnavailable.value)
         assertNoCrash(case)
     }
 
@@ -207,6 +211,12 @@ class PushToTalkColdLaunchTest {
     private fun assertNoCrash(case: String) {
         if (uncaught.isEmpty()) return
         fail("$case: the launch threw ${uncaught.size} exception(s): ${uncaught.joinToString { it.stackTraceToString() }}")
+    }
+
+    private fun voiceOf(activity: PushToTalkActivity): VoiceController? {
+        val f = PushToTalkActivity::class.java.getDeclaredField("voice")
+        f.isAccessible = true
+        return f.get(activity) as VoiceController?
     }
 
     /** SafetyPrefs caches one instance per process; a fresh install is a new process, so the test forgets it. */
