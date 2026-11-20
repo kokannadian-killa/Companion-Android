@@ -1,6 +1,5 @@
 package com.kokannadian.companion.app.report
 
-import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -48,7 +47,8 @@ object ReportSendPlan {
  * itself makes no network request. All three ways out (email, share chooser, clipboard) carry the same
  * [EmailIntentSpec.text], the ReportEmail body whose reply starts with "AI-generated: " (EU Art. 50(2) interim
  * marking, docs/EU-AI-OUTPUT-MARKING-SPEC.md C1), so no path hands over the reply unmarked. No resolveActivity()
- * (package visibility hides email apps on API 30+), so a missing app is caught as [ActivityNotFoundException] and the next fallback is tried.
+ * (package visibility hides email apps on API 30+), so a missing app (ActivityNotFoundException)
+ * or a blocked one (SecurityException) is caught and the next fallback is tried.
  */
 object ReportSender {
     fun send(
@@ -78,7 +78,12 @@ object ReportSender {
             putExtra(Intent.EXTRA_TEXT, spec.text)
         }
 
-    private fun launch(
+    /**
+     * False when nothing could open [intent]: no app (ActivityNotFoundException), a handler we may not start
+     * (SecurityException: not exported, blocked by a work profile or device policy), or any other start failure, so the
+     * caller falls back instead of crashing on the tap.
+     */
+    internal fun launch(
         context: Context,
         intent: Intent,
     ): Boolean =
@@ -86,7 +91,7 @@ object ReportSender {
             if (context !is android.app.Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             context.startActivity(intent)
             true
-        } catch (e: ActivityNotFoundException) {
+        } catch (_: RuntimeException) {
             false
         }
 
