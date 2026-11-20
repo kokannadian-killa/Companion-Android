@@ -258,7 +258,8 @@ class ChatSession private constructor(
             // The registry owns approval expiry: its timers run in the session scope on elapsedRealtime.
             tools = tools,
             backend = backend,
-            systemPrompt = PersonaPrompt.load(app, CompanionRoster.default),
+            // Falls back to the built-in PG-13 prompt if the asset can't be read, so the session can't fail to start here.
+            systemPrompt = PersonaPrompt.loadOrFallback(app, CompanionRoster.default),
             flirting = { flirtingOn },
             // ASKING while an approval is pending comes from the registry inside the controller. While the home-screen
             // overlay is showing her, sleepy is SLEEPY_OVERLAY (OverlayHooks.overlayVisible, reported by OverlayService).
