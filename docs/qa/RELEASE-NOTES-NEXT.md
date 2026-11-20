@@ -29,7 +29,14 @@ It stays unpublished. A later unpublished placeholder candidate, `v0.0.1-fb96b49
 `companion-0.0.1-fb96b49-debug.apk`, 40449603 bytes, sha256
 `2237d82d6da4f46b039d379d4a9560fbd90a3a5aae6a173e79b85264b36d1a36`, versionName `0.0.1+fb96b49`), was built from
 `fb96b491` by QA after [#375] (host verify 4327 passed, 0 failed, 25 skipped). It does not include [#388], and it is
-superseded by the final RC built from `be0577ff`. The earlier
+superseded by the final RC built from `be0577ff`. That final RC was published as pre-release
+[v0.0.1-be0577f](https://github.com/kokannadian-killa/Companion-Android/releases/tag/v0.0.1-be0577f)
+(`companion-0.0.1-be0577f-debug.apk`, 40450339 bytes, sha256
+`5bf8437ebe1b58268d5a1ec857ca959838e51c59734617686476923fe9299f2f`, versionName `0.0.1+be0577f`) on
+2026-11-19 at 7:12 PM (America/Regina). It is superseded: on Ko's phone it closes on launch ("it asked to clear
+cache and then closed"), possibly as an install over `v0.0.1-2e5fd46` (both are versionCode 1). No crash log
+from the phone exists yet, so the cause is not proven. The start-up fixes [#390], [#393]–[#398], [#400] and [#402] below are not in
+it; they go into RC2. The earlier
 pre-release [v0.0.1-5465eeb](https://github.com/kokannadian-killa/Companion-Android/releases/tag/v0.0.1-5465eeb)
 is superseded. What's new from **v0.0.1-73691c9** up to this published APK is archived below, in
 [Archive: what's new from v0.0.1-73691c9 to v0.0.1-2e5fd46](#archive-whats-new-from-v001-73691c9-to-v001-2e5fd46).
@@ -37,7 +44,7 @@ Every item links the merged PR it comes from. Where the code on `main` says some
 description, the code wins, and the note says so. How to test all of it: [TEST_APK.md](../TEST_APK.md)
 (smoke test plus the full run), or the condensed RC run in [RC-PHONE-TEST.md](RC-PHONE-TEST.md). Draft GitHub release body: [RELEASE-BODY-RC.md](RELEASE-BODY-RC.md).
 
-Range: `git log v0.0.1-2e5fd46..origin/main` (main at `be0577ff`). That's PRs [#330], [#331], [#332], [#333], [#334], [#335], [#336], [#337], [#338], [#339], [#340], [#341], [#342], [#343], [#344], [#345], [#346], [#347], [#348], [#349], [#350], [#351], [#352], [#353], [#354], [#355], [#356], [#357], [#358], [#359], [#360], [#361], [#362], [#363], [#364], [#365], [#366], [#367], [#368], [#371], [#372], [#373], [#374], [#375], [#376], [#377], [#378], [#379], [#380], [#381], [#382], [#383], [#384], [#385], [#386], [#387] and [#388].
+Range: `git log v0.0.1-2e5fd46..origin/main` (main at `90d858ab`). That's PRs [#330], [#331], [#332], [#333], [#334], [#335], [#336], [#337], [#338], [#339], [#340], [#341], [#342], [#343], [#344], [#345], [#346], [#347], [#348], [#349], [#350], [#351], [#352], [#353], [#354], [#355], [#356], [#357], [#358], [#359], [#360], [#361], [#362], [#363], [#364], [#365], [#366], [#367], [#368], [#371], [#372], [#373], [#374], [#375], [#376], [#377], [#378], [#379], [#380], [#381], [#382], [#383], [#384], [#385], [#386], [#387], [#388], [#389], [#390], [#392], [#393], [#394], [#395], [#396], [#397], [#398], [#400] and [#402].
 Docs-only, test-only and build-only PRs are listed at the end of this section.
 
 ## What's new since v0.0.1-2e5fd46
@@ -78,9 +85,9 @@ These next items are in every build (the placeholder and the model build). They 
 
 - **A Stop button in the chat for read-aloud** ([#371]): while she is reading a reply aloud, **Stop** shows above the message box. Tapping it stops the reading at once, including the sentences not read yet, the same as sending a message or tapping **Mic**; the reply stays on screen as text. **Stop** is hidden whenever she isn't speaking. TalkBack reads "Stop reading the reply aloud", and on a French phone "Arrêter la lecture à voix haute" (French pending native review); the visible word stays English like **Mic**. The **Talk to Maya** screen is unchanged. No new permissions. Unit-tested (`StopReadingButtonUiTest`); not yet seen on a phone. Phone step: [RC-PHONE-TEST.md](RC-PHONE-TEST.md) RC30.
 
-- **Damaged licensing data no longer stops the app from opening** ([#390]): licensing start-up errors are contained instead of closing the app.
+- **Damaged licensing data no longer stops the app from opening** ([#390]): licensing start-up errors are contained instead of closing the app. If the licensing file is damaged it is replaced by a fresh trial (never an unlock), a failed write is skipped and retried at the next check, a stored value of the wrong type reads as absent, and a failing licensing background job is dropped while the last known entitlement stays as it was. This matters for enforced (Play/release) builds; test APKs like this one stay always unlocked and open no licensing file, so it does not explain the `v0.0.1-be0577f` crash. Nothing is logged. Unit-tested (`TrialStoreHardeningTest`, `LicensingScopeTest`); not yet seen on a phone.
 
-- **The app shows why it can't start instead of closing** ([#393]): if start-up fails, the app now opens an error screen with the cause and **Retry** instead of closing on every launch. On test builds the app also keeps the last crash's details in an app-private file and shows them once on the next launch, so a tester can copy them without adb; nothing is sent anywhere.
+- **The app shows why it can't start instead of closing** ([#393]): if start-up fails, the app now opens an error screen ("Companion couldn't start") with the version, Android level and the full cause, plus **Try again**, **Copy details** and **App info**, instead of closing on every launch. On test (debug) builds only, the app also keeps the last crash's details in an app-private file and shows them once on the next launch ("Companion closed unexpectedly last time", **Copy details** / **Continue**), so a tester can copy them without adb; the app still closes on that crash as before, and nothing is sent anywhere. Release builds never record crashes. The on-device model's "crashed while loading" count now resets with each new build, because every test APK is versionCode 1. Nothing is logged. Unit-tested (`MainActivityStartupGuardTest`, `LastCrashTest`, `LoadMarkerBuildIdTest`) and covered by the launch smoke test in this PR (`LaunchSmokeTest`: fresh install and `v0.0.1-2e5fd46` data both reach the app, never the error screen); not yet seen on a phone. The real cause of the `v0.0.1-be0577f` crash still needs this screen's details or a crash log from the phone.
 
 - **Damaged settings files no longer stop the app from opening** ([#394]): if the companion or voice settings file can't be read, it is replaced by defaults (as on a fresh install) instead of failing at every launch, and a failed background start-up job in the chat is dropped so the app keeps running with its defaults. Nothing is logged.
 
@@ -89,9 +96,9 @@ These next items are in every build (the placeholder and the model build). They 
 - **Unreadable downloaded voice files no longer close the app** ([#397]): if a downloaded (Piper) voice's files can't be read, that voice now shows as not downloaded in **Settings › Voice** and replies are read with the phone's system voice instead of the app closing. Switching or removing a downloaded voice while it's speaking is also safe now: the old voice simply stops. Nothing is logged. Unit-tested (`PiperVoiceManagerTest`, `RoutingTtsEngineTest`, `PiperWorkerTest`); not yet seen on a phone.
 - **A speech recognizer that fails no longer closes the app** ([#397]): if the phone's speech recognizer throws when **Mic** is pressed, released or cancelled (a recognizer service that's gone or disabled, or a mic blocked by device policy), **Mic** goes back to ready, the same as any other recognizer error, and you can try again or type. Nothing is logged. No new permissions. Unit-tested (`RecognizerCallsTest`); not yet seen on a phone.
 - **The push-to-talk screen opens the main app if the chat can't start** ([#397]): if the chat itself fails to start when you long-press the floating bubble, the main app opens (with its start-up screen) instead of the app closing. Nothing is logged. Unit-tested (`ChatVoiceStartTest`); not yet seen on a phone.
-- **The floating bubble and repeating reminders no longer close the app if Android refuses them** ([#398]): if Android won't let the floating bubble start (for example when you leave the app during its start-up), the bubble stays off for that launch instead of the app closing. If the phone refuses to set the next alarm of a repeating reminder, the reminder notification still shows and the alarm is set again later. Nothing is logged. No new permissions. Unit-tested (`OverlayStartGuardTest`, `ReminderEngineTest`); not yet seen on a phone.
-- **The chat still starts if her personality file can't be read** ([#400]): if the app can't read the companion's built-in personality file at start-up, the chat now uses a short built-in version with the same safety rules (flirting off) instead of failing. Nothing is logged. Unit-tested (`PersonaPromptFallbackTest`); not yet seen on a phone.
-- **Settings that can't be read or saved no longer close the app** ([#402]): if the phone can't read the companion settings (for example after an upgrade) or can't save a change (for example when storage is full), the app now carries on with the default settings, or keeps the old value, instead of closing. When a new name can't be saved, the rename shows its normal "name not accepted" result. Nothing is logged. Not yet seen on a phone.
+- **The floating bubble and repeating reminders fail soft** ([#398]): if Android refuses to start the floating Maya bubble's service (for example on Android 15 or later when you leave the app during its splash), the bubble simply stays off for that open instead of the app closing or showing the start-up error screen. If Android refuses to re-arm a repeating reminder after it fires, the notification still shows and the reminder is re-armed at the next reschedule instead of crashing. Nothing is logged. No new permissions. Unit-tested (`OverlayStartGuardTest`, `ReminderEngineTest`); not yet seen on a phone.
+- **The chat still opens if the companion's personality file can't be read** ([#400]): if the built-in personality text for the default companion can't be loaded when the chat starts, the chat now uses a short built-in fallback instead of failing. The fallback keeps the same PG-13 hard rules (including the 988 crisis line) and the same rules for getting things done, with flirting off and default settings. The normal path is unchanged, word for word. Nothing is logged. Unit-tested (`PersonaPromptFallbackTest`); not yet seen on a phone.
+- **First-run and settings screens no longer close the app when the companion settings file fails** ([#402]): if the companion settings file can't be read, the age screen, onboarding, companion picker, first chat and Settings now use the defaults instead of closing the app, and if a save fails (for example on a full phone) the change is simply not saved. A failed rename shows the normal "name not accepted" result. Older saved settings from `v0.0.1-2e5fd46` (an unknown or locked companion, out-of-range styles, an invalid name) fall back to safe defaults, as before. The French text was also checked: every French string with placeholders formats with the same values as the English. The screens look the same. Nothing is logged. Unit-tested (`CompanionSettingsFirstRunTest`, `FrenchFormatStringsTest`); not yet seen on a phone.
 - **Downloaded voices no longer write to the phone's log** ([#399]): when a downloaded (Piper) voice failed to load or to speak, the app wrote a line to the phone's system log, which the app's no-logs rule doesn't allow. Those two lines are gone. Nothing else changes: the reply is still read with the phone's own voice. The no-logs check now also covers the voice code. Also adds an automated test that opens the push-to-talk screen on a fresh install with no speech engine, no mic and no mic permission, and checks it opens the main app or runs text-only without closing (`PushToTalkColdLaunchTest`). No new permissions. Not yet seen on a phone.
 
 
@@ -121,7 +128,7 @@ These next items are in every build (the placeholder and the model build). They 
 
 ## Docs-only and build-only PRs since v0.0.1-2e5fd46 (no change a tester can see)
 
-- **Docs and plans:** [#330] (notes for [#317] and recorded the `2e5fd46` candidate as not published). [#331] (marks
+- **Docs and plans:** [#391] (MainActivity launch smoke tests and the device launch gate; no app code changes). [#330] (notes for [#317] and recorded the `2e5fd46` candidate as not published). [#331] (marks
   [v0.0.1-2e5fd46](https://github.com/kokannadian-killa/Companion-Android/releases/tag/v0.0.1-2e5fd46) as published as a
   pre-release in this draft and in [TEST_APK.md](../TEST_APK.md); the `66de8ab` candidate stays unpublished). [#332]
   (moves the Range line and the live "since" section to **v0.0.1-2e5fd46**, and archives the published history from
@@ -183,7 +190,11 @@ These next items are in every build (the placeholder and the model build). They 
   pending); Range line to `be0577ff`).
   [#392] (licensing launch smoke test in release mode and the Play pre-launch report checklist,
   `docs/store/LICENSING-LAUNCH-SMOKE.md`).
-  This draft: notes for [#389], licensing start-up hardening ([#390]), and voice start-up fallback.
+  [#389] and the app PRs [#390], [#393]–[#398], [#400] and [#402] carried their own notes; [#392] is listed here.
+  This draft (the launch smoke gate PR): fuller notes for [#390] and [#393], notes for [#398], [#400] and [#402], `v0.0.1-be0577f`
+  recorded as published and superseded, and the Range line to `90d858ab`. It also adds the launch smoke gate
+  ([LAUNCH-SMOKE-GATE.md](LAUNCH-SMOKE-GATE.md): `LaunchSmokeTest` on the JVM, `tools/launch-smoke.sh` on a device,
+  fresh install plus an upgrade over the previous release) and RC33–RC36 in [RC-PHONE-TEST.md](RC-PHONE-TEST.md).
 
 - **M2 tool-call accuracy harness and first host baseline** ([#338], `3b4c1e0c`, test-only): a 45-utterance fixture and
   an opt-in host harness (`HOST_TEST=m2 scripts/model-safety-host.sh`) that drives the real chat stack with dry-run
@@ -1228,3 +1239,5 @@ These are in the range but change nothing in the app a tester can see:
 [#399]: https://github.com/kokannadian-killa/Companion-Android/pull/399
 [#400]: https://github.com/kokannadian-killa/Companion-Android/pull/400
 [#402]: https://github.com/kokannadian-killa/Companion-Android/pull/402
+
+[#391]: https://github.com/kokannadian-killa/Companion-Android/pull/391
