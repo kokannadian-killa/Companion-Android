@@ -75,7 +75,8 @@ class TrialEntitlementRepository(
                 val advanced = TrialAccounting.advance(read(prefs), clock.sample())
                 write(prefs, change(advanced))
             }
-        } catch (e: IOException) { // includes CorruptionException; the stored state is left as it was
+        } catch (e: IOException) {
+            // includes CorruptionException; the stored state is left as it was
             onStoreError(e)
         }
     }
