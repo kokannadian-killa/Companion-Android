@@ -95,7 +95,7 @@ Use a release APK (a or b) for the no-crash check, or build d to also read the f
 
 ## 6. What to capture
 
-The app writes **no logs of its own** (STORE §6.3 R14, [STORE](../STORE.md):405; enforced by `AppComplianceTest` "R14 no logging calls in app sources"). Don't expect licensing messages in logcat; any crash shows up only as a system entry.
+The app writes **no logs of its own** (STORE §6.3 R14, [STORE](../STORE.md):405; enforced by `AppComplianceTest` "R14 no logging calls in app or voice sources"). Don't expect licensing messages in logcat; any crash shows up only as a system entry.
 
 - [ ] Before each step: `adb logcat -c`.
 - [ ] After any crash or close: `adb logcat -d -b crash > crash-<step>.txt`. That's the Java crash buffer, with the stack trace.

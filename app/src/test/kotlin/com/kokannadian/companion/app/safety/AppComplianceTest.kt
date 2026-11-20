@@ -145,9 +145,29 @@ class AppComplianceTest {
         assertTrue(src("chat/ChatSession.kt").contains("onCrisisCard = { safety.increment() }"))
     }
 
-    @Test fun `R14 no logging calls in app sources`() {
-        val logCall = Regex("\\b(android\\.util\\.Log|Log\\.[dviwe]\\(|println\\(|printStackTrace\\()")
-        main.walkTopDown().filter { it.extension == "kt" }.forEach { assertFalse(it.path, logCall.containsMatchIn(it.readText())) }
+    private val logCall = Regex("\\b(android\\.util\\.Log|Log\\.[A-Za-z]+\\s*\\(|println\\s*\\(|printStackTrace\\s*\\(|Timber\\.)")
+
+    @Test fun `R14 no logging calls in app or voice sources`() {
+        listOf(File("src/main"), File("../voice/src/main")).forEach { root ->
+            assertTrue("scan root exists: $root", root.isDirectory)
+            root.walkTopDown().filter { it.extension in setOf("kt", "java") }.forEach { f ->
+                assertFalse(f.path, logCall.containsMatchIn(f.readText()))
+            }
+        }
+    }
+
+    @Test fun `R14 logging scan catches the former Piper logs and other logging forms`() {
+        listOf(
+            "Log.w(TAG, \"Piper voice failed to load\", t)",
+            "Log.w(TAG, \"Piper synthesis failed\", t)",
+            "import android.util.Log",
+            "Log.wtf(TAG, error)",
+            "println(message)",
+            "failure.printStackTrace()",
+            "Timber.e(failure)",
+        ).forEach { call -> assertTrue("must reject: $call", logCall.containsMatchIn(call)) }
+        assertFalse(logCall.containsMatchIn("broken = true; return null"))
+        assertFalse(logCall.containsMatchIn("listener.onError(id)"))
     }
 
     @Test fun `R14 safety prefs are excluded from backup`() {
