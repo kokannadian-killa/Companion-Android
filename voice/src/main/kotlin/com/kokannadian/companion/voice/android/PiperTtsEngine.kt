@@ -12,6 +12,7 @@ import com.k2fsa.sherpa.onnx.OfflineTtsVitsModelConfig
 import com.kokannadian.companion.voice.BuildConfig
 import com.kokannadian.companion.voice.TtsEngine
 import com.kokannadian.companion.voice.piper.PiperVoiceFiles
+import com.kokannadian.companion.voice.piper.PiperWorker
 import com.kokannadian.companion.voice.piper.TextNormalizer
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
@@ -25,7 +26,9 @@ class PiperTtsEngine(
     private val files: PiperVoiceFiles,
     private val numThreads: Int = 2,
 ) : TtsEngine {
-    private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "piper-tts").apply { isDaemon = true } }
+    // speak() racing shutdown() is a safe no-op: PiperWorker refuses work once closed, and the native release is the
+    // last task on the thread.
+    private val worker = PiperWorker(Executors.newSingleThreadExecutor { r -> Thread(r, "piper-tts").apply { isDaemon = true } })
     private val generation = AtomicInteger()
 
     @Volatile private var listener: TtsEngine.Listener? = null
@@ -43,10 +46,9 @@ class PiperTtsEngine(
         text: String,
         utteranceId: String,
     ): Boolean {
-        if (broken || worker.isShutdown) return false
+        if (broken || worker.isClosed) return false
         val gen = generation.get()
-        worker.execute { run(text, utteranceId, gen) }
-        return true
+        return worker.submit { run(text, utteranceId, gen) }
     }
 
     override fun stop() {
@@ -59,15 +61,13 @@ class PiperTtsEngine(
         }
     }
 
-    @Synchronized
     override fun shutdown() {
-        if (worker.isShutdown) return
+        if (worker.isClosed) return
         stop()
-        worker.execute {
+        worker.close {
             tts?.release()
             tts = null
         }
-        worker.shutdown()
     }
 
     override fun setListener(listener: TtsEngine.Listener) {
@@ -80,6 +80,7 @@ class PiperTtsEngine(
 
     private fun load(): OfflineTts? {
         tts?.let { return it }
+        if (worker.isClosed) return null // shutting down: don't load a voice only to release it
         return try {
             OfflineTts(
                 config =
@@ -110,7 +111,7 @@ class PiperTtsEngine(
         gen: Int,
     ) {
         val l = listener ?: return
-        if (gen != generation.get()) return l.onStopped(id)
+        if (gen != generation.get() || worker.isClosed) return l.onStopped(id)
         val engine = load() ?: return l.onError(id)
         val out = newTrack(engine.sampleRate())
         track = out

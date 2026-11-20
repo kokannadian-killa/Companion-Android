@@ -180,4 +180,36 @@ class ChatVoiceStartTest {
         assertTrue(activity.contains("startActivity(OverlayService.openChatIntent(this))"))
         assertFalse(activity.contains("Log."))
     }
+
+    @Test fun aChatSessionThatFailsToStartGivesNullNotACrash() {
+        val failures = mutableListOf<Throwable>()
+        listOf(IllegalStateException("db locked"), SecurityException("storage"), UnsatisfiedLinkError("lib")).forEach { t ->
+            assertNull(startGuarded(onFailure = { failures += it }) { throw t })
+        }
+        assertEquals(3, failures.size)
+        assertEquals("ok", startGuarded { "ok" })
+    }
+
+    @Test fun startGuardedRethrowsCancellationAndFatalVmErrors() {
+        listOf(CancellationException("screen closed"), OutOfMemoryError("test"), StackOverflowError()).forEach { t ->
+            try {
+                startGuarded(onFailure = { fail("not reported: $it") }) { throw t }
+                fail("must propagate: $t")
+            } catch (e: Throwable) {
+                assertSame(t, e)
+            }
+        }
+    }
+
+    @Test fun `push-to-talk gets its chat session through the guard and opens the main app if it fails`() {
+        val activity = File("src/main/kotlin/com/kokannadian/companion/app/overlay/voice/PushToTalkActivity.kt").readText()
+        assertTrue(activity.contains("val chat = startGuarded { ChatSession.get(applicationContext) }"))
+        // The only other call is in the composition, which only runs once a session exists (the guarded get succeeded).
+        assertEquals(2, Regex("ChatSession\\.get\\(").findAll(activity).count())
+        val composed = activity.substringAfter("session?.let { s ->").substringBefore("PushToTalkScreen(")
+        assertTrue(composed.contains("val chat = ChatSession.get(applicationContext)"))
+        val onFailure = activity.substringAfter("if (chat == null) {").substringBefore("}")
+        assertTrue(onFailure.contains("openOnboarding()"))
+        assertTrue(onFailure.contains("return@launch"))
+    }
 }
