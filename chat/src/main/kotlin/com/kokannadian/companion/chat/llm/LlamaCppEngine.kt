@@ -70,6 +70,9 @@ class LlamaCppEngine internal constructor(
             if (handle == 0L) throw LlmException("No model loaded")
             if (!busy.compareAndSet(false, true)) throw LlmException("Generation already running")
             val matcher = StopStringMatcher(params.stop)
+            // Set when the caller stops collecting. The native cancel flag alone can be missed: nativeGenerate resets it
+            // as it starts, and this channel only reports closed once the native call has returned.
+            val stopped = AtomicBoolean(false)
             val job =
                 launch(Dispatchers.Default) {
                     try {
@@ -91,7 +94,7 @@ class LlamaCppEngine internal constructor(
                                     ) { bytes ->
                                         val out = matcher.push(String(bytes, Charsets.UTF_8))
                                         if (out.isNotEmpty()) trySend(out)
-                                        !matcher.stopped && !isClosedForSend && !closing
+                                        !matcher.stopped && !isClosedForSend && !closing && !stopped.get()
                                     }
                                 }
                             }
@@ -109,7 +112,10 @@ class LlamaCppEngine internal constructor(
                         busy.set(false)
                     }
                 }
-            awaitClose { if (job.isActive) cancelRunning() }
+            awaitClose {
+                stopped.set(true)
+                if (job.isActive) cancelRunning()
+            }
         }.flowOn(Dispatchers.Default)
 
     override fun cancel() = cancelRunning()
