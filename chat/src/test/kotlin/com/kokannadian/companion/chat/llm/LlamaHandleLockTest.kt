@@ -89,11 +89,18 @@ class LlamaHandleLockTest {
             gate.await(5, TimeUnit.SECONDS)
             cancelled[handle] = false // like nativeGenerate: the flag is reset as a generation starts
             var n = 0
-            // Endless unless stopped: the cancel flag (checked per token) or the callback saying stop.
+            val start = System.nanoTime()
+            // Endless unless stopped: the cancel flag (checked per token) or the callback saying stop. A token every
+            // millisecond or so (a phone takes tens), so a busy machine can't pile up millions of them before a stop lands.
             while (cancelled[handle] != true) {
                 use(handle, "generate token")
                 if (!callback.onToken("x".toByteArray())) break
-                if (++n == 10_000_000) misuse += "generation never stopped"
+                n++
+                Thread.sleep(1)
+                if (System.nanoTime() - start > 15_000_000_000L) {
+                    misuse += "generation never stopped"
+                    break
+                }
             }
             return n
         }
