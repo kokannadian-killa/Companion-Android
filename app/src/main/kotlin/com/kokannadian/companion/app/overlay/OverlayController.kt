@@ -95,7 +95,9 @@ interface OverlayServiceStarter {
     class Default(
         private val context: Context,
     ) : OverlayServiceStarter {
-        override fun start() = OverlayService.start(context)
+        override fun start() {
+            OverlayService.start(context) // false = Android refused the start; the overlay stays off for this open
+        }
 
         override fun stop() = OverlayService.stop(context)
     }
