@@ -148,12 +148,12 @@ class ModelSetupGuardsTest {
             h.setup.download(h.setup.prompt(false)!!.approve())
             assertEquals(ModelState.Ready, h.setup.state.value)
             assertEquals(1, h.opens)
-            assertEquals(listOf(bytes.size + 6_400_000_000L), asked)
+            assertEquals(listOf(bytes.size + 2_000_000_000L), asked) // 10% = 6.4 GB, capped at 2 GB
         }
 
     @Test fun `the volume margin applies to the free-space check too`() =
         runTest {
-            val h = H(free = 6_400_000_000L + bytes.size - 1, volume = 64_000_000_000L)
+            val h = H(free = 800_000_000L + bytes.size - 1, volume = 8_000_000_000L)
             h.setup.download(h.setup.prompt(false)!!.approve())
             assertEquals(1L, (h.setup.state.value as ModelState.Failed).shortBytes)
             assertEquals(0, h.opens)

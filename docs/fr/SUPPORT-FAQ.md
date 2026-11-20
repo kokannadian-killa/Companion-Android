@@ -47,7 +47,7 @@ Si votre copie affiche un avis « Test build » (version de test), elle n'a pas 
 
 Le modèle de clavardage fait environ 1,1 Go. Il est enregistré dans l'espace de stockage propre à l'application sur votre cellulaire : il vous faut donc au moins cet espace libre. Si l'espace manque pendant le téléchargement, celui-ci s'arrête : libérez de l'espace, puis touchez **Try again** (réessayer).
 
-Avant chaque essai, l'application vérifie qu'il y a de la place pour ce qui reste à télécharger, plus une marge (500 Mo, ou le dixième du stockage de votre cellulaire si c'est plus), et demande à Android de vider les fichiers temporaires des autres applications pour faire cette place, pour que votre cellulaire ne soit pas presque plein. S'il n'y en a pas assez, la carte indique combien d'espace libérer (« Free up about … GB », libérez environ … Go), et rien n'est téléchargé tant que vous n'avez pas libéré de l'espace et touché **Try again**.
+Avant chaque essai, l'application vérifie qu'il y a de la place pour ce qui reste à télécharger, plus une marge (le dixième du stockage de votre cellulaire, mais au moins 500 Mo et au plus 2 Go), et demande à Android de vider les fichiers temporaires des autres applications pour faire cette place, pour que votre cellulaire ne soit pas presque plein. S'il n'y en a pas assez, la carte indique combien d'espace libérer (« Free up about … GB », libérez environ … Go), et rien n'est téléchargé tant que vous n'avez pas libéré de l'espace et touché **Try again**.
 
 ### Faut-il le Wi-Fi?
 

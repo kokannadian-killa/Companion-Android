@@ -10,7 +10,7 @@ import java.io.IOException
  * The Android side of the model download's free-space guard ([com.kokannadian.companion.chat.llm.StorageCheck]), one
  * place for the three numbers [com.kokannadian.companion.chat.llm.ModelSetup] asks for:
  * - [allocatableBytes]: what the app may use in the model folder, counting other apps' cache the system can clear.
- * - [volumeBytes]: the folder's volume size, for the margin (max(500 MB, 10% of the volume)).
+ * - [volumeBytes]: the folder's volume size, for the margin (10% of the volume, 500 MB to 2 GB).
  * - [reserve]: StorageManager.allocateBytes, which really clears that cache before a download attempt. Counting clearable
  *   cache without asking for it let a 1.1 GB download fill the phone, so Android showed its "storage space running out"
  *   prompt. A refusal ([IOException]) or any other error reports the bytes still short, so the existing free-space card
