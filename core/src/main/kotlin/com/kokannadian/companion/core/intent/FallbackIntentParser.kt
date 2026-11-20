@@ -1083,6 +1083,7 @@ class FallbackIntentParser(
          * Locale.ROOT as before, so the phone's language never changes the result (a dotless "fr\u0131day" is still FRIDAY).
          */
         internal fun dayOf(text: String): DayOfWeek? = DAY_BY_NAME[text.uppercase(Locale.ROOT).removeSuffix("S")]
+
         private val ISO_MINUTES: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")
 
         private val NUMBER_WORDS =

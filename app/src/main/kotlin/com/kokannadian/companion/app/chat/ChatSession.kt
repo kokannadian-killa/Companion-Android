@@ -99,6 +99,7 @@ class ChatSession private constructor(
     // get_app's remembered request (no Context field: this is a process singleton).
     private val readyResumeOffer = { ActionTools.readyResumeOffer(app) }
     private val clearResumeOffer = { offer: ResumeOffer -> ActionTools.clearResumeOffer(app, offer) }
+
     /**
      * The session's main-thread scope. [startupScope]'s handler, like diskScope: an uncaught throw in one of its jobs
      * (the resting timer, a submit, a voice hop) ends only that job, silently (R14), instead of killing the process.
