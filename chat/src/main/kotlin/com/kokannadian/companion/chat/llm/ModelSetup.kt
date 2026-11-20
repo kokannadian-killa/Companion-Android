@@ -303,10 +303,26 @@ class ModelSetup(
         } catch (e: CancellationException) {
             marker.finished()
             throw e
-        } catch (e: Exception) {
-            marker.finished() // a normal failure, not a crash: Try again stays possible
+        } catch (t: Throwable) {
+            // Any failure that comes back (an exception, or an Error such as OutOfMemoryError or UnsatisfiedLinkError from
+            // the native load) is a normal failure, not a crash: clear the marker and show Try again. Only a load that
+            // never returns (the process was killed) leaves the marker set. If the load worked but onReady threw, the model
+            // is still loaded: release it, or Try again would see isLoaded and report Ready while the chat stays on Echo.
+            marker.finished()
             onUnavailable()
-            _state.value = ModelState.Failed(ModelState.Reason.LOAD, e.message ?: e.javaClass.simpleName)
+            _state.value = ModelState.Failed(ModelState.Reason.LOAD, t.message ?: t.javaClass.simpleName)
+            unloadQuietly()
+        }
+    }
+
+    /** [LlmEngine.unload] after a failed load: a throw from it is dropped (the state is already Failed); cancellation isn't. */
+    private suspend fun unloadQuietly() {
+        try {
+            engine.unload()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Throwable) {
+            // Nothing else to do: the next Try again loads again, or reports Ready if the engine is somehow still loaded.
         }
     }
 

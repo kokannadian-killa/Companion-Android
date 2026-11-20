@@ -19,7 +19,8 @@ import kotlinx.coroutines.withTimeoutOrNull
  * slow phone) and the reply must finish within [generationTimeoutMs] after that. When either runs out the native
  * generation is cancelled (llama_bridge.cpp checks the cancel flag between tokens and between prompt batches). What
  * came back so far is kept if it is usable (cut back to the last full sentence); otherwise [GenerationTimeoutException].
- * Time to first token is written to [log] (logcat on the phone, nothing sent anywhere) for TEST_APK step 10g.
+ * Time to first token is passed to [log] for TEST_APK step 10g; the app writes it to the app-private [LlmTimingLog]
+ * file (numbers only, never logcat, nothing sent anywhere).
  */
 class LocalLlmBackend(
     private val engine: LlmEngine,

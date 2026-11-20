@@ -49,7 +49,8 @@ endif()
 
 # ---- JNI bridge ------------------------------------------------------------
 add_library(companion_llama SHARED llama_bridge.cpp)
-target_link_libraries(companion_llama PRIVATE llama ggml android log)
+# No liblog: the bridge writes no logs (R14).
+target_link_libraries(companion_llama PRIVATE llama ggml android)
 target_compile_options(companion_llama PRIVATE -O3 -fvisibility=hidden)
 # 16 KB page-size compatibility (required for new Play submissions targeting Android 15+).
 target_link_options(companion_llama PRIVATE "-Wl,-z,max-page-size=16384")
