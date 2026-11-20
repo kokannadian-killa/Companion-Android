@@ -29,6 +29,7 @@ import com.kokannadian.companion.app.settings.CompanionSettings
 import com.kokannadian.companion.chat.ChatController
 import com.kokannadian.companion.chat.EchoLlmBackend
 import com.kokannadian.companion.chat.PersonaPrompt
+import com.kokannadian.companion.chat.collectEach
 import com.kokannadian.companion.chat.compliance.AiNoticeSchedule
 import com.kokannadian.companion.chat.compliance.ChatBackendKind
 import com.kokannadian.companion.chat.compliance.ComplianceCopy
@@ -51,14 +52,12 @@ import com.kokannadian.companion.core.companion.CompanionRoster
 import com.kokannadian.companion.core.overlay.OverlayHooks
 import com.kokannadian.companion.core.permissions.CompanionPermission
 import com.kokannadian.companion.core.tools.ToolRegistry
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -327,8 +326,8 @@ class ChatSession private constructor(
         // name from CompanionNameMirror itself (reminders fire in fresh processes), so keep that copy in step with the
         // saved selection. This is the settings flow, not the stateIn above, so the placeholder default is never written.
         // Write is SharedPreferences I/O: keep it off the main thread.
-        // collectActive: a failing write (e.g. SharedPreferences not available yet) skips that name, not the mirror.
-        diskScope.launch { collectActive(settings.companionName) { CompanionNameMirror.write(app, it) } }
+        // collectEach: a failing write (e.g. SharedPreferences not available yet) skips that name, not the mirror.
+        diskScope.launch { settings.companionName.collectEach { CompanionNameMirror.write(app, it) } }
         diskScope.launch { model.start() } // loads an already-downloaded model; never downloads by itself
         diskScope.launch {
             settings.migrateLegacyName()
@@ -336,7 +335,7 @@ class ChatSession private constructor(
         }
         diskScope.launch {
             var lastId: String? = null
-            collectActive(settings.active) { a ->
+            settings.active.collectEach { a ->
                 flirtingOn = a.flirting
                 // A failing load (missing or unreadable persona asset) gets the in-code prompt with the same safety rules.
                 val prompt =
@@ -493,27 +492,6 @@ class ChatSession private constructor(
             dispatcher: CoroutineDispatcher,
             onFailure: (Throwable) -> Unit = {},
         ): CoroutineScope = CoroutineScope(SupervisorJob() + dispatcher + CoroutineExceptionHandler { _, t -> onFailure(t) })
-
-        /**
-         * Collects [active] and applies each emission; a throw while applying one (outside the prompt fallback, e.g. the
-         * switch note or the controller) skips only that emission, silently (R14), so the next selection still applies.
-         * Without this, one throw ended the collector for the rest of the process. Cancellation is rethrown.
-         */
-        @VisibleForTesting
-        internal suspend fun <T> collectActive(
-            active: Flow<T>,
-            apply: suspend (T) -> Unit,
-        ) {
-            active.collect { a ->
-                try {
-                    apply(a)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    // dropped: the session keeps the companion and prompt it already has
-                }
-            }
-        }
 
         @Volatile private var instance: ChatSession? = null
 

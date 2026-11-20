@@ -6,6 +6,7 @@ import com.kokannadian.companion.actions.reminders.ReminderEditCopy
 import com.kokannadian.companion.actions.reminders.RemindersScreenCopy
 import com.kokannadian.companion.actions.reminders.RemindersScreenCopy.Message
 import com.kokannadian.companion.actions.reminders.RemindersScreenCopy.Msg
+import com.kokannadian.companion.chat.collectEach
 import com.kokannadian.companion.core.tools.ApprovalErrors
 import com.kokannadian.companion.core.tools.ApprovalRequest
 import com.kokannadian.companion.core.tools.CallOrigin
@@ -143,10 +144,11 @@ class RemindersNotesViewModel(
     val ui: StateFlow<RemindersNotesUi> = _ui.asStateFlow()
 
     init {
-        viewModelScope.launch { tools.expired.collect { expiredFromRegistry(it.id) } }
+        // collectEach: a throw while handling one value skips it instead of ending the observer for the screen.
+        viewModelScope.launch { tools.expired.collectEach { expiredFromRegistry(it.id) } }
         viewModelScope.launch {
-            tools.pendingRequests.collect { pending ->
-                val card = _ui.value.card ?: return@collect
+            tools.pendingRequests.collectEach { pending ->
+                val card = _ui.value.card ?: return@collectEach
                 if (card.status == ListApprovalCard.Status.PENDING && pending.none { it.id == card.request.id }) {
                     expiredFromRegistry(card.request.id) // left the list without Allow / Not now from here
                 }

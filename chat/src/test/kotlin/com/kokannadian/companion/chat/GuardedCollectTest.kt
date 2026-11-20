@@ -14,6 +14,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -107,14 +108,44 @@ class GuardedCollectTest {
             assertEquals(AvatarState.IDLE, c.state.value.avatar)
         }
 
-    @Test fun `ChatController's long-lived observers use collectEach`() {
-        val src =
-            listOf("src/main/kotlin", "chat/src/main/kotlin")
-                .map { File(it, "com/kokannadian/companion/chat/ChatController.kt") }
-                .first { it.exists() }
-                .readText()
-        assertTrue(src.contains("tools.expired.collectEach { onRegistryExpired(it) }"))
-        assertTrue(src.contains("tools.pendingRequests.collectEach { refreshResting() }"))
-        assertTrue(!src.contains("tools.expired.collect {") && !src.contains("tools.pendingRequests.collect {"))
+    private fun source(path: String): String =
+        listOf(File(path), File("..", path))
+            .first { it.exists() }
+            .readText()
+
+    @Test fun `the long-lived observers use collectEach`() {
+        val app = "app/src/main/kotlin/com/kokannadian/companion/app"
+        val sites =
+            mapOf(
+                "chat/src/main/kotlin/com/kokannadian/companion/chat/ChatController.kt" to
+                    listOf(
+                        "tools.expired.collectEach { onRegistryExpired(it) }",
+                        "tools.pendingRequests.collectEach { refreshResting() }",
+                    ),
+                "$app/chat/ChatSession.kt" to
+                    listOf(
+                        "settings.companionName.collectEach { CompanionNameMirror.write(app, it) }",
+                        "settings.active.collectEach { a ->",
+                    ),
+                "$app/chat/ChatVoiceBridge.kt" to
+                    listOf(
+                        "voice.transcripts.collectEach { send(it) }",
+                        "voice.micState.collectEach { mic ->",
+                        "chat.collectEach(::onChat)",
+                    ),
+                "$app/lists/RemindersNotesViewModel.kt" to
+                    listOf(
+                        "tools.expired.collectEach { expiredFromRegistry(it.id) }",
+                        "tools.pendingRequests.collectEach { pending ->",
+                    ),
+            )
+        sites.forEach { (path, calls) ->
+            val src = source(path)
+            calls.forEach { assertTrue("$path: $it", src.contains(it)) }
+            listOf("transcripts.collect {", "micState.collect {", "chat.collect(", "expired.collect {", "pendingRequests.collect {")
+                .forEach { assertFalse("$path still has a plain $it", src.contains(it)) }
+        }
+        // One helper: no per-module copy (the app's ChatSession.collectActive is gone).
+        assertFalse(source("$app/chat/ChatSession.kt").contains("fun <T> collectActive"))
     }
 }
