@@ -135,4 +135,13 @@
     <string name="last_crash_title">%1$s closed unexpectedly last time</string>
     <string name="last_crash_body">This test build saved what went wrong. Copy the details below and send them to us, then tap Continue.</string>
     <string name="last_crash_continue">Continue</string>
+    <!-- ChatScreen visible controls and listening placeholder. English only until the full French pass; keep the
+         existing text and semantics unchanged (the mic button's accessibility label is separate). -->
+    <string name="chat_settings">Settings</string>
+    <string name="chat_input_hint">Say something</string>
+    <string name="chat_send">Send</string>
+    <string name="chat_notice_ok">OK</string>
+    <string name="chat_mic_done">Done</string>
+    <string name="chat_mic">Mic</string>
+    <string name="chat_listening">Listening…</string>
 </resources>
