@@ -147,8 +147,9 @@ class AppComplianceTest {
 
     private val logCall = Regex("\\b(android\\.util\\.Log|Log\\.[A-Za-z]+\\s*\\(|println\\s*\\(|printStackTrace\\s*\\(|Timber\\.)")
 
-    @Test fun `R14 no logging calls in app or voice sources`() {
-        listOf(File("src/main"), File("../voice/src/main")).forEach { root ->
+    // :actions runs in the same process (reminder receivers, tools), so its sources are held to the same rule.
+    @Test fun `R14 no logging calls in app, voice or actions sources`() {
+        listOf(File("src/main"), File("../voice/src/main"), File("../actions/src/main")).forEach { root ->
             assertTrue("scan root exists: $root", root.isDirectory)
             root.walkTopDown().filter { it.extension in setOf("kt", "java") }.forEach { f ->
                 assertFalse(f.path, logCall.containsMatchIn(f.readText()))
@@ -160,6 +161,7 @@ class AppComplianceTest {
         listOf(
             "Log.w(TAG, \"Piper voice failed to load\", t)",
             "Log.w(TAG, \"Piper synthesis failed\", t)",
+            "log = { Log.w(\"CompanionReminders\", it) },", // the former ActionsGraph reminder log hook
             "import android.util.Log",
             "Log.wtf(TAG, error)",
             "println(message)",
