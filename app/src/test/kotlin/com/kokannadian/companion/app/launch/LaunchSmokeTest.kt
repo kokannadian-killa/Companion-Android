@@ -4,13 +4,19 @@ import android.app.Application
 import android.content.Context
 import android.os.Looper
 import android.view.ViewGroup
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
+import com.kokannadian.companion.R
 import com.kokannadian.companion.app.CompanionApplication
 import com.kokannadian.companion.app.MainActivity
+import com.kokannadian.companion.app.startup.LastCrash
+import com.kokannadian.companion.app.startup.StartupErrorTags
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -59,7 +65,12 @@ class LaunchSmokeTest {
 
     @Before fun setUp() {
         previousHandler = Thread.getDefaultUncaughtExceptionHandler()
-        Thread.setDefaultUncaughtExceptionHandler { _, e -> uncaught += e }
+        // Chained, not replaced: the app's own LastCrash recorder (installed by CompanionApplication) still sees it.
+        val chained = previousHandler
+        Thread.setDefaultUncaughtExceptionHandler { t, e ->
+            uncaught += e
+            runCatching { chained?.uncaughtException(t, e) }
+        }
         waitForActionsStartup()
         resetProcessSingletons()
     }
@@ -108,6 +119,27 @@ class LaunchSmokeTest {
                 assertTrue("$case: setContent never ran within 60 s (AppStartup.prepare did not finish)", composed)
                 assertEquals("$case: lifecycle", Lifecycle.State.RESUMED, scenario.state)
                 scenario.onActivity { a -> assertFalse("$case: activity is finishing", a.isFinishing) }
+                // #393 startup guard: a startup failure no longer throws, it shows StartupErrorScreen (and a crash on the
+                // previous run shows the LastCrash variant of it). Either one here is a FAIL, with the screen's details.
+                val errorScreen = compose.onAllNodesWithTag(StartupErrorTags.SCREEN, useUnmergedTree = true).fetchSemanticsNodes()
+                if (errorScreen.isNotEmpty()) {
+                    val details =
+                        compose
+                            .onAllNodesWithTag(StartupErrorTags.DETAILS, useUnmergedTree = true)
+                            .fetchSemanticsNodes()
+                            .flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }
+                            .joinToString("\n")
+                    fail("$case: StartupErrorScreen is shown instead of the app:\n$details")
+                }
+                val lastCrashTitle = app.getString(R.string.last_crash_title, app.getString(R.string.app_name))
+                assertTrue(
+                    "$case: the LastCrash notice is shown",
+                    compose.onAllNodesWithText(lastCrashTitle, useUnmergedTree = true).fetchSemanticsNodes().isEmpty(),
+                )
+                scenario.onActivity { a ->
+                    assertTrue("$case: MainActivity.sessionUsable is false (startup guard tripped)", a.sessionUsable)
+                }
+                assertFalse("$case: a crash was recorded (${LastCrash.FILE_NAME})", LastCrash.file(app).exists())
                 val shown = compose.onAllNodesWithText(expectText, substring = true, useUnmergedTree = true).fetchSemanticsNodes()
                 assertTrue("$case: expected \"$expectText\" on screen after launch", shown.isNotEmpty())
                 rejectText?.let { r ->

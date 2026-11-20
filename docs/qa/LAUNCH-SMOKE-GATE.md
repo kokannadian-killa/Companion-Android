@@ -36,6 +36,12 @@ Two halves; both must pass before any pre-release is published.
   weekly, a monthly and a legacy `"repeat":"daily"` missed reminder, `companion_notes.json` v1, in 2e5fd462's exact
   keys and JSON), then launches and asserts the same plus **Say something** (ChatScreen) and no age screen.
 
+Since [#393](https://github.com/kokannadian-killa/Companion-Android/pull/393) (startup guard) a startup failure no
+longer throws: it shows `StartupErrorScreen`. So both launch cases also fail if `StartupErrorTags.SCREEN` is on
+screen (the failure message carries the screen's details text, i.e. the stack), if the debug-only LastCrash notice
+(**… closed unexpectedly last time**) shows, if `MainActivity.sessionUsable` is false, or if a `last-crash.txt` was
+recorded. The test's uncaught-exception handler chains to the app's LastCrash recorder instead of replacing it.
+
 Nothing in the graph is faked. The process singletons (`ChatSession`, `Licensing`, `SafetyPrefs`, `ActionsGraph`)
 are cleared between tests, as a new process would. Limits: no native libraries, no ART dex verification, no real
 package manager, no OEM ROM, no Android 16. The device half covers those.
