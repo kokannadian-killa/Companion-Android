@@ -278,7 +278,7 @@ class PiperVoiceManagerTest {
             val m = guarded(storage, v)
             m.download(m.requestDownload(v.id)!!.approve())!!.join()
             assertEquals(PiperInstallState.Installed, m.states.value[v.id])
-            assertEquals(listOf(v.sizeBytes + 6_400_000_000L), storage.allocations)
+            assertEquals(listOf(v.sizeBytes + 2_000_000_000L), storage.allocations)
         }
 
     @Test fun aThrowingStorageManagerFallsBackToUsableSpace() =

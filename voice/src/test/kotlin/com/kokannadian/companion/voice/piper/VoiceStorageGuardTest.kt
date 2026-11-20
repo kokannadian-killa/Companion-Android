@@ -46,26 +46,30 @@ class VoiceStorageGuardTest {
     private val dir = File("unused")
     private val gb = 1_000_000_000L
 
-    @Test fun `margin is 500 MB on small volumes and 10 percent on large ones`() {
+    @Test fun `margin is 10 percent of the volume, at least 500 MB and at most 2 GB`() {
         assertEquals(500_000_000L, VoiceStorageGuard.marginBytes(0L))
         assertEquals(500_000_000L, VoiceStorageGuard.marginBytes(4 * gb)) // 10% = 400 MB < floor
         assertEquals(500_000_000L, VoiceStorageGuard.marginBytes(5 * gb)) // exactly the floor
-        assertEquals(6_400_000_000L, VoiceStorageGuard.marginBytes(64 * gb))
-        assertEquals(12_800_000_000L, VoiceStorageGuard.marginBytes(128 * gb))
+        assertEquals(1_200_000_000L, VoiceStorageGuard.marginBytes(12 * gb)) // 10% in the middle
+        assertEquals(2_000_000_000L, VoiceStorageGuard.marginBytes(20 * gb)) // exactly the cap
+        assertEquals(2_000_000_000L, VoiceStorageGuard.marginBytes(64 * gb)) // 10% = 6.4 GB, capped
+        assertEquals(2_000_000_000L, VoiceStorageGuard.marginBytes(128 * gb)) // 10% = 12.8 GB, capped
+        assertEquals(2_000_000_000L, VoiceStorageGuard.marginBytes(512 * gb))
+        assertEquals(2_000_000_000L, VoiceStorageGuard.marginBytes(Long.MAX_VALUE))
         assertEquals(500_000_000L, VoiceStorageGuard.marginBytes(-1L)) // a broken figure never lowers the floor
-        assertEquals(64_000_000L + 6_400_000_000L, VoiceStorageGuard.neededBytes(64_000_000L, 64 * gb))
+        assertEquals(64_000_000L + 2_000_000_000L, VoiceStorageGuard.neededBytes(64_000_000L, 64 * gb))
         assertEquals(Long.MAX_VALUE, VoiceStorageGuard.neededBytes(Long.MAX_VALUE, 0L)) // no overflow
     }
 
     @Test fun `enough space asks StorageManager to allocate download plus margin`() {
         val s = FakeVoiceStorage(allocatable = 10 * gb, total = 64 * gb)
         assertEquals(VoiceStorageGuard.Result.Enough, VoiceStorageGuard.check(s, dir, 64_000_000L))
-        assertEquals(listOf(6_464_000_000L), s.allocations)
+        assertEquals(listOf(2_064_000_000L), s.allocations)
     }
 
     @Test fun `short space says how much and allocates nothing`() {
-        val s = FakeVoiceStorage(allocatable = 6 * gb, total = 64 * gb)
-        assertEquals(VoiceStorageGuard.Result.Short(464_000_000L), VoiceStorageGuard.check(s, dir, 64_000_000L))
+        val s = FakeVoiceStorage(allocatable = 1_900_000_000L, total = 64 * gb)
+        assertEquals(VoiceStorageGuard.Result.Short(164_000_000L), VoiceStorageGuard.check(s, dir, 64_000_000L))
         assertTrue(s.allocations.isEmpty())
     }
 
