@@ -100,6 +100,24 @@ class ChatVoiceStartTest {
             assertTrue("cancellation is not reported as a voice failure", failures.isEmpty())
         }
 
+    @Test fun fatalVmErrorsStillCrashSoTheCrashRecorderSeesThem() =
+        runTest(UnconfinedTestDispatcher()) {
+            val failures = mutableListOf<Throwable>()
+            val speaker = CountingSpeaker()
+            try {
+                startChatVoice(
+                    create = { VoiceController(speaker, SilentMic(), backgroundScope) },
+                    setUp = { throw OutOfMemoryError("test") },
+                    onFailure = { failures += it },
+                )
+                fail("a VirtualMachineError must propagate")
+            } catch (_: OutOfMemoryError) {
+                // expected: not contained, so LastCrash (#393) records it
+            }
+            assertTrue("not reported as a voice failure", failures.isEmpty())
+            assertTrue("the built controller is still closed", speaker.stops > 0)
+        }
+
     @Test fun workingFactoryStillGivesVoice() =
         runTest(UnconfinedTestDispatcher()) {
             var built: VoiceController? = null

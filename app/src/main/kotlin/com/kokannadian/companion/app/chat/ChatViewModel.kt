@@ -253,7 +253,8 @@ class ChatViewModel(
  * Starts the chat screen's voice: [create] builds the controller, [setUp] binds it and returns the screen's pieces.
  * Any throw (a TTS service that won't bind, unreadable downloaded voice files, ...) is passed to [onFailure] and gives
  * null, so the screen runs text-only: no Mic, no Stop reading, no voice notices. A controller that was built is closed.
- * Cancellation (the screen closing) is rethrown, never swallowed.
+ * Cancellation (the screen closing) is rethrown, never swallowed. So is a [VirtualMachineError] (out of memory, stack
+ * overflow): the app is not healthy then, so it still crashes and test builds' crash recorder (LastCrash, #393) sees it.
  */
 internal suspend fun startChatVoice(
     create: suspend () -> VoiceController,
@@ -264,8 +265,8 @@ internal suspend fun startChatVoice(
     var controller: VoiceController? = null
     return runCatching { setUp(create().also { controller = it }) }
         .onFailure { t ->
-            if (t is CancellationException) {
-                controller?.close()
+            if (t is CancellationException || t is VirtualMachineError) {
+                runCatching { controller?.close() }
                 throw t
             }
             runCatching { controller?.close() }
