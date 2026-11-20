@@ -3,7 +3,6 @@ package com.kokannadian.companion.app.overlay.voice
 import android.Manifest
 import android.app.Application
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Looper
 import android.speech.tts.TextToSpeech
@@ -67,7 +66,11 @@ class PushToTalkColdLaunchTest {
         // A new process on a fresh install: no cached safety answers, nothing in the app's preferences.
         forgetSafetyPrefsInstance()
         listOf(SafetyPrefs.FILE, "onboarding", "overlay").forEach {
-            app.getSharedPreferences(it, Context.MODE_PRIVATE).edit().clear().commit()
+            app
+                .getSharedPreferences(it, Context.MODE_PRIVATE)
+                .edit()
+                .clear()
+                .commit()
         }
         ShadowTextToSpeech.reset()
         shadowOf(app).denyPermissions(Manifest.permission.RECORD_AUDIO)
