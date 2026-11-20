@@ -3,7 +3,9 @@ package com.kokannadian.companion.voice.piper
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,7 +35,7 @@ sealed interface PiperInstallState {
 
     data object Installed : PiperInstallState
 
-    /** [partialBytes] > 0: what was downloaded is kept so "Try again" resumes, and can be cleared. */
+    /** A failed download; its partial files were deleted. [partialBytes] > 0 only if some couldn't be. */
     data class Failed(
         val message: String,
         val partialBytes: Long = 0,
@@ -133,11 +135,10 @@ class PiperVoiceManager(
     val voices: List<PiperVoice> = PiperVoiceCatalog.offered(),
     /** Where file work and the Cancel cleanup run (default [Dispatchers.IO]); tests inject theirs to stay deterministic. */
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    /** Free space for the guard before each download ([VoiceStorageGuard]); the app passes StorageManager's. */
+    private val storage: VoiceStorage = VoiceStorage.UNLIMITED,
 ) {
     private val jobs = mutableMapOf<String, Job>() // guarded by this
-
-    /** Voices whose running download the user cancelled: their partial files go when the job ends. Guarded by this. */
-    private val userCancelled = mutableSetOf<String>()
 
     /** Downloads (running or queued) that fetch the shared dictionary, by voice id. Guarded by this. */
     private val dictionaryJobs = mutableMapOf<String, Job>()
@@ -162,6 +163,7 @@ class PiperVoiceManager(
     }
 
     /** Starts the approved download. Returns null if [approval] was already used or belongs to another manager. */
+    @OptIn(ExperimentalCoroutinesApi::class)
     @Synchronized
     fun download(approval: ApprovedDownload): Job? {
         val request = approval.request
@@ -171,24 +173,33 @@ class PiperVoiceManager(
         val total = request.totalBytes
         set(voice.id, PiperInstallState.Downloading(0, total))
         val job =
-            scope.launch {
+            // Even cancellation before the first dispatch must enter try/finally and clean an older partial file.
+            scope.launch(start = CoroutineStart.ATOMIC) {
+                var installed = false
                 try {
+                    // Free-space guard (StorageManager on IO): a download that would fill the phone never starts.
+                    val room = withContext(io) { VoiceStorageGuard.check(storage, root, total) }
+                    if (room is VoiceStorageGuard.Result.Short) throw VoiceDownloadException(VoiceStorageGuard.SHORT_MESSAGE)
                     install(voice, request.files, total)
+                    installed = true
                     set(voice.id, PiperInstallState.Installed)
                 } catch (c: CancellationException) {
-                    withContext(NonCancellable + io) {
-                        // The user's Cancel: delete what this download left. Other cancellations (scope gone) keep it.
-                        if (synchronized(this@PiperVoiceManager) { userCancelled.remove(voice.id) }) {
-                            deletePartialFiles(voice)
-                            deleteSharedPartial(voice.id)
-                        }
-                        set(voice.id, diskState(voice))
-                    }
                     throw c
                 } catch (e: Exception) {
-                    // Network or verification failure: keep what was downloaded so "Try again" resumes.
-                    set(voice.id, PiperInstallState.Failed(e.message ?: "Download failed", partialBytes(voice)))
+                    // The card's existing "Download failed" + Try again; speech stays on the system voice meanwhile.
+                    // The partial files go in finally below, so a failure never leaves space taken.
+                    set(voice.id, PiperInstallState.Failed(e.message ?: "Download failed"))
                 } finally {
+                    if (!installed) {
+                        // Any failure or cancellation (the user's Cancel, the scope going away, or a cancel before
+                        // the job ever ran: CoroutineStart.ATOMIC) deletes this download's partial and temp files.
+                        withContext(NonCancellable + io) {
+                            cleanupDownload(voice)
+                            val now = _states.value[voice.id]
+                            val left = (diskState(voice) as? PiperInstallState.NotInstalled)?.partialBytes ?: 0L
+                            set(voice.id, if (now is PiperInstallState.Failed) now.copy(partialBytes = left) else diskState(voice))
+                        }
+                    }
                     val self = coroutineContext[Job]
                     synchronized(this@PiperVoiceManager) {
                         if (jobs[voice.id] === self) jobs.remove(voice.id)
@@ -210,7 +221,6 @@ class PiperVoiceManager(
     @Synchronized
     fun cancel(id: String): Job? {
         val job = jobs[id]?.takeIf { it.isActive } ?: return null
-        userCancelled += id
         job.cancel()
         return job
     }
@@ -372,11 +382,25 @@ class PiperVoiceManager(
         return true
     }
 
+    /** Best effort per location: an inaccessible file must not prevent cleanup of the other temporary files. */
+    private fun cleanupDownload(voice: PiperVoice) {
+        try {
+            deletePartialFiles(voice)
+        } catch (_: Exception) {
+            // Disk/permissions failure: don't replace the original failure or cancellation with a cleanup failure.
+        }
+        try {
+            deleteSharedPartial(voice.id)
+        } catch (_: Exception) {
+            // Never touch another active dictionary download or a finished shared lexicon.
+        }
+    }
+
     private fun otherDownloadNeedsDictionary(id: String): Boolean =
         synchronized(this) { dictionaryJobs.any { (other, job) -> other != id && job.isActive } }
 
     /**
-     * Deletes `shared/cmudict.dict.part` (the dictionary's unfinished download) unless another voice's running or
+     * Deletes `shared/cmudict.dict.part` and `shared/lexicon.txt.tmp` unless another voice's running or
      * queued download needs the dictionary. Never the finished `cmudict.dict` or the lexicon; never follows a link.
      */
     private fun deleteSharedPartial(id: String) {
@@ -384,6 +408,8 @@ class PiperVoiceManager(
             if (otherDownloadNeedsDictionary(id)) return
             val part = File(sharedDir, PiperVoiceCatalog.DICTIONARY.name + PART_SUFFIX).toPath()
             if (Files.isSymbolicLink(part) || Files.isRegularFile(part, LinkOption.NOFOLLOW_LINKS)) Files.deleteIfExists(part)
+            val temp = File(sharedDir, "$LEXICON_FILE.tmp").toPath()
+            if (Files.isSymbolicLink(temp) || Files.isRegularFile(temp, LinkOption.NOFOLLOW_LINKS)) Files.deleteIfExists(temp)
         }
     }
 

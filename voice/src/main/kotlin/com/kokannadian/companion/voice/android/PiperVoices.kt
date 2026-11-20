@@ -26,6 +26,7 @@ object PiperVoices {
                 root = File(context.applicationContext.noBackupFilesDir, "piper"),
                 scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
                 downloader = VoiceDataDownloader(userAgent = DownloadUserAgent.of(versionName(context))),
+                storage = AndroidVoiceStorage(context),
             ).also { manager = it }
         }
 
