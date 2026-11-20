@@ -11,6 +11,8 @@ import com.kokannadian.companion.licensing.android.trialEntitlementRepository
 import com.kokannadian.companion.licensing.billing.BillingActivityHost
 import com.kokannadian.companion.licensing.billing.BillingGateway
 import com.kokannadian.companion.licensing.billing.UnlockCoordinator
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -27,7 +29,10 @@ import kotlinx.coroutines.launch
 class Licensing private constructor(
     app: Context,
 ) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    // Resume sync, purchase updates and acknowledgement retries run here. An unexpected error in one of them ends that
+    // job and is dropped (no logging in app sources, STORE.md §6.3 R14); it never takes the app down. The cached
+    // entitlement stays as it was and nothing is granted.
+    private val scope = licensingScope(Dispatchers.Main.immediate) { }
 
     val enforced: Boolean = BuildConfig.LICENSING_ENFORCED
     val entitlements: EntitlementRepository = entitlementsFor(enforced) { app.trialEntitlementRepository() }
@@ -62,6 +67,12 @@ class Licensing private constructor(
             enforced: Boolean,
             trial: () -> EntitlementRepository,
         ): EntitlementRepository = if (enforced) trial() else AlwaysUnlockedEntitlementRepository
+
+        /** Supervisor scope whose uncaught errors go to [onError] instead of crashing the process. */
+        fun licensingScope(
+            dispatcher: CoroutineDispatcher,
+            onError: (Throwable) -> Unit,
+        ): CoroutineScope = CoroutineScope(SupervisorJob() + dispatcher + CoroutineExceptionHandler { _, e -> onError(e) })
 
         fun resumeObserver(onResume: () -> Unit) =
             LifecycleEventObserver { _, event ->
