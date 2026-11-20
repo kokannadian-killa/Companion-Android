@@ -119,7 +119,8 @@ class PersonaPromptFallbackTest {
             assertTrue(sys.startsWith("You are Maya, an AI companion"))
             assertTrue(sys.contains("## Hard rules"))
             assertTrue(sys.contains("call or text 988"))
-            assertFalse("the controller answered", c.state.value.messages.last().fromUser)
+            val last = c.state.value.messages.last()
+            assertFalse("the controller answered", last.fromUser)
         }
 
     @Test fun `ChatSession builds the controller with loadOrFallback`() {
