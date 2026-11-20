@@ -108,7 +108,10 @@ class MainActivityStartupGuardTest {
 }
 
 private fun androidx.compose.ui.test.junit4.ComposeTestRule.onAllNodesWithTagCount(tag: String): Int =
-    onAllNodes(androidx.compose.ui.test.hasTestTag(tag)).fetchSemanticsNodes().size
+    onAllNodes(
+        androidx.compose.ui.test
+            .hasTestTag(tag),
+    ).fetchSemanticsNodes().size
 
 private fun androidx.compose.ui.test.SemanticsNodeInteraction.assertExistsWithText(part: String) {
     val node = fetchSemanticsNode()

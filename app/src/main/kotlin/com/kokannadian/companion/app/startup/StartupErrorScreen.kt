@@ -124,7 +124,11 @@ fun startupErrorDetails(
     framesPerCause: Int = 12,
 ): String =
     buildString {
-        append("Version ").append(versionName).append(" · Android API ").append(sdkInt).append('\n')
+        append("Version ")
+            .append(versionName)
+            .append(" · Android API ")
+            .append(sdkInt)
+            .append('\n')
         var t: Throwable? = error
         val seen = HashSet<Throwable>()
         var first = true
