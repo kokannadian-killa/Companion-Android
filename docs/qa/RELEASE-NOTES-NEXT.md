@@ -1244,5 +1244,6 @@ These are in the range but change nothing in the app a tester can see:
 [#404]: https://github.com/kokannadian-killa/Companion-Android/pull/404
 [#405]: https://github.com/kokannadian-killa/Companion-Android/pull/405
 [#406]: https://github.com/kokannadian-killa/Companion-Android/pull/406
+[#407]: https://github.com/kokannadian-killa/Companion-Android/pull/407
 
 [#391]: https://github.com/kokannadian-killa/Companion-Android/pull/391
