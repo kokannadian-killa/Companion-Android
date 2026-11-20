@@ -327,7 +327,8 @@ class ChatSession private constructor(
         // name from CompanionNameMirror itself (reminders fire in fresh processes), so keep that copy in step with the
         // saved selection. This is the settings flow, not the stateIn above, so the placeholder default is never written.
         // Write is SharedPreferences I/O: keep it off the main thread.
-        diskScope.launch { settings.companionName.collect { CompanionNameMirror.write(app, it) } }
+        // collectActive: a failing write (e.g. SharedPreferences not available yet) skips that name, not the mirror.
+        diskScope.launch { collectActive(settings.companionName) { CompanionNameMirror.write(app, it) } }
         diskScope.launch { model.start() } // loads an already-downloaded model; never downloads by itself
         diskScope.launch {
             settings.migrateLegacyName()
