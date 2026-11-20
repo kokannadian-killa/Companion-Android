@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.StatFs
 import android.os.SystemClock
 import android.os.storage.StorageManager
+import android.util.Log
 import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -52,6 +53,7 @@ import com.kokannadian.companion.core.overlay.OverlayHooks
 import com.kokannadian.companion.core.permissions.CompanionPermission
 import com.kokannadian.companion.core.tools.ToolRegistry
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -283,8 +285,12 @@ class ChatSession private constructor(
      * Settings DataStore, CompanionNameMirror and [PersonaPrompt.load] run here, not on [scope] (Main).
      * Eager [stateIn] of those flows on Main.immediate was part of the DP-03 main-thread stall
      * (DataStore init contended with reminder-store startup).
+     *
+     * [startupScope]: a throw in one of these startup jobs (settings flow, migrations, PersonaPrompt.load,
+     * CompanionNameMirror.write, model.start) is logged and that job ends; the app keeps running on what it already
+     * has (the default companion and prompt, the stateIn defaults, the model left in its not-ready state).
      */
-    private val diskScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val diskScope = startupScope(Dispatchers.IO)
 
     /**
      * The selected companion with its name, style and flirting setting. [ActiveCompanion.profile]'s voiceHint is
@@ -459,6 +465,30 @@ class ChatSession private constructor(
 
     companion object {
         private const val RESTING_CHECK_MS = 30_000L
+        private const val LOG_TAG = "CompanionChat"
+
+        /**
+         * The startup scope: [SupervisorJob] (one failed job never cancels the others) on [dispatcher], plus
+         * [startupExceptionHandler] so an uncaught throw is logged instead of reaching the thread's uncaught-exception
+         * handler and killing the process. Cancellation is not a failure in coroutines, so it never reaches the handler
+         * and still propagates as before.
+         */
+        @VisibleForTesting
+        internal fun startupScope(
+            dispatcher: CoroutineDispatcher,
+            log: (String) -> Unit = { Log.w(LOG_TAG, it) },
+        ): CoroutineScope = CoroutineScope(SupervisorJob() + dispatcher + startupExceptionHandler(log))
+
+        /** Logs the failure's type and where it was thrown (class, method, line), never its message or any user text. */
+        @VisibleForTesting
+        internal fun startupExceptionHandler(log: (String) -> Unit): CoroutineExceptionHandler =
+            CoroutineExceptionHandler { _, t -> log("Chat startup job failed; continuing with defaults: ${describe(t)}") }
+
+        private fun describe(t: Throwable): String {
+            val at = t.stackTrace.take(3).joinToString(" < ") { "${it.className}.${it.methodName}:${it.lineNumber}" }
+            val cause = t.cause?.let { " (cause ${it.javaClass.name})" } ?: ""
+            return "${t.javaClass.name}$cause at $at"
+        }
 
         @Volatile private var instance: ChatSession? = null
 
