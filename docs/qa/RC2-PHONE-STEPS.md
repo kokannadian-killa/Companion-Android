@@ -35,6 +35,10 @@ There are three short runs: a fresh install, an update over **v0.0.1-2e5fd46**, 
   - the app closes on its own;
   - Android shows **"Companion keeps stopping"**, **"Companion has stopped"** or offers to **clear cache**;
   - the screen **Companion couldn't start** appears (see [If something goes wrong](#if-something-goes-wrong)).
+- **Not a FAIL:** tapping **Not now**, **Skip** or Android's **Don't allow** on any permission step, and simple,
+  canned chat replies (Maya says so in her first message: *This is a test build, so my chat replies are only a
+  placeholder for now*). RC2 has no on-device chat model, so there's no model download card and replies are
+  a placeholder. The app is called **Companion** on the home screen and in Settings › Apps.
 
 ## A. Fresh install
 
@@ -44,9 +48,39 @@ There are three short runs: a fresh install, an update over **v0.0.1-2e5fd46**, 
 2. Download the RC2 APK from the RC2 pre-release page (link: **TBD**) and check the sha256 if you can.
 3. Open the downloaded file and install it (allow unknown sources if asked).
 4. Open **Companion**.
-5. **Expect:** the age screen (**What year were you born?**), then setup, then the chat.
-6. Finish setup, send a message, then **wait 30 seconds** and tap around: Settings, back to the chat, the
-   home button, and open the app again.
+5. **Expect these screens, in this order** (all in English):
+   1. **Before we start**, asking **What year were you born?**, with a **Birth year** box and a **Continue**
+      button. Enter your real birth year. If you were born exactly 18 years ago, it also asks **Has your birthday
+      this year already happened?** (**Yes** / **No**). A year that isn't four digits shows **Please enter a
+      four-digit year.**
+      **Don't enter a year under 18 to test it:** that locks the app on **This app is for ages 18 and over**
+      until you uninstall. That screen is the age block working, not a crash, but it ends this run.
+   2. **Before you chat**, a short list (the companion is an AI, not a person; may not suit some minors; 18 and
+      over; not therapy or a crisis service; crisis lines show automatically). Tap **I understand**.
+   3. Setup, a few pages with **Skip** at the top right and **Next** at the bottom. There's no companion picker in
+      RC2: Maya is the only companion, so setup starts at her hello.
+      - **Hi, I'm Maya!** (a test-build line, *Just so you know: I'm an AI companion, not a person.*, and how to
+        report a message by long-pressing it).
+      - **Here's what I can do** (reminders, alarms, timers, calendar, notes, open apps).
+      - **Our chats stay on your phone** (starts with *Test build: you're not chatting with a person, and chat
+        replies are a placeholder, not AI.*).
+      - **Can I send you notifications?** (Android 13 and later, only if they're not on yet). **Allow
+        notifications** opens Android's own question; **Allow** turns it on (the page then says **Notifications are
+        on ✓**). If you tap **Don't allow** or the bottom **Not now**, setup just goes on; reminders can't pop up
+        until you turn notifications on later in Settings › Permissions.
+      - **Let reminders fire on time** (usually only on Android 14 and later, where this is off for new installs).
+        **Open settings** goes to Android's **Alarms & reminders** page; turn on **Allow setting alarms and
+        reminders** and come back (**Alarms & reminders allowed ✓**). **Not now** skips it; reminders still work
+        but can be a little late.
+      - **Want me on your home screen?** with a **Show Maya on your home screen** switch. It's off; leave it off
+        for this run. Turning it on sends you to Android's **Display over other apps** page.
+      - The last page's button is **Let's chat**.
+   4. The **chat**: **Maya** with **AI companion · not a human** under it and a **Settings** button at the top,
+      her first message (*Hi! I'm Maya. This is a test build, so my chat replies are only a placeholder for now,
+      but I can still help with reminders, alarms, timers and notes.*), and a **Say something** box with **Send**.
+   Android only asks for the microphone if you tap the mic in the chat; **Don't allow** there just shows a note.
+6. Send a message, then **wait 30 seconds** and tap around: Settings, back to the chat, the home button, and open
+   the app again. Replies are read aloud (**Speak replies** starts on); that's expected.
 7. **PASS** if it never closes, there's no "keeps stopping" or clear-cache prompt, and no **Companion couldn't
    start** screen.
 
@@ -55,16 +89,18 @@ There are three short runs: a fresh install, an update over **v0.0.1-2e5fd46**, 
 1. Uninstall Companion (as in A.1, which wipes its data), then install
    [v0.0.1-2e5fd46](https://github.com/kokannadian-killa/Companion-Android/releases/tag/v0.0.1-2e5fd46)
    (`companion-0.0.1-2e5fd46-debug.apk`) and open it.
-2. Finish setup, then:
-   - set a reminder (for example type **remind me tomorrow at 9 to call mom** and tap **Allow**);
-   - save a note (for example **make a note: buy milk**, then **Allow**);
-   - in **Settings › Voice**, change **Speak replies**, the speech rate, the pitch and the voice from their
-     defaults. **Write down what you set.**
+2. Finish setup (as in A.5), then:
+   - set a reminder: type **remind me to call mom at 6 pm** and tap **Allow** on the card (if it asks about
+     notifications first, allow them);
+   - save a note: type **take a note: buy milk**, then **Allow**;
+   - in **Settings**, in the **Voice** section, change **Speak replies**, **Speed**, **Pitch** and **Voice**
+     (it starts on **System default**) from their defaults. **Write down what you set.**
 3. Close Companion (just go home; don't uninstall).
 4. Install the RC2 APK **over it, without uninstalling**. Android should say it's an **update**.
 5. Open **Companion**.
-6. **Expect:** it opens straight into the **chat** (no age screen or setup again). Your reminder and note are in
-   **Settings › Reminders & Notes**, and every voice setting you wrote down is unchanged. This matches
+6. **Expect:** it opens straight into the **chat**: no **Before we start**, no **Before you chat** and no setup
+   pages again, and no update or "what's new" message (RC2 keeps the same saved answers as 2e5fd46). Your
+   reminder and note are in **Settings › Reminders & Notes**, and every voice setting you wrote down is unchanged. This matches
    [RC-PHONE-TEST.md](RC-PHONE-TEST.md) RC36 and the voice rows RC33–RC35.
 7. Wait 30 seconds and tap around as in A.6. **PASS** if it never closes and nothing you set was lost.
 
@@ -78,9 +114,11 @@ There are three short runs: a fresh install, an update over **v0.0.1-2e5fd46**, 
    write **be0577f opened** in the template.
 2. Install the RC2 APK **over it, without uninstalling**.
 3. Open **Companion**.
-4. **Expect:** a clean launch, either the age screen (if be0577f never got past start-up) or the chat (if it did).
-   be0577f has no crash recorder (that arrived after it, in #393), so RC2 won't show a **closed unexpectedly**
-   screen for be0577f's crash.
+4. **Expect:** a clean launch. If be0577f closed before you got through setup, RC2 starts from the beginning, as in
+   A.5 (**Before we start**, **Before you chat**, setup, chat); finish it. If be0577f opened and you finished
+   setup, RC2 goes straight to the chat. be0577f has no crash recorder (that arrived after it, in #393), so RC2
+   won't show a **closed unexpectedly** screen for be0577f's crash, and there's no model-loading notice either (RC2
+   has no on-device model). Seeing the age screen again here is not a FAIL.
 5. Wait 30 seconds and tap around as in A.6. **PASS** if it never closes and there's no clear-cache prompt and no
    **Companion couldn't start** screen.
 
