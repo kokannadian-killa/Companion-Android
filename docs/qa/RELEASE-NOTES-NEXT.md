@@ -179,6 +179,9 @@ These next items are in every build (the placeholder and the model build). They 
   pending); Range line to `be0577ff`).
   [#392] (licensing launch smoke test in release mode and the Play pre-launch report checklist,
   `docs/store/LICENSING-LAUNCH-SMOKE.md`).
+  [#399] (push-to-talk cold-launch test, test-only: `PushToTalkColdLaunchTest` launches the
+  push-to-talk screen under Robolectric on a fresh install with no speech engine, no mic and no
+  mic permission, and checks it opens the main app or runs text-only without a crash).
   This draft: notes for [#389], licensing start-up hardening ([#390]), and voice start-up fallback.
 
 - **M2 tool-call accuracy harness and first host baseline** ([#338], `3b4c1e0c`, test-only): a 45-utterance fixture and
@@ -1220,3 +1223,4 @@ These are in the range but change nothing in the app a tester can see:
 [#395]: https://github.com/kokannadian-killa/Companion-Android/pull/395
 [#396]: https://github.com/kokannadian-killa/Companion-Android/pull/396
 [#397]: https://github.com/kokannadian-killa/Companion-Android/pull/397
+[#399]: https://github.com/kokannadian-killa/Companion-Android/pull/399
