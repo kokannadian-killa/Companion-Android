@@ -11,7 +11,9 @@ import com.kokannadian.companion.app.overlay.openOverlaySettings
 import com.kokannadian.companion.app.report.EmailIntentSpec
 import com.kokannadian.companion.app.report.ReportSender
 import com.kokannadian.companion.app.report.SendOutcome
+import com.kokannadian.companion.app.safety.openContact
 import com.kokannadian.companion.app.settings.PrivacyLink
+import com.kokannadian.companion.chat.safety.CrisisContact
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -21,7 +23,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * User-tapped links and share intents (privacy link, report email/share, overlay settings page) must not crash when
+ * User-tapped links and share intents (privacy link, report email/share, overlay settings page, crisis card
+ * call/text/link) must not crash when
  * startActivity throws. ActivityNotFoundException was already handled; a SecurityException (handler not exported,
  * blocked by a work profile or device policy) used to escape the tap handler and crash the app.
  */
@@ -86,5 +89,19 @@ class LinkStartFailureRobolectricTest {
         assertFalse(openOverlaySettings(ThrowingStart(app) { SecurityException("policy") }, page))
         assertFalse(openOverlaySettings(ThrowingStart(app) { ActivityNotFoundException() }, page))
         assertTrue(openOverlaySettings(app, page.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)))
+    }
+
+    @Test fun crisisCardCallTextAndLinkThatThrowStayOnTheCard() {
+        val contacts =
+            listOf(
+                CrisisContact.Call("Call", "988"),
+                CrisisContact.Text("Text", "988", body = "HOME"),
+                CrisisContact.Link("Chat", "https://988lifeline.org/chat"),
+            )
+        for (error in listOf<() -> RuntimeException>({ SecurityException("policy") }, { ActivityNotFoundException() })) {
+            val ctx = ThrowingStart(app, error)
+            contacts.forEach { openContact(ctx, it) } // must not throw
+            assertEquals(3, ctx.attempts)
+        }
     }
 }
