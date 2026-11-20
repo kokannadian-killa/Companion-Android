@@ -45,7 +45,11 @@ object AppStartup {
     suspend fun prepareGuarded(
         app: Context,
         io: CoroutineDispatcher = Dispatchers.IO,
-    ): StartupOutcome = guard("prepare") { prepare(app, io) }.let { it.fold({ s -> StartupOutcome.Ready(s) }, { e -> StartupOutcome.Failed(e) }) }
+    ): StartupOutcome =
+        guard("prepare") { prepare(app, io) }.fold(
+            onSuccess = { StartupOutcome.Ready(it) },
+            onFailure = { StartupOutcome.Failed(it) },
+        )
 
     /**
      * Runs one startup [stage] and returns its result, or the failure wrapped in [StartupException] (which names the
