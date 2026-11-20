@@ -416,11 +416,24 @@ checks its pinned SHA-256 and unpacks only those ABIs. Devices without a package
 dialog. The dialog shows the voice name, size, source URLs and licences. `PiperVoiceManager.requestDownload` only builds a
 `DownloadRequest`. Only `DownloadRequest.approve()`, which is called from the dialog, yields the single-use
 `ApprovedDownload` that `download()` accepts. Each file is pinned (immutable HF revision / git commit, size, SHA-256).
-It downloads to `.part`, resumes with `Range` after a failure, and is verified before it's moved
+It downloads to `.part`, resumes with `Range` from any kept `.part`, and is verified before it's moved
 into place. A mismatch deletes it. **Remove** asks first, then deletes only `noBackupFilesDir/piper/<voice>` (and the
 shared lexicon when no voice is left).
-**Partial downloads.** The user's **Cancel** stops the download and deletes that voice's partial and temp files right
-away. After a failure (network, checksum of a later file) the finished part is kept so **Try again** resumes. Whenever a
+**Free space.** Before a download, `VoiceStorageGuard` (on IO) asks StorageManager (`getUuidForPath`,
+`getAllocatableBytes`) for the voice's size plus the model download's margin (`StorageCheck.marginBytes`, passed in by the app: 10% of the volume, at least
+500 MB, at most 2 GB), then calls
+`allocateBytes` for it, so the download never fills the phone. If StorageManager throws, it uses the folder's usable
+space with the same margin. If space is short, nothing is fetched and the card shows "Download failed: Not enough free
+space" with **Try again**. Speech keeps the system voice.
+**Partial downloads.** A network or IO interruption (an HTTP error, a dropped connection, a timeout, a body that ends
+early) and the user's **Cancel** keep what arrived: the card shows **Download failed** + **Try again** (or, after
+Cancel, **Resume download**), and the next download carries on from the `.part` with `Range` (for unreliable
+connections; restarting a large voice from zero each time was a regression). Bad data deletes the attempt's partial
+and temp files (in `NonCancellable` cleanup): a checksum or size mismatch (`VoiceDataInvalidException`), the
+free-space refusal, a full disk (ENOSPC: resuming would only fill it again) or any other non-IO error. A kept `.part`
+is never taken for an installed voice: that needs every final file at its pinned size plus the `.installed` marker,
+which is written last. `shared/cmudict.dict.part` is kept like a voice's `.part`; `shared/lexicon.txt.tmp` (small,
+built on the phone and rebuilt from scratch every time) is always deleted after a failure or cancel. Whenever a
 voice that isn't installed has files on disk, its card shows **Clear partial download (X MB)**. It asks first
 (**Clear** / **Keep**) and then deletes only regular files directly in `piper/<voice>/` (no links followed, no
 sub-folders). It never touches `shared/`, another voice or an installed voice, and it refuses ids that could resolve

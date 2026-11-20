@@ -26,7 +26,8 @@ object TimeExpressions {
     fun parseDurationSeconds(text: String): Long? {
         val t = text.lowercase().trim()
         if (Regex("^half an? hour$").matches(t)) return 1800
-        val part = Regex("(\\d+(?:\\.\\d+)?|$NUM_WORDS)\\s*-?\\s*$unitRe\\b")
+        // (?<!\d): a number starts only where a digit run starts, so a long run of digits is scanned once, not once per digit.
+        val part = Regex("(?<!\\d)(\\d+(?:\\.\\d+)?|$NUM_WORDS)\\s*-?\\s*$unitRe\\b")
         var total = 0.0
         var lastUnit = 0L
         for (m in part.findAll(t)) {

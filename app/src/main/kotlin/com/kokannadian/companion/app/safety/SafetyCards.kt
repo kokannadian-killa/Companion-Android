@@ -1,6 +1,5 @@
 package com.kokannadian.companion.app.safety
 
-import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
@@ -86,7 +85,7 @@ fun CrisisCard(
             Text(line, style = MaterialTheme.typography.bodyMedium)
             Text(text.headline, style = MaterialTheme.typography.bodyMedium)
             set.contacts.zip(text.labels).forEach { (c, label) ->
-                OutlinedButton(onClick = { open(context, c) }, Modifier.fillMaxWidth()) { Text(label) }
+                OutlinedButton(onClick = { openContact(context, c) }, Modifier.fillMaxWidth()) { Text(label) }
             }
             Text(text.emergencyNote, style = MaterialTheme.typography.bodySmall)
         }
@@ -165,7 +164,8 @@ fun crisisResourcesFor(context: Context): CrisisResourceSet {
     return CrisisResources.select(Locale.getDefault().country, sim)
 }
 
-private fun open(
+/** Internal for tests: a start that throws (no app, or SecurityException from policy) leaves the card as is. */
+internal fun openContact(
     context: Context,
     c: CrisisContact,
 ) {
@@ -179,7 +179,8 @@ private fun open(
         }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     try {
         context.startActivity(intent)
-    } catch (_: ActivityNotFoundException) {
-        // No dialer / SMS app / browser (e.g. a tablet): the number stays visible on the card.
+    } catch (_: RuntimeException) {
+        // No dialer / SMS app / browser (e.g. a tablet; ActivityNotFoundException), or one we may not start
+        // (SecurityException: work profile or device policy): the number stays visible on the card.
     }
 }

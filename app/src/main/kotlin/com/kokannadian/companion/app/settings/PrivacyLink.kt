@@ -1,6 +1,5 @@
 package com.kokannadian.companion.app.settings
 
-import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -64,7 +63,12 @@ object PrivacyLink {
             },
         )
 
-    private fun launch(
+    /**
+     * False when nothing could open [intent]: no app (ActivityNotFoundException), a handler we may not start
+     * (SecurityException: not exported, blocked by a work profile or device policy), or any other start failure, so the
+     * caller falls back instead of crashing on the tap.
+     */
+    internal fun launch(
         context: Context,
         intent: Intent,
     ): Boolean =
@@ -72,7 +76,7 @@ object PrivacyLink {
             if (context !is android.app.Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             context.startActivity(intent)
             true
-        } catch (e: ActivityNotFoundException) {
+        } catch (_: RuntimeException) {
             false
         }
 }

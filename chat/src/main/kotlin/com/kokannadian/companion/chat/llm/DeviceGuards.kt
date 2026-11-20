@@ -6,24 +6,43 @@ import kotlin.math.ceil
 
 /**
  * Free space before the model download (QA follow-up to #126). The download needs what's left to fetch (size minus a
- * resumable `.part`) plus [MARGIN_BYTES] so the phone isn't left completely full. Pure; the app passes StatFs's
- * available bytes for the model folder.
+ * resumable `.part`) plus a margin so the phone isn't left nearly full: [MARGIN_PERCENT] of the volume, at least
+ * [MARGIN_BYTES] (500 MB) and at most [MARGIN_MAX_BYTES] (2 GB). That stays above Android's own low-storage threshold
+ * (min(10%, 500 MB)), so the download never takes the phone down to its "storage space running out" warning,
+ * without asking for 10+ GB on a big phone. [marginBytes] is public for other on-device downloads (e.g. Voice).
+ * Pure; the app passes StorageManager's allocatable bytes and StatFs's total for the model folder, then asks
+ * StorageManager.allocateBytes for [neededBytes] before each download attempt.
  */
 object StorageCheck {
-    /** Headroom on top of the bytes still to download (about 200 MB, decimal, like the phone's own storage screen). */
-    const val MARGIN_BYTES = 200_000_000L
+    /** Smallest headroom on top of the bytes still to download (500 MB, decimal, like the phone's own storage screen). */
+    const val MARGIN_BYTES = 500_000_000L
+
+    /** Largest headroom (2 GB, decimal): 10% of a 128 GB phone would be 12.8 GB, far more than a download needs. */
+    const val MARGIN_MAX_BYTES = 2_000_000_000L
+
+    /** Headroom as a share of the model folder's volume, between [MARGIN_BYTES] and [MARGIN_MAX_BYTES]. */
+    const val MARGIN_PERCENT = 10
+
+    /**
+     * [MARGIN_PERCENT] of [volumeBytes], clamped to [MARGIN_BYTES]..[MARGIN_MAX_BYTES]; an unknown volume (0 or less)
+     * gets [MARGIN_BYTES].
+     */
+    fun marginBytes(volumeBytes: Long): Long =
+        (volumeBytes.coerceAtLeast(0L) / 100 * MARGIN_PERCENT).coerceIn(MARGIN_BYTES, MARGIN_MAX_BYTES)
 
     fun neededBytes(
         spec: ModelSpec,
         partBytes: Long,
-    ): Long = (spec.sizeBytes - partBytes.coerceIn(0L, spec.sizeBytes)) + MARGIN_BYTES
+        volumeBytes: Long = 0L,
+    ): Long = (spec.sizeBytes - partBytes.coerceIn(0L, spec.sizeBytes)) + marginBytes(volumeBytes)
 
     /** Bytes the user must free first, or 0 when there is room. */
     fun shortBytes(
         spec: ModelSpec,
         partBytes: Long,
         availableBytes: Long,
-    ): Long = (neededBytes(spec, partBytes) - availableBytes).coerceAtLeast(0L)
+        volumeBytes: Long = 0L,
+    ): Long = (neededBytes(spec, partBytes, volumeBytes) - availableBytes).coerceAtLeast(0L)
 
     /** The "Free up about X GB" figure: decimal GB, rounded up to one decimal, never below 0.1. */
     fun freeUpGb(shortBytes: Long): Double = (ceil(shortBytes / 100_000_000.0) / 10.0).coerceAtLeast(0.1)
@@ -83,6 +102,24 @@ object RamPolicy {
     const val CONTEXT_FULL = 4096
     const val CONTEXT_FLOOR = 3072
 
+    /**
+     * Phones under this much RAM ("4 GB" and "6 GB" phones report less) get the stricter free-memory floor below: on
+     * them the low-memory killer has little else to reclaim, so a load that starts with too little free gets the app killed.
+     */
+    const val SMALL_PHONE_TOTAL_BYTES = 6L * 1024 * 1024 * 1024
+
+    /** On a small phone, free RAM must be at least this much, or [modelFloorBytes] if that is more. */
+    const val SMALL_PHONE_MIN_AVAIL_BYTES = 2L * 1024 * 1024 * 1024
+
+    /** Added to [MODEL_RESIDENT_SHARE] of the model file for [modelFloorBytes]: KV cache, compute buffer and the app. */
+    const val MODEL_OVERHEAD_BYTES = 512L * 1024 * 1024
+
+    /** The part of the mmap'd weights that has to stay resident while it generates. */
+    const val MODEL_RESIDENT_SHARE = 0.6
+
+    /** Free RAM a small phone needs for a model file of [modelBytes]: 0.6 of the weights plus 0.5 GiB. */
+    fun modelFloorBytes(modelBytes: Long): Long = (modelBytes.coerceAtLeast(0L) * MODEL_RESIDENT_SHARE).toLong() + MODEL_OVERHEAD_BYTES
+
     sealed interface Verdict {
         data class CanRun(
             val contextLength: Int,
@@ -93,13 +130,23 @@ object RamPolicy {
         ) : Verdict
     }
 
-    /** null [memory] = unknown (tests, host): no guard, full context. */
-    fun assess(memory: DeviceMemory?): Verdict {
+    /**
+     * null [memory] = unknown (tests, host): no guard, full context. [modelBytes] is the model file's size, for the
+     * small-phone floor (under [SMALL_PHONE_TOTAL_BYTES] of RAM, free RAM must be at least the larger of
+     * [SMALL_PHONE_MIN_AVAIL_BYTES] and [modelFloorBytes], else [CantRunReason.LOW_MEMORY_NOW] with its Try again).
+     */
+    fun assess(
+        memory: DeviceMemory?,
+        modelBytes: Long = 0L,
+    ): Verdict {
         if (memory == null) return Verdict.CanRun(CONTEXT_FULL)
+        val smallPhone = memory.totalBytes in 1 until SMALL_PHONE_TOTAL_BYTES
+        val smallPhoneFloor = maxOf(SMALL_PHONE_MIN_AVAIL_BYTES, modelFloorBytes(modelBytes))
         return when {
             memory.isLowRamDevice -> Verdict.CantRun(CantRunReason.LOW_RAM_DEVICE)
             memory.totalBytes in 1 until MIN_TOTAL_BYTES -> Verdict.CantRun(CantRunReason.TOO_LITTLE_RAM)
             memory.lowMemoryNow || memory.availBytes < MIN_AVAIL_BYTES -> Verdict.CantRun(CantRunReason.LOW_MEMORY_NOW)
+            smallPhone && memory.availBytes < smallPhoneFloor -> Verdict.CantRun(CantRunReason.LOW_MEMORY_NOW)
             memory.availBytes >= ROOMY_AVAIL_BYTES -> Verdict.CanRun(CONTEXT_FULL)
             else -> Verdict.CanRun(CONTEXT_FLOOR)
         }
@@ -107,12 +154,14 @@ object RamPolicy {
 }
 
 /**
- * Crash-safe loading marker. [begin] writes the attempt count before the native load; [finished] writes 0 after it
- * returns (success or a normal failure). If the process is killed mid-load (low-memory killer, native crash) the count
- * survives, so the next start doesn't load again on its own: after one such death it waits for the user's Try again,
+ * Crash-safe loading marker. [begin] writes the attempt count before the native load; once the load returns, a normal
+ * failure writes 0 and a success [restore]s the count from before it. ModelSetup also sets it again while the first reply
+ * after a load is generating (from its start to its completion), so a kill during that reply counts too, but a kill while
+ * the loaded model sits idle doesn't. If the process is killed mid-load or mid-first-reply (low-memory killer, native
+ * crash) the count survives, so the next start doesn't load again on its own: after one such death it waits for the user's Try again,
  * after [MAX_CRASHES] it is [CantRunReason.CRASHED_WHILE_LOADING] and the app stops trying (no crash loop).
  *
- * The count is cleared by a load that finishes (a Try again that works after one death), by Clear storage (the file is
+ * The count is cleared by a first reply that completes (a Try again that works after one death), by Clear storage (the file is
  * in app storage), and by an app update: the file records the [appVersionCode] that wrote it ("count@versionCode"),
  * and a count written by another version (or by a build before the version was recorded) reads as 0, so an update
  * that may fix the crash gets one more automatic try. The file is overwritten, never deleted; reading it never throws.
@@ -137,6 +186,9 @@ class LoadMarker(
     fun begin() = write(unfinished + 1)
 
     fun finished() = write(0)
+
+    /** Puts back [count] (what [unfinished] read before [begin]): the attempt returned, earlier deaths still count. */
+    fun restore(count: Int) = write(count.coerceAtLeast(0))
 
     private fun write(n: Int) {
         runCatching {
