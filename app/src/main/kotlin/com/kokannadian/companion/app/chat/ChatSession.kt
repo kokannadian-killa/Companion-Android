@@ -1,10 +1,10 @@
 package com.kokannadian.companion.app.chat
 
 import android.app.ActivityManager
+import android.content.ComponentCallbacks2
 import android.content.Context
-import android.os.StatFs
+import android.content.res.Configuration
 import android.os.SystemClock
-import android.os.storage.StorageManager
 import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -201,8 +201,11 @@ class ChatSession private constructor(
                     localEngine = null
                 },
                 initialState = ModelState.Checking,
-                // StorageCheck: what's left to download + about 200 MB must be free in the model folder.
-                freeBytes = { dir -> allocatableBytes(app, dir) },
+                // StorageCheck: what's left to download + 10% of the volume (500 MB to 2 GB) must be free in the model folder,
+                // and StorageManager.allocateBytes must make it so before each attempt (ModelStorage).
+                freeBytes = { dir -> ModelStorage.allocatableBytes(app, dir) },
+                volumeBytes = ModelStorage::volumeBytes,
+                reserveBytes = { dir, needed -> ModelStorage.reserve(app, dir, needed) },
                 // RamPolicy: can't-run before any download prompt, and the context length at load.
                 memory = { deviceMemory(app) },
                 // LoadMarker: an update gets a fresh crash count (the new version may not crash while loading). Keyed on
@@ -211,6 +214,23 @@ class ChatSession private constructor(
                 appVersionCode = loadMarkerBuildId(BuildConfig.VERSION_CODE, BuildConfig.VERSION_NAME),
             )
         }
+
+    /**
+     * Trim memory ([ModelSetup.onTrimMemory]): at RUNNING_CRITICAL and COMPLETE the model is released before the system
+     * kills the app for it. The chat falls back (not ready) and the card offers Try again. Registered on the application
+     * context for the process's life, like the session itself.
+     */
+    private val trimMemory =
+        object : ComponentCallbacks2 {
+            override fun onTrimMemory(level: Int) {
+                if (ModelSetup.unloadsOnTrim(level)) scope.launch(Dispatchers.IO) { model.onTrimMemory(level) }
+            }
+
+            override fun onConfigurationChanged(newConfig: Configuration) = Unit
+
+            @Suppress("OVERRIDE_DEPRECATION")
+            override fun onLowMemory() = Unit
+        }.also { app.registerComponentCallbacks(it) }
 
     /**
      * [readinessNow] as state for the UI's "getting ready" card and send hint. [model]'s state changes after onReady /
@@ -236,19 +256,6 @@ class ChatSession private constructor(
 
     /** "Try again" after a load failure (the file is already here). */
     fun retryModelLoad() = scope.launch(Dispatchers.IO) { model.retryLoad() }
-
-    /**
-     * Bytes the app can get in [dir], counting cache the system would clear for us (StorageManager), so "Free up about X GB"
-     * doesn't ask for more than needed. Falls back to plain free space if the volume can't be asked.
-     */
-    private fun allocatableBytes(
-        context: Context,
-        dir: File,
-    ): Long =
-        runCatching {
-            val storage = context.getSystemService(StorageManager::class.java)
-            storage.getAllocatableBytes(storage.getUuidForPath(dir))
-        }.getOrElse { StatFs(dir.path).availableBytes }
 
     private fun deviceMemory(app: Context): DeviceMemory? {
         val am = app.getSystemService(ActivityManager::class.java) ?: return null
@@ -398,6 +405,9 @@ class ChatSession private constructor(
         }
     }
 
+    /** Sends [submit] is still deciding; a second Send of the same text then is the same tap ([InFlightSends]). */
+    private val inFlight = InFlightSends()
+
     /** The one Send held while a reply is in progress ([submit] with holdWhileBusy); see [HeldSend]. */
     private val heldSend = HeldSend(controller.state.map { it.busy })
 
@@ -413,21 +423,31 @@ class ChatSession private constructor(
         holdWhileBusy: Boolean = false,
         onDecision: (SendGate.Decision) -> Unit,
     ) {
+        // A double tap on Send: the box still holds the text until [onDecision] (the trial count is written first), so
+        // the same text came again before the first was decided. It is one message: sent and counted once.
+        if (!inFlight.start(text)) return
         val ticket = heldSend.ticket()
         scope.launch {
-            val crisis = controller.isCrisis(text)
-            // Send stays enabled during a reply so a crisis message can interrupt it (ChatController.send cancels the
-            // generation and the word reveal). Any other typed message stays in the input box and sends by itself once
-            // the reply is done (QA item 2, [HeldSend]), unless a newer Send replaced it ([onDecision] not called then).
-            if (holdWhileBusy && !crisis && controller.state.value.busy && !heldSend.awaitReplyDone(ticket)) return@launch
-            // K19: reminders, alarms, timers, notes and calendar typed in chat work without the model.
-            val toolIntent = controller.handlesWithoutModel(text)
-            val decision = ChatSubmitPolicy.decide(crisis, readinessNow(), toolIntent) { licensing.sendGate.admit(it) }
-            onDecision(decision)
-            if (decision == SendGate.Decision.SEND) {
-                lastInputAt = SystemClock.elapsedRealtime()
-                checkAiNotice()
-                controller.send(text)
+            var deciding = true
+            try {
+                val crisis = controller.isCrisis(text)
+                // Send stays enabled during a reply so a crisis message can interrupt it (ChatController.send cancels the
+                // generation and the word reveal). Any other typed message stays in the input box and sends by itself once
+                // the reply is done (QA item 2, [HeldSend]), unless a newer Send replaced it ([onDecision] not called then).
+                if (holdWhileBusy && !crisis && controller.state.value.busy && !heldSend.awaitReplyDone(ticket)) return@launch
+                // K19: reminders, alarms, timers, notes and calendar typed in chat work without the model.
+                val toolIntent = controller.handlesWithoutModel(text)
+                val decision = ChatSubmitPolicy.decide(crisis, readinessNow(), toolIntent) { licensing.sendGate.admit(it) }
+                inFlight.done(text) // decided: the same words sent again from now on are a new message
+                deciding = false
+                onDecision(decision)
+                if (decision == SendGate.Decision.SEND) {
+                    lastInputAt = SystemClock.elapsedRealtime()
+                    checkAiNotice()
+                    controller.send(text)
+                }
+            } finally {
+                if (deciding) inFlight.done(text) // held and replaced, or cancelled
             }
         }
     }

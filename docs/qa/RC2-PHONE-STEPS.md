@@ -5,10 +5,10 @@ There are three short runs: a fresh install, an update over **v0.0.1-2e5fd46**, 
 **v0.0.1-be0577f** (the build that closed on launch). Write what you see in the
 [results template](#results-template) at the end and paste it into chat.
 
-- RC3 build: `main` at **`2f164d75`**. It supersedes RC2 (`main` at `1777a31f`, never published). It isn't published
-  yet; Companion Lead publishes it as a GitHub pre-release (link **TBD**) only after Ko says yes. The APK will be named
-  `companion-0.0.1-2f164d7-debug.apk`, and the pre-release also has a `.sha256` file. Wherever these steps say **RC2**,
-  use the RC3 APK: the screens and steps are the same. One difference: on a French phone the start-up error screen
+- Final RC build: `main` at **`ddd667d2`**. It supersedes RC2 (`1777a31f`) and RC3 (`2f164d75`), neither published. It
+  isn't published yet; Companion Lead publishes it as a GitHub pre-release (link **TBD**) only after Ko says yes. The APK
+  will be named `companion-0.0.1-ddd667d-debug.apk`, and the pre-release also has a `.sha256` file. Wherever these steps
+  say **RC2**, use the final RC APK: the screens and steps are the same. One difference: on a French phone the start-up error screen
   and the **closed unexpectedly** screen are now in French (#404).
 - Older builds (both kept as pre-releases):
   [v0.0.1-2e5fd46](https://github.com/kokannadian-killa/Companion-Android/releases/tag/v0.0.1-2e5fd46) and

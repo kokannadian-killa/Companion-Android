@@ -35,10 +35,22 @@ superseded by the final RC built from `be0577ff`. That final RC was published as
 `5bf8437ebe1b58268d5a1ec857ca959838e51c59734617686476923fe9299f2f`, versionName `0.0.1+be0577f`) on
 2026-11-19 at 7:12 PM (America/Regina). It is superseded: on Ko's phone it closes on launch ("it asked to clear
 cache and then closed"), possibly as an install over `v0.0.1-2e5fd46` (both are versionCode 1). No crash log
-from the phone exists yet, so the cause is not proven. The start-up fixes [#390], [#393]–[#402] and [#404]–[#408] below are
-not in it. RC2 (`main` at `1777a31f`, the merge of [#401]) was never published and is superseded by **RC3**: `main` at
-**`2f164d75`** (`2f164d75112c5172a0d0f630f5f26058f940051d`, the merge of [#408]). RC3 is not published yet, and publishing
-needs Ko's yes in Lead's chat. It will be the next pre-release; Ko's phone steps for it are in [RC2-PHONE-STEPS.md](RC2-PHONE-STEPS.md) (the same steps apply to RC3). The earlier
+from the phone exists yet, so the cause is not proven. The start-up fixes [#390], [#393]–[#402] and [#404]–[#418] below are
+not in it. RC2 (`main` at `1777a31f`, the merge of [#401]) and RC3 (`main` at `2f164d75`, the merge of [#408]) were never
+published; both are superseded by the **final RC**: `main` at **`ddd667d2`** (`ddd667d2016f7b666be48380e2f892ab0972a0c9`,
+the merge of [#418]). It is not published yet, and publishing needs Ko's yes in Lead's chat. It will be the next
+pre-release; Ko's phone steps for it are in [RC2-PHONE-STEPS.md](RC2-PHONE-STEPS.md) (the same steps apply to the final RC).
+
+Aimed at Ko's "it asked to clear cache and then closed" report, without a phone crash log to prove the cause:
+[#413] and [#417] (Piper voice downloads check for room plus a margin of 10% of storage, at least 500 MB and at most
+2 GB, before fetching, and a dropped connection keeps the partial and resumes), [#414] and [#415] (the on-device model
+download asks Android to reserve its space with the same 10% / 500 MB / 2 GB margin before fetching), [#416] (unloading
+the model can no longer free it while a reply is still using it) and [#418] (a stricter free-RAM floor on phones under
+6 GiB, a crash marker kept until the first reply after a load finishes, and an unload on critical memory trim). These
+make a full phone or a low-memory kill less likely and easier to spot; they are not proof the crash is fixed. The model
+guards ([#414]–[#416], [#418]) only run in the on-device model build (`tools/release-apk.sh --native`); the placeholder
+APK that `tools/release-apk.sh` builds by default has no model download, so of this set only the Piper voice changes
+([#413], [#417]) can be reached in it. The earlier
 pre-release [v0.0.1-5465eeb](https://github.com/kokannadian-killa/Companion-Android/releases/tag/v0.0.1-5465eeb)
 is superseded. What's new from **v0.0.1-73691c9** up to this published APK is archived below, in
 [Archive: what's new from v0.0.1-73691c9 to v0.0.1-2e5fd46](#archive-whats-new-from-v001-73691c9-to-v001-2e5fd46).
@@ -46,7 +58,7 @@ Every item links the merged PR it comes from. Where the code on `main` says some
 description, the code wins, and the note says so. How to test all of it: [TEST_APK.md](../TEST_APK.md)
 (smoke test plus the full run), or the condensed RC run in [RC-PHONE-TEST.md](RC-PHONE-TEST.md). Draft GitHub release body: [RELEASE-BODY-RC.md](RELEASE-BODY-RC.md).
 
-Range: `git log v0.0.1-2e5fd46..origin/main` (main at `2f164d75`). That's PRs [#330], [#331], [#332], [#333], [#334], [#335], [#336], [#337], [#338], [#339], [#340], [#341], [#342], [#343], [#344], [#345], [#346], [#347], [#348], [#349], [#350], [#351], [#352], [#353], [#354], [#355], [#356], [#357], [#358], [#359], [#360], [#361], [#362], [#363], [#364], [#365], [#366], [#367], [#368], [#371], [#372], [#373], [#374], [#375], [#376], [#377], [#378], [#379], [#380], [#381], [#382], [#383], [#384], [#385], [#386], [#387], [#388], [#389], [#390], [#392], [#393], [#394], [#395], [#396], [#397], [#398], [#400], [#402], [#391], [#399], [#401], [#404], [#405], [#406], [#407], [#408], [#409] and [#410].
+Range: `git log v0.0.1-2e5fd46..origin/main` (main at `ddd667d2`). That's PRs [#330], [#331], [#332], [#333], [#334], [#335], [#336], [#337], [#338], [#339], [#340], [#341], [#342], [#343], [#344], [#345], [#346], [#347], [#348], [#349], [#350], [#351], [#352], [#353], [#354], [#355], [#356], [#357], [#358], [#359], [#360], [#361], [#362], [#363], [#364], [#365], [#366], [#367], [#368], [#371], [#372], [#373], [#374], [#375], [#376], [#377], [#378], [#379], [#380], [#381], [#382], [#383], [#384], [#385], [#386], [#387], [#388], [#389], [#390], [#392], [#393], [#394], [#395], [#396], [#397], [#398], [#400], [#402], [#391], [#399], [#401], [#404], [#405], [#406], [#407], [#408], [#409], [#410], [#411], [#412], [#413], [#414], [#415], [#416], [#417] and [#418].
 Docs-only, test-only and build-only PRs are listed at the end of this section.
 
 ## What's new since v0.0.1-2e5fd46
@@ -109,6 +121,13 @@ These next items are in every build (the placeholder and the model build). They 
 - **The chat keeps applying settings after one bad update, and a reminder phrase with an unusual capital I no longer crashes the parser** ([#406]): one failing update to the companion settings used to stop the chat from following settings changes until the app restarted; now only that update is skipped, and a persona that fails to load still falls back to the built-in PG-13 prompt ([#400]). The chat session's background work now has the same silent crash guard as the disk work from [#394]. Weekday names in reminders are matched with a fixed table, so text such as `FR\u0130DAY` (a dotted capital I) no longer throws. Nothing is logged (R14). Unit-tested (`ChatSessionCollectorGuardTest`, `ChatSessionScopeHandlerTest`, `FallbackWeekdayLocaleTest`); not yet seen on a phone.
 - **One failure no longer stops approval cards expiring, the resting mood updating, or voice transcripts reaching the chat** ([#407]): the long-running observers for card expiry, the companion's resting mood, the companion-name mirror, the voice bridge (transcripts, mic state, chat) and Reminders & Notes now skip only a value that throws, through one shared `collectEach` helper, instead of stopping for the rest of the session or screen. Cancellation still propagates. Nothing is logged (R14). Unit-tested (`GuardedCollectTest`, `ChatVoiceBridgeTest`); not yet seen on a phone.
 - **Chat screen labels now come from string resources** ([#409]): **Settings**, **Say something**, **Send**, **OK** and **Listening…** on the chat screen moved to English string resources, ready for a later French pass. The text is byte-identical and nothing looks or behaves differently; the mic button's **Mic** / **Done** stay in code. Unit-tested (`ChatInputHintTest` and a new ChatScreen strings test).
+- **Downloading a Piper voice no longer fills up the phone** ([#413]): before a voice downloads, the app checks there's room for it plus a safety margin (10% of the phone's storage, but at least 500 MB and at most 2 GB), asking Android to clear cache first if needed. If there isn't room, nothing downloads and the voice card shows **Download failed: Not enough free space** with **Try again**; speech keeps the system voice. If there isn't room, any half-finished voice download is deleted to free its space (see [#417] for when partials are kept). Unit-tested (`VoiceStorageGuardTest`, `PiperVoiceManagerTest`); not yet seen on a phone.
+- **A Piper voice download that drops now carries on where it stopped** ([#417]): after a network hiccup (a dropped connection, a timeout, a server error) or **Cancel**, what arrived is kept, and **Try again** or **Resume download** continues from there instead of from 0%. **Clear partial download (X MB)** still deletes it. The partial is deleted only when the data is bad (wrong size or checksum), there isn't enough free space, or the phone's storage filled up. Unit-tested (`PiperVoiceManagerTest`, `VoiceDataDownloaderTest`); not yet seen on a phone.
+- **Typing in the chat is harder to break** ([#411]): a long chat or a very long message no longer stops every later on-device reply; the oldest turns are dropped and an over-long newest message is cut so the prompt fits (the persona is kept). Text with runaway combining marks ("Zalgo" text) is trimmed to at most 4 marks per letter, so the safety checks no longer freeze the screen. Chat-template control tokens typed into a message are treated as plain text. A fast double tap on **Send** sends once. Very long replies reveal in at most 400 steps, and a typed draft survives rotating the phone. Real scripts, emoji and accented text are unchanged; nothing is logged. Unit-tested (`SendPathStressTest`, `PromptFitTest`, `ChatTemplateControlTokenTest`, `ChatDoubleSendTest`); not yet seen on a phone. The prompt fitting only matters in the on-device model build.
+- **Links, share and the crisis card no longer crash when a phone blocks the target app** ([#412]): the privacy policy link, the report email / share chooser, the **Display over other apps** settings shortcut and the crisis card's call / text / link buttons now catch a `SecurityException` from the phone (for example a work profile or device policy) and use the fallback each already had: copy the link, the next share option or the clipboard, or leave the number on the card. No copy changes, nothing is logged. Unit-tested (`LinkStartFailureRobolectricTest`); not yet seen on a phone.
+- **The on-device model download reserves its space first** ([#414], [#415]): before downloading, the app asks Android to reserve the space (clearing other apps' cache if needed) with a margin of 10% of the phone's storage, at least 500 MB and at most 2 GB, instead of about 200 MB. If it can't, nothing downloads and the existing "Free up about X GB" card shows. No new strings. Unit-tested (`DeviceGuardsTest`, `ModelSetupGuardsTest`, `ModelStorageRobolectricTest` on SDK 26, 34 and 35); on-device model build only; not yet seen on a phone.
+- **Unloading the model can't pull it out from under a running reply** ([#416]): the model handle is now locked, so an unload or reload waits for (and first cancels) a reply that is still using it, instead of freeing memory that is still in use. A duration-phrase check was also made fast on long digit runs. Nothing is logged. Unit-tested (`LlamaHandleLockTest`); on-device model build only; not yet seen on a phone.
+- **Stricter memory checks for the on-device model** ([#418]): on phones with under 6 GiB of RAM, the model loads only if free RAM is at least the larger of 2 GiB and 0.6 of the model size plus 0.5 GiB; otherwise the existing low-memory card with **Try again** shows. The crash marker now stays set until the first reply after a load finishes, so repeated kills during that reply are counted. On critical memory trim the model is unloaded (Android 14 and later no longer send that signal, so there the floor and marker are the protection). No new strings, nothing is logged. Unit-tested (`DeviceGuardsTest`, `ModelSetupGuardsTest`, `LlamaHandleLockTest`, `ChatSessionTrimMemoryTest`); on-device model build only; not yet seen on a phone.
 
 
 - **Negated reminder requests are declined** ([#375], `507bc95f`): a shared `CommandNegation` guard in both the keyword parser and the backup parser so "don't remind me…", "do not", "never", "no need to" and "stop reminding" stay chat, not a tool call. This also fixes the keyword-parser bug where "don't remind me to…" was treated as cancel. A real reminder that happens to use a negation word still works ("I don't want to forget…", "don't let me forget…"), and an explicit cancel still works ("cancel my reminder", "stop the X reminder"). Every action still waits for the Allow / Not now card. The safety filter is unchanged. Unit-tested (`CommandNegationTest`, `IntentParserTest`, `FallbackIntentParserTest`). On the frozen fresh holdout from [#359], the official host score moved from 97/160 (60.6%) after [#361] to **101/160 (63.1%)**; the +4 is H36 ("don't remind me to call my brother, I already did"), which now passes on all four companions, and false actions went from 4/32 to **0/32**. That run is on a computer, not a phone. The tuned 180/180 set is unchanged and remains overfit, so it is secondary only. Write-up: [INTENT-NEGATION-GUARD-2026-11-17.md](INTENT-NEGATION-GUARD-2026-11-17.md). Phone step: [RC-PHONE-TEST.md](RC-PHONE-TEST.md) RC27.
@@ -210,7 +229,9 @@ These next items are in every build (the placeholder and the model build). They 
   `v0.0.1-2e5fd46`, update over `v0.0.1-be0577f`, and what to send if an error screen appears); placeholders for #401 and
   Voice's `PiperTtsEngine` R14 fix, now replaced by [#399] and [#401] notes; RC2 sha `1777a31f`, then RC3 sha `2f164d75`
   (RC2 superseded, never published); notes for [#404], [#406], [#407], [#409] and [#410] next to [#405] and [#408];
-  Range line to `2f164d75`. This draft is [#403]; it lags itself by one ref, as usual.
+  Range line to `2f164d75`; then notes for [#411], [#412], [#414], [#415], [#416] and [#418] next to [#413] and [#417],
+  RC3 superseded (never published), final RC sha `ddd667d2`, Range line to `ddd667d2`. This draft is [#403]; it lags
+  itself by one ref, as usual.
   [#410] (test only, no app change: an upgrade-data test that loads the real reminder, note and settings data saved by
   `v0.0.1-2e5fd46` and `v0.0.1-be0577f` and runs it through an update (`MY_PACKAGE_REPLACED`) and reboots
   (`BOOT_COMPLETED`) on Robolectric SDK 26, 34 and 35, checking every reminder keeps exactly one alarm at the right time;
@@ -1267,4 +1288,12 @@ These are in the range but change nothing in the app a tester can see:
 [#408]: https://github.com/kokannadian-killa/Companion-Android/pull/408
 [#409]: https://github.com/kokannadian-killa/Companion-Android/pull/409
 [#410]: https://github.com/kokannadian-killa/Companion-Android/pull/410
+[#411]: https://github.com/kokannadian-killa/Companion-Android/pull/411
+[#412]: https://github.com/kokannadian-killa/Companion-Android/pull/412
+[#413]: https://github.com/kokannadian-killa/Companion-Android/pull/413
+[#414]: https://github.com/kokannadian-killa/Companion-Android/pull/414
+[#415]: https://github.com/kokannadian-killa/Companion-Android/pull/415
+[#416]: https://github.com/kokannadian-killa/Companion-Android/pull/416
+[#417]: https://github.com/kokannadian-killa/Companion-Android/pull/417
+[#418]: https://github.com/kokannadian-killa/Companion-Android/pull/418
 [#391]: https://github.com/kokannadian-killa/Companion-Android/pull/391

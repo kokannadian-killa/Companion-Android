@@ -49,3 +49,73 @@ internal object LlamaNative {
 
     external fun nativeUnload(handle: Long)
 }
+
+/** The calls [LlamaCppEngine] makes into native code: [JniLlama] on the phone, a fake in JVM tests. */
+internal interface NativeLlama {
+    val isAvailable: Boolean
+
+    fun load(
+        path: String,
+        nCtx: Int,
+        nThreads: Int,
+        nBatch: Int,
+        useMmap: Boolean,
+    ): Long
+
+    fun countTokens(
+        handle: Long,
+        text: ByteArray,
+    ): Int
+
+    /** Asks a running [generate] on [handle] to stop at its next prompt batch or token (an atomic flag, thread-safe). */
+    fun cancel(handle: Long)
+
+    fun generate(
+        handle: Long,
+        prompt: ByteArray,
+        maxTokens: Int,
+        temperature: Float,
+        topP: Float,
+        minP: Float,
+        repeatPenalty: Float,
+        seed: Int,
+        callback: LlamaNative.TokenCallback,
+    ): Int
+
+    /** Frees [handle]; nothing may use it afterwards. */
+    fun unload(handle: Long)
+}
+
+/** [NativeLlama] through JNI ([LlamaNative]). */
+internal object JniLlama : NativeLlama {
+    override val isAvailable: Boolean get() = LlamaNative.isAvailable
+
+    override fun load(
+        path: String,
+        nCtx: Int,
+        nThreads: Int,
+        nBatch: Int,
+        useMmap: Boolean,
+    ) = LlamaNative.nativeLoad(path, nCtx, nThreads, nBatch, useMmap)
+
+    override fun countTokens(
+        handle: Long,
+        text: ByteArray,
+    ) = LlamaNative.nativeCountTokens(handle, text)
+
+    override fun cancel(handle: Long) = LlamaNative.nativeCancel(handle)
+
+    override fun generate(
+        handle: Long,
+        prompt: ByteArray,
+        maxTokens: Int,
+        temperature: Float,
+        topP: Float,
+        minP: Float,
+        repeatPenalty: Float,
+        seed: Int,
+        callback: LlamaNative.TokenCallback,
+    ) = LlamaNative.nativeGenerate(handle, prompt, maxTokens, temperature, topP, minP, repeatPenalty, seed, callback)
+
+    override fun unload(handle: Long) = LlamaNative.nativeUnload(handle)
+}

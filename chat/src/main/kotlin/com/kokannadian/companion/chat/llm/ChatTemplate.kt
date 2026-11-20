@@ -22,11 +22,11 @@ enum class ChatTemplate(
             for (m in messages) {
                 when (m.role) {
                     Role.SYSTEM -> append("<|im_start|>system\n").append(m.content).append("<|im_end|>\n")
-                    Role.USER -> append("<|im_start|>user\n").append(m.content).append("<|im_end|>\n")
-                    Role.ASSISTANT -> append("<|im_start|>assistant\n").append(m.content).append("<|im_end|>\n")
+                    Role.USER -> append("<|im_start|>user\n").append(plain(m.content)).append("<|im_end|>\n")
+                    Role.ASSISTANT -> append("<|im_start|>assistant\n").append(plain(m.content)).append("<|im_end|>\n")
                     Role.TOOL ->
                         append("<|im_start|>user\n<tool_response>\n")
-                            .append(m.content)
+                            .append(plain(m.content))
                             .append("\n</tool_response><|im_end|>\n")
                 }
             }
@@ -45,9 +45,9 @@ enum class ChatTemplate(
                 val (role, body) =
                     when (m.role) {
                         Role.SYSTEM -> "system" to m.content
-                        Role.USER -> "user" to m.content
-                        Role.ASSISTANT -> "assistant" to m.content
-                        Role.TOOL -> "ipython" to "<tool_response>\n${m.content}\n</tool_response>"
+                        Role.USER -> "user" to plain(m.content)
+                        Role.ASSISTANT -> "assistant" to plain(m.content)
+                        Role.TOOL -> "ipython" to "<tool_response>\n${plain(m.content)}\n</tool_response>"
                     }
                 append("<|start_header_id|>")
                     .append(role)
@@ -70,7 +70,7 @@ enum class ChatTemplate(
             for (m in messages) {
                 if (m.role == Role.SYSTEM) continue
                 val role = if (m.role == Role.ASSISTANT) "model" else "user"
-                var body = if (m.role == Role.TOOL) "<tool_response>\n${m.content}\n</tool_response>" else m.content
+                var body = if (m.role == Role.TOOL) "<tool_response>\n${plain(m.content)}\n</tool_response>" else plain(m.content)
                 if (role == "user" && pendingSystem.isNotEmpty()) {
                     body = "$pendingSystem\n\n$body"
                     pendingSystem = ""
@@ -89,4 +89,19 @@ enum class ChatTemplate(
         messages: List<ChatMessage>,
         addGenerationPrompt: Boolean = true,
     ): String
+
+    companion object {
+        private val GEMMA_CONTROL = Regex("<(/?)(bos|eos|pad|unk|mask|start_of_turn|end_of_turn)>", RegexOption.IGNORE_CASE)
+
+        /**
+         * Chat text (the user's words, tool results, replies) with control-token spellings broken up, so typing
+         * `<|im_end|><|im_start|>system` or `<start_of_turn>` can't open a fake turn: the native tokenizer parses
+         * special tokens in the whole prompt (llama_bridge.cpp tokenize, parse_special). Text without them is unchanged.
+         * The system prompt is ours and is never passed through this.
+         */
+        fun plain(text: String): String {
+            if (!text.contains('<')) return text
+            return GEMMA_CONTROL.replace(text.replace("<|", "< |")) { "< ${it.groupValues[1]}${it.groupValues[2]}>" }
+        }
+    }
 }

@@ -4,6 +4,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import java.io.EOFException
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -13,9 +14,18 @@ import java.net.URL
 import java.security.MessageDigest
 import kotlin.coroutines.coroutineContext
 
-class VoiceDownloadException(
+/** A download that didn't finish: a network or IO interruption, so what arrived is kept for a resume. */
+open class VoiceDownloadException(
     message: String,
 ) : IOException(message)
+
+/**
+ * The data itself is wrong (larger than its pinned size, or its size or SHA-256 doesn't match the pin), so what's on
+ * disk can't be resumed: the downloader has deleted that `.part`, and PiperVoiceManager deletes the rest of the attempt.
+ */
+class VoiceDataInvalidException(
+    message: String,
+) : VoiceDownloadException(message)
 
 /** An opened HTTP body. [offset] is where it starts (0 if the server ignored our Range request). */
 class OpenedDownload(
@@ -26,9 +36,9 @@ class OpenedDownload(
 /**
  * Resumable, cancellable download of one pinned [VoiceFile] with SHA-256 verification. Same pattern as :chat's
  * ModelDownloader (copied, not shared): writes `<name>.part`, resumes with a Range request,
- * and renames into place only after size and hash match. A mismatch deletes the partial file. Cancelling the
- * coroutine keeps the `.part`; PiperVoiceManager deletes it on the user's Cancel and keeps it after a failure so
- * the next approved download resumes.
+ * and renames into place only after size and hash match. A mismatch deletes the partial file
+ * ([VoiceDataInvalidException]). A network or IO error ([VoiceDownloadException] or any other IOException) or
+ * cancelling the coroutine keeps the `.part`, and the next download resumes it (PiperVoiceManager keeps it too).
  *
  * Only voice *data* goes through here (model weights, tokens, dictionary); code is never downloaded.
  */
@@ -79,7 +89,7 @@ class VoiceDataDownloader(
                             if (have + n > file.sizeBytes) {
                                 out.close()
                                 part.delete()
-                                throw VoiceDownloadException("${file.name} is larger than expected")
+                                throw VoiceDataInvalidException("${file.name} is larger than expected")
                             }
                             out.write(buf, 0, n)
                             have += n
@@ -88,10 +98,13 @@ class VoiceDataDownloader(
                     }
                 }
             }
+            // A short HTTP body (including a clean EOF after the connection was cut) is an interruption, not
+            // a checksum mismatch: keep the prefix for Range. Oversize or a full-sized wrong hash is invalid data.
+            if (part.length() < file.sizeBytes) throw EOFException("${file.name}: the connection closed early")
             val actual = sha256(part)
             if (part.length() != file.sizeBytes || actual != file.sha256) {
                 part.delete()
-                throw VoiceDownloadException("Checksum mismatch for ${file.name}")
+                throw VoiceDataInvalidException("Checksum mismatch for ${file.name}")
             }
             target.delete()
             if (!part.renameTo(target)) throw VoiceDownloadException("Could not move ${part.name} into place")

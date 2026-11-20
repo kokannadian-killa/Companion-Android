@@ -1,14 +1,20 @@
 package com.kokannadian.companion.chat.llm
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -21,6 +27,7 @@ import java.io.IOException
 import java.io.InputStream
 import java.net.URL
 import java.security.MessageDigest
+import java.util.concurrent.TimeUnit
 import kotlin.coroutines.suspendCoroutine
 
 /** [ModelSetup] with the free-space check, the RAM guard and the loading marker. No network, no native code. */
@@ -50,7 +57,14 @@ class ModelSetupGuardsTest {
         override fun generate(
             prompt: String,
             params: GenerationParams,
-        ): Flow<String> = flowOf("hi")
+        ): Flow<String> =
+            flow {
+                emit("hi")
+                replyGate?.await()
+            }
+
+        /** Held replies wait here after their first token; never completed = a reply the process died in. */
+        var replyGate: CompletableDeferred<Unit>? = null
 
         override fun cancel() = Unit
 
@@ -62,12 +76,18 @@ class ModelSetupGuardsTest {
     private inner class H(
         var free: Long = Long.MAX_VALUE,
         var mem: DeviceMemory? = null,
+        var volume: Long = 0L,
+        var reserve: (File, Long) -> Long = { _, _ -> 0L },
         val dir: File = tmp.newFolder(),
         val engine: FakeEngine = FakeEngine(),
         version: Long = 0L,
         open: (URL, Long) -> Pair<InputStream, Long> = { _, _ -> ByteArrayInputStream(bytes) to 0L },
     ) {
         var opens = 0
+
+        /** What the chat got from onReady (null after onUnavailable). */
+        var chatEngine: LlmEngine? = null
+        var unavailable = 0
         val setup =
             ModelSetup(
                 dir = dir,
@@ -78,16 +98,31 @@ class ModelSetupGuardsTest {
                         opens++
                         open(u, f)
                     },
-                onReady = { _, _ -> },
-                onUnavailable = {},
+                onReady = { e, _ -> chatEngine = e },
+                onUnavailable = {
+                    unavailable++
+                    chatEngine = null
+                },
                 spec = spec,
                 backoffMs = { 0L },
                 freeBytes = { free },
+                volumeBytes = { volume },
+                reserveBytes = { d, n -> reserve(d, n) },
                 memory = { mem },
                 appVersionCode = version,
             )
 
         fun install() = File(dir, spec.fileName).writeBytes(bytes)
+
+        /** One complete reply from the model the chat has. */
+        suspend fun reply() = chatEngine!!.generate("hey", GenerationParams()).toList()
+
+        /** The "process" dies during a reply: it starts, then waits forever and is abandoned, like [dieMidLoad]. */
+        fun dieMidReply() {
+            engine.replyGate = CompletableDeferred()
+            val chat = chatEngine!!
+            CoroutineScope(Dispatchers.Unconfined).launch { chat.generate("hey", GenerationParams()).toList() }
+        }
     }
 
     @Test fun `not enough space fails before any network call, says how much, and is not retried`() =
@@ -103,6 +138,56 @@ class ModelSetupGuardsTest {
             h.free = Long.MAX_VALUE
             h.setup.download(h.setup.prompt(false)!!.approve())
             assertEquals(ModelState.Ready, h.setup.state.value)
+        }
+
+    @Test fun `the system refusing to make the room shows the free-space card and fetches nothing`() =
+        runTest {
+            val asked = mutableListOf<Long>()
+            val h = H()
+            h.reserve = { _, needed ->
+                asked += needed
+                700_000_000L
+            }
+            h.setup.download(h.setup.prompt(false)!!.approve())
+            val s = h.setup.state.value as ModelState.Failed
+            assertEquals(ModelState.Reason.STORAGE, s.reason)
+            assertEquals(700_000_000L, s.shortBytes)
+            assertEquals(0, h.opens)
+            assertEquals(listOf(StorageCheck.neededBytes(spec, 0)), asked) // what's left + the margin, once
+            assertNotNull(h.setup.prompt(false)) // Download again once space is freed
+        }
+
+    @Test fun `a reserve that throws counts as short instead of downloading into a full disk`() =
+        runTest {
+            val h = H(reserve = { _, _ -> throw SecurityException("no") })
+            h.setup.download(h.setup.prompt(false)!!.approve())
+            val s = h.setup.state.value as ModelState.Failed
+            assertEquals(ModelState.Reason.STORAGE, s.reason)
+            assertEquals(1L, s.shortBytes) // storageShort said 0, so at least 1 byte: the card shows "about 0.1 GB"
+            assertEquals(0, h.opens)
+        }
+
+    @Test fun `a granted reserve goes on to the download with the volume's margin`() =
+        runTest {
+            val asked = mutableListOf<Long>()
+            val h = H(volume = 64_000_000_000L)
+            h.reserve = { d, needed ->
+                assertEquals(h.dir, d)
+                asked += needed
+                0L
+            }
+            h.setup.download(h.setup.prompt(false)!!.approve())
+            assertEquals(ModelState.Ready, h.setup.state.value)
+            assertEquals(1, h.opens)
+            assertEquals(listOf(bytes.size + 2_000_000_000L), asked) // 10% = 6.4 GB, capped at 2 GB
+        }
+
+    @Test fun `the volume margin applies to the free-space check too`() =
+        runTest {
+            val h = H(free = 800_000_000L + bytes.size - 1, volume = 8_000_000_000L)
+            h.setup.download(h.setup.prompt(false)!!.approve())
+            assertEquals(1L, (h.setup.state.value as ModelState.Failed).shortBytes)
+            assertEquals(0, h.opens)
         }
 
     @Test fun `a disk that fills up during the download stops with STORAGE instead of retrying`() =
@@ -146,7 +231,7 @@ class ModelSetupGuardsTest {
 
     @Test fun `the context length adapts to free memory and mmap stays on`() =
         runTest {
-            val tight = H(mem = DeviceMemory(4 * gib, 1_500_000_000L, isLowRamDevice = false)).also { it.install() }
+            val tight = H(mem = DeviceMemory(8 * gib, 1_500_000_000L, isLowRamDevice = false)).also { it.install() }
             tight.setup.start()
             assertEquals(3072, tight.engine.config!!.contextLength)
             assertTrue(tight.engine.config!!.useMmap)
@@ -179,7 +264,7 @@ class ModelSetupGuardsTest {
             assertEquals(0, third.engine.loads)
         }
 
-    @Test fun `a Try again that loads clears the marker, so the next launch loads on its own`() =
+    @Test fun `a Try again that loads and answers clears the marker, so the next launch loads on its own`() =
         runTest {
             val dir = tmp.newFolder()
             val first = H(dir = dir, version = 7).also { it.install() }
@@ -191,6 +276,8 @@ class ModelSetupGuardsTest {
             assertEquals(ModelState.Reason.LOAD, (second.setup.state.value as ModelState.Failed).reason)
             second.setup.retryLoad() // this time it works
             assertEquals(ModelState.Ready, second.setup.state.value)
+            assertEquals(1, LoadMarker(dir, 7).unfinished) // the earlier death still counts until a first reply completes
+            second.reply()
             assertEquals(0, LoadMarker(dir, 7).unfinished)
 
             val third = H(dir = dir, version = 7)
@@ -215,6 +302,8 @@ class ModelSetupGuardsTest {
             updated.setup.start()
             assertEquals(ModelState.Ready, updated.setup.state.value)
             assertEquals(1, updated.engine.loads)
+            assertEquals(0, LoadMarker(dir, 8).unfinished)
+            updated.reply()
             assertEquals(0, LoadMarker(dir, 8).unfinished)
         }
 
@@ -385,6 +474,8 @@ class ModelSetupGuardsTest {
             assertEquals(1, handedOver.size) // and the chat got the model this time
             assertTrue(handedOver.single().isLoaded)
             assertEquals(0, LoadMarker(dir).unfinished)
+            handedOver.single().generate("hey", GenerationParams()).toList()
+            assertEquals(0, LoadMarker(dir).unfinished)
         }
 
     @Test fun `an engine still reporting loaded after a throwing unload never short-circuits Try again or start to Ready`() =
@@ -426,6 +517,176 @@ class ModelSetupGuardsTest {
             h.setup.start()
             assertEquals(ModelState.Ready, h.setup.state.value)
             assertEquals(1, h.engine.loads)
+        }
+
+    @Test fun `the marker is set only while the first reply generates, clears when it completes, and later replies don't set it`() =
+        runTest {
+            val dir = tmp.newFolder()
+            val h = H(dir = dir).also { it.install() }
+            h.setup.start()
+            assertEquals(ModelState.Ready, h.setup.state.value)
+            assertEquals(0, LoadMarker(dir).unfinished) // loaded and idle: not set
+
+            h.engine.replyGate = CompletableDeferred()
+            val first = launch { h.reply() }
+            runCurrent()
+            assertEquals(1, LoadMarker(dir).unfinished) // the first reply is generating
+            h.engine.replyGate!!.complete(Unit)
+            first.join()
+            assertEquals(0, LoadMarker(dir).unfinished)
+
+            h.engine.replyGate = CompletableDeferred()
+            val second = launch { h.reply() }
+            runCurrent()
+            assertEquals(0, LoadMarker(dir).unfinished) // later replies don't set it
+            h.engine.replyGate!!.complete(Unit)
+            second.join()
+            assertEquals(0, LoadMarker(dir).unfinished)
+        }
+
+    @Test fun `a background kill after the load, before the first message, doesn't count`() =
+        runTest {
+            val dir = tmp.newFolder()
+            val first = H(dir = dir).also { it.install() }
+            first.setup.start()
+            assertEquals(ModelState.Ready, first.setup.state.value)
+            // killed while idle in the background: nothing else runs
+            val next = H(dir = dir)
+            next.setup.start()
+            assertEquals(ModelState.Ready, next.setup.state.value) // loads on its own again
+            assertEquals(1, next.engine.loads)
+            assertEquals(0, LoadMarker(dir).unfinished)
+        }
+
+    @Test fun `a first reply that errors or is cancelled still clears the marker - the process survived it`() =
+        runTest {
+            for (mode in listOf("throw", "cancel")) {
+                val dir = tmp.newFolder()
+                val h = H(dir = dir).also { it.install() }
+                val engine =
+                    object : LlmEngine by h.engine {
+                        override fun generate(
+                            prompt: String,
+                            params: GenerationParams,
+                        ): Flow<String> =
+                            flow {
+                                emit("hi")
+                                if (mode == "throw") throw LlmException("native error") else awaitCancellation()
+                            }
+                    }
+                var chat: LlmEngine? = null
+                val s =
+                    ModelSetup(
+                        dir,
+                        engine,
+                        { true },
+                        ModelDownloader { _, _ -> throw IOException() },
+                        { e, _ -> chat = e },
+                        {},
+                        spec = spec,
+                    )
+                s.start()
+                if (mode == "throw") {
+                    assertTrue(runCatching { chat!!.generate("hey", GenerationParams()).toList() }.isFailure)
+                } else {
+                    val job = launch { chat!!.generate("hey", GenerationParams()).toList() }
+                    runCurrent()
+                    assertEquals(1, LoadMarker(dir).unfinished)
+                    job.cancel()
+                    job.join()
+                }
+                assertEquals(mode, 0, LoadMarker(dir).unfinished)
+            }
+        }
+
+    @Test fun `a kill during the first reply counts, and repeated ones reach can't run`() =
+        runTest {
+            val dir = tmp.newFolder()
+            val first = H(dir = dir).also { it.install() }
+            first.setup.start()
+            assertEquals(ModelState.Ready, first.setup.state.value)
+            first.dieMidReply()
+            assertEquals(1, LoadMarker(dir).unfinished)
+
+            val second = H(dir = dir)
+            second.setup.start()
+            assertEquals(ModelState.Reason.LOAD, (second.setup.state.value as ModelState.Failed).reason)
+            assertEquals(0, second.engine.loads)
+            second.setup.retryLoad()
+            assertEquals(ModelState.Ready, second.setup.state.value)
+            assertEquals(1, LoadMarker(dir).unfinished) // the load worked; the earlier death still counts
+            second.dieMidReply()
+            assertEquals(LoadMarker.MAX_CRASHES, LoadMarker(dir).unfinished)
+
+            val third = H(dir = dir)
+            third.setup.start()
+            assertEquals(ModelState.CantRun(CantRunReason.CRASHED_WHILE_LOADING), third.setup.state.value)
+            third.setup.retryLoad()
+            assertEquals(ModelState.CantRun(CantRunReason.CRASHED_WHILE_LOADING), third.setup.state.value)
+            assertEquals(0, third.engine.loads)
+        }
+
+    @Test fun `a reply on an older load doesn't take the newer load's first reply`() =
+        runTest {
+            val dir = tmp.newFolder()
+            val h = H(dir = dir).also { it.install() }
+            h.setup.start()
+            val old = h.chatEngine!!
+            assertTrue(h.setup.onTrimMemory(ModelSetup.TRIM_MEMORY_COMPLETE))
+            h.setup.retryLoad()
+            assertEquals(ModelState.Ready, h.setup.state.value)
+            old.generate("hey", GenerationParams()).toList() // the fake answers even unloaded: only the load id matters here
+            assertEquals(0, LoadMarker(dir).unfinished)
+            h.dieMidReply() // so the new load's first reply is still to come, and it counts
+            assertEquals(1, LoadMarker(dir).unfinished)
+        }
+
+    @Test fun `trim memory at running critical and complete unloads and the chat falls back, other levels don't`() =
+        runTest {
+            val keeps = listOf(5, 10, 20, 40, 60) // RUNNING_MODERATE, RUNNING_LOW, UI_HIDDEN, BACKGROUND, MODERATE
+            for (level in listOf(ModelSetup.TRIM_MEMORY_RUNNING_CRITICAL, ModelSetup.TRIM_MEMORY_COMPLETE)) {
+                val dir = tmp.newFolder()
+                val h = H(dir = dir).also { it.install() }
+                h.setup.start()
+                for (k in keeps) assertFalse(h.setup.onTrimMemory(k))
+                assertTrue(h.engine.isLoaded)
+                assertEquals(ModelState.Ready, h.setup.state.value)
+                assertEquals(0, h.unavailable)
+
+                assertTrue(h.setup.onTrimMemory(level))
+                assertFalse(h.engine.isLoaded)
+                assertEquals(1, h.unavailable)
+                assertNull(h.chatEngine)
+                assertEquals(ModelState.CantRun(CantRunReason.LOW_MEMORY_NOW), h.setup.state.value)
+                assertEquals(0, LoadMarker(dir).unfinished) // released on purpose: not a crash
+                assertFalse(h.setup.onTrimMemory(level)) // nothing left to release
+
+                h.setup.retryLoad() // Try again on the low-memory card
+                assertEquals(ModelState.Ready, h.setup.state.value)
+                assertEquals(2, h.engine.loads)
+            }
+            assertTrue(ModelSetup.unloadsOnTrim(15) && ModelSetup.unloadsOnTrim(80))
+            assertFalse(ModelSetup.unloadsOnTrim(60) || ModelSetup.unloadsOnTrim(10))
+        }
+
+    @Test(timeout = 30_000)
+    fun `trim memory unloads the real engine through its handle lock while a reply runs`() =
+        runBlocking {
+            val native = LlamaHandleLockTest.FakeNative()
+            val engine = LlamaCppEngine(native)
+            val dir = tmp.newFolder()
+            File(dir, spec.fileName).writeBytes(bytes)
+            var chat: LlmEngine? = null
+            val s =
+                ModelSetup(dir, engine, { true }, ModelDownloader { _, _ -> throw IOException() }, { e, _ -> chat = e }, {}, spec = spec)
+            s.start()
+            assertEquals(ModelState.Ready, s.state.value)
+            val reply = async(Dispatchers.Default) { runCatching { chat!!.generate("hey", GenerationParams()).toList() } }
+            assertTrue(native.entered.await(10, TimeUnit.SECONDS))
+            assertTrue(withTimeout(20_000) { s.onTrimMemory(ModelSetup.TRIM_MEMORY_RUNNING_CRITICAL) })
+            withTimeout(20_000) { reply.await() }
+            assertFalse(engine.isLoaded)
+            assertEquals(emptyList<String>(), native.misuse.toList())
         }
 
     /**

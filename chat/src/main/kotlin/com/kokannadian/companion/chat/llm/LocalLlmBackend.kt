@@ -4,11 +4,13 @@ import com.kokannadian.companion.core.llm.ChatMessage
 import com.kokannadian.companion.core.llm.LlmBackend
 import com.kokannadian.companion.core.llm.LlmReply
 import com.kokannadian.companion.core.llm.ToolCall
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.produceIn
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -39,7 +41,13 @@ class LocalLlmBackend(
         messages: List<ChatMessage>,
         toolsJsonSchema: String?,
     ): LlmReply {
-        val prompt = template.format(withTools(messages, toolsJsonSchema))
+        val full = withTools(messages, toolsJsonSchema)
+        // Kept inside the context window (PromptFit); tokenizing is native work, so not on the caller's (main) thread.
+        val fitted =
+            engine.contextLength?.let { ctx ->
+                withContext(Dispatchers.Default) { PromptFit.fit(full, template, ctx, params.maxTokens, engine::countTokens) }
+            } ?: full
+        val prompt = template.format(fitted)
         // A generation that was just cancelled (time limit, crisis preemption) may still be winding down natively.
         withTimeoutOrNull(BUSY_WAIT_MS) { while (engine.isBusy) delay(50) }
         val raw = StringBuilder()
