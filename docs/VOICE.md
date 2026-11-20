@@ -416,11 +416,18 @@ checks its pinned SHA-256 and unpacks only those ABIs. Devices without a package
 dialog. The dialog shows the voice name, size, source URLs and licences. `PiperVoiceManager.requestDownload` only builds a
 `DownloadRequest`. Only `DownloadRequest.approve()`, which is called from the dialog, yields the single-use
 `ApprovedDownload` that `download()` accepts. Each file is pinned (immutable HF revision / git commit, size, SHA-256).
-It downloads to `.part`, resumes with `Range` after a failure, and is verified before it's moved
+It downloads to `.part`, resumes with `Range` only from a `.part` a killed app left behind, and is verified before it's moved
 into place. A mismatch deletes it. **Remove** asks first, then deletes only `noBackupFilesDir/piper/<voice>` (and the
 shared lexicon when no voice is left).
+**Free space.** Before a download, `VoiceStorageGuard` (on IO) asks StorageManager (`getUuidForPath`,
+`getAllocatableBytes`) for the voice's size plus the model download's margin (`StorageCheck.marginBytes`, passed in by the app: 10% of the volume, at least
+500 MB, at most 2 GB), then calls
+`allocateBytes` for it, so the download never fills the phone. If StorageManager throws, it uses the folder's usable
+space with the same margin. If space is short, nothing is fetched and the card shows "Download failed: Not enough free
+space" with **Try again**. Speech keeps the system voice.
 **Partial downloads.** The user's **Cancel** stops the download and deletes that voice's partial and temp files right
-away. After a failure (network, checksum of a later file) the finished part is kept so **Try again** resumes. Whenever a
+away. Any other failure or cancellation (network, checksum, not enough space) deletes them too, so a failed download
+never keeps space; **Try again** starts over. Whenever a
 voice that isn't installed has files on disk, its card shows **Clear partial download (X MB)**. It asks first
 (**Clear** / **Keep**) and then deletes only regular files directly in `piper/<voice>/` (no links followed, no
 sub-folders). It never touches `shared/`, another voice or an installed voice, and it refuses ids that could resolve

@@ -165,7 +165,7 @@ class PiperVoiceManagerTest {
             server.open(url, from)
         }
 
-    @Test fun failureKeepsThePartialAndOffersClearWithSize() =
+    @Test fun aFailedDownloadLeavesNoPartialAndTryAgainStartsOver() =
         runTest {
             val v = fakeVoice(server, model = ByteArray(5000) { 1 })
             managerWithInstalledLexicon(v)
@@ -174,30 +174,156 @@ class PiperVoiceManagerTest {
 
             val state = m.states.value[v.id]
             assertTrue(state.toString(), state is PiperInstallState.Failed)
-            assertEquals(5000L, (state as PiperInstallState.Failed).partialBytes)
-            assertTrue("kept for resume", File(tmp.root, "piper/${v.id}/model.onnx").exists())
-
-            val clear = m.requestClearPartial(v.id)!!
-            assertEquals(5000L, clear.bytes)
-            assertTrue("asking deletes nothing", File(tmp.root, "piper/${v.id}/model.onnx").exists())
-            assertTrue(m.clearPartial(clear.confirm()))
-            assertFalse(File(tmp.root, "piper/${v.id}").exists())
-            assertEquals(PiperInstallState.NotInstalled(), m.states.value[v.id])
+            assertEquals("Download failed: HTTP 503", (state as PiperInstallState.Failed).message)
+            assertEquals(0L, state.partialBytes)
+            assertFalse("the model that did arrive is deleted too", File(tmp.root, "piper/${v.id}").exists())
+            assertNull(m.requestClearPartial(v.id)) // nothing left to clear
             assertTrue(File(tmp.root, "piper/shared/${PiperVoiceManager.LEXICON_FILE}").exists())
+
+            server.requests.clear()
+            val ok = PiperVoiceManager(File(tmp.root, "piper"), backgroundScope, VoiceDataDownloader(server.open), listOf(v))
+            assertEquals(PiperInstallState.NotInstalled(), ok.states.value[v.id])
+            ok.download(ok.requestDownload(v.id)!!.approve())!!.join()
+            assertEquals(PiperInstallState.Installed, ok.states.value[v.id])
+            assertEquals("starts over", listOf(v.files[0].url to 0L, v.files[1].url to 0L), server.requests)
         }
 
-    @Test fun failedDownloadResumesFromThePartial() =
+    @Test fun aPartialLeftByAKilledAppStillResumes() =
         runTest {
             val v = fakeVoice(server, model = ByteArray(5000) { 1 })
-            managerWithInstalledLexicon(v)
-            val failing = PiperVoiceManager(File(tmp.root, "piper"), backgroundScope, failingOnTokens(), listOf(v))
-            failing.download(failing.requestDownload(v.id)!!.approve())!!.join()
-            server.requests.clear()
-            val m = PiperVoiceManager(File(tmp.root, "piper"), backgroundScope, VoiceDataDownloader(server.open), listOf(v))
-            assertEquals(PiperInstallState.NotInstalled(5000L), m.states.value[v.id]) // shown after a restart too
+            File(tmp.root, "piper/${v.id}").mkdirs()
+            File(tmp.root, "piper/${v.id}/model.onnx.part").writeBytes(ByteArray(2000) { 1 }) // the app died mid-download
+            val m = managerWithInstalledLexicon(v)
+            assertEquals(PiperInstallState.NotInstalled(2000L), m.states.value[v.id])
             m.download(m.requestDownload(v.id)!!.approve())!!.join()
             assertEquals(PiperInstallState.Installed, m.states.value[v.id])
-            assertEquals("model not fetched again", listOf(v.files[1].url), server.requests.map { it.first })
+            assertEquals(v.files[0].url to 2000L, server.requests.first())
+        }
+
+    @Test fun cancellingBeforeTheJobRunsStillDeletesAnOldPartial() =
+        runTest {
+            val v = fakeVoice(server, model = ByteArray(5000) { 1 })
+            File(tmp.root, "piper/${v.id}").mkdirs()
+            File(tmp.root, "piper/${v.id}/model.onnx.part").writeBytes(ByteArray(700))
+            managerWithInstalledLexicon(v)
+            val scope = CoroutineScope(SupervisorJob())
+            val m =
+                PiperVoiceManager(
+                    File(tmp.root, "piper"),
+                    scope,
+                    VoiceDataDownloader(server.open),
+                    listOf(v),
+                    io = kotlinx.coroutines.Dispatchers.Unconfined,
+                )
+            scope.cancel() // the scope is gone before the download is dispatched
+            m.download(m.requestDownload(v.id)!!.approve())?.join()
+            assertTrue(server.requests.isEmpty())
+            assertFalse(File(tmp.root, "piper/${v.id}").exists())
+            assertEquals(PiperInstallState.NotInstalled(), m.states.value[v.id])
+        }
+
+    // --- free-space guard (VoiceStorageGuard) -------------------------------------------------------------------
+
+    private fun TestScope.guarded(
+        storage: VoiceStorage,
+        v: PiperVoice,
+        downloader: VoiceDataDownloader = VoiceDataDownloader(server.open),
+        margin: (Long) -> Long = { 500_000_000L }, // a fake rule; the app passes chat's StorageCheck::marginBytes
+    ): PiperVoiceManager {
+        managerWithInstalledLexicon(v)
+        return PiperVoiceManager(File(tmp.root, "piper"), backgroundScope, downloader, listOf(v), storage = storage, marginBytes = margin)
+    }
+
+    @Test fun shortSpaceDownloadsNothingDeletesTheOldPartialAndShowsFailed() =
+        runTest {
+            val v = fakeVoice(server, model = ByteArray(5000) { 1 })
+            val storage = FakeVoiceStorage(allocatable = 100_000_000L)
+            val m = guarded(storage, v)
+            File(tmp.root, "piper/${v.id}").mkdirs()
+            File(tmp.root, "piper/${v.id}/model.onnx.part").writeBytes(ByteArray(1200)) // left by an earlier attempt
+            m.download(m.requestDownload(v.id)!!.approve())!!.join()
+
+            assertTrue("no download started", server.requests.isEmpty())
+            val state = m.states.value[v.id] as PiperInstallState.Failed
+            assertEquals(VoiceStorageGuard.SHORT_MESSAGE, state.message)
+            assertEquals(0L, state.partialBytes)
+            assertFalse("the old partial is gone", File(tmp.root, "piper/${v.id}").exists())
+            assertTrue(storage.allocations.isEmpty())
+            assertTrue("shared lexicon untouched", File(tmp.root, "piper/shared/${PiperVoiceManager.LEXICON_FILE}").exists())
+            assertNull(m.installedFiles(v.id))
+        }
+
+    @Test fun shortSpaceAlsoDeletesTheSharedDictionaryPartial() =
+        runTest {
+            val v = fakeVoice(server)
+            dictionaryServed()
+            val m =
+                PiperVoiceManager(
+                    File(tmp.root, "piper"),
+                    backgroundScope,
+                    VoiceDataDownloader(server.open),
+                    listOf(v),
+                    storage = FakeVoiceStorage(allocatable = 0L),
+                )
+            sharedPart.parentFile!!.mkdirs()
+            sharedPart.writeBytes(ByteArray(300))
+            m.download(m.requestDownload(v.id)!!.approve())!!.join()
+            assertTrue(server.requests.isEmpty())
+            assertFalse(sharedPart.exists())
+        }
+
+    @Test fun enoughSpaceAllocatesDownloadPlusMarginAndInstalls() =
+        runTest {
+            val v = fakeVoice(server, model = ByteArray(5000) { 1 })
+            val storage = FakeVoiceStorage(allocatable = 10_000_000_000L, total = 128_000_000_000L)
+            val volumes = mutableListOf<Long>()
+            val m =
+                guarded(storage, v) { total ->
+                    volumes += total
+                    2_000_000_000L
+                }
+            m.download(m.requestDownload(v.id)!!.approve())!!.join()
+            assertEquals(PiperInstallState.Installed, m.states.value[v.id])
+            assertEquals(listOf(128_000_000_000L), volumes)
+            assertEquals(listOf(v.sizeBytes + 2_000_000_000L), storage.allocations)
+        }
+
+    @Test fun aThrowingStorageManagerFallsBackToUsableSpace() =
+        runTest {
+            val v = fakeVoice(server)
+            val roomy = guarded(FakeVoiceStorage(askThrows = SecurityException("denied"), usable = 2_000_000_000L), v)
+            roomy.download(roomy.requestDownload(v.id)!!.approve())!!.join()
+            assertEquals(PiperInstallState.Installed, roomy.states.value[v.id])
+        }
+
+    @Test fun aThrowingStorageManagerWithLittleUsableSpaceDoesNotDownload() =
+        runTest {
+            val v = fakeVoice(server)
+            val m = guarded(FakeVoiceStorage(askThrows = java.io.IOException("no volume"), usable = 10_000_000L), v)
+            m.download(m.requestDownload(v.id)!!.approve())!!.join()
+            assertTrue(server.requests.isEmpty())
+            assertTrue(m.states.value[v.id] is PiperInstallState.Failed)
+        }
+
+    @Test fun aDiskThatFillsUpMidDownloadLeavesNoPartialOrFinishedPart() =
+        runTest {
+            val v = fakeVoice(server, model = ByteArray(5000) { 1 })
+            val storage = FakeVoiceStorage(allocatable = 10_000_000_000L)
+            val filling =
+                VoiceDataDownloader { url, from ->
+                    if (url.endsWith(PiperVoice.TOKENS_FILE)) {
+                        storage.allocatable = 0L // the phone is now full
+                        throw java.io.IOException("write failed: ENOSPC (No space left on device)")
+                    }
+                    server.open(url, from)
+                }
+            val m = guarded(storage, v, filling)
+            m.download(m.requestDownload(v.id)!!.approve())!!.join()
+            val state = m.states.value[v.id] as PiperInstallState.Failed
+            assertTrue(state.message, state.message.contains("ENOSPC"))
+            assertEquals(0L, state.partialBytes)
+            assertFalse("no partial or finished part left", File(tmp.root, "piper/${v.id}").exists())
+            assertNull(m.requestClearPartial(v.id))
         }
 
     @Test fun clearPartialNeverTouchesInstalledOrOtherVoices() =
