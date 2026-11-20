@@ -147,7 +147,14 @@ class AppComplianceTest {
 
     @Test fun `R14 no logging calls in app sources`() {
         val logCall = Regex("\\b(android\\.util\\.Log|Log\\.[dviwe]\\(|println\\(|printStackTrace\\()")
-        main.walkTopDown().filter { it.extension == "kt" }.forEach { assertFalse(it.path, logCall.containsMatchIn(it.readText())) }
+        // :actions runs in the same process (reminder receivers, tools), so its sources are held to the same rule.
+        val actions = File("../actions/src/main/kotlin")
+        assertTrue(actions.path, actions.isDirectory)
+        listOf(main, actions).forEach { dir ->
+            val files = dir.walkTopDown().filter { it.extension == "kt" }.toList()
+            assertTrue(dir.path, files.isNotEmpty())
+            files.forEach { assertFalse(it.path, logCall.containsMatchIn(it.readText())) }
+        }
     }
 
     @Test fun `R14 safety prefs are excluded from backup`() {
