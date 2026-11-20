@@ -2,6 +2,7 @@ package com.kokannadian.companion.app.licensing
 
 import android.app.Activity
 import android.content.Context
+import android.util.Log
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.kokannadian.companion.BuildConfig
@@ -11,6 +12,8 @@ import com.kokannadian.companion.licensing.android.trialEntitlementRepository
 import com.kokannadian.companion.licensing.billing.BillingActivityHost
 import com.kokannadian.companion.licensing.billing.BillingGateway
 import com.kokannadian.companion.licensing.billing.UnlockCoordinator
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -27,7 +30,9 @@ import kotlinx.coroutines.launch
 class Licensing private constructor(
     app: Context,
 ) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    // Resume sync, purchase updates and acknowledgement retries run here. An unexpected error in one of them is logged
+    // and that job ends; it never takes the app down (the cached entitlement stays as it was, nothing is granted).
+    private val scope = licensingScope(Dispatchers.Main.immediate) { Log.w("CompanionLicensing", "Licensing job failed", it) }
 
     val enforced: Boolean = BuildConfig.LICENSING_ENFORCED
     val entitlements: EntitlementRepository = entitlementsFor(enforced) { app.trialEntitlementRepository() }
@@ -62,6 +67,12 @@ class Licensing private constructor(
             enforced: Boolean,
             trial: () -> EntitlementRepository,
         ): EntitlementRepository = if (enforced) trial() else AlwaysUnlockedEntitlementRepository
+
+        /** Supervisor scope whose uncaught errors go to [onError] instead of crashing the process. */
+        fun licensingScope(
+            dispatcher: CoroutineDispatcher,
+            onError: (Throwable) -> Unit,
+        ): CoroutineScope = CoroutineScope(SupervisorJob() + dispatcher + CoroutineExceptionHandler { _, e -> onError(e) })
 
         fun resumeObserver(onResume: () -> Unit) =
             LifecycleEventObserver { _, event ->

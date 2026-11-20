@@ -1,6 +1,7 @@
 package com.kokannadian.companion.licensing
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -27,6 +28,8 @@ import kotlin.time.Duration.Companion.minutes
  *
  * @param refreshEvery how often [entitlement] re-checks the clock so a running app notices the trial ending.
  * @param offlineGrace how long a cached unlock stays valid without a new store confirmation ([OfflineGrace]).
+ * @param onStoreError told about a failed store write (disk full, unreadable file). The write is skipped and the call
+ *   returns normally: this runs on every ON_RESUME, so it must never crash the app. Nothing is granted on an error.
  */
 class TrialEntitlementRepository(
     private val store: DataStore<Preferences>,
@@ -34,6 +37,7 @@ class TrialEntitlementRepository(
     private val limits: TrialLimits = TrialConfig.DEFAULT,
     private val refreshEvery: Duration = 1.minutes,
     private val offlineGrace: java.time.Duration = OfflineGrace.DEFAULT,
+    private val onStoreError: (Throwable) -> Unit = {},
 ) : EntitlementRepository {
     init {
         require(!offlineGrace.isNegative && !offlineGrace.isZero) { "Offline grace must be positive" }
@@ -66,35 +70,54 @@ class TrialEntitlementRepository(
     override suspend fun setUnlocked(unlocked: Boolean) = update { TrialAccounting.setUnlocked(it, unlocked) }
 
     private suspend fun update(change: (TrialState) -> TrialState) {
-        store.edit { prefs ->
-            val advanced = TrialAccounting.advance(read(prefs), clock.sample())
-            write(prefs, change(advanced))
+        try {
+            store.edit { prefs ->
+                val advanced = TrialAccounting.advance(read(prefs), clock.sample())
+                write(prefs, change(advanced))
+            }
+        } catch (e: IOException) { // includes CorruptionException; the stored state is left as it was
+            onStoreError(e)
         }
     }
 
-    private companion object {
-        val START_WALL = longPreferencesKey("trial_start_wall_ms")
-        val MAX_WALL_SEEN = longPreferencesKey("trial_max_wall_seen_ms")
-        val CONSUMED = longPreferencesKey("trial_consumed_ms")
-        val LAST_ELAPSED = longPreferencesKey("trial_last_elapsed_ms")
-        val LAST_BOOT = intPreferencesKey("trial_last_boot_count")
-        val MESSAGES = intPreferencesKey("trial_messages_used")
-        val UNLOCKED = booleanPreferencesKey("full_unlock_owned")
-        val UNLOCK_VERIFIED_AT = longPreferencesKey("full_unlock_verified_at_consumed_ms")
+    companion object {
+        /**
+         * For the licensing DataStore: an unreadable file is replaced by an empty one (a fresh trial, never an unlock;
+         * a real purchase comes back from the store on the next restore) instead of failing every read and write.
+         */
+        fun corruptionHandler(): ReplaceFileCorruptionHandler<Preferences> = ReplaceFileCorruptionHandler { emptyPreferences() }
 
-        fun read(p: Preferences) =
+        // Typed reads that never throw: a value stored with another type (an older build, a damaged file) reads as
+        // absent, or is converted when it is a number of the other width. A non-boolean unlock flag is never an unlock.
+        private fun Preferences.long(key: Preferences.Key<Long>): Long? = (asMap()[key] as? Number)?.toLong()
+
+        private fun Preferences.int(key: Preferences.Key<Int>): Int? =
+            (asMap()[key] as? Number)?.toLong()?.takeIf { it in Int.MIN_VALUE..Int.MAX_VALUE }?.toInt()
+
+        private fun Preferences.bool(key: Preferences.Key<Boolean>): Boolean? = asMap()[key] as? Boolean
+
+        private val START_WALL = longPreferencesKey("trial_start_wall_ms")
+        private val MAX_WALL_SEEN = longPreferencesKey("trial_max_wall_seen_ms")
+        private val CONSUMED = longPreferencesKey("trial_consumed_ms")
+        private val LAST_ELAPSED = longPreferencesKey("trial_last_elapsed_ms")
+        private val LAST_BOOT = intPreferencesKey("trial_last_boot_count")
+        private val MESSAGES = intPreferencesKey("trial_messages_used")
+        private val UNLOCKED = booleanPreferencesKey("full_unlock_owned")
+        private val UNLOCK_VERIFIED_AT = longPreferencesKey("full_unlock_verified_at_consumed_ms")
+
+        private fun read(p: Preferences) =
             TrialState(
-                startWallMillis = p[START_WALL],
-                maxWallSeenMillis = p[MAX_WALL_SEEN] ?: 0,
-                consumedMillis = p[CONSUMED] ?: 0,
-                lastElapsedMillis = p[LAST_ELAPSED] ?: 0,
-                lastBootCount = p[LAST_BOOT],
-                messagesUsed = p[MESSAGES] ?: 0,
-                unlocked = p[UNLOCKED] ?: false,
-                unlockVerifiedAtMillis = p[UNLOCK_VERIFIED_AT],
+                startWallMillis = p.long(START_WALL),
+                maxWallSeenMillis = p.long(MAX_WALL_SEEN) ?: 0,
+                consumedMillis = p.long(CONSUMED) ?: 0,
+                lastElapsedMillis = p.long(LAST_ELAPSED) ?: 0,
+                lastBootCount = p.int(LAST_BOOT),
+                messagesUsed = p.int(MESSAGES) ?: 0,
+                unlocked = p.bool(UNLOCKED) ?: false,
+                unlockVerifiedAtMillis = p.long(UNLOCK_VERIFIED_AT),
             )
 
-        fun write(
+        private fun write(
             p: MutablePreferences,
             s: TrialState,
         ) {
