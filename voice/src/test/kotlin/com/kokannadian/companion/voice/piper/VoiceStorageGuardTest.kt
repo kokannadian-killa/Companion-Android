@@ -53,11 +53,11 @@ class VoiceStorageGuardTest {
     @Test fun `the margin function gets the volume's total and its result is added to the download`() {
         val seen = mutableListOf<Long>()
         val s = FakeVoiceStorage(allocatable = 10 * gb, total = 128 * gb)
-        val result =
-            VoiceStorageGuard.check(s, dir, 64_000_000L) { total ->
-                seen += total
-                2 * gb
-            }
+        val recording: (Long) -> Long = { total ->
+            seen += total
+            2 * gb
+        }
+        val result = VoiceStorageGuard.check(s, dir, 64_000_000L, marginBytes = recording)
         assertEquals(VoiceStorageGuard.Result.Enough, result)
         assertEquals(listOf(128 * gb), seen)
         assertEquals(listOf(2_064_000_000L), s.allocations)
@@ -98,18 +98,18 @@ class VoiceStorageGuardTest {
         // total unknown: the margin rule is asked for a 0-byte volume (its minimum)
         val seen = mutableListOf<Long>()
         val noTotal = FakeVoiceStorage(allocatable = 500_000_000L, totalThrows = IOException())
-        val result =
-            VoiceStorageGuard.check(noTotal, dir, 64_000_000L) { total ->
-                seen += total
-                500_000_000L
-            }
+        val recording: (Long) -> Long = { total ->
+            seen += total
+            500_000_000L
+        }
+        val result = VoiceStorageGuard.check(noTotal, dir, 64_000_000L, marginBytes = recording)
         assertEquals(VoiceStorageGuard.Result.Short(64_000_000L), result)
         assertEquals(listOf(0L), seen)
     }
 
     @Test fun `a margin rule that throws refuses the download and allocates nothing`() {
         val s = FakeVoiceStorage(allocatable = 10 * gb, total = 64 * gb)
-        val result = VoiceStorageGuard.check(s, dir, 64_000_000L) { throw IllegalStateException("no rule") }
+        val result = VoiceStorageGuard.check(s, dir, 64_000_000L, marginBytes = { throw IllegalStateException("no rule") })
         assertEquals(VoiceStorageGuard.Result.Short(64_000_000L), result)
         assertTrue(s.allocations.isEmpty())
     }
