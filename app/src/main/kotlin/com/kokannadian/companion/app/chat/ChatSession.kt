@@ -199,7 +199,7 @@ class ChatSession private constructor(
                     localEngine = null
                 },
                 initialState = ModelState.Checking,
-                // StorageCheck: what's left to download + max(500 MB, 10% of the volume) must be free in the model folder,
+                // StorageCheck: what's left to download + 10% of the volume (500 MB to 2 GB) must be free in the model folder,
                 // and StorageManager.allocateBytes must make it so before each attempt (ModelStorage).
                 freeBytes = { dir -> ModelStorage.allocatableBytes(app, dir) },
                 volumeBytes = ModelStorage::volumeBytes,
