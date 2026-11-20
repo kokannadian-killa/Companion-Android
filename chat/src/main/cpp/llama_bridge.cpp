@@ -5,7 +5,6 @@
 //   as byte[] (not jstring) so emoji survive JNI's modified-UTF-8.
 // - No network I/O anywhere.
 #include <jni.h>
-#include <android/log.h>
 
 #include <atomic>
 #include <string>
@@ -14,9 +13,14 @@
 
 #include "llama.h"
 
-#define TAG "CompanionLlama"
-#define LOGI(...) __android_log_print(ANDROID_LOG_INFO, TAG, __VA_ARGS__)
-#define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, TAG, __VA_ARGS__)
+// R14 (STORE.md §6.3): the app writes no logs, so these are no-ops. They stay as markers for the failure paths and
+// still "use" their arguments, so call sites compile without unused warnings. Nothing links liblog.
+namespace {
+template <typename... Args>
+inline void discard(Args &&...args) { ((void) args, ...); }
+} // namespace
+#define LOGI(...) do { discard(__VA_ARGS__); } while (0)
+#define LOGE(...) do { discard(__VA_ARGS__); } while (0)
 
 namespace {
 
@@ -31,8 +35,11 @@ struct Session {
 
 std::atomic<bool> g_backend_ready{false};
 
-void log_cb(ggml_log_level level, const char *text, void *) {
-    if (level >= GGML_LOG_LEVEL_WARN) __android_log_print(ANDROID_LOG_WARN, TAG, "%s", text);
+// Installed with llama_log_set so llama.cpp/ggml never fall back to their default logger (stderr); discards everything.
+void log_cb(ggml_log_level level, const char *text, void *user) {
+    (void) level;
+    (void) text;
+    (void) user;
 }
 
 // Length of the longest prefix of `s` that ends on a complete UTF-8 code point.

@@ -303,10 +303,13 @@ class ModelSetup(
         } catch (e: CancellationException) {
             marker.finished()
             throw e
-        } catch (e: Exception) {
-            marker.finished() // a normal failure, not a crash: Try again stays possible
+        } catch (t: Throwable) {
+            // Any failure that comes back (an exception, or an Error such as OutOfMemoryError or UnsatisfiedLinkError from
+            // the native load) is a normal failure, not a crash: clear the marker and show Try again. Only a load that
+            // never returns (the process was killed) leaves the marker set.
+            marker.finished()
             onUnavailable()
-            _state.value = ModelState.Failed(ModelState.Reason.LOAD, e.message ?: e.javaClass.simpleName)
+            _state.value = ModelState.Failed(ModelState.Reason.LOAD, t.message ?: t.javaClass.simpleName)
         }
     }
 
