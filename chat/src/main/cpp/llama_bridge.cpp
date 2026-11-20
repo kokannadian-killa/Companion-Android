@@ -42,6 +42,10 @@ void log_cb(ggml_log_level level, const char *text, void *user) {
     (void) user;
 }
 
+// Installed with ggml_set_abort_callback so a fatal ggml error doesn't print its message and a backtrace to stderr.
+// ggml still calls abort() right after, so the behaviour is otherwise unchanged; writes nothing.
+void abort_cb(const char *message) { (void) message; }
+
 // Length of the longest prefix of `s` that ends on a complete UTF-8 code point.
 size_t complete_utf8_prefix(const std::string &s) {
     size_t n = s.size();
@@ -98,6 +102,7 @@ Java_com_kokannadian_companion_chat_llm_LlamaNative_nativeLoad(JNIEnv *env, jobj
                                                               jboolean use_mmap) {
     if (!g_backend_ready.exchange(true)) {
         llama_log_set(log_cb, nullptr);
+        ggml_set_abort_callback(abort_cb);
         llama_backend_init();
     }
     std::string path = jstr(env, jpath);

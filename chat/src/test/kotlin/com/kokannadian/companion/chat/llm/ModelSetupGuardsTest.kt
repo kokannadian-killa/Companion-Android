@@ -282,6 +282,64 @@ class ModelSetupGuardsTest {
             assertTrue(s.state.value !is ModelState.Failed) // a cancel is not a failure
         }
 
+    @Test fun `onReady throwing unloads the model, so Try again really reloads and hands the chat a loaded backend`() =
+        runTest {
+            val dir = tmp.newFolder()
+            val h = H(dir = dir).also { it.install() }
+            var readyThrows = true
+            var unavailable = 0
+            val handedOver = mutableListOf<LlmEngine>()
+            val s =
+                ModelSetup(
+                    dir,
+                    h.engine,
+                    { true },
+                    ModelDownloader { _, _ -> throw IOException() },
+                    { e, _ ->
+                        if (readyThrows) throw IllegalStateException("switch failed")
+                        handedOver += e
+                    },
+                    { unavailable++ },
+                    spec = spec,
+                )
+            s.start()
+            val failed = s.state.value as ModelState.Failed
+            assertEquals(ModelState.Reason.LOAD, failed.reason)
+            assertEquals("switch failed", failed.detail)
+            assertTrue(!h.engine.isLoaded) // released, not left loaded behind an Echo chat
+            assertEquals(0, LoadMarker(dir).unfinished)
+            assertEquals(1, unavailable)
+            readyThrows = false
+            s.retryLoad()
+            assertEquals(ModelState.Ready, s.state.value)
+            assertEquals(2, h.engine.loads) // a real second load, not the stale "already loaded" shortcut
+            assertEquals(1, handedOver.size)
+            assertTrue(handedOver.single().isLoaded)
+        }
+
+    @Test fun `a throwing unload after a failed load is dropped - still Failed, marker cleared`() =
+        runTest {
+            val dir = tmp.newFolder()
+            val h = H(dir = dir).also { it.install() }
+            val badUnload =
+                object : LlmEngine by h.engine {
+                    override suspend fun unload() = throw IllegalStateException("free failed")
+                }
+            val s =
+                ModelSetup(
+                    dir,
+                    badUnload,
+                    { true },
+                    ModelDownloader { _, _ -> throw IOException() },
+                    { _, _ -> throw IllegalStateException("switch failed") },
+                    {},
+                    spec = spec,
+                )
+            s.start()
+            assertEquals("switch failed", (s.state.value as ModelState.Failed).detail)
+            assertEquals(0, LoadMarker(dir).unfinished)
+        }
+
     /**
      * The "process" dies mid-load: [block] runs until the fake load suspends forever and is then abandoned (never resumed,
      * never cancelled), so nothing after the load runs, the same as a kill. The next [H] on the same dir is the next launch.
