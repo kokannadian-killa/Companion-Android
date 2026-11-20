@@ -52,7 +52,10 @@ class ChatVoiceStartTest {
             val voice =
                 startChatVoice(
                     create = { throw boom },
-                    setUp = { fail("setUp must not run without a controller"); error("unreachable") },
+                    setUp = {
+                        fail("setUp must not run without a controller")
+                        error("unreachable")
+                    },
                     onFailure = { failures += it },
                 )
             assertNull(voice) // the screen's `voice` stays null: text-only, Mic hidden
