@@ -2,7 +2,6 @@ package com.kokannadian.companion.actions
 
 import android.content.Context
 import android.text.format.DateFormat
-import android.util.Log
 import com.kokannadian.companion.actions.apps.AppResume
 import com.kokannadian.companion.actions.apps.InMemoryPendingResumeStore
 import com.kokannadian.companion.actions.apps.PendingResumeStore
@@ -123,7 +122,7 @@ class ActionsGraph(
                     scheduler = AlarmReminderScheduler(context),
                     notifier = notifier,
                     clock = DeviceClock,
-                    log = { Log.w("CompanionReminders", it) },
+                    // No log hook: R14, the app writes nothing to logcat (AppComplianceTest scans :actions too).
                 )
             return ActionsGraph(
                 reminderEngine = engine,

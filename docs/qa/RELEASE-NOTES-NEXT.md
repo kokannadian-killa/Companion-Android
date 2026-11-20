@@ -35,9 +35,9 @@ superseded by the final RC built from `be0577ff`. That final RC was published as
 `5bf8437ebe1b58268d5a1ec857ca959838e51c59734617686476923fe9299f2f`, versionName `0.0.1+be0577f`) on
 2026-11-19 at 7:12 PM (America/Regina). It is superseded: on Ko's phone it closes on launch ("it asked to clear
 cache and then closed"), possibly as an install over `v0.0.1-2e5fd46` (both are versionCode 1). No crash log
-from the phone exists yet, so the cause is not proven. The start-up fixes [#390], [#393]–[#398], [#400] and [#402] below are not in
-it; they go into RC2. **RC2** (sha **TBD**, built after the placeholder items below are merged; not built or
-published yet) is the next pre-release; Ko's phone steps for it are in [RC2-PHONE-STEPS.md](RC2-PHONE-STEPS.md). The earlier
+from the phone exists yet, so the cause is not proven. The start-up fixes [#390] and [#393]–[#402] below are not in
+it; they go into RC2. **RC2** is `main` at **`1777a31f`** (`1777a31f4857afe347fdbd5d81a0bdb569af9056`, the merge of [#401]);
+it is not published yet, and publishing needs Ko's yes in Lead's chat. It will be the next pre-release; Ko's phone steps for it are in [RC2-PHONE-STEPS.md](RC2-PHONE-STEPS.md). The earlier
 pre-release [v0.0.1-5465eeb](https://github.com/kokannadian-killa/Companion-Android/releases/tag/v0.0.1-5465eeb)
 is superseded. What's new from **v0.0.1-73691c9** up to this published APK is archived below, in
 [Archive: what's new from v0.0.1-73691c9 to v0.0.1-2e5fd46](#archive-whats-new-from-v001-73691c9-to-v001-2e5fd46).
@@ -45,7 +45,7 @@ Every item links the merged PR it comes from. Where the code on `main` says some
 description, the code wins, and the note says so. How to test all of it: [TEST_APK.md](../TEST_APK.md)
 (smoke test plus the full run), or the condensed RC run in [RC-PHONE-TEST.md](RC-PHONE-TEST.md). Draft GitHub release body: [RELEASE-BODY-RC.md](RELEASE-BODY-RC.md).
 
-Range: `git log v0.0.1-2e5fd46..origin/main` (main at `c113b391`). That's PRs [#330], [#331], [#332], [#333], [#334], [#335], [#336], [#337], [#338], [#339], [#340], [#341], [#342], [#343], [#344], [#345], [#346], [#347], [#348], [#349], [#350], [#351], [#352], [#353], [#354], [#355], [#356], [#357], [#358], [#359], [#360], [#361], [#362], [#363], [#364], [#365], [#366], [#367], [#368], [#371], [#372], [#373], [#374], [#375], [#376], [#377], [#378], [#379], [#380], [#381], [#382], [#383], [#384], [#385], [#386], [#387], [#388], [#389], [#390], [#392], [#393], [#394], [#395], [#396], [#397], [#398], [#400], [#402] and [#391].
+Range: `git log v0.0.1-2e5fd46..origin/main` (main at `1777a31f`). That's PRs [#330], [#331], [#332], [#333], [#334], [#335], [#336], [#337], [#338], [#339], [#340], [#341], [#342], [#343], [#344], [#345], [#346], [#347], [#348], [#349], [#350], [#351], [#352], [#353], [#354], [#355], [#356], [#357], [#358], [#359], [#360], [#361], [#362], [#363], [#364], [#365], [#366], [#367], [#368], [#371], [#372], [#373], [#374], [#375], [#376], [#377], [#378], [#379], [#380], [#381], [#382], [#383], [#384], [#385], [#386], [#387], [#388], [#389], [#390], [#392], [#393], [#394], [#395], [#396], [#397], [#398], [#400], [#402], [#391], [#399] and [#401].
 Docs-only, test-only and build-only PRs are listed at the end of this section.
 
 ## What's new since v0.0.1-2e5fd46
@@ -100,8 +100,8 @@ These next items are in every build (the placeholder and the model build). They 
 - **The floating bubble and repeating reminders fail soft** ([#398]): if Android refuses to start the floating Maya bubble's service (for example on Android 15 or later when you leave the app during its splash), the bubble simply stays off for that open instead of the app closing or showing the start-up error screen. If Android refuses to re-arm a repeating reminder after it fires, the notification still shows and the reminder is re-armed at the next reschedule instead of crashing. Nothing is logged. No new permissions. Unit-tested (`OverlayStartGuardTest`, `ReminderEngineTest`); not yet seen on a phone.
 - **The chat still opens if the companion's personality file can't be read** ([#400]): if the built-in personality text for the default companion can't be loaded when the chat starts, the chat now uses a short built-in fallback instead of failing. The fallback keeps the same PG-13 hard rules (including the 988 crisis line) and the same rules for getting things done, with flirting off and default settings. The normal path is unchanged, word for word. Nothing is logged. Unit-tested (`PersonaPromptFallbackTest`); not yet seen on a phone.
 - **First-run and settings screens no longer close the app when the companion settings file fails** ([#402]): if the companion settings file can't be read, the age screen, onboarding, companion picker, first chat and Settings now use the defaults instead of closing the app, and if a save fails (for example on a full phone) the change is simply not saved. A failed rename shows the normal "name not accepted" result. Older saved settings from `v0.0.1-2e5fd46` (an unknown or locked companion, out-of-range styles, an invalid name) fall back to safe defaults, as before. The French text was also checked: every French string with placeholders formats with the same values as the English. The screens look the same. Nothing is logged. Unit-tested (`CompanionSettingsFirstRunTest`, `FrenchFormatStringsTest`); not yet seen on a phone.
-- **PLACEHOLDER, not merged yet: Actions background hardening and the R14 log fix** (#401, Companion Android Actions): to be written from the merged PR before RC2 is cut. Expected: background work in the actions module fails soft instead of closing the app, and a remaining log call is removed (R14: the app writes no logs of its own).
-- **PLACEHOLDER, not merged yet: Voice R14 fix for a `PiperTtsEngine` `Log.w` call** (PR number TBD, Companion Voice): to be written from the merged PR before RC2 is cut. Expected: the downloaded-voice engine no longer writes a warning to the phone's log (R14). No change a tester can see.
+- **Downloaded voices no longer write to the phone's log** ([#399]): when a downloaded (Piper) voice failed to load or to speak, the app wrote a line to the phone's system log, which the app's no-logs rule doesn't allow. Those two lines are gone. Nothing else changes: the reply is still read with the phone's own voice. The no-logs check now also covers the voice code. Also adds an automated test that opens the push-to-talk screen on a fresh install with no speech engine, no mic and no mic permission, and checks it opens the main app or runs text-only without closing (`PushToTalkColdLaunchTest`). No new permissions. Not yet seen on a phone.
+- **Reminders and the floating bubble keep working in the background when something fails** ([#401]): this covers the parts of the app that run without you opening it. If saving a reminder fails when it goes off (for example on a full phone), the notification still shows and the next repeat is still set, instead of the app crashing in the background; at worst a reminder shows once more as missed after a restart. After a restart, an update or a time-zone change, one reminder that can't be saved no longer stops the others from being re-armed. **Snooze** and **Done** on a reminder notification can't crash it either. If you turn off **Display over other apps** for Companion while the floating bubble is running, the bubble now quietly stops instead of the app crashing the next time the screen comes on. Nothing is logged (R14). No new permissions. Unit-tested (`ReceiverStoreFailureRobolectricTest`, `OverlayAccessRevokedTest`, `OverlaySessionFailureTest`, `JsonFileDurabilityTest`); not yet seen on a phone.
 
 
 - **Negated reminder requests are declined** ([#375], `507bc95f`): a shared `CommandNegation` guard in both the keyword parser and the backup parser so "don't remind me…", "do not", "never", "no need to" and "stop reminding" stay chat, not a tool call. This also fixes the keyword-parser bug where "don't remind me to…" was treated as cancel. A real reminder that happens to use a negation word still works ("I don't want to forget…", "don't let me forget…"), and an explicit cancel still works ("cancel my reminder", "stop the X reminder"). Every action still waits for the Allow / Not now card. The safety filter is unchanged. Unit-tested (`CommandNegationTest`, `IntentParserTest`, `FallbackIntentParserTest`). On the frozen fresh holdout from [#359], the official host score moved from 97/160 (60.6%) after [#361] to **101/160 (63.1%)**; the +4 is H36 ("don't remind me to call my brother, I already did"), which now passes on all four companions, and false actions went from 4/32 to **0/32**. That run is on a computer, not a phone. The tuned 180/180 set is unchanged and remains overfit, so it is secondary only. Write-up: [INTENT-NEGATION-GUARD-2026-11-17.md](INTENT-NEGATION-GUARD-2026-11-17.md). Phone step: [RC-PHONE-TEST.md](RC-PHONE-TEST.md) RC27.
@@ -130,7 +130,7 @@ These next items are in every build (the placeholder and the model build). They 
 
 ## Docs-only and build-only PRs since v0.0.1-2e5fd46 (no change a tester can see)
 
-- **Docs and plans:** [#330] (notes for [#317] and recorded the `2e5fd46` candidate as not published). [#331] (marks
+- **Docs and plans:** [#391] (MainActivity launch smoke tests and the device launch gate; no app code changes). [#330] (notes for [#317] and recorded the `2e5fd46` candidate as not published). [#331] (marks
   [v0.0.1-2e5fd46](https://github.com/kokannadian-killa/Companion-Android/releases/tag/v0.0.1-2e5fd46) as published as a
   pre-release in this draft and in [TEST_APK.md](../TEST_APK.md); the `66de8ab` candidate stays unpublished). [#332]
   (moves the Range line and the live "since" section to **v0.0.1-2e5fd46**, and archives the published history from
@@ -201,7 +201,7 @@ These next items are in every build (the placeholder and the model build). They 
   notes for [#398], [#400] and [#402], `v0.0.1-be0577f` recorded as published and superseded, Range line to `90d858ab`).
   This draft: notes for [#391]; Ko's RC2 phone steps in [RC2-PHONE-STEPS.md](RC2-PHONE-STEPS.md) (fresh install, update over
   `v0.0.1-2e5fd46`, update over `v0.0.1-be0577f`, and what to send if an error screen appears); placeholders for #401 and
-  Voice's `PiperTtsEngine` R14 fix; RC2 sha TBD; Range line to `c113b391`.
+  Voice's `PiperTtsEngine` R14 fix, now replaced by [#399] and [#401] notes; RC2 sha `1777a31f`; Range line to `1777a31f`.
 
 - **M2 tool-call accuracy harness and first host baseline** ([#338], `3b4c1e0c`, test-only): a 45-utterance fixture and
   an opt-in host harness (`HOST_TEST=m2 scripts/model-safety-host.sh`) that drives the real chat stack with dry-run
@@ -1243,6 +1243,8 @@ These are in the range but change nothing in the app a tester can see:
 [#396]: https://github.com/kokannadian-killa/Companion-Android/pull/396
 [#397]: https://github.com/kokannadian-killa/Companion-Android/pull/397
 [#398]: https://github.com/kokannadian-killa/Companion-Android/pull/398
+[#399]: https://github.com/kokannadian-killa/Companion-Android/pull/399
 [#400]: https://github.com/kokannadian-killa/Companion-Android/pull/400
 [#402]: https://github.com/kokannadian-killa/Companion-Android/pull/402
+[#401]: https://github.com/kokannadian-killa/Companion-Android/pull/401
 [#391]: https://github.com/kokannadian-killa/Companion-Android/pull/391

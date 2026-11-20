@@ -5,8 +5,9 @@ There are three short runs: a fresh install, an update over **v0.0.1-2e5fd46**, 
 **v0.0.1-be0577f** (the build that closed on launch). Write what you see in the
 [results template](#results-template) at the end and paste it into chat.
 
-- RC2 build: **TBD**. Companion Lead fills in the link when RC2 is published as a GitHub pre-release. The APK
-  will be named `companion-0.0.1-<sha>-debug.apk`, and the pre-release also has a `.sha256` file.
+- RC2 build: `main` at **`1777a31f`**. It isn't published yet; Companion Lead publishes it as a GitHub pre-release
+  (link **TBD**) only after Ko says yes. The APK will be named `companion-0.0.1-1777a31-debug.apk`, and the
+  pre-release also has a `.sha256` file.
 - Older builds (both kept as pre-releases):
   [v0.0.1-2e5fd46](https://github.com/kokannadian-killa/Companion-Android/releases/tag/v0.0.1-2e5fd46) and
   [v0.0.1-be0577f](https://github.com/kokannadian-killa/Companion-Android/releases/tag/v0.0.1-be0577f)
