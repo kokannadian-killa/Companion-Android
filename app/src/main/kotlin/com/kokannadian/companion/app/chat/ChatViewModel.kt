@@ -1,7 +1,6 @@
 package com.kokannadian.companion.app.chat
 
 import android.app.Application
-import android.util.Log
 import android.net.ConnectivityManager
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -250,8 +249,6 @@ class ChatViewModel(
     }
 }
 
-private const val VOICE_TAG = "ChatVoice"
-
 /**
  * Starts the chat screen's voice: [create] builds the controller, [setUp] binds it and returns the screen's pieces.
  * Any throw (a TTS service that won't bind, unreadable downloaded voice files, ...) is passed to [onFailure] and gives
@@ -261,10 +258,8 @@ private const val VOICE_TAG = "ChatVoice"
 internal suspend fun startChatVoice(
     create: suspend () -> VoiceController,
     setUp: (VoiceController) -> ChatVoice,
-    onFailure: (Throwable) -> Unit = { t ->
-        // Only the exception and its stack; nothing the user typed or said is in it.
-        Log.w(VOICE_TAG, "Voice failed to start (${t.javaClass.name}); chat is text-only", t)
-    },
+    // :app never logs (R14, AppComplianceTest); :voice's helper logs the exception and its stack only, no chat text.
+    onFailure: (Throwable) -> Unit = VoiceFactory::reportStartFailure,
 ): ChatVoice? {
     var controller: VoiceController? = null
     return runCatching { setUp(create().also { controller = it }) }
