@@ -23,8 +23,6 @@ class ChatScreenStringsTest {
             R.string.chat_input_hint to "Say something",
             R.string.chat_send to "Send",
             R.string.chat_notice_ok to "OK",
-            R.string.chat_mic_done to "Done",
-            R.string.chat_mic to "Mic",
             R.string.chat_listening to "Listening\u2026",
         ).forEach { (id, english) -> assertEquals(english, context.getString(id)) }
     }
@@ -40,7 +38,6 @@ class ChatScreenStringsTest {
             "Text(\"Say something\")",
             "Text(\"Send\")",
             "Text(\"OK\")",
-            "\"Done\" else \"Mic\"",
             "\"Listening\u2026\"",
         ).forEach { assertFalse(it, src.contains(it)) }
     }

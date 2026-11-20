@@ -47,7 +47,10 @@ class ChatInputHintTest {
     @Test fun `the chat screen shows the hint and never disables Send`() {
         assertTrue(screen.contains("if (ChatInputHint.showHeld(state.busy, input))"))
         assertTrue(screen.contains("stringResource(R.string.chat_held_while_replying, name)"))
-        val send = screen.substringAfter("Button(\n                onClick = {").substringBefore("{ Text(\"Send\") }")
+        val send =
+            screen
+                .substringAfter("Button(\n                onClick = {")
+                .substringBefore("{ Text(stringResource(R.string.chat_send)) }")
         assertFalse("Send is never disabled, so a crisis message always goes through", send.contains("enabled"))
     }
 

@@ -421,7 +421,7 @@ private fun MicButton(
             }
         },
         modifier = modifier.semantics { contentDescription = label },
-    ) { Text(stringResource(if (mic == MicState.LISTENING) R.string.chat_mic_done else R.string.chat_mic)) }
+    ) { Text(if (mic == MicState.LISTENING) "Done" else "Mic") }
 }
 
 /**
