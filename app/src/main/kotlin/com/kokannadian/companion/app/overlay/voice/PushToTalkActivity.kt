@@ -57,6 +57,7 @@ import com.kokannadian.companion.app.chat.ChatSession
 import com.kokannadian.companion.app.chat.GettingReady
 import com.kokannadian.companion.app.chat.GettingReadyCopy
 import com.kokannadian.companion.app.chat.startChatVoice
+import com.kokannadian.companion.app.chat.startGuarded
 import com.kokannadian.companion.app.companion.AiLabel
 import com.kokannadian.companion.app.overlay.OverlayService
 import com.kokannadian.companion.app.safety.SystemCardItem
@@ -104,7 +105,13 @@ class PushToTalkActivity : ComponentActivity() {
         }
         enableEdgeToEdge()
         lifecycleScope.launch {
-            val chat = ChatSession.get(applicationContext)
+            // Guarded too: a chat session that can't start (its storage unreadable, say) opens the main app, whose
+            // start-up screen handles it, instead of closing the app from here.
+            val chat = startGuarded { ChatSession.get(applicationContext) }
+            if (chat == null) {
+                openOnboarding()
+                return@launch
+            }
             // Guarded like chat (#395): if voice can't start (a TTS service that won't bind, unreadable voice files),
             // the app doesn't close: the user lands in the text chat instead of a blank push-to-talk screen.
             val started =
@@ -124,6 +131,7 @@ class PushToTalkActivity : ComponentActivity() {
                 Surface(Modifier.fillMaxSize()) {
                     session?.let { s ->
                         CloseAfterReply(s) { finish() }
+                        // Already built: there's a session only after the guarded ChatSession.get in onCreate succeeded.
                         val chat = ChatSession.get(applicationContext)
                         val name by chat.companionName.collectAsState()
                         PushToTalkScreen(
