@@ -84,7 +84,9 @@ class SafetyFollowupsAppTest {
         val startupError =
             listOf("title", "body", "retry", "copy", "copied", "app_info").map { "startup_error_$it" } +
                 listOf("title", "body", "continue").map { "last_crash_$it" }
-        assertEquals(listOf("chat_held_while_replying", "chat_stop_reading_label") + startupError, frStrings)
+        // Plus the launcher icon card (character theme), asked before the home-screen icon changes.
+        val launcherIcon = listOf("title", "body", "change", "keep", "failed").map { "launcher_icon_$it" }
+        assertEquals(listOf("chat_held_while_replying", "chat_stop_reading_label") + startupError + launcherIcon, frStrings)
         val card = File(main, "safety/SafetyCards.kt").readText()
         assertTrue(card.contains("SystemCard.CRISIS -> CrisisCard(message.text, message.language)"))
         assertFalse(card.contains("\"Support is available\""))

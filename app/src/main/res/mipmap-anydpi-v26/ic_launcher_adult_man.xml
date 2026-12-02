@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PLACEHOLDER launcher icon for a companion whose art hasn't landed: Maya's drawables, unchanged (no invented art).
+     Art swaps the layers here when this companion's icon ships. Used by its activity-alias (AndroidManifest.xml). -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/ic_launcher_background" />
+    <foreground android:drawable="@drawable/ic_launcher_foreground" />
+    <monochrome android:drawable="@drawable/ic_launcher_monochrome" />
+</adaptive-icon>

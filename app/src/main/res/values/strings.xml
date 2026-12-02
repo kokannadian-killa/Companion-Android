@@ -142,4 +142,11 @@
     <string name="chat_send">Send</string>
     <string name="chat_notice_ok">OK</string>
     <string name="chat_listening">Listening…</string>
+    <!-- Launcher icon card (LauncherIconCard): asked before the home-screen icon follows the selected companion (one
+         activity-alias per companion). %1$s is the companion's name, %2$s is app_name. French in values-fr. -->
+    <string name="launcher_icon_title">Change the app icon?</string>
+    <string name="launcher_icon_body">Your home-screen icon will change to %1$s\'s. Some home screens move or remove the old shortcut; if it\'s gone, find %2$s in your app list.</string>
+    <string name="launcher_icon_change">Change icon</string>
+    <string name="launcher_icon_keep">Keep current icon</string>
+    <string name="launcher_icon_failed">The icon couldn\'t be changed, so your current icon stays.</string>
 </resources>

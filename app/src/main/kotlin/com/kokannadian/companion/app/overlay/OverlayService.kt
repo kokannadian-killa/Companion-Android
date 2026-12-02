@@ -48,6 +48,7 @@ import com.kokannadian.companion.R
 import com.kokannadian.companion.app.MainActivity
 import com.kokannadian.companion.app.chat.ChatSession
 import com.kokannadian.companion.app.chat.ResumeCoordinator
+import com.kokannadian.companion.app.ui.theme.CompanionVisuals
 import com.kokannadian.companion.avatar.OverlaySpriteSets
 import com.kokannadian.companion.avatar.OverlaySpriteView
 import com.kokannadian.companion.core.avatar.restingState
@@ -222,7 +223,7 @@ class OverlayService :
             stopSelf()
             return
         }
-        machine = OverlayStateMachine(computeBounds(), sprites = OverlaySpriteSets.forCompanion(session.active.value.profile.id))
+        machine = OverlayStateMachine(computeBounds(), sprites = OverlaySpriteSets.forSet(CompanionVisuals.avatarSet(session.active.value.profile)))
         classifier = OverlayGestureClassifier(ViewConfiguration.get(this).scaledTouchSlop.toFloat())
         router = OverlayGestureRouter(this, voice = { OverlayHooks.voice }, approvalPending = { approvalPending })
         buildMaya()
@@ -254,7 +255,7 @@ class OverlayService :
         }
         scope.launch { session.resume.hint.collect(::onResumeHint) }
         // The selected companion's art (roster #51), Maya's until Art ships theirs; follows a switch live.
-        scope.launch { session.active.collect { machine.sprites = OverlaySpriteSets.forCompanion(it.profile.id) } }
+        scope.launch { session.active.collect { machine.sprites = OverlaySpriteSets.forSet(CompanionVisuals.avatarSet(it.profile)) } }
         scope.launch {
             ChatForeground.visible.collect {
                 conditions = conditions.copy(chatInForeground = it)
