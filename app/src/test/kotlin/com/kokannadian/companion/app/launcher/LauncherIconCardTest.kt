@@ -80,7 +80,10 @@ class LauncherIconCardTest {
             select(profile)
             compose.onNodeWithTag(LauncherIconTags.CARD).assertExists()
             assertEquals("nothing changes until the user answers", before, enabled())
-            compose.onNodeWithText(app.getString(R.string.launcher_icon_body, profile.defaultName, app.getString(R.string.app_name))).assertExists()
+            compose
+                .onNodeWithText(
+                    app.getString(R.string.launcher_icon_body, profile.defaultName, app.getString(R.string.app_name)),
+                ).assertExists()
             compose.onNodeWithTag(LauncherIconTags.CHANGE).performClick()
             compose.waitForIdle()
             compose.onNodeWithTag(LauncherIconTags.CARD).assertDoesNotExist()

@@ -72,7 +72,13 @@ class LauncherIconsTest {
         val main = root.children("activity").first { it.getAttributeNS(ns, "name") == ".app.MainActivity" }
         assertFalse(main.isLauncher())
         assertEquals("true", main.getAttributeNS(ns, "exported"))
-        assertEquals("only the aliases are launcher entries", 4, (root.children("activity") + root.children("activity-alias")).count { it.isLauncher() })
+        assertEquals(
+            "only the aliases are launcher entries",
+            4,
+            (root.children("activity") + root.children("activity-alias")).count {
+                it.isLauncher()
+            },
+        )
         // <queries>, if any, stays MAIN/LAUNCHER only.
         root.children("queries").flatMap { it.children("intent") }.forEach { assertTrue(it.isLauncher()) }
     }

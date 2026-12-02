@@ -223,7 +223,11 @@ class OverlayService :
             stopSelf()
             return
         }
-        machine = OverlayStateMachine(computeBounds(), sprites = OverlaySpriteSets.forSet(CompanionVisuals.avatarSet(session.active.value.profile)))
+        machine =
+            OverlayStateMachine(
+                computeBounds(),
+                sprites = OverlaySpriteSets.forSet(CompanionVisuals.avatarSet(session.active.value.profile)),
+            )
         classifier = OverlayGestureClassifier(ViewConfiguration.get(this).scaledTouchSlop.toFloat())
         router = OverlayGestureRouter(this, voice = { OverlayHooks.voice }, approvalPending = { approvalPending })
         buildMaya()
