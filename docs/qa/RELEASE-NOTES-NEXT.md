@@ -58,7 +58,7 @@ Every item links the merged PR it comes from. Where the code on `main` says some
 description, the code wins, and the note says so. How to test all of it: [TEST_APK.md](../TEST_APK.md)
 (smoke test plus the full run), or the condensed RC run in [RC-PHONE-TEST.md](RC-PHONE-TEST.md). Draft GitHub release body: [RELEASE-BODY-RC.md](RELEASE-BODY-RC.md).
 
-Range: `git log v0.0.1-2e5fd46..origin/main` (main at `ddd667d2`). That's PRs [#330], [#331], [#332], [#333], [#334], [#335], [#336], [#337], [#338], [#339], [#340], [#341], [#342], [#343], [#344], [#345], [#346], [#347], [#348], [#349], [#350], [#351], [#352], [#353], [#354], [#355], [#356], [#357], [#358], [#359], [#360], [#361], [#362], [#363], [#364], [#365], [#366], [#367], [#368], [#371], [#372], [#373], [#374], [#375], [#376], [#377], [#378], [#379], [#380], [#381], [#382], [#383], [#384], [#385], [#386], [#387], [#388], [#389], [#390], [#392], [#393], [#394], [#395], [#396], [#397], [#398], [#400], [#402], [#391], [#399], [#401], [#404], [#405], [#406], [#407], [#408], [#409], [#410], [#411], [#412], [#413], [#414], [#415], [#416], [#417] and [#418].
+Range: `git log v0.0.1-2e5fd46..origin/main` (main at `7e9e1234`). That's PRs [#330], [#331], [#332], [#333], [#334], [#335], [#336], [#337], [#338], [#339], [#340], [#341], [#342], [#343], [#344], [#345], [#346], [#347], [#348], [#349], [#350], [#351], [#352], [#353], [#354], [#355], [#356], [#357], [#358], [#359], [#360], [#361], [#362], [#363], [#364], [#365], [#366], [#367], [#368], [#371], [#372], [#373], [#374], [#375], [#376], [#377], [#378], [#379], [#380], [#381], [#382], [#383], [#384], [#385], [#386], [#387], [#388], [#389], [#390], [#392], [#393], [#394], [#395], [#396], [#397], [#398], [#400], [#402], [#391], [#399], [#401], [#404], [#405], [#406], [#407], [#408], [#409], [#410], [#411], [#412], [#413], [#414], [#415], [#416], [#417], [#418], [#419], [#420] and [#422].
 Docs-only, test-only and build-only PRs are listed at the end of this section.
 
 ## What's new since v0.0.1-2e5fd46
@@ -230,7 +230,8 @@ These next items are in every build (the placeholder and the model build). They 
   Voice's `PiperTtsEngine` R14 fix, now replaced by [#399] and [#401] notes; RC2 sha `1777a31f`, then RC3 sha `2f164d75`
   (RC2 superseded, never published); notes for [#404], [#406], [#407], [#409] and [#410] next to [#405] and [#408];
   Range line to `2f164d75`; then notes for [#411], [#412], [#414], [#415], [#416] and [#418] next to [#413] and [#417],
-  RC3 superseded (never published), final RC sha `ddd667d2`, Range line to `ddd667d2`. This draft is [#403]; it lags
+  RC3 superseded (never published), final RC sha `ddd667d2`, Range line to `ddd667d2`; then notes for [#419], [#420] and
+  [#422] (none of them changes the final RC's app), Range line to `7e9e1234`. This draft is [#403]; it lags
   itself by one ref, as usual.
   [#410] (test only, no app change: an upgrade-data test that loads the real reminder, note and settings data saved by
   `v0.0.1-2e5fd46` and `v0.0.1-be0577f` and runs it through an update (`MY_PACKAGE_REPLACED`) and reboots
@@ -290,6 +291,16 @@ These next items are in every build (the placeholder and the model build). They 
   companion. The weakest categories are calendar (4/16), timer (4/12) and note_delete (4/8). The [#359] frozen set
   is now history (101/160 = 63.1% after [#375]); the tuned 180/180 set stays secondary and overfit. These are host
   runs, not phone runs. Full tables: [M2-FRESH-HOLDOUT-2-2026-11-17.md](M2-FRESH-HOLDOUT-2-2026-11-17.md).
+
+- **Build script, store doc and GUI-test PRs after the final RC (none changes the app in the APK):** [#419] (`tools/release-apk.sh`
+  only: under `set -o pipefail`, `unzip -Z1 | grep -q` could report a present `libcompanion_llama.so` as missing at random, and
+  the `lib/x86_64/` check beside it had the same flaw, which could let x86_64 libraries through. Both pipes now read the whole
+  listing; the checks mean the same. Scripts only, nothing a tester sees). [#420] (docs-only: `docs/DATA_SAFETY.md` says the
+  native chat bridge no longer includes `android/log.h`, as [#405] removed it). [#422] (test-only: Robolectric GUI smoke tests,
+  `CompanionGuiRobolectricTest`, for Maya and the three gated companions in light and dark: age gate, AI notice, first setup page,
+  Settings, the home-screen overlay card and the chat, each drawn and checked not blank and for the theme background, plus two
+  `LaunchSmokeTest` cases for an update from `v0.0.1-be0577f` that stopped partway through first run. No app code changes; these
+  replace the emulator smoke, which this box can't run).
 
 ## Known gaps
 
@@ -1296,4 +1307,7 @@ These are in the range but change nothing in the app a tester can see:
 [#416]: https://github.com/kokannadian-killa/Companion-Android/pull/416
 [#417]: https://github.com/kokannadian-killa/Companion-Android/pull/417
 [#418]: https://github.com/kokannadian-killa/Companion-Android/pull/418
+[#419]: https://github.com/kokannadian-killa/Companion-Android/pull/419
+[#420]: https://github.com/kokannadian-killa/Companion-Android/pull/420
+[#422]: https://github.com/kokannadian-killa/Companion-Android/pull/422
 [#391]: https://github.com/kokannadian-killa/Companion-Android/pull/391
