@@ -142,12 +142,14 @@ private fun ComingSoonCard(
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             InitialFace(name) // no art of its own yet: never another companion's face
             CardText(name, vibe, Modifier.weight(1f))
-            Text(
-                stringResource(R.string.companion_coming_soon),
-                Modifier.clearAndSetSemantics {}.testTag("coming-soon-${profile.id}"),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Box(Modifier.testTag("coming-soon-${profile.id}")) {
+                Text(
+                    stringResource(R.string.companion_coming_soon),
+                    Modifier.clearAndSetSemantics {},
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

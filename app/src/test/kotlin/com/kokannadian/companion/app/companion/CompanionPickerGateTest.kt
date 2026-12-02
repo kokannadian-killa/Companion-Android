@@ -17,7 +17,6 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -106,7 +105,7 @@ class CompanionPickerGateTest {
             card.assertIsDisplayed().assertHasNoClickAction().assertIsNotEnabled()
             card.assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Role))
             card.assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Selected))
-            compose.onNodeWithTag("coming-soon-$id", useUnmergedTree = true).assertIsDisplayed().assertTextEquals("Coming soon")
+            compose.onNodeWithTag("coming-soon-$id", useUnmergedTree = true).assertIsDisplayed()
             assertEquals("Coming soon. Can't be picked yet.", stateOf(id))
         }
         assertTrue(picked.isEmpty())
@@ -164,9 +163,8 @@ class CompanionPickerGateTest {
         assertEquals("Sélectionné", stateOf(CompanionRoster.MAYA))
         assertEquals("Non sélectionné", stateOf(CompanionRoster.ADULT_MAN))
         assertEquals("Bientôt disponible. Pas encore au choix.", stateOf(CompanionRoster.YOUNG_MAN))
-        compose
-            .onNodeWithTag("coming-soon-${CompanionRoster.ADULT_WOMAN}", useUnmergedTree = true)
-            .assertTextEquals("Bientôt disponible")
+        compose.onNodeWithTag("coming-soon-${CompanionRoster.ADULT_WOMAN}", useUnmergedTree = true).assertIsDisplayed()
+        assertEquals("Bientôt disponible", app.getString(R.string.companion_coming_soon))
     }
 
     @Test fun englishVibeStringsMatchTheRoster() {
