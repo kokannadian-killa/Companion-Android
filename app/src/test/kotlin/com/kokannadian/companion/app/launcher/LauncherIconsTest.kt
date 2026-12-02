@@ -122,9 +122,12 @@ class LauncherIconsTest {
             assertEquals(profile.id, listOf(alias), enabled())
             assertEquals(alias, icons.current())
             assertFalse(icons.needsSwitch(profile))
-            assertEquals(
-                PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-                pm.getComponentEnabledSetting(ComponentName(app, alias)),
+            // Maya's alias is on from the manifest (state DEFAULT) until a switch away and back sets it explicitly.
+            val state = pm.getComponentEnabledSetting(ComponentName(app, alias))
+            assertTrue(
+                "$alias state $state",
+                state == PackageManager.COMPONENT_ENABLED_STATE_ENABLED ||
+                    (alias == LauncherAliases.DEFAULT && state == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT),
             )
         }
     }
