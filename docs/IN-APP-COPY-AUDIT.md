@@ -88,7 +88,7 @@ The picker's names and card lines, with a short tagline and a listing blurb for 
 
 | file:line | ID / location | Text (shortened) | Claim | Verdict | Evidence | Owner |
 |---|---|---|---|---|---|---|
-| `app/src/main/res/values/strings.xml:86` | `companion_switched_note` | "You're now chatting with %1$s. Your earlier messages are still here." | History kept on switch | **True** | `ChatController.kt:302-321` keeps the list in memory | Android |
+| `app/src/main/res/values/strings.xml:86` | `companion_switched_note` | "You're now chatting with %1$s, starting fresh. Your earlier messages stay here, but %1$s doesn't see them." | Bubbles kept on screen; the new companion starts with a fresh model history | **True** | `ChatController.switchCompanion` clears the model history (system prompt only) for a different companion id; the bubbles stay in the list (CompanionSwitchTest) | Android |
 | `app/…/onboarding/OnboardingContent.kt:52` | 🛡 `ChooseCompanion` body | "…and your chat history stays." | History persists | **Unclear** | True within one session only: chat is in memory and is gone when the app closes (no chat store; `SafetyProtocol.kt:48` "until the app closes"). Reads like it's saved. **Per Companion Lead, 2026-10-30:** must say where it stays | Android |
 | `chat/…/compliance/SafetyProtocol.kt:47` | "Privacy…" | "…never sent to the companion's memory…" | Implies a memory exists | **Unclear** | There is no companion memory today; the "never" part is trivially true | Persona |
 | `app/…/settings/SettingsScreen.kt:111` | Reminders & Notes row | "See, cancel or delete what $companionName saved for you" | Saved items listed | **True** | `app/…/lists/RemindersNotesScreen.kt:74,82` | Android |

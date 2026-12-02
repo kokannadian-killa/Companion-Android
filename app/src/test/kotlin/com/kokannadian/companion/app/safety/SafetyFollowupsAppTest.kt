@@ -84,7 +84,12 @@ class SafetyFollowupsAppTest {
         val startupError =
             listOf("title", "body", "retry", "copy", "copied", "app_info").map { "startup_error_$it" } +
                 listOf("title", "body", "continue").map { "last_crash_$it" }
-        assertEquals(listOf("chat_held_while_replying", "chat_stop_reading_label") + startupError, frStrings)
+        // Plus the companion picker cards, their TalkBack states and the switch divider (Companion Lead for Ko).
+        val picker =
+            listOf("selected", "not_selected", "coming_soon", "coming_soon_state").map { "companion_$it" } +
+                listOf("maya", "adult_woman", "young_man", "adult_man").map { "companion_vibe_$it" } +
+                "companion_switched_note"
+        assertEquals(listOf("chat_held_while_replying", "chat_stop_reading_label") + startupError + picker, frStrings)
         val card = File(main, "safety/SafetyCards.kt").readText()
         assertTrue(card.contains("SystemCard.CRISIS -> CrisisCard(message.text, message.language)"))
         assertFalse(card.contains("\"Support is available\""))
