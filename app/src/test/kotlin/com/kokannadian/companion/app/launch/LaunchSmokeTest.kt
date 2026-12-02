@@ -106,6 +106,31 @@ class LaunchSmokeTest {
         launchAndAssertHealthy("upgrade from 2e5fd46 state", expectText = "Say something", rejectText = "What year were you born?")
     }
 
+    /**
+     * be0577f closed on launch on Ko's phone, so a user updating from it may have stopped anywhere in first run. Its
+     * storage code and keys are identical to 2e5fd462 (checked by QA: same SharedPreferences names/keys, DataStore keys,
+     * JSON schemas). Case: it closed after the age screen, before the AI notice was acknowledged.
+     */
+    @Test fun upgradeFromBe0577fClosedBeforeNotice_landsOnTheNotice() {
+        seedBe0577fPartialUser(app, noticeAcknowledged = false)
+        resetProcessSingletons()
+        launchAndAssertHealthy("upgrade from be0577f (closed before the notice)", expectText = "I understand", rejectText = "Say something")
+    }
+
+    /** Case: it closed during onboarding, leaving partial Piper voice and model downloads behind (#413, #414, #417). */
+    @Test fun upgradeFromBe0577fClosedMidOnboarding_withPartialDownloads_landsOnSetup() {
+        seedBe0577fPartialUser(app, noticeAcknowledged = true)
+        File(app.noBackupFilesDir, "piper/en_US-amy-medium/en_US-amy-medium.onnx.part").apply { parentFile?.mkdirs() }.writeBytes(ByteArray(4096))
+        File(app.noBackupFilesDir, "piper/shared/cmudict.dict.part").apply { parentFile?.mkdirs() }.writeBytes(ByteArray(1024))
+        File(app.noBackupFilesDir, "models/model.gguf.part").apply { parentFile?.mkdirs() }.writeBytes(ByteArray(4096))
+        resetProcessSingletons()
+        launchAndAssertHealthy(
+            "upgrade from be0577f (closed mid-onboarding, partial downloads)",
+            expectText = "Hi, I'm Maya!",
+            rejectText = "What year were you born?",
+        )
+    }
+
     private fun launchAndAssertHealthy(
         case: String,
         expectText: String,
@@ -211,6 +236,25 @@ class LaunchSmokeTest {
                 "com.kokannadian.companion.app.safety.SafetyPrefs",
                 "com.kokannadian.companion.actions.ActionsGraph",
             )
+
+        /** be0577f's first-run state when it closed early: an adult age result, optionally the notice; onboarding not done. */
+        fun seedBe0577fPartialUser(
+            context: Context,
+            noticeAcknowledged: Boolean,
+        ) {
+            context
+                .getSharedPreferences("safety", Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean("age_confirmed_adult", true)
+                .putString("age_confirmed_on", "2026-11-19")
+                .putBoolean("onboarding_notice_acknowledged", noticeAcknowledged)
+                .commit()
+            context
+                .getSharedPreferences("onboarding", Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean("done_v1", false)
+                .commit()
+        }
 
         /**
          * What v0.0.1-2e5fd46 leaves in app-private storage for a user who passed the age screen, the AI notice and
