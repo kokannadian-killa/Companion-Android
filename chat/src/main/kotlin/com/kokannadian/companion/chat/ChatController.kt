@@ -288,6 +288,7 @@ class ChatController(
     val state: StateFlow<ChatUiState> = _state.asStateFlow()
 
     private val messages = mutableListOf(ChatMessage(ChatMessage.Role.SYSTEM, systemPrompt))
+
     /** From the current system prompt, so each companion's own declining labels are the ones stripped. */
     @Volatile private var templateLabels: Set<String> = TemplateLabelStrip.labelsFrom(systemPrompt)
 

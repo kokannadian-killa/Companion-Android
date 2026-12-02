@@ -102,7 +102,12 @@ class CompanionSwitchTest {
             assertEquals("You're now chatting with Rowan.", note.text)
             // The model history is the new system prompt alone: nothing of Maya's turns.
             assertEquals(1, c.history.size)
-            assertTrue(c.history.single().content.startsWith("You are Rowan,"))
+            assertTrue(
+                c.history
+                    .single()
+                    .content
+                    .startsWith("You are Rowan,"),
+            )
             c.send("what do you think?")
             assertTrue(backend.systemPrompts.last().startsWith("You are Rowan,"))
             assertTrue(backend.sent.last().none { it.content == "hey, how's it going?" }) // no history bleed
@@ -166,9 +171,22 @@ class CompanionSwitchTest {
             assertEquals("", turn.await()) // the old turn ends quietly
             assertFalse(c.state.value.busy)
             assertEquals(1, c.history.size)
-            assertTrue(c.history.single().content.startsWith("You are Rowan,"))
-            assertEquals("You're now chatting with Rowan.", c.state.value.messages.last().text)
-            assertTrue(c.state.value.messages.none { !it.fromUser && !it.note && it.text.isNotBlank() })
+            assertTrue(
+                c.history
+                    .single()
+                    .content
+                    .startsWith("You are Rowan,"),
+            )
+            assertEquals(
+                "You're now chatting with Rowan.",
+                c.state.value.messages
+                    .last()
+                    .text,
+            )
+            assertTrue(
+                c.state.value.messages
+                    .none { !it.fromUser && !it.note && it.text.isNotBlank() },
+            )
         }
 
     @Test fun aCardStillWaitingForThePreviousCompanionIsWithdrawnOnASwitch() =

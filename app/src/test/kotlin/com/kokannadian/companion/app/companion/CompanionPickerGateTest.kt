@@ -22,7 +22,7 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
-import com.kokannadian.companion.app.R
+import com.kokannadian.companion.R
 import com.kokannadian.companion.app.ui.theme.CompanionTheme
 import com.kokannadian.companion.chat.compliance.ChatBackendKind
 import com.kokannadian.companion.core.companion.CompanionProfile
@@ -83,10 +83,13 @@ class CompanionPickerGateTest {
     private fun radios() = compose.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
 
     private fun stateOf(id: String) =
-        compose.onNodeWithTag("companion-$id").fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription)
+        compose
+            .onNodeWithTag("companion-$id")
+            .fetchSemanticsNode()
+            .config
+            .getOrNull(SemanticsProperties.StateDescription)
 
-    private fun tags() =
-        cards().fetchSemanticsNodes().map { it.config[SemanticsProperties.TestTag].removePrefix("companion-") }
+    private fun tags() = cards().fetchSemanticsNodes().map { it.config[SemanticsProperties.TestTag].removePrefix("companion-") }
 
     @Test fun theDefaultPickerShowsEveryCompanionPickableOnesFirst() {
         assertTrue("the coming-soon cards are on (Ko's call, P19 can turn them off)", SHOW_COMING_SOON)
@@ -150,7 +153,8 @@ class CompanionPickerGateTest {
         assertEquals(listOf(CompanionRoster.ADULT_WOMAN), picked)
     }
 
-    @Test @Config(qualifiers = "fr")
+    @Test
+    @Config(qualifiers = "fr")
     fun frenchTalkBackHearsFrenchVibesAndStates() {
         val roster = CompanionRoster.all.map { if (it.id == CompanionRoster.ADULT_MAN) it.copy(hasOwnArt = true) else it }
         show(roster)
