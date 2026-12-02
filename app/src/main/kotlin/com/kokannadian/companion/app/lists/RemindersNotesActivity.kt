@@ -28,7 +28,9 @@ class RemindersNotesActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            CompanionTheme {
+            // The selected companion's palette, like the chat (CompanionRoot).
+            val selected by ChatSession.get(applicationContext).active.collectAsState()
+            CompanionTheme(companion = selected.profile) {
                 Surface(Modifier.fillMaxSize()) {
                     val ui by vm.ui.collectAsState()
                     // The saved name; until settings load, the last saved copy ("" = the generic label), never a default.

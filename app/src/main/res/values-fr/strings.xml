@@ -31,4 +31,12 @@
     <string name="last_crash_title">Fermeture inattendue de %1$s la dernière fois</string>
     <string name="last_crash_body">Cette version de test a enregistré ce qui s\'est mal passé. Copie les détails ci-dessous et envoie-les-nous, puis touche Continuer.</string>
     <string name="last_crash_continue">Continuer</string>
+    <!-- Fourth exception (character theme, Companion Lead): the launcher icon card (LauncherIconCard), shown before the
+         home-screen icon changes. %1$s is the companion's name, %2$s is app_name, both kept as is; "celle de" avoids
+         gender agreement with the name. Informal "tu" like the crisis card. PENDING NATIVE-SPEAKER REVIEW. -->
+    <string name="launcher_icon_title">Changer l\'icône de l\'appli\u00A0?</string>
+    <string name="launcher_icon_body">L\'icône de ton écran d\'accueil deviendra celle de %1$s. Certains écrans d\'accueil déplacent ou retirent l\'ancien raccourci\u00A0: s\'il a disparu, retrouve %2$s dans la liste de tes applis.</string>
+    <string name="launcher_icon_change">Changer l\'icône</string>
+    <string name="launcher_icon_keep">Garder l\'icône actuelle</string>
+    <string name="launcher_icon_failed">Impossible de changer l\'icône. Ton icône actuelle reste.</string>
 </resources>

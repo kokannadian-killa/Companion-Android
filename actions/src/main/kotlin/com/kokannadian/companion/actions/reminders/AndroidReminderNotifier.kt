@@ -5,6 +5,7 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -57,7 +58,10 @@ class AndroidReminderNotifier(
             if (granted != PackageManager.PERMISSION_GRANTED) return false
         }
         ensureChannel()
-        val launch = app.packageManager.getLaunchIntentForPackage(app.packageName)
+        // The launcher entry is one activity-alias per companion and the user can switch which one is enabled; a
+        // notification left in the shade must not point at an alias that later gets disabled, so it targets the
+        // alias's real activity (always enabled) instead.
+        val launch = app.packageManager.getLaunchIntentForPackage(app.packageName)?.let { stableLaunchIntent(app, it) }
         val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         val contentIntent = launch?.let { PendingIntent.getActivity(app, reminder.id.hashCode(), it, flags) }
         val n = buildNotification(app, reminder, contentIntent, missed)
@@ -70,6 +74,23 @@ class AndroidReminderNotifier(
     }
 
     companion object {
+        /** [launch] aimed at its alias's target activity when it resolved to an activity-alias, else unchanged. */
+        internal fun stableLaunchIntent(
+            context: Context,
+            launch: Intent,
+        ): Intent {
+            val alias = launch.component ?: return launch
+            val target =
+                try {
+                    context.packageManager.getActivityInfo(alias, 0).targetActivity
+                } catch (_: PackageManager.NameNotFoundException) {
+                    null
+                } catch (_: RuntimeException) {
+                    null
+                }
+            return if (target.isNullOrEmpty()) launch else launch.setComponent(ComponentName(alias.packageName, target))
+        }
+
         /**
          * The reminder notification. VISIBILITY_PRIVATE: on a secure lock screen only [publicVersion] shows, whose text
          * is just "Reminder", so the reminder's own words stay hidden until the phone is unlocked.
