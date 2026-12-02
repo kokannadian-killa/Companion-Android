@@ -166,13 +166,21 @@ class CompanionGuiRobolectricTest(
         val v = activity.window.decorView
         val w = 1080
         val h = 2184
-        v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
+        v.measure(
+            View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY),
+        )
         v.layout(0, 0, w, h)
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         v.draw(Canvas(bmp))
         val px = IntArray(w * h)
         bmp.getPixels(px, 0, w, 0, 0, w, h)
-        val distinct = px.asSequence().distinct().take(3).count()
+        val distinct =
+            px
+                .asSequence()
+                .distinct()
+                .take(3)
+                .count()
         assertTrue("$companionId dark=$dark $screen: the drawn screen is blank (one colour)", distinct > 1)
         if (checkBackground) {
             val bg = scheme!!.background.toArgb()
@@ -180,7 +188,9 @@ class CompanionGuiRobolectricTest(
         }
         out?.let {
             it.mkdirs()
-            File(it, "$companionId-${if (dark) "dark" else "light"}-$screen.png").outputStream().use { o -> bmp.compress(Bitmap.CompressFormat.PNG, 100, o) }
+            File(it, "$companionId-${if (dark) "dark" else "light"}-$screen.png").outputStream().use { o ->
+                bmp.compress(Bitmap.CompressFormat.PNG, 100, o)
+            }
         }
     }
 
@@ -252,7 +262,11 @@ class CompanionGuiRobolectricTest(
         }
         OnboardingPrefs(app).done = true
         val accepted = runBlocking { CompanionSettings(app).selectCompanion(companionId) }
-        assertEquals("$companionId: selectable is ${CompanionRoster.isSelectable(profile)}", CompanionRoster.isSelectable(profile), accepted)
+        assertEquals(
+            "$companionId: selectable is ${CompanionRoster.isSelectable(profile)}",
+            CompanionRoster.isSelectable(profile),
+            accepted,
+        )
         val c = Robolectric.buildActivity(ChatActivity::class.java).setup()
         activities += c
         settle()
@@ -265,7 +279,12 @@ class CompanionGuiRobolectricTest(
         if (!CompanionRoster.isSelectable(profile)) {
             assertFalse(
                 "$companionId is gated but the chat shows $name",
-                compose.onAllNodes(hasContentDescription(name, substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty(),
+                compose
+                    .onAllNodes(
+                        hasContentDescription(name, substring = true),
+                        useUnmergedTree = true,
+                    ).fetchSemanticsNodes()
+                    .isNotEmpty(),
             )
         }
         capture(c.get(), "chat", checkBackground = false)

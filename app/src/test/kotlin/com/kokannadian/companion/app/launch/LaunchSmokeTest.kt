@@ -237,14 +237,6 @@ class LaunchSmokeTest {
                 "com.kokannadian.companion.actions.ActionsGraph",
             )
 
-        /**
-         * What v0.0.1-2e5fd46 leaves in app-private storage for a user who passed the age screen, the AI notice and
-         * onboarding, set one reminder of each storage shape and saved one note. Keys and JSON shapes copied from
-         * 2e5fd462: SafetyPrefs.kt, OnboardingPrefs.kt, OverlayPrefs.kt, Reminder.toStorageJson / JsonFileReminderStore
-         * (schema v2; v1 string repeat still on disk for very old entries), JsonFileNoteStore (version 1).
-         * Preferences DataStore files (companion_settings, voice_settings, licensing) are not seeded: their code is
-         * unchanged between the two commits and a fresh store is what a user who never touched Settings has.
-         */
         /** be0577f's first-run state when it closed early: an adult age result, optionally the notice; onboarding not done. */
         fun seedBe0577fPartialUser(
             context: Context,
@@ -264,6 +256,14 @@ class LaunchSmokeTest {
                 .commit()
         }
 
+        /**
+         * What v0.0.1-2e5fd46 leaves in app-private storage for a user who passed the age screen, the AI notice and
+         * onboarding, set one reminder of each storage shape and saved one note. Keys and JSON shapes copied from
+         * 2e5fd462: SafetyPrefs.kt, OnboardingPrefs.kt, OverlayPrefs.kt, Reminder.toStorageJson / JsonFileReminderStore
+         * (schema v2; v1 string repeat still on disk for very old entries), JsonFileNoteStore (version 1).
+         * Preferences DataStore files (companion_settings, voice_settings, licensing) are not seeded: their code is
+         * unchanged between the two commits and a fresh store is what a user who never touched Settings has.
+         */
         fun seed2e5fd46ReturningUser(context: Context) {
             val now = System.currentTimeMillis()
             context
