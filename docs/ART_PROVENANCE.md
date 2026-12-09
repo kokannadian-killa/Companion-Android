@@ -60,6 +60,24 @@ area-level rights table is [`ASSETS.md`](../ASSETS.md). This file only maps **so
 | Poppins font used for drawn '?' / z's / mock text | Google Fonts, SIL Open Font License 1.1 |
 | Store assets audit (2026-11-15): `docs/store-assets/AUDIT.md`, `docs/store-assets/ALT-TEXT.md`, `design/scripts/check_store_assets.py` | Text and a read-only Pillow check script, written by hand; no image made or changed, no font used. Every listing graphic and icon was checked against Play's current rules and none needed a new or redrawn file ([AUDIT.md](store-assets/AUDIT.md)) |
 
+## Alternates (not shipping; awaiting Ko's choice)
+
+Horn-free alternates of Maya's listing and icon art, made 2026-11-15 so Ko can choose between horns and no horns.
+They live only in `design/alt-no-horns/` and are **not referenced by the app or the listing**; no shipped file was replaced.
+Built by `design/scripts/make_no_horns_alts.py` (deterministic; tool: Pillow + numpy/scipy, cairosvg for the vector renders).
+**No AI generation:** the horns were removed from the shipped raster by masking and cloning neighbouring hair and
+background; no new GenerateImage call. Side-by-side preview: `design/alt-no-horns/preview-horns-vs-no-horns.png`.
+
+| Alternate (not shipping; awaiting Ko's choice) | Source shipped file | Built by / tool | Rights |
+|---|---|---|---|
+| `design/alt-no-horns/hi-res-icon-512x512-no-horns.png` | `docs/store-assets/hi-res-icon-512x512.png` | `make_no_horns_alts.py`, Pillow | Inherits the source: base (GenerateImage), pending Ko's commercial-use confirmation |
+| `design/alt-no-horns/feature-graphic-1024x500-no-horns.png` | `docs/store-assets/feature-graphic-1024x500.png` | `make_no_horns_alts.py`, Pillow | Inherits the source: base (GenerateImage), pending Ko; the code-drawn bubbles and stars are unchanged and ours |
+| `design/alt-no-horns/ic_launcher_monochrome-no-horns.xml` and its render `ic_launcher_monochrome-no-horns-render.png` | `app/src/main/res/drawable/ic_launcher_monochrome.xml` | `make_no_horns_alts.py` (horn paths dropped), render with cairosvg + Pillow | Inherits the source: hand-written vector, not AI-generated, ours |
+| `design/alt-no-horns/ic_stat_companion-no-horns.xml` and its render `ic_stat_companion-no-horns-render.png` | `actions/src/main/res/drawable/ic_stat_companion.xml` | `make_no_horns_alts.py` (horn paths dropped), render with cairosvg + Pillow | Inherits the source: hand-written vector, not AI-generated, ours |
+| `design/alt-no-horns/ic_launcher_monochrome-no-horns-notch.xml` and its render `ic_launcher_monochrome-no-horns-notch-render.png` (hair-part notch variant, added 2026-11-15) | `app/src/main/res/drawable/ic_launcher_monochrome.xml` | `make_no_horns_alts.py` (horn paths dropped, small parting cut into the top of the dome by exact Bézier split), render with cairosvg + Pillow | Inherits the source: hand-written vector, not AI-generated, ours |
+| `design/alt-no-horns/ic_stat_companion-no-horns-notch.xml` and its render `ic_stat_companion-no-horns-notch-render.png` (hair-part notch variant, white only, added 2026-11-15) | `actions/src/main/res/drawable/ic_stat_companion.xml` | `make_no_horns_alts.py` (as above), render with cairosvg + Pillow | Inherits the source: hand-written vector, not AI-generated, ours |
+| `design/alt-no-horns/preview-horns-vs-no-horns.png` (review sheet; labels in DejaVu Sans, no app name; 2026-11-15 update adds the "no horns + notch" column) | all four sources above plus the six alternates | `make_no_horns_alts.py`, Pillow | Mixed: the Maya raster parts inherit the base's GenerateImage status (pending Ko); vectors, layout and labels are ours. DejaVu fonts: free license (Bitstream Vera derivative) |
+
 ## Staged art (not on this branch)
 
 No provenance rows for Juno, Kai, Rowan, Maya v2, roster sheet v2, or the roster gesture sets: those assets
