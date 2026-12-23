@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.core.content.edit
 import com.kokannadian.companion.R
 import com.kokannadian.companion.core.companion.CompanionProfile
 import kotlinx.coroutines.CoroutineDispatcher
@@ -32,7 +33,7 @@ class LauncherIconPrefs(
     var declined: String?
         get() = prefs.getString(KEY_DECLINED, null)
         set(value) {
-            prefs.edit().apply { if (value == null) remove(KEY_DECLINED) else putString(KEY_DECLINED, value) }.apply()
+            prefs.edit { if (value == null) remove(KEY_DECLINED) else putString(KEY_DECLINED, value) }
         }
 
     internal companion object {

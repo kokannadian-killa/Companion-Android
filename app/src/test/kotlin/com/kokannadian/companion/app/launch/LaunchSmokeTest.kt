@@ -120,7 +120,10 @@ class LaunchSmokeTest {
     /** Case: it closed during onboarding, leaving partial Piper voice and model downloads behind (#413, #414, #417). */
     @Test fun upgradeFromBe0577fClosedMidOnboarding_withPartialDownloads_landsOnSetup() {
         seedBe0577fPartialUser(app, noticeAcknowledged = true)
-        File(app.noBackupFilesDir, "piper/en_US-amy-medium/en_US-amy-medium.onnx.part").apply { parentFile?.mkdirs() }.writeBytes(ByteArray(4096))
+        File(
+            app.noBackupFilesDir,
+            "piper/en_US-amy-medium/en_US-amy-medium.onnx.part",
+        ).apply { parentFile?.mkdirs() }.writeBytes(ByteArray(4096))
         File(app.noBackupFilesDir, "piper/shared/cmudict.dict.part").apply { parentFile?.mkdirs() }.writeBytes(ByteArray(1024))
         File(app.noBackupFilesDir, "models/model.gguf.part").apply { parentFile?.mkdirs() }.writeBytes(ByteArray(4096))
         resetProcessSingletons()
