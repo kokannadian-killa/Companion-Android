@@ -56,3 +56,25 @@ Owner: **QA & Release** (lead merges and tags)
 - Feature freeze; RC builds from a tagged `main`; changelog; final art/copy sign-off by Ko.
 - **Accept:** RC passes the full regression checklist on Ko's phone plus the test matrix with no P0/P1; Ko approves submission.
   (The lead creates the GitHub release / store upload only after Ko's go-ahead.)
+
+## Status snapshot (2026-12-23)
+
+Added during the box cleanup of 2026-12-23. It records what git history, releases and open PRs show; it does not mark any milestone as accepted.
+
+- `main` last changed on 2026-12-17 (proprietary LICENSE and .gitignore update). The last feature merge was
+  2026-12-02: #423 (character theme, per-companion colours, launcher aliases) after #422 (Robolectric GUI smoke per companion).
+- GitHub pre-releases: [v0.0.1-2e5fd46](https://github.com/kokannadian-killa/Companion-Android/releases/tag/v0.0.1-2e5fd46) (2026-11-16)
+  and [v0.0.1-be0577f](https://github.com/kokannadian-killa/Companion-Android/releases/tag/v0.0.1-be0577f), the final RC debug test APK (2026-11-20).
+  The tags `v0.0.1-5465eeb` and `v0.0.1-73691c9` were pushed on 2026-12-23 from the local clone.
+- Milestone acceptance (M1 to M5) needs Ko's phone checks and sign-off. No evidence of that sign-off is in the repo, so no milestone is marked done here.
+- Open PRs, all drafts, so none were merged. The project lead is the only merger:
+  - #421 roster-four listing audit draft (checks failing)
+  - #403 RC2 notes draft (checks failing)
+  - #370 store captions draft, pending Ko sign-off (conflicts with `main`)
+  - #369 Ko answers, waiting on Ko
+  - #319 Maya horn-free icon alternates (draft, not shipping)
+  - #253 roster gesture sets (staging, not wired; conflicts with `main`)
+- Work that existed only on the shared box was pushed on 2026-12-23 to branches named
+  `backup/2026-12-23/companion/*` (unpushed local branches, two stashes, uncommitted worktree changes, and the
+  `qa-staging` and `actions-proto` scratch clones). These are backups, not reviewed work, and are not merged.
+- Decisions still waiting on Ko are listed in [KO-OPEN-DECISIONS.md](KO-OPEN-DECISIONS.md) and [store/KO-DECISION-SHEET.md](store/KO-DECISION-SHEET.md).
