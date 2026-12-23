@@ -10,10 +10,15 @@ Status: **planned, not built.** Nothing in this doc is in the app yet. Written 2
 
 > "Make sure it is everywhere in details on maps ect"
 
+Asked whether horns should start on or off for new users:
+
+> "Off by default and same with the halo"
+
 Ko also chose 13+ for the app on the same day.
 
 Requirements from these words:
-- **Horns on/off option** on every visual, for every companion (Maya, Juno, Kai, Rowan).
+- **Horns on/off option** on every visual, for every companion (Maya, Juno, Kai, Rowan). **Off by default.**
+- **Halo on/off option**, separate from the horns. **Off by default.**
 - **One good/dark meter per companion.** Good questions and chats move it toward the bright side; dark questions and chats move it toward the dark side.
 - **Good side:** a brighter character, a bright glow, and a barely visible halo above the head.
 - **Dark side:** red and purple glows, with horns that are bigger and more dramatic.
@@ -24,13 +29,13 @@ Requirements from these words:
 
 These are the project lead's suggestions, not Ko's words. Ko can change any of them.
 
-| Range | Horns (when the horns option is on) | Halo | Glow |
+| Range | Horns (when the horns option is on) | Halo (when the halo option is on) | Glow |
 |---|---|---|---|
 | Good | Normal horns | Barely visible halo above the head | Soft bright glow |
 | Neutral | Normal horns | None | None (plus the neutral gift below) |
 | Dark | Bigger, more dramatic horns | None | Red and purple glow |
 
-- **Horns option:** turning horns off hides both horn sizes, on every range. It does not hide the halo or the glow.
+- **Horns option:** turning horns off hides both horn sizes, on every range. It does not change the halo option or hide the glow.
 - **Who gets the automatic meter:** adults get the automatic meter. Under-18 users, and users whose age is unknown, pick the same looks by hand, with no scoring.
 - **Neutral gift:** a mixed-glow look ("twilight" is a placeholder name), reached predictably by staying balanced, never by chance.
 
@@ -42,7 +47,7 @@ These are the project lead's suggestions, not Ko's words. Ko can change any of t
 - **Launcher icon and splash:** stay fixed. There is one launcher alias per companion (`app/src/main/AndroidManifest.xml`, `app/.../launcher/LauncherIcons.kt`), and the alias icon is a packaged resource. On Android 12+ the splash draws the launched alias's icon (`app/src/main/res/values-v31/themes.xml`). The meter changes often, so the icon must not.
 - **Notifications and store images:** stay fixed, for the same reason: they are packaged art and should not show a user's meter.
 
-Maya's shipped sprites have her horns drawn in, so her horns must become a separate layer too, like the other three. Roster sheet v2 (`design/previews/roster-sheet-v2.jpg` on branch commit `585f3de`) gives each companion's horn shape: Maya, small cute coral-pink horns; Juno, slender plum horns; Kai, short chunky ivory horns; Rowan, small charcoal horns.
+Maya's shipped sprites have her horns drawn in, so her horns must become a separate layer too, like the other three. With horns off by default, Maya shows no horns until the user turns them on. Roster sheet v2 (`design/previews/roster-sheet-v2.jpg` on branch commit `585f3de`) gives each companion's horn shape: Maya, small cute coral-pink horns; Juno, slender plum horns; Kai, short chunky ivory horns; Rowan, small charcoal horns.
 
 ## Guardrails (team rules, not Ko's words)
 
@@ -56,14 +61,14 @@ Maya's shipped sprites have her horns drawn in, so her horns must become a separ
 
 - **Lawyer:** whether the meter counts as a rewards system for minors under Oregon SB 1546.
 - **Headroom:** the halo and the big horns may need a taller sprite canvas and overlay window. Art to give the number.
-- **Accessibility:** never colour alone, steady or slow glows, no flashing, and respect reduced motion.
+- **Accessibility:** never colour alone, steady or slow glows, no flashing, and respect reduced motion. With horns and halo both off, only the glow colour would differ, so each range also needs another cue, such as expression or a text label.
 
 ## Owners and order
 
 Order: after the companion picker and the under-18 protections are merged.
 
 - **Persona:** scoring and the stored meter per companion.
-- **Art:** horn layer (two sizes), halo and glows for all four companions, and the headroom number.
-- **Actions:** the horns toggle, the manual look picker for under-18 and unknown age, and rendering on each surface.
-- **QA:** tests for scoring, the toggle, the age rule and the guardrails.
+- **Art:** horn layer (two sizes), halo layer and glows for all four companions, and the headroom number.
+- **Actions:** the horns and halo toggles, the manual look picker for under-18 and unknown age, and rendering on each surface.
+- **QA:** tests for scoring, the toggles and their defaults, the age rule and the guardrails.
 - **Store:** privacy and data-safety wording, saying the meter stays on the phone.

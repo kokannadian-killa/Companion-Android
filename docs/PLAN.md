@@ -81,5 +81,5 @@ Added during the box cleanup of 2026-12-23. It records what git history, release
 
 ## Planned feature: light/dark meter and horns option (planned, not built)
 
-- Ko asked on 2026-12-23 for a horns on/off option and a good/dark meter for every companion, with a brighter look, bright glow and faint halo on the good side, red and purple glows and bigger horns on the dark side, and a special gift for neutral users. Spec: [LIGHT-DARK-METER.md](LIGHT-DARK-METER.md).
+- Ko asked on 2026-12-23 for a horns on/off option and a good/dark meter for every companion, with a brighter look, bright glow and faint halo on the good side, red and purple glows and bigger horns on the dark side, and a special gift for neutral users. Horns and halo are separate options, both off by default. Spec: [LIGHT-DARK-METER.md](LIGHT-DARK-METER.md).
 - **Status: planned, not built.** It starts after the companion picker and the under-18 protections are merged.
