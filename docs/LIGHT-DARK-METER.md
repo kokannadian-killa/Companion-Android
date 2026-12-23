@@ -14,11 +14,14 @@ Asked whether horns should start on or off for new users:
 
 > "Off by default and same with the halo"
 
+> "Switch u locked with morality geared convos ect" (read as "unlocked")
+
 Ko also chose 13+ for the app on the same day.
 
 Requirements from these words:
 - **Horns on/off option** on every visual, for every companion (Maya, Juno, Kai, Rowan). **Off by default.**
 - **Halo on/off option**, separate from the horns. **Off by default.**
+- **The switches are unlocked by chatting:** they start locked, and morality-geared conversations unlock them.
 - **One good/dark meter per companion.** Good questions and chats move it toward the bright side; dark questions and chats move it toward the dark side.
 - **Good side:** a brighter character, a bright glow, and a barely visible halo above the head.
 - **Dark side:** red and purple glows, with horns that are bigger and more dramatic.
@@ -37,6 +40,7 @@ These are the project lead's suggestions, not Ko's words. Ko can change any of t
 
 - **Horns option:** turning horns off hides both horn sizes, on every range. It does not change the halo option or hide the glow.
 - **Who gets the automatic meter:** adults get the automatic meter. Under-18 users, and users whose age is unknown, pick the same looks by hand, with no scoring.
+- **Unlocking (Actions team suggestion):** dark-side chats unlock the horns switch and good-side chats unlock the halo switch, per companion, after only a few messages. The locked switch says plainly how to unlock it. Once unlocked, it stays unlocked. Under-18 users and users whose age is unknown have no scoring, so their switches are available from the start.
 - **Neutral gift:** a mixed-glow look ("twilight" is a placeholder name), reached predictably by staying balanced, never by chance.
 
 ## Where the character appears (brief)
@@ -47,7 +51,7 @@ These are the project lead's suggestions, not Ko's words. Ko can change any of t
 - **Launcher icon and splash:** stay fixed. There is one launcher alias per companion (`app/src/main/AndroidManifest.xml`, `app/.../launcher/LauncherIcons.kt`), and the alias icon is a packaged resource. On Android 12+ the splash draws the launched alias's icon (`app/src/main/res/values-v31/themes.xml`). The meter changes often, so the icon must not.
 - **Notifications and store images:** stay fixed, for the same reason: they are packaged art and should not show a user's meter.
 
-Maya's shipped sprites have her horns drawn in, so her horns must become a separate layer too, like the other three. With horns off by default, Maya shows no horns until the user turns them on. Roster sheet v2 (`design/previews/roster-sheet-v2.jpg` on branch commit `585f3de`) gives each companion's horn shape: Maya, small cute coral-pink horns; Juno, slender plum horns; Kai, short chunky ivory horns; Rowan, small charcoal horns.
+Maya's shipped sprites have her horns drawn in, so her horns must become a separate layer too, like the other three. With horns off by default, Maya shows no horns until the user unlocks the switch and turns them on. Roster sheet v2 (`design/previews/roster-sheet-v2.jpg` on branch commit `585f3de`) gives each companion's horn shape: Maya, small cute coral-pink horns; Juno, slender plum horns; Kai, short chunky ivory horns; Rowan, small charcoal horns.
 
 ## Guardrails (team rules, not Ko's words)
 
@@ -59,7 +63,7 @@ Maya's shipped sprites have her horns drawn in, so her horns must become a separ
 
 ## Open items
 
-- **Lawyer:** whether the meter counts as a rewards system for minors under Oregon SB 1546.
+- **Lawyer:** whether the meter and its unlocks count as a rewards system for minors under Oregon SB 1546.
 - **Headroom:** the halo and the big horns may need a taller sprite canvas and overlay window. Art to give the number.
 - **Accessibility:** never colour alone, steady or slow glows, no flashing, and respect reduced motion. With horns and halo both off, only the glow colour would differ, so each range also needs another cue, such as expression or a text label.
 
