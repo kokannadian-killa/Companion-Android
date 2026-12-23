@@ -16,12 +16,15 @@ Asked whether horns should start on or off for new users:
 
 > "Switch u locked with morality geared convos ect" (read as "unlocked")
 
+> "They start of and slowly become bigger and more visible as the meter gets more close to pure good or evil either way"
+
 Ko also chose 13+ for the app on the same day.
 
 Requirements from these words:
 - **Horns on/off option** on every visual, for every companion (Maya, Juno, Kai, Rowan). **Off by default.**
 - **Halo on/off option**, separate from the horns. **Off by default.**
 - **The switches are unlocked by chatting:** they start locked, and morality-geared conversations unlock them.
+- **Gradual growth:** horns and halo start off, then slowly get bigger and more visible as the meter nears pure evil (horns) or pure good (halo). This replaces fixed sizes: the halo starts barely visible and becomes clearer.
 - **One good/dark meter per companion.** Good questions and chats move it toward the bright side; dark questions and chats move it toward the dark side.
 - **Good side:** a brighter character, a bright glow, and a barely visible halo above the head.
 - **Dark side:** red and purple glows, with horns that are bigger and more dramatic.
@@ -34,13 +37,14 @@ These are the project lead's suggestions, not Ko's words. Ko can change any of t
 
 | Range | Horns (when the horns option is on) | Halo (when the halo option is on) | Glow |
 |---|---|---|---|
-| Good | Normal horns | Barely visible halo above the head | Soft bright glow |
-| Neutral | Normal horns | None | None (plus the neutral gift below) |
-| Dark | Bigger, more dramatic horns | None | Red and purple glow |
+| Good | None | Barely visible at first, clearer and larger toward pure good | Soft bright glow |
+| Neutral | None | None | None (plus the neutral gift below) |
+| Dark | Small at first, bigger and more dramatic toward pure evil | None | Red and purple glow |
 
-- **Horns option:** turning horns off hides both horn sizes, on every range. It does not change the halo option or hide the glow.
+- **Horns option:** turning horns off hides them at every size. It does not change the halo option or hide the glow.
 - **Who gets the automatic meter:** adults get the automatic meter. Under-18 users, and users whose age is unknown, pick the same looks by hand, with no scoring.
 - **Unlocking (Actions team suggestion):** dark-side chats unlock the horns switch and good-side chats unlock the halo switch, per companion, after only a few messages. The locked switch says plainly how to unlock it. Once unlocked, it stays unlocked. Under-18 users and users whose age is unknown have no scoring, so their switches are available from the start.
+- **Pace (Actions team suggestion):** the first small change shows after a few messages, and full size takes longer. Growth moves in a few small steps, so it looks smooth without new art for every value.
 - **Neutral gift:** a mixed-glow look ("twilight" is a placeholder name), reached predictably by staying balanced, never by chance.
 
 ## Where the character appears (brief)
@@ -64,7 +68,7 @@ Maya's shipped sprites have her horns drawn in, so her horns must become a separ
 ## Open items
 
 - **Lawyer:** whether the meter and its unlocks count as a rewards system for minors under Oregon SB 1546.
-- **Headroom:** the halo and the big horns may need a taller sprite canvas and overlay window. Art to give the number.
+- **Headroom:** the halo and the horns at full size may need a taller sprite canvas and overlay window. Art to give the number.
 - **Accessibility:** never colour alone, steady or slow glows, no flashing, and respect reduced motion. With horns and halo both off, only the glow colour would differ, so each range also needs another cue, such as expression or a text label.
 
 ## Owners and order
@@ -72,7 +76,7 @@ Maya's shipped sprites have her horns drawn in, so her horns must become a separ
 Order: after the companion picker and the under-18 protections are merged.
 
 - **Persona:** scoring and the stored meter per companion.
-- **Art:** horn layer (two sizes), halo layer and glows for all four companions, and the headroom number.
+- **Art:** horn layer (drawn to grow in steps up to full size), halo layer and glows for all four companions, and the headroom number.
 - **Actions:** the horns and halo toggles, the manual look picker for under-18 and unknown age, and rendering on each surface.
 - **QA:** tests for scoring, the toggles and their defaults, the age rule and the guardrails.
 - **Store:** privacy and data-safety wording, saying the meter stays on the phone.
