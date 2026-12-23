@@ -1,0 +1,30 @@
+# Gradle / build
+.gradle/
+build/
+**/build/
+.kotlin/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Local machine config (may hold sdk paths or secrets)
+local.properties
+*.env
+.env*
+secrets.properties
+secrets*.json
+
+# Signing material: never commit
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+keystore.properties
+google-services.json
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+*.log
