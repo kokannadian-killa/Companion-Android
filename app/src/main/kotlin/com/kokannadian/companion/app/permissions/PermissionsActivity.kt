@@ -37,7 +37,9 @@ class PermissionsActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            CompanionTheme {
+            // The selected companion's palette, like the chat (CompanionRoot).
+            val selected by ChatSession.get(this@PermissionsActivity).active.collectAsState()
+            CompanionTheme(companion = selected.profile) {
                 Surface(Modifier.fillMaxSize()) {
                     Column(
                         Modifier

@@ -32,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -54,6 +55,7 @@ import com.kokannadian.companion.app.report.ReportTarget
 import com.kokannadian.companion.app.report.ReportableBubble
 import com.kokannadian.companion.app.safety.SystemCardItem
 import com.kokannadian.companion.app.settings.SettingsScreen
+import com.kokannadian.companion.app.ui.theme.CompanionVisuals
 import com.kokannadian.companion.avatar.AvatarView
 import com.kokannadian.companion.chat.PendingAction
 import com.kokannadian.companion.chat.UiMessage
@@ -162,7 +164,11 @@ fun ChatScreen(vm: ChatViewModel) {
                 .collectAsState()
                 .value.profile
         val avatarLabel = avatarDescription(name, profile)
-        AvatarView(avatar, Modifier.semantics { contentDescription = avatarLabel })
+        // The header art is the selected companion's set (CompanionRoster.avatarSetFor, Maya's while gated); keyed on
+        // it so a live switch to a companion with another set redraws from scratch.
+        key(CompanionVisuals.avatarSet(profile)) {
+            AvatarView(avatar, Modifier.semantics { contentDescription = avatarLabel })
+        }
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = listState) {
             if (state.messages.isEmpty()) {
                 // The opening line is Maya talking too, so it's reportable like any reply.

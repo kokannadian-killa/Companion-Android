@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- splash_face (Maya's face, the old splash icon) is no longer referenced: the splash follows the launcher alias now
+     (values/themes.xml, values-v31/themes.xml). Kept, not deleted, until Ko/Art decide; this keeps it through resource
+     shrinking and lint's unused-resource check. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/splash_face" />

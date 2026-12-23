@@ -1,0 +1,11 @@
+<resources>
+    <!-- Android 12+ splash. No windowSplashScreenAnimatedIcon (@null): the system then draws the launched component's
+         icon, i.e. the enabled launcher alias's (the selected companion's, AndroidManifest.xml), on a lavender circle
+         over the app background. An activity-alias can't set its own theme, so this is how the splash follows it. -->
+    <style name="Theme.Companion.Starting" parent="Theme.SplashScreen.IconBackground">
+        <item name="windowSplashScreenBackground">@color/companion_background</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/companion_splash_icon_bg</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@null</item>
+        <item name="postSplashScreenTheme">@style/Theme.Companion</item>
+    </style>
+</resources>

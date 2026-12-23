@@ -6,11 +6,12 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
 
-    <!-- androidx core-splashscreen: the face icon on a lavender circle over the app background. -->
-    <style name="Theme.Companion.Starting" parent="Theme.SplashScreen.IconBackground">
+    <!-- androidx core-splashscreen, API 26-30: the theme's windowBackground colour only, no icon. The launcher icon
+         follows the selected companion (one activity-alias each) but a theme can't follow the alias, so no single
+         face would be right for everyone. API 31+ is values-v31/themes.xml (the system draws the alias's icon). -->
+    <style name="Theme.Companion.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/companion_background</item>
-        <item name="windowSplashScreenIconBackgroundColor">@color/companion_splash_icon_bg</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_face</item>
+        <item name="windowSplashScreenAnimatedIcon">@android:color/transparent</item>
         <item name="postSplashScreenTheme">@style/Theme.Companion</item>
     </style>
 </resources>

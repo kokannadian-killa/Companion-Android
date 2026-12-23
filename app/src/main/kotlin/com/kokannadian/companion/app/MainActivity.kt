@@ -23,6 +23,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kokannadian.companion.app.chat.ChatScreen
 import com.kokannadian.companion.app.chat.ChatSession
 import com.kokannadian.companion.app.chat.ChatViewModel
+import com.kokannadian.companion.app.launcher.LauncherIconPrompt
 import com.kokannadian.companion.app.licensing.Licensing
 import com.kokannadian.companion.app.onboarding.OnboardingPrefs
 import com.kokannadian.companion.app.onboarding.OnboardingScreen
@@ -144,7 +145,9 @@ fun CompanionRoot(permissionRequester: PermissionRequester) {
     val context = LocalContext.current
     val onboarding = remember { OnboardingPrefs(context) }
     val session = remember { ChatSession.get(context) }
-    CompanionTheme {
+    // The selected companion's palette, live: picking another companion re-themes every screen under this root.
+    val selected by session.active.collectAsState()
+    CompanionTheme(companion = selected.profile) {
         Surface(Modifier.fillMaxSize()) {
             // STORE.md §6.3: R6 neutral age screen (or the under-18 block), then the R5 notice, before anything else.
             var step by remember { mutableStateOf(SafetyGate.next(session.safety, session.safety.noticeAcknowledged)) }
@@ -180,6 +183,8 @@ fun CompanionRoot(permissionRequester: PermissionRequester) {
                     onboarded = true
                 }
             }
+            // Past the age screen and notice: ask before the launcher icon follows the selected companion (never silent).
+            if (step == SafetyStep.READY) LauncherIconPrompt(selected.profile, selected.name)
         }
     }
 }

@@ -23,16 +23,71 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Companion"
         tools:targetApi="31">
+        <!-- The chat. Its launcher entries are the activity-aliases below (LauncherAliases); it stays exported so
+             explicit intents to it (an older home-screen shortcut, ChatLauncher, notifications) keep working. -->
         <activity
             android:name=".app.MainActivity"
             android:theme="@style/Theme.Companion.Starting"
             android:exported="true"
-            android:windowSoftInputMode="adjustResize">
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- One launcher entry per companion (LauncherAliases / LauncherIcons). Exactly one is enabled: Maya's by default;
+             another only after the user confirms the in-app icon card (never silently). Gated companions keep Maya's.
+             The icons of Juno, Kai and Rowan are PLACEHOLDERS reusing Maya's drawables until Art's art lands.
+             Android 12+ splash: Theme.Companion.Starting (values-v31) sets no splash icon, so the system draws the
+             launched alias's icon; an alias can't carry its own theme. -->
+        <activity-alias
+            android:name=".app.LauncherMaya"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher_round"
+            android:label="@string/app_name"
+            android:targetActivity=".app.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+        <activity-alias
+            android:name=".app.LauncherAdultWoman"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_adult_woman"
+            android:roundIcon="@mipmap/ic_launcher_adult_woman"
+            android:label="@string/app_name"
+            android:targetActivity=".app.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".app.LauncherYoungMan"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_young_man"
+            android:roundIcon="@mipmap/ic_launcher_young_man"
+            android:label="@string/app_name"
+            android:targetActivity=".app.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".app.LauncherAdultMan"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_adult_man"
+            android:roundIcon="@mipmap/ic_launcher_adult_man"
+            android:label="@string/app_name"
+            android:targetActivity=".app.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <!-- Permissions re-entry point (grant notifications / alarms & reminders later). Opened from App info's
              settings gear and from the app's notification settings; shows only our own permission state. -->
