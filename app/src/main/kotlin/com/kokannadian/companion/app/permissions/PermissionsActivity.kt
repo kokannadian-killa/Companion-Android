@@ -18,8 +18,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.kokannadian.companion.app.chat.ChatSession
 import com.kokannadian.companion.app.ui.theme.CompanionTheme
 
 /**
@@ -43,7 +46,8 @@ class PermissionsActivity : ComponentActivity() {
                             .verticalScroll(rememberScrollState())
                             .padding(24.dp),
                     ) {
-                        PermissionsSection(permissions)
+                        val name by ChatSession.get(this@PermissionsActivity).companionName.collectAsState()
+                        PermissionsSection(permissions, companionName = name)
                         Spacer(Modifier.height(16.dp))
                         TextButton(onClick = ::finish, modifier = Modifier.fillMaxWidth()) { Text("Done") }
                     }

@@ -1,5 +1,9 @@
 package com.kokannadian.companion.app.overlay.voice
 
+import com.kokannadian.companion.core.overlay.OverlayAnchor
+import com.kokannadian.companion.core.overlay.OverlayHooks
+import com.kokannadian.companion.core.overlay.OverlayVoiceHook
+
 import com.kokannadian.companion.app.licensing.SendGate
 import com.kokannadian.companion.chat.ChatUiState
 import com.kokannadian.companion.core.avatar.AvatarState

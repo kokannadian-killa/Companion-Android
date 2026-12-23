@@ -8,6 +8,7 @@ import androidx.activity.enableEdgeToEdge
 import com.kokannadian.companion.app.CompanionRoot
 import com.kokannadian.companion.app.licensing.Licensing
 import com.kokannadian.companion.app.onboarding.StubPermissionRequester
+import com.kokannadian.companion.app.overlay.ChatForeground
 import com.kokannadian.companion.core.permissions.PermissionRequester
 
 /**
@@ -24,6 +25,16 @@ class ChatActivity : ComponentActivity() {
         ChatSession.get(this).permissions.attach(permissionRequester)
         lifecycle.addObserver(Licensing.get(this).resumeObserver) // ON_RESUME: trial checkpoint + purchase restore
         setContent { CompanionRoot(permissionRequester) }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        ChatForeground.onStart()
+    }
+
+    override fun onStop() {
+        ChatForeground.onStop()
+        super.onStop()
     }
 
     override fun onDestroy() {

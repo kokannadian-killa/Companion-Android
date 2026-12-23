@@ -96,8 +96,9 @@ fi
 [[ "$SUMMARY_FILE" == "$DIST/verify-summary.md" ]] || cp "$SUMMARY_FILE" "$DIST/verify-summary.md"
 
 BUILD_ROOT="${VERIFY_BUILD_ROOT:-$ROOT/.verify-build}"
-SRC_APK="$(find "$BUILD_ROOT/app/outputs/apk/debug" -maxdepth 1 -name '*.apk' -type f 2>/dev/null | head -1)"
-[[ -n "$SRC_APK" ]] || { echo "release-apk: no APK in $BUILD_ROOT/app/outputs/apk/debug/" >&2; exit 1; }
+# The play flavor's debug APK (app/build.gradle.kts productFlavors); apk/debug/ is the pre-flavor layout.
+SRC_APK="$(find "$BUILD_ROOT/app/outputs/apk/play/debug" "$BUILD_ROOT/app/outputs/apk/debug" -maxdepth 1 -name '*.apk' -type f 2>/dev/null | head -1)"
+[[ -n "$SRC_APK" ]] || { echo "release-apk: no APK in $BUILD_ROOT/app/outputs/apk/play/debug/" >&2; exit 1; }
 
 # 2) Version: aapt2 badging first, app/build.gradle.kts as fallback.
 VERSION=""; VSRC="app/build.gradle.kts"

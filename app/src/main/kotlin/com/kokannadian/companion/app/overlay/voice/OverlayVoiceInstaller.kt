@@ -1,5 +1,9 @@
 package com.kokannadian.companion.app.overlay.voice
 
+import com.kokannadian.companion.core.overlay.OverlayAnchor
+import com.kokannadian.companion.core.overlay.OverlayHooks
+import com.kokannadian.companion.core.overlay.OverlayVoiceHook
+
 import android.content.Context
 import androidx.annotation.MainThread
 import com.kokannadian.companion.app.chat.ChatSession

@@ -83,14 +83,16 @@ disclosure INTERNET
 find_manifest() {
   local d
   for d in merged_manifests packaged_manifests; do
-    find "$BUILD_ROOT/app/intermediates/$d" -path '*debug*' -name AndroidManifest.xml 2>/dev/null | sort | head -1
+    # play flavor first (merged_manifests/playDebug/...), then a flavorless debug/ layout.
+    { find "$BUILD_ROOT/app/intermediates/$d" -path '*playDebug*' -name AndroidManifest.xml 2>/dev/null | sort
+      find "$BUILD_ROOT/app/intermediates/$d" -path '*debug*' -name AndroidManifest.xml 2>/dev/null | sort; } | head -1
   done | head -1
 }
 
 PERMS=""; SOURCE=""
 if [[ -z "$MANIFEST" && -z "$APK" ]]; then
   MANIFEST="$(find_manifest)"
-  [[ -z "$MANIFEST" ]] && APK="$(find "$BUILD_ROOT/app/outputs/apk/debug" -name '*.apk' 2>/dev/null | head -1)"
+  [[ -z "$MANIFEST" ]] && APK="$(find "$BUILD_ROOT/app/outputs/apk/play/debug" "$BUILD_ROOT/app/outputs/apk/debug" -name '*.apk' 2>/dev/null | head -1)"
 fi
 if [[ -n "$MANIFEST" ]]; then
   [[ -f "$MANIFEST" ]] || { echo "no such manifest: $MANIFEST"; echo "RESULT: ❌ merged manifest not found"; exit 2; }
