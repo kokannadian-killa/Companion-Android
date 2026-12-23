@@ -67,5 +67,13 @@ are not present on `main`. **Confirmed absent on `main`:** `design/roster/`, `de
 `docs/roster-gestures/` (no files under those paths). They remain on unmerged branches only —
 `design/roster/` on `feature/companions-roster`; `design/roster-gestures/` and `docs/roster-gestures/` on
 draft PR #253 (`feature/roster-gestures`); wiring on `feature/roster-gestures-wire` (no PR until #253 is on
-main). **#253 stays a draft / not shipping** until Ko approves roster sheet v2 in his own words. See
+main). **#253 stays a draft / not shipping.** Ko approved roster sheet v2 in his own words on 2026-12-23. See
 [`ASSETS.md` § Staged art](../ASSETS.md#staged-art-not-shipping). When they land, add source → derived rows here.
+
+## Code-drawn staged art (not from GenerateImage)
+
+| Source | Feeds | Status |
+|---|---|---|
+| `design/scripts/make_juno.py` (hand-written SVG paths, no image input) | `design/roster-juno/juno_portrait_768.png`, `design/roster-juno/juno_stand_192x256.png`, `design/roster-juno/juno_stand_768x1024_master.png` (base Juno, complete with layers off) | Code-drawn, no AI pixels; design brief follows roster sheet v2. Staged and not shipping. |
+| same script | Optional horn layer, left and right: `design/roster-juno/juno_portrait_768_horn_{left,right}.png`, `juno_layers_canvas_208x272_1x_horn_{left,right}.png`, `juno_layers_canvas_832x1088_4x_horn_{left,right}.png` | Optional code-drawn layer, scales 0-100% about each horn's base point, off by default. No AI pixels. Staged and not shipping. |
+| same script | Optional halo layer: `design/roster-juno/juno_portrait_768_halo.png`, `juno_layers_canvas_208x272_1x_halo.png`, `juno_layers_canvas_832x1088_4x_halo.png` | Optional code-drawn layer, opacity changes, off by default. No AI pixels. Staged and not shipping. |

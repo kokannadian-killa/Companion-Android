@@ -2,7 +2,7 @@
 
 Where every art, audio and branding asset in this repo came from, and its rights. Add a row for every new asset.
 
-**Shipping today:** Maya only. The live avatar strips are `avatar/src/main/assets/sprites/` and `avatar_sprites.json`. Juno, Kai and Rowan have no art of their own on this branch (roster gate: only Maya is selectable). Anything for those three, for Maya v2, for roster sheet v2, or under `design/roster-gestures/` is **staged / not shipping** and is tracked on unmerged branches — see [Staged art (not shipping)](#staged-art-not-shipping) at the bottom. Do not treat those as live assets.
+**Shipping today:** Maya only. The live avatar strips are `avatar/src/main/assets/sprites/` and `avatar_sprites.json`. Juno, Kai and Rowan have no art of their own on this branch (roster gate: only Maya is selectable). Anything for those three, for Maya v2, for roster sheet v2, or under `design/roster-gestures/` is **staged / not shipping**. The code-drawn Juno stills under `design/roster-juno/` on this branch are staged too; the AI-made roster sets are tracked on unmerged branches — see [Staged art (not shipping)](#staged-art-not-shipping) at the bottom. Do not treat those as live assets.
 
 | Area | Files | Source | Rights |
 |---|---|---|---|
@@ -50,16 +50,23 @@ No Lillith-Desktop-Avatar assets are used (they're CC BY-NC 4.0 and a project de
 
 ## Staged art (not shipping)
 
-These sets are **not on `main` and not in the shipped app**. They live on unmerged branches; this tree has no copies of their files, and this table does not invent rows for them. When one of them lands on `main`, add a normal asset row and move it out of this section.
+These sets are **not in the shipped app**. The AI-made roster sets live on unmerged branches and are not in this tree. The code-drawn Juno stills below are on this branch (`feature/art-juno`) only, staged and not wired. When one of them lands on `main`, add a normal asset row and move it out of this section.
 
 **Confirmed absent on `main` (tree check):** `design/roster/`, `design/roster-gestures/`, and `docs/roster-gestures/` have no files on `main`. `design/roster/` lives only on `feature/companions-roster`. `design/roster-gestures/` and `docs/roster-gestures/` live only on draft PR #253 (`feature/roster-gestures`). Do not invent asset rows for those paths.
 
-**PR #253 stays staged / not shipping.** It remains a draft until Ko approves roster sheet v2 in his own words. No new art and no wire PR (`feature/roster-gestures-wire`) until then.
+**PR #253 stays staged / not shipping.** It remains a draft. Ko approved roster sheet v2 in his own words on 2026-12-23; whether #253 goes ahead is Companion Lead's call. No new art and no wire PR (`feature/roster-gestures-wire`) until then.
 
 | Topic | Where it lives today | Status |
 |---|---|---|
-| Roster sheet v1 / v2 designs (Maya v2, Juno, Kai, Rowan full-body and portrait raws; `design/roster/…`, `design/previews/roster-sheet*.jpg`) | Branch `feature/companions-roster` (e.g. commit `585f3de`); **not** on this branch | Staged. Ko has not approved roster sheet v2. Not wired; not selectable. |
-| Roster gesture WebP sets (`design/roster-gestures/{maya,juno,kai,rowan}/*.webp`, `docs/roster-gestures/`) | Draft PR #253 (`feature/roster-gestures`); **not** on this branch | Staged, not wired into the app. Procedural Pillow art on that branch; looks follow roster sheet v2 (unapproved). Juno, Kai and Rowan remain placeholder names. Stays draft until Ko's yes for roster sheet v2. |
+| Roster sheet v1 / v2 designs (Maya v2, Juno, Kai, Rowan full-body and portrait raws; `design/roster/…`, `design/previews/roster-sheet*.jpg`) | Branch `feature/companions-roster` (e.g. commit `585f3de`); **not** on this branch | Staged. Ko approved roster sheet v2 in his own words on 2026-12-23. Not wired; not selectable. |
+| Roster gesture WebP sets (`design/roster-gestures/{maya,juno,kai,rowan}/*.webp`, `docs/roster-gestures/`) | Draft PR #253 (`feature/roster-gestures`); **not** on this branch | Staged, not wired into the app. Procedural Pillow art on that branch; looks follow roster sheet v2 (Ko approved roster sheet v2 in his own words on 2026-12-23). Juno, Kai and Rowan are the names Ko confirmed on 2026-12-23. Still a draft, not shipping. |
 | Per-companion gesture wiring (`CompanionGestures`, `gesture_assets.properties`) | Branch `feature/roster-gestures-wire` | Staging wiring; no PR until #253 is on main. Does not ship art by itself. |
 
 Maya's shipping sprites above are unchanged by any of those branches. Shipping on `main` remains Maya only. No Lillith/DemonOS assets are used anywhere.
+
+### Code-drawn Juno stills (staged, not shipping) — `feature/art-juno`, 2026-12-23
+
+| Files | Source | Rights |
+|---|---|---|
+| `design/scripts/make_juno.py`; base stills `design/roster-juno/juno_portrait_768.png` (768x768 bust), `juno_stand_192x256.png` (overlay frame, feet y=250, centre x=96), `juno_stand_768x1024_master.png` (4x master) | Drawn entirely in code: SVG paths written by hand, rendered with cairosvg, supersampled and downscaled. No AI pixels: roster sheet v2 (AI-made) was used only as a design brief, and only its printed hex colours were reused. Nothing from Lillith. | Ours, code-drawn, not AI-generated. Staged and not shipping; not wired; Juno is not selectable. |
+| Optional layers: `design/roster-juno/juno_portrait_768_horn_left.png`, `juno_portrait_768_horn_right.png`, `juno_portrait_768_halo.png`; overlay layers on one shared 208x272 canvas (the 192x256 frame sits at (8, 12)): `juno_layers_canvas_208x272_1x_horn_left.png`, `juno_layers_canvas_208x272_1x_horn_right.png`, `juno_layers_canvas_208x272_1x_halo.png`, and the 4x copies `juno_layers_canvas_832x1088_4x_{horn_left,horn_right,halo}.png` | Same script, same method. Two optional code-drawn layers, both off by default: full-size plum horns (left and right stored separately so each can scale 0-100% about its own base point) and a thin halo (opacity changes). Horn bases hidden by hair are cut inside the horn files, so the base art is the same in every state. No glow is baked in. | Ours, code-drawn, not AI-generated. Staged and not shipping. |
