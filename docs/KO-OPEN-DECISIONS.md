@@ -2,6 +2,8 @@
 
 A short index of every open choice that only **Ko** can make. Each row's recommendation is copied from the linked doc; nothing here is invented, and nothing here is legal advice. Where the docs record no pick, the row says **no recommendation in docs yet**. If this page disagrees with a linked doc, the linked doc wins. The longer write-up (what each item blocks, who suggested it) is in [KO-DECISIONS.md](KO-DECISIONS.md). Written 2026-11-15 against `main` @ `d4221f33`, updated 2026-11-15 against `main` @ `be7b7063`.
 
+**Decided 2026-12-23 (Ko):** the app is **13+**; the in-app gate stays 18 until the under-18 protections are merged. Horns become an **option** (on/off) for every companion, with a planned good/dark meter ([LIGHT-DARK-METER](LIGHT-DARK-METER.md), planned, not built).
+
 **Already decided** (not waiting; detail in [KO-DECISIONS §4](KO-DECISIONS.md#4-already-decided-for-reference)): Play target audience **13+**; keep merging on local builds while CI is down; **four selectable adult companions**; the "slightly flirty" line stays in CONTENT_POLICY. Follow-ups that are still open are in the tables below (C1, T3, P2 / K9, and others).
 
 ## Name, store, signing and the test APK
