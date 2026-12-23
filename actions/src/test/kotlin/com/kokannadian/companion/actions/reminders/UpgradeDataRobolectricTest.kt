@@ -113,6 +113,20 @@ class UpgradeDataRobolectricTest {
 
     // ---- helpers ----
 
+    /**
+     * AlarmManager forgets every alarm on a reboot. ShadowAlarmManager.reset() also puts the JVM default time zone back
+     * to the one it saved when the class loaded, i.e. the host's zone (UTC on CI), which would undo setUp's Regina and
+     * look like a trip to UTC: rescheduleAll would then move every repeating reminder to its Regina wall-clock time in
+     * UTC. A real reboot keeps the phone's zone, so restore it. [hostZone] is for the regression cases: it sets the
+     * zone reset() would leave on a host in that zone, before Regina is restored.
+     */
+    private fun forgetAlarmsAsOnReboot(hostZone: String? = null) {
+        ShadowAlarmManager.reset()
+        // Stands in for a host whose zone isn't Regina: reset() leaves the host zone as the default.
+        if (hostZone != null) TimeZone.setDefault(TimeZone.getTimeZone(hostZone))
+        TimeZone.setDefault(TimeZone.getTimeZone(zone))
+    }
+
     private fun broadcast(action: String) = RescheduleReceiver().onReceive(app, Intent(action))
 
     private fun primaries(): Map<String, Long> =
@@ -200,7 +214,7 @@ class UpgradeDataRobolectricTest {
         assertDataKept(old)
 
         ActionsGraph.resetForTests() // a reboot: new process, AlarmManager forgot everything
-        ShadowAlarmManager.reset()
+        forgetAlarmsAsOnReboot()
         if (Build.VERSION.SDK_INT >= 31) ShadowAlarmManager.setCanScheduleExactAlarms(exactLastKnown)
         val t1 = System.currentTimeMillis()
         broadcast(RescheduleBroadcast.ACTION_BOOT_COMPLETED)
@@ -254,5 +268,57 @@ class UpgradeDataRobolectricTest {
         assertArmed(old, t0, System.currentTimeMillis())
         assertEquals("inexact primaries only, no safety nets", old.size, shadowOf(am).scheduledAlarms.size)
         assertDataKept(old)
+    }
+
+    /** Scheduled alarms left by an earlier fixture in the same case (reset() doesn't drop them). */
+    private fun dropScheduledAlarms() {
+        shadowOf(am).scheduledAlarms.mapNotNull { it.operation }.forEach { am.cancel(it) }
+    }
+
+    /**
+     * Regression for the reboot step on a host whose zone isn't Regina. The reboot goes through
+     * [forgetAlarmsAsOnReboot], the same path as the upgrade tests, with [hostZone] standing in for the host zone, so
+     * removing that helper's restore line fails this on every host (Regina too). The fixtures stay relative to the real
+     * clock, as in the upgrade tests, so future and past-due reminders keep their state on any date.
+     */
+    private fun rebootOnHost(
+        tag: String,
+        hostZone: String,
+    ) {
+        ActionsGraph.resetForTests()
+        forgetAlarmsAsOnReboot()
+        dropScheduledAlarms()
+        File(app.filesDir, JsonFileReminderStore.FILE_NAME).delete()
+        File(app.filesDir, JsonFileNoteStore.FILE_NAME).delete()
+        val old = installOldBuildData(tag)
+        val t0 = System.currentTimeMillis()
+        broadcast(RescheduleBroadcast.ACTION_MY_PACKAGE_REPLACED)
+        assertArmed(old, t0, System.currentTimeMillis())
+        assertDataKept(old)
+
+        ActionsGraph.resetForTests() // reboot
+        forgetAlarmsAsOnReboot(hostZone)
+        assertEquals("the phone's zone survives the reboot", zone.id, TimeZone.getDefault().id)
+        if (Build.VERSION.SDK_INT >= 31) ShadowAlarmManager.setCanScheduleExactAlarms(true)
+        val t1 = System.currentTimeMillis()
+        broadcast(RescheduleBroadcast.ACTION_BOOT_COMPLETED)
+        assertArmed(old, t1, System.currentTimeMillis())
+        assertDataKept(old)
+        assertTrue(
+            "no repeating reminder moved to the host zone",
+            stored().values.none { it.repeat.isRepeating && it.zoneId != zone.id },
+        )
+    }
+
+    @Test fun rebootAfterUpgradeKeepsReminderTimesWhenTheHostZoneIsUtc() {
+        rebootOnHost("v0.0.1-be0577f", "UTC")
+        rebootOnHost("v0.0.1-2e5fd46", "UTC")
+    }
+
+    @Test fun rebootAfterUpgradeKeepsReminderTimesOnOtherHostZones() {
+        for (host in listOf("Asia/Tokyo", "America/New_York", "Pacific/Auckland", "America/Regina")) {
+            rebootOnHost("v0.0.1-be0577f", host)
+            rebootOnHost("v0.0.1-2e5fd46", host)
+        }
     }
 }
