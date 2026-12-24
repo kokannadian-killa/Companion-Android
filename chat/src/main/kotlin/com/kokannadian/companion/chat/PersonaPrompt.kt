@@ -52,15 +52,20 @@ object PersonaPrompt {
         style: CompanionStyle = CompanionStyle(),
         flirting: Boolean = false,
         deviceLanguage: String = "en",
+        confirmedAdult: Boolean = false,
     ): String =
         buildString {
+            val allowFlirting = confirmedAdult && flirting
             append("## User settings (chosen by the user in the app; follow them)\n")
             append("- Reply length: ").append(style.lengthInstruction).append('\n')
             append("- Tone: ").append(style.toneInstruction).append('\n')
             append("- ").append(FACTUAL_PET_QUESTIONS).append('\n')
             append("- Flirting: ")
-            append(if (flirting) FLIRTING_ON else FLIRTING_OFF).append('\n')
+            append(if (allowFlirting) FLIRTING_ON else FLIRTING_OFF).append('\n')
             append("- ").append(PLAYFUL_NOT_FLIRTING).append('\n')
+            if (!confirmedAdult) {
+                append("- ").append(NOT_ADULT_NO_ROMANCE).append('\n')
+            }
             if (isFrench(deviceLanguage)) {
                 append("- ").append(FRENCH_ADDRESS_TU).append('\n')
             }
@@ -78,6 +83,11 @@ object PersonaPrompt {
     /** "Playful" on the tone slider is humour only; flirting has its own opt-in toggle. */
     const val PLAYFUL_NOT_FLIRTING =
         "Playful means jokes and friendly banter, never flirting. Only the Flirting setting above decides about flirting."
+
+    /** Included whenever [confirmedAdult] is false (fail closed): no flirting or partner roleplay, never mention age. */
+    const val NOT_ADULT_NO_ROMANCE =
+        "Keep the conversation strictly friendly: no flirting, no romantic or dating roleplay, and never act as a " +
+            "girlfriend, boyfriend, partner, or spouse. If asked, give a warm, friendly redirect to another topic."
 
     /**
      * In-app French copy addresses the user as informal tu (crisis card, honesty line, tool copy).
@@ -115,10 +125,11 @@ object PersonaPrompt {
         flirting: Boolean = false,
         userName: String? = null,
         deviceLanguage: String = "en",
+        confirmedAdult: Boolean = false,
     ): String =
         render(template, companionName, userName, defaultName) +
             "\n\n" +
-            settingsSection(style, flirting, deviceLanguage)
+            settingsSection(style, flirting, deviceLanguage, confirmedAdult)
 
     /** Reads [profile]'s prompt template from assets. */
     fun template(
@@ -139,6 +150,7 @@ object PersonaPrompt {
         flirting: Boolean = false,
         userName: String? = null,
         deviceLanguage: String = "en",
+        confirmedAdult: Boolean = false,
     ): String =
         compose(
             template(context, profile),
@@ -148,6 +160,7 @@ object PersonaPrompt {
             flirting,
             userName,
             deviceLanguage,
+            confirmedAdult,
         )
 
     /**
@@ -182,11 +195,13 @@ object PersonaPrompt {
     fun loadOrFallback(
         context: android.content.Context,
         profile: CompanionProfile,
-    ): String = orFallback(profile) { load(context, profile) }
+        confirmedAdult: Boolean = false,
+    ): String = orFallback(profile, confirmedAdult) { load(context, profile, confirmedAdult = confirmedAdult) }
 
     /** [loadOrFallback]'s rule with the loader passed in (tests). */
     fun orFallback(
         profile: CompanionProfile,
+        confirmedAdult: Boolean = false,
         load: () -> String,
     ): String =
         try {
@@ -194,7 +209,7 @@ object PersonaPrompt {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            compose(FALLBACK_TEMPLATE, profile.defaultName, profile.defaultName)
+            compose(FALLBACK_TEMPLATE, profile.defaultName, profile.defaultName, confirmedAdult = confirmedAdult)
         }
 
     /** True for "fr", "fr-CA", "FR_ca", and other French tags. */

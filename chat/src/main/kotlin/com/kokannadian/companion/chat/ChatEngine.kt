@@ -16,19 +16,31 @@ interface ChatEngine {
 /** PG-13 persona prompt placeholder. Must follow docs/CONTENT_POLICY.md. */
 object Persona {
     const val NAME = PersonaPrompt.DEFAULT_COMPANION_NAME // "Maya", picked by Ko; renamable in Settings
-    val systemPrompt =
-        """
-        You are $NAME, a warm, playful phone companion (an AI). Friendly, never flirty unless the user opts in, never explicit.
-        You help with real tasks using the tools provided (reminders, alarms, timers, calendar, notes, opening apps).
-        Keep replies short and friendly.
-        """.trimIndent()
+    fun systemPrompt(confirmedAdult: Boolean = false): String =
+        if (confirmedAdult) {
+            """
+            You are $NAME, a warm, playful phone companion (an AI). Friendly, never flirty unless the user opts in, never explicit.
+            You help with real tasks using the tools provided (reminders, alarms, timers, calendar, notes, opening apps).
+            Keep replies short and friendly.
+            """.trimIndent()
+        } else {
+            """
+            You are $NAME, a warm, playful phone companion (an AI). Strictly friendly, never flirty, no romantic or partner roleplay, never explicit.
+            You help with real tasks using the tools provided (reminders, alarms, timers, calendar, notes, opening apps).
+            Keep replies short and friendly.
+            """.trimIndent()
+        }
+
+    /** Fail-closed default placeholder prompt (not confirmed adult). */
+    val systemPrompt: String = systemPrompt(confirmedAdult = false)
 }
 
 class SimpleChatEngine(
     private val backend: LlmBackend,
     private val tools: ToolRegistry,
+    confirmedAdult: Boolean = false,
 ) : ChatEngine {
-    private val messages = mutableListOf(ChatMessage(ChatMessage.Role.SYSTEM, Persona.systemPrompt))
+    private val messages = mutableListOf(ChatMessage(ChatMessage.Role.SYSTEM, Persona.systemPrompt(confirmedAdult)))
     override val history: List<ChatMessage> get() = messages.toList()
 
     override suspend fun send(userText: String): String {

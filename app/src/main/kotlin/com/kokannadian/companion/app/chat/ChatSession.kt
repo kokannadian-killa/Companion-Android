@@ -3,6 +3,7 @@ package com.kokannadian.companion.app.chat
 import android.app.ActivityManager
 import android.content.ComponentCallbacks2
 import android.content.Context
+import android.content.SharedPreferences
 import android.content.res.Configuration
 import android.os.SystemClock
 import androidx.annotation.VisibleForTesting
@@ -30,6 +31,7 @@ import com.kokannadian.companion.chat.ChatController
 import com.kokannadian.companion.chat.EchoLlmBackend
 import com.kokannadian.companion.chat.PersonaPrompt
 import com.kokannadian.companion.chat.collectEach
+import com.kokannadian.companion.chat.compliance.AgeGate
 import com.kokannadian.companion.chat.compliance.AiNoticeSchedule
 import com.kokannadian.companion.chat.compliance.ChatBackendKind
 import com.kokannadian.companion.chat.compliance.ComplianceCopy
@@ -61,6 +63,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -263,6 +266,22 @@ class ChatSession private constructor(
         return DeviceMemory(info.totalMem, info.availMem, am.isLowRamDevice, info.lowMemory)
     }
 
+    private fun isConfirmedAdult(): Boolean = AgeGate.isConfirmedAdult(safety)
+
+    /** Live adult status from [SafetyPrefs]; updates at runtime without a restart if the age flags change. */
+    private val adultStatus = MutableStateFlow(isConfirmedAdult())
+
+    @Suppress("unused") // held for the process singleton's life so SharedPreferences keeps the weak listener
+    private val adultStatusListener =
+        SharedPreferences
+            .OnSharedPreferenceChangeListener { _, key ->
+                if (key == null || key == SafetyPrefs.K_ADULT || key == SafetyPrefs.K_UNDER_AGE) {
+                    adultStatus.value = isConfirmedAdult()
+                }
+            }.also {
+                app.getSharedPreferences(SafetyPrefs.FILE, Context.MODE_PRIVATE).registerOnSharedPreferenceChangeListener(it)
+            }
+
     /** Mirrors the opt-in flirting toggle for [ChatController]'s scripted lines (off until settings load). */
     @Volatile private var flirtingOn = false
 
@@ -273,8 +292,9 @@ class ChatSession private constructor(
             tools = tools,
             backend = backend,
             // Falls back to the built-in PG-13 prompt if the asset can't be read, so the session can't fail to start here.
-            systemPrompt = PersonaPrompt.loadOrFallback(app, CompanionRoster.default),
-            flirting = { flirtingOn },
+            systemPrompt = PersonaPrompt.loadOrFallback(app, CompanionRoster.default, confirmedAdult = isConfirmedAdult()),
+            flirting = { flirtingOn && isConfirmedAdult() },
+            confirmedAdult = { isConfirmedAdult() },
             // ASKING while an approval is pending comes from the registry inside the controller. While the home-screen
             // overlay is showing her, sleepy is SLEEPY_OVERLAY (OverlayHooks.overlayVisible, reported by OverlayService).
             restingState = {
@@ -342,26 +362,35 @@ class ChatSession private constructor(
         }
         diskScope.launch {
             var lastId: String? = null
-            settings.active.collectEach { a ->
-                flirtingOn = a.flirting
+            var lastAdult: Boolean? = null
+            combine(settings.active, adultStatus) { a, adult -> a to adult }.collectEach { (a, adult) ->
+                val effectiveFlirting = adult && a.flirting
+                flirtingOn = effectiveFlirting
                 // A failing load (missing or unreadable persona asset) gets the in-code prompt with the same safety rules.
                 val prompt =
-                    PersonaPrompt.orFallback(a.profile) {
+                    PersonaPrompt.orFallback(a.profile, confirmedAdult = adult) {
                         PersonaPrompt.load(
                             app,
                             a.profile,
                             a.name,
                             a.style,
-                            a.flirting,
+                            effectiveFlirting,
                             deviceLanguage = Locale.getDefault().language,
+                            confirmedAdult = adult,
                         )
                     }
+                val adultChanged = lastAdult != null && lastAdult != adult
                 // History is kept across a switch; only a real change of companion (not the first load) adds a note.
                 val note = if (lastId != null && lastId != a.profile.id) app.getString(R.string.companion_switched_note, a.name) else null
                 withContext(Dispatchers.Main.immediate) {
-                    controller.switchCompanion(prompt, note)
+                    if (adultChanged) {
+                        controller.updateAdultStatus(prompt)
+                    } else {
+                        controller.switchCompanion(prompt, note)
+                    }
                 }
                 lastId = a.profile.id
+                lastAdult = adult
             }
         }
         // get_app resume when the app process comes to the foreground through any screen (not only the chat ones).

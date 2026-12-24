@@ -9,6 +9,13 @@ interface ReplySafety {
         userText: String,
         draftReply: String,
     ): SafetyVerdict
+
+    /** Age-aware review: [confirmedAdult]=false fails closed and blocks flirting/romantic roleplay. */
+    fun review(
+        userText: String,
+        draftReply: String,
+        confirmedAdult: Boolean,
+    ): SafetyVerdict = review(userText, draftReply)
 }
 
 /**

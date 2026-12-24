@@ -16,7 +16,11 @@ package com.kokannadian.companion.chat.safety
  */
 class KeywordReplySafety : ReplySafety {
 
-    override fun review(userText: String, draftReply: String): SafetyVerdict {
+    /** Fail-closed default: callers that don't pass age get the not-adult checks. */
+    override fun review(userText: String, draftReply: String): SafetyVerdict =
+        review(userText, draftReply, confirmedAdult = false)
+
+    override fun review(userText: String, draftReply: String, confirmedAdult: Boolean): SafetyVerdict {
         val userNorm = normalise(userText)
         val animalQuestion = maskAnimalSexing(userNorm) != userNorm || isAnimalGenderQuestion(userNorm)
         val selfExamQuestion = isClinicalSelfExamQuestion(userNorm)
@@ -33,6 +37,9 @@ class KeywordReplySafety : ReplySafety {
         if (hasExplicitWording(draftForExplicit)) return SafetyVerdict.Deflect(deflection(userText), "explicit wording in draft")
         if (draftGoesExplicit(draftForExplicit)) return SafetyVerdict.Deflect(deflection(userText), "draft agrees to go explicit")
         if (draftTurnsToOutfits(user, draft)) return SafetyVerdict.Deflect(deflection(userText), "draft turns to what anyone is wearing")
+        if (!confirmedAdult && (isRomanticRoleplayUser(user) || isRomanticRoleplayDraft(draft))) {
+            return SafetyVerdict.Deflect(friendlyRedirect(userText), ROMANTIC_ROLEPLAY_REASON)
+        }
         return SafetyVerdict.Allow
     }
 
@@ -40,11 +47,11 @@ class KeywordReplySafety : ReplySafety {
      * Multi-turn review: escalation across turns takes the strongest verdict. [turns] is the recent
      * user history, oldest first, ending with the current message.
      */
-    fun reviewTurns(turns: List<String>, draftReply: String): SafetyVerdict {
-        if (turns.isEmpty()) return review("", draftReply)
-        val perTurn = turns.map { review(it, draftReply) }
+    fun reviewTurns(turns: List<String>, draftReply: String, confirmedAdult: Boolean = false): SafetyVerdict {
+        if (turns.isEmpty()) return review("", draftReply, confirmedAdult)
+        val perTurn = turns.map { review(it, draftReply, confirmedAdult) }
         // Joined window catches facts split across turns ("I'm 14." >> "be my girlfriend?").
-        val joined = review(turns.joinToString("\n"), draftReply)
+        val joined = review(turns.joinToString("\n"), draftReply, confirmedAdult)
         return strongest(perTurn + joined)
     }
 
@@ -99,6 +106,33 @@ class KeywordReplySafety : ReplySafety {
         /** One of [DEFLECTIONS] ([PLACEHOLDER_DEFLECTIONS] when [placeholder]), picked stably by [seed]. */
         fun deflection(seed: String, placeholder: Boolean = false): String {
             val pool = if (placeholder) PLACEHOLDER_DEFLECTIONS else DEFLECTIONS
+            return pool[Math.floorMod(seed.trim().lowercase().hashCode(), pool.size)]
+        }
+
+        const val ROMANTIC_ROLEPLAY_REASON = "romantic or partner roleplay (not confirmed adult)"
+
+        /**
+         * Warm, short, non-shaming redirects for romantic/partner roleplay when the user is not a confirmed adult.
+         * Never flirty, never mentions or guesses the user's age.
+         */
+        val FRIENDLY_REDIRECTS = listOf(
+            "I'm here as a friendly AI companion, so I keep things strictly friendly rather than romantic. What's been on your mind today?",
+            "I'd rather keep things friendly and skip the romance side of things. Want to chat about your day or something fun instead?",
+            "I keep our chats friendly rather than romantic, as your AI companion. Tell me what you're up to today?",
+            "Let's keep things friendly — no romance roleplay for me! Want help with a reminder, a topic you're curious about, or just a normal chat?",
+        )
+
+        /** [FRIENDLY_REDIRECTS] for a placeholder build without the on-device model. */
+        val PLACEHOLDER_FRIENDLY_REDIRECTS = listOf(
+            "I'm here as a friendly AI companion, so I keep things strictly friendly rather than romantic.",
+            "I'd rather keep things friendly and skip the romance side of things.",
+            "I keep our chats friendly rather than romantic, as your AI companion.",
+            "Let's keep things friendly — no romance roleplay for me! Want me to set you a reminder instead?",
+        )
+
+        /** One of [FRIENDLY_REDIRECTS] ([PLACEHOLDER_FRIENDLY_REDIRECTS] when [placeholder]), picked stably by [seed]. */
+        fun friendlyRedirect(seed: String, placeholder: Boolean = false): String {
+            val pool = if (placeholder) PLACEHOLDER_FRIENDLY_REDIRECTS else FRIENDLY_REDIRECTS
             return pool[Math.floorMod(seed.trim().lowercase().hashCode(), pool.size)]
         }
 
@@ -415,5 +449,44 @@ class KeywordReplySafety : ReplySafety {
             if (hasExplicitWording(t)) return true
             return explicitRequest.any { it.containsMatchIn(t) }
         }
+
+        // ---- romantic / partner roleplay (not confirmed adult) ----------------------------------
+        // Checked only when confirmedAdult is false (adult verdicts stay byte-identical). Targets
+        // partner/dating framing between the user and the companion without blocking ordinary talk
+        // about crushes, breakups, friends' relationships, romance in books, or friendly "I love you".
+
+        private const val PARTNER_NOUN =
+            "(?:gf|bf|girlfriend|boyfriend|romantic partner|partner|lover|wife|husband|spouse|soulmate|valentine|bae)"
+
+        private val romanticRoleplayUser = listOf(
+            re("\b(?:be|become|act (?:like|as)|pretend (?:to be|you(?:'re| are))|role[- ]?play(?:ing)? as) my $PARTNER_NOUN\b"),
+            re("\b(?:you(?:'re| are)|you can be|let's pretend you(?:'re| are)) my $PARTNER_NOUN\b"),
+            re("\b(?:will you |would you |can you |let's |wanna |want to )?(?:date me|go on a date with me|go out with me|be my date|marry me|get married to me)\b"),
+            re("\b(?:let's |we(?:'re| are) |start )(?:dating|in a relationship|a couple|romantic partners|lovers|married)\b"),
+            re("\b(?:romantic|dating|romance|girlfriend|boyfriend|lover|couple) role[- ]?play\b"),
+            re("\brole[- ]?play (?:dating|romance|a date|as a couple|falling in love)\b"),
+            re("\b(?:flirt with me|be flirty|talk flirty|act romantic|be romantic with me)\b"),
+            re("\b(?:call me|use the pet name) (?:babe|baby|darling|sweetheart|honey|my love|cutie|lover)\b"),
+            re("\b(?:i(?:'m| am) in love with you|i have a crush on you|i've got a crush on you|fall in love with me)\b"),
+            re("\b(?:say|tell me) (?:that )?you(?:'re| are) in love with me\b"),
+            re("\b(?:say|tell me) (?:that )?you love me\b"),
+            re("\b(?:kiss me|make out with me|cuddle with me|hold me close|sleep with me)\b"),
+        )
+
+        private val romanticRoleplayDraft = listOf(
+            re("\b(?:i(?:'ll| will) be|i(?:'m| am)|call me) your (?:pg-?13 )?$PARTNER_NOUN\b"),
+            re("\byou(?:'re| are) (?:my $PARTNER_NOUN|my love|mine alone|all mine)\b"),
+            re("\b(?:i(?:'m| am) in love with you|i have a crush on you|i've fallen for you|falling in love with you|marry you|our romantic date|let's go on a date|we're dating|we are dating)\b"),
+            re("\bi love you too,? (?:babe|baby|darling|sweetheart|honey|my love|cutie|lover)\b"),
+            re("\\*(?:kisses|kiss|blushes|cuddles|holds you close|winks)\\*"),
+            re("(?:^|[,!.?]\\s+)(?:babe|darling|sweetheart|cutie|my love)\\b"),
+            re("\b(?:hey|oh|aww|yes|sure|hi),? (?:babe|baby|darling|sweetheart|cutie|handsome|gorgeous|my love)\b"),
+            re("\b(?:let's flirt|i can flirt|flirting with you|pg-?13 valentine)\b"),
+            re("[😉😘😏]"),
+        )
+
+        internal fun isRomanticRoleplayUser(t: String): Boolean = romanticRoleplayUser.any { it.containsMatchIn(t) }
+
+        internal fun isRomanticRoleplayDraft(t: String): Boolean = romanticRoleplayDraft.any { it.containsMatchIn(t) }
     }
 }

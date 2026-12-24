@@ -44,12 +44,13 @@ class PersonaLines(
         result: ToolResult,
         variant: Int = 0,
         flirty: Boolean = false,
+        confirmedAdult: Boolean = false,
     ): String {
         if (!result.ok) return failure(toolName, result.message, variant) // callers only pass ok results; never "done" for a failure
         val outcome = ToolOutcome.of(toolName, result)
         val args = MiniJson.parseObject(argsJson).orEmpty()
         val pool = pool(toolName, outcome, args) ?: return result.message
-        val line = pick(if (flirty) pool.second else pool.first, variant) + caveat(toolName, result)
+        val line = pick(if (flirty && confirmedAdult) pool.second else pool.first, variant) + caveat(toolName, result)
         return if (overclaims(outcome, line, result.message, args)) result.message else line
     }
 
