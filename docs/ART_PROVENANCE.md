@@ -70,10 +70,19 @@ draft PR #253 (`feature/roster-gestures`); wiring on `feature/roster-gestures-wi
 main). **#253 stays a draft / not shipping.** Ko approved roster sheet v2 in his own words on 2026-12-23. See
 [`ASSETS.md` § Staged art](../ASSETS.md#staged-art-not-shipping). When they land, add source → derived rows here.
 
-## Code-drawn staged art (not from GenerateImage)
+## Code-drawn staged art (not from GenerateImage; superseded Juno stills)
 
 | Source | Feeds | Status |
 |---|---|---|
 | `design/scripts/make_juno.py` (hand-written SVG paths, no image input) | `design/roster-juno/juno_portrait_768.png`, `design/roster-juno/juno_stand_192x256.png`, `design/roster-juno/juno_stand_768x1024_master.png` (base Juno, complete with layers off) | Code-drawn, no AI pixels; design brief follows roster sheet v2. Staged and not shipping. |
 | same script | Optional horn layer, left and right: `design/roster-juno/juno_portrait_768_horn_{left,right}.png`, `juno_layers_canvas_208x272_1x_horn_{left,right}.png`, `juno_layers_canvas_832x1088_4x_horn_{left,right}.png` | Optional code-drawn layer, scales 0-100% about each horn's base point, off by default. No AI pixels. Staged and not shipping. |
 | same script | Optional halo layer: `design/roster-juno/juno_portrait_768_halo.png`, `juno_layers_canvas_208x272_1x_halo.png`, `juno_layers_canvas_832x1088_4x_halo.png` | Optional code-drawn layer, opacity changes, off by default. No AI pixels. Staged and not shipping. |
+
+## AI-made staged Juno v3 art (`feature/art-juno`, not shipping)
+
+| Source | Feeds | Status |
+|---|---|---|
+| GenerateImage, 2026-12-24, from roster sheet v2 Juno references: `design/raw/juno-ai-portrait-raw-v3.jpg`, `design/raw/juno-ai-fullbody-front-raw-v3.jpg`, `design/raw/juno-ai-horn-raw-v3.jpg` | Base stills and horn layers `design/roster-juno/juno_ai_v3_*`, via `design/scripts/make_juno_ai_v3.py` (matte, resize, place) | AI-made, Ko's choice on 2026-12-23. Commercial rights await a lawyer's check of the xAI terms. Staged and not shipping. |
+| `design/scripts/make_juno_ai_v3.py` (Pillow drawing, no image input) | Halo layers `design/roster-juno/juno_ai_v3_*_halo.png`; badge and glow mockups in the review preview only | Code-drawn. Staged and not shipping. |
+
+The code-drawn Juno rows above (`make_juno.py`) are superseded by these v3 files and kept in the tree.

@@ -50,7 +50,7 @@ No Lillith-Desktop-Avatar assets are used (they're CC BY-NC 4.0 and a project de
 
 ## Staged art (not shipping)
 
-These sets are **not in the shipped app**. The AI-made roster sets live on unmerged branches and are not in this tree. The code-drawn Juno stills below are on this branch (`feature/art-juno`) only, staged and not wired. When one of them lands on `main`, add a normal asset row and move it out of this section.
+These sets are **not in the shipped app**. The AI-made roster sets live on unmerged branches and are not in this tree. The code-drawn Juno stills below are on this branch (`feature/art-juno`) only, staged and not wired; they are **superseded** by the AI-made Juno v3 stills further down. When one of them lands on `main`, add a normal asset row and move it out of this section.
 
 **Confirmed absent on `main` (tree check):** `design/roster/`, `design/roster-gestures/`, and `docs/roster-gestures/` have no files on `main`. `design/roster/` lives only on `feature/companions-roster`. `design/roster-gestures/` and `docs/roster-gestures/` live only on draft PR #253 (`feature/roster-gestures`). Do not invent asset rows for those paths.
 
@@ -64,9 +64,22 @@ These sets are **not in the shipped app**. The AI-made roster sets live on unmer
 
 Maya's shipping sprites above are unchanged by any of those branches. Shipping on `main` remains Maya only. No Lillith/DemonOS assets are used anywhere.
 
-### Code-drawn Juno stills (staged, not shipping) — `feature/art-juno`, 2026-12-23
+### Code-drawn Juno stills (superseded, staged, not shipping) — `feature/art-juno`, 2026-12-23
 
 | Files | Source | Rights |
 |---|---|---|
 | `design/scripts/make_juno.py`; base stills `design/roster-juno/juno_portrait_768.png` (768x768 bust), `juno_stand_192x256.png` (overlay frame, feet y=250, centre x=96), `juno_stand_768x1024_master.png` (4x master) | Drawn entirely in code: SVG paths written by hand, rendered with cairosvg, supersampled and downscaled. No AI pixels: roster sheet v2 (AI-made) was used only as a design brief, and only its printed hex colours were reused. Nothing from Lillith. | Ours, code-drawn, not AI-generated. Staged and not shipping; not wired; Juno is not selectable. |
 | Optional layers: `design/roster-juno/juno_portrait_768_horn_left.png`, `juno_portrait_768_horn_right.png`, `juno_portrait_768_halo.png`; overlay layers on one shared 208x272 canvas (the 192x256 frame sits at (8, 12)): `juno_layers_canvas_208x272_1x_horn_left.png`, `juno_layers_canvas_208x272_1x_horn_right.png`, `juno_layers_canvas_208x272_1x_halo.png`, and the 4x copies `juno_layers_canvas_832x1088_4x_{horn_left,horn_right,halo}.png` | Same script, same method. Two optional code-drawn layers, both off by default: full-size plum horns (left and right stored separately so each can scale 0-100% about its own base point) and a thin halo (opacity changes). Horn bases hidden by hair are cut inside the horn files, so the base art is the same in every state. No glow is baked in. | Ours, code-drawn, not AI-generated. Staged and not shipping. |
+
+### AI-made Juno v3 layered stills (staged, not shipping) — `feature/art-juno`, 2026-12-24
+
+Ko chose AI-made art for Juno, Kai and Rowan, in the style of roster sheet v2 and Maya, on 2026-12-23. This replaces the code-drawn Juno stills above, which stay in the tree and are superseded.
+
+| Files | Source | Rights |
+|---|---|---|
+| `design/raw/juno-ai-portrait-raw-v3.jpg`, `design/raw/juno-ai-fullbody-front-raw-v3.jpg`, `design/raw/juno-ai-horn-raw-v3.jpg` | AI-made with GenerateImage on 2026-12-24, using roster sheet v2 Juno references (portrait and full-body front). The horn is one plum piece, used as the viewer-right horn and mirrored for the viewer-left. | Ko's choice of AI-made art, 2026-12-23. Commercial rights await a lawyer's check of the xAI terms. Staged and not shipping. |
+| Base stills `design/roster-juno/juno_ai_v3_stand_192x256.png` (overlay frame, feet y=250, centre x=96), `juno_ai_v3_stand_768x1024_master.png` (4x), `juno_ai_v3_portrait_768w.png` (768 wide), plus the base copies on the layer canvases `juno_ai_v3_layers_canvas_240x336_1x_base.png`, `juno_ai_v3_layers_canvas_960x1344_4x_base.png`, `juno_ai_v3_portrait_canvas_768x1324_base.png` | Derived from the AI-made raws by `design/scripts/make_juno_ai_v3.py`: white-background matte (border flood fill, enclosed background gaps, edge alpha, white decontamination), premultiplied resize and placement. No horns and no halo; complete with both off. | As the raws above. Staged and not shipping. |
+| Horn layers `design/roster-juno/juno_ai_v3_layers_canvas_240x336_1x_horn_{left,right}.png`, `..._1x_horns.png`, the 4x copies `juno_ai_v3_layers_canvas_960x1344_4x_horn*`, and portrait `juno_ai_v3_portrait_canvas_768x1324_horn*` | Derived from the AI-made horn raw by the same script: matted, scaled, mirrored for the left horn, placed at the crown. Optional, off by default; scales from each horn's root toward the dark end. | As the raws above. Staged and not shipping. |
+| Halo layers `design/roster-juno/juno_ai_v3_layers_canvas_240x336_1x_halo.png`, `juno_ai_v3_layers_canvas_960x1344_4x_halo.png`, `juno_ai_v3_portrait_canvas_768x1324_halo.png` | Code-drawn by the same script (Pillow ellipse, outline and soft glow). Optional, off by default; opacity rises toward the good end. | Ours, code-drawn. Staged and not shipping. |
+
+Code-drawn parts of v3: the halo, the matting, resizing and placement code, and the badge and glow mockups used only in the review preview (not committed as assets). The base character and the horns are AI-made pixels. See `design/roster-juno/JUNO-AI-V3.md`.

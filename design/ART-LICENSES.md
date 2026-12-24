@@ -49,10 +49,21 @@ Everything listed below is **original art made for this app**. Nothing is copied
 | design/previews/avatar-walk.gif | Preview of walk, turn, tap, stand, sit, held, asking and sleepy overlay (`make_walk_sprites.py`). | 2026-10-29 |
 | app/src/main/res/drawable-nodpi/onboarding_spot_welcome.webp, onboarding_spot_reminders.webp, onboarding_spot_ask_first.webp (480x480, WebP with alpha) | `design/scripts/make_onboarding_spots.py`: wave strip frame 7 (welcome); base-open-raw.jpg bust with a code-drawn bell and clock (reminders); asking-front-raw.jpg with the card redrawn as an approval card with a green check (ask first); each on a soft lavender-to-mint disc with stars. No new GenerateImage call. Pending Ko's commercial-use confirmation. | 2026-10-29 |
 
-## Code-drawn, not AI: staged Juno stills (`feature/art-juno`, not shipping)
+## Code-drawn, not AI: superseded Juno stills (`feature/art-juno`, not shipping)
 
 | File | How it was made | Date |
 |---|---|---|
 | design/roster-juno/juno_portrait_768.png, juno_stand_192x256.png, juno_stand_768x1024_master.png | Base Juno stills, drawn entirely in code by `design/scripts/make_juno.py` (hand-written SVG paths, cairosvg, supersampled). Complete with every layer off. No AI pixels; the design brief follows roster sheet v2, using only its printed hex colours, with no tracing, sampling or cropping of the sheet. Staged and not shipping. | 2026-12-23 |
 | design/roster-juno/juno_portrait_768_horn_left.png, juno_portrait_768_horn_right.png, juno_layers_canvas_208x272_1x_horn_left.png, juno_layers_canvas_208x272_1x_horn_right.png, juno_layers_canvas_832x1088_4x_horn_left.png, juno_layers_canvas_832x1088_4x_horn_right.png | Optional full-size horn layer, code-drawn by the same script, split into left and right files on the same canvas so each horn scales 0-100% about its own base point. Off by default. Parts behind hair are cut inside the layer. No AI pixels. Staged and not shipping. | 2026-12-23 |
 | design/roster-juno/juno_portrait_768_halo.png, juno_layers_canvas_208x272_1x_halo.png, juno_layers_canvas_832x1088_4x_halo.png | Optional thin halo layer, code-drawn by the same script; shown by changing opacity (suggested 0.35 at the start of the good range, 1.0 at full). Off by default. No glow baked in. No AI pixels. Staged and not shipping. | 2026-12-23 |
+
+## AI-made: staged Juno v3 layered stills (`feature/art-juno`, not shipping)
+
+The code-drawn Juno stills in the section above are superseded and kept in the tree.
+
+| File | How it was made | Date |
+|---|---|---|
+| design/raw/juno-ai-portrait-raw-v3.jpg, juno-ai-fullbody-front-raw-v3.jpg, juno-ai-horn-raw-v3.jpg | AI-made with GenerateImage from roster sheet v2 Juno references. Ko chose AI-made art for Juno, Kai and Rowan on 2026-12-23. Commercial rights await a lawyer's check of the xAI terms. | 2026-12-24 |
+| design/roster-juno/juno_ai_v3_stand_192x256.png, juno_ai_v3_stand_768x1024_master.png, juno_ai_v3_portrait_768w.png, juno_ai_v3_*_base.png | Matted and placed from the AI-made raws by `design/scripts/make_juno_ai_v3.py`. AI-made pixels. No horns or halo. | 2026-12-24 |
+| design/roster-juno/juno_ai_v3_*_horn_left.png, *_horn_right.png, *_horns.png | Matted, scaled and placed from the AI-made horn raw by the same script. AI-made pixels. Optional, off by default. | 2026-12-24 |
+| design/roster-juno/juno_ai_v3_*_halo.png | Code-drawn by the same script. Not AI. Optional, off by default. | 2026-12-24 |
