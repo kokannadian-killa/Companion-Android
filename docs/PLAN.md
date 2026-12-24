@@ -78,3 +78,8 @@ Added during the box cleanup of 2026-12-23. It records what git history, release
   `backup/2026-12-23/companion/*` (unpushed local branches, two stashes, uncommitted worktree changes, and the
   `qa-staging` and `actions-proto` scratch clones). These are backups, not reviewed work, and are not merged.
 - Decisions still waiting on Ko are listed in [KO-OPEN-DECISIONS.md](KO-OPEN-DECISIONS.md) and [store/KO-DECISION-SHEET.md](store/KO-DECISION-SHEET.md).
+
+## Planned feature: light/dark meter and horns option (planned, not built)
+
+- Ko asked on 2026-12-23 for a horns on/off option and a good/dark meter for every companion, with a brighter look, bright glow and faint halo on the good side, red and purple glows and bigger horns on the dark side, and a special gift for neutral users. Horns and halo are separate options, both off by default and unlocked by morality-geared chats, and they grow as the meter nears pure good or evil. Spec: [LIGHT-DARK-METER.md](LIGHT-DARK-METER.md).
+- **Status: planned, not built.** It starts after the companion picker and the under-18 protections are merged.
