@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ALTERNATE, not shipping: horn-free copy of actions/src/main/res/drawable/ic_stat_companion.xml with a hair-part notch, made by design/scripts/make_no_horns_alts.py. Awaiting Ko's choice. -->
+<!-- Notification small icon (status bar): bob silhouette with a hair-part notch (no-horns + notch alternate), white on transparent; the system tints it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M13.700,5.669 C17.178,6.384 19.500,9.305 19.500,13.200 C19.5,16.3 19.9,18.6 20.6,20 L15.8,20 C15,20.9 13.6,21.5 12,21.5 C10.4,21.5 9,20.9 8.2,20 L3.4,20 C4.1,18.6 4.5,16.3 4.5,13.2 C4.500,9.158 7.002,6.164 10.700,5.597 Q11.050,7.100 11.800,9.400 Q12.750,7.000 13.700,5.669 Z M8.35,14.6 A1.15,1.15 0 1,0 10.65,14.6 A1.15,1.15 0 1,0 8.35,14.6 Z M13.35,14.6 A1.15,1.15 0 1,0 15.65,14.6 A1.15,1.15 0 1,0 13.35,14.6 Z" />
+</vector>
