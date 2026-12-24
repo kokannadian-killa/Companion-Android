@@ -30,6 +30,7 @@ import com.kokannadian.companion.app.safety.OnboardingNoticeScreen
 import com.kokannadian.companion.app.safety.SafetyPrefs
 import com.kokannadian.companion.app.settings.CompanionSettings
 import com.kokannadian.companion.app.settings.SettingsScreen
+import com.kokannadian.companion.app.ui.theme.CompanionPalettes
 import com.kokannadian.companion.app.ui.theme.CompanionTheme
 import com.kokannadian.companion.chat.compliance.ChatBuild
 import com.kokannadian.companion.chat.compliance.InMemoryAgeStore
@@ -126,10 +127,10 @@ class CompanionGuiRobolectricTest(
         tmp.deleteRecursively()
     }
 
-    /** The one place to pass the companion once CompanionTheme takes it (feature/character-theme). */
+    /** Each companion's own palette (ungated placeholders for Juno, Kai and Rowan) in light and dark. */
     @Composable
     private fun themed(content: @Composable () -> Unit) {
-        CompanionTheme(darkTheme = dark) {
+        CompanionTheme(darkTheme = dark, companion = profile, palette = CompanionPalettes.forProfile(profile) { true }) {
             scheme = MaterialTheme.colorScheme
             Surface(color = MaterialTheme.colorScheme.background) { content() }
         }
