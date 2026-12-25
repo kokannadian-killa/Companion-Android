@@ -356,10 +356,12 @@ class ChatSession private constructor(
                             deviceLanguage = Locale.getDefault().language,
                         )
                     }
-                // History is kept across a switch; only a real change of companion (not the first load) adds a note.
+                // Another companion starts fresh (ChatController.switchCompanion: nothing of the previous one reaches its
+                // prompt); a rename or a style or flirting change keeps the history. Only a real change of companion
+                // (not the first load) adds the divider note.
                 val note = if (lastId != null && lastId != a.profile.id) app.getString(R.string.companion_switched_note, a.name) else null
                 withContext(Dispatchers.Main.immediate) {
-                    controller.switchCompanion(prompt, note)
+                    controller.switchCompanion(prompt, note, companionId = a.profile.id)
                 }
                 lastId = a.profile.id
             }

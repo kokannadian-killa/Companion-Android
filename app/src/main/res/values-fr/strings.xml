@@ -39,4 +39,18 @@
     <string name="launcher_icon_change">Changer l\'icône</string>
     <string name="launcher_icon_keep">Garder l\'icône actuelle</string>
     <string name="launcher_icon_failed">Impossible de changer l\'icône. Ton icône actuelle reste.</string>
+    <!-- Fifth exception (companion picker, Companion Lead for Ko, 2026-11-21): the picker cards and what TalkBack says
+         for them, so a French user can tell the companions apart and hear which one is selected or coming soon, plus
+         the divider shown after a switch. Names stay as they are (%1$s). Informal "tu"; worded to need no gender
+         agreement with a companion ("Sélectionné" refers to the option, like TalkBack's own word). The vibe lines use
+         "il" / "elle" as the roster does. PENDING NATIVE-SPEAKER REVIEW. -->
+    <string name="companion_selected">Sélectionné</string>
+    <string name="companion_not_selected">Non sélectionné</string>
+    <string name="companion_coming_soon">Bientôt disponible</string>
+    <string name="companion_coming_soon_state">Bientôt disponible. Pas encore au choix.</string>
+    <string name="companion_vibe_maya">Pétillante et joueuse. Elle te taquine, puis elle t\'encourage.</string>
+    <string name="companion_vibe_adult_woman">Chaleureuse, avec de l\'esprit. Elle transforme une semaine chaotique en plan, une étape à la fois.</string>
+    <string name="companion_vibe_young_man">Le pote décontracté qui te motive. Fidèle, rigolo, toujours de ton côté.</string>
+    <string name="companion_vibe_adult_man">Calme et posé. Il écoute d\'abord, avec un humour pince-sans-rire.</string>
+    <string name="companion_switched_note">Tu discutes maintenant avec %1$s, qui repart de zéro. Tes messages plus haut restent là, mais %1$s ne les voit pas.</string>
 </resources>

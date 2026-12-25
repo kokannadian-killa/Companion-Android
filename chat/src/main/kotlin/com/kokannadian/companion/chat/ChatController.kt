@@ -24,6 +24,7 @@ import com.kokannadian.companion.chat.safety.SafetyVerdict
 import com.kokannadian.companion.chat.safety.SelfHarmOutputFilter
 import com.kokannadian.companion.core.avatar.AvatarState
 import com.kokannadian.companion.core.avatar.WAVE_GREETING_MS
+import com.kokannadian.companion.core.companion.CompanionRoster
 import com.kokannadian.companion.core.intent.FallbackIntentParser
 import com.kokannadian.companion.core.llm.ChatMessage
 import com.kokannadian.companion.core.llm.LlmBackend
@@ -215,6 +216,8 @@ class ChatController(
     private val fallbackParser: FallbackIntentParser = FallbackIntentParser(Clock.systemDefaultZone()),
     private val lines: PersonaLines = PersonaLines(),
     systemPrompt: String = Persona.systemPrompt,
+    /** The companion [systemPrompt] is for ([CompanionRoster] id): [switchCompanion] resets the chat when it changes. */
+    companionId: String = CompanionRoster.DEFAULT_ID,
     private val streamChunkDelayMs: Long = 25,
     private val reactionMs: Long = 1_500,
     /** Where the avatar settles when nothing is happening; the app passes core's restingState(...). */
@@ -285,7 +288,12 @@ class ChatController(
     val state: StateFlow<ChatUiState> = _state.asStateFlow()
 
     private val messages = mutableListOf(ChatMessage(ChatMessage.Role.SYSTEM, systemPrompt))
-    private val templateLabels: Set<String> = TemplateLabelStrip.labelsFrom(systemPrompt)
+
+    /** From the current system prompt, so each companion's own declining labels are the ones stripped. */
+    @Volatile private var templateLabels: Set<String> = TemplateLabelStrip.labelsFrom(systemPrompt)
+
+    /** Whose prompt is in [messages] now; a different id in [switchCompanion] starts that companion fresh. */
+    @Volatile private var companionId: String = companionId
     override val history: List<ChatMessage> get() = synchronized(messages) { messages.toList() }
 
     private val recentUserTurns = ArrayDeque<String>()
@@ -431,25 +439,66 @@ class ChatController(
         _state.update { it.copy(crisisThisSession = false, supportMode = false) }
     }
 
-    /** Swap the persona prompt (e.g. after the user renames her); history is kept. */
-    fun updateSystemPrompt(prompt: String) =
+    /** Swap the persona prompt (e.g. after the user renames her, or changes her style or flirting); history is kept. */
+    fun updateSystemPrompt(prompt: String) {
         synchronized(messages) {
             messages[0] = ChatMessage(ChatMessage.Role.SYSTEM, prompt)
         }
+        templateLabels = TemplateLabelStrip.labelsFrom(prompt)
+    }
 
     /**
-     * The user picked another companion (or renamed this one): swaps the system prompt and keeps the whole chat
-     * history. With a [note], also shows it as a small divider in the chat (UI only, never sent to the model).
+     * The active companion's prompt changed. The same [companionId] (a rename, a style or flirting change) just swaps
+     * the prompt and keeps the history. A different one starts that companion fresh, in one step under the turn lock:
+     * a reply still being generated or revealed for the previous companion is stopped first (it is never recorded),
+     * then the model history goes back to just the new system prompt, and the previous companion's conversation state
+     * (an approval or permission card still waiting, which is withdrawn with nothing run; an expired card's "ask
+     * again" offer; this turn's tool candidates; the report's last message) is dropped, so nothing of the previous
+     * companion reaches the new one's prompt or acts for it. The bubbles stay on screen (nothing the user wrote is lost
+     * from view), with [note] as a divider (UI only, never sent to the model). The user's safety state stays: crisis
+     * support mode and the multi-turn safety window are about the user, not the persona.
      */
-    fun switchCompanion(
+    suspend fun switchCompanion(
         prompt: String,
         note: String? = null,
+        companionId: String = this.companionId,
     ) {
-        updateSystemPrompt(prompt)
-        if (!note.isNullOrBlank()) {
-            val id = nextId++
-            _state.update { it.copy(messages = it.messages + UiMessage(id, fromUser = false, text = note, note = true)) }
+        if (companionId == this.companionId) {
+            updateSystemPrompt(prompt)
+            addNote(note)
+            return
         }
+        val crisisWaiting = preemptPending
+        preemptGeneration()
+        lock.withLock {
+            if (!crisisWaiting) preemptPending = false
+            synchronized(messages) {
+                messages.clear()
+                messages += ChatMessage(ChatMessage.Role.SYSTEM, prompt)
+            }
+            templateLabels = TemplateLabelStrip.labelsFrom(prompt)
+            this.companionId = companionId
+            // A card still waiting belongs to the previous companion's turn (its tool call isn't in the new history):
+            // nothing has run yet, so it is withdrawn like a Not now, without a line; the user can ask again.
+            when (val p = _state.value.pending) {
+                is PendingAction.Confirm -> p.request?.let { tools.deny(it.id) }
+                is PendingAction.Permission -> p.request?.let { tools.deny(it.id) }
+                null -> Unit
+            }
+            setPending(null)
+            if (!_state.value.busy) setAvatar(resting()) // no longer ASKING
+            reOffer = null
+            fallbackCandidate = null
+            modelCandidate = null
+            lastUserText = null
+            addNote(note)
+        }
+    }
+
+    private fun addNote(note: String?) {
+        if (note.isNullOrBlank()) return
+        val id = nextId++
+        _state.update { it.copy(messages = it.messages + UiMessage(id, fromUser = false, text = note, note = true)) }
     }
 
     /** Handle one typed message; returns the final (safety-reviewed) reply text. */
