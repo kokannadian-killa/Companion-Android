@@ -22,10 +22,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.kokannadian.companion.R
 import com.kokannadian.companion.app.permissions.appName
 import com.kokannadian.companion.app.permissions.rememberResumeTick
 
@@ -50,7 +52,7 @@ fun OverlayToggleCard(
         on = controller.onResume()
         if (on) waiting = false
     }
-    val label = OverlayCopy.fill(OverlayCopy.TOGGLE_LABEL, app, companionName)
+    val label = stringResource(R.string.overlay_toggle_label, companionName)
     // Scheme roles from the selected companion's palette (CompanionTheme), so the card re-themes on a switch.
     Card(
         modifier.fillMaxWidth(),
@@ -66,9 +68,9 @@ fun OverlayToggleCard(
                     Text(label, style = MaterialTheme.typography.titleMedium)
                     Text(
                         when {
-                            on -> OverlayCopy.fill(OverlayCopy.STATE_ON, app, companionName)
-                            waiting -> OverlayCopy.STATE_WAITING
-                            else -> OverlayCopy.STATE_OFF
+                            on -> stringResource(R.string.overlay_state_on, companionName)
+                            waiting -> stringResource(R.string.overlay_state_waiting)
+                            else -> stringResource(R.string.overlay_state_off)
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -94,12 +96,12 @@ fun OverlayToggleCard(
                 )
             }
             Text(
-                OverlayCopy.fill(OverlayCopy.EXPLAIN, app, companionName),
+                stringResource(R.string.overlay_explain, companionName, app),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                OverlayCopy.fill(OverlayCopy.NOTE_REBOOT, app, companionName),
+                stringResource(R.string.overlay_note_reboot, companionName, app),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

@@ -5,7 +5,9 @@
     <string name="approval_allow">Autoriser</string>
     <string name="approval_open_settings">Ouvrir les paramètres</string>
     <string name="approval_not_now">Pas maintenant</string>
-    <!-- values-fr stays crisis-only (strings_crisis.xml) until a full French pass, with this one exception: the held-Send
+    <!-- values-fr was crisis-only (strings_crisis.xml) until the French first-run pass (Ko, 2026-12-24); the first-run
+         screens, the chat controls and the model setup card are now in values-fr/strings_first_run.xml. This hint was the
+         first exception: the held-Send
          hint (values/strings.xml chat_held_while_replying, ChatInputHint) says that a message about suicide or self-harm
          still sends right away with crisis lines, so French users get that safety line in French (Store, #205).
          %1$s is the active companion's name, kept untranslated. "aura terminé" (avoir) has no gender agreement with

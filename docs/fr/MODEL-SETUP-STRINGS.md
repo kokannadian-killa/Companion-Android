@@ -43,7 +43,7 @@ Ton : tutoiement (« tu ») dans l'application, comme la carte de crise (`app/sr
      third-person pronoun), and no adjective that agrees with the companion name (so "%1$s se prépare", not "prêt/prête").
      Keep every placeholder (%1$s, %2$s, %3$s, %1$d, %2$d, %%) exactly as in English. -->
 
-Statut : **brouillon, pas dans l'application.** L'application est en anglais, sauf la carte de crise. Ces textes servent à la révision par une personne de langue maternelle française (STORE.md OPEN-9) et à la future version française complète.
+Statut : **dans l'application, en attente de la révision native.** Avant, ces textes étaient un brouillon hors de l'application. Depuis la passe française du premier lancement (Ko, 2026-12-24), ces textes sont dans l'application (`app/src/main/res/values-fr/strings_first_run.xml`), adaptés là où l'anglais a changé depuis; toujours **PENDING NATIVE-SPEAKER REVIEW**. L'application est en anglais, sauf la carte de crise. Ces textes servent à la révision par une personne de langue maternelle française (STORE.md OPEN-9) et à la future version française complète.
 
 ## 1. Textes actuels (`main`)
 

@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <!-- First-run screens (age screen through "Let's chat", the permission steps, the home-screen toggle) and the chat's
+         visible controls. Each English value is the text that was written in code (AgeScreenCopy, OnboardingPage,
+         PermissionCopy, OverlayCopy) or in values/strings.xml, moved here unchanged so values-fr can translate it.
+         {app} became %1$s (app_name) and {companion} %1$s or %2$s. French: values-fr/strings_first_run.xml. -->
+
+    <!-- Age screen (SafetyScreens.AgeScreen, R6: neutral, no example year) -->
+    <string name="age_title">Before we start</string>
+    <string name="age_prompt">What year were you born?</string>
+    <string name="age_field_label">Birth year</string>
+    <string name="age_invalid">Please enter a four-digit year.</string>
+    <string name="age_birthday_question">Has your birthday this year already happened?</string>
+    <string name="age_privacy">Your answer stays on this phone. We don\'t store the year you enter.</string>
+    <string name="age_continue">Continue</string>
+    <string name="age_yes">Yes</string>
+    <string name="age_no">No</string>
+
+    <!-- R5 notice screen: only its title and button. The notice lines (ComplianceCopy.ONBOARDING_NOTICE_LINES) stay
+         English until the OPEN-9 native-speaker and legal review. -->
+    <string name="notice_title">Before you chat</string>
+    <string name="notice_understand">I understand</string>
+
+    <!-- Onboarding pager buttons -->
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_lets_chat">Let\'s chat</string>
+    <!-- TalkBack label of the avatar on the onboarding pages. %1$s = companion name -->
+    <string name="onboarding_avatar_description">%1$s avatar</string>
+
+    <!-- Choose companion page (only when more than one companion can be picked) -->
+    <string name="onboarding_choose_title">Who would you like to chat with?</string>
+    <string name="onboarding_choose_body">Pick a companion. You can switch or rename them anytime in Settings, and your chat history stays. Everyone keeps it friendly; if you\'d like a little playful flirting (always PG-13), you can turn it on in Settings.</string>
+
+    <!-- Hello page. %1$s = companion name. The "I\'m an AI" line (OnboardingPage.AI_NOTICE) stays English (OPEN-9). -->
+    <string name="onboarding_hello_title">Hi, I\'m %1$s!</string>
+    <string name="onboarding_hello_intro">I\'m here to chat, keep you company, and help with the little things in your day.</string>
+    <string name="onboarding_hello_intro_placeholder">I\'m here to help with the little things in your day. This is a test build, so my chat replies are only a placeholder for now.</string>
+    <string name="onboarding_report_hint">If %1$s ever says something off, long-press the message to report it.</string>
+
+    <!-- Abilities page -->
+    <string name="onboarding_abilities_title">Here\'s what I can do</string>
+    <string name="onboarding_abilities_ask">Just ask in your own words.</string>
+    <string name="onboarding_abilities_ask_placeholder">In this test build, ask simply, like \"remind me to call mom at 6 pm\" or \"set a timer for 10 minutes\".</string>
+    <string name="onboarding_capability_reminders">Set reminders</string>
+    <string name="onboarding_capability_alarms">Set alarms</string>
+    <string name="onboarding_capability_timers">Start timers</string>
+    <string name="onboarding_capability_calendar">Open your calendar with the event filled in</string>
+    <string name="onboarding_capability_notes">Take notes</string>
+    <string name="onboarding_capability_apps">Open your apps</string>
+
+    <!-- Privacy page -->
+    <string name="onboarding_privacy_title">Our chats stay on your phone</string>
+    <string name="onboarding_privacy_model_line">The chat model runs right here on this device, so your conversations aren\'t sent to a server to get my replies.</string>
+    <string name="onboarding_privacy_ask_first">And I always ask first before I change anything on your phone.</string>
+
+    <!-- Notifications step. %1$s = app_name -->
+    <string name="perm_notif_title">Can I send you notifications?</string>
+    <string name="perm_notif_body">That\'s how your reminders reach you, even when %1$s is closed. Timers and alarms ring in your clock app, not here. I only notify you about things you asked for.</string>
+    <string name="perm_notif_allow">Allow notifications</string>
+    <string name="perm_notif_blocked_hint">Notifications are blocked for %1$s. Tap Open settings, turn them on, then come back.</string>
+    <string name="perm_notif_channel_blocked_hint">Reminder notifications are switched off for %1$s. Tap Open settings, turn on Reminders, then come back.</string>
+    <string name="perm_notif_granted">Notifications are on ✓</string>
+    <string name="perm_notif_skip_note">If you skip this, reminders can\'t pop up. You can turn notifications on later in %1$s\'s settings.</string>
+
+    <!-- Exact alarms step. %1$s = app_name -->
+    <string name="perm_exact_title">Let reminders fire on time</string>
+    <string name="perm_exact_body">Android needs your OK for %1$s to set alarms &amp; reminders, so reminders fire on time. On the next screen, turn on \"Allow setting alarms and reminders\", then come back.</string>
+    <string name="perm_exact_granted">Alarms &amp; reminders allowed ✓</string>
+    <string name="perm_exact_skip_note">If you skip this, reminders still work, but they may be up to about an hour late, or later while the phone is asleep.</string>
+
+    <!-- Home-screen companion step (OverlayCopy). %1$s = companion name, %2$s = app_name -->
+    <string name="overlay_page_title">Want me on your home screen?</string>
+    <string name="overlay_page_body">I can walk along the bottom of your screen while you use your phone. Tap me to chat, double-tap for options, drag me anywhere, or drop me on the × to stop. It\'s off unless you turn it on.</string>
+    <string name="overlay_toggle_label">Show %1$s on your home screen</string>
+    <string name="overlay_explain">Android calls this \"Display over other apps\". On the next screen, find %2$s, turn it on, then come back. %1$s never listens from the home screen. Long-press %1$s to open voice chat in the app.</string>
+    <string name="overlay_state_on">On: %1$s is on your home screen (pauses while this app is open)</string>
+    <string name="overlay_state_off">Off</string>
+    <string name="overlay_state_waiting">Waiting for \"Display over other apps\"</string>
+    <string name="overlay_note_reboot">After a restart %1$s stays off the home screen until you open %2$s again.</string>
+
+    <!-- TalkBack labels of the chat's mic button (ChatVoiceBridge.micButtonLabel) and avatar (AvatarDescription.kt),
+         repeated here unchanged so values-fr can translate them. -->
+    <string name="chat_mic_label_talk">Talk</string>
+    <string name="chat_mic_label_listening">Stop listening and send</string>
+    <string name="chat_mic_label_needs_permission">Allow the microphone to talk</string>
+    <string name="chat_mic_label_unavailable">Microphone unavailable. Typing works.</string>
+    <string name="chat_avatar_description">%1$s avatar</string>
+    <!-- %1$s = companion name, %2$s = the default name of the companion whose picture stands in -->
+    <string name="chat_avatar_description_stand_in">%1$s avatar, shown with %2$s\'s picture for now</string>
+</resources>

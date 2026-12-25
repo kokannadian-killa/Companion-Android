@@ -78,7 +78,11 @@ class SafetyFollowupsAppTest {
         assertEquals(en, fr)
         // Crisis-only, plus the held-Send hint that promises crisis lines (values-fr/strings.xml, Store on #205) and the
         // chat Stop button's TalkBack label (label only; its visible word stays English like Mic and Done).
-        assertEquals(listOf("strings.xml", "strings_crisis.xml"), File("src/main/res/values-fr").list()!!.sorted())
+        // Plus strings_first_run.xml: the French first-run pass (Ko, 2026-12-24).
+        assertEquals(
+            listOf("strings.xml", "strings_crisis.xml", "strings_first_run.xml"),
+            File("src/main/res/values-fr").list()!!.sorted(),
+        )
         val frStrings = names.findAll(File("src/main/res/values-fr/strings.xml").readText()).map { it.groupValues[1] }.toList()
         // Plus the startup error and last-crash screens (RC2), so a French phone that can't start explains it in French.
         val startupError =
