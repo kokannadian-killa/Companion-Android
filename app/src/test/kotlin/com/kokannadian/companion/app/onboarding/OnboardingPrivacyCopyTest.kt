@@ -64,6 +64,8 @@ class OnboardingPrivacyCopyTest {
         // Every banner goes through that function (no bare controller.showAiNotice() left).
         assertFalse(session.contains("controller.showAiNotice()"))
         assertTrue(File(main, "MainActivity.kt").readText().contains("chatBackend = session.backendKind"))
-        assertTrue(File(main, "onboarding/OnboardingScreen.kt").readText().contains("localizedBody(page, app, companionName, chatBackend, "))
+        assertTrue(
+            File(main, "onboarding/OnboardingScreen.kt").readText().contains("localizedBody(page, app, companionName, chatBackend, "),
+        )
     }
 }

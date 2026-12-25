@@ -62,12 +62,12 @@ import com.kokannadian.companion.chat.PendingAction
 import com.kokannadian.companion.chat.UiMessage
 import com.kokannadian.companion.chat.compliance.ChatBuild
 import com.kokannadian.companion.chat.report.ReplyContext
-import com.kokannadian.companion.core.permissions.CompanionPermission
-import com.kokannadian.companion.licensing.Entitlement
-import com.kokannadian.companion.licensing.paywall.PaywallScreen
 import com.kokannadian.companion.core.companion.AvatarSets
 import com.kokannadian.companion.core.companion.CompanionProfile
 import com.kokannadian.companion.core.companion.CompanionRoster
+import com.kokannadian.companion.core.permissions.CompanionPermission
+import com.kokannadian.companion.licensing.Entitlement
+import com.kokannadian.companion.licensing.paywall.PaywallScreen
 import com.kokannadian.companion.voice.MicState
 import com.kokannadian.companion.voice.android.VoiceFactory
 import com.kokannadian.companion.voice.settings.OnResume

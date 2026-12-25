@@ -52,11 +52,17 @@ class FirstRunFrenchTest {
 
     private val placeholder = Regex("%(\\d+)\\$[sd]")
 
-    private fun placeholders(s: String) = placeholder.findAll(s).map { it.value }.toList().sorted()
+    private fun placeholders(s: String) =
+        placeholder
+            .findAll(s)
+            .map { it.value }
+            .toList()
+            .sorted()
 
     /** English text that moved from code into values/strings_first_run.xml, with {app} / {companion} as %1$s / %2$s. */
     private val movedFromCode: Map<Int, String> by lazy {
         fun app(s: String) = s.replace("{app}", "%1\$s")
+
         fun both(s: String) = s.replace("{companion}", "%1\$s").replace("{app}", "%2\$s")
         mapOf(
             R.string.age_title to AgeScreenCopy.TITLE,
@@ -168,7 +174,11 @@ class FirstRunFrenchTest {
     }
 
     private fun show(content: @androidx.compose.runtime.Composable () -> Unit) {
-        Robolectric.buildActivity(ComponentActivity::class.java).setup().get().setContent { CompanionTheme { content() } }
+        Robolectric
+            .buildActivity(ComponentActivity::class.java)
+            .setup()
+            .get()
+            .setContent { CompanionTheme { content() } }
         compose.waitForIdle()
     }
 
