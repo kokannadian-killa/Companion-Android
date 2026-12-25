@@ -553,6 +553,9 @@ dependencies {
     androidTestImplementation(libs.compose.ui.test.junit4)
 }
 
+// :app unit tests (Robolectric + Compose) outgrew the default 512 MB test heap: Java heap space OOM in verify runs (2026-12-24).
+tasks.withType<Test>().configureEach { maxHeapSize = "1g" }
+
 // :app unit tests read repo files as text that Gradle can't see as test inputs, so with org.gradle.caching=true an
 // edit to one of them could replay a stale FROM-CACHE pass (as ReleaseCopyCheckTest did before #129). Declared here:
 //   app/src/main/** (AppComplianceTest, SafetyFollowupsAppTest, SettingsLinksTest, CompanionCopyTest, LicenceNoticesTest,
