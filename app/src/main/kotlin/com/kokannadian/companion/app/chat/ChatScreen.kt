@@ -38,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -61,6 +62,9 @@ import com.kokannadian.companion.chat.PendingAction
 import com.kokannadian.companion.chat.UiMessage
 import com.kokannadian.companion.chat.compliance.ChatBuild
 import com.kokannadian.companion.chat.report.ReplyContext
+import com.kokannadian.companion.core.companion.AvatarSets
+import com.kokannadian.companion.core.companion.CompanionProfile
+import com.kokannadian.companion.core.companion.CompanionRoster
 import com.kokannadian.companion.core.permissions.CompanionPermission
 import com.kokannadian.companion.licensing.Entitlement
 import com.kokannadian.companion.licensing.paywall.PaywallScreen
@@ -163,7 +167,7 @@ fun ChatScreen(vm: ChatViewModel) {
             vm.active
                 .collectAsState()
                 .value.profile
-        val avatarLabel = avatarDescription(name, profile)
+        val avatarLabel = localizedAvatarDescription(name, profile)
         // The header art is the selected companion's set (CompanionRoster.avatarSetFor, Maya's while gated); keyed on
         // it so a live switch to a companion with another set redraws from scratch.
         key(CompanionVisuals.avatarSet(profile)) {
@@ -417,7 +421,7 @@ private fun MicButton(
             val canAskAgain = activity?.shouldShowRequestPermissionRationale(VoiceFactory.MIC_PERMISSION) ?: true
             controller.onMicPermissionResult(granted, canAskAgain)
         }
-    val label = micButtonLabel(mic)
+    val label = localizedMicButtonLabel(mic)
     OutlinedButton(
         onClick = {
             if (mic == MicState.NEEDS_PERMISSION) {
@@ -458,3 +462,37 @@ private fun MicNotice(voice: ChatVoice) {
         if (mic != MicState.LISTENING) TextButton(onClick = voice.bridge::dismissNotice) { Text(stringResource(R.string.chat_notice_ok)) }
     }
 }
+
+/**
+ * [micButtonLabel] in the phone's language: English keeps [micButtonLabel]'s own words, French reads
+ * values-fr/strings_first_run.xml. The visible "Mic" / "Done" stay in code (VoiceSettingsCopyTest pins them).
+ */
+@Composable
+private fun localizedMicButtonLabel(mic: MicState): String {
+    if (!isFrenchUi()) return micButtonLabel(mic)
+    return stringResource(
+        when (mic) {
+            MicState.IDLE -> R.string.chat_mic_label_talk
+            MicState.LISTENING -> R.string.chat_mic_label_listening
+            MicState.NEEDS_PERMISSION -> R.string.chat_mic_label_needs_permission
+            MicState.UNAVAILABLE -> R.string.chat_mic_label_unavailable
+        },
+    )
+}
+
+/** [avatarDescription] in the phone's language (English unchanged; French from values-fr/strings_first_run.xml). */
+@Composable
+private fun localizedAvatarDescription(
+    name: String,
+    profile: CompanionProfile,
+): String {
+    val english = avatarDescription(name, profile)
+    if (!isFrenchUi()) return english
+    val shown = CompanionRoster.avatarSetFor(profile, AvatarSets.BUNDLED)
+    if (shown == profile.avatarSetId) return stringResource(R.string.chat_avatar_description, name)
+    val owner = CompanionRoster.all.firstOrNull { it.avatarSetId == shown }?.defaultName ?: "a stand-in"
+    return stringResource(R.string.chat_avatar_description_stand_in, name, owner)
+}
+
+@Composable
+private fun isFrenchUi(): Boolean = LocalConfiguration.current.locales[0].language == "fr"

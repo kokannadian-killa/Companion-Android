@@ -96,7 +96,7 @@ fun PermissionStepCard(
         ) {
             if (status.isSatisfied) {
                 Text(
-                    if (isNotif) PermissionCopy.NOTIF_GRANTED else PermissionCopy.EXACT_GRANTED,
+                    stringResource(if (isNotif) R.string.perm_notif_granted else R.string.perm_exact_granted),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
@@ -104,8 +104,8 @@ fun PermissionStepCard(
                 if (isNotif && opensSettings) {
                     val channelOnly = (requester as? PermissionRequestHints)?.remindersChannelOnlyOff() == true
                     Text(
-                        PermissionCopy.fill(
-                            if (channelOnly) PermissionCopy.NOTIF_CHANNEL_BLOCKED_HINT else PermissionCopy.NOTIF_BLOCKED_HINT,
+                        stringResource(
+                            if (channelOnly) R.string.perm_notif_channel_blocked_hint else R.string.perm_notif_blocked_hint,
                             app,
                         ),
                         style = MaterialTheme.typography.bodyMedium,
@@ -120,15 +120,17 @@ fun PermissionStepCard(
                     }
                 }, modifier = Modifier.fillMaxWidth()) {
                     Text(
-                        when {
-                            !isNotif -> PermissionCopy.EXACT_OPEN
-                            opensSettings -> PermissionCopy.NOTIF_OPEN_SETTINGS
-                            else -> PermissionCopy.NOTIF_ALLOW
-                        },
+                        stringResource(
+                            when {
+                                !isNotif -> R.string.approval_open_settings
+                                opensSettings -> R.string.approval_open_settings
+                                else -> R.string.perm_notif_allow
+                            },
+                        ),
                     )
                 }
                 Text(
-                    PermissionCopy.fill(if (isNotif) PermissionCopy.NOTIF_SKIP_NOTE else PermissionCopy.EXACT_SKIP_NOTE, app),
+                    stringResource(if (isNotif) R.string.perm_notif_skip_note else R.string.perm_exact_skip_note, app),
                     style = if (asked) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                     textAlign = TextAlign.Center,

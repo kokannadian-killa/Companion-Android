@@ -255,3 +255,103 @@ _66 resources._
 | `actions_tool_summary_delete_note` | `delete your note %1$s` | `supprimer ta note %1$s` | Approval-card summary, lower case, for deleting a note. `%1$s` = the quoted note text. Informal **tu** ("ta note"). | 320 dp wrap risk once `%1$s` is filled in. | ☐ OK / change to: |
 | `actions_tool_summary_delete_note_generic` | `delete a note` | `supprimer une note` | Approval-card summary, lower case, when the note is not named. | Short. Informal, no pronoun. | ☐ OK / change to: |
 
+
+
+## 5. French first-run screens (pending native review)
+
+Added by the French first-run pass (Ko, 2026-12-24: "Yes, do a full French pass of first run now."). Source: [`app/src/main/res/values-fr/strings_first_run.xml`](../../app/src/main/res/values-fr/strings_first_run.xml). **90 strings**, all **PENDING NATIVE-SPEAKER REVIEW**. Informal **tu**, "Touche" for tap. `\u202F` / `\u00A0` are the no-break spaces of the [typographie rule](../fr/MODEL-SETUP-STRINGS.md#typographie).
+
+Left in English on purpose, until the OPEN-9 native-speaker and legal review: the R5 notice lines (`ComplianceCopy.ONBOARDING_NOTICE_LINES`), the Hello page's "I'm an AI" line (`OnboardingPage.AI_NOTICE`), the R1 chat header label (`companion_ai_label`), and the under-18 block (`ComplianceCopy.UNDER_AGE_TITLE` / `UNDER_AGE_BODY`, pinned 18+ compliance copy). The chat's visible **Mic** / **Done** stay in code (`VoiceSettingsCopyTest` pins them); their TalkBack labels are translated below. The test build's placeholder notice on the Privacy page already had its own French (`ComplianceCopy.PLACEHOLDER_NOTICE_FR`).
+
+| Key | English | French (draft) | Review |
+|---|---|---|---|
+| `age_title` | Before we start | Avant de commencer | ☐ OK / change to: |
+| `age_prompt` | What year were you born? | Quelle est ton année de naissance\u202F? | ☐ OK / change to: |
+| `age_field_label` | Birth year | Année de naissance | ☐ OK / change to: |
+| `age_invalid` | Please enter a four-digit year. | Entre une année à quatre chiffres. | ☐ OK / change to: |
+| `age_birthday_question` | Has your birthday this year already happened? | Est-ce que ton anniversaire a déjà eu lieu cette année\u202F? | ☐ OK / change to: |
+| `age_privacy` | Your answer stays on this phone. We don\'t store the year you enter. | Ta réponse reste sur ce téléphone. Nous ne conservons pas l\'année que tu entres. | ☐ OK / change to: |
+| `age_continue` | Continue | Continuer | ☐ OK / change to: |
+| `age_yes` | Yes | Oui | ☐ OK / change to: |
+| `age_no` | No | Non | ☐ OK / change to: |
+| `notice_title` | Before you chat | Avant de discuter | ☐ OK / change to: |
+| `notice_understand` | I understand | Je comprends | ☐ OK / change to: |
+| `onboarding_skip` | Skip | Passer | ☐ OK / change to: |
+| `onboarding_next` | Next | Suivant | ☐ OK / change to: |
+| `onboarding_lets_chat` | Let\'s chat | On discute\u202F? | ☐ OK / change to: |
+| `onboarding_avatar_description` | %1$s avatar | Avatar de %1$s | ☐ OK / change to: |
+| `onboarding_choose_title` | Who would you like to chat with? | Avec qui veux-tu discuter\u202F? | ☐ OK / change to: |
+| `onboarding_choose_body` | Pick a companion. You can switch or rename them anytime in Settings, and your chat history stays. Everyone keeps it friendly; if you\'d like a little playful flirting (always PG-13), you can turn it on in Settings. | Choisis un compagnon. Tu peux en changer ou le renommer quand tu veux dans les Paramètres, et tu gardes ton historique de discussion. Tout le monde reste amical\u202F; si tu veux un peu de flirt joueur (toujours PG-13), tu peux l\'activer dans les Paramètres. | ☐ OK / change to: |
+| `onboarding_hello_title` | Hi, I\'m %1$s! | Salut, moi c\'est %1$s\u202F! | ☐ OK / change to: |
+| `onboarding_hello_intro` | I\'m here to chat, keep you company, and help with the little things in your day. | Je suis là pour discuter, te tenir compagnie et t\'aider avec les petites choses de ton quotidien. | ☐ OK / change to: |
+| `onboarding_hello_intro_placeholder` | I\'m here to help with the little things in your day. This is a test build, so my chat replies are only a placeholder for now. | Je suis là pour t\'aider avec les petites choses de ton quotidien. C\'est une version de test, alors mes réponses dans le chat sont seulement un texte de remplacement pour l\'instant. | ☐ OK / change to: |
+| `onboarding_report_hint` | If %1$s ever says something off, long-press the message to report it. | Si %1$s dit un jour quelque chose qui ne va pas, appuie longuement sur le message pour le signaler. | ☐ OK / change to: |
+| `onboarding_abilities_title` | Here\'s what I can do | Voici ce que je peux faire | ☐ OK / change to: |
+| `onboarding_abilities_ask` | Just ask in your own words. | Demande simplement, avec tes propres mots. | ☐ OK / change to: |
+| `onboarding_abilities_ask_placeholder` | In this test build, ask simply, like \"remind me to call mom at 6 pm\" or \"set a timer for 10 minutes\". | Dans cette version de test, demande simplement, en anglais, par exemple «\u202Fremind me to call mom at 6 pm\u202F» ou «\u202Fset a timer for 10 minutes\u202F». | ☐ OK / change to: |
+| `onboarding_capability_reminders` | Set reminders | Créer des rappels | ☐ OK / change to: |
+| `onboarding_capability_alarms` | Set alarms | Régler des alarmes | ☐ OK / change to: |
+| `onboarding_capability_timers` | Start timers | Démarrer des minuteries | ☐ OK / change to: |
+| `onboarding_capability_calendar` | Open your calendar with the event filled in | Ouvrir ton agenda avec l\'événement déjà rempli | ☐ OK / change to: |
+| `onboarding_capability_notes` | Take notes | Prendre des notes | ☐ OK / change to: |
+| `onboarding_capability_apps` | Open your apps | Ouvrir tes applis | ☐ OK / change to: |
+| `onboarding_privacy_title` | Our chats stay on your phone | Nos discussions restent sur ton téléphone | ☐ OK / change to: |
+| `onboarding_privacy_model_line` | The chat model runs right here on this device, so your conversations aren\'t sent to a server to get my replies. | Le modèle de discussion fonctionne directement sur cet appareil, alors tes conversations ne sont pas envoyées à un serveur pour obtenir mes réponses. | ☐ OK / change to: |
+| `onboarding_privacy_ask_first` | And I always ask first before I change anything on your phone. | Et je demande toujours avant de changer quoi que ce soit sur ton téléphone. | ☐ OK / change to: |
+| `perm_notif_title` | Can I send you notifications? | Est-ce que je peux t\'envoyer des notifications\u202F? | ☐ OK / change to: |
+| `perm_notif_body` | That\'s how your reminders reach you, even when %1$s is closed. Timers and alarms ring in your clock app, not here. I only notify you about things you asked for. | C\'est comme ça que tes rappels te rejoignent, même quand l\'appli %1$s est fermée. Les minuteries et les alarmes sonnent dans ton appli d\'horloge, pas ici. Je t\'envoie seulement des notifications pour ce que tu as demandé. | ☐ OK / change to: |
+| `perm_notif_allow` | Allow notifications | Autoriser les notifications | ☐ OK / change to: |
+| `perm_notif_blocked_hint` | Notifications are blocked for %1$s. Tap Open settings, turn them on, then come back. | Les notifications sont bloquées pour %1$s. Touche Ouvrir les paramètres, active-les, puis reviens. | ☐ OK / change to: |
+| `perm_notif_channel_blocked_hint` | Reminder notifications are switched off for %1$s. Tap Open settings, turn on Reminders, then come back. | Les notifications de rappels sont désactivées pour %1$s. Touche Ouvrir les paramètres, active Rappels, puis reviens. | ☐ OK / change to: |
+| `perm_notif_granted` | Notifications are on ✓ | Les notifications sont activées ✓ | ☐ OK / change to: |
+| `perm_notif_skip_note` | If you skip this, reminders can\'t pop up. You can turn notifications on later in %1$s\'s settings. | Si tu passes cette étape, les rappels ne peuvent pas s\'afficher. Tu peux activer les notifications plus tard dans les paramètres de %1$s. | ☐ OK / change to: |
+| `perm_exact_title` | Let reminders fire on time | Pour que les rappels sonnent à l\'heure | ☐ OK / change to: |
+| `perm_exact_body` | Android needs your OK for %1$s to set alarms &amp; reminders, so reminders fire on time. On the next screen, turn on \"Allow setting alarms and reminders\", then come back. | Android a besoin de ton accord pour que %1$s puisse régler des alarmes et des rappels, afin que les rappels sonnent à l\'heure. Sur l\'écran suivant, active «\u202FAutoriser la définition d\'alarmes et de rappels\u202F», puis reviens. | ☐ OK / change to: |
+| `perm_exact_granted` | Alarms &amp; reminders allowed ✓ | Alarmes et rappels autorisés ✓ | ☐ OK / change to: |
+| `perm_exact_skip_note` | If you skip this, reminders still work, but they may be up to about an hour late, or later while the phone is asleep. | Si tu passes cette étape, les rappels fonctionnent quand même, mais ils peuvent avoir jusqu\'à environ une heure de retard, ou plus quand le téléphone est en veille. | ☐ OK / change to: |
+| `overlay_page_title` | Want me on your home screen? | Tu veux me voir sur ton écran d\'accueil\u202F? | ☐ OK / change to: |
+| `overlay_page_body` | I can walk along the bottom of your screen while you use your phone. Tap me to chat, double-tap for options, drag me anywhere, or drop me on the × to stop. It\'s off unless you turn it on. | Je peux marcher au bas de ton écran pendant que tu utilises ton téléphone. Touche-moi pour discuter, touche deux fois pour les options, fais-moi glisser où tu veux, ou dépose-moi sur le × pour arrêter. C\'est désactivé, sauf si tu l\'actives. | ☐ OK / change to: |
+| `overlay_toggle_label` | Show %1$s on your home screen | Afficher %1$s sur ton écran d\'accueil | ☐ OK / change to: |
+| `overlay_explain` | Android calls this \"Display over other apps\". On the next screen, find %2$s, turn it on, then come back. %1$s never listens from the home screen. Long-press %1$s to open voice chat in the app. | Android appelle ça «\u202FAfficher par-dessus les autres applis\u202F». Sur l\'écran suivant, trouve %2$s, active l\'option, puis reviens. %1$s n\'écoute jamais depuis l\'écran d\'accueil. Appuie longuement sur %1$s pour ouvrir la discussion vocale dans l\'appli. | ☐ OK / change to: |
+| `overlay_state_on` | On: %1$s is on your home screen (pauses while this app is open) | Activé\u00A0: %1$s est sur ton écran d\'accueil (en pause quand cette appli est ouverte) | ☐ OK / change to: |
+| `overlay_state_off` | Off | Désactivé | ☐ OK / change to: |
+| `overlay_state_waiting` | Waiting for \"Display over other apps\" | En attente de «\u202FAfficher par-dessus les autres applis\u202F» | ☐ OK / change to: |
+| `overlay_note_reboot` | After a restart %1$s stays off the home screen until you open %2$s again. | Après un redémarrage, %1$s n\'apparaît pas sur l\'écran d\'accueil tant que tu n\'as pas rouvert %2$s. | ☐ OK / change to: |
+| `chat_settings` | Settings | Paramètres | ☐ OK / change to: |
+| `chat_input_hint` | Say something | Écris quelque chose | ☐ OK / change to: |
+| `chat_send` | Send | Envoyer | ☐ OK / change to: |
+| `chat_notice_ok` | OK | OK | ☐ OK / change to: |
+| `chat_listening` | Listening… | Écoute… | ☐ OK / change to: |
+| `chat_stop_reading` | Stop | Arrêter | ☐ OK / change to: |
+| `onboarding_flirting_opt_in` | Flirting is off unless you turn it on in Settings. | Le flirt est désactivé, sauf si tu l\'actives dans les Paramètres. | ☐ OK / change to: |
+| `chat_mic_label_talk` | Talk | Parler | ☐ OK / change to: |
+| `chat_mic_label_listening` | Stop listening and send | Arrêter l\'écoute et envoyer | ☐ OK / change to: |
+| `chat_mic_label_needs_permission` | Allow the microphone to talk | Autoriser le micro pour parler | ☐ OK / change to: |
+| `chat_mic_label_unavailable` | Microphone unavailable. Typing works. | Micro non disponible. Tu peux écrire. | ☐ OK / change to: |
+| `chat_avatar_description` | %1$s avatar | Avatar de %1$s | ☐ OK / change to: |
+| `chat_avatar_description_stand_in` | %1$s avatar, shown with %2$s\'s picture for now | Avatar de %1$s, montré avec l\'image de %2$s pour l\'instant | ☐ OK / change to: |
+| `model_prompt_title` | Download %1$s\'s on-device chat model? | Télécharger sur ton téléphone le modèle de discussion de %1$s\u202F? | ☐ OK / change to: |
+| `model_prompt_body` | One-time download of %1$s from Hugging Face: %2$s (%3$s licence). Your chats are then answered on your phone, not by a server. A chat is shared only if you choose to send a report, and your voice only if you turn on online speech recognition. | Téléchargement unique de %1$s depuis Hugging Face\u00A0: %2$s (licence %3$s). Ensuite, les réponses à tes discussions sont produites sur ton téléphone, pas par un serveur. Une discussion est partagée seulement si tu choisis d\'envoyer un signalement, et ta voix seulement si tu actives la reconnaissance vocale en ligne. | ☐ OK / change to: |
+| `model_prompt_metered` | You\'re on mobile data. Wi-Fi is recommended: this download uses about %1$s of your data. | Tu utilises les données mobiles. Le Wi-Fi est recommandé\u00A0: ce téléchargement utilise environ %1$s de tes données. | ☐ OK / change to: |
+| `model_prompt_wifi` | Wi-Fi recommended. | Wi-Fi recommandé. | ☐ OK / change to: |
+| `model_prompt_download` | Download | Télécharger | ☐ OK / change to: |
+| `model_prompt_not_now` | Not now | Pas maintenant | ☐ OK / change to: |
+| `model_downloading` | Downloading the chat model: %1$d%% (%2$s of %3$s) | Téléchargement du modèle de discussion\u00A0: %1$d\u00A0%% (%2$s sur %3$s) | ☐ OK / change to: |
+| `model_download_cancel` | Cancel | Annuler | ☐ OK / change to: |
+| `model_download_cancel_label` | Cancel the chat model download | Annuler le téléchargement du modèle de discussion | ☐ OK / change to: |
+| `model_retrying` | Connection dropped, resuming (try %1$d of %2$d) | Connexion interrompue, reprise en cours (essai %1$d sur %2$d) | ☐ OK / change to: |
+| `model_loading` | Loading the chat model… | Chargement du modèle de discussion… | ☐ OK / change to: |
+| `model_failed_download` | The download stopped. Check your connection and try again; what\'s downloaded so far is kept. | Le téléchargement s\'est arrêté. Vérifie ta connexion et réessaie\u202F; ce qui est déjà téléchargé est conservé. | ☐ OK / change to: |
+| `model_failed_checksum` | The downloaded file didn\'t match the expected checksum, so it was deleted and won\'t be used. | Échec de la vérification du fichier téléchargé\u00A0: le fichier a été supprimé et ne sera pas utilisé. | ☐ OK / change to: |
+| `model_failed_load` | The chat model couldn\'t be loaded on this phone. | Le modèle de discussion n\'a pas pu être chargé sur ce téléphone. | ☐ OK / change to: |
+| `model_try_again` | Try again | Réessayer | ☐ OK / change to: |
+| `model_failed_storage` | Free up about %1$s GB to download the chat model. | Libère environ %1$s Go pour télécharger le modèle de discussion. | ☐ OK / change to: |
+| `model_cant_run_ram` | This phone doesn\'t have enough memory for the on-device chat model, so %1$s can\'t chat here. Reminders, alarms, timers and notes still work. | Ce téléphone n\'a pas assez de mémoire pour faire fonctionner le modèle de discussion, donc la discussion avec %1$s n\'est pas possible ici. Les rappels, alarmes, minuteries et notes fonctionnent quand même. | ☐ OK / change to: |
+| `model_cant_run_memory_now` | Your phone is low on free memory right now. Close a few apps, then try again. | Ton téléphone manque de mémoire libre en ce moment. Ferme quelques applications, puis réessaie. | ☐ OK / change to: |
+| `model_cant_run_crashed` | Loading the chat model closed the app twice, so it won\'t be loaded again until the app is updated, and %1$s can\'t chat here. Reminders, alarms, timers and notes still work. | Le chargement du modèle de discussion a fermé l\'application deux fois\u00A0: le modèle ne sera donc plus chargé avant une mise à jour de l\'application, et la discussion avec %1$s n\'est pas possible ici. Les rappels, alarmes, minuteries et notes fonctionnent quand même. | ☐ OK / change to: |
+| `model_ready_title` | %1$s is getting ready | %1$s se prépare | ☐ OK / change to: |
+| `model_ready_checking` | Checking for the chat model on your phone… | Recherche du modèle de discussion sur ton téléphone… | ☐ OK / change to: |
+| `model_ready_needs_download` | %1$s can\'t reply until the chat model is downloaded to your phone. | %1$s ne peut pas répondre tant que le modèle de discussion n\'est pas téléchargé sur ton téléphone. | ☐ OK / change to: |
+| `model_ready_unavailable` | The chat model can\'t run on this phone, so %1$s can\'t reply here. | Le modèle de discussion ne peut pas fonctionner sur ce téléphone, donc %1$s ne peut pas répondre ici. | ☐ OK / change to: |
+| `model_ready_held` | Reminders, alarms, timers and notes you type here still work. Other messages stay in the box until %1$s is ready. If you need support right now, Send still shows crisis lines. | Les rappels, alarmes, minuteries et notes que tu écris ici fonctionnent quand même. Les autres messages restent dans la zone de texte jusqu\'à ce que %1$s puisse répondre. Si tu as besoin de soutien tout de suite, Envoyer affiche quand même les lignes d\'écoute. | ☐ OK / change to: |
+| `model_ready_set_up` | Set up | Configurer | ☐ OK / change to: |

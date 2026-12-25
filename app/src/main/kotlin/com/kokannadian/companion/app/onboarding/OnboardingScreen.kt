@@ -107,7 +107,7 @@ fun OnboardingScreen(
 
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp, vertical = 16.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            if (!last) TextButton(onClick = onDone) { Text("Skip") } else Spacer(Modifier.height(48.dp))
+            if (!last) TextButton(onClick = onDone) { Text(stringResource(R.string.onboarding_skip)) } else Spacer(Modifier.height(48.dp))
         }
         HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth()) { i ->
             PageContent(pages[i], requester, companionName, selectedCompanion, companionNames, onSelectCompanion, chatBackend)
@@ -120,9 +120,9 @@ fun OnboardingScreen(
         ) {
             Text(
                 when {
-                    last -> "Let's chat"
-                    current is OnboardingPage.PermissionStep && !currentStatus.isSatisfied -> "Not now"
-                    else -> "Next"
+                    last -> stringResource(R.string.onboarding_lets_chat)
+                    current is OnboardingPage.PermissionStep && !currentStatus.isSatisfied -> stringResource(R.string.approval_not_now)
+                    else -> stringResource(R.string.onboarding_next)
                 },
             )
         }
@@ -142,9 +142,10 @@ private fun PageContent(
     val app = appName()
     // The spots are Maya's own art: only on Maya's pages (a gated id reads as Maya, see CompanionRoster.selectableById).
     val spot = page.spot?.takeIf { CompanionRoster.selectableById(selectedCompanion).id == CompanionRoster.MAYA }
-    val title = page.titleFor(app, companionName)
-    val body = page.bodyFor(app, companionName, chatBackend, Locale.getDefault().language)
+    val title = localizedTitle(page, app, companionName)
+    val body = localizedBody(page, app, companionName, chatBackend, Locale.getDefault().language)
     val flirtingLine = stringResource(R.string.onboarding_flirting_opt_in)
+    val avatarDescription = stringResource(R.string.onboarding_avatar_description, companionName)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val fullArt =
             if (spot != null) {
@@ -167,7 +168,7 @@ private fun PageContent(
                 spot != null ->
                     Image(painterResource(spotDrawable(spot)), contentDescription = null, Modifier.size(art).testTag("onboarding-art"))
                 else ->
-                    Box(Modifier.testTag("onboarding-art").semantics { contentDescription = "$companionName avatar" }) {
+                    Box(Modifier.testTag("onboarding-art").semantics { contentDescription = avatarDescription }) {
                         AvatarView(page.pose, size = art)
                     }
             }
@@ -180,10 +181,10 @@ private fun PageContent(
             )
             when (page) {
                 is OnboardingPage.Abilities ->
-                    page.capabilities.forEach { c ->
+                    page.capabilities.forEachIndexed { i, c ->
                         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(c.emoji, Modifier.width(36.dp), style = MaterialTheme.typography.titleLarge)
-                            Text(c.label, style = MaterialTheme.typography.bodyLarge)
+                            Text(localizedCapability(i, c.label), style = MaterialTheme.typography.bodyLarge)
                         }
                     }
                 is OnboardingPage.PermissionStep -> PermissionStepCard(requester, page.permission)
