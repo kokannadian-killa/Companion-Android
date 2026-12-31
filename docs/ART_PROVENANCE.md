@@ -84,5 +84,6 @@ main). **#253 stays a draft / not shipping.** Ko approved roster sheet v2 in his
 |---|---|---|
 | GenerateImage, 2026-12-24, from roster sheet v2 Juno references: `design/raw/juno-ai-portrait-raw-v3.jpg`, `design/raw/juno-ai-fullbody-front-raw-v3.jpg`, `design/raw/juno-ai-horn-raw-v3.jpg` | Base stills and horn layers `design/roster-juno/juno_ai_v3_*`, via `design/scripts/make_juno_ai_v3.py` (matte, resize, place) | AI-made, Ko's choice on 2026-12-23. Commercial rights await a lawyer's check of the xAI terms. Staged and not shipping. |
 | `design/scripts/make_juno_ai_v3.py` (Pillow drawing, no image input) | Halo layers `design/roster-juno/juno_ai_v3_*_halo.png`; badge and glow mockups in the review preview only | Code-drawn. Staged and not shipping. |
+| v3 layers, code-drawn mockups, read-only Maya stand frame and roster sheet v2 Juno crop | `design/previews/juno-ai-v3-preview.png` | Review preview only. Commercial rights await a lawyer's check of the xAI terms. Staged and not shipping. |
 
 The code-drawn Juno rows above (`make_juno.py`) are superseded by these v3 files and kept in the tree.

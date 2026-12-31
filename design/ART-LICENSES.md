@@ -67,3 +67,4 @@ The code-drawn Juno stills in the section above are superseded and kept in the t
 | design/roster-juno/juno_ai_v3_stand_192x256.png, juno_ai_v3_stand_768x1024_master.png, juno_ai_v3_portrait_768w.png, juno_ai_v3_*_base.png | Matted and placed from the AI-made raws by `design/scripts/make_juno_ai_v3.py`. AI-made pixels. No horns or halo. | 2026-12-24 |
 | design/roster-juno/juno_ai_v3_*_horn_left.png, *_horn_right.png, *_horns.png | Matted, scaled and placed from the AI-made horn raw by the same script. AI-made pixels. Optional, off by default. | 2026-12-24 |
 | design/roster-juno/juno_ai_v3_*_halo.png | Code-drawn by the same script. Not AI. Optional, off by default. | 2026-12-24 |
+| design/previews/juno-ai-v3-preview.png | Review composite of the v3 layers, code-drawn mockup badges and glows, shipped Maya stand frame and roster sheet v2 Juno crop. Rights as for the AI-made v3 art and roster sheet v2; staged, not shipping. | 2026-12-31 |

@@ -1,8 +1,10 @@
 # Juno AI-made v3 layered stills (staged, not shipping)
 
-WIP. The layered stills and the script are committed. The review preview for Companion Lead is not finished: the first layout had overlapping labels, and the revised layout was not rendered before the wrap-up. Nothing here is wired into the app.
+The layered stills and review preview are complete and await Companion Lead's review. Nothing here is wired into the app.
 
-Rebuild: `python3 design/scripts/make_juno_ai_v3.py` writes the files below. Add `--preview PATH` to draw the review sheet; the sheet v2 image is read from `JUNO_SHEET_V2` (default `design/previews/roster-preview-v2.png`, which is not in this branch).
+Rebuild: `python3 design/scripts/make_juno_ai_v3.py` writes the files below. Add `--preview PATH` to draw the review sheet, or run `--preview-only PATH` to draw it from the existing layers without writing new layers. The sheet v2 image is read from `JUNO_SHEET_V2` (default `design/previews/roster-preview-v2.png`, which is not in this branch).
+
+Review preview copy: `design/previews/juno-ai-v3-preview.png`.
 
 ## Files
 
@@ -25,13 +27,30 @@ Measured from the alpha of the committed layers (alpha > 8):
 - Horn scale about each root: 0.28 dark start, 0.64 halfway, 1.0 full dark.
 - Halo opacity: 0.30 good start, 0.65 halfway, 1.0 full.
 
-Estimated, from an earlier scratch version of the glow mockup, not re-measured on this script:
+Glow mockups were measured with `glow_mock` from `design/scripts/make_juno_ai_v3.py`, rendered on a larger canvas so that no edge was clipped. Distances below are in 1x pixels outside the 192x256 frame; 0 means the glow stays inside that side. The first table includes every nonzero alpha pixel (alpha >= 1); the second uses the more visible threshold alpha >= 8.
 
-- Good glow (soft, round): about 23 px above, 19 px left, 18 px right, 27 px below the frame.
-- Dark glow (taller, pointed): about 44 px above, 4 px each side, 40 px below.
+All nonzero glow pixels (alpha >= 1):
 
-The 240x336 canvas (24 px each side, 48 px above, 32 px below) covers the horns, the halo and these estimated glows.
+| Glow mockup | Strength | Above | Left | Right | Below |
+|---|---|---|---|---|---|
+| Good | 0.35 | 23 | 18 | 19 | 27 |
+| Good | 0.65 | 25 | 20 | 21 | 29 |
+| Good | 1.00 | 26 | 22 | 22 | 31 |
+| Dark | 0.35 | 43 | 4 | 5 | 41 |
+| Dark | 0.65 | 46 | 6 | 7 | 43 |
+| Dark | 1.00 | 48 | 7 | 8 | 44 |
+
+More visible glow pixels (alpha >= 8), full strength:
+
+| Glow mockup | Above | Left | Right | Below |
+|---|---|---|---|---|
+| Good | 15 | 10 | 11 | 19 |
+| Dark | 34 | 0 | 0 | 33 |
+
+The committed horn, halo and base layers remain on the 240x336 canvas (24 px each side, 48 px above, 32 px below; frame at (24, 48)). This holds the horns, the halo and the good glow. It cuts off the faint dark glow: up to 12 px below the canvas, and the dark glow reaches the canvas's top edge. The maximum alpha on the bottom edge is 11/255 at full strength.
+
+The review preview therefore composites existing layers onto a temporary 240x360 canvas: 24 px left and right, 52 px above and 52 px below, with the 192x256 frame at (24, 52). Use at least this overlay window if the final glow includes these mockup extents, with 4x dimensions 960x1440 and the frame offset (96, 208). No existing layer was resized or regenerated, and no glow asset is committed. Final glow assets still need to be made and measured.
 
 ## Range cue (proposal, not decided)
 
-A small badge with a text label: half-disc for Neutral, crescent for Dark, sun for Good. Badges work with horns and halo off, read in greyscale, and stay steady. The neutral gift look is not decided; neutral is shown with no horns, halo or glow.
+A proposed UI badge: a dark symbol on a white rounded label, next to a short text label. Half-disc = Neutral, crescent = Dark, sun = Good. It is a separate UI element, normally placed below the character, and works with horns, halo and glow all off. The preview also shows a 36 px symbol inside exact 192x256 greyscale sprites. The contrast between the dark symbol and white background makes it readable in greyscale. It is steady and does not flash. Neutral is shown with no horns, halo or glow. The neutral gift look remains undecided and is not depicted.
