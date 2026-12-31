@@ -380,13 +380,16 @@ class ChatSession private constructor(
                         )
                     }
                 val adultChanged = lastAdult != null && lastAdult != adult
-                // History is kept across a switch; only a real change of companion (not the first load) adds a note.
+                // Another companion starts fresh (ChatController.switchCompanion: nothing of the previous one reaches its
+                // prompt); a rename or a style or flirting change keeps the history. Only a real change of companion
+                // (not the first load) adds the divider note. A change of adult status resets the model history too
+                // (ChatController.updateAdultStatus), so no earlier flirty context carries on.
                 val note = if (lastId != null && lastId != a.profile.id) app.getString(R.string.companion_switched_note, a.name) else null
                 withContext(Dispatchers.Main.immediate) {
                     if (adultChanged) {
-                        controller.updateAdultStatus(prompt)
+                        controller.updateAdultStatus(prompt, note, companionId = a.profile.id)
                     } else {
-                        controller.switchCompanion(prompt, note)
+                        controller.switchCompanion(prompt, note, companionId = a.profile.id)
                     }
                 }
                 lastId = a.profile.id

@@ -22,10 +22,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.kokannadian.companion.R
 import com.kokannadian.companion.chat.compliance.AgeGate
 import com.kokannadian.companion.chat.compliance.AgeStore
 import com.kokannadian.companion.chat.compliance.ChatBuild
@@ -77,9 +79,9 @@ fun AgeScreen(
         year = ""
         onDone()
     }
-    SafetyPage(AgeScreenCopy.TITLE, Modifier.testTag("age-screen")) {
+    SafetyPage(stringResource(R.string.age_title), Modifier.testTag("age-screen")) {
         if (!askBirthday) {
-            Text(AgeScreenCopy.PROMPT, style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(R.string.age_prompt), style = MaterialTheme.typography.bodyLarge)
             OutlinedTextField(
                 year,
                 { v ->
@@ -87,25 +89,25 @@ fun AgeScreen(
                     invalid = false
                 },
                 Modifier.fillMaxWidth().testTag("age-year"),
-                label = { Text(AgeScreenCopy.FIELD_LABEL) },
+                label = { Text(stringResource(R.string.age_field_label)) },
                 singleLine = true,
                 isError = invalid,
-                supportingText = if (invalid) ({ Text(AgeScreenCopy.INVALID) }) else null,
+                supportingText = if (invalid) ({ Text(stringResource(R.string.age_invalid)) }) else null,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             )
-            Text(AgeScreenCopy.PRIVACY, style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.age_privacy), style = MaterialTheme.typography.bodySmall)
             Button(onClick = {
                 when (val r = AgeGate.evaluate(year, LocalDate.now())) {
                     AgeGate.Result.Invalid -> invalid = true
                     AgeGate.Result.NeedsBirthday -> askBirthday = true
                     else -> finish(r)
                 }
-            }, Modifier.fillMaxWidth()) { Text("Continue") }
+            }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.age_continue)) }
         } else {
-            Text(AgeScreenCopy.BIRTHDAY_QUESTION, style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(R.string.age_birthday_question), style = MaterialTheme.typography.bodyLarge)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(onClick = { finish(AgeGate.withBirthday(true)) }) { Text("Yes") }
-                OutlinedButton(onClick = { finish(AgeGate.withBirthday(false)) }) { Text("No") }
+                OutlinedButton(onClick = { finish(AgeGate.withBirthday(true)) }) { Text(stringResource(R.string.age_yes)) }
+                OutlinedButton(onClick = { finish(AgeGate.withBirthday(false)) }) { Text(stringResource(R.string.age_no)) }
             }
         }
     }
@@ -122,9 +124,9 @@ fun UnderAgeScreen() {
 /** R5: one screen before the first chat; not skippable. */
 @Composable
 fun OnboardingNoticeScreen(onContinue: () -> Unit) {
-    SafetyPage("Before you chat", Modifier.testTag("onboarding-notice")) {
+    SafetyPage(stringResource(R.string.notice_title), Modifier.testTag("onboarding-notice")) {
         ComplianceCopy.ONBOARDING_NOTICE_LINES.forEach { Text("• $it", style = MaterialTheme.typography.bodyLarge) }
-        Button(onClick = onContinue, Modifier.fillMaxWidth()) { Text("I understand") }
+        Button(onClick = onContinue, Modifier.fillMaxWidth()) { Text(stringResource(R.string.notice_understand)) }
     }
 }
 

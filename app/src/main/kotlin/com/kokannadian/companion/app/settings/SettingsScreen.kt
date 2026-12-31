@@ -19,6 +19,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -80,6 +81,10 @@ fun SettingsScreen(
     onClose: () -> Unit,
 ) {
     var page by remember { mutableStateOf(SettingsPage.MAIN) }
+    val scroll = rememberScrollState()
+    // One scroller for every sub-page: after scrolling down the main list (now taller with the coming-soon cards) a
+    // leftover offset would leave Safety or About starting mid-page. Start each page at the top.
+    LaunchedEffect(page) { scroll.scrollTo(0) }
     BackHandler { page.parent?.let { page = it } ?: onClose() }
     Column(
         Modifier
@@ -87,7 +92,7 @@ fun SettingsScreen(
             .safeDrawingPadding()
             .imePadding()
             .padding(16.dp)
-            .verticalScroll(rememberScrollState()),
+            .verticalScroll(scroll),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

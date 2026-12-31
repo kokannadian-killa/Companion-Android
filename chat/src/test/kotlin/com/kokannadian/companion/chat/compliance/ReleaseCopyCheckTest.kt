@@ -115,6 +115,8 @@ class ReleaseCopyCheckTest {
         val KNOWN_PENDING: List<Pending> =
             listOf(
                 Pending("your chat history stays (no place)", "OnboardingContent.kt", "§4 OnboardingContent.kt:52", "Android"),
+                // The same sentence, moved unchanged into resources by the French first-run pass (2026-12-24).
+                Pending("your chat history stays (no place)", "strings_first_run.xml", "§4 OnboardingContent.kt:52", "Android"),
             )
 
         /** Hard-coded user-visible copy (paths from the repo root). A missing file fails the test, so renames are seen. */

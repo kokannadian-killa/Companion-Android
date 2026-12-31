@@ -138,7 +138,7 @@ class ChatNativeCopyAppGateTest {
         assertFalse(chat.contains("What's on your mind?"))
         val picker = src("companion/CompanionPicker.kt")
         assertTrue(picker.contains("backend: ChatBackendKind = ChatBuild.backendKind"))
-        assertTrue(picker.contains("PlaceholderCopy.vibe(profile.vibe, backend)"))
+        assertTrue(picker.contains("PlaceholderCopy.vibe(companionVibe(profile), backend)"))
         assertFalse("the card shows the gated vibe", picker.contains("profile.vibe,\n"))
         val section = src("settings/CompanionSection.kt")
         assertTrue(section.contains("backend: ChatBackendKind = ChatBuild.backendKind"))

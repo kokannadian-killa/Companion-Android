@@ -78,7 +78,11 @@ class SafetyFollowupsAppTest {
         assertEquals(en, fr)
         // Crisis-only, plus the held-Send hint that promises crisis lines (values-fr/strings.xml, Store on #205) and the
         // chat Stop button's TalkBack label (label only; its visible word stays English like Mic and Done).
-        assertEquals(listOf("strings.xml", "strings_crisis.xml"), File("src/main/res/values-fr").list()!!.sorted())
+        // Plus strings_first_run.xml: the French first-run pass (Ko, 2026-12-24).
+        assertEquals(
+            listOf("strings.xml", "strings_crisis.xml", "strings_first_run.xml"),
+            File("src/main/res/values-fr").list()!!.sorted(),
+        )
         val frStrings = names.findAll(File("src/main/res/values-fr/strings.xml").readText()).map { it.groupValues[1] }.toList()
         // Plus the startup error and last-crash screens (RC2), so a French phone that can't start explains it in French.
         val startupError =
@@ -86,7 +90,15 @@ class SafetyFollowupsAppTest {
                 listOf("title", "body", "continue").map { "last_crash_$it" }
         // Plus the launcher icon card (character theme), asked before the home-screen icon changes.
         val launcherIcon = listOf("title", "body", "change", "keep", "failed").map { "launcher_icon_$it" }
-        assertEquals(listOf("chat_held_while_replying", "chat_stop_reading_label") + startupError + launcherIcon, frStrings)
+        // Plus the companion picker cards, their TalkBack states and the switch divider (Companion Lead for Ko).
+        val picker =
+            listOf("selected", "not_selected", "coming_soon", "coming_soon_state").map { "companion_$it" } +
+                listOf("maya", "adult_woman", "young_man", "adult_man").map { "companion_vibe_$it" } +
+                "companion_switched_note"
+        assertEquals(
+            listOf("chat_held_while_replying", "chat_stop_reading_label") + startupError + launcherIcon + picker,
+            frStrings,
+        )
         val card = File(main, "safety/SafetyCards.kt").readText()
         assertTrue(card.contains("SystemCard.CRISIS -> CrisisCard(message.text, message.language)"))
         assertFalse(card.contains("\"Support is available\""))

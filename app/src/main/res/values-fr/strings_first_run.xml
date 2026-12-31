@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- French (fr-CA) for the first-run screens, Ko's approval of 2026-12-24 ("Yes, do a full French pass of first run
+         now"). English: values/strings_first_run.xml. Informal "tu", "Touche" for tap, as in the other values-fr files.
+         Worded to need no gender agreement with a companion's name (%1$s). Typography follows
+         docs/fr/MODEL-SETUP-STRINGS.md#typographie: \u202F before ? ! ; and inside « », \u00A0 before : and %.
+         Draft by Persona &amp; Chat: PENDING NATIVE-SPEAKER REVIEW.
+         Not translated, waiting for the OPEN-9 native-speaker and legal review: the R5 notice lines
+         (ComplianceCopy.ONBOARDING_NOTICE_LINES) and the Hello page's "I'm an AI" line (OnboardingPage.AI_NOTICE).
+         The under-18 block screen (ComplianceCopy.UNDER_AGE_TITLE / UNDER_AGE_BODY) also stays English: it is pinned
+         18+ compliance copy and its wording changes with the 13+ decision. -->
+
+    <!-- Age screen -->
+    <string name="age_title">Avant de commencer</string>
+    <string name="age_prompt">Quelle est ton année de naissance\u202F?</string>
+    <string name="age_field_label">Année de naissance</string>
+    <string name="age_invalid">Entre une année à quatre chiffres.</string>
+    <string name="age_birthday_question">Est-ce que ton anniversaire a déjà eu lieu cette année\u202F?</string>
+    <string name="age_privacy">Ta réponse reste sur ce téléphone. Nous ne conservons pas l\'année que tu entres.</string>
+    <string name="age_continue">Continuer</string>
+    <string name="age_yes">Oui</string>
+    <string name="age_no">Non</string>
+
+    <!-- R5 notice screen: title and button only (the notice lines stay English, see above) -->
+    <string name="notice_title">Avant de discuter</string>
+    <string name="notice_understand">Je comprends</string>
+
+    <!-- Onboarding pager buttons -->
+    <string name="onboarding_skip">Passer</string>
+    <string name="onboarding_next">Suivant</string>
+    <string name="onboarding_lets_chat">On discute\u202F?</string>
+    <string name="onboarding_avatar_description">Avatar de %1$s</string>
+
+    <!-- Choose companion page -->
+    <string name="onboarding_choose_title">Avec qui veux-tu discuter\u202F?</string>
+    <string name="onboarding_choose_body">Choisis un compagnon. Tu peux en changer ou le renommer quand tu veux dans les Paramètres, et tu gardes ton historique de discussion. Tout le monde reste amical\u202F; si tu veux un peu de flirt joueur (toujours PG-13), tu peux l\'activer dans les Paramètres.</string>
+
+    <!-- Hello page. %1$s = companion name -->
+    <string name="onboarding_hello_title">Salut, moi c\'est %1$s\u202F!</string>
+    <string name="onboarding_hello_intro">Je suis là pour discuter, te tenir compagnie et t\'aider avec les petites choses de ton quotidien.</string>
+    <string name="onboarding_hello_intro_placeholder">Je suis là pour t\'aider avec les petites choses de ton quotidien. C\'est une version de test, alors mes réponses dans le chat sont seulement un texte de remplacement pour l\'instant.</string>
+    <string name="onboarding_report_hint">Si %1$s dit un jour quelque chose qui ne va pas, appuie longuement sur le message pour le signaler.</string>
+
+    <!-- Abilities page. The test build only understands the English example phrases, so they stay in English. -->
+    <string name="onboarding_abilities_title">Voici ce que je peux faire</string>
+    <string name="onboarding_abilities_ask">Demande simplement, avec tes propres mots.</string>
+    <string name="onboarding_abilities_ask_placeholder">Dans cette version de test, demande simplement, en anglais, par exemple «\u202Fremind me to call mom at 6 pm\u202F» ou «\u202Fset a timer for 10 minutes\u202F».</string>
+    <string name="onboarding_capability_reminders">Créer des rappels</string>
+    <string name="onboarding_capability_alarms">Régler des alarmes</string>
+    <string name="onboarding_capability_timers">Démarrer des minuteries</string>
+    <string name="onboarding_capability_calendar">Ouvrir ton agenda avec l\'événement déjà rempli</string>
+    <string name="onboarding_capability_notes">Prendre des notes</string>
+    <string name="onboarding_capability_apps">Ouvrir tes applis</string>
+
+    <!-- Privacy page -->
+    <string name="onboarding_privacy_title">Nos discussions restent sur ton téléphone</string>
+    <string name="onboarding_privacy_model_line">Le modèle de discussion fonctionne directement sur cet appareil, alors tes conversations ne sont pas envoyées à un serveur pour obtenir mes réponses.</string>
+    <string name="onboarding_privacy_ask_first">Et je demande toujours avant de changer quoi que ce soit sur ton téléphone.</string>
+
+    <!-- Notifications step. %1$s = app_name; "l\'appli %1$s" so "fermée" agrees with "appli", not with the name -->
+    <string name="perm_notif_title">Est-ce que je peux t\'envoyer des notifications\u202F?</string>
+    <string name="perm_notif_body">C\'est comme ça que tes rappels te rejoignent, même quand l\'appli %1$s est fermée. Les minuteries et les alarmes sonnent dans ton appli d\'horloge, pas ici. Je t\'envoie seulement des notifications pour ce que tu as demandé.</string>
+    <string name="perm_notif_allow">Autoriser les notifications</string>
+    <string name="perm_notif_blocked_hint">Les notifications sont bloquées pour %1$s. Touche Ouvrir les paramètres, active-les, puis reviens.</string>
+    <string name="perm_notif_channel_blocked_hint">Les notifications de rappels sont désactivées pour %1$s. Touche Ouvrir les paramètres, active Rappels, puis reviens.</string>
+    <string name="perm_notif_granted">Les notifications sont activées ✓</string>
+    <string name="perm_notif_skip_note">Si tu passes cette étape, les rappels ne peuvent pas s\'afficher. Tu peux activer les notifications plus tard dans les paramètres de %1$s.</string>
+
+    <!-- Exact alarms step. %1$s = app_name -->
+    <string name="perm_exact_title">Pour que les rappels sonnent à l\'heure</string>
+    <string name="perm_exact_body">Android a besoin de ton accord pour que %1$s puisse régler des alarmes et des rappels, afin que les rappels sonnent à l\'heure. Sur l\'écran suivant, active «\u202FAutoriser la définition d\'alarmes et de rappels\u202F», puis reviens.</string>
+    <string name="perm_exact_granted">Alarmes et rappels autorisés ✓</string>
+    <string name="perm_exact_skip_note">Si tu passes cette étape, les rappels fonctionnent quand même, mais ils peuvent avoir jusqu\'à environ une heure de retard, ou plus quand le téléphone est en veille.</string>
+
+    <!-- Home-screen companion step. %1$s = companion name, %2$s = app_name -->
+    <string name="overlay_page_title">Tu veux me voir sur ton écran d\'accueil\u202F?</string>
+    <string name="overlay_page_body">Je peux marcher au bas de ton écran pendant que tu utilises ton téléphone. Touche-moi pour discuter, touche deux fois pour les options, fais-moi glisser où tu veux, ou dépose-moi sur le × pour arrêter. C\'est désactivé, sauf si tu l\'actives.</string>
+    <string name="overlay_toggle_label">Afficher %1$s sur ton écran d\'accueil</string>
+    <string name="overlay_explain">Android appelle ça «\u202FAfficher par-dessus les autres applis\u202F». Sur l\'écran suivant, trouve %2$s, active l\'option, puis reviens. %1$s n\'écoute jamais depuis l\'écran d\'accueil. Appuie longuement sur %1$s pour ouvrir la discussion vocale dans l\'appli.</string>
+    <string name="overlay_state_on">Activé\u00A0: %1$s est sur ton écran d\'accueil (en pause quand cette appli est ouverte)</string>
+    <string name="overlay_state_off">Désactivé</string>
+    <string name="overlay_state_waiting">En attente de «\u202FAfficher par-dessus les autres applis\u202F»</string>
+    <string name="overlay_note_reboot">Après un redémarrage, %1$s n\'apparaît pas sur l\'écran d\'accueil tant que tu n\'as pas rouvert %2$s.</string>
+
+    <!-- Chat screen controls (values/strings.xml). The mic button\'s visible "Mic" / "Done" stay in code
+         (VoiceSettingsCopyTest pins them); their TalkBack labels are below. -->
+    <string name="chat_settings">Paramètres</string>
+    <string name="chat_input_hint">Écris quelque chose</string>
+    <string name="chat_send">Envoyer</string>
+    <string name="chat_notice_ok">OK</string>
+    <string name="chat_listening">Écoute…</string>
+    <string name="chat_stop_reading">Arrêter</string>
+    <string name="onboarding_flirting_opt_in">Le flirt est désactivé, sauf si tu l\'actives dans les Paramètres.</string>
+
+    <!-- TalkBack labels of the chat\'s mic button (ChatVoiceBridge.micButtonLabel) and avatar -->
+    <string name="chat_mic_label_talk">Parler</string>
+    <string name="chat_mic_label_listening">Arrêter l\'écoute et envoyer</string>
+    <string name="chat_mic_label_needs_permission">Autoriser le micro pour parler</string>
+    <string name="chat_mic_label_unavailable">Micro non disponible. Tu peux écrire.</string>
+    <string name="chat_avatar_description">Avatar de %1$s</string>
+    <string name="chat_avatar_description_stand_in">Avatar de %1$s, montré avec l\'image de %2$s pour l\'instant</string>
+
+    <!-- Model setup / "getting ready" card (values/strings_model.xml), shown in the chat on a first run of a build with
+         the on-device model. French from docs/fr/MODEL-SETUP-STRINGS.md, updated where the English changed since. -->
+    <string name="model_prompt_title">Télécharger sur ton téléphone le modèle de discussion de %1$s\u202F?</string>
+    <string name="model_prompt_body">Téléchargement unique de %1$s depuis Hugging Face\u00A0: %2$s (licence %3$s). Ensuite, les réponses à tes discussions sont produites sur ton téléphone, pas par un serveur. Une discussion est partagée seulement si tu choisis d\'envoyer un signalement, et ta voix seulement si tu actives la reconnaissance vocale en ligne.</string>
+    <string name="model_prompt_metered">Tu utilises les données mobiles. Le Wi-Fi est recommandé\u00A0: ce téléchargement utilise environ %1$s de tes données.</string>
+    <string name="model_prompt_wifi">Wi-Fi recommandé.</string>
+    <string name="model_prompt_download">Télécharger</string>
+    <string name="model_prompt_not_now">Pas maintenant</string>
+    <string name="model_downloading">Téléchargement du modèle de discussion\u00A0: %1$d\u00A0%% (%2$s sur %3$s)</string>
+    <string name="model_download_cancel">Annuler</string>
+    <string name="model_download_cancel_label">Annuler le téléchargement du modèle de discussion</string>
+    <string name="model_retrying">Connexion interrompue, reprise en cours (essai %1$d sur %2$d)</string>
+    <string name="model_loading">Chargement du modèle de discussion…</string>
+    <string name="model_failed_download">Le téléchargement s\'est arrêté. Vérifie ta connexion et réessaie\u202F; ce qui est déjà téléchargé est conservé.</string>
+    <string name="model_failed_checksum">Échec de la vérification du fichier téléchargé\u00A0: le fichier a été supprimé et ne sera pas utilisé.</string>
+    <string name="model_failed_load">Le modèle de discussion n\'a pas pu être chargé sur ce téléphone.</string>
+    <string name="model_try_again">Réessayer</string>
+    <string name="model_failed_storage">Libère environ %1$s Go pour télécharger le modèle de discussion.</string>
+    <string name="model_cant_run_ram">Ce téléphone n\'a pas assez de mémoire pour faire fonctionner le modèle de discussion, donc la discussion avec %1$s n\'est pas possible ici. Les rappels, alarmes, minuteries et notes fonctionnent quand même.</string>
+    <string name="model_cant_run_memory_now">Ton téléphone manque de mémoire libre en ce moment. Ferme quelques applications, puis réessaie.</string>
+    <string name="model_cant_run_crashed">Le chargement du modèle de discussion a fermé l\'application deux fois\u00A0: le modèle ne sera donc plus chargé avant une mise à jour de l\'application, et la discussion avec %1$s n\'est pas possible ici. Les rappels, alarmes, minuteries et notes fonctionnent quand même.</string>
+    <string name="model_ready_title">%1$s se prépare</string>
+    <string name="model_ready_checking">Recherche du modèle de discussion sur ton téléphone…</string>
+    <string name="model_ready_needs_download">%1$s ne peut pas répondre tant que le modèle de discussion n\'est pas téléchargé sur ton téléphone.</string>
+    <string name="model_ready_unavailable">Le modèle de discussion ne peut pas fonctionner sur ce téléphone, donc %1$s ne peut pas répondre ici.</string>
+    <string name="model_ready_held">Les rappels, alarmes, minuteries et notes que tu écris ici fonctionnent quand même. Les autres messages restent dans la zone de texte jusqu\'à ce que %1$s puisse répondre. Si tu as besoin de soutien tout de suite, Envoyer affiche quand même les lignes d\'écoute.</string>
+    <string name="model_ready_set_up">Configurer</string>
+</resources>
