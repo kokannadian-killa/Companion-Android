@@ -16,6 +16,7 @@ interface ChatEngine {
 /** PG-13 persona prompt placeholder. Must follow docs/CONTENT_POLICY.md. */
 object Persona {
     const val NAME = PersonaPrompt.DEFAULT_COMPANION_NAME // "Maya", picked by Ko; renamable in Settings
+
     fun systemPrompt(confirmedAdult: Boolean = false): String =
         if (confirmedAdult) {
             """

@@ -198,6 +198,12 @@ object PersonaPrompt {
         confirmedAdult: Boolean = false,
     ): String = orFallback(profile, confirmedAdult) { load(context, profile, confirmedAdult = confirmedAdult) }
 
+    /** [orFallback] with the loader second, so existing positional calls keep compiling. Not adult unless told otherwise. */
+    fun orFallback(
+        profile: CompanionProfile,
+        load: () -> String,
+    ): String = orFallback(profile, confirmedAdult = false, load = load)
+
     /** [loadOrFallback]'s rule with the loader passed in (tests). */
     fun orFallback(
         profile: CompanionProfile,

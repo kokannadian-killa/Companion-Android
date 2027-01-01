@@ -73,6 +73,7 @@ class ChatControllerFallbackWiringTest {
             tools = ToolRegistry(listOf(reminder, alarm), clock = { 1_000_000L }),
             backend = backend,
             safety = KeywordReplySafety(),
+            confirmedAdult = { true },
             parser = IntentParser { ToolAccuracyCases.NOW },
             fallbackParser = FallbackIntentParser(clock, ToolAccuracyCases.ZONE),
             lines = PersonaLines({ LocalDate.of(2026, 11, 16) }, Locale.US),

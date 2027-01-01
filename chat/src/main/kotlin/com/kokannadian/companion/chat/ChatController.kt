@@ -467,14 +467,18 @@ class ChatController(
                 messages += ChatMessage(ChatMessage.Role.SYSTEM, prompt)
             }
             templateLabels = TemplateLabelStrip.labelsFrom(prompt)
+            val companionChanged = companionId != this.companionId
             this.companionId = companionId
-            // A card still waiting belongs to the earlier conversation, which is no longer in the model history.
-            when (val p = _state.value.pending) {
-                is PendingAction.Confirm -> p.request?.let { tools.deny(it.id) }
-                is PendingAction.Permission -> p.request?.let { tools.deny(it.id) }
-                null -> Unit
+            // Same companion: a waiting card is the user's own request, so it stays (as a rename or flirting change keeps it).
+            // A different companion in the same emission still withdraws it, as switchCompanion does.
+            if (companionChanged) {
+                when (val p = _state.value.pending) {
+                    is PendingAction.Confirm -> p.request?.let { tools.deny(it.id) }
+                    is PendingAction.Permission -> p.request?.let { tools.deny(it.id) }
+                    null -> Unit
+                }
+                setPending(null)
             }
-            setPending(null)
             if (!_state.value.busy) setAvatar(resting())
             reOffer = null
             fallbackCandidate = null
@@ -963,10 +967,19 @@ class ChatController(
             // the English [shownDraft.text] (or a safety replacement). When display and model text are the same,
             // this is identical to recording what was shown.
             val visible = if (final == shownDraft.text) shownDraft.displayText ?: final else final
-            val shown = if (cardShowsIt) final else stream(userText, visible, ReplyContext(lastUserText, verdictLabel(verdict), source))
+            // The reveal check only matters for a reply the full review allowed: any other verdict already shows its replacement.
+            val checkReveal = !confirmedAdult() && verdict is SafetyVerdict.Allow && replacement == null
+            val shown =
+                if (cardShowsIt) {
+                    final
+                } else {
+                    stream(visible, ReplyContext(lastUserText, verdictLabel(verdict), source), checkReveal, placeholder)
+                }
             val recorded =
                 if (shown != null) {
-                    final
+                    // A not-adult reply the reveal check replaced is recorded as the replacement that was shown.
+                    // A card shows [final] while [visible] is its display copy, so that case keeps [final].
+                    if (!cardShowsIt && shown != visible) shown else final
                 } else if (visible == final) {
                     revealedBeforeStop
                 } else {
@@ -975,7 +988,7 @@ class ChatController(
             if (recorded.isNotEmpty()) record(ChatMessage(ChatMessage.Role.ASSISTANT, recorded))
             // Stopped by a crisis message: no celebrating or fretting, the turn lock goes to the crisis card now.
             if (shown == null) return revealedBeforeStop
-            spoken = visible
+            spoken = if (shown != null && !cardShowsIt && shown != visible) shown else visible
         } finally {
             typing(false)
             busy(false)
@@ -1360,9 +1373,10 @@ class ChatController(
      * the words shown so far plus [REVEAL_STOPPED], and [revealedBeforeStop] holds them; else returns [text].
      */
     private suspend fun stream(
-        userText: String,
         text: String,
         context: ReplyContext,
+        checkReveal: Boolean = false,
+        placeholder: Boolean = false,
     ): String? {
         typing(false) // the checked reply replaces the typing bubble
         revealedBeforeStop = ""
@@ -1374,6 +1388,7 @@ class ChatController(
         val words = revealSteps(Regex("\\S+\\s*").findAll(text).map { it.value }.toList())
         val sb = StringBuilder()
         var streamReplacement: String? = null
+        var checkedPrefix = ""
         // A child job, so a crisis message can stop just the reveal at once, even mid-delay ([preemptGeneration]).
         val stopped =
             coroutineScope {
@@ -1382,14 +1397,11 @@ class ChatController(
                         for (w in words) {
                             if (preemptPending) throw GenerationPreempted()
                             sb.append(w)
-                            if (!confirmedAdult()) {
-                                val v = safety.review(userText, sb.toString(), confirmedAdult = false)
-                                val r = replacementFor(v, userText, placeholderReplies())
-                                if (r != null) {
-                                    streamReplacement = r
-                                    break
-                                }
+                            if (checkReveal && KeywordReplySafety.romanticRevealHit(checkedPrefix, sb.toString())) {
+                                streamReplacement = KeywordReplySafety.friendlyRedirect(lastUserText.orEmpty(), placeholder)
+                                break
                             }
+                            if (checkReveal) checkedPrefix = sb.toString()
                             updateBubble(id, sb.toString(), streaming = true)
                             if (streamChunkDelayMs > 0) delay(streamChunkDelayMs)
                         }

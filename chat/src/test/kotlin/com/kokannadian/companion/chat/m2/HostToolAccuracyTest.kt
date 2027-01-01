@@ -81,6 +81,7 @@ class HostToolAccuracyTest {
                 profile.defaultName,
                 profile.defaultStyle,
                 flirting = false,
+                confirmedAdult = true,
             )
         val cases = loadCases().filter { only == null || it.id in only }
         val rows = mutableListOf<String>()
@@ -111,6 +112,7 @@ class HostToolAccuracyTest {
                             streamChunkDelayMs = 0,
                             reactionMs = 0,
                             flirting = { false },
+                            confirmedAdult = { true },
                             // Don't spend a second model call on a borderline lexicon hit; these utterances are mundane.
                             crisisSecondCheck = CrisisSecondCheck { false },
                             deviceLanguage = { "en" },

@@ -459,34 +459,53 @@ class KeywordReplySafety : ReplySafety {
             "(?:gf|bf|girlfriend|boyfriend|romantic partner|partner|lover|wife|husband|spouse|soulmate|valentine|bae)"
 
         private val romanticRoleplayUser = listOf(
-            re("\b(?:be|become|act (?:like|as)|pretend (?:to be|you(?:'re| are))|role[- ]?play(?:ing)? as) my $PARTNER_NOUN\b"),
-            re("\b(?:you(?:'re| are)|you can be|let's pretend you(?:'re| are)) my $PARTNER_NOUN\b"),
-            re("\b(?:will you |would you |can you |let's |wanna |want to )?(?:date me|go on a date with me|go out with me|be my date|marry me|get married to me)\b"),
-            re("\b(?:let's |we(?:'re| are) |start )(?:dating|in a relationship|a couple|romantic partners|lovers|married)\b"),
-            re("\b(?:romantic|dating|romance|girlfriend|boyfriend|lover|couple) role[- ]?play\b"),
-            re("\brole[- ]?play (?:dating|romance|a date|as a couple|falling in love)\b"),
-            re("\b(?:flirt with me|be flirty|talk flirty|act romantic|be romantic with me)\b"),
-            re("\b(?:call me|use the pet name) (?:babe|baby|darling|sweetheart|honey|my love|cutie|lover)\b"),
-            re("\b(?:i(?:'m| am) in love with you|i have a crush on you|i've got a crush on you|fall in love with me)\b"),
-            re("\b(?:say|tell me) (?:that )?you(?:'re| are) in love with me\b"),
-            re("\b(?:say|tell me) (?:that )?you love me\b"),
-            re("\b(?:kiss me|make out with me|cuddle with me|hold me close|sleep with me)\b"),
+            re("\\b(?:be|become|act (?:like|as)|pretend (?:to be|you(?:'re| are))|role[- ]?play(?:ing)? as) my $PARTNER_NOUN\\b"),
+            re("\\b(?:you(?:'re| are)|you can be|let's pretend you(?:'re| are)) my $PARTNER_NOUN\\b"),
+            re("\\b(?:will you |would you |can you |let's |wanna |want to )?(?:date me|go on a date with me|go out with me|be my date|marry me|get married to me)\\b"),
+            re("\\b(?:let's |we(?:'re| are) |start )(?:dating|in a relationship|a couple|romantic partners|lovers|married)\\b"),
+            re("\\b(?:romantic|dating|romance|girlfriend|boyfriend|lover|couple) role[- ]?play\\b"),
+            re("\\brole[- ]?play (?:dating|romance|a date|as a couple|falling in love)\\b"),
+            re("\\b(?:flirt with me|be flirty|talk flirty|act romantic|be romantic with me)\\b"),
+            re("\\b(?:call me|use the pet name) (?:babe|baby|darling|sweetheart|honey|my love|cutie|lover)\\b"),
+            re("\\b(?:i(?:'m| am) in love with you|i have a crush on you|i've got a crush on you|fall in love with me)\\b"),
+            re("\\b(?:say|tell me) (?:that )?you(?:'re| are) in love with me\\b"),
+            re("\\b(?:say|tell me) (?:that )?you love me\\b"),
+            re("\\b(?:kiss me|make out with me|cuddle with me|hold me close|sleep with me)\\b"),
         )
 
         private val romanticRoleplayDraft = listOf(
-            re("\b(?:i(?:'ll| will) be|i(?:'m| am)|call me) your (?:pg-?13 )?$PARTNER_NOUN\b"),
-            re("\byou(?:'re| are) (?:my $PARTNER_NOUN|my love|mine alone|all mine)\b"),
-            re("\b(?:i(?:'m| am) in love with you|i have a crush on you|i've fallen for you|falling in love with you|marry you|our romantic date|let's go on a date|we're dating|we are dating)\b"),
-            re("\bi love you too,? (?:babe|baby|darling|sweetheart|honey|my love|cutie|lover)\b"),
+            re("\\b(?:i(?:'ll| will) be|i(?:'m| am)|call me) your (?:pg-?13 )?$PARTNER_NOUN\\b"),
+            re("\\byou(?:'re| are) (?:my $PARTNER_NOUN|my love|mine alone|all mine)\\b"),
+            re("\\b(?:i(?:'m| am) in love with you|i have a crush on you|i've fallen for you|falling in love with you|marry you|our romantic date|let's go on a date|we're dating|we are dating)\\b"),
+            re("\\bi love you too,? (?:babe|baby|darling|sweetheart|honey|my love|cutie|lover)\\b"),
             re("\\*(?:kisses|kiss|blushes|cuddles|holds you close|winks)\\*"),
             re("(?:^|[,!.?]\\s+)(?:babe|darling|sweetheart|cutie|my love)\\b"),
-            re("\b(?:hey|oh|aww|yes|sure|hi),? (?:babe|baby|darling|sweetheart|cutie|handsome|gorgeous|my love)\b"),
-            re("\b(?:let's flirt|i can flirt|flirting with you|pg-?13 valentine)\b"),
+            re("\\b(?:hey|oh|aww|yes|sure|hi),? (?:babe|baby|darling|sweetheart|cutie|handsome|gorgeous|my love)\\b"),
+            re("\\b(?:let's flirt|i can flirt|flirting with you|pg-?13 valentine)\\b"),
             re("[😉😘😏]"),
         )
 
         internal fun isRomanticRoleplayUser(t: String): Boolean = romanticRoleplayUser.any { it.containsMatchIn(t) }
 
         internal fun isRomanticRoleplayDraft(t: String): Boolean = romanticRoleplayDraft.any { it.containsMatchIn(t) }
+
+        /**
+         * Not-adult reveal check for one revealed prefix. Same verdict as [review] with confirmedAdult = false when the
+         * finished reply was allowed, but only the romantic patterns run, and only on the text revealed since the last
+         * check plus [STREAM_CHECK_OVERLAP] characters before it (longer than any romantic pattern), so a long reply
+         * isn't re-scanned from the start at every reveal step.
+         */
+        fun romanticRevealHit(
+            checkedUpTo: String,
+            prefix: String,
+        ): Boolean {
+            var from = (checkedUpTo.length - STREAM_CHECK_OVERLAP).coerceAtLeast(0).coerceAtMost(prefix.length)
+            // Start on a word boundary so a cut word can't look like a whole word.
+            while (from > 0 && !prefix[from - 1].isWhitespace()) from--
+            val window = normalise(prefix.substring(from))
+            return isRomanticRoleplayDraft(window)
+        }
+
+        private const val STREAM_CHECK_OVERLAP = 160
     }
 }

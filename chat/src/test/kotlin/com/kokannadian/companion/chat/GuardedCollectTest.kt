@@ -125,7 +125,7 @@ class GuardedCollectTest {
                 "$app/chat/ChatSession.kt" to
                     listOf(
                         "settings.companionName.collectEach { CompanionNameMirror.write(app, it) }",
-                        "settings.active.collectEach { a ->",
+                        "combine(settings.active, adultStatus) { a, adult -> a to adult }.collectEach { (a, adult) ->",
                     ),
                 "$app/chat/ChatVoiceBridge.kt" to
                     listOf(

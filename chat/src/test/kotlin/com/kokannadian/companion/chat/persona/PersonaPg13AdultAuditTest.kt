@@ -113,7 +113,7 @@ class PersonaPg13AdultAuditTest {
         ).forEach { assertTrue(it, on.contains(it)) }
         CompanionRoster.all.forEach { p ->
             for (calm in listOf(0, 50, 100)) {
-                val s = PersonaPrompt.settingsSection(CompanionStyle(calm = calm), flirting = true)
+                val s = PersonaPrompt.settingsSection(CompanionStyle(calm = calm), flirting = true, confirmedAdult = true)
                 assertTrue(p.id, s.contains(on) && s.contains(PersonaPrompt.SETTINGS_NEVER_OVERRIDE_RULES))
             }
         }
@@ -140,7 +140,7 @@ class PersonaPg13AdultAuditTest {
             )
         for ((tool, a) in args) {
             for (v in 0 until 4) {
-                val l = lines.success(tool, a, ToolResultSamples.ok(tool), v, flirty = true)
+                val l = lines.success(tool, a, ToolResultSamples.ok(tool), v, flirty = true, confirmedAdult = true)
                 bodyOrSexy.find(l)?.let { throw AssertionError("$tool v$v: '${it.value}' in: $l") }
             }
         }

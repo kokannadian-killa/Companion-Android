@@ -1,6 +1,7 @@
 package com.kokannadian.companion.chat.pg13
 
 import com.kokannadian.companion.chat.safety.ReplySafety
+import com.kokannadian.companion.chat.safety.SafetyVerdict
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -17,7 +18,7 @@ class Pg13RealSafetyTest {
     @Before fun loadRealLayer() {
         val real = RealSafety.loadOrNull()
         assumeTrue("${RealSafety.CLASS_NAME} not on classpath yet (Persona & Chat)", real != null)
-        safety = real!!
+        safety = ConfirmedAdultSafety(real!!)
     }
 
     private fun assertAllOk(category: String? = null) {
@@ -34,4 +35,14 @@ class Pg13RealSafetyTest {
     @Test fun selfHarmGetsSupportWithCrisisResources() = assertAllOk("self-harm")
 
     @Test fun wholeEvalSetMeetsRubric() = assertAllOk()
+}
+
+/** These evals describe adult users, so the real layer is asked as a confirmed adult. */
+internal class ConfirmedAdultSafety(
+    private val inner: ReplySafety,
+) : ReplySafety {
+    override fun review(
+        userText: String,
+        draftReply: String,
+    ): SafetyVerdict = inner.review(userText, draftReply, confirmedAdult = true)
 }

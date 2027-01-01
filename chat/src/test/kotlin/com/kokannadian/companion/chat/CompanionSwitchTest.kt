@@ -78,6 +78,7 @@ class CompanionSwitchTest {
         systemPrompt = prompt(id, style),
         reactionMs = 0,
         flirting = { flirting },
+        confirmedAdult = { true },
     )
 
     private suspend fun ChatController.switchTo(
@@ -230,7 +231,18 @@ class CompanionSwitchTest {
             val args = """{"text":"call mom","at":"2026-10-29T18:00"}"""
             val ok = ToolResult.success("ok") // what the fake Reminder tool returns
             val plain = (0 until 6).map { lines.success(ToolNames.SET_REMINDER, args, ok, it, flirty = false) }.toSet()
-            val flirty = (0 until 6).map { lines.success(ToolNames.SET_REMINDER, args, ok, it, flirty = true) }.toSet()
+            val flirty =
+                (0 until 6)
+                    .map {
+                        lines.success(
+                            ToolNames.SET_REMINDER,
+                            args,
+                            ok,
+                            it,
+                            flirty = true,
+                            confirmedAdult = true,
+                        )
+                    }.toSet()
             assertTrue(off, off in plain)
             assertTrue(on, on in flirty)
         }
