@@ -127,7 +127,9 @@ class PersonaPromptFallbackTest {
 
     @Test fun `ChatSession builds the controller with loadOrFallback`() {
         val src = File("../app/src/main/kotlin/com/kokannadian/companion/app/chat/ChatSession.kt").readText()
-        assertTrue(src.contains("systemPrompt = PersonaPrompt.loadOrFallback(app, CompanionRoster.default)"))
+        assertTrue(
+            src.contains("systemPrompt = PersonaPrompt.loadOrFallback(app, CompanionRoster.default, confirmedAdult = isConfirmedAdult())"),
+        )
         assertFalse(src.contains("systemPrompt = PersonaPrompt.load(app"))
     }
 }

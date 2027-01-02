@@ -257,7 +257,7 @@ class CalendarCopyTest {
         v: Int,
         flirty: Boolean,
         l: PersonaLines = lines,
-    ) = l.success(ToolNames.ADD_CALENDAR_EVENT, args, opened, v, flirty)
+    ) = l.success(ToolNames.ADD_CALENDAR_EVENT, args, opened, v, flirty, confirmedAdult = true)
 
     @Test fun successLinesUseTheSharedDetailsWithTheLocation() {
         val d = "your calendar with \"Dentist\" filled in for 3:00 PM tomorrow at Riverside Clinic"

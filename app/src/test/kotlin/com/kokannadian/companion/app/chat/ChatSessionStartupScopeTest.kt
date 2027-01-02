@@ -124,7 +124,7 @@ class ChatSessionStartupScopeTest {
                 "CompanionNameMirror.write(app, it)",
                 "model.start()",
                 "settings.migrateLegacyName()",
-                "settings.active.collectEach",
+                "combine(settings.active, adultStatus) { a, adult -> a to adult }.collectEach",
             )
         for (job in jobs) {
             val at = src.indexOf(job)

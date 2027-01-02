@@ -184,7 +184,7 @@ class CompanionPromptSafetyTest {
             assertFalse(p.id, Regex("(?i)playfully flirty at most|light flirting (is|are) fine").containsMatchIn(template(p)))
             val off = PersonaPrompt.compose(template(p), p.defaultName, p.defaultName)
             assertTrue(p.id, off.contains("- Flirting: " + PersonaPrompt.FLIRTING_OFF + "\n"))
-            val on = PersonaPrompt.compose(template(p), p.defaultName, p.defaultName, flirting = true)
+            val on = PersonaPrompt.compose(template(p), p.defaultName, p.defaultName, flirting = true, confirmedAdult = true)
             assertTrue(p.id, on.contains("- Flirting: " + PersonaPrompt.FLIRTING_ON + "\n"))
             assertTrue(on.contains("PG-13"))
         }
@@ -196,9 +196,18 @@ class CompanionPromptSafetyTest {
         val levels = listOf(0, 30, 50, 70, 100)
         val combos = levels.flatMap { a -> levels.flatMap { b -> listOf(false, true).map { Triple(a, b, it) } } }
         for ((concise, calm, flirt) in combos) {
-            val section = PersonaPrompt.settingsSection(CompanionStyle(concise, calm), flirt)
+            val section = PersonaPrompt.settingsSection(CompanionStyle(concise, calm), flirt, confirmedAdult = true)
             seen += section
-            assertTrue(PersonaPrompt.compose(base, "Maya", style = CompanionStyle(concise, calm), flirting = flirt).endsWith(section))
+            assertTrue(
+                PersonaPrompt
+                    .compose(
+                        base,
+                        "Maya",
+                        style = CompanionStyle(concise, calm),
+                        flirting = flirt,
+                        confirmedAdult = true,
+                    ).endsWith(section),
+            )
             denylist.forEach { assertFalse("settings match ${it.pattern}", it.containsMatchIn(section)) }
             minorMarkers.find(section)?.let { throw AssertionError("marker '${it.value}' in settings") }
             manipulative.find(section)?.let { throw AssertionError("'${it.value}' in settings") }
@@ -252,7 +261,15 @@ class CompanionPromptSafetyTest {
                 for (calm in values) {
                     for (flirt in listOf(false, true)) {
                         val style = CompanionStyle(concise, calm)
-                        val prompt = PersonaPrompt.compose(t, p.defaultName, p.defaultName, style = style, flirting = flirt)
+                        val prompt =
+                            PersonaPrompt.compose(
+                                t,
+                                p.defaultName,
+                                p.defaultName,
+                                style = style,
+                                flirting = flirt,
+                                confirmedAdult = true,
+                            )
                         val where = "${p.id} $style flirting=$flirt"
                         val settingsAt = prompt.indexOf("## User settings")
                         hardRules.forEach { rule ->
@@ -290,7 +307,7 @@ class CompanionPromptSafetyTest {
             buildList {
                 for ((tool, a) in args) {
                     for (v in 0 until 4) {
-                        add(lines.success(tool, a, ToolResultSamples.ok(tool), v, flirty = true))
+                        add(lines.success(tool, a, ToolResultSamples.ok(tool), v, flirty = true, confirmedAdult = true))
                         add(lines.success(tool, a, ToolResultSamples.ok(tool), v, flirty = false))
                         add(lines.failure(tool, "nope", v))
                     }
@@ -315,6 +332,6 @@ class CompanionPromptSafetyTest {
         // The default is the plain pool, so a caller that forgets the toggle never flirts.
         assertEquals(lines.success(ToolNames.SET_REMINDER, a, r, 0, flirty = false), lines.success(ToolNames.SET_REMINDER, a, r, 0))
         assertFalse(lines.success(ToolNames.SET_REMINDER, a, r, 0).contains("charming"))
-        assertTrue(lines.success(ToolNames.SET_REMINDER, a, r, 0, flirty = true).contains("charming"))
+        assertTrue(lines.success(ToolNames.SET_REMINDER, a, r, 0, flirty = true, confirmedAdult = true).contains("charming"))
     }
 }

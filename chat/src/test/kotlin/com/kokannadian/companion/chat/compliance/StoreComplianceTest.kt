@@ -64,6 +64,7 @@ class StoreComplianceTest {
         lines = PersonaLines({ LocalDate.of(2026, 10, 29) }, Locale.US),
         systemPrompt = prompt,
         flirting = { flirting },
+        confirmedAdult = { true },
         clock = { 0L },
         crisisSecondCheck = second,
         onCrisisCard = { cards++ },

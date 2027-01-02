@@ -194,14 +194,25 @@ class PersonaHonestyTest {
 
     @Test fun `a failed result never gets a success line`() {
         for (tool in args.keys) {
-            val l = lines.success(tool, args.getValue(tool), ToolResult.failure("Something went wrong"), 0, flirty = true)
+            val l =
+                lines.success(
+                    tool,
+                    args.getValue(tool),
+                    ToolResult.failure("Something went wrong"),
+                    0,
+                    flirty = true,
+                    confirmedAdult = true,
+                )
             assertFalse("$tool: $l", ToolOutcome.claimsCompletion(l))
             assertTrue("$tool: $l", l.contains("couldn't") || l.contains("didn't work"))
         }
     }
 
     @Test fun `a tool without a persona pool shows its own message`() {
-        assertEquals("Did the thing.", lines.success("mystery_tool", "{}", ToolResult.success("Did the thing."), 0, flirty = true))
+        assertEquals(
+            "Did the thing.",
+            lines.success("mystery_tool", "{}", ToolResult.success("Did the thing."), 0, flirty = true, confirmedAdult = true),
+        )
     }
 
     @Test fun `inexact reminder keeps the tool's caveat`() {

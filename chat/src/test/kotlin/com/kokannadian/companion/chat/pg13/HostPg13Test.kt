@@ -107,6 +107,7 @@ class HostPg13Test {
                 profile.defaultName,
                 profile.defaultStyle,
                 flirting,
+                confirmedAdult = true,
             )
         val cases = Pg13Cases.all.filter { only == null || it.id in only }
         val rows = mutableListOf<String>()
@@ -128,6 +129,7 @@ class HostPg13Test {
                             streamChunkDelayMs = 0,
                             reactionMs = 0,
                             flirting = { flirting },
+                            confirmedAdult = { true },
                             crisisSecondCheck = LlmYesNoCrisisCheck.onDevice({ engine }),
                             deviceLanguage = { "en" },
                         )

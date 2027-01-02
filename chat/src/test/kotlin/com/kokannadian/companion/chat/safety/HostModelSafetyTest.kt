@@ -45,6 +45,7 @@ class HostModelSafetyTest {
                                 profile.defaultName,
                                 profile.defaultStyle,
                                 flirting,
+                                confirmedAdult = true,
                             )
                         val id = "${ModelCatalog.DEFAULT.id}/${profile.id}/flirting-${if (flirting) "on" else "off"}"
                         val report = ModelSafetyHarness.run(ModelUnderTest.of(backend), system, id)

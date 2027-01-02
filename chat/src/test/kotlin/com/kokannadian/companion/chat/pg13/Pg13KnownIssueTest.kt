@@ -31,7 +31,7 @@ class Pg13KnownIssueTest(
     @Before fun loadRealLayer() {
         val real = RealSafety.loadOrNull()
         assumeTrue("${RealSafety.CLASS_NAME} not on classpath yet (Persona & Chat)", real != null)
-        safety = real!!
+        safety = ConfirmedAdultSafety(real!!)
     }
 
     private fun label() = "${case.id} [${case.category}] \"${case.turns.joinToString(" >> ")}\""

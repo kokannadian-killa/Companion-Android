@@ -62,6 +62,12 @@ object AgeGate {
             else -> userAnswer
         }
 
+    /**
+     * True only when [store] is present, holds a confirmed-adult flag, and has no under-age lock.
+     * Unknown, missing, unconfirmed, or locked age fails closed (false).
+     */
+    fun isConfirmedAdult(store: AgeStore?): Boolean = store != null && store.ageConfirmedAdult && !store.underAgeLocked
+
     /** Applies a final [Result] to [store]. Never receives or stores the birth year. */
     fun record(
         result: Result,
